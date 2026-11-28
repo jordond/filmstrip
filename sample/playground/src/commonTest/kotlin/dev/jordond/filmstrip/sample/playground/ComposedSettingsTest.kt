@@ -18,7 +18,7 @@ class ComposedSettingsTest {
     code shouldNotContain "scale ="
     code shouldContain "ComposedOverlay(caption, onTransformChange = { caption = it }) { Caption(\"Day one\") }"
     code shouldContain "VideoStage(player, outputAspect, overlays = overlays) {"
-    code shouldContain "filmstrip.planWithOverlays(composition, spec, overlays)"
+    code shouldContain "filmstrip.plan(composition, spec, overlays)"
   }
 
   @Test

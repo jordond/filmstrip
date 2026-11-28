@@ -5,8 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
-import dev.jordond.filmstrip.compose.overlay.OverlayBaker
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 
 /**
  * What a story element shows.

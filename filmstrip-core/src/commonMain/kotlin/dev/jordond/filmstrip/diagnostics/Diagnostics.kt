@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.diagnostics
 
+import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
@@ -112,6 +113,23 @@ private fun MutableMap<String, String>.putPlatform(platform: PlatformFailure) {
   }
 }
 
+/**
+ * Emits one [DiagnosticEvent.FAILURE] for an export that failed with [reasons] before it reached this instance.
+ *
+ * It is for a module that fails an export on its own, ahead of the export call, so the failure is heard the same way
+ * as one the export call reports. It does nothing when no listener is registered.
+ *
+ * @param reasons Every reason the export failed.
+ * @param composition The edit that was being exported.
+ */
+@InternalFilmstripApi
+public fun Filmstrip.reportExportFailure(
+  reasons: List<FilmstripError>,
+  composition: Composition,
+) {
+  components.reportExportFailure(reasons, composition)
+}
+
 private fun FilmstripError.armName(): String =
   when (this) {
     is FilmstripError.NoEncoder -> "NoEncoder"
@@ -130,6 +148,7 @@ private fun FilmstripError.armName(): String =
     is FilmstripError.BackendMissing -> "BackendMissing"
     is FilmstripError.ToolchainMissing -> "ToolchainMissing"
     is FilmstripError.TimedOut -> "TimedOut"
+    is FilmstripError.OverlayBakeFailed -> "OverlayBakeFailed"
     is FilmstripError.Underlying -> "Underlying"
   }
 

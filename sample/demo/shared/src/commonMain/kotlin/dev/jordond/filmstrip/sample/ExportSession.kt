@@ -6,10 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.compose.overlay.OverlayBaker
-import dev.jordond.filmstrip.compose.overlay.planWithOverlays
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
+import dev.jordond.filmstrip.effects.overlay.plan
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
@@ -63,12 +63,6 @@ public class ExportSession internal constructor(
   var exportFailure: FilmstripError? by mutableStateOf(null)
     private set
 
-  /**
-   * Why the last plan could not be asked for, which is a story element that failed to bake.
-   */
-  var planFailure: String? by mutableStateOf(null)
-    private set
-
   private var exportJob: Job? = null
   private var exportGeneration = 0
 
@@ -76,17 +70,12 @@ public class ExportSession internal constructor(
     if (planning) return
     val composition = composition() ?: return
     verdict = null
-    planFailure = null
     planning = true
     scope.launch {
       try {
-        val result = filmstrip.planWithOverlays(composition, spec(), overlays)
+        val result = filmstrip.plan(composition, spec(), overlays)
         verdict = result
         recorder.record("plan.done", "verdict" to (result::class.simpleName ?: "unknown"))
-      } catch (failure: IllegalStateException) {
-        // A bake fails this way when the stage is gone or was never drawn.
-        planFailure = failure.message ?: "A story element did not bake."
-        recorder.record("plan.failed", "error" to planFailure.orEmpty())
       } finally {
         planning = false
       }
@@ -174,7 +163,6 @@ public class ExportSession internal constructor(
    */
   internal fun reset() {
     verdict = null
-    planFailure = null
     clearExported()
     exportFailure = null
     exportProgress = null

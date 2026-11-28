@@ -30,10 +30,10 @@ Left out on purpose: music, polls, links, mentions, location, GIF search, AR eff
 - `ComposedOverlay` draws each element on a `VideoStage`, and the stage's `ComposedOverlayState` bakes what it drew
   for the export. An element is declared once, so the stage and the file match.
 - The preview composition never holds the elements, so moving one never re-plans the preview. An export calls
-  `planWithOverlays`, which plans once for the output frame, bakes every element on it, and plans again with the
-  overlays.
+  the `plan` overload that takes the overlays, which plans once for the output frame, bakes every element on it, and
+  plans again with the overlays.
 - A caption's entrance is one `OverlayAnimation`. The export is handed it and the stage samples the same one at the
-  playhead (`liveFrame`).
+  playhead.
 - The mouse and keyboard handling of an element is the library's: the handles, the wheel and
   `Modifier.composedOverlayKeys`. The app adds only its own shortcuts (`StoryShortcut`).
 - A look is a short chain of colour effects on the composition, so it sits under the elements.

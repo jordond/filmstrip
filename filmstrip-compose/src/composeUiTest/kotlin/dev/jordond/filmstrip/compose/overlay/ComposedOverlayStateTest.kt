@@ -16,10 +16,12 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
+import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import dev.jordond.filmstrip.effects.overlay.OverlayFrame
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.geometry.Anchor
@@ -148,7 +150,7 @@ class ComposedOverlayStateTest {
       setContent { }
       val failure = runCatching { ComposedOverlayState().bake(OUTPUT) }
 
-      failure.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>().message shouldBe NO_STAGE
+      failure.shouldRefuse(Reason.NotInComposition, NO_STAGE)
     }
 
   @Test
@@ -168,11 +170,7 @@ class ComposedOverlayStateTest {
         repeat(LATE_FRAMES) { pumpOnce() }
 
         withClue("the bake in hand") { work.isCompleted shouldBe true }
-        work
-          .await()
-          .exceptionOrNull()
-          .shouldBeInstanceOf<IllegalStateException>()
-          .message shouldBe STAGE_LEFT
+        work.await().shouldRefuse(Reason.LeftComposition, STAGE_LEFT)
       }
     }
 
@@ -194,7 +192,7 @@ class ComposedOverlayStateTest {
 
         val failure = pumped(async { runCatching { state.bake(OUTPUT) } })
 
-        failure.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>().message shouldBe STAGE_NOT_DRAWN
+        failure.shouldRefuse(Reason.NotDrawn, STAGE_NOT_DRAWN)
       }
     }
 
@@ -334,4 +332,13 @@ class ComposedOverlayStateTest {
     val PLATE_PX = IntSize(600, 180)
     const val LATE_FRAMES = 6
   }
+}
+
+private fun Result<*>.shouldRefuse(
+  reason: Reason,
+  message: String,
+) {
+  val refused = exceptionOrNull().shouldBeInstanceOf<OverlayBakeException>()
+  refused.reason shouldBe reason
+  refused.message shouldBe message
 }

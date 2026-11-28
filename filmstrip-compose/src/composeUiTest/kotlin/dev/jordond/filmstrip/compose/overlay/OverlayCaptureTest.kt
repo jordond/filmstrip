@@ -11,6 +11,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
+import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
@@ -85,7 +87,9 @@ class OverlayCaptureTest {
         setContent { }
         val failure = runCatching { OverlayCapturer().capture(TURNED, CANVAS, OUTPUT) { Plate(HALF_RED) } }
 
-        failure.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>().message shouldBe NO_HOST
+        val refused = failure.exceptionOrNull().shouldBeInstanceOf<OverlayBakeException>()
+        refused.reason shouldBe Reason.NotInComposition
+        refused.message shouldBe NO_HOST
       }
     }
 

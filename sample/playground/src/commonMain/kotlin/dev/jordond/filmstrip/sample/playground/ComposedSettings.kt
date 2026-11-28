@@ -105,7 +105,7 @@ internal fun composedCode(settings: ComposedSettings): List<List<CodePart>> =
     add(listOf(CodePart("// On export, the stage bakes what it draws onto the frame the plan names", CodeKind.Comment)))
     add(
       listOf(
-        CodePart("filmstrip.planWithOverlays(", CodeKind.Call),
+        CodePart("filmstrip.plan(", CodeKind.Call),
         CodePart("composition, spec, overlays", CodeKind.Frame),
         CodePart(")", CodeKind.Call),
       ),

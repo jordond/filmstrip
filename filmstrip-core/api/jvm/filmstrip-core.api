@@ -131,6 +131,25 @@ public final class dev/jordond/filmstrip/FilmstripError$NoEncoder : dev/jordond/
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/jordond/filmstrip/FilmstripError$OverlayBakeFailed : dev/jordond/filmstrip/FilmstripError {
+	public fun <init> (Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getMessage ()Ljava/lang/String;
+	public final fun getReason ()Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason : java/lang/Enum {
+	public static final field LeftComposition Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;
+	public static final field NotDrawn Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;
+	public static final field NotInComposition Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;
+	public static final field Unknown Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;
+	public static fun values ()[Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;
+}
+
 public final class dev/jordond/filmstrip/FilmstripError$PlatformEffectAsymmetry : dev/jordond/filmstrip/FilmstripError {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z

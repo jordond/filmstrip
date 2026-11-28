@@ -20,12 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
-import dev.jordond.filmstrip.compose.overlay.OverlayBaker
 import dev.jordond.filmstrip.compose.overlay.OverlayCanvas
 import dev.jordond.filmstrip.compose.overlay.OverlayCaptureHost
 import dev.jordond.filmstrip.compose.overlay.OverlayCapturer
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
-import dev.jordond.filmstrip.compose.overlay.planWithOverlays
 import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
 import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
 import dev.jordond.filmstrip.compose.ui.ComposedOverlayHandles
@@ -36,12 +34,17 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
+import dev.jordond.filmstrip.effects.overlay.export
 import dev.jordond.filmstrip.effects.overlay.fade
+import dev.jordond.filmstrip.effects.overlay.plan
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.VideoPlayer
 import kotlin.time.Duration.Companion.seconds
@@ -156,7 +159,7 @@ internal suspend fun exportWithTitles(
 ): ExportPlan? {
   // region export
   val plan =
-    when (val verdict = filmstrip.planWithOverlays(composition, ExportSpec.Upload, overlays)) {
+    when (val verdict = filmstrip.plan(composition, ExportSpec.Upload, overlays = overlays)) {
       is Verdict.Capable -> {
         verdict.plan
       }
@@ -173,22 +176,39 @@ internal suspend fun exportWithTitles(
   return plan
 }
 
+internal suspend fun exportWithTitlesInOneCall(
+  filmstrip: Filmstrip,
+  composition: Composition,
+  overlays: ComposedOverlayState,
+  sink: MediaSink,
+) {
+  // region one-shot
+  filmstrip.export(composition, ExportSpec.Upload, sink, overlays = overlays).collect { status ->
+    when (status) {
+      is ExportStatus.Progress -> {
+        println("${(status.fraction * 100).toInt()}%")
+      }
+      is ExportStatus.Success -> {
+        println("Saved to ${status.output}")
+      }
+      is ExportStatus.Failure -> {
+        status.reasons.forEach { println("Can't export: ${it.message}") }
+      }
+      else -> {}
+    }
+  }
+  // endregion
+}
+
 // region viewmodel
 class StoryExporter(
   private val filmstrip: Filmstrip,
-  private val overlays: OverlayBaker,
 ) {
-  suspend fun plan(composition: Composition): Verdict =
-    filmstrip.planWithOverlays(composition, ExportSpec.Upload, overlays)
-}
-
-class StoryViewModel(
-  filmstrip: Filmstrip,
-) {
-  // The screen passes this to its VideoStage.
-  val overlays = ComposedOverlayState()
-
-  val exporter = StoryExporter(filmstrip, overlays)
+  // The screen passes the state its stage draws for.
+  suspend fun plan(
+    composition: Composition,
+    overlays: OverlayBaker,
+  ): Verdict = filmstrip.plan(composition, ExportSpec.Upload, overlays = overlays)
 }
 // endregion
 
@@ -198,9 +218,9 @@ internal suspend fun planWithAFakeBaker(
   picture: ImageOverlay,
 ): Verdict {
   // region test
-  val exporter = StoryExporter(filmstrip, overlays = { output -> listOf(picture) })
+  val exporter = StoryExporter(filmstrip)
 
-  val verdict = exporter.plan(composition)
+  val verdict = exporter.plan(composition, overlays = { output -> listOf(picture) })
   // endregion
   return verdict
 }
@@ -232,4 +252,22 @@ internal suspend fun withTitle(
     if (baked == null) composition else composition.withEffects(composition.effects + baked)
   // endregion
   return export
+}
+
+internal suspend fun planWithATemplate(
+  filmstrip: Filmstrip,
+  capturer: OverlayCapturer,
+  composition: Composition,
+  title: OverlayTransform,
+  canvas: OverlayCanvas,
+): Verdict {
+  // region capturer-baker
+  val overlays =
+    OverlayBaker { output ->
+      listOfNotNull(capturer.capture(transform = title, canvas = canvas, output = output) { TitleCard() })
+    }
+
+  val verdict = filmstrip.plan(composition, ExportSpec.Upload, overlays)
+  // endregion
+  return verdict
 }

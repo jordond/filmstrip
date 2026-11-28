@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.redactLocation
 import dev.jordond.filmstrip.diagnostics.redactLocations
+import dev.jordond.filmstrip.diagnostics.reportExportFailure
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectId
@@ -201,6 +202,36 @@ class FailureReportTest {
       val statuses = DefaultFilmstrip(builder.build()).export(COMPOSITION, SPEC, SINK).toList()
 
       statuses.last().shouldBeInstanceOf<ExportStatus.Failure>().error shouldBe error
+    }
+
+  @Test
+  fun aFailureReportedThroughTheHookIsOneExportFailure() =
+    runTest {
+      val filmstrip = filmstripOf { components -> RunningEngine(components, null) }
+
+      filmstrip.reportExportFailure(
+        listOf(FilmstripError.OverlayBakeFailed(FilmstripError.OverlayBakeFailed.Reason.NotInComposition, "No stage.")),
+        COMPOSITION,
+      )
+
+      val event = events.single()
+      event.name shouldBe DiagnosticEvent.FAILURE
+      event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "export"
+      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "OverlayBakeFailed"
+      event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "No stage."
+    }
+
+  @Test
+  fun theHookDoesNothingWithNoListener() =
+    runTest {
+      val filmstrip = DefaultFilmstrip(ComponentRegistry.Builder().build())
+
+      filmstrip.reportExportFailure(
+        listOf(FilmstripError.OverlayBakeFailed(FilmstripError.OverlayBakeFailed.Reason.NotInComposition, "No stage.")),
+        COMPOSITION,
+      )
+
+      events.shouldBeEmpty()
     }
 
   private fun filmstripOf(engine: ((EngineComponents) -> ExportEngine)?): DefaultFilmstrip {

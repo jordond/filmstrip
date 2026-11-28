@@ -19,7 +19,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -69,7 +71,7 @@ private fun Capture(
   val constraints = pending.canvas.constraintsFor(pending.output)
 
   DisposableEffect(pending) {
-    onDispose { pending.result.completeExceptionally(IllegalStateException(HOST_LEFT)) }
+    onDispose { pending.result.completeExceptionally(OverlayBakeException(Reason.LeftComposition, HOST_LEFT)) }
   }
   CompositionLocalProvider(LocalDensity provides OverlayLayoutDensity) {
     Layout(
@@ -112,7 +114,7 @@ private fun Capture(
 
 // Frames stop for a host that is off screen, so the waits on the host's own frames and draws are bounded.
 private suspend fun drawn(wait: suspend () -> Unit) {
-  withTimeoutOrNull(DRAW_TIMEOUT) { wait() } ?: throw IllegalStateException(NOT_DRAWN)
+  withTimeoutOrNull(DRAW_TIMEOUT) { wait() } ?: throw OverlayBakeException(Reason.NotDrawn, NOT_DRAWN)
 }
 
 private class MeasuredSize {

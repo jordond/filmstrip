@@ -234,6 +234,7 @@ class PreviewLoweringTest {
         FilmstripError.InsufficientStorage(null, MESSAGE) to unclassified,
         FilmstripError.SinkUnwritable("out.mp4", MESSAGE) to unclassified,
         FilmstripError.TimedOut("source probe", 30.seconds, MESSAGE) to unclassified,
+        FilmstripError.OverlayBakeFailed(FilmstripError.OverlayBakeFailed.Reason.Unknown, MESSAGE) to unclassified,
       )
     val unsupported =
       listOf(

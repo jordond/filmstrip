@@ -385,6 +385,15 @@ public final class dev/jordond/filmstrip/effects/overlay/OverlayAnimationKt {
 	public static final fun slideOut-HG0u8IE (Ldev/jordond/filmstrip/effects/overlay/OverlayOffset;J)Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;
 }
 
+public final class dev/jordond/filmstrip/effects/overlay/OverlayBakeException : java/lang/IllegalStateException {
+	public fun <init> (Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;Ljava/lang/String;)V
+	public final fun getReason ()Ldev/jordond/filmstrip/FilmstripError$OverlayBakeFailed$Reason;
+}
+
+public abstract interface class dev/jordond/filmstrip/effects/overlay/OverlayBaker {
+	public abstract fun bake (Ldev/jordond/filmstrip/geometry/Size;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public abstract interface class dev/jordond/filmstrip/effects/overlay/OverlayEffect : dev/jordond/filmstrip/effect/EffectSpec {
 	public fun getAnimation ()Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;
 	public fun getStage ()Ldev/jordond/filmstrip/effect/EffectStage;
@@ -399,6 +408,11 @@ public final class dev/jordond/filmstrip/effects/overlay/OverlayEffect$DefaultIm
 	public static fun getScope (Ldev/jordond/filmstrip/effects/overlay/OverlayEffect;)Ldev/jordond/filmstrip/effect/EffectScope;
 	public static fun getStage (Ldev/jordond/filmstrip/effects/overlay/OverlayEffect;)Ldev/jordond/filmstrip/effect/EffectStage;
 	public static fun isInert (Ldev/jordond/filmstrip/effects/overlay/OverlayEffect;)Z
+}
+
+public final class dev/jordond/filmstrip/effects/overlay/OverlayExportKt {
+	public static final fun export (Ldev/jordond/filmstrip/Filmstrip;Ldev/jordond/filmstrip/edit/Composition;Ldev/jordond/filmstrip/export/ExportSpec;Ldev/jordond/filmstrip/media/MediaSink;Ldev/jordond/filmstrip/effects/overlay/OverlayBaker;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun plan (Ldev/jordond/filmstrip/Filmstrip;Ldev/jordond/filmstrip/edit/Composition;Ldev/jordond/filmstrip/export/ExportSpec;Ldev/jordond/filmstrip/effects/overlay/OverlayBaker;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/jordond/filmstrip/effects/overlay/OverlayFrame {

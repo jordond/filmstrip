@@ -13,8 +13,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.platform.LocalGraphicsContext
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.geometry.Size
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -70,14 +73,14 @@ public class ComposedOverlayState(
    * @param output The output frame the overlays are drawn on, in pixels. This is the export plan's output size.
    * @return The overlays in the order the stage draws them, bottom first. An element with none of itself on the frame
    * is left out, and a stage with no elements gives an empty list.
-   * @throws IllegalStateException When no stage is in composition for this state, the stage leaves composition before
+   * @throws OverlayBakeException When no stage is in composition for this state, the stage leaves composition before
    * the bake finishes, or the stage is not drawn within 10 seconds.
    */
   override suspend fun bake(output: Size): List<ImageOverlay> {
-    check(hosts > 0) { NO_STAGE }
+    if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_STAGE)
     return turn.withLock {
       // The stage may have left while this bake waited its turn.
-      check(hosts > 0) { NO_STAGE }
+      if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_STAGE)
       val pending = BakeRequest(output)
       request = pending
       try {
@@ -92,7 +95,8 @@ public class ComposedOverlayState(
 /**
  * Remembers a [ComposedOverlayState] for the life of the calling composition.
  *
- * Use it where the screen itself exports. A view model that exports builds its own state and passes it to the stage.
+ * Pass it to the stage, and to whatever exports as its [OverlayBaker]. A view model that would rather own the state
+ * builds one itself and the screen passes that to the stage.
  *
  * @param canvas The canvas every element on the stage is laid out on.
  */
@@ -125,7 +129,7 @@ private fun Bake(
   graphics: GraphicsContext,
 ) {
   DisposableEffect(pending) {
-    onDispose { pending.result.completeExceptionally(IllegalStateException(STAGE_LEFT)) }
+    onDispose { pending.result.completeExceptionally(OverlayBakeException(Reason.LeftComposition, STAGE_LEFT)) }
   }
   LaunchedEffect(pending) {
     try {
@@ -147,7 +151,7 @@ private suspend fun ComposedOverlayState.bakeDrawn(
   val asked = ++redraw.intValue
   // Draws stop for a stage that is off screen, so the wait is bounded.
   withTimeoutOrNull(DRAW_TIMEOUT) { draws.first { recordings.all { it.drawnSince(asked) } } }
-    ?: throw IllegalStateException(STAGE_NOT_DRAWN)
+    ?: throw OverlayBakeException(Reason.NotDrawn, STAGE_NOT_DRAWN)
   return recordings
     .sortedBy { it.order }
     .mapNotNull { element ->
@@ -169,7 +173,7 @@ internal suspend fun <T> CompletableDeferred<T>.awaitWhileHosted(
     val watch =
       launch {
         snapshotFlow(hosts).first { it == 0 }
-        completeExceptionally(IllegalStateException(left))
+        completeExceptionally(OverlayBakeException(Reason.LeftComposition, left))
       }
     try {
       await()

@@ -246,6 +246,45 @@ public sealed interface FilmstripError {
   ) : FilmstripError
 
   /**
+   * The overlays a stage draws could not be baked into pictures for an export.
+   *
+   * @property reason Why the bake could not run.
+   * @property message A human-readable description of why the bake could not run.
+   */
+  @Poko
+  public class OverlayBakeFailed(
+    public val reason: Reason,
+    override val message: String,
+  ) : FilmstripError {
+    /**
+     * Why a bake could not run.
+     */
+    public enum class Reason {
+      /**
+       * Nothing that draws the overlays was in composition when the bake was asked for.
+       */
+      NotInComposition,
+
+      /**
+       * What draws the overlays left composition before the bake finished, as it does when the screen is closed or
+       * rebuilt. A bake asked for again once it is back can succeed.
+       */
+      LeftComposition,
+
+      /**
+       * What draws the overlays was in composition and was not drawn in time, as when it is off screen or sized to
+       * nothing.
+       */
+      NotDrawn,
+
+      /**
+       * The baker failed for a reason of its own.
+       */
+      Unknown,
+    }
+  }
+
+  /**
    * A platform failure filmstrip could not classify, with whatever code the platform gave.
    *
    * @property platformCode The raw error code the platform reported, or [NO_PLATFORM_CODE] when

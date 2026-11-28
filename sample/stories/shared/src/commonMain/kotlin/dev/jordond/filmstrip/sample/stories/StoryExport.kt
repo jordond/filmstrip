@@ -5,9 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.Filmstrip
-import dev.jordond.filmstrip.compose.overlay.OverlayBaker
-import dev.jordond.filmstrip.compose.overlay.planWithOverlays
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
+import dev.jordond.filmstrip.effects.overlay.plan
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -17,7 +17,6 @@ import dev.jordond.filmstrip.sample.exportRefusalOf
 import dev.jordond.filmstrip.sample.exportSink
 import dev.jordond.filmstrip.sample.releaseExport
 import dev.jordond.filmstrip.sample.saveExport
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -78,15 +77,7 @@ internal class StoryExport(
     release()
     phase = ExportPhase.Preparing
     job =
-      scope.launch {
-        try {
-          run(composition, overlays)
-        } catch (cancelled: CancellationException) {
-          throw cancelled
-        } catch (failure: IllegalStateException) {
-          phase = ExportPhase.Failed(failure.message ?: "A story element did not bake.")
-        }
-      }
+      scope.launch { run(composition, overlays) }
   }
 
   /**
@@ -107,7 +98,7 @@ internal class StoryExport(
       phase = ExportPhase.Failed(it)
       return
     }
-    val verdict = filmstrip.planWithOverlays(composition, STORY_SPEC, overlays)
+    val verdict = filmstrip.plan(composition, STORY_SPEC, overlays)
     val plan = verdict.runnable()
     if (plan == null) {
       phase = ExportPhase.Failed(verdict.refusal())

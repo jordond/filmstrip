@@ -2,15 +2,16 @@ package dev.jordond.filmstrip.sample
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.compose.overlay.OverlayBaker
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportEngine
 import dev.jordond.filmstrip.export.ExportEstimate
@@ -25,9 +26,9 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -54,13 +55,14 @@ class StoryExportTest {
   }
 
   @Test
-  fun aStoryThatFailsToBakeIsShownAsAPlanFailureRatherThanThrown() {
+  fun aStoryThatFailsToBakeIsARefusalOnTheVerdictRatherThanThrown() {
     val session = session(PlanningEngine()) { error(BAKE_FAILED) }
 
     session.plan()
 
-    session.verdict.shouldBeNull()
-    session.planFailure shouldBe BAKE_FAILED
+    val verdict = session.verdict.shouldBeInstanceOf<Verdict.Incapable>()
+    verdict.reasons shouldContainExactly
+      listOf(FilmstripError.OverlayBakeFailed(FilmstripError.OverlayBakeFailed.Reason.Unknown, BAKE_FAILED))
     session.planning shouldBe false
   }
 

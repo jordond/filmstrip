@@ -6,9 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
+import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import dev.jordond.filmstrip.geometry.Size
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
@@ -53,7 +55,7 @@ public class OverlayCapturer {
    * @param animation How the overlay is drawn at each frame of its run, or null to hold it still.
    * @param content The element to bake.
    * @return The overlay, or null when none of the element falls on the output frame.
-   * @throws IllegalStateException When no [OverlayCaptureHost] is in composition for this capturer, the host leaves
+   * @throws OverlayBakeException When no [OverlayCaptureHost] is in composition for this capturer, the host leaves
    * composition before the capture finishes, or the host is not drawn within 10 seconds. Whatever [ready] throws is
    * thrown from here too.
    */
@@ -82,10 +84,10 @@ public class OverlayCapturer {
     ready: suspend () -> Unit,
     content: @Composable () -> Unit,
   ): Captured? {
-    check(hosts > 0) { NO_HOST }
+    if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_HOST)
     return turn.withLock {
       // The host may have left while this capture waited its turn.
-      check(hosts > 0) { NO_HOST }
+      if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_HOST)
       val pending = CaptureRequest(transform, canvas, output, ready, content)
       request = pending
       try {

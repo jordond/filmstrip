@@ -1698,6 +1698,32 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
         final fun toString(): kotlin/String // dev.jordond.filmstrip/FilmstripError.NoEncoder.toString|toString(){}[0]
     }
 
+    final class OverlayBakeFailed : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed|null[0]
+        constructor <init>(dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason, kotlin/String) // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.<init>|<init>(dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason;kotlin.String){}[0]
+
+        final val message // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.message|{}message[0]
+            final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.message.<get-message>|<get-message>(){}[0]
+        final val reason // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.reason|{}reason[0]
+            final fun <get-reason>(): dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.toString|toString(){}[0]
+
+        final enum class Reason : kotlin/Enum<dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason> { // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason|null[0]
+            enum entry LeftComposition // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason.LeftComposition|null[0]
+            enum entry NotDrawn // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason.NotDrawn|null[0]
+            enum entry NotInComposition // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason.NotInComposition|null[0]
+            enum entry Unknown // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason.Unknown|null[0]
+
+            final val entries // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason.entries|#static{}entries[0]
+                final fun <get-entries>(): kotlin.enums/EnumEntries<dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason> // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason.entries.<get-entries>|<get-entries>#static(){}[0]
+
+            final fun valueOf(kotlin/String): dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason.valueOf|valueOf#static(kotlin.String){}[0]
+            final fun values(): kotlin/Array<dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason> // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason.values|values#static(){}[0]
+        }
+    }
+
     final class PlatformEffectAsymmetry : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry|null[0]
         constructor <init>(dev.jordond.filmstrip.effect/EffectId, kotlin/String) // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry.<init>|<init>(dev.jordond.filmstrip.effect.EffectId;kotlin.String){}[0]
 

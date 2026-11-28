@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
@@ -14,7 +15,9 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.export
 import dev.jordond.filmstrip.effects.overlay.placedOn
+import dev.jordond.filmstrip.effects.overlay.plan
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -27,6 +30,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -50,26 +54,12 @@ class OverlayCaptureExportMediaTest {
   fun aTurnedElementExportsWherePlacedOnPutsIt(): TestResult =
     runComposeUiTest {
       coroutineScope {
-        val overlays = ComposedOverlayState(CANVAS)
-        setContent {
-          TestStage(overlays) {
-            TestElement(overlays, OUTPUT, TURNED) { Box(Modifier.size(200.dp, 60.dp).background(Color(COLOR))) }
-          }
-        }
-        awaitIdle()
+        val overlays = stageWithATurnedPlate()
         val filmstrip = Filmstrip { ffmpegBackend() }
-        val edit =
-          compositionOf {
-            solid(GREY, 1.seconds)
-            frame(OutputFrame.Fixed(OUTPUT))
-          }
-        val work = async { filmstrip.planWithOverlays(edit, ExportSpec(), overlays) }
-        while (!work.isCompleted) {
-          mainClock.advanceTimeByFrame()
-          awaitIdle()
-          withContext(Dispatchers.Default) { delay(1) }
-        }
-        val plan = work.await().shouldBeInstanceOf<Verdict.Capable>().plan
+        val plan =
+          whileTheStageDraws(async { filmstrip.plan(EDIT, ExportSpec(), overlays) })
+            .shouldBeInstanceOf<Verdict.Capable>()
+            .plan
         val overlay =
           plan.composition.effects
             .single()
@@ -81,23 +71,79 @@ class OverlayCaptureExportMediaTest {
           statuses.last().shouldBeInstanceOf<ExportStatus.Success>()
         }
 
-        val frame = firstFrameOf(output)
-        val bounds = TURNED.boundsOn(PLATE_PX, CANVAS, OUTPUT).shouldNotBeNull()
-        val raster = Size(bounds.raster.width, bounds.raster.height)
-        val rect = overlay.placedOn(OUTPUT, raster).rectOn(OUTPUT)
-        val middleX = ((rect.left + rect.right) / 2 * OUTPUT.width).roundToInt()
-        val middleY = ((rect.top + rect.bottom) / 2 * OUTPUT.height).roundToInt()
-        assertReads(frame, middleX, middleY, COLOR, "the plate's middle")
-        assertReads(
-          frame,
-          bounds.raster.left + CORNER_INSET,
-          bounds.raster.top + CORNER_INSET,
-          GREY,
-          "inside the raster outside the turned plate",
-        )
+        assertThePlateLands(output, overlay)
         output.delete()
       }
     }
+
+  @Test
+  fun aTurnedElementExportsInOneCallWherePlacedOnPutsIt(): TestResult =
+    runComposeUiTest {
+      coroutineScope {
+        val overlays = stageWithATurnedPlate()
+        val filmstrip = Filmstrip { ffmpegBackend() }
+        val baked = mutableListOf<ImageOverlay>()
+        val output = File.createTempFile("filmstrip-capture", ".mp4").also { it.delete() }
+
+        val statuses =
+          whileTheStageDraws(
+            async(Dispatchers.Default) {
+              filmstrip
+                .export(
+                  EDIT,
+                  ExportSpec(),
+                  MediaSink.of(output.path),
+                ) { size -> overlays.bake(size).also { baked += it } }
+                .toList()
+            },
+          )
+
+        statuses.last().shouldBeInstanceOf<ExportStatus.Success>()
+        assertThePlateLands(output, baked.single())
+        output.delete()
+      }
+    }
+
+  private suspend fun ComposeUiTest.stageWithATurnedPlate(): ComposedOverlayState {
+    val overlays = ComposedOverlayState(CANVAS)
+    setContent {
+      TestStage(overlays) {
+        TestElement(overlays, OUTPUT, TURNED) { Box(Modifier.size(200.dp, 60.dp).background(Color(COLOR))) }
+      }
+    }
+    awaitIdle()
+    return overlays
+  }
+
+  // The bake waits on the stage's next draw, which only a pumped test clock gives it.
+  private suspend fun <T> ComposeUiTest.whileTheStageDraws(work: Deferred<T>): T {
+    while (!work.isCompleted) {
+      mainClock.advanceTimeByFrame()
+      awaitIdle()
+      withContext(Dispatchers.Default) { delay(1) }
+    }
+    return work.await()
+  }
+
+  private fun assertThePlateLands(
+    output: File,
+    overlay: ImageOverlay,
+  ) {
+    val frame = firstFrameOf(output)
+    val bounds = TURNED.boundsOn(PLATE_PX, CANVAS, OUTPUT).shouldNotBeNull()
+    val raster = Size(bounds.raster.width, bounds.raster.height)
+    val rect = overlay.placedOn(OUTPUT, raster).rectOn(OUTPUT)
+    val middleX = ((rect.left + rect.right) / 2 * OUTPUT.width).roundToInt()
+    val middleY = ((rect.top + rect.bottom) / 2 * OUTPUT.height).roundToInt()
+    assertReads(frame, middleX, middleY, COLOR, "the plate's middle")
+    assertReads(
+      frame,
+      bounds.raster.left + CORNER_INSET,
+      bounds.raster.top + CORNER_INSET,
+      GREY,
+      "inside the raster outside the turned plate",
+    )
+  }
 
   private fun firstFrameOf(file: File): ByteArray {
     val ffmpeg = checkNotNull(System.getProperty("filmstrip.ffmpeg")) { "filmstrip.ffmpeg is not set." }
@@ -150,6 +196,11 @@ class OverlayCaptureExportMediaTest {
     val TURNED = OverlayTransform(Anchor(0.3f, 0.6f), rotationDegrees = 30f)
     const val COLOR = 0xFFE67814.toInt()
     const val GREY = 0xFF808080.toInt()
+    val EDIT =
+      compositionOf {
+        solid(GREY, 1.seconds)
+        frame(OutputFrame.Fixed(OUTPUT))
+      }
 
     // 200 by 60 dp at the layout density of 3.
     val PLATE_PX = IntSize(600, 180)

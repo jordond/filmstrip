@@ -75,19 +75,39 @@ don't report.
 
 ## Bake it
 
-`Filmstrip.planWithOverlays` plans the export with everything the stage draws. It plans once to read the frame the
-export writes, has the state bake each element onto that frame, and plans again with the baked overlays after the
-composition's own effects. The verdict it returns is the one to report and run.
+Pass the stage's state to `plan` as `overlays` and the plan carries everything the stage draws. `plan` and `export`
+are extensions of `Filmstrip` in `dev.jordond.filmstrip.effects.overlay`, so import them from there.
+
+`plan` plans once to read the frame the export writes, has the state bake each element onto that frame, and plans
+again with the baked overlays after the composition's own effects. The verdict it returns is the one to report and
+run.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/ComposedOverlays.kt" region="export" />
+
+The plan holds the baked pictures, so once `plan` returns the screen can close or rotate and the export still writes
+them. It doesn't follow the stage after that, so plan again when an element changes.
+
+`export` does both in one call, with the adjustments and the failure arriving as statuses. The stage has to stay on
+screen until the bake is done, which is after the flow is collected. Plan first when the screen may leave before
+then.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/ComposedOverlays.kt" region="one-shot" />
 
 The bake replays what the stage recorded, so the element isn't declared a second time and the file can't lay it out
 differently from the screen. Each overlay comes back at `OverlayPosition.At` with exactly the pixels of the frame the
 element covers, in the order the stage draws them, and an element with none of itself on the frame is left out. The
 baked overlays never enter the preview's composition, so dragging never re-plans the preview.
 
-Unlike `plan`, this draws and encodes pictures, so call it when you export. The stage has to be on screen, and
-`bake` throws an `IllegalStateException` when no stage is drawing for the state or it isn't drawn within 10 seconds.
+Unlike a plan with no overlays, these draw and encode pictures, so call them when you export. The stage has to be on
+screen. When the bake can't run nothing throws: `plan` returns a `Verdict.Incapable` and `export` ends in an
+`ExportStatus.Failure`, each carrying a `FilmstripError.OverlayBakeFailed` whose `reason` says why.
+
+| Reason | When |
+| --- | --- |
+| `NotInComposition` | No stage was drawing for the state when the bake was asked for |
+| `LeftComposition` | The stage left before the bake finished, as on a rotation. Asking again once it's back can work |
+| `NotDrawn` | The stage wasn't drawn within 10 seconds, as when it's off screen |
+| `Unknown` | A baker of your own threw something else |
 
 ## When it shows
 
@@ -117,8 +137,9 @@ cursor never reach the export, and put the finished caption on the stage as an o
 
 ## From a view model
 
-`ComposedOverlayState` is a plain class with a public constructor, so a view model can own it and the screen passes it
-to the stage. Code that exports only needs the `OverlayBaker` it implements.
+Keep the state in the screen with `rememberComposedOverlayState()` and pass it to the view model's export call. Code
+that exports only needs the `OverlayBaker` the state implements, which lives in `filmstrip-effects`, so a view model
+or a repository never depends on Compose.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/ComposedOverlays.kt" region="viewmodel" />
 
@@ -126,7 +147,9 @@ to the stage. Code that exports only needs the `OverlayBaker` it implements.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/ComposedOverlays.kt" region="test" />
 
-A state draws on one stage at a time, and once that stage leaves composition it holds nothing the stage made.
+`ComposedOverlayState` is also a plain class with a public constructor, so a view model can build one and the screen
+passes it to the stage. Either way a state draws on one stage at a time, and once that stage leaves composition it
+holds nothing the stage made.
 
 ## Content on no stage
 
@@ -142,6 +165,11 @@ Then capture each element on the frame the export writes, which is the output si
 The capture lays the content out on the canvas, draws it the way the stage does and hands back an `ImageOverlay`, or
 null when none of the element lands on the frame. Content that loads a font or an image asynchronously holds `ready`
 until it has. Add the overlays to the composition and plan again, since that's the export that runs.
+
+Wrapped as an `OverlayBaker`, the capturer goes through the same `plan` and `export`, which hand it the frame the
+export writes.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/ComposedOverlays.kt" region="capturer-baker" />
 
 <Aside type="note" title="Limits">
 - A stage that isn't on screen is never drawn, so it can't bake. `OverlayCapturer` is for that case.

@@ -29,11 +29,7 @@ final enum class dev.jordond.filmstrip.compose/VideoSurfaceType : kotlin/Enum<de
     final fun values(): kotlin/Array<dev.jordond.filmstrip.compose/VideoSurfaceType> // dev.jordond.filmstrip.compose/VideoSurfaceType.values|values#static(){}[0]
 }
 
-abstract fun interface dev.jordond.filmstrip.compose.overlay/OverlayBaker { // dev.jordond.filmstrip.compose.overlay/OverlayBaker|null[0]
-    abstract suspend fun bake(dev.jordond.filmstrip.geometry/Size): kotlin.collections/List<dev.jordond.filmstrip.effects.overlay/ImageOverlay> // dev.jordond.filmstrip.compose.overlay/OverlayBaker.bake|bake(dev.jordond.filmstrip.geometry.Size){}[0]
-}
-
-final class dev.jordond.filmstrip.compose.overlay/ComposedOverlayState : dev.jordond.filmstrip.compose.overlay/OverlayBaker { // dev.jordond.filmstrip.compose.overlay/ComposedOverlayState|null[0]
+final class dev.jordond.filmstrip.compose.overlay/ComposedOverlayState : dev.jordond.filmstrip.effects.overlay/OverlayBaker { // dev.jordond.filmstrip.compose.overlay/ComposedOverlayState|null[0]
     constructor <init>(dev.jordond.filmstrip.compose.overlay/OverlayCanvas = ...) // dev.jordond.filmstrip.compose.overlay/ComposedOverlayState.<init>|<init>(dev.jordond.filmstrip.compose.overlay.OverlayCanvas){}[0]
 
     final val canvas // dev.jordond.filmstrip.compose.overlay/ComposedOverlayState.canvas|{}canvas[0]
@@ -188,4 +184,3 @@ final fun dev.jordond.filmstrip.compose/rememberVideoPlayer(kotlin/Function0<dev
 final fun dev.jordond.filmstrip.compose/rememberVideoSurfaceState(dev.jordond.filmstrip.player/VideoPlayer, androidx.compose.runtime/Composer?, kotlin/Int): dev.jordond.filmstrip.compose/VideoSurfaceState // dev.jordond.filmstrip.compose/rememberVideoSurfaceState|rememberVideoSurfaceState(dev.jordond.filmstrip.player.VideoPlayer;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.jordond.filmstrip.compose/videoContentRect(dev.jordond.filmstrip.geometry/Size, androidx.compose.ui.geometry/Size, dev.jordond.filmstrip.compose/VideoContentScale): androidx.compose.ui.geometry/Rect // dev.jordond.filmstrip.compose/videoContentRect|videoContentRect(dev.jordond.filmstrip.geometry.Size;androidx.compose.ui.geometry.Size;dev.jordond.filmstrip.compose.VideoContentScale){}[0]
 final fun dev.jordond.filmstrip.compose/videoContentRect(kotlin/Float, androidx.compose.ui.geometry/Size, dev.jordond.filmstrip.compose/VideoContentScale): androidx.compose.ui.geometry/Rect // dev.jordond.filmstrip.compose/videoContentRect|videoContentRect(kotlin.Float;androidx.compose.ui.geometry.Size;dev.jordond.filmstrip.compose.VideoContentScale){}[0]
-final suspend fun (dev.jordond.filmstrip/Filmstrip).dev.jordond.filmstrip.compose.overlay/planWithOverlays(dev.jordond.filmstrip.edit/Composition, dev.jordond.filmstrip.export/ExportSpec, dev.jordond.filmstrip.compose.overlay/OverlayBaker): dev.jordond.filmstrip.export/Verdict // dev.jordond.filmstrip.compose.overlay/planWithOverlays|planWithOverlays@dev.jordond.filmstrip.Filmstrip(dev.jordond.filmstrip.edit.Composition;dev.jordond.filmstrip.export.ExportSpec;dev.jordond.filmstrip.compose.overlay.OverlayBaker){}[0]
