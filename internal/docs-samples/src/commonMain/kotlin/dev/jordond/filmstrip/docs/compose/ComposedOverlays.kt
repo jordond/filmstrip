@@ -19,6 +19,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OverlayCanvas
 import dev.jordond.filmstrip.compose.overlay.OverlayCaptureHost
@@ -198,6 +200,20 @@ internal suspend fun exportWithTitlesInOneCall(
     }
   }
   // endregion
+}
+
+internal fun whyTheBakeFailed(verdict: Verdict.Incapable): String? {
+  // region reason
+  val bake = verdict.reasons.filterIsInstance<FilmstripError.OverlayBakeFailed>().firstOrNull()
+  val advice =
+    when (bake?.reason) {
+      Reason.LeftComposition -> "The screen changed. Export again."
+      Reason.NotInComposition, Reason.NotDrawn -> "Open the editor to export."
+      Reason.Unknown -> bake.message
+      null -> null
+    }
+  // endregion
+  return advice
 }
 
 // region viewmodel

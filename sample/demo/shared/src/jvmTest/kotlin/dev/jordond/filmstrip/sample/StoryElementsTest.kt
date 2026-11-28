@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
+import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
 import dev.jordond.filmstrip.compose.ui.VideoStage
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.sample.ui.SampleTheme
@@ -43,7 +44,7 @@ class StoryElementsTest {
               player = null,
               outputAspect = WIDTH / HEIGHT,
               Modifier.fillMaxSize(),
-              overlays = stories.overlays,
+              overlays = rememberComposedOverlayState(),
             ) {
               StoryElements(state, interactive = true)
             }

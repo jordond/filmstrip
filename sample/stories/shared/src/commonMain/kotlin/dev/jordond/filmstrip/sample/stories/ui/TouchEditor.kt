@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
+import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
 import dev.jordond.filmstrip.sample.stories.StoryEditor
 import dev.jordond.filmstrip.sample.stories.StoryTool
 import dev.jordond.filmstrip.sample.stories.StoryToolButton
@@ -35,6 +37,7 @@ import dev.jordond.filmstrip.sample.ui.Tokens
  *
  * @param editor The session being edited.
  * @param preview What plays the clip and draws its frames, or null to show the elements over an empty stage.
+ * @param overlays What the stage records its elements into, and what the export sheet bakes from.
  * @param modifier Modifier for the editor.
  */
 @Composable
@@ -42,14 +45,15 @@ internal fun TouchEditor(
   editor: StoryEditor,
   preview: StoryPreview?,
   modifier: Modifier = Modifier,
+  overlays: ComposedOverlayState = rememberComposedOverlayState(),
 ) {
   Box(modifier.fillMaxSize().background(Tokens.screen), contentAlignment = Alignment.Center) {
-    StoryStage(editor, preview?.player)
+    StoryStage(editor, preview?.player, overlays)
     when {
       editor.tool == StoryTool.Text -> TextModeControls(editor)
       editor.tool == StoryTool.Stickers -> StickerTray(editor)
       editor.tool == StoryTool.Draw -> DrawModeControls(editor)
-      editor.tool == StoryTool.Export -> ExportSheet(editor, preview)
+      editor.tool == StoryTool.Export -> ExportSheet(editor, preview, overlays)
       !editor.gesturing && editor.tool == StoryTool.None -> TouchChrome(editor, preview)
     }
   }

@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.asSeconds
 import dev.jordond.filmstrip.sample.ui.EditorLayout
@@ -71,6 +72,7 @@ import kotlin.math.roundToInt
 @Composable
 public fun EditorScreen(
   state: SampleAppState,
+  overlays: ComposedOverlayState,
   onAddClip: () -> Unit,
   onAddImage: () -> Unit,
   modifier: Modifier = Modifier,
@@ -99,9 +101,9 @@ public fun EditorScreen(
   ) { insets ->
     Box(Modifier.fillMaxSize().padding(insets)) {
       when (layout) {
-        EditorLayout.TwoPane -> TwoPaneEditor(state, onAddClip, onAddImage)
-        EditorLayout.Tabletop -> StackedEditor(state, onAddClip, onAddImage, splitEvenly = true)
-        EditorLayout.Stacked -> StackedEditor(state, onAddClip, onAddImage, splitEvenly = false)
+        EditorLayout.TwoPane -> TwoPaneEditor(state, overlays, onAddClip, onAddImage)
+        EditorLayout.Tabletop -> StackedEditor(state, overlays, onAddClip, onAddImage, splitEvenly = true)
+        EditorLayout.Stacked -> StackedEditor(state, overlays, onAddClip, onAddImage, splitEvenly = false)
       }
     }
   }
@@ -117,6 +119,7 @@ public fun EditorScreen(
 @Composable
 private fun StackedEditor(
   state: SampleAppState,
+  overlays: ComposedOverlayState,
   onAddClip: () -> Unit,
   onAddImage: () -> Unit,
   splitEvenly: Boolean,
@@ -131,7 +134,7 @@ private fun StackedEditor(
     val panelMax = (maxHeight * PANEL_SHARE).coerceIn(PANEL_MIN, PANEL_MAX)
     Column(Modifier.fillMaxSize()) {
       if (!typing) {
-        PreviewStage(state, Modifier.fillMaxWidth().weight(1f))
+        PreviewStage(state, overlays, Modifier.fillMaxWidth().weight(1f))
         PlaybackControls(state, onAddClip, onAddImage)
       }
 
@@ -165,6 +168,7 @@ private fun StackedEditor(
 @Composable
 private fun TwoPaneEditor(
   state: SampleAppState,
+  overlays: ComposedOverlayState,
   onAddClip: () -> Unit,
   onAddImage: () -> Unit,
 ) {
@@ -175,7 +179,7 @@ private fun TwoPaneEditor(
     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
     Column(Modifier.weight(1f).fillMaxHeight()) {
-      PreviewStage(state, Modifier.fillMaxWidth().weight(1f))
+      PreviewStage(state, overlays, Modifier.fillMaxWidth().weight(1f))
       PlaybackControls(state, onAddClip, onAddImage)
     }
 

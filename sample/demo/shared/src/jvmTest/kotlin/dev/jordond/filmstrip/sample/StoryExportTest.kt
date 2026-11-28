@@ -11,7 +11,6 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
-import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportEngine
 import dev.jordond.filmstrip.export.ExportEstimate
@@ -45,9 +44,9 @@ class StoryExportTest {
   fun storiesBakeOnTheFrameTheFirstPlanNamesAndThePlanIsAskedAgainWithThem() {
     val engine = PlanningEngine()
     val bakedOn = mutableListOf<Size>()
-    val session = session(engine) { output -> listOf(BAKED).also { bakedOn += output } }
+    val session = session(engine)
 
-    session.plan()
+    session.plan { output -> listOf(BAKED).also { bakedOn += output } }
 
     bakedOn shouldContainExactly listOf(OUTPUT)
     engine.asked.map { it.effects } shouldContainExactly listOf(emptyList(), listOf<EffectSpec>(BAKED))
@@ -56,9 +55,9 @@ class StoryExportTest {
 
   @Test
   fun aStoryThatFailsToBakeIsARefusalOnTheVerdictRatherThanThrown() {
-    val session = session(PlanningEngine()) { error(BAKE_FAILED) }
+    val session = session(PlanningEngine())
 
-    session.plan()
+    session.plan { error(BAKE_FAILED) }
 
     val verdict = session.verdict.shouldBeInstanceOf<Verdict.Incapable>()
     verdict.reasons shouldContainExactly
@@ -80,10 +79,7 @@ class StoryExportTest {
     changes shouldBe 4
   }
 
-  private fun session(
-    engine: PlanningEngine,
-    overlays: OverlayBaker,
-  ): ExportSession =
+  private fun session(engine: PlanningEngine): ExportSession =
     ExportSession(
       filmstrip = filmstrip(engine),
       scope = CoroutineScope(Dispatchers.Unconfined),
@@ -91,7 +87,6 @@ class StoryExportTest {
       release = { },
       composition = { Composition(tracks = emptyList()) },
       spec = { ExportSpec() },
-      overlays = overlays,
       onStart = { },
       onSucceeded = { },
     )

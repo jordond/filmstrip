@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OVERLAY_LAYOUT_DENSITY
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.boundsOn
@@ -57,6 +58,8 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalTestApi::class, InternalFilmstripApi::class)
 class StoryOverlaysTest {
+  private val stage = ComposedOverlayState()
+
   @Test
   fun addingAnElementSelectsIt() {
     val stories = StoryOverlays()
@@ -97,10 +100,10 @@ class StoryOverlaysTest {
   fun bakingElementsWithNoStageRefusesAndBakingNoneAsksNothingOfIt() =
     runTest {
       val stories = StoryOverlays()
-      stories.baker.bake(OUTPUT).shouldBeEmpty()
+      stories.bakerOn(stage).bake(OUTPUT).shouldBeEmpty()
       stories.addCaption()
 
-      assertFailsWith<IllegalStateException> { stories.baker.bake(OUTPUT) }
+      assertFailsWith<IllegalStateException> { stories.bakerOn(stage).bake(OUTPUT) }
     }
 
   @Test
@@ -120,7 +123,7 @@ class StoryOverlaysTest {
 
       baked shouldHaveSize 1
       val overlay: ImageOverlay = baked.single()
-      val bounds = ON_FRAME.boundsOn(STICKER_PX, stories.overlays.canvas, OUTPUT).shouldNotBeNull()
+      val bounds = ON_FRAME.boundsOn(STICKER_PX, stage.canvas, OUTPUT).shouldNotBeNull()
       overlay.position.shouldBeInstanceOf<OverlayPosition.At>().center shouldBe bounds.center
       overlay.visibleDuring shouldBe TimeRange(1.seconds, 2.seconds)
     }
@@ -193,7 +196,7 @@ class StoryOverlaysTest {
             player = null,
             outputAspect = OUTPUT.width.toFloat() / OUTPUT.height,
             modifier = Modifier.fillMaxSize(),
-            overlays = state.edit.stories.overlays,
+            overlays = stage,
           ) { StoryElements(state, interactive = false) }
         }
       }
@@ -204,7 +207,7 @@ class StoryOverlaysTest {
 
   private suspend fun ComposeUiTest.bake(stories: StoryOverlays): List<ImageOverlay> =
     coroutineScope {
-      val work = async { stories.baker.bake(OUTPUT) }
+      val work = async { stories.bakerOn(stage).bake(OUTPUT) }
       while (!work.isCompleted) {
         mainClock.advanceTimeByFrame()
         awaitIdle()

@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
 import dev.jordond.filmstrip.filekit.compose.rememberImagePickerLauncher
 import dev.jordond.filmstrip.filekit.compose.rememberMediaPickerLauncher
 import dev.jordond.filmstrip.sample.ui.SampleTheme
@@ -52,6 +53,8 @@ fun App(state: SampleAppState) {
           if (picked != null) state.addImage(picked.source, picked.file.name)
         }
 
+      // The stage on the editor records into this, and the export pane over it bakes from it.
+      val overlays = rememberComposedOverlayState()
       val compact = isCompactWidth()
       val sheetStrategy = remember { BottomSheetSceneStrategy<SampleRoute>() }
       val dialogStrategy = remember { DialogSceneStrategy<SampleRoute>() }
@@ -67,7 +70,7 @@ fun App(state: SampleAppState) {
             }
 
             entry<SampleRoute.Editor> {
-              EditorScreen(state, onAddClip = clipPicker::launch, onAddImage = imagePicker::launch)
+              EditorScreen(state, overlays, onAddClip = clipPicker::launch, onAddImage = imagePicker::launch)
             }
 
             entry<SampleRoute.Export>(
@@ -84,7 +87,7 @@ fun App(state: SampleAppState) {
                 maxHeight = 760.dp,
                 frame = BorderStroke(4.dp, Tokens.vcrBorder),
               ) {
-                ExportPane(state)
+                ExportPane(state, overlays)
               }
             }
 

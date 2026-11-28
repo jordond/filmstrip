@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.ui.CropColors
 import dev.jordond.filmstrip.compose.ui.CropOverlayDefaults
 import dev.jordond.filmstrip.compose.ui.OverlayHandleColors
@@ -103,6 +104,7 @@ import dev.jordond.filmstrip.geometry.Size as FrameSize
 @Composable
 public fun PreviewStage(
   state: SampleAppState,
+  overlays: ComposedOverlayState,
   modifier: Modifier = Modifier,
 ) {
   val edit = state.edit
@@ -132,7 +134,7 @@ public fun PreviewStage(
             .padding(BracketReach)
             .viewfinderBrackets()
             .background(Color.Black),
-        overlays = edit.stories.overlays,
+        overlays = overlays,
         fallback = { StageSchematic(state, Modifier.fillMaxSize()) },
       ) {
         val panEnd = state.panEnd

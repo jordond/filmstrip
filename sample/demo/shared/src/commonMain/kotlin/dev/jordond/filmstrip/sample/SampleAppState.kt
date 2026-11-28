@@ -83,7 +83,6 @@ public class SampleAppState(
       release = release,
       composition = ::composition,
       spec = ::spec,
-      overlays = edit.stories.baker,
       onStart = preview::pause,
       onSucceeded = {
         backStack.remove(SampleRoute.Export)

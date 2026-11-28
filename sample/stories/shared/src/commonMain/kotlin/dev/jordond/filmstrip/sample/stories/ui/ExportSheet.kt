@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.sample.stories.ExportPhase
 import dev.jordond.filmstrip.sample.stories.StoryEditor
 import dev.jordond.filmstrip.sample.stories.StoryTool
@@ -35,11 +36,13 @@ import kotlin.math.roundToInt
  *
  * @param editor The session being exported.
  * @param preview Holds the edit and the export. With none the sheet has nothing to export and draws nothing.
+ * @param overlays What bakes the elements the stage draws.
  */
 @Composable
 internal fun ExportSheet(
   editor: StoryEditor,
   preview: StoryPreview?,
+  overlays: OverlayBaker,
   modifier: Modifier = Modifier,
 ) {
   val export = preview?.export ?: return
@@ -75,7 +78,7 @@ internal fun ExportSheet(
         if (phase is ExportPhase.Idle || phase is ExportPhase.Failed) {
           Pill("Export", selected = true) {
             preview.player.pause()
-            export.start(preview.composition, editor.overlays)
+            export.start(preview.composition, overlays)
           }
         }
         Pill(if (phase is ExportPhase.Done) "Done" else "Cancel", onClick = close)

@@ -12,16 +12,19 @@ import androidx.compose.ui.unit.IntSize
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OVERLAY_LAYOUT_DENSITY
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.boundsOn
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportEngine
 import dev.jordond.filmstrip.export.ExportEstimate
@@ -66,6 +69,8 @@ import kotlin.time.Duration.Companion.seconds
  */
 @OptIn(ExperimentalTestApi::class, InternalFilmstripApi::class)
 class StoryExportTest {
+  private val stage = ComposedOverlayState()
+
   @Test
   fun aCaptionAStickerAndAStrokeBakeToThreeOverlaysInDrawOrderWhereBoundsOnPutsThem(): TestResult =
     runComposeUiTest {
@@ -86,7 +91,7 @@ class StoryExportTest {
         .shouldBeInstanceOf<OverlayPosition.At>()
         .center.x shouldBe 0.5f
       val side = (STICKER_DP * OVERLAY_LAYOUT_DENSITY).toInt()
-      val bounds = placed.boundsOn(IntSize(side, side), editor.overlays.canvas, OUTPUT).shouldNotBeNull()
+      val bounds = placed.boundsOn(IntSize(side, side), stage.canvas, OUTPUT).shouldNotBeNull()
       sticker.position shouldBe OverlayPosition.At(bounds.center)
       sticker.scale shouldBe bounds.raster.width.toFloat() / OUTPUT.width
     }
@@ -192,6 +197,17 @@ class StoryExportTest {
     }
 
   @Test
+  fun aStageThatLeftDuringTheBakeAsksForAnotherExport() =
+    runTest {
+      val export = StoryExport(filmstrip(PlanningEngine()), this)
+
+      export.start(EDIT) { throw OverlayBakeException(Reason.LeftComposition, "The stage left.") }
+      advanceUntilIdle()
+
+      export.phase shouldBe ExportPhase.Failed(STAGE_CHANGED)
+    }
+
+  @Test
   fun theStoryIsExportedNoTallerThanItsMaximumAndTheSheetSaysHowFarAlongItIs() {
     STORY_SPEC shouldBe ExportSpec(heightPx = STORY_MAX_HEIGHT)
     exportLine(ExportPhase.Running(0.5f)) shouldContain "50%"
@@ -202,7 +218,7 @@ class StoryExportTest {
     setContent {
       SampleTheme {
         val size = with(LocalDensity.current) { Modifier.size(OUTPUT.width.toDp(), OUTPUT.height.toDp()) }
-        Box(size) { TouchEditor(editor, preview = null) }
+        Box(size) { TouchEditor(editor, preview = null, overlays = stage) }
       }
     }
     waitForIdle()
@@ -210,7 +226,7 @@ class StoryExportTest {
 
   private suspend fun ComposeUiTest.bake(editor: StoryEditor): List<ImageOverlay> =
     coroutineScope {
-      val work = async { editor.overlays.bake(OUTPUT) }
+      val work = async { stage.bake(OUTPUT) }
       while (!work.isCompleted) {
         mainClock.advanceTimeByFrame()
         awaitIdle()

@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.ui.ComposedOverlayHandles
 import dev.jordond.filmstrip.compose.ui.OverlayHandleColors
 import dev.jordond.filmstrip.compose.ui.VideoStage
@@ -45,6 +46,7 @@ import kotlin.math.roundToInt
  *
  * @param editor The session being edited.
  * @param player Plays the clip under the elements and times them, or null to draw every element over an empty stage.
+ * @param overlays What the stage records its elements into, which is what an export bakes from.
  * @param modifier Modifier for the stage.
  * @param handles When the selected element shows the handles a mouse sizes and turns it with.
  */
@@ -52,6 +54,7 @@ import kotlin.math.roundToInt
 internal fun StoryStage(
   editor: StoryEditor,
   player: VideoPlayer?,
+  overlays: ComposedOverlayState,
   modifier: Modifier = Modifier,
   handles: ComposedOverlayHandles = ComposedOverlayHandles.Auto,
 ) {
@@ -59,7 +62,7 @@ internal fun StoryStage(
     player = player,
     outputAspect = STORY_ASPECT.value,
     modifier = modifier.testTag(StoryTags.STAGE),
-    overlays = editor.overlays,
+    overlays = overlays,
   ) {
     Box(
       Modifier

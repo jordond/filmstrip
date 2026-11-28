@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
@@ -71,12 +72,13 @@ class StoryDrawingCaptureTest {
 
   private suspend fun ComposeUiTest.bake(editor: StoryEditor): List<ImageOverlay> =
     coroutineScope {
+      val stage = ComposedOverlayState()
       setContent {
         val size = with(LocalDensity.current) { Modifier.size(OUTPUT.width.toDp(), OUTPUT.height.toDp()) }
-        Box(size) { StoryStage(editor, player = null) }
+        Box(size) { StoryStage(editor, player = null, overlays = stage) }
       }
       awaitIdle()
-      val work = async { editor.overlays.bake(OUTPUT) }
+      val work = async { stage.bake(OUTPUT) }
       while (!work.isCompleted) {
         mainClock.advanceTimeByFrame()
         awaitIdle()

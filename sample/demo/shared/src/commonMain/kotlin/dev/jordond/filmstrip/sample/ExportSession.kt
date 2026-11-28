@@ -41,7 +41,6 @@ public class ExportSession internal constructor(
   private val release: (MediaSink) -> Unit,
   private val composition: () -> Composition?,
   private val spec: () -> ExportSpec,
-  private val overlays: OverlayBaker,
   private val onStart: () -> Unit,
   private val onSucceeded: () -> Unit,
 ) {
@@ -66,7 +65,7 @@ public class ExportSession internal constructor(
   private var exportJob: Job? = null
   private var exportGeneration = 0
 
-  fun plan() {
+  fun plan(overlays: OverlayBaker) {
     if (planning) return
     val composition = composition() ?: return
     verdict = null

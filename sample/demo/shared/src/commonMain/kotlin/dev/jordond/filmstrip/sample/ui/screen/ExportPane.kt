@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.sample.ExportOptions
@@ -59,6 +60,7 @@ import dev.jordond.filmstrip.sample.ui.isCompactWidth
 @Composable
 public fun ExportPane(
   state: SampleAppState,
+  overlays: OverlayBaker,
   modifier: Modifier = Modifier,
 ) {
   val compact = isCompactWidth()
@@ -80,7 +82,7 @@ public fun ExportPane(
             .drawBehind { drawTubeScanlines() },
         ) {
           MenuHeader(state, compact)
-          if (columns) WideMenu(state) else PhoneMenu(state)
+          if (columns) WideMenu(state, overlays) else PhoneMenu(state, overlays)
         }
       }
     }
@@ -88,7 +90,10 @@ public fun ExportPane(
 }
 
 @Composable
-private fun ColumnScope.PhoneMenu(state: SampleAppState) {
+private fun ColumnScope.PhoneMenu(
+  state: SampleAppState,
+  overlays: OverlayBaker,
+) {
   Column(
     Modifier
       .fillMaxWidth()
@@ -99,11 +104,14 @@ private fun ColumnScope.PhoneMenu(state: SampleAppState) {
     SetupRows(state, labelWidth = null)
     DeviceDetailsBlock(state, Modifier.padding(top = 12.dp))
   }
-  PhoneDeviceStrip(state)
+  PhoneDeviceStrip(state, overlays)
 }
 
 @Composable
-private fun ColumnScope.WideMenu(state: SampleAppState) {
+private fun ColumnScope.WideMenu(
+  state: SampleAppState,
+  overlays: OverlayBaker,
+) {
   Row(
     Modifier
       .fillMaxWidth()
@@ -118,7 +126,7 @@ private fun ColumnScope.WideMenu(state: SampleAppState) {
       }
       SetupRows(state, labelWidth = LABEL_WIDTH)
     }
-    WideDeviceColumn(state, Modifier.width(DEVICE_WIDTH).fillMaxHeight())
+    WideDeviceColumn(state, overlays, Modifier.width(DEVICE_WIDTH).fillMaxHeight())
   }
 }
 

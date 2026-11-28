@@ -4,7 +4,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.media.MediaSource
@@ -36,12 +35,6 @@ internal data class TextDraft(
 @Stable
 internal class StoryEditor {
   val story: StoryState = StoryState()
-
-  /**
-   * The elements the stage draws, which is what an export bakes. The stage records into it while it is in
-   * composition.
-   */
-  val overlays: ComposedOverlayState = ComposedOverlayState()
 
   var source: MediaSource? by mutableStateOf(null)
     private set

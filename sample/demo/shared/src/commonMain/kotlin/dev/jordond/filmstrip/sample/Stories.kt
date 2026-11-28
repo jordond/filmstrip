@@ -4,7 +4,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 
@@ -54,16 +53,11 @@ public class StoryOverlays {
   internal var selectedId: Int? by mutableStateOf(null)
 
   /**
-   * The elements the stage draws, recorded while the stage is in composition.
+   * A baker that asks [stage] for every element it draws. With no elements nothing is asked of the stage, so an edit
+   * without stories plans while no stage is on screen.
    */
-  internal val overlays: ComposedOverlayState = ComposedOverlayState()
-
-  /**
-   * Bakes every element the stage draws into an overlay on the frame it is given. With no elements nothing is asked
-   * of the stage, so an edit without stories plans while no stage is on screen.
-   */
-  internal val baker: OverlayBaker =
-    OverlayBaker { output -> if (elements.isEmpty()) emptyList() else overlays.bake(output) }
+  internal fun bakerOn(stage: OverlayBaker): OverlayBaker =
+    OverlayBaker { output -> if (elements.isEmpty()) emptyList() else stage.bake(output) }
 
   /**
    * Runs after every change to the elements, which drops a plan baked from the old ones.

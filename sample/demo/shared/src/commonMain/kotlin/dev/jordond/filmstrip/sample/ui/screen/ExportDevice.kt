@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.Verdict
@@ -46,6 +47,7 @@ import dev.jordond.filmstrip.sample.ui.Verdict as VerdictWord
 @Composable
 internal fun WideDeviceColumn(
   state: SampleAppState,
+  overlays: OverlayBaker,
   modifier: Modifier = Modifier,
 ) {
   Column(
@@ -67,7 +69,7 @@ internal fun WideDeviceColumn(
       }
       DeviceDetails(state)
     }
-    RunKey(state)
+    RunKey(state, overlays)
   }
 }
 
@@ -75,7 +77,10 @@ internal fun WideDeviceColumn(
  * The strip under a phone's setup rows, the verdict in a line with the keys under it, or the run while one is going.
  */
 @Composable
-internal fun PhoneDeviceStrip(state: SampleAppState) {
+internal fun PhoneDeviceStrip(
+  state: SampleAppState,
+  overlays: OverlayBaker,
+) {
   Column(
     Modifier
       .fillMaxWidth()
@@ -109,7 +114,7 @@ internal fun PhoneDeviceStrip(state: SampleAppState) {
         }
       }
     }
-    RunKey(state)
+    RunKey(state, overlays)
   }
 }
 
@@ -290,7 +295,10 @@ private fun ProgressCells(fraction: Float) {
  * keeps a second key to ask again.
  */
 @Composable
-private fun RunKey(state: SampleAppState) {
+private fun RunKey(
+  state: SampleAppState,
+  overlays: OverlayBaker,
+) {
   val verdict = state.exports.verdict
   val plan = verdict?.planOrNull()
   val modifier = Modifier.fillMaxWidth()
@@ -303,6 +311,7 @@ private fun RunKey(state: SampleAppState) {
       CheckKey(
         label = if (state.exports.planning) "PLANNING" else "CHECK WHAT THIS DEVICE WILL DO",
         state = state,
+        overlays = overlays,
         modifier = modifier,
       )
     }
@@ -327,7 +336,7 @@ private fun RunKey(state: SampleAppState) {
           )
         }
       }
-      CheckKey(label = "CHECK AGAIN", state = state, modifier = modifier)
+      CheckKey(label = "CHECK AGAIN", state = state, overlays = overlays, modifier = modifier)
     }
   }
 }
@@ -336,11 +345,12 @@ private fun RunKey(state: SampleAppState) {
 private fun CheckKey(
   label: String,
   state: SampleAppState,
+  overlays: OverlayBaker,
   modifier: Modifier,
 ) {
   Key(
     label = label,
-    onClick = state.exports::plan,
+    onClick = { state.exports.plan(state.edit.stories.bakerOn(overlays)) },
     modifier = modifier,
     style = KeyStyle.Secondary,
     enabled = !state.exports.planning,

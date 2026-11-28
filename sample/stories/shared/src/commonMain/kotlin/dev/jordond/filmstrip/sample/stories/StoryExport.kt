@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.effects.overlay.plan
@@ -135,6 +137,13 @@ private fun Verdict.runnable(): ExportPlan? =
     is Verdict.Incapable -> withoutUnsupported?.plan
   }
 
-private fun Verdict.refusal(): String = (this as? Verdict.Incapable)?.reasons?.firstOrNull()?.message ?: FAILED
+// A stage that left mid-bake is back by the time this is read, so the line asks for another go.
+private fun Verdict.refusal(): String {
+  val reasons = (this as? Verdict.Incapable)?.reasons.orEmpty()
+  val bake = reasons.filterIsInstance<FilmstripError.OverlayBakeFailed>().firstOrNull()
+  return if (bake?.reason == Reason.LeftComposition) STAGE_CHANGED else reasons.firstOrNull()?.message ?: FAILED
+}
+
+internal const val STAGE_CHANGED = "The screen changed while the story was drawn. Export again."
 
 private const val FAILED = "The export failed."
