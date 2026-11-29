@@ -117,3 +117,7 @@ to a branch when the fix is not in the tag. A patch release replaces its minor's
 Tag the commit and publish a GitHub release. The tag is the version: the publish workflow passes it
 as `ORG_GRADLE_PROJECT_VERSION_NAME`, so no file in the repo records a released version.
 `VERSION_NAME` in `gradle.properties` only names local builds and is never published.
+
+The media lane gates the publish. A release whose commit already has a green `Media` run publishes without running
+the lane again, so dispatch `Media` on the commit and cut the release once it is green. To publish a release that is
+already cut, run the `Publish` workflow from `main` with `release_tag` set.
