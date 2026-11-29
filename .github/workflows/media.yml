@@ -203,10 +203,16 @@ jobs:
   # Each test runs in its own process through AndroidX Test Orchestrator.
   # Every shard runs on two images. API 30 turns Codec2 off, so OMX.google.h264.encoder is its only H.264 encoder.
   # API 36 encodes with c2.android.avc.encoder, the encoder most of the device bounds were measured on.
+  #
+  # These cells report and do not gate. The hosted emulator fails tests that pass on a phone and on the local AVD, and
+  # it was the only red in 17 of the 32 red runs between 2026-11-11 and 2026-11-28. A red cell still shows red and
+  # keeps its artifacts, and the run and a release go on without it. Android is checked before a release on the local
+  # device lane.
   device:
     name: "Test android device ${{ matrix.suite }} ${{ matrix.shard }} api${{ matrix.api }}"
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    continue-on-error: true
     env:
       CELL: device-${{ matrix.suite }}-${{ matrix.shard }}-api${{ matrix.api }}
     strategy:
