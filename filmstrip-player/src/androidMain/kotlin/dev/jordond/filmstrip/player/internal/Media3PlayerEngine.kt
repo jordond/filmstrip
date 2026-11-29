@@ -212,6 +212,13 @@ internal class Media3PlayerEngine(
   private val player: CompositionPlayer? get() = host.player
 
   /**
+   * Records the frames media3 hands the surface and the frames it drops, between a test's start and stop.
+   *
+   * It keeps nothing until it is started.
+   */
+  val frameLog: Media3FrameLog get() = host.frameLog
+
+  /**
    * How many times the media3 graph has been built or rebuilt.
    *
    * `CompositionPlayer.setComposition` reconfigures the whole pipeline on every call, so this

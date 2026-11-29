@@ -1,11 +1,14 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.player.internal.HandedFrames
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import kotlin.time.Duration.Companion.microseconds
 
 /**
  * What the surface showed while a block ran, from [HeldRig.picturesPlayingUntilPast].
@@ -13,11 +16,17 @@ import io.kotest.matchers.shouldBe
  * @property pictures Each picture drawn, in order, with the one it settled on last, the standing one left out.
  * @property standing The picture on the surface as the block began.
  * @property opensOnStanding Whether the first copy taken was pixel for pixel [standing], and so was left out.
+ * @property copiedNanos When the copy of each of [pictures] was asked for, on the clock [handed] is stamped with.
+ * @property playedNanos When the player was asked to play, on the same clock, or null where the block did not say.
+ * @property handed The frames media3 handed the surface meanwhile and the frames it reported dropping.
  */
 internal class PlayedPictures(
   val pictures: List<TestFrame>,
   val standing: TestFrame,
   val opensOnStanding: Boolean,
+  val copiedNanos: List<Long>,
+  val playedNanos: Long?,
+  val handed: HandedFrames,
 )
 
 /**
@@ -51,25 +60,26 @@ internal suspend fun HeldRig.shouldHavePlayedOn(
   val redrawUnseen =
     played.opensOnStanding &&
       hold.any { slot -> compareFrames(cachedExport(slot), played.standing).psnrDb >= MIN_PSNR_DB }
-  withClue("the play drew no picture") { pictures.isNotEmpty().shouldBeTrue() }
-  val matched =
-    pictures.map { picture ->
-      window.maxBy { slot -> compareFrames(cachedExport(slot), picture).psnrDb }.also { slot ->
-        assertFramesSimilar(
-          cachedExport(slot),
-          picture,
-          MIN_PSNR_DB,
-          MIN_SSIM,
-          "a picture drawn after the play is no slot of $window, its nearest being slot $slot",
-        )
-      }
+  val matched = pictures.map { picture -> window.maxBy { slot -> compareFrames(cachedExport(slot), picture).psnrDb } }
+  val timeline = played.timeline(matched)
+  withClue(timeline) {
+    withClue("the play drew no picture") { pictures.isNotEmpty().shouldBeTrue() }
+    pictures.zip(matched).forEach { (picture, slot) ->
+      assertFramesSimilar(
+        cachedExport(slot),
+        picture,
+        MIN_PSNR_DB,
+        MIN_SSIM,
+        "a picture drawn after the play is no slot of $window, its nearest being slot $slot",
+      )
     }
+  }
   // A seek asked for right before the play can land on the paused player first and draw [from] before the play takes
   // effect. The play then replays the hold from its first slot, as from any paused later slot of it, so that landing
   // stands before the play. A play that shows a later slot and then goes back to the hold still fails the order.
   val run =
     if (seekLanding && matched.size > 1 && matched[0] == from && matched[1] < from) matched.drop(1) else matched
-  withClue("the slots drawn after the play, in order, were $matched") {
+  withClue("$timeline. The slots drawn after the play, in order, were $matched") {
     withClue("the first is no slot of the hold $hold, the hold's own redraw showing as the picture before") {
       val opening = if (redrawUnseen) hold.first..hold.last + 1 else hold
       (run.first() in opening).shouldBeTrue()
@@ -80,3 +90,23 @@ internal suspend fun HeldRig.shouldHavePlayedOn(
   }
   return matched.last()
 }
+
+// What the play did and when, for a failure to say: each copy and each frame media3 handed the surface, in
+// milliseconds after the player was asked to play, with the slot each is of. A copy the surface never showed in time
+// reads here as a slot media3 handed over and no copy caught, a skipped slot as one media3 never handed over.
+private fun PlayedPictures.timeline(matched: List<Int>): String {
+  val origin = playedNanos ?: (handed.frames.map { it.handedNanos } + copiedNanos).minOrNull() ?: 0L
+
+  fun after(nanos: Long) = "${(nanos - origin) / NANOS_IN_MILLI} ms"
+  val copies = copiedNanos.zip(matched).map { (nanos, slot) -> "slot $slot at ${after(nanos)}" }
+  val frames =
+    handed.frames.map { frame ->
+      val slot = outputSlotOf(frame.presentationTimeUs.microseconds, FIXTURE_FRAME_RATE)
+      "slot $slot (${frame.presentationTimeUs} us) at ${after(frame.handedNanos)}"
+    }
+  val start = if (playedNanos == null) "the first of them" else "the player was asked to play"
+  return "Times are after $start. The first copy was the standing picture: $opensOnStanding. Copies asked for: " +
+    "$copies. Frames media3 handed the surface: $frames. Frames media3 dropped: ${handed.dropped}"
+}
+
+private const val NANOS_IN_MILLI = 1_000_000L

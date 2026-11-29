@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.media3.transformer.CompositionPlayer
@@ -316,6 +317,7 @@ internal class HeldRig(
     val drawnPast = mutableListOf<TestFrame>()
     val played =
       picturesSeen { seen ->
+        val playedNanos = SystemClock.elapsedRealtimeNanos()
         player.play()
         awaitOrFail(
           "the playhead to pass slot $past, which reads ${player.currentPosition()}, and the surface to draw a " +
@@ -328,6 +330,7 @@ internal class HeldRig(
         }
         player.pause()
         delay(SETTLE)
+        playedNanos
       }
     return played
   }
@@ -339,34 +342,53 @@ internal class HeldRig(
    * standing when [block] began is not listed either, since nothing [block] did drew it. A picture drawn and replaced
    * between two copies is not seen, so this lists what was drawn at most.
    */
-  suspend fun picturesDuring(block: suspend () -> Unit): List<TestFrame> = picturesSeen { block() }.pictures
+  suspend fun picturesDuring(block: suspend () -> Unit): List<TestFrame> =
+    picturesSeen {
+      block()
+      null
+    }.pictures
 
-  // [picturesDuring], with what was seen so far handed to [block], and whether the first copy was the standing picture.
-  private suspend fun picturesSeen(block: suspend (seen: List<TestFrame>) -> Unit): PlayedPictures =
+  // [picturesDuring], with what was seen so far handed to [block], which answers when it asked the player to play, if
+  // it did. Each copy is stamped as it is asked for, on the clock the engine stamps the frames media3 hands over with.
+  private suspend fun picturesSeen(block: suspend (seen: List<TestFrame>) -> Long?): PlayedPictures =
     coroutineScope {
       val seen = mutableListOf<TestFrame>()
+      val stamps = mutableListOf<Long>()
+      val log = engine.frameLog
+      log.start()
       val standing = view.copyPixels(FIXTURE_FRAME)
 
-      fun note(frame: TestFrame) {
+      suspend fun note() {
+        val asked = SystemClock.elapsedRealtimeNanos()
+        val frame = view.copyPixels(FIXTURE_FRAME)
         synchronized(seen) {
-          if (seen.lastOrNull()?.pixels?.contentEquals(frame.pixels) != true) seen += frame
+          if (seen.lastOrNull()?.pixels?.contentEquals(frame.pixels) != true) {
+            seen += frame
+            stamps += asked
+          }
         }
       }
       val sampler =
         launch(Dispatchers.Default) {
-          while (isActive) note(view.copyPixels(FIXTURE_FRAME))
+          while (isActive) note()
         }
-      try {
-        block(seen)
-      } finally {
-        sampler.cancelAndJoin()
-      }
-      note(view.copyPixels(FIXTURE_FRAME))
+      val playedNanos =
+        try {
+          block(seen)
+        } finally {
+          sampler.cancelAndJoin()
+        }
+      note()
+      val handed = log.stop()
       val opensOnStanding = seen.firstOrNull()?.pixels?.contentEquals(standing.pixels) == true
+      val listed = if (opensOnStanding) 1 else 0
       PlayedPictures(
-        pictures = if (opensOnStanding) seen.drop(1) else seen.toList(),
+        pictures = seen.drop(listed),
         standing = standing,
         opensOnStanding = opensOnStanding,
+        copiedNanos = stamps.drop(listed),
+        playedNanos = playedNanos,
+        handed = handed,
       )
     }
 

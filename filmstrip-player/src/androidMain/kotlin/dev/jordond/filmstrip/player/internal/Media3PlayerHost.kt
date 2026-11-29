@@ -6,11 +6,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Display
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.effect.MultipleInputVideoGraph
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.export.EngineComponents
@@ -54,6 +56,11 @@ internal class Media3PlayerHost(
   private val components: EngineComponents,
 ) {
   private val handler = Handler(thread.looper)
+
+  /**
+   * Records the frames the standing player hands the surface and the frames it drops, once a test starts it.
+   */
+  val frameLog = Media3FrameLog(SystemClock::elapsedRealtimeNanos)
 
   /**
    * The player standing now, or null before [start] and after [release].
@@ -151,8 +158,20 @@ internal class Media3PlayerHost(
   // The frame listener is called on media3's playback thread, once for each frame the video graph hands the surface.
   private fun CompositionPlayer.listenTo(generation: Int) {
     addListener(listenerFor(generation))
+    addAnalyticsListener(
+      object : AnalyticsListener {
+        override fun onDroppedVideoFrames(
+          eventTime: AnalyticsListener.EventTime,
+          droppedFrames: Int,
+          elapsedMs: Long,
+        ) {
+          if (generation == epoch) frameLog.dropped(droppedFrames)
+        }
+      },
+    )
     setVideoFrameMetadataListener { presentationTimeUs, _, _, _ ->
       if (generation == epoch) {
+        frameLog.handed(presentationTimeUs)
         status.renderedUs = presentationTimeUs
         seeks.frameDrawn()
         onFrame()
