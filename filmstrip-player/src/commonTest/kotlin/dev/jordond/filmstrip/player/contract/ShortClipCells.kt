@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.NEAREST_FRAME_TIE
@@ -24,7 +25,13 @@ internal class Cell(
   val writtenAtSpeed: Double? = null,
   val writtenFrames: Long? = null,
   val seam: Seam? = null,
-)
+) {
+  /**
+   * Whether a track of the [edit] that carries video holds more than one clip, so its export plays one clip into the
+   * next.
+   */
+  val joinsClips: Boolean = edit.tracks.any { it.content != TrackContent.Audio && it.clips.size > 1 }
+}
 
 /**
  * Where two clips of one source meet: the first [slot] the second clip covers, the [whole] edit that plays the same run

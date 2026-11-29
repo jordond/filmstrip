@@ -74,8 +74,8 @@ interface ShortClipBackend : ClipParityBackend {
   fun frameReadLead(rate: Int): Duration = 1.seconds / rate / 4
 
   /**
-   * Drops the file [composition] exported to after a seam cell read the wrong frame from it, so the next read exports
-   * it again, and says whether it did.
+   * Drops the file [composition] exported to after a cell that joins clips read the wrong frame from it, so the next
+   * read exports it again, and says whether it did.
    *
    * False by default, so a wrong frame fails the cell. A backend whose platform now and then hands its export a stale
    * decoded picture at a seam overrides this, naming that limit, and the cell reads one fresh export.
@@ -194,8 +194,8 @@ abstract class ShortClipCellReader(
     try {
       assertFileReads(cell, references, rate)
     } catch (stale: AssertionError) {
-      if (cell.seam == null || !forgetStaleSeamExport(cell.edit)) throw stale
-      println("Exporting the seam cell again after a stale frame: ${stale.message}")
+      if (!cell.joinsClips || !forgetStaleSeamExport(cell.edit)) throw stale
+      println("Exporting the cell again after a stale frame: ${stale.message}")
       assertFileReads(cell, references, rate)
     }
     cell.writtenAtSpeed?.let { speed -> assertWrittenLength(source, cell.edit, duration, speed) }
@@ -207,7 +207,8 @@ abstract class ShortClipCellReader(
     rate: Int,
   ) = cell.reads.forEach { read ->
     val frame = exportFrame(cell.edit, outputSlotTime(read.slot, rate))
-    assertSameFrame(references.getValue(read.sourceFrame), frame, read.slot, "the file at slot ${read.slot}")
+    val closest = closestOf(references, frame)
+    assertSameFrame(references.getValue(read.sourceFrame), frame, read.slot, "the file at slot ${read.slot}, $closest,")
   }
 
   private suspend fun assertPreview(
