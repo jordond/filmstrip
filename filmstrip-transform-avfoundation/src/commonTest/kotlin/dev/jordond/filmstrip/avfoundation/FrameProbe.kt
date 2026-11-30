@@ -45,6 +45,7 @@ import platform.CoreMedia.CMTimeSubtract
 import platform.Foundation.NSURL
 import kotlin.math.abs
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
 
 /**
  * One decoded video frame, held as RGBA bytes.
@@ -189,6 +190,13 @@ internal fun frameOf(
     CGImageRelease(frame)
   }
 }
+
+/**
+ * How far a written sample may sit from its slot on the output frame grid.
+ *
+ * A slot's time is rounded to whole microseconds, and that rounding is all that separates a sample from its slot.
+ */
+internal val SLOT_ROUNDING: Duration = 1.microseconds
 
 /**
  * When each video sample of the file at [path] is presented, earliest first.

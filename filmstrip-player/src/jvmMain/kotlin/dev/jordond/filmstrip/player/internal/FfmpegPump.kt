@@ -296,8 +296,8 @@ internal class FfmpegPump(
     }
 
     if (token != generation) return
-    // A stop or seek of ours moves the generation before it closes the stream, and a closed stream reads back no status,
-    // so only a process that failed on its own is reported here.
+    // A stop or seek of ours moves the generation before it closes the stream, and a closed stream reads back no
+    // status, so only a process that failed on its own is reported here.
     val status = exit.await()
     if (token != generation) return
     if (status != null && status != 0) {

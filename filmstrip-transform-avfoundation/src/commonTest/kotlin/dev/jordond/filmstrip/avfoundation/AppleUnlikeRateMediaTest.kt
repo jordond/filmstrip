@@ -68,7 +68,7 @@ class AppleUnlikeRateMediaTest {
     withClue("$sourceRate fps at $RATE wrote ${times.size} frames: $times") {
       times.size.toLong() shouldBe outputSlotOf(length, RATE)
       times.forEachIndexed { index, time ->
-        ((time - outputSlotTime(index.toLong(), RATE)).absoluteValue <= SAMPLE_TOLERANCE).shouldBeTrue()
+        ((time - outputSlotTime(index.toLong(), RATE)).absoluteValue <= SLOT_ROUNDING).shouldBeTrue()
       }
     }
     NSFileManager.defaultManager.removeItemAtPath(source, error = null)
@@ -79,6 +79,5 @@ class AppleUnlikeRateMediaTest {
     val TIMEOUT = 3.minutes
     const val RATE = 30
     const val FRAMES = 26
-    val SAMPLE_TOLERANCE = 1.milliseconds
   }
 }

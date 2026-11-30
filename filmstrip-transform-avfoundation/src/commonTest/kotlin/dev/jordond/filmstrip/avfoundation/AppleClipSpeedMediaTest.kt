@@ -159,7 +159,7 @@ class AppleClipSpeedMediaTest {
       withClue("a looping clip at $LOOP_SPEED wrote ${times.size} frames: $times") {
         times.size.toLong() shouldBe outputSlotOf(LOOP_RUN, LOOP_RATE)
         times.forEachIndexed { index, time ->
-          ((time - outputSlotTime(index.toLong(), LOOP_RATE)).absoluteValue <= SAMPLE_TOLERANCE).shouldBeTrue()
+          ((time - outputSlotTime(index.toLong(), LOOP_RATE)).absoluteValue <= SLOT_ROUNDING).shouldBeTrue()
         }
       }
 
@@ -206,7 +206,7 @@ class AppleClipSpeedMediaTest {
       withClue("a clip at $speed wrote ${times.size} frames: $times") {
         times.size.toLong() shouldBe outputSlotOf(length, LOOP_RATE)
         times.forEachIndexed { index, time ->
-          ((time - outputSlotTime(index.toLong(), LOOP_RATE)).absoluteValue <= SAMPLE_TOLERANCE).shouldBeTrue()
+          ((time - outputSlotTime(index.toLong(), LOOP_RATE)).absoluteValue <= SLOT_ROUNDING).shouldBeTrue()
         }
       }
       val last = outputSlotTime(times.size.toLong() - 1, LOOP_RATE)
@@ -326,7 +326,7 @@ class AppleClipSpeedMediaTest {
     withClue("speed $speed wrote ${times.size} frames: $times") {
       times.size.toLong() shouldBe outputSlotOf(length, RATE)
       times.forEachIndexed { index, time ->
-        ((time - outputSlotTime(index.toLong(), RATE)).absoluteValue <= SAMPLE_TOLERANCE).shouldBeTrue()
+        ((time - outputSlotTime(index.toLong(), RATE)).absoluteValue <= SLOT_ROUNDING).shouldBeTrue()
       }
     }
 
@@ -397,7 +397,6 @@ class AppleClipSpeedMediaTest {
     const val MIN_SHIFTED_HZ = 60
     const val MAX_SHIFTED_HZ = 8_000
     const val AUDIO_LENGTH_TOLERANCE_SECONDS = 2.0 * 1024 / 48_000
-    val SAMPLE_TOLERANCE = 1.milliseconds
     val TONE_WINDOW = 100.milliseconds
   }
 }
