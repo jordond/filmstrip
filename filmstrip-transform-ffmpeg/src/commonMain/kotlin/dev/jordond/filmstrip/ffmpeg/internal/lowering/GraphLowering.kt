@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.outputSlotOf
-import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.effect.AuxInput
 import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.FilterNode
@@ -11,10 +10,8 @@ import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.DEFAULT_BYTES_ROOT
-import dev.jordond.filmstrip.ffmpeg.internal.process.readablePath
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
 import dev.jordond.filmstrip.transform.internal.heldTail
@@ -50,6 +47,7 @@ import kotlin.time.Duration
  * @param liveFallback Why this plan draws its maps with its graph, handed through on the invocation.
  * @param copyVideoPackets How many video packets a copy bounding its end writes, from
  *   [dev.jordond.filmstrip.transform.internal.copy.copyPrefixOf]. Null when they were not read.
+ * @param loopedReads The list each clip [loopedAsks] names reads its picture off, by the clip's source index.
  */
 internal class GraphLowering(
   private val negotiated: ResolvedComposition,
@@ -62,6 +60,7 @@ internal class GraphLowering(
   private val liveForm: Invocation? = null,
   private val liveFallback: String? = null,
   private val copyVideoPackets: Int? = null,
+  private val loopedReads: Map<Int, LoopedSource> = emptyMap(),
 ) {
   private val tracks = negotiated.tracks
   private val output = negotiated.output
@@ -70,15 +69,7 @@ internal class GraphLowering(
 
   private val inputs = mutableListOf<InputSpec>()
 
-  // The input each track's clips are opened through, by track and then by
-  // ResolvedClip.sourceIndex, so every pass of one clip reads the same decoder.
-  private val clipInput = mutableListOf<Map<Int, Int>>()
   private val graph = FilterGraphBuilder()
-
-  // The pads waiting to be handed out for an input whose branch was split, keyed by the pad the
-  // split reads. Filled the first time a pass asks for a branch of a clip the plan laid more than
-  // once, and drained in the order the passes are lowered.
-  private val branches = mutableMapOf<String, ArrayDeque<String>>()
 
   // Every file the graph's nodes reach for by placeholder, gathered as the fragments carrying them
   // are consumed.
@@ -95,6 +86,9 @@ internal class GraphLowering(
   private val runsLook: Boolean =
     (tracks.flatMap { track -> track.clips.flatMap { it.effects } } + negotiated.compositionEffects)
       .any { it.effect.fragment.laysBranches }
+
+  private val clipBranches =
+    ClipBranches(negotiated, graph, inputs, bytesRoot, loopedReads, if (runsLook) LOOK_DECODER_THREADS else null)
 
   // The source time composition time zero maps to, for a caller windowing this graph with an input
   // seek. Only a single clip on a track that opens with the composition can be windowed: a concat's
@@ -151,28 +145,14 @@ internal class GraphLowering(
       return negotiated.copyInvocation(seekBase, sdColors, bytesRoot, copyVideoPackets)
     }
 
-    // One input per clip the caller wrote, not per pass the plan laid. A looping track names the
-    // same clip once for every pass, and an input per pass would open a decoder for each, whose
-    // frames add up with every pass laid. The split those passes read from is not free either: it
-    // clones every frame onto all of its outputs out of one buffer, and concat pulls from the
-    // branch it is on and no other, so the frames a pass keeps sit in the graph until the last
-    // branch has read them. That is one pass of decoded frames, however many passes there are.
-    tracks.forEach { track ->
-      val indices = mutableMapOf<Int, Int>()
-      track.clips.forEach { clip ->
-        indices.getOrPut(clip.sourceIndex) {
-          inputs.size.also { inputs += inputOf(clip) }
-        }
-      }
-      clipInput += indices
-    }
+    clipBranches.declare()
 
     val videoLabel = if (negotiated.audio == AudioSpec.AudioOnly) null else buildVideo()
     val audioLabel =
       if (output.audioFormat == null) {
         null
       } else {
-        AudioLowering(negotiated, graph, inputs) { track, clip -> branchPad(track, clip, audio = true) }.build()
+        AudioLowering(negotiated, graph, inputs) { track, clip -> clipBranches.pad(track, clip, audio = true) }.build()
       }
 
     return Invocation(
@@ -198,53 +178,14 @@ internal class GraphLowering(
     )
   }
 
-  private fun inputOf(clip: ResolvedClip): InputSpec {
-    val solid = clip.source as? MediaSource.Solid
-    if (solid != null) return InputSpec(source = solidInput(solid, clip, frameRate, negotiated.hdrTransfer))
-    val path = checkNotNull(readablePath(clip.source, bytesRoot)) { UNREADABLE_SOURCE }
-    return InputSpec(
-      source = InputSource.OfPath(path, clip.source.describe()),
-      decoderThreads = if (runsLook) LOOK_DECODER_THREADS else null,
-    )
-  }
-
-  /**
-   * The pad the [index]th laid clip of [trackIndex] reads its own branch from.
-   *
-   * A pad may be read only once, so a clip the plan laid more than once cannot have every pass read
-   * its input directly. The first pass to ask splits the branch into one pad per pass, and the rest
-   * take theirs from what that left.
-   */
-  private fun branchPad(
-    trackIndex: Int,
-    index: Int,
-    audio: Boolean,
-  ): String {
-    val clips = tracks[trackIndex].clips
-    val sourceIndex = clips[index].sourceIndex
-    val input = clipInput[trackIndex].getValue(sourceIndex)
-    // The planner settled which audio track the clip plays, and ffprobe lists a source's audio tracks in the order
-    // ffmpeg numbers its audio streams, so the track's ordinal is the stream to read.
-    val pad = if (audio) "$input:a:${checkNotNull(clips[index].audioTrack).ordinal}" else "$input:v"
-    // A pass that lays no picture reads no video branch, and a split outlet nothing reads is a graph
-    // ffmpeg refuses to run.
-    val passes = clips.count { it.sourceIndex == sourceIndex && (audio || slotsOf(it) > 0) }
-    if (passes == 1) return pad
-
-    return branches
-      .getOrPut(pad) {
-        val outlets = List(passes) { pass -> "${if (audio) "a" else "v"}${input}p$pass" }
-        if (audio) graph.asplit(pad, outlets) else graph.split(pad, outlets)
-        ArrayDeque(outlets)
-      }.removeFirst()
-  }
-
   private fun buildVideo(): String {
     val primary = tracks.first()
     // A clip covering no output slot lays no picture at all. Its sound is exact, so it still plays.
     val segments =
       primary.clips.mapIndexedNotNull { index, clip ->
-        slotsOf(clip).takeIf { it > 0 }?.let { slots -> buildClip(clip, index, branchPad(0, index, false), slots) }
+        slotsOf(clip).takeIf { it > 0 }?.let { slots ->
+          buildClip(clip, index, clipBranches.pad(0, index, audio = false), slots)
+        }
       }
     check(segments.isNotEmpty()) { "The primary covers no output slot, which the planner refuses before it lowers." }
 
@@ -485,13 +426,11 @@ internal class GraphLowering(
     }.takeIf { readsLivePlanes }
 
   // How many output slots a clip's span covers, which is how many frames its picture is cut to.
-  private fun slotsOf(clip: ResolvedClip): Long =
-    outputSlotsOf(clip.span, frameRate).let { if (it.isEmpty()) 0 else it.last - it.first + 1 }
+  private fun slotsOf(clip: ResolvedClip): Long = clip.pictureSlots(frameRate)
 
   private companion object {
     val SETPTS = RESTART_PTS
     val NULL_VIDEO = FilterNode("null")
-    const val LOOK_DECODER_THREADS = 1
   }
 }
 

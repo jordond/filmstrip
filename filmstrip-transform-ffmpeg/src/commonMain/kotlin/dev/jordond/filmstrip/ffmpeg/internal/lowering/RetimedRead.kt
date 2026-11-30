@@ -27,16 +27,40 @@ import kotlin.time.Duration.Companion.seconds
  * so [readClockOrigin] is the origin of either.
  */
 internal fun ResolvedClip.readAt(frameRate: Int): List<FilterNode> {
-  if (!retimes(frameRate)) {
-    val trim = FilterNode("trim", "start" to formatSeconds(start.seconds()), "end" to formatSeconds(end.seconds()))
-    return listOf(trim, RESTART_PTS)
-  }
-  val sourceRate = sourceRateOr(frameRate)
-  val opens = formatSeconds(retimedReadOpens(frameRate).seconds())
-  val trim = FilterNode("trim", "start" to opens, "end" to formatSeconds((end + 1.seconds / sourceRate).seconds()))
-  val lead = spanLead(frameRate)
-  return listOf(trim) + retimedNodes(start, speed, frameRate, sourceRate, lead)
+  val window = readWindow(frameRate)
+  val trim =
+    FilterNode(
+      "trim",
+      "start" to formatSeconds(window.opens.seconds()),
+      "end" to formatSeconds(window.end.seconds()),
+    )
+  if (!retimes(frameRate)) return listOf(trim, RESTART_PTS)
+  return listOf(trim) + retimedNodes(start, speed, frameRate, sourceRateOr(frameRate), spanLead(frameRate))
 }
+
+/**
+ * The source time a read of a clip's picture keeps.
+ *
+ * @property opens The source time the read keeps frames from.
+ * @property end The source time the read keeps no frame at or past.
+ */
+internal class ReadWindow(
+  val opens: Duration,
+  val end: Duration,
+)
+
+/**
+ * The source time [readAt] trims this clip's picture to at [frameRate].
+ *
+ * A retimed read opens half a source frame ahead of the frame its first slot shows and runs a frame past the clip's
+ * end. A plain read keeps the clip's own span of its source.
+ */
+internal fun ResolvedClip.readWindow(frameRate: Int): ReadWindow =
+  if (retimes(frameRate)) {
+    ReadWindow(retimedReadOpens(frameRate), end + 1.seconds / sourceRateOr(frameRate))
+  } else {
+    ReadWindow(start, end)
+  }
 
 /**
  * Whether this clip's frames are moved onto its slots at [frameRate] by their source time.

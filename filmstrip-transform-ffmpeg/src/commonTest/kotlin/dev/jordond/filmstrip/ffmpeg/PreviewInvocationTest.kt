@@ -17,10 +17,12 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.PreviewPixels
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.formatSeconds
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.hdrPixelFormatFor
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedReadOf
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewArguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewFrameBytes
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewLanding
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.writtenPixelFormat
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Size
@@ -29,6 +31,7 @@ import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainInOrder
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
@@ -96,6 +99,23 @@ class PreviewInvocationTest {
   fun `keeps the source timestamps in front of the graph`() {
     previewArgumentsFor(400.milliseconds) shouldContain "-copyts"
     previewArgumentsFor(400.milliseconds) shouldContain "-start_at_zero"
+  }
+
+  // -start_at_zero takes an input's first timestamp off it, and on a list that is the pre-roll ahead of the inpoint,
+  // which would move every pass off the window the graph cuts it with.
+  @Test
+  fun `leaves a list of passes on the list's own clock`() {
+    val read =
+      loopedReadOf(LOOPED, listOf(true, true), 2.seconds, PassListing.whole(Duration.ZERO, Duration.ZERO).read(null))
+    val looped = graphed(seekBase = null, source = InputSource.OfPasses(LOOPED, LOOPED, read))
+
+    val previewed = looped.previewArguments(TOOLCHAIN, FfmpegConfig(), INPUTS, emptyList(), Duration.ZERO)
+
+    previewed shouldNotContain "-copyts"
+    previewed shouldNotContain "-start_at_zero"
+    previewed shouldContainInOrder listOf("-seek_timestamp", "1", "-f", "concat", "-safe", "0", "-i")
+    val plain = graphed(seekBase = null).previewArguments(TOOLCHAIN, FfmpegConfig(), INPUTS, emptyList(), Duration.ZERO)
+    plain shouldContain "-start_at_zero"
   }
 
   // A clip that opens on its source's first frame has nothing to seek past at composition time
@@ -363,9 +383,10 @@ class PreviewInvocationTest {
     hdrTransfer: HdrTransfer? = null,
     encoder: String = "libx264",
     previewColor: List<FilterNode> = emptyList(),
+    source: InputSource = InputSource.OfPath("/fixtures/a.mp4"),
   ): Invocation =
     Invocation(
-      inputs = listOf(InputSpec(InputSource.OfPath("/fixtures/a.mp4"))),
+      inputs = listOf(InputSpec(source)),
       filterGraph = "[0:v]trim=start=0.500000:end=1.500000[v];[0:a]anull[a]",
       videoLabel = "v",
       audioLabel = "a",
@@ -431,6 +452,7 @@ class PreviewInvocationTest {
 
   private companion object {
     val INPUTS = listOf("/fixtures/a.mp4")
+    const val LOOPED = "/fixtures/a.mp4"
     val OVERLAY_INPUTS = listOf("/fixtures/a.mp4", "/fixtures/logo.png")
 
     // The output's rate, which is the grid a scrub lands on.

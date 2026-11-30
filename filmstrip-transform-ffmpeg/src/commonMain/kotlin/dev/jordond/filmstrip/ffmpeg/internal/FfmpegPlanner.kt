@@ -15,12 +15,15 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.GraphLowering
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LIVE_PROTOCOL
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedAsk
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.canToneMap
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.drawsAuthoredFill
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.filterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.hdrPixelFormatFor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.liveFilterNames
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedAsks
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.noLiveProtocol
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.tooManyLiveInputs
 import dev.jordond.filmstrip.ffmpeg.internal.picture.decodingOverlayPictures
@@ -157,6 +160,30 @@ internal class FfmpegPlanner(
     }
 
   /**
+   * What the looping clips of an export of [composition] at [ask] ask of their sources, which the engine proves into
+   * the reads [lower] takes.
+   *
+   * Empty when no track loops, the plan is refused, or a source is one [lower] refuses.
+   */
+  fun loopedAsksOf(
+    composition: Composition,
+    ask: Ask,
+  ): List<LoopedAsk> =
+    try {
+      if (composition.tracks.none { it.looping } || sourceRefusal(composition) != null) {
+        emptyList()
+      } else {
+        planner
+          .negotiate(composition, ask, emptySet())
+          .composition
+          ?.loopedAsks()
+          .orEmpty()
+      }
+    } catch (_: MediaBytesFileFailure) {
+      emptyList()
+    }
+
+  /**
    * [export] with the plan it falls back on settled over the packets [read] lists, through
    * [ExportPlanner.withFallbackCopyPackets].
    */
@@ -174,7 +201,8 @@ internal class FfmpegPlanner(
    * them whether the copy is reachable and where the window then opens. Each source in [sdColors] sits on SD primaries,
    * which takes this build's `colorspace` filter, since an export or a preview of it can draw the clip through one.
    * The packets in [Ask.copyPackets] give the count a copy ending before its source does stops its video on, which the
-   * planner settles on [ResolvedComposition.copyPrefix].
+   * planner settles on [ResolvedComposition.copyPrefix]. Every clip [loopedAsksOf] names for the same [ask] needs its
+   * read in [loopedReads].
    */
   fun lower(
     composition: Composition,
@@ -183,9 +211,10 @@ internal class FfmpegPlanner(
     sdColors: Map<MediaSource, SdColor> = emptyMap(),
     bt709Sources: Set<MediaSource> = emptySet(),
     tailFormatSources: Set<MediaSource> = emptySet(),
+    loopedReads: Map<Int, LoopedSource> = emptyMap(),
   ): LoweredExport<Invocation> =
     try {
-      lowerReadable(composition, ask, dropped, sdColors, bt709Sources, tailFormatSources)
+      lowerReadable(composition, ask, dropped, sdColors, bt709Sources, tailFormatSources, loopedReads)
     } catch (failure: MediaBytesFileFailure) {
       refusedLowering(FilmstripError.SourceUnreadable(failure.source, failure.message))
     }
@@ -197,6 +226,7 @@ internal class FfmpegPlanner(
     sdColors: Map<MediaSource, SdColor>,
     bt709Sources: Set<MediaSource>,
     tailFormatSources: Set<MediaSource>,
+    loopedReads: Map<Int, LoopedSource>,
   ): LoweredExport<Invocation> {
     sourceRefusal(composition)?.let { return it }
 
@@ -238,6 +268,7 @@ internal class FfmpegPlanner(
         liveForm = liveForm,
         liveFallback = liveFallback,
         copyVideoPackets = negotiated.copyPrefix?.count,
+        loopedReads = loopedReads,
       ).build()
     }
     val fragments = effects.map { it.effect.fragment }

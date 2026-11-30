@@ -12,14 +12,17 @@ import kotlinx.io.files.SystemFileSystem
  * @property path What ffmpeg is handed for the input.
  * @property source The caller's own name for the input, or null when it is not a local file, like a generated input or
  * a remote URL, which nothing here can look for on disk.
+ * @property file The file on disk the input reads, which is [path] unless ffmpeg is handed a list naming it.
  */
 internal class ResolvedInput(
   val path: String,
   val source: String?,
+  val file: String = path,
 )
 
 /**
- * Turns [input] into what the command line names, writing an in-memory picture into this directory first.
+ * Turns [input] into what the command line names, writing an in-memory picture or a list of passes into this
+ * directory first.
  *
  * A live input names the port [feeds] listens on for it.
  *
@@ -33,6 +36,10 @@ internal fun Scratch.resolve(
     is InputSource.OfPath -> {
       ResolvedInput(input.path, input.description)
     }
+    is InputSource.OfPasses -> {
+      val list = write(input.read.listText().encodeToByteArray(), PASS_LIST_EXTENSION)
+      ResolvedInput(list, input.description, file = input.path)
+    }
     is InputSource.OfImage -> {
       val path = materialise(input.image)
       ResolvedInput(path, input.image.describe().takeUnless { path.contains("://") })
@@ -45,10 +52,11 @@ internal fun Scratch.resolve(
     }
   }
 
+private const val PASS_LIST_EXTENSION = "ffconcat"
 private const val UNBOUND_LIVE_INPUT = "A live input was resolved with no feeds bound for it."
 
 /**
  * The source of the first local input that is no longer on disk, or null when every one of them is still there.
  */
 internal fun List<ResolvedInput>.missingSource(): String? =
-  firstOrNull { it.source != null && !SystemFileSystem.exists(Path(it.path)) }?.source
+  firstOrNull { it.source != null && !SystemFileSystem.exists(Path(it.file)) }?.source

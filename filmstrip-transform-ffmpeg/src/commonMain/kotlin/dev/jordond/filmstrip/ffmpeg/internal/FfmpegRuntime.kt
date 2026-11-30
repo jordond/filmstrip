@@ -6,10 +6,20 @@ import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.ffmpeg.FfmpegBinaries
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime.Companion.of
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.ConcatEntry
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.concatListText
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.listablePath
 import dev.jordond.filmstrip.ffmpeg.internal.probe.FirstFrame
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PASS_PACKET_READ
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PASS_PROBE_MARGIN
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PROBE_ARGUMENTS
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassPacket
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
+import dev.jordond.filmstrip.ffmpeg.internal.probe.ProvenEntry
 import dev.jordond.filmstrip.ffmpeg.internal.probe.SYNC_SAMPLE_WINDOW
+import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.probe.UNLISTED_PACKETS
 import dev.jordond.filmstrip.ffmpeg.internal.probe.copyPacketArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.firstFrameArguments
@@ -18,10 +28,15 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.packetCapReason
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseCopyPacket
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseFirstFrame
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseMediaInfo
+import dev.jordond.filmstrip.ffmpeg.internal.probe.parsePassPacket
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseSdColor
+import dev.jordond.filmstrip.ffmpeg.internal.probe.parseSourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseSyncSample
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseVideoMatrix
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseVideoPixelFormat
+import dev.jordond.filmstrip.ffmpeg.internal.probe.passPacketCap
+import dev.jordond.filmstrip.ffmpeg.internal.probe.passProbeArguments
+import dev.jordond.filmstrip.ffmpeg.internal.probe.provenEntry
 import dev.jordond.filmstrip.ffmpeg.internal.probe.syncSampleArguments
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.DEFAULT_BYTES_ROOT
@@ -32,6 +47,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.LiveFeedRequest
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProcessOutput
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProcessRunner
+import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.TIMED_OUT
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainLocator
@@ -51,6 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.io.IOException
 import kotlin.time.Duration
 
 /**
@@ -73,12 +90,15 @@ internal class FfmpegRuntime private constructor(
   private val probeLock = Mutex()
   private val probes = mutableMapOf<String, Stamped<MediaInfo>>()
 
-  // Written beside probes by the one read that fills it, and held under the same lock.
+  // Written beside probes by the one read that fills them, and held under the same lock.
   private val colorReads = mutableMapOf<String, Stamped<ColorRead>>()
+  private val sourceStarts = mutableMapOf<String, Stamped<SourceStart>>()
   private val syncSampleLock = Mutex()
   private val syncSamples = mutableMapOf<Triple<String, FileStamp?, Duration>, Duration?>()
   private val firstFrameLock = Mutex()
   private val firstFrames = mutableMapOf<String, Stamped<FirstFrame>>()
+  private val passLock = Mutex()
+  private val passReads = LinkedHashMap<PassKey, PassRead>()
   private val copyPacketLock = Mutex()
   private val copyPacketReads = mutableMapOf<String, PacketWindow>()
   private val capabilityLock = Mutex()
@@ -91,7 +111,7 @@ internal class FfmpegRuntime private constructor(
   var probeSpawns: Int = 0
     private set
 
-  // How many times the SD colour read spawned ffprobe on its own, counted the same way.
+  // How many times the colour read or the source start spawned ffprobe on its own, counted the same way.
   var sdColorSpawns: Int = 0
     private set
 
@@ -101,6 +121,10 @@ internal class FfmpegRuntime private constructor(
 
   // How many times the sync-sample probe was actually spawned, counted the same way.
   var syncSampleSpawns: Int = 0
+    private set
+
+  // How many times a pass's packets were actually listed, counted the same way.
+  var passProbeSpawns: Int = 0
     private set
 
   // How many times a copy's packets were actually read, counted the same way.
@@ -211,12 +235,29 @@ internal class FfmpegRuntime private constructor(
     probeLock.withLock {
       val stamp = stampOf(path)
       colorReads[path]?.valueAt(stamp)?.let { return@withLock ProbeAnswer.Answered(it) }
-      sdColorSpawns++
-      val timeout = deadline(Duration.ZERO)
-      val output = capture(listOf(toolchain.ffprobe) + PROBE_ARGUMENTS + path, timeout)
-      if (output.timedOut) return@withLock expired(ProbeOperation.COLOR_READ, timeout)
-      if (!output.started || output.exitCode != 0) return@withLock ProbeAnswer.Answered(null)
-      ProbeAnswer.Answered(colorReadOf(output.stdout).also { colorReads[path] = Stamped(stamp, it) })
+      when (val read = readStreams(toolchain, path, stamp, ProbeOperation.COLOR_READ)) {
+        is ProbeAnswer.Expired -> read
+        is ProbeAnswer.Answered -> ProbeAnswer.Answered(colorReads[path]?.valueAt(stamp))
+      }
+    }
+
+  /**
+   * Where [path]'s timestamps begin, answering null when [path] could not be read.
+   *
+   * Answers from the spawn [probe] or [colorRead] already made for the file, and spawns once for this otherwise.
+   * Cached the same way. A read still running at its [deadline] is [ProbeAnswer.Expired].
+   */
+  suspend fun sourceStart(
+    toolchain: Toolchain,
+    path: String,
+  ): ProbeAnswer<SourceStart?> =
+    probeLock.withLock {
+      val stamp = stampOf(path)
+      sourceStarts[path]?.valueAt(stamp)?.let { return@withLock ProbeAnswer.Answered(it) }
+      when (val read = readStreams(toolchain, path, stamp, ProbeOperation.SOURCE_PROBE)) {
+        is ProbeAnswer.Expired -> read
+        is ProbeAnswer.Answered -> ProbeAnswer.Answered(sourceStarts[path]?.valueAt(stamp))
+      }
     }
 
   /**
@@ -260,6 +301,59 @@ internal class FfmpegRuntime private constructor(
     }
 
   /**
+   * What one pass of a looped read of [path] takes, proven from the packets a one entry concat list hands out.
+   *
+   * The entry first seeks to [relIn] past [effectiveStart]. When the picture that seek lands on is not a key frame at
+   * or before [opening] the entry opens at the file's start instead, and the packets are listed once more from there
+   * for the outpoint. A listing that fails, or prints more than [passPacketCap] packets, proves nothing, so the pass
+   * opens at the file's start and reads to its end.
+   *
+   * The latest [MAX_PASS_READS] answers are held by path, the file's [FileStamp] and every time given here, and a
+   * failed listing is not held. A listing still running at the [deadline] of the span it reads is
+   * [ProbeAnswer.Expired].
+   *
+   * @param start The starts [sourceStart] read for [path].
+   * @param effectiveStart The file timestamp the read's source time counts from.
+   * @param relIn How far into the source the entry seeks, at or before [opening].
+   * @param opening The source time of the first picture the pass shows.
+   * @param end The source time the pass shows no picture at or past.
+   */
+  suspend fun passRead(
+    toolchain: Toolchain,
+    path: String,
+    start: SourceStart,
+    effectiveStart: Duration,
+    relIn: Duration,
+    opening: Duration,
+    end: Duration,
+  ): ProbeAnswer<PassRead> =
+    passLock.withLock {
+      val key = PassKey(path, stampOf(path), start.format, effectiveStart, relIn, opening, end)
+      passReads.remove(key)?.let {
+        passReads[key] = it
+        return@withLock ProbeAnswer.Answered(it)
+      }
+      val seeking = PassListing.seeking(effectiveStart, relIn)
+      val whole = PassListing.whole(start.format, effectiveStart)
+      val landed =
+        when (val listed = listPass(toolchain, path, seeking, opening, end)) {
+          is ProbeAnswer.Expired -> return@withLock listed
+          is ProbeAnswer.Answered -> listed.value?.takeIf { it.landed }
+        }
+      if (landed != null) return@withLock ProbeAnswer.Answered(seeking.read(landed).also { hold(key, it) })
+      when (val listed = listPass(toolchain, path, whole, opening, end)) {
+        is ProbeAnswer.Expired -> {
+          listed
+        }
+        is ProbeAnswer.Answered -> {
+          ProbeAnswer.Answered(
+            whole.read(listed.value).also { if (listed.value != null) hold(key, it) },
+          )
+        }
+      }
+    }
+
+  /**
    * [path]'s video packets in decode order from [from] to [to], or why ffprobe could not list them.
    *
    * Only the latest window read for each path is held, with the file's [FileStamp], so the plan, the resolve behind a
@@ -291,6 +385,71 @@ internal class FfmpegRuntime private constructor(
   suspend fun heldCopyPacketReads(): Int = copyPacketLock.withLock { copyPacketReads.size }
 
   private suspend fun stampOf(path: String): FileStamp? = withContext(Dispatchers.IO) { fileStampOf(path) }
+
+  private data class PassKey(
+    val path: String,
+    val stamp: FileStamp?,
+    val formatStart: Duration,
+    val effectiveStart: Duration,
+    val relIn: Duration,
+    val opening: Duration,
+    val end: Duration,
+  )
+
+  private fun hold(
+    key: PassKey,
+    read: PassRead,
+  ) {
+    passReads[key] = read
+    while (passReads.size > MAX_PASS_READS) passReads.remove(passReads.keys.first())
+  }
+
+  // Lists the packets the one entry list for a listing hands out, or null when ffprobe could not list them or
+  // listed more than the pass's cap.
+  private suspend fun listPass(
+    toolchain: Toolchain,
+    path: String,
+    listing: PassListing,
+    opening: Duration,
+    end: Duration,
+  ): ProbeAnswer<ProvenEntry?> {
+    passProbeSpawns++
+    val listedEnd = listing.listed(end)
+    val timeout = deadline((listedEnd + PASS_PROBE_MARGIN).coerceAtLeast(Duration.ZERO))
+    val cap = passPacketCap(end)
+    val packets = mutableListOf<PassPacket>()
+    val code =
+      withContext(Dispatchers.IO) {
+        val scratch =
+          try {
+            Scratch.create()
+          } catch (_: IOException) {
+            return@withContext null
+          }
+        try {
+          val entry = ConcatEntry(listablePath(path), inpoint = listing.inpoint)
+          val list = scratch.write(concatListText(listOf(entry)).encodeToByteArray(), LIST_EXTENSION)
+          runner.run(
+            passProbeArguments(toolchain, list, listedEnd),
+            timeout,
+            onStdout = { line ->
+              parsePassPacket(line)?.let { packets += it }
+              if (packets.size > cap) throw PacketCapReached()
+            },
+            onStderr = {},
+          )
+        } catch (_: IOException) {
+          null
+        } catch (_: PacketCapReached) {
+          null
+        } finally {
+          scratch.delete()
+        }
+      } ?: return ProbeAnswer.Answered(null)
+    if (code == TIMED_OUT) return expired(PASS_PACKET_READ, timeout)
+    if (code != 0) return ProbeAnswer.Answered(null)
+    return ProbeAnswer.Answered(provenEntry(packets, listing.listed(opening), listedEnd))
+  }
 
   private class PacketWindow(
     val stamp: FileStamp?,
@@ -329,6 +488,32 @@ internal class FfmpegRuntime private constructor(
   private fun colorReadOf(stdout: String): ColorRead =
     ColorRead(parseSdColor(stdout), parseVideoMatrix(stdout), parseVideoPixelFormat(stdout))
 
+  // Holds everything one ffprobe listing says that a MediaInfo does not carry.
+  private fun holdStreams(
+    path: String,
+    stamp: FileStamp?,
+    stdout: String,
+  ) {
+    colorReads[path] = Stamped(stamp, colorReadOf(stdout))
+    parseSourceStart(stdout)?.let { sourceStarts[path] = Stamped(stamp, it) }
+  }
+
+  // The listing spawned for a file probe never read, answering whether it ran.
+  private suspend fun readStreams(
+    toolchain: Toolchain,
+    path: String,
+    stamp: FileStamp?,
+    operation: String,
+  ): ProbeAnswer<Boolean> {
+    sdColorSpawns++
+    val timeout = deadline(Duration.ZERO)
+    val output = capture(listOf(toolchain.ffprobe) + PROBE_ARGUMENTS + path, timeout)
+    if (output.timedOut) return expired(operation, timeout)
+    val ran = output.started && output.exitCode == 0
+    if (ran) holdStreams(path, stamp, output.stdout)
+    return ProbeAnswer.Answered(ran)
+  }
+
   /**
    * Reads [path] again, replacing whatever was cached for it.
    *
@@ -347,6 +532,7 @@ internal class FfmpegRuntime private constructor(
         if (held == null) {
           probes.remove(path)
           colorReads.remove(path)
+          sourceStarts.remove(path)
         } else {
           probes[path] = Stamped(stamp, held)
         }
@@ -364,7 +550,7 @@ internal class FfmpegRuntime private constructor(
     val output = capture(listOf(toolchain.ffprobe) + PROBE_ARGUMENTS + path, timeout)
     if (output.timedOut) return expired(operation, timeout)
     if (!output.started || output.exitCode != 0) return ProbeAnswer.Answered(null)
-    colorReads[path] = Stamped(stamp, colorReadOf(output.stdout))
+    holdStreams(path, stamp, output.stdout)
     return ProbeAnswer.Answered(parseMediaInfo(output.stdout, movieLengthAt(path)))
   }
 
@@ -478,6 +664,10 @@ internal class FfmpegRuntime private constructor(
     // recently used. An evicted runtime owns no process and no handle, only the toolchain and probe answers it had
     // cached, so the next caller to name that configuration pays for those again and nothing else.
     const val MAX_RUNTIMES = 8
+
+    // A looping track rarely holds more than a few clips, and an edit whose window keeps moving drops the oldest.
+    const val MAX_PASS_READS = 64
+    private const val LIST_EXTENSION = "ffconcat"
 
     private val runtimes = LinkedHashMap<Pair<FfmpegConfig, FfmpegBinaries?>, FfmpegRuntime>()
 

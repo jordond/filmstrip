@@ -19,6 +19,11 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.GraphLowering
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedSource
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedAsks
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedReadOf
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Fill
@@ -77,33 +82,52 @@ abstract class GraphLoweringCase {
     track: ResolvedTrack,
     fill: Fill = Fill.Black,
   ): Invocation {
-    val output = Size(1920, 1080)
-    val negotiated =
-      ResolvedComposition(
-        tracks = listOf(track),
-        compositionEffects = emptyList(),
-        output =
-          OutputFormat(
-            size = output,
-            videoCodec = VideoCodec.H264,
-            audioCodec = AudioCodec.Aac,
-            bitrate = null,
-            frameRate = GRID_RATE,
-            audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
-          ),
-        layoutSize = output,
-        fill = fill,
-        duration = track.duration,
-        hdr = ResolvedHdr.Keep,
-        hdrTransfer = null,
-        path = ExportPath.Transcode,
-        audio = AudioSpec.Keep,
-        adjustments = emptyList(),
-        encoderName = "libx264",
-      )
-
-    return GraphLowering(negotiated, hdrPixelFormat = null).build()
+    val negotiated = gridCompositionFor(track, fill)
+    return GraphLowering(negotiated, hdrPixelFormat = null, loopedReads = loopedSourcesFor(negotiated)).build()
   }
+
+  internal fun gridCompositionFor(
+    track: ResolvedTrack,
+    fill: Fill = Fill.Black,
+  ): ResolvedComposition {
+    val output = Size(1920, 1080)
+    return ResolvedComposition(
+      tracks = listOf(track),
+      compositionEffects = emptyList(),
+      output =
+        OutputFormat(
+          size = output,
+          videoCodec = VideoCodec.H264,
+          audioCodec = AudioCodec.Aac,
+          bitrate = null,
+          frameRate = GRID_RATE,
+          audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
+        ),
+      layoutSize = output,
+      fill = fill,
+      duration = track.duration,
+      hdr = ResolvedHdr.Keep,
+      hdrTransfer = null,
+      path = ExportPath.Transcode,
+      audio = AudioSpec.Keep,
+      adjustments = emptyList(),
+      encoderName = "libx264",
+    )
+  }
+
+  /**
+   * The read every looping clip of [negotiated] lowers with: [read] laid once a pass, the way the engine lays what
+   * it proved.
+   */
+  internal fun loopedSourcesFor(
+    negotiated: ResolvedComposition,
+    read: PassRead = WHOLE_PASS,
+    audioShift: Duration = Duration.ZERO,
+  ): Map<Int, LoopedSource> =
+    negotiated.loopedAsks().associate { ask ->
+      val laid = loopedReadOf("/clips/source.mp4", ask.laysPicture, ask.sourceLength, read)
+      ask.sourceIndex to LoopedSource(laid, audioShift)
+    }
 
   /**
    * Two clips laid down two and a half times over, scheduled by the shared [passesCovering] rather
@@ -127,6 +151,7 @@ abstract class GraphLoweringCase {
     length: Duration,
     offset: Duration,
     sourceIndex: Int,
+    source: MediaSource = this.source,
   ): ResolvedClip =
     ResolvedClip(
       source = source,
@@ -163,33 +188,43 @@ abstract class GraphLoweringCase {
       placement = placementOf(NARROW, listOf(emptyList()), Size(1920, 1080)),
     )
 
-  internal fun loopingInvocationFor(vararg tracks: ResolvedTrack): Invocation {
-    val output = Size(1920, 1080)
-    val negotiated =
-      ResolvedComposition(
-        tracks = tracks.toList(),
-        compositionEffects = emptyList(),
-        output =
-          OutputFormat(
-            size = output,
-            videoCodec = VideoCodec.H264,
-            audioCodec = AudioCodec.Aac,
-            bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, output, 30),
-            frameRate = 30,
-            audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
-          ),
-        layoutSize = output,
-        fill = Fill.Black,
-        duration = tracks.maxOf { it.duration },
-        hdr = ResolvedHdr.Keep,
-        hdrTransfer = null,
-        path = ExportPath.Transcode,
-        audio = AudioSpec.Keep,
-        adjustments = emptyList(),
-        encoderName = "libx264",
-      )
+  internal fun loopingInvocationFor(vararg tracks: ResolvedTrack): Invocation =
+    loopingInvocationFor(tracks.toList(), WHOLE_PASS)
 
-    return GraphLowering(negotiated, hdrPixelFormat = null).build()
+  internal fun loopingInvocationFor(
+    tracks: List<ResolvedTrack>,
+    read: PassRead,
+    audioShift: Duration = Duration.ZERO,
+  ): Invocation {
+    val negotiated = loopingCompositionFor(tracks)
+    val reads = loopedSourcesFor(negotiated, read, audioShift)
+    return GraphLowering(negotiated, hdrPixelFormat = null, loopedReads = reads).build()
+  }
+
+  internal fun loopingCompositionFor(tracks: List<ResolvedTrack>): ResolvedComposition {
+    val output = Size(1920, 1080)
+    return ResolvedComposition(
+      tracks = tracks,
+      compositionEffects = emptyList(),
+      output =
+        OutputFormat(
+          size = output,
+          videoCodec = VideoCodec.H264,
+          audioCodec = AudioCodec.Aac,
+          bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, output, 30),
+          frameRate = 30,
+          audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
+        ),
+      layoutSize = output,
+      fill = Fill.Black,
+      duration = tracks.maxOf { it.duration },
+      hdr = ResolvedHdr.Keep,
+      hdrTransfer = null,
+      path = ExportPath.Transcode,
+      audio = AudioSpec.Keep,
+      adjustments = emptyList(),
+      encoderName = "libx264",
+    )
   }
 
   internal fun fragmentEffect(fragment: FilterFragment): ResolvedEffect =
@@ -342,6 +377,7 @@ abstract class GraphLoweringCase {
   internal companion object {
     // A source long enough to hold a window clear of both its ends, and a window that sits there.
     val SOURCE_LENGTH = 12.seconds
+    internal val WHOLE_PASS: PassRead = PassListing.whole(Duration.ZERO, Duration.ZERO).read(null)
     val TRIM_START = 4_500.milliseconds
     val TRIM_END = 7_250.milliseconds
 

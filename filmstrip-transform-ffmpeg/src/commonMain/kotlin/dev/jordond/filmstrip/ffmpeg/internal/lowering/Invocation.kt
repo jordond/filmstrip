@@ -67,6 +67,19 @@ internal sealed interface InputSource {
     val description: String = path,
   ) : InputSource
 
+  /**
+   * A file's picture read once for every pass of a looping clip, off a concat list written beside the graph.
+   *
+   * @property path The file the list names.
+   * @property description The caller's own name for the source, as on [OfPath].
+   * @property read The list's entries and the window each pass reads.
+   */
+  class OfPasses(
+    val path: String,
+    val description: String,
+    val read: LoopedRead,
+  ) : InputSource
+
   class OfImage(
     val image: ImageSource,
   ) : InputSource
@@ -207,6 +220,7 @@ internal fun Invocation.arguments(
         add("lavfi")
       }
       addAll(input.loopArguments())
+      addAll(input.passArguments())
       addAll(input.orientationArguments())
       addAll(input.decoderArguments())
       addAll(input.liveArguments())
@@ -302,6 +316,15 @@ internal fun InputSpec.loopArguments(): List<String> =
         addAll(listOf("-framerate", rate.toString()))
       }
     }.orEmpty()
+
+/**
+ * The demuxer options that open a list of passes, or nothing for any other input.
+ *
+ * `-seek_timestamp 1` leaves the list's timestamps as the list counts them. Without it ffmpeg takes the list's own
+ * first timestamp off every frame, which moves each pass by the source's audio priming or its pre-roll.
+ */
+internal fun InputSpec.passArguments(): List<String> =
+  if (source is InputSource.OfPasses) listOf("-seek_timestamp", "1", "-f", "concat", "-safe", "0") else emptyList()
 
 /**
  * `-noautorotate` for an overlay picture, or nothing for any other input.

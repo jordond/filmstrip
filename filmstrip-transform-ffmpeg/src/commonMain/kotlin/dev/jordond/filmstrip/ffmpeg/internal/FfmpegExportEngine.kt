@@ -237,6 +237,14 @@ public class FfmpegExportEngine internal constructor(
           is CopyAsk.Refused -> return refusedLowering(withPackets.error)
           is CopyAsk.Asked -> withPackets.ask
         }
+      val looped =
+        when (
+          val result =
+            runtime.loopedReadsOf(toolchain, interruptibly { planner.loopedAsksOf(composition, ask) }, ::sourcePath)
+        ) {
+          is LoopedReads.Refused -> return refusedLowering(result.error)
+          is LoopedReads.Read -> result.bySourceIndex
+        }
       lowered =
         interruptibly {
           planner.lower(
@@ -245,6 +253,7 @@ public class FfmpegExportEngine internal constructor(
             sdColors = colors.sdColors,
             bt709Sources = colors.bt709Sources,
             tailFormatSources = colors.tailFormatSources,
+            loopedReads = looped,
           )
         }
       val revision = reading?.revision ?: break

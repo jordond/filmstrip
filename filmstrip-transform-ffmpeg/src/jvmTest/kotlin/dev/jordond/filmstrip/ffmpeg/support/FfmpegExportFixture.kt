@@ -19,6 +19,8 @@ import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegPlanner
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
+import dev.jordond.filmstrip.ffmpeg.internal.LoopedReads
+import dev.jordond.filmstrip.ffmpeg.internal.loopedReadsOf
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.formatSeconds
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProcessRunner
@@ -156,7 +158,14 @@ internal class FfmpegExportFixture {
           .shouldBeInstanceOf<CopyPacketRead.Read>()
           .packets
       }
-    return planner.lower(composition, Ask(spec, device, infos, openings, copyPackets = packets))
+    val settled = Ask(spec, device, infos, openings, copyPackets = packets)
+    // Proven the way the engine proves them, so a looping clip lowers onto the list an export of it reads.
+    val looped =
+      runtime
+        .loopedReadsOf(toolchain, planner.loopedAsksOf(composition, settled)) { readablePath(it) }
+        .shouldBeInstanceOf<LoopedReads.Read>()
+        .bySourceIndex
+    return planner.lower(composition, settled, loopedReads = looped)
   }
 
   internal fun available(): Boolean = landscape.isFile && portrait.isFile

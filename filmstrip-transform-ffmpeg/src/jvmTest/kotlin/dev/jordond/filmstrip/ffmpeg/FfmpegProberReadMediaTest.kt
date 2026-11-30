@@ -8,6 +8,9 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegProber
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
+import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
+import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
+import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainResult
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.AUDIO_SAMPLE_RATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
@@ -226,6 +229,40 @@ class FfmpegProberReadMediaTest {
       prober.probe(source)
 
       runtime.probeSpawns shouldBe 1
+    }
+
+  @Test
+  fun `the source start answers from the spawn the probe made`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val runtime = FfmpegRuntime.unshared(FfmpegConfig())
+      val toolchain = runtime.toolchain().shouldBeInstanceOf<ToolchainResult.Available>().toolchain
+      val path = fixture.landscape.path
+
+      runtime.probe(toolchain, path)
+      val start = runtime.sourceStart(toolchain, path).shouldBeInstanceOf<ProbeAnswer.Answered<SourceStart?>>().value
+
+      start.shouldNotBeNull().isDiscontinuous shouldBe false
+      runtime.probeSpawns shouldBe 1
+      runtime.sdColorSpawns shouldBe 0
+    }
+
+  @Test
+  fun `the source start of a file nothing probed spawns once and the colour read after it spawns nothing`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val runtime = FfmpegRuntime.unshared(FfmpegConfig())
+      val toolchain = runtime.toolchain().shouldBeInstanceOf<ToolchainResult.Available>().toolchain
+      val path = fixture.landscape.path
+
+      runtime.sourceStart(toolchain, path)
+      runtime.sourceStart(toolchain, path)
+      runtime.colorRead(toolchain, path)
+
+      runtime.probeSpawns shouldBe 0
+      runtime.sdColorSpawns shouldBe 1
     }
 
   // The runtime outlives every engine in the process, so a refusal it held on to would stay a refusal after the file

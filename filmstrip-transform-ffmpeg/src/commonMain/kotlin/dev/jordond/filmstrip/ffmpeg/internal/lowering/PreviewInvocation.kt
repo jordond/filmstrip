@@ -58,6 +58,10 @@ internal const val PREVIEW_SINK: String = "pipe:1"
  * ffmpeg rebases a seeked input to zero and every trim the graph carries shifts by the seek. With
  * no seek they leave the timestamps exactly where an export sees them.
  *
+ * A list of passes goes without both. `-start_at_zero` takes an input's first timestamp off it, which on a list is the
+ * pre-roll ahead of its inpoint, and every pass would move off the window the graph cuts it with. A timeline that
+ * loops is never seeked, so its inputs sit where an export has them with neither flag.
+ *
  * The clip carries the seek, to the [previewSeek] of the scrub. A clip at a speed other than 1 opens on the sync sample
  * at or before that point, so the frame showing when the window opens reaches the graph's retime whatever gap sits
  * ahead of it. An overlay image seeked into delivers nothing at all, so a branch [InputSpec.rebased] marks is carried
@@ -99,8 +103,10 @@ internal fun Invocation.previewArguments(
     // Nothing is written to the child's stdin, and a child that inherits the console steals the
     // keystrokes a host application is reading.
     add("-nostdin")
-    add("-copyts")
-    add("-start_at_zero")
+    if (inputs.none { it.source is InputSource.OfPasses }) {
+      add("-copyts")
+      add("-start_at_zero")
+    }
 
     addAll(previewInputArguments(resolvedInputs, at))
     addAll(previewMapArguments(resolvedSidecars, previewSeek(at)))
@@ -151,6 +157,7 @@ private fun Invocation.previewInputArguments(
         add("lavfi")
       }
       addAll(input.loopArguments())
+      addAll(input.passArguments())
       addAll(input.orientationArguments())
       addAll(input.decoderArguments())
       addAll(input.liveArguments())
