@@ -33,6 +33,7 @@ import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerLayer
 import platform.AVFoundation.AVPlayerRateDidChangeNotification
 import platform.AVFoundation.AVPlayerRateDidChangeReasonKey
+import platform.AVFoundation.AVPlayerRateDidChangeReasonSetRateCalled
 import platform.AVFoundation.AVVideoComposition
 import platform.AVFoundation.audioMix
 import platform.AVFoundation.currentTime
@@ -106,7 +107,8 @@ internal class AvPlayerEngine(
     AvNotificationObserver(AVPlayerRateDidChangeNotification, player) { notification ->
       val stopped = player.rate == 0f
       val reason = notification.userInfo?.get(AVPlayerRateDidChangeReasonKey) as? String
-      scope.launch { transport.onRateChanged(stopped && reason == null) }
+      val nativePause = stopped && reason == AVPlayerRateDidChangeReasonSetRateCalled && !transport.pausing
+      scope.launch { onRateChanged(platformStopped = stopped && reason == null, nativePause) }
     }
 
   private var lowered: AvComposition? = null
@@ -325,7 +327,7 @@ internal class AvPlayerEngine(
   }
 
   override fun onPause() {
-    player.pause()
+    transport.pausePlayer()
     transport.stop(settle = true)
   }
 
@@ -351,7 +353,7 @@ internal class AvPlayerEngine(
     val released = lowered
     detachItem()
     observers.dispose()
-    player.pause()
+    transport.pausePlayer()
     player.replaceCurrentItemWithPlayerItem(null)
     released?.discard()
   }
@@ -557,6 +559,15 @@ internal class AvPlayerEngine(
     return if (rangeEnd != null && rangeEnd < duration) minOf(readPosition(), duration) else duration
   }
 
+  // A pause made on the native player under playback the engine started stops the transport first and is reported
+  // second, the way an interruption is.
+  private fun onRateChanged(
+    platformStopped: Boolean,
+    nativePause: Boolean,
+  ) {
+    if (transport.onRateChanged(platformStopped, nativePause)) reportExternalPlayWhenReady(false)
+  }
+
   /**
    * Reacts to an occasion outside filmstrip that took playback away.
    *
@@ -564,7 +575,7 @@ internal class AvPlayerEngine(
    * player back on the event sees it already paused.
    */
   private fun onInterrupted() {
-    player.pause()
+    transport.pausePlayer()
     transport.stop()
     reportExternalPlayWhenReady(false)
   }

@@ -112,10 +112,44 @@ internal class AvTransport(
   }
 
   /**
-   * Records whether the player's latest stop was AVFoundation's own, read off a rate change.
+   * Whether the engine is pausing the player right now, which a rate change posted from inside that pause reads.
    */
-  fun onRateChanged(platformStopped: Boolean) {
+  var pausing: Boolean = false
+    private set
+
+  /**
+   * Pauses the player for the engine, so the rate change it posts is never read as a pause made on the native player.
+   */
+  fun pausePlayer() {
+    pausing = true
+    try {
+      player.pause()
+    } finally {
+      pausing = false
+    }
+  }
+
+  /**
+   * Reads a rate change, recording whether the player's latest stop was AVFoundation's own.
+   *
+   * A pause made on the native player while playback the engine started is running stops that playback the way [stop]
+   * does, with no settle. The engine's own pause ends its playback before a rate change posted after it is read, and
+   * one posted from inside it is told apart by [pausing]. A pause the player has since been played on from is left
+   * alone.
+   *
+   * @param platformStopped Whether the rate went to zero with no reason, which is AVFoundation's stop at the item's end.
+   * @param nativePause Whether the rate went to zero because setRate was called, by somebody other than the engine.
+   * @return whether playback the engine started was stopped here.
+   */
+  fun onRateChanged(
+    platformStopped: Boolean,
+    nativePause: Boolean,
+  ): Boolean {
     this.platformStopped = platformStopped
+    if (!nativePause || !playing) return false
+    if (player.timeControlStatus != AVPlayerTimeControlStatusPaused) return false
+    stop()
+    return true
   }
 
   /**
@@ -198,7 +232,7 @@ internal class AvTransport(
    * A failed item's clock is not somewhere playback stopped, so the playhead keeps the last reading the tick took.
    */
   fun halt() {
-    player.pause()
+    pausePlayer()
     playing = false
     outsidePlayback = false
     dropStop()

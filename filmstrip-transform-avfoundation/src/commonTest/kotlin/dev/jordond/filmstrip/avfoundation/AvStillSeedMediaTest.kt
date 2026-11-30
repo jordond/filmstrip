@@ -360,7 +360,10 @@ class AvStillSeedMediaTest {
   private companion object {
     const val PREFIX = "filmstrip-still-seed-"
 
-    const val FINISHES = 20
+    // VideoToolbox's limit. Somewhere past thirty seed movies written in one process it encodes every later movie in
+    // software, which ran the HDR exports after this class ten times slower. A zero budget runs out on every finish,
+    // so a few are enough.
+    const val FINISHES = 4
     const val POLL_MICROS = 10_000u
     const val GONE_POLLS = 500
     const val SETTLE_MICROS = 500_000u
