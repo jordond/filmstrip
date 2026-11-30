@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.picture.heif
 
 import dev.jordond.filmstrip.color.ChromaFormat
 import dev.jordond.filmstrip.color.CodestreamSignal
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.MalformedPicture
 import dev.jordond.filmstrip.picture.bytes.deferring
@@ -76,11 +77,13 @@ internal fun spsSignal(nal: ByteArray): CodestreamSignal? = spsLayout(unescape(n
  * @property videoFormat The `video_format` the video signal type carries, or null without one.
  * @property chromaFormat The unit's own `chroma_format_idc`, numbered as [ChromaFormat] is.
  * @property bitDepth The unit's own luma bit depth, 8 to 16.
+ * @property size The width and height a decoder outputs, the luma size the unit states less its conformance window.
  */
 internal class SpsLayout(
   val signal: CodestreamSignal,
   val chromaFormat: Int,
   val bitDepth: Int,
+  val size: Size,
   val vuiFlag: Long,
   val signalType: Long = -1,
   val signalTypeEnd: Long = -1,
@@ -106,7 +109,7 @@ private fun RbspReader.sequenceParameterSet(): SpsLayout {
   val width = ue()
   val height = ue()
   if (width == 0 || height == 0) malformed()
-  if (flag()) conformanceWindow(width, height, chromaFormat)
+  val size = if (flag()) conformanceWindow(width, height, chromaFormat) else Size(width, height)
   val lumaDepth = ue(MAX_BIT_DEPTH_MINUS8) + 8
   val chromaDepth = ue(MAX_BIT_DEPTH_MINUS8) + 8
   val pocLsbBits = ue(MAX_POC_LSB_MINUS4) + 4
@@ -120,20 +123,23 @@ private fun RbspReader.sequenceParameterSet(): SpsLayout {
   if (flag()) repeat(ue(MAX_LONG_TERM_PICS)) { skip(pocLsbBits + 1) }
   skip(2)
   val vuiFlag = at
-  if (flag()) return videoSignal(chromaFormat, lumaDepth, vuiFlag)
-  return SpsLayout(NO_SIGNAL, chromaFormat, lumaDepth, vuiFlag)
+  if (flag()) return videoSignal(chromaFormat, lumaDepth, size, vuiFlag)
+  return SpsLayout(NO_SIGNAL, chromaFormat, lumaDepth, size, vuiFlag)
 }
 
-// The cropped area keeps at least one sample in each direction, its offsets counted in chroma samples.
+// The area the window leaves, which keeps at least one sample in each direction, its offsets counted in chroma samples.
 private fun RbspReader.conformanceWindow(
   width: Int,
   height: Int,
   chromaFormat: Int,
-) {
+): Size {
   val subWidth = if (chromaFormat == 1 || chromaFormat == 2) 2L else 1L
   val subHeight = if (chromaFormat == 1) 2L else 1L
-  if (subWidth * (ue().toLong() + ue()) >= width) malformed()
-  if (subHeight * (ue().toLong() + ue()) >= height) malformed()
+  val sides = subWidth * (ue().toLong() + ue())
+  if (sides >= width) malformed()
+  val ends = subHeight * (ue().toLong() + ue())
+  if (ends >= height) malformed()
+  return Size((width - sides).toInt(), (height - ends).toInt())
 }
 
 // Gives the last sps_max_dec_pic_buffering_minus1 read, which bounds the size of every short-term set.
@@ -253,12 +259,13 @@ private fun RbspReader.predictedSet(
 private fun RbspReader.videoSignal(
   chromaFormat: Int,
   bitDepth: Int,
+  size: Size,
   vuiFlag: Long,
 ): SpsLayout {
   if (flag() && bits(8) == EXTENDED_SAR) skip(32)
   if (flag()) skip(1)
   val signalType = at
-  if (!flag()) return SpsLayout(NO_SIGNAL, chromaFormat, bitDepth, vuiFlag, signalType, at)
+  if (!flag()) return SpsLayout(NO_SIGNAL, chromaFormat, bitDepth, size, vuiFlag, signalType, at)
   val videoFormat = bits(3)
   val fullRange = flag()
   val described = flag()
@@ -268,7 +275,7 @@ private fun RbspReader.videoSignal(
     } else {
       CodestreamSignal(null, null, null, fullRange)
     }
-  return SpsLayout(signal, chromaFormat, bitDepth, vuiFlag, signalType, at, videoFormat)
+  return SpsLayout(signal, chromaFormat, bitDepth, size, vuiFlag, signalType, at, videoFormat)
 }
 
 /**

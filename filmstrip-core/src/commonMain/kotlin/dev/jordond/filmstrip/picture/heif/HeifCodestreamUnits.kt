@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.picture.heif
 
 import dev.jordond.filmstrip.color.ChromaFormat
 import dev.jordond.filmstrip.color.CodestreamSignal
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.MalformedPicture
@@ -65,6 +66,42 @@ internal fun ByteView.codestreamUnits(
     units += if (av1) inBandHeaders(start, stop, location.extents.size > 1) else inBandSps(start, stop, configuration)
   }
   return units
+}
+
+/**
+ * The sequence parameter set or sequence header a decoder of [item] reads first, among those its [configuration] and
+ * the start of its data carry, or null when they carry none.
+ *
+ * For HEVC that is the first in the `hvcC`, or the first at the start of the data when the `hvcC` holds none. For AV1
+ * it is the first at the start of the data, or the first in the `av1C` when the data holds none. Throws
+ * [MalformedPicture] where [codestreamUnits] does.
+ *
+ * @param configuration The item's `hvcC` or `av1C`.
+ * @param parts The meta box holding the item, whose `iloc` and `idat` place its data.
+ */
+internal fun ByteView.leadingUnit(
+  item: Long,
+  configuration: Box,
+  parts: MetaParts,
+): CodestreamUnit? {
+  val codec = if (configuration.type == AV1C) CodecKind.Av1 else CodecKind.Hevc
+  val coded = listOf(item to configuration)
+  val configured = codestreamUnits(codec, coded, null, null)
+  val inBand = codestreamUnits(codec, coded, parts.locations, parts.idat).drop(configured.size)
+  return (if (codec == CodecKind.Av1) inBand + configured else configured + inBand).firstOrNull()
+}
+
+/**
+ * The size of the picture [unit] states, or null when it does not parse or leaves the size to each frame.
+ *
+ * A sequence parameter set states the size a decoder outputs, its luma size less the conformance window. A sequence
+ * header states the largest frame it allows, which is the size of its one frame only when it sets
+ * `reduced_still_picture_header`. Without that flag a frame header may state a smaller size, so the header gives null.
+ */
+internal fun ByteView.sizeOf(unit: CodestreamUnit): Size? {
+  val payload = bytes.copyOfRange(unit.payload, unit.end)
+  if (unit.obu == null) return spsLayout(unescape(payload))?.size
+  return sequenceHeaderLayout(payload)?.takeIf { it.reducedStill }?.maxFrame
 }
 
 /**

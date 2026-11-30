@@ -137,7 +137,7 @@ internal class AvTransport(
    * one posted from inside it is told apart by [pausing]. A pause the player has since been played on from is left
    * alone.
    *
-   * @param platformStopped Whether the rate went to zero with no reason, which is AVFoundation's stop at the item's end.
+   * @param platformStopped Whether the rate went to zero with no reason, which is AVFoundation's stop at an item's end.
    * @param nativePause Whether the rate went to zero because setRate was called, by somebody other than the engine.
    * @return whether playback the engine started was stopped here.
    */

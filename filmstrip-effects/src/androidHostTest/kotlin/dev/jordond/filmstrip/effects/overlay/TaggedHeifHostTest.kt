@@ -1,15 +1,23 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.picture.PictureOrientation
+import dev.jordond.filmstrip.picture.heif.ALPHA_UNREADABLE_REASON
 import dev.jordond.filmstrip.picture.heif.RestatedColor
 import dev.jordond.filmstrip.picture.heif.RestatedHeif
 import dev.jordond.filmstrip.picture.heif.UnturnedHeif
+import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
 import dev.jordond.filmstrip.picture.heif.heifWithRestatedColor
 import dev.jordond.filmstrip.picture.heif.heifWithoutOrientation
 import dev.jordond.filmstrip.picture.pictureOrientationOf
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
 import dev.jordond.filmstrip.picture.withColorDescriptionsHidden
+import dev.jordond.filmstrip.test.AlphaPlanes
+import dev.jordond.filmstrip.test.ColorPictures
+import dev.jordond.filmstrip.test.HeifStills
+import dev.jordond.filmstrip.test.MisdeclaredHeifs
 import dev.jordond.filmstrip.test.OrientedPictures
+import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -61,6 +69,48 @@ class TaggedHeifHostTest {
       val at = String(this, Charsets.ISO_8859_1).indexOf(type)
       replacement.encodeToByteArray().copyInto(it, at)
     }
+
+  @Test
+  fun `a coded item holding another size than it declares is refused before the decoder sees it`() {
+    val lying =
+      mapOf(
+        "larger" to MisdeclaredHeifs.avif(Size(16, 16)),
+        "smaller" to MisdeclaredHeifs.heic(Size(32, 48)),
+        "tiles" to MisdeclaredHeifs.avifGrid(Size(16, 16)),
+        "alpha" to MisdeclaredHeifs.avifAlpha(Size(16, 8)),
+      )
+    for ((name, bytes) in lying) {
+      val reason = heifCodedSizeRefusal(bytes).shouldNotBeNull()
+      for (sdk in listOf(30, LATEST_API)) {
+        withClue("$name on API $sdk") { bytes.forAndroidDecoder(sdk).refusal shouldBe reason }
+      }
+    }
+    MisdeclaredHeifs
+      .avifAlpha(Size(8, 8))
+      .forAndroidDecoder(LATEST_API)
+      .refusal
+      .shouldBeNull()
+  }
+
+  @Test
+  fun `an alpha item whose codestream does not read is refused before the decoder sees it`() {
+    val avif = ColorPictures.NCLX_UNSPECIFIED.thumbnail()
+    val heic = ColorPictures.HEIC_NCLX_BT709_FULL.thumbnail()
+    val stills =
+      listOf(
+        Triple(avif, AlphaPlanes.unreadableAvif(), ALPHA_UNREADABLE_REASON),
+        Triple(heic, AlphaPlanes.unreadableHeic(), ALPHA_UNREADABLE_REASON),
+        Triple(avif, AlphaPlanes.avif(), null),
+        Triple(heic, AlphaPlanes.heic(), null),
+      )
+    for ((item, alpha, reason) in stills) {
+      val brand = if (item.itemType == "av01") "avif" else "heic"
+      val bytes = HeifStills.still(brand, item.itemType, item.configuration, item.codestream, item.size, alpha = alpha)
+      for (sdk in listOf(30, LATEST_API)) {
+        withClue("$brand on API $sdk") { bytes.forAndroidDecoder(sdk).refusal shouldBe reason }
+      }
+    }
+  }
 
   private companion object {
     const val BT709 = 1

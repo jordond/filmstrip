@@ -15,8 +15,11 @@ import dev.jordond.filmstrip.picture.PictureContainer
 import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.picture.animated.FrameSamples
+import dev.jordond.filmstrip.picture.heif.ALPHA_UNREADABLE_REASON
 import dev.jordond.filmstrip.picture.heif.RestatedHeif
 import dev.jordond.filmstrip.picture.heif.UnturnedHeif
+import dev.jordond.filmstrip.picture.heif.heifAlpha
+import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
 import dev.jordond.filmstrip.picture.heif.heifWithRestatedColor
 import dev.jordond.filmstrip.picture.heif.heifWithoutOrientation
 import dev.jordond.filmstrip.picture.pictureColor
@@ -247,6 +250,10 @@ internal fun DecoderInput.readOnlyIntoHalfFloats(sdk: Int): Boolean {
  * This picture as Android's decoder on API level [sdk] is handed it, with every color description hidden by
  * [withColorDescriptionsHidden] and an AVIF or HEIC's codestream rewritten by [heifWithRestatedColor].
  *
+ * A picture [heifCodedSizeRefusal] names comes back as it is, with that sentence as its refusal. So does one whose
+ * alpha item [heifAlpha] cannot read, with [ALPHA_UNREADABLE_REASON], since the decoder draws a HEIC whose alpha
+ * item does not decode as opaque.
+ *
  * A picture [refusalBeforeDecoder] refuses comes back as it is, with that refusal. Otherwise the rewrite makes the
  * codestream, and the `nclx` of the primary item and its tiles, state the range core reads for the picture and the
  * matrix and primaries [restatedForDecoder] gives for the [YcbcrCoding.reading] core reads from this picture as it is.
@@ -266,7 +273,9 @@ internal fun DecoderInput.readOnlyIntoHalfFloats(sdk: Int): Boolean {
  */
 internal fun ByteArray.forAndroidDecoder(sdk: Int): DecoderInput {
   val coding = pictureYcbcrCoding(this)
-  refusalBeforeDecoder(coding, sdk)?.let { return DecoderInput(this, coding, conversion = null, refusal = it) }
+  val unreadAlpha = heifAlpha(this)?.refusal?.takeIf { it == ALPHA_UNREADABLE_REASON }
+  val unseen = heifCodedSizeRefusal(this) ?: unreadAlpha ?: refusalBeforeDecoder(coding, sdk)
+  unseen?.let { return DecoderInput(this, coding, conversion = null, refusal = it) }
   val described = withColorDescriptionsHidden(keepNclxPrimaries = true)
   var handedFullRange: Boolean? = null
   val rewrite: RestatedHeif =

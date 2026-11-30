@@ -175,6 +175,8 @@ decoded where the container allows. The same picture on two overlays is held onc
 - A picture's encoded bytes must fit in 1 GiB. Its decoded pixels, every cell of a sprite sheet and every frame of an
   animated picture count against the picture memory ceiling on every backend. On desktop an AVIF or HEIC grid or
   overlay counts its canvas and each image it draws at 8 bytes a pixel.
+- An AVIF or HEIC whose image data holds another size than the file declares for it, or whose alpha can't be read, is
+  refused by name on every backend.
 - Android and the browser upload overlays as GPU textures, so a picture, a text or a browser atlas of frames longer on
   a side than the maximum texture size is refused by name. Android uploads one frame or cell at a time.
 - Every backend needs a known output frame rate for a sprite sheet or an animated picture. ffmpeg also needs the range

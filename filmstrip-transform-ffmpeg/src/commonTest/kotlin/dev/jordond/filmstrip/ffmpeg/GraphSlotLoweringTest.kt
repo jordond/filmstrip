@@ -24,7 +24,7 @@ import kotlin.time.DurationUnit
  */
 class GraphSlotLoweringTest : GraphLoweringCase() {
   // A looping track names the same clip once per pass, and one decoder per pass would mean opening
-  // the same file five times for a run of two.
+  // the same file five times for a run of two, each holding frames of its own.
   @Test
   fun `a looping track opens each of its clips once and splits the branch per pass`() {
     val laid = loopingTrack()

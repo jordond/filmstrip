@@ -178,6 +178,25 @@ class HeifAlphaTest {
   }
 
   @Test
+  fun `an alpha item coded as one image whose codestream does not read is refused rather than left out`() {
+    val unreadable = listOf(AVIF to AlphaPlanes.unreadableAvif(), HEIC to AlphaPlanes.unreadableHeic())
+    for ((item, alpha) in unreadable) {
+      val read = withClue(item.itemType) { heifAlpha(still(item, alpha)).shouldNotBeNull() }
+      withClue(item.itemType) { read.refusal shouldBe ALPHA_UNREADABLE_REASON }
+      read.item shouldBe 2L
+      read.grid.shouldBeNull()
+      read.overlay.shouldBeNull()
+    }
+  }
+
+  @Test
+  fun `an alpha item with no codec configuration is refused rather than left out`() {
+    val plane = AlphaPlanes.avif()
+    val bare = HeifAlphaPlane(plane.itemType, HeifStills.box("free", ByteArray(4)), plane.codestream, plane.size)
+    heifAlpha(still(AVIF, bare)).shouldNotBeNull().refusal shouldBe ALPHA_UNREADABLE_REASON
+  }
+
+  @Test
   fun `an auxiliary item of another type is not an alpha item`() {
     val depth = AlphaPlanes.avif()
     val bytes = still(AVIF, depth)

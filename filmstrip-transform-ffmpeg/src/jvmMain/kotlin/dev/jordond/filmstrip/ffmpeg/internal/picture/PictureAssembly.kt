@@ -143,8 +143,9 @@ internal class Placement(
  * leaving it to decode the rest.
  *
  * The canvas then goes to one more child as `rawvideo` on its standard input, beside the first image as the reference
- * when [Assembly.reference] is set, written to a file under [scratch] that lives for the length of that child. Every
- * child shares [deadline].
+ * when [Assembly.reference] is set, written to a file under [scratch] that lives for the length of that child. The
+ * canvas is let go once that child has read it, so it is not held while [collect] reads what the child writes back.
+ * Every child shares [deadline].
  */
 @Throws(InterruptedException::class)
 internal fun <R : Any, T> assembled(
@@ -182,10 +183,10 @@ internal fun <R : Any, T> assembled(
       is OverlayPictureRead.Read -> read.value.refusal?.let { return OverlayPictureRead.Refused(it) }
     }
   }
-  val canvas = painting.canvas ?: return OverlayPictureRead.Refused(CODED_IMAGES_REASON)
-  val raw = listOf("-f", "rawvideo", "-pix_fmt", canvas.format, "-s", "${canvas.size.width}x${canvas.size.height}")
+  val (size, format) = painting.canvasShape() ?: return OverlayPictureRead.Refused(CODED_IMAGES_REASON)
+  val raw = listOf("-f", "rawvideo", "-pix_fmt", format, "-s", "${size.width}x${size.height}")
   val post = (painting.tags + assembly.post).joinToString(",")
-  val canvasBytes = { out: OutputStream -> out.write(canvas.data) }
+  val canvasBytes = { out: OutputStream -> painting.writeCanvas(out) }
   val reference =
     assembly.reference ?: return ranToEnd(
       decoding(ffmpeg) + raw + listOf("-i", "-", "-frames:v", "1", "-vf", post) + output,
@@ -204,7 +205,7 @@ internal fun <R : Any, T> assembled(
     }
   val graph =
     "[1:v]$reference[ref];[ref][0:v]xstack=inputs=2:layout=0_0|0_0," +
-      "crop=${canvas.size.width}:${canvas.size.height}:0:0:exact=1,${assembly.post}"
+      "crop=${size.width}:${size.height}:0:0:exact=1,${assembly.post}"
   return try {
     val inputs = raw + listOf("-i", "-") + INPUT_OPTIONS + listOf("-f", first.format, "-i", file.path)
     val graphed = listOf("-frames:v", "1", "-filter_complex_threads", "1", "-filter_complex", graph)
@@ -294,21 +295,34 @@ private fun decoding(ffmpeg: String): List<String> =
 private val INPUT_OPTIONS = listOf("-noautorotate", "-threads", "1")
 
 // How one run went, painted whole when [refusal] is null.
-private class RunRead(
+internal class RunRead(
   val refusal: String?,
 )
 
 // The canvas and how far painting it has come, across every run. Each run's frames are painted on the thread that
 // reads them, which hands this back through its stdout only once the run is read to its end.
-private class Painting(
+internal class Painting(
   private val assembly: Assembly,
 ) {
+  @Volatile
   var canvas: PictureCanvas? =
     assembly.format?.let { format ->
       canvasPlanes(format)?.let { PictureCanvas.of(assembly.size, format, it, assembly.texels(format)) }
     }
   private var painted = 0
   private var first: Size? = null
+
+  // The canvas's size and pixel format, or null when no frame has set one up. The canvas itself stays here, so the
+  // caller holds no reference that outlives writeCanvas.
+  fun canvasShape(): Pair<Size, String>? = canvas?.let { it.size to it.format }
+
+  // Writes the canvas's samples to [out] and lets the canvas go, so it is not held while the child that read it
+  // writes the picture back.
+  fun writeCanvas(out: OutputStream) {
+    val written = canvas ?: return
+    canvas = null
+    out.write(written.data)
+  }
 
   // The filters that tag the canvas with the sample aspect ratio and range the first frame carries, since a raw
   // canvas carries neither.

@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.animated.FrameSamples
+import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
 import dev.jordond.filmstrip.picture.heif.heifWithExplicitCodestreamColor
 import dev.jordond.filmstrip.picture.pictureColor
 import dev.jordond.filmstrip.picture.pictureColorFromDecodedProfile
@@ -94,7 +95,8 @@ private fun NSURL.fileLength(): Long? {
 }
 
 /**
- * Decodes one read of a picture, as [ImageSource.read] does, with null for a read that found nothing.
+ * Decodes one read of a picture, as [ImageSource.read] does, with null for a read that found nothing. An AVIF or HEIC
+ * with a coded item [heifCodedSizeRefusal] names is unsupported with its sentence before any decoder sees it.
  *
  * @param asBitmap Whether every picture is decoded and copied by [overlayCodes] rather than left a recipe.
  */
@@ -109,6 +111,7 @@ private fun decoded(
   asBitmap: Boolean,
 ): PictureRead<OverlayPixels> {
   if (bytes.isEmpty()) return PictureRead.Unreadable
+  heifCodedSizeRefusal(bytes)?.let { return PictureRead.Unsupported(it) }
   val original = bytes.nsData()
   val imageIo = original.withImageSource { it.typeIdentifier() } in IMAGE_IO_DECODED
   val route = if (imageIo) imageIoRouteOf(bytes) else explicitRoute(bytes)

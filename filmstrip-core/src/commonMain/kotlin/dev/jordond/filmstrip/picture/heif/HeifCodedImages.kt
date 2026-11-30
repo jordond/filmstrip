@@ -106,7 +106,7 @@ private fun ByteView.configurations(
 }
 
 // Every extent of [item]'s data joined in order, or null when it is not in the file or idat.
-private fun ByteView.sampleOf(
+internal fun ByteView.sampleOf(
   locations: ItemLocations,
   idat: Box?,
   item: Long,
@@ -138,4 +138,4 @@ private fun configurationType(codec: HeifCodec): Int = if (codec == HeifCodec.Av
 private val HVC1 = fourcc("hvc1")
 private val HEV1 = fourcc("hev1")
 private val AV01 = fourcc("av01")
-private val JPEG = fourcc("jpeg")
+internal val JPEG = fourcc("jpeg")

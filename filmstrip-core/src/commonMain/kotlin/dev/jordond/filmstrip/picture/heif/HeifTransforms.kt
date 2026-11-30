@@ -149,7 +149,7 @@ internal fun ByteView.heifCropOf(listing: List<Box>): PictureCrop? =
   heifFrameOf(listing)?.let { heifTransformsOf(listing.asSequence(), it).crop }
 
 // The last ispe's frame, null as heifExtentOf says.
-private fun ByteView.heifFrameOf(listing: List<Box>): Size? {
+internal fun ByteView.heifFrameOf(listing: List<Box>): Size? {
   var frame: Size? = null
   for (ispe in listing) {
     if (ispe.type != ISPE) continue

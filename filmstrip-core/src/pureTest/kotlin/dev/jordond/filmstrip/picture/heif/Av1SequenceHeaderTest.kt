@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.picture.heif
 
 import dev.jordond.filmstrip.color.CodestreamSignal
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.deferring
 import io.kotest.matchers.nulls.shouldBeNull
@@ -51,6 +52,18 @@ class Av1SequenceHeaderTest {
       SequenceShape(separateUvDeltaQ = true, filmGrain = true),
       SequenceShape(padding = 3),
     )
+
+  @Test
+  fun `the largest frame and the reduced flag read back whatever bits the sides take`() {
+    val sides = listOf(Size(6, 7), Size(640, 360), Size(4032, 3024), Size(65536, 1))
+    for (side in sides) {
+      for (reduced in listOf(true, false)) {
+        val layout = sequenceHeaderLayout(SequenceShape(reduced = reduced, maxFrame = side).payload())!!
+        layout.maxFrame shouldBe side
+        layout.reducedStill shouldBe reduced
+      }
+    }
+  }
 
   @Test
   fun `every header reads back with the signal and layout it was built with`() {

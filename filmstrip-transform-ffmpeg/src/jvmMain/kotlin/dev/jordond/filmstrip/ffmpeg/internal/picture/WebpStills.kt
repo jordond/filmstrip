@@ -144,11 +144,11 @@ private fun decodedStill(
   output: File,
   still: WebpStill,
 ): OverlayPictureDecode<DecodedPicture> {
-  val written = output.takeIf { it.isFile }?.readBytes() ?: return OverlayPictureRead.Refused(NO_PICTURE)
+  if (!output.isFile) return OverlayPictureRead.Refused(NO_PICTURE)
   val picture =
     when (still) {
-      WebpStill.Lossless -> decodedPng(written)
-      is WebpStill.Lossy -> decodedPlanes(written, still)
+      WebpStill.Lossless -> output.inputStream().use(::decodedPng)
+      is WebpStill.Lossy -> decodedPlanes(output.readBytes(), still)
     }
   return picture?.let { OverlayPictureRead.Read(it) } ?: OverlayPictureRead.Refused(NO_PICTURE)
 }

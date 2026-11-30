@@ -4,7 +4,10 @@ import dev.jordond.filmstrip.effects.overlay.OverlayPictureRead
 import dev.jordond.filmstrip.ffmpeg.internal.picture.Assembly
 import dev.jordond.filmstrip.ffmpeg.internal.picture.CODED_IMAGES_REASON
 import dev.jordond.filmstrip.ffmpeg.internal.picture.PASS_THROUGH
+import dev.jordond.filmstrip.ffmpeg.internal.picture.Painting
+import dev.jordond.filmstrip.ffmpeg.internal.picture.PictureCanvas
 import dev.jordond.filmstrip.ffmpeg.internal.picture.assembled
+import dev.jordond.filmstrip.ffmpeg.internal.picture.canvasPlanes
 import dev.jordond.filmstrip.ffmpeg.internal.picture.codedImageSizeReason
 import dev.jordond.filmstrip.ffmpeg.internal.picture.gridAssembly
 import dev.jordond.filmstrip.ffmpeg.internal.picture.overlayAssembly
@@ -22,8 +25,11 @@ import dev.jordond.filmstrip.test.HeifStills
 import dev.jordond.filmstrip.test.HeifThumbnail
 import dev.jordond.filmstrip.transform.internal.ProbeOperation
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -132,6 +138,21 @@ class PictureAssemblyTest {
         scratch.list()?.toList() shouldBe emptyList()
       }
     }
+  }
+
+  @Test
+  fun `the painting holds no canvas once it is written`() {
+    val (_, overlay) = overlayOf(ColorPictures.NCLX_UNSPECIFIED.thumbnail())
+    val painting = Painting(overlayAssembly(overlay, PASS_THROUGH, null, deep = false))
+    val canvas = PictureCanvas.of(Size(5, 3), "rgb24", canvasPlanes("rgb24").shouldNotBeNull(), null)
+    painting.canvas = canvas
+    painting.canvasShape() shouldBe (canvas.size to canvas.format)
+
+    val written = ByteArrayOutputStream().also(painting::writeCanvas)
+
+    written.size() shouldBe canvas.data.size
+    painting.canvas.shouldBeNull()
+    painting.canvasShape().shouldBeNull()
   }
 
   @Test

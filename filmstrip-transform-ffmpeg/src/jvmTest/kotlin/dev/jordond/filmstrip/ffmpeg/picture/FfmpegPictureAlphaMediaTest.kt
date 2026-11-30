@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.ffmpeg.support.alphaStill
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.picture.heif.ALPHA_UNREADABLE_REASON
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
 import dev.jordond.filmstrip.test.AlphaPlanes
 import dev.jordond.filmstrip.test.CicpTag
@@ -121,6 +122,21 @@ class FfmpegPictureAlphaMediaTest {
     val tile = item.size.width
     assertAlpha(decoded(grid(null)), drawn) { x, y ->
       AlphaPlanes.avifTileAlpha(x / tile + 3 * (y / tile), x % tile, y % tile)
+    }
+  }
+
+  @Test
+  fun `an alpha item whose codestream does not read is refused rather than drawn opaque`() {
+    val unreadable =
+      listOf(
+        ColorPictures.NCLX_UNSPECIFIED.thumbnail() to AlphaPlanes.unreadableAvif(),
+        ColorPictures.HEIC_NCLX_BT709_FULL.thumbnail() to AlphaPlanes.unreadableHeic(),
+      )
+    for ((item, alpha) in unreadable) {
+      val read = decoder.decode(ImageSource.ofBytes(alphaStill(item, alpha)))
+      withClue("${item.itemType} $read") {
+        read.shouldBeInstanceOf<OverlayPictureRead.Refused>().reason shouldBe ALPHA_UNREADABLE_REASON
+      }
     }
   }
 

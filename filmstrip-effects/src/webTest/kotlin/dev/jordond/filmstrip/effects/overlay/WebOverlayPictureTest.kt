@@ -4,7 +4,12 @@ import dev.jordond.filmstrip.effect.OverlaySource
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.picture.PictureOrientation
+import dev.jordond.filmstrip.picture.heif.ALPHA_UNREADABLE_REASON
+import dev.jordond.filmstrip.picture.heif.heifAlpha
 import dev.jordond.filmstrip.picture.orientedSamples
+import dev.jordond.filmstrip.test.AlphaPlanes
+import dev.jordond.filmstrip.test.ColorPictures
+import dev.jordond.filmstrip.test.HeifStills
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -40,6 +45,19 @@ class WebOverlayPictureTest {
         val picture = OverlayPicture(OverlaySource.Image(bitmap), STORED, null, orientation = orientation)
         withClue("$orientation") { picture.shownSize shouldBe orientation.orientedSize(STORED) }
       }
+    }
+
+  @Test
+  fun anAlphaItemWhoseCodestreamDoesNotReadIsNeverDrawnOpaque() =
+    runTest {
+      val item = ColorPictures.NCLX_UNSPECIFIED.thumbnail()
+      val alpha = AlphaPlanes.unreadableAvif()
+      val bytes = HeifStills.still("avif", item.itemType, item.configuration, item.codestream, item.size, alpha = alpha)
+      heifAlpha(bytes).shouldNotBeNull().refusal shouldBe ALPHA_UNREADABLE_REASON
+
+      val bitmap = runCatching { bitmapOf(bytes) }.getOrNull() ?: return@runTest
+      val codes = codesOf(bitmap).shouldNotBeNull()
+      codes.filterIndexed { at, _ -> at % CHANNELS == CHANNELS - 1 }.any { it != OPAQUE } shouldBe true
     }
 
   // Texels at every alpha, read from a rectangle in the middle and at both far corners as well as the whole, so a read
@@ -91,6 +109,8 @@ class WebOverlayPictureTest {
     }
 
   private companion object {
+    const val CHANNELS = 4
+    const val OPAQUE: Byte = -1
     val STORED = Size(6, 4)
 
     // Four distinct sixteen-bit samples a texel, so a texel moved apart from its own samples shows.

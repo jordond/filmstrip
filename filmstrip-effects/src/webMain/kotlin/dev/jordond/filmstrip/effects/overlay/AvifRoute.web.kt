@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effect.Degradation
 import dev.jordond.filmstrip.effect.DegradationReason
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.picture.heif.UnturnedHeif
+import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
 import dev.jordond.filmstrip.picture.heif.heifWithExplicitCodestreamColor
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
 
@@ -38,9 +39,11 @@ import dev.jordond.filmstrip.picture.pictureYcbcrCoding
  *
  * A restate that does not apply refuses the picture, since Chrome would decode it through a matrix this cannot name. So
  * does an `irot`, `imir` and `clap` drop that is refused, with [UnturnedHeif.Refused.message], since Chrome would turn
- * a picture core turns too.
+ * a picture core turns too. A picture with a coded item [heifCodedSizeRefusal] names is refused with its sentence
+ * ahead of all of that.
  */
 internal fun avifRouteOf(bytes: ByteArray): PictureRoute {
+  heifCodedSizeRefusal(bytes)?.let { return PictureRoute.Refused(it) }
   val parsed = pictureYcbcrCoding(bytes)
   val route = colorRoute(bytes, parsed)
   val depth = parsed?.bitDepth?.takeIf { parsed.codec == CodecKind.Av1 && it > EVALUATED_DEPTH }

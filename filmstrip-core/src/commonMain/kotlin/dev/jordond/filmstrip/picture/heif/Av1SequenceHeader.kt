@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.picture.heif
 import dev.jordond.filmstrip.color.ChromaFormat
 import dev.jordond.filmstrip.color.CodestreamSignal
 import dev.jordond.filmstrip.color.IDENTITY_MATRIX
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.picture.bytes.BitWriter
 import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.MalformedPicture
@@ -113,6 +114,10 @@ internal fun ByteView.obuHeader(
  * @property resume The position just past `color_range` and the subsampling and chroma position bits after it.
  * @property end The position just past `film_grain_params_present`, where the trailing bits start.
  * @property paddingBytes The whole zero bytes after the byte the trailing bits end in.
+ * @property maxFrame The largest frame the header allows, `max_frame_width_minus_1` and `max_frame_height_minus_1`
+ * plus one each.
+ * @property reducedStill Whether the header sets `reduced_still_picture_header`, so its one frame is [maxFrame] in
+ * size and no frame header can state another.
  */
 internal class SequenceHeaderLayout(
   val signal: CodestreamSignal,
@@ -127,6 +132,8 @@ internal class SequenceHeaderLayout(
   val resume: Long,
   val end: Long,
   val paddingBytes: Int,
+  val maxFrame: Size,
+  val reducedStill: Boolean,
 ) {
   /**
    * The chroma layout the header states, numbered as [ChromaFormat] is.
@@ -260,12 +267,12 @@ private fun BitReader.sequenceHeader(): SequenceHeaderLayout {
   if (reduced) skip(LEVEL_BITS) else operatingPoints()
   val widthBits = bits(4) + 1
   val heightBits = bits(4) + 1
-  skip(widthBits + heightBits)
+  val maxFrame = Size(bits(widthBits) + 1, bits(heightBits) + 1)
   if (!reduced && flag()) skip(FRAME_ID_LENGTH_BITS)
   skip(SUPERBLOCK_AND_INTRA_FLAGS)
   if (!reduced) interTools()
   skip(SUPERRES_CDEF_RESTORATION_FLAGS)
-  return colorConfig(profile)
+  return colorConfig(profile, maxFrame, reduced)
 }
 
 private fun BitReader.operatingPoints() {
@@ -298,7 +305,11 @@ private fun BitReader.interTools() {
   if (orderHint) skip(3)
 }
 
-private fun BitReader.colorConfig(profile: Int): SequenceHeaderLayout {
+private fun BitReader.colorConfig(
+  profile: Int,
+  maxFrame: Size,
+  reduced: Boolean,
+): SequenceHeaderLayout {
   val highBitDepth = flag()
   val twelveBit = profile == 2 && highBitDepth && flag()
   val mono = profile != 1 && flag()
@@ -341,6 +352,8 @@ private fun BitReader.colorConfig(profile: Int): SequenceHeaderLayout {
     resume = resume,
     end = end,
     paddingBytes = padding.size,
+    maxFrame = maxFrame,
+    reducedStill = reduced,
   )
 }
 

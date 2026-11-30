@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.media.filePathOf
 import dev.jordond.filmstrip.picture.heif.HeifAlpha
 import dev.jordond.filmstrip.picture.heif.UnturnedHeif
 import dev.jordond.filmstrip.picture.heif.heifAlpha
+import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
 import dev.jordond.filmstrip.picture.heif.heifWithExplicitCodestreamColor
 import dev.jordond.filmstrip.picture.heif.heifWithoutOrientation
 import dev.jordond.filmstrip.picture.pictureColor
@@ -56,9 +57,11 @@ internal actual fun decodingOverlayPictures(
  *
  * A decode takes one of the routes [pictureRoute] picks for the picture's YCbCr coding. Most hand back the frame
  * through ffmpeg's own conversion to RGB, and it travels as a PNG of the depth and channels ffmpeg picks for the
- * source, so a grey picture stays grey and one deeper than eight bits keeps sixteen. The PNG carries the color
- * description ffmpeg's decoder found in its `cICP` and `iCCP` chunks, read by [decodedPng]. A picture whose matrix
- * swscale cannot convert travels instead as the frame's 4:4:4 planes at its own depth in a `yuv4mpegpipe` stream, and
+ * source, so a grey picture stays grey and one deeper than eight bits keeps sixteen. A picture stored with a palette
+ * or at one bit travels as RGB with alpha or as eight-bit grey, which hold the same samples. The PNG carries the color
+ * description ffmpeg's decoder found in its `cICP` and `iCCP` chunks, and [decodedPng] reads it off the child's
+ * standard output a row at a time, so it is never held whole. A picture whose matrix swscale cannot convert travels
+ * instead as the frame's 4:4:4 planes at its own depth in a `yuv4mpegpipe` stream, and
  * core's evaluator for its reading turns them into RGB here, with no description. A measure of a `grid` or an `iovl`
  * answers with its canvas size and runs no child. Any other measure runs the frame through a graph that hands it on
  * untouched into ffmpeg's `framecrc` muxer, which decodes the frame and writes its size without encoding a picture, so
@@ -73,7 +76,7 @@ internal actual fun decodingOverlayPictures(
  * coded images straight out of the file, alone or put together by [alphaAssembly], as a sixteen-bit grey PNG, and its
  * codes become the alpha of every texel either route hands back. A file that records its color as premultiplied by the
  * alpha comes back straight. An alpha plane that does not decode, or one of another size than the picture, is
- * refused. So is an `iovl` alpha item core gives a [HeifAlpha.refusal], before anything is written or run.
+ * refused. So is an alpha item core gives a [HeifAlpha.refusal], before anything is written or run.
  *
  * An AVIF or HEIC is decoded from [heifWithExplicitCodestreamColor]'s bytes, whose codestream states the matrix and
  * range its `nclx` box records. Without an `nclx` it states its own signal, with a matrix it leaves out or leaves
@@ -87,7 +90,8 @@ internal actual fun decodingOverlayPictures(
  * written or run. So is one whose matrix swscale cannot convert when core does not know the depth its samples are
  * stored at, with ffmpeg's own reason. A `grid` or `iovl` core refuses is refused with its reason the same way. How
  * much a picture put together holds is bounded by core's ceiling on the bytes a picture holds, and every child decodes
- * on one thread.
+ * on one thread. An AVIF or HEIC with a coded item [heifCodedSizeRefusal] names is refused with its sentence, by a
+ * decode and a measure alike, before anything is written or run.
  *
  * Every read is a child process that never outlives the call, run by [ranToEnd]. A decode's children share one
  * deadline, [timeoutMillis] after the decode starts, and a measure has one of its own. A child still running at its
@@ -114,6 +118,7 @@ internal class FfmpegPictureDecoder(
     if (bytes != null && still is WebpStill.Lossy) {
       return decodedWebpStills(ffmpeg, listOf(bytes to still), deadline, timeoutMillis, scratch, write).single()
     }
+    bytes?.let(::heifCodedSizeRefusal)?.let { return OverlayPictureRead.Refused(it) }
     val alpha = bytes?.let(::heifAlpha)
     alpha?.refusal?.let { return OverlayPictureRead.Refused(it) }
     val route = pictureRoute(bytes?.let(::pictureYcbcrCoding))
@@ -122,7 +127,8 @@ internal class FfmpegPictureDecoder(
         OverlayPictureDecode.Undrawn(route.reason)
       }
       is PictureRoute.Converted -> {
-        val read = FrameRead(route.filter, PNG_ON_STDOUT, null, ::wholeStream, ::decodedPng, DecodedPicture::size)
+        val alone = "${route.filter},$PNG_SAMPLES"
+        val read = FrameRead(route.filter, PNG_ON_STDOUT, null, ::decodedPng, { it }, DecodedPicture::size, alone)
         decodedThrough(image, bytes, alpha, deadline, read) { picture, plane -> plane?.appliedTo(picture) ?: picture }
       }
       is PictureRoute.Planes -> {
@@ -172,7 +178,7 @@ internal class FfmpegPictureDecoder(
         }
         is PrimaryLayout.Single -> {
           readThrough(image, bytes, handed) { input ->
-            val command = opening(input) + listOf("-frames:v", "1", "-vf", read.filter) + read.output
+            val command = opening(input) + listOf("-frames:v", "1", "-vf", read.alone) + read.output
             ranToEnd(command, deadline, timeoutMillis, null, read.collect, read.parse)
           }
         }
@@ -190,7 +196,8 @@ internal class FfmpegPictureDecoder(
   }
 
   // How one route reads its first frame: the filter it runs, where ffmpeg writes the frame, as RGB unless the [planes]
-  // route reads it, how stdout is gathered and parsed, and the size of what comes back.
+  // route reads it, how stdout is gathered and parsed, and the size of what comes back. [alone] is the filter for a
+  // picture ffmpeg opens itself, whose own pixel format reaches the output where an assembled one's never does.
   private class FrameRead<R : Any, C>(
     val filter: String,
     val output: List<String>,
@@ -198,6 +205,7 @@ internal class FfmpegPictureDecoder(
     val collect: (InputStream) -> R?,
     val parse: (R) -> C?,
     val sizeOf: (C) -> Size,
+    val alone: String = filter,
   )
 
   // [color] drawn with the plane of [alpha] read out of [bytes], the bytes ffmpeg reads, by [deadline], or as it is
@@ -225,8 +233,8 @@ internal class FfmpegPictureDecoder(
             deadline,
             timeoutMillis,
             PNG_ON_STDOUT,
-            ::wholeStream,
             ::decodedPng,
+            { it },
           )
         }
         else -> {
@@ -238,8 +246,8 @@ internal class FfmpegPictureDecoder(
             timeoutMillis,
             scratch,
             PNG_ON_STDOUT,
-            ::wholeStream,
             ::decodedPng,
+            { it },
           )
         }
       }
@@ -260,6 +268,7 @@ internal class FfmpegPictureDecoder(
 
   override fun measure(image: ImageSource): OverlayPictureRead<Size> {
     val bytes = encodedBytes(image)
+    bytes?.let(::heifCodedSizeRefusal)?.let { return OverlayPictureRead.Refused(it) }
     val handed =
       bytes?.let {
         when (val heif = heifWithoutOrientation(it)) {
@@ -406,6 +415,10 @@ internal fun sizeOfFrameCrc(output: ByteArray): Size? {
 }
 
 private val PNG_ON_STDOUT = listOf("-c:v", "png", "-f", "image2pipe", "-")
+
+// The pixel formats decodedPng reads out of a PNG, which leaves out the palette and one-bit formats ffmpeg's PNG
+// encoder also takes, so a picture stored as either is written as the nearest of these.
+private const val PNG_SAMPLES = "format=rgb24|rgba|rgb48be|rgba64be|gray|gray16be|ya8|ya16be"
 
 // The frame's planes as they are behind a short text header. The muxer takes 4:4:4 past eight bits only when told to
 // be less strict.

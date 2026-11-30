@@ -68,6 +68,13 @@ private val PngExtent.size: Size get() = Size(width, height)
 
 private val JxlHeader.size: Size get() = Size(width, height)
 
+/**
+ * The width and height the first start of frame segment of the JPEG [bytes] states, or null when they hold none ahead
+ * of the first scan or are truncated or malformed.
+ */
+internal fun jpegExtentOf(bytes: ByteArray): Size? =
+  completeInPlace { walkPicture(ByteArrayPicture(bytes)) { jpegExtent() } }
+
 // The sample precision, then the height and the width.
 private suspend fun PictureWalk.jpegExtent(): Size? {
   forEachJpegSegment { marker, dataStart, end ->

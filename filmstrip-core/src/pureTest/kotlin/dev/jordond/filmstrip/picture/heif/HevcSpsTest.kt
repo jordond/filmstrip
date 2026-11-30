@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.picture.heif
 
 import dev.jordond.filmstrip.color.CodestreamSignal
 import dev.jordond.filmstrip.color.YcbcrCoding
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.picture.fixtures.av1c
 import dev.jordond.filmstrip.picture.fixtures.heifItems
@@ -106,6 +107,19 @@ class HevcSpsTest {
     signal(windowed(3, 32, 32, 0, 0)).shouldBeNull()
     signal(windowed(2, 0, 0, 40, 23)) shouldBe bt2020
     signal(windowed(1, 0, 0, 20, 12)).shouldBeNull()
+  }
+
+  @Test
+  fun `the size is the luma size less the conformance window in chroma samples`() {
+    fun size(shape: SpsShape) = spsLayout(unescape(shape.nal()))?.size
+
+    size(SpsShape(width = 1920, height = 1088)) shouldBe Size(1920, 1088)
+    size(SpsShape(width = 1920, height = 1088, conformanceWindow = listOf(0, 0, 0, 4))) shouldBe Size(1920, 1080)
+    size(SpsShape(width = 72, height = 136, conformanceWindow = listOf(1, 3, 2, 6))) shouldBe Size(64, 120)
+    size(SpsShape(chromaFormat = 2, width = 72, height = 136, conformanceWindow = listOf(1, 3, 2, 6))) shouldBe
+      Size(64, 128)
+    size(SpsShape(chromaFormat = 3, width = 72, height = 136, conformanceWindow = listOf(1, 3, 2, 6))) shouldBe
+      Size(68, 128)
   }
 
   @Test

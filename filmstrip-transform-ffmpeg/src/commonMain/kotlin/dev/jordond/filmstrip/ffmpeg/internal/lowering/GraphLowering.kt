@@ -152,11 +152,11 @@ internal class GraphLowering(
     }
 
     // One input per clip the caller wrote, not per pass the plan laid. A looping track names the
-    // same clip once for every pass, and a second decoder on the same file would decode it again.
-    // The split those passes read from is not free either: it clones every frame onto all of its
-    // outputs out of one buffer, and concat pulls from the branch it is on and no other, so the
-    // frames every branch behind it has been handed sit in the graph until concat reaches them.
-    // That is up to one pass of decoded frames held per branch still waiting.
+    // same clip once for every pass, and an input per pass would open a decoder for each, whose
+    // frames add up with every pass laid. The split those passes read from is not free either: it
+    // clones every frame onto all of its outputs out of one buffer, and concat pulls from the
+    // branch it is on and no other, so the frames a pass keeps sit in the graph until the last
+    // branch has read them. That is one pass of decoded frames, however many passes there are.
     tracks.forEach { track ->
       val indices = mutableMapOf<Int, Int>()
       track.clips.forEach { clip ->

@@ -63,6 +63,25 @@ public object AlphaPlanes {
     )
 
   /**
+   * [avif] with the first byte of its sequence header OBU inverted, which sets the header's forbidden bit, so the
+   * codestream reads as no AV1 at all.
+   */
+  public fun unreadableAvif(): HeifAlphaPlane {
+    val plane = avif()
+    return HeifAlphaPlane(plane.itemType, plane.configuration, plane.codestream.invertedAt(0), plane.size)
+  }
+
+  /**
+   * [heic] with the first byte of the sequence parameter set in its `hvcC` inverted, which sets the NAL header's
+   * forbidden bit and names another unit type. Its data holds no parameter set of its own, so the item has none.
+   */
+  public fun unreadableHeic(): HeifAlphaPlane {
+    val plane = heic()
+    val configuration = HeifStills.box("hvcC", HEVC_CONFIGURATION.hex().invertedAt(HEVC_SPS_AT))
+    return HeifAlphaPlane(plane.itemType, configuration, plane.codestream, plane.size)
+  }
+
+  /**
    * The eight-bit alpha code [avif] stores at column [x] and row [y], from 40 at the top left up to 194.
    */
   public fun avifAlpha(
@@ -131,4 +150,14 @@ public object AlphaPlanes {
       "0c89db4070828b241720175465400751b549b5cd22a8c5cea6126eb00000197295e3e3158e6a091a09843280104e564ff63dab30b571" +
       "a5d4cfb464"
   private val HEIC_QUADRANTS = intArrayOf(72, 104, 152, 184)
+
+  // Where the sequence parameter set's NAL header starts in HEVC_CONFIGURATION, past the 23 bytes of fields, the
+  // parameter set array holding the 24 byte VPS and the 5 bytes heading its own array.
+  private const val HEVC_SPS_AT = 57
+
+  private fun ByteArray.invertedAt(index: Int): ByteArray =
+    copyOf().also {
+      it[index] =
+        (it[index].toInt() xor 0xFF).toByte()
+    }
 }

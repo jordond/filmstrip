@@ -29,7 +29,8 @@ import kotlin.js.JsAny
  * honour, so the stored bounds and the tag are read out of the picture itself instead. Bytes are read straight from
  * the array and a fetched picture from slices of its blob, through [pictureExtentOf] and [exifOrientationOf]. Only a
  * picture whose container core reads no size from falls back to the shown bounds, turned back through [codedSizeOf]
- * by the tag that was read.
+ * by the tag that was read. An AVIF or HEIC whose coded item holds another size than it declares is measured at the
+ * size it declares, and it is the decode that refuses it.
  */
 internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement {
   val blob = image.asBlob() ?: return ImageMeasurement.Unreadable()
