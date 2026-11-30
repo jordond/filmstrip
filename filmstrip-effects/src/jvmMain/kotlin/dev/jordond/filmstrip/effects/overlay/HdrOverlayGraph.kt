@@ -171,7 +171,7 @@ internal fun HdrOverlayLayout.windowNodes(
  * The grade's Y'CbCr goes to R'G'B' on the way in through [GRADE_WITH_ALPHA_TO_FLOAT] and [signalFromGrade], and back
  * on the way out through [shiftedSignalToGrade], so the matrix runs on the tables and mixer rows of [HdrGradeTables]
  * and no `format` step applies one. Each signal is decoded to light on [HdrGradeTables.lightCurve], with HLG's
- * luminance gain after it in geq, and the blend's light is encoded back in geq.
+ * luminance gain multiplied in after it, and the blend's light is encoded back in geq.
  *
  * [picture] and [mask] arrive as the same picture on the grade's signal, cut to the region's size. The color is read
  * from the first, with its alpha set opaque, and the alpha, with any opacity already folded in, from the second onto

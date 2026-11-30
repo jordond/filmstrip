@@ -54,7 +54,8 @@ Without it filmstrip reads `FILMSTRIP_FFMPEG` and `FILMSTRIP_FFPROBE`, then sear
 `extraArgs` adds arguments to every encode, right before the output file. No other backend reads them, so an edit that
 depends on them renders differently everywhere else. When libx265 encodes and filmstrip writes `-x265-params` of its
 own, for HDR10 signalling or a key frame spacing, a `-x265-params` value in `extraArgs` joins that one option ahead of
-filmstrip's keys. A key filmstrip sets as well keeps filmstrip's value.
+filmstrip's keys. It can be written bare, as `-x265-params:v` or as `-x265-params:v:0`. A key filmstrip sets as well
+keeps filmstrip's value.
 
 ## Bundle ffmpeg
 

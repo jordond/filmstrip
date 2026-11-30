@@ -5,7 +5,8 @@ import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 /**
  * A caller's extra arguments, split into what joins filmstrip's own `-x265-params` and what stays ahead of the output.
  *
- * @property x265Params The value of every `-x265-params` pair lifted out, in the order given.
+ * @property x265Params The value of every `-x265-params` pair lifted out, in the order given, whether the flag came
+ * bare or with a specifier naming the video stream.
  * @property tail Everything else, in the order given.
  */
 internal class ExtraArguments(
@@ -18,8 +19,9 @@ internal class ExtraArguments(
  *
  * ffmpeg keeps only the last value of a repeated option, so a caller's `-x265-params` after filmstrip's would drop the
  * keys filmstrip wrote. When libx265 encodes and filmstrip writes keys of its own, the caller's values are lifted out
- * to go ahead of them inside the one option, where x265 lets a later key win. Any other encode keeps every argument
- * where the caller put it.
+ * to go ahead of them inside the one option, where x265 lets a later key win. The flag is lifted bare, as
+ * `-x265-params:v` and as `-x265-params:v:0`, which all name the one video stream an encode writes. Any other
+ * specifier, and any other encode, keeps every argument where the caller put it.
  */
 internal fun Invocation.extraArguments(config: FfmpegConfig): ExtraArguments {
   val merges = !copy && videoLabel != null && videoEncoder == "libx265" && x265Params().isNotEmpty()
@@ -30,7 +32,7 @@ internal fun Invocation.extraArguments(config: FfmpegConfig): ExtraArguments {
   var index = 0
   while (index < config.extraArgs.size) {
     val argument = config.extraArgs[index]
-    if (argument == X265_PARAMS_FLAG && index + 1 < config.extraArgs.size) {
+    if (argument in X265_PARAMS_SPELLINGS && index + 1 < config.extraArgs.size) {
       lifted += config.extraArgs[index + 1]
       index += 2
     } else {
@@ -61,3 +63,6 @@ internal fun Invocation.x265Params(): List<String> =
 private val X265_CUTREE_CRASH_WIDTHS = 34..48
 
 internal const val X265_PARAMS_FLAG = "-x265-params"
+
+// The flag bare and with each stream specifier that names the first video stream, the only one an encode writes.
+private val X265_PARAMS_SPELLINGS = setOf(X265_PARAMS_FLAG, "$X265_PARAMS_FLAG:v", "$X265_PARAMS_FLAG:v:0")

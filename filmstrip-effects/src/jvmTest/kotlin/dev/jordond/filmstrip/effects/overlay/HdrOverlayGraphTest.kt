@@ -158,7 +158,7 @@ class HdrOverlayGraphTest {
     }
   }
 
-  // HLG's display light needs a gain read off all three channels, a geq lut1d's per-channel tables cannot apply.
+  // HLG's display light needs a gain read off all three channels, which a blend with a fork of the frame multiplies in.
   @Test
   fun `the picture is decoded to light the way the region it lands on is`() {
     for ((transfer, nodes) in listOf(HdrTransfer.Pq to 2, HdrTransfer.Hlg to 3)) {
@@ -167,7 +167,8 @@ class HdrOverlayGraphTest {
       val light = fragment.chain.dropLast(1).takeLast(nodes)
 
       withClue("$transfer") { fragment.auxInputs[0].chain.takeLast(nodes) shouldBe light }
-      withClue("$transfer") { (light.last().name == "geq") shouldBe (transfer == HdrTransfer.Hlg) }
+      withClue("$transfer") { (light.last().name == "blend") shouldBe (transfer == HdrTransfer.Hlg) }
+      withClue("$transfer") { light.none { it.name == "geq" } shouldBe true }
       withClue("$transfer $light") { light.take(2).all { it.name == "lut1d" } shouldBe true }
     }
   }

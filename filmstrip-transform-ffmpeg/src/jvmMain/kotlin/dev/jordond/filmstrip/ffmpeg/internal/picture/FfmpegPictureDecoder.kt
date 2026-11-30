@@ -51,8 +51,8 @@ internal actual fun decodingOverlayPictures(
  * through [gridAssembly], [overlayAssembly] or, on the planes route, [planesAssembly]. What ffmpeg still does is
  * decode each run and convert each frame, and run the finished canvas through the filter in one more child. An
  * `iovl`'s canvas is painted in the color [pictureColor] reads out of the bytes, the overlay's own `colr` ahead of its
- * inputs', as plane codes on the planes route. An `iovl` put together as RGB comes back at eight bits whatever its
- * inputs' depth.
+ * inputs', as plane codes on the planes route. An `iovl` put together as RGB comes back at eight bits when
+ * [pictureYcbcrCoding] reads every input as eight-bit, and at sixteen when any is deeper or their depth does not read.
  *
  * A decode takes one of the routes [pictureRoute] picks for the picture's YCbCr coding. Most hand back the frame
  * through ffmpeg's own conversion to RGB, and it travels as a PNG of the depth and channels ffmpeg picks for the
@@ -343,7 +343,7 @@ internal class FfmpegPictureDecoder(
 }
 
 // How [layout], the primary image of [bytes], is put together for a route that reads its frame through [filter], as
-// planes when [planes] is set and as RGB otherwise.
+// planes when [planes] is set and as RGB otherwise, at eight bits only when every input reads as eight-bit.
 private fun assemblyOf(
   layout: PrimaryLayout.Assembled,
   filter: String,
@@ -358,7 +358,7 @@ private fun assemblyOf(
       val color = pictureColor(bytes)
       val overlay = layout.overlay
       planes?.let { planesAssembly(overlay, filter, PlanesCanvas.of(overlay.fill, color, it)) }
-        ?: overlayAssembly(overlay, filter, color)
+        ?: overlayAssembly(overlay, filter, color, deep = pictureYcbcrCoding(bytes)?.bitDepth != EIGHT_BITS)
     }
   }
 

@@ -215,11 +215,11 @@ class FfmpegPictureOverlayMediaTest {
     val half = HeifCanvasFill(0, 0, 0, HALF_ALPHA)
     val covering = listOf(HeifOverlayInput(2, 0, 0, size), HeifOverlayInput(3, 8, 0, size))
     withClue("covered") {
-      overlayAssembly(HeifOverlay(covering, Size(16, 8), half), "null", color = null).filter shouldContain
+      overlayAssembly(HeifOverlay(covering, Size(16, 8), half), "null", color = null, deep = false).filter shouldContain
         "format=rgb24"
     }
     withClue("shown") {
-      overlayAssembly(HeifOverlay(covering, Size(17, 8), half), "null", color = null).filter shouldContain
+      overlayAssembly(HeifOverlay(covering, Size(17, 8), half), "null", color = null, deep = false).filter shouldContain
         "format=rgba"
     }
     if (!fixture.available()) return
@@ -246,10 +246,12 @@ class FfmpegPictureOverlayMediaTest {
     val size = Size(8, 8)
     val far = listOf(HeifOverlayInput(2, Int.MIN_VALUE, 0, size), HeifOverlayInput(3, Int.MAX_VALUE - 8, 0, size))
     withClue("none lands, the first decodes for its format alone") {
-      overlayAssembly(HeifOverlay(far, Size(8, 8), fill), "null", color = null).layout.items shouldBe listOf(2L)
+      overlayAssembly(HeifOverlay(far, Size(8, 8), fill), "null", color = null, deep = false).layout.items shouldBe
+        listOf(2L)
     }
     val between = listOf(far[0], HeifOverlayInput(4, 0, 0, size), far[1])
-    overlayAssembly(HeifOverlay(between, Size(8, 8), fill), "null", color = null).layout.items shouldBe listOf(4L)
+    overlayAssembly(HeifOverlay(between, Size(8, 8), fill), "null", color = null, deep = false).layout.items shouldBe
+      listOf(4L)
   }
 
   @Test

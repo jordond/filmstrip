@@ -44,7 +44,7 @@ internal fun FilterFragment.liveFilterNames(): Set<String> =
   buildSet {
     val form = live ?: return@buildSet
     addAll(LIVE_INPUT_FILTERS)
-    form.branches.flatMap { it.nodes }.forEach { add(it.name.substringBefore('@')) }
+    form.branches.flatMap { it.nodes }.forEach { addAll(it.filters()) }
     if (form.branches.any { it.writes.size > 1 }) add("split")
   }
 

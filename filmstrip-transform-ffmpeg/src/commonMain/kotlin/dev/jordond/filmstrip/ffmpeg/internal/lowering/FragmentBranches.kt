@@ -18,10 +18,7 @@ internal fun FilterFragment.filterNames(): Set<String> =
   buildSet {
     val nodes =
       chain + listOfNotNull(merge) + post + branches.flatMap { it.nodes } + auxInputs.flatMap { it.chain }
-    nodes.forEach { node ->
-      // A name past an @ is that node's own instance name. The filter comes before it.
-      if (node.name == PlaneLanes.NAME) addAll(PLANE_LANES_FILTERS) else add(node.name.substringBefore('@'))
-    }
+    addAll(nodes.flatMap { it.filters() })
     if (branches.any { it.writes.size > 1 }) add("split")
     if (laysBranches) add(if (readsCompositionClock) "setpts" else "null")
     if (crop != null) addAll(CROPPED_FILTERS)
@@ -35,6 +32,15 @@ internal fun FilterFragment.filterNames(): Set<String> =
  */
 internal val FilterFragment.laysBranches: Boolean
   get() = branches.isNotEmpty() || (readsCompositionClock && merge == null && crop == null)
+
+// The filters one node puts in a graph, those of its fork and the split that feeds it included.
+internal fun FilterNode.filters(): Set<String> =
+  buildSet {
+    // A name past an @ is that node's own instance name. The filter comes before it.
+    if (name == PlaneLanes.NAME) addAll(PLANE_LANES_FILTERS) else add(name.substringBefore('@'))
+    if (fork.isNotEmpty()) add("split")
+    fork.forEach { addAll(it.filters()) }
+  }
 
 // What a plane lanes node and a cropped fragment are expanded to.
 private const val CHAIN_PAD = "chain"

@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.ffmpeg.support.HdrGrid
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.CAPABILITIES
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.FLOAT_RGBA
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.FRAME_YUV
+import dev.jordond.filmstrip.ffmpeg.support.HdrRender.FRAME_YUVA
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.GRADE_YUV
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.GRADE_YUVA
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.SIDE
@@ -115,17 +116,16 @@ class FfmpegOverlayHdrGraphMediaTest {
 
   // swscale pulls the planes of the float to sixteen-bit step against each other, and the encode lands on the right
   // codes only while that pull stays under half a ten-bit code. A dense grid of in-gamut signals, the cube's corners
-  // and edges among them, pins it at every pixel. The grade's own 4:2:0 step is left off so each pixel keeps its own
-  // chroma, and the sixteen-bit samples before it are rounded to the nearest ten-bit code here. The ramp test above
-  // runs that real step. A code may only differ from the shared matrix's where it sits across a tie, since the graph
+  // and edges among them, pins it at every pixel, read as the encode writes it, with each pixel on its own chroma. A
+  // code may only differ from the shared matrix's where it sits across a tie, since the graph
   // works it out in double from float light and the shared matrix in float.
   @Test
   fun `the encode end puts every pixel of an in-gamut grid on the shared matrix's codes or across a tie from them`() {
     val misses =
       HdrTransfer.entries.flatMap { transfer ->
         val whole = fragmentOn(transfer).post
-        withClue("$transfer: the encode ends on 4:2:0") {
-          whole.last() shouldBe FilterNode("format", "pix_fmts" to GRADE_YUVA)
+        withClue("$transfer: the encode ends on ten-bit 4:4:4") {
+          whole.last() shouldBe FilterNode("format", "pix_fmts" to FRAME_YUVA)
         }
         val nits = GRID.map { transfer.nitsFromSignal(it) }
         val light =
@@ -134,11 +134,11 @@ class FfmpegOverlayHdrGraphMediaTest {
           )
         val read =
           gridSamples(
-            RawFrame(light, FLOAT_RGBA).rendered(whole.dropLast(1), WIDE_YUVA).withoutAlpha(WIDE_YUVA),
+            RawFrame(light, FLOAT_RGBA).rendered(whole, FRAME_YUVA).withoutAlpha(FRAME_YUVA),
             GRID.size,
           )
         GRID.indices.mapNotNull { pixel ->
-          val codes = IntArray(3) { (read[it][pixel] + TEN_TO_SIXTEEN_BITS / 2) / TEN_TO_SIXTEEN_BITS }
+          val codes = IntArray(3) { read[it][pixel] }
           val signal = transfer.signalFromNits(nits[pixel])
           val expected = tenBitCodesFromSignal(signal)
           if (codes.contentEquals(expected) || acrossTies(codes, signal)) {

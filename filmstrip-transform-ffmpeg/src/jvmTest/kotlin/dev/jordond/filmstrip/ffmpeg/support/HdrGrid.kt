@@ -122,6 +122,13 @@ internal object HdrRender {
   const val WIDE_YUVA = "yuva444p16le"
 
   /**
+   * [FRAME_YUV] with an alpha plane after its chroma.
+   *
+   * What a color effect on a whole frame of a kept grade writes, so the effect after it reads each pixel's own chroma.
+   */
+  const val FRAME_YUVA = "yuva444p10le"
+
+  /**
    * [FLOAT_RGB] with an alpha plane after red.
    *
    * What the HDR graphs carry light and signal in when the frame's alpha comes along.
@@ -292,7 +299,13 @@ internal fun FilterFragment.written(): FilterFragment {
     }
 
   fun List<FilterNode>.swapped(): List<FilterNode> =
-    map { node -> FilterNode(node.name, node.arguments.map { FilterArgument(it.key, paths[it.value] ?: it.value) }) }
+    map { node ->
+      FilterNode(
+        node.name,
+        node.arguments.map { FilterArgument(it.key, paths[it.value] ?: it.value) },
+        node.fork.swapped(),
+      )
+    }
 
   return FilterFragment(
     chain = chain.swapped(),
@@ -307,14 +320,14 @@ internal fun FilterFragment.written(): FilterFragment {
 /**
  * This raw frame of [format] with its alpha plane cut off, so a reader of the same format without alpha reads it.
  *
- * [format] is one of [HdrRender.GRADE_YUVA], [HdrRender.WIDE_YUVA] or [HdrRender.FLOAT_RGBA], each of which stores its
- * alpha as its last plane.
+ * [format] is one of [HdrRender.GRADE_YUVA], [HdrRender.FRAME_YUVA], [HdrRender.WIDE_YUVA] or [HdrRender.FLOAT_RGBA],
+ * each of which stores its alpha as its last plane.
  */
 internal fun ByteArray.withoutAlpha(format: String): ByteArray =
   when (format) {
     // Luma and alpha are full size and each chroma plane a quarter of it.
     HdrRender.GRADE_YUVA -> copyOf(size / 5 * 3)
-    HdrRender.WIDE_YUVA, HdrRender.FLOAT_RGBA -> copyOf(size / 4 * 3)
+    HdrRender.FRAME_YUVA, HdrRender.WIDE_YUVA, HdrRender.FLOAT_RGBA -> copyOf(size / 4 * 3)
     else -> error("$format holds no alpha plane this reads")
   }
 

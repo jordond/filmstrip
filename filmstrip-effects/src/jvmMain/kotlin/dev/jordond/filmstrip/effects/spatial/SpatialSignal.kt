@@ -38,7 +38,7 @@ internal class SpatialSignal(
     }
 
   /**
-   * The nodes from [opening]'s planes back to the grade's codes, as `yuva420p10le` with the alpha the planes hold.
+   * The nodes from [opening]'s planes back to the grade's codes, as `yuva444p10le` with the alpha the planes hold.
    */
   val closing: List<FilterNode> =
     buildList {

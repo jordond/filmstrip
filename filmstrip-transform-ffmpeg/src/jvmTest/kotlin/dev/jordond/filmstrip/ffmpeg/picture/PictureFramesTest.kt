@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.picture.RunFrame
 import dev.jordond.filmstrip.ffmpeg.internal.picture.pamFrames
 import dev.jordond.filmstrip.ffmpeg.internal.picture.y4mFrames
 import dev.jordond.filmstrip.geometry.Size
+import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import java.io.ByteArrayInputStream
@@ -34,6 +35,28 @@ class PictureFramesTest {
   fun `a frame that ends part way does not read`() {
     y4m("YUV4MPEG2 W2 H2 C444", frame(TEXELS * 3 - 1)).frameCount().shouldBeNull()
     pam(emptyList(), TEXELS * 3 - 1).frameCount().shouldBeNull()
+  }
+
+  @Test
+  fun `a sixteen bit pam frame reads two bytes a channel`() {
+    val formats = mapOf(3 to "rgb48be", 4 to "rgba64be")
+    for ((depth, format) in formats) {
+      val frames = pam(emptyList(), TEXELS * depth * 2, depth, maxval = 65535)
+      val read = mutableListOf<RunFrame>()
+      withClue(format) {
+        pamFrames(frames.stream, { _, bytes -> bytes == TEXELS * depth * 2L }) { read.add(it) } shouldBe 1
+        read.single().format shouldBe format
+        read
+          .single()
+          .planes
+          .single()
+          .texelBytes shouldBe depth * 2
+      }
+      withClue(
+        "$format cut short",
+      ) { pam(emptyList(), TEXELS * depth * 2 - 1, depth, 65535).frameCount().shouldBeNull() }
+    }
+    withClue("a depth between") { pam(emptyList(), TEXELS * 6, maxval = 1023).frameCount().shouldBeNull() }
   }
 
   @Test
@@ -67,8 +90,10 @@ class PictureFramesTest {
   private fun pam(
     extra: List<String>,
     bytes: Int = TEXELS * 3,
+    depth: Int = 3,
+    maxval: Int = 255,
   ): Frames {
-    val fields = listOf("WIDTH 2", "HEIGHT 2", "DEPTH 3", "MAXVAL 255") + extra
+    val fields = listOf("WIDTH 2", "HEIGHT 2", "DEPTH $depth", "MAXVAL $maxval") + extra
     val header = (listOf("P7") + fields + "ENDHDR").joinToString("\n", postfix = "\n")
     return Frames(ByteArrayInputStream(header.encodeToByteArray() + ByteArray(bytes)), ::pamFrames)
   }

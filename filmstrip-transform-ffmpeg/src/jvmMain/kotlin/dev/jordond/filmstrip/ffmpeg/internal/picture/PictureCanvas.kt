@@ -110,8 +110,8 @@ internal class PictureCanvas private constructor(
  * The texels of a canvas the `rawvideo` format [format] names, one plane each, or null when it is not one a canvas is
  * laid as.
  *
- * Eight-bit packed RGB is one plane, 4:4:4 YCbCr three and grey one, every planar sample one byte at eight bits and two
- * little-endian bytes past that.
+ * Packed RGB is one plane of whole texels, at eight bits a channel or sixteen. 4:4:4 YCbCr is three planes and grey
+ * one, every planar sample one byte at eight bits and two little-endian bytes past that.
  */
 internal fun canvasPlanes(format: String): List<Plane>? {
   PACKED_TEXEL_BYTES[format]?.let { return listOf(Plane(0, 0, it, 0, 0, ByteArray(0))) }
@@ -166,8 +166,8 @@ internal fun y4mFrames(
 
 /**
  * Reads every frame of the `pam` images [stream] carries one after another, handing each to [each] as it arrives,
- * and gives back how many there were, or null when one is not an eight-bit RGB or RGB with alpha image or ends part
- * way.
+ * and gives back how many there were, or null when one is not an RGB or RGB with alpha image of eight or sixteen bits
+ * a channel or ends part way. A sixteen-bit channel is two bytes, the high one first.
  *
  * Each frame goes to [admits] before its texels are read, the way [y4mFrames] hands it, and reading stops at the
  * first frame either answers false to, leaving the rest unread.
@@ -266,8 +266,17 @@ private val y4mLayouts: Map<Pair<String, Int>, String> =
     for (bitDepth in listOf(9, 10, 12, 14, 16)) put(MONO to bitDepth, "gray${bitDepth}le")
   }
 
-private val PACKED_TEXEL_BYTES = mapOf("rgb24" to 3, "rgba" to 4)
-private val PAM_FORMATS = mapOf(("3" to "255") to "rgb24", ("4" to "255") to "rgba")
+// The bytes one texel of each packed RGB format a canvas is laid as holds, the sixteen-bit ones high byte first.
+private val PACKED_TEXEL_BYTES = mapOf("rgb24" to 3, "rgba" to 4, "rgb48be" to 6, "rgba64be" to 8)
+
+// The packed RGB format of each pam DEPTH and MAXVAL ffmpeg's encoder writes for them.
+private val PAM_FORMATS =
+  mapOf(
+    ("3" to "255") to "rgb24",
+    ("4" to "255") to "rgba",
+    ("3" to "65535") to "rgb48be",
+    ("4" to "65535") to "rgba64be",
+  )
 
 private const val Y4M_SIGNATURE = "YUV4MPEG2"
 private const val Y4M_FRAME = "FRAME"

@@ -118,8 +118,9 @@ internal fun gridAssembly(
  * How [overlay] is put together as RGB, each input run through [filter] on its own, so no input's subsampled color
  * reaches the canvas beside it.
  *
- * Each input is held to eight-bit RGB after [filter], with an alpha channel only when a fill that is not opaque shows,
- * so the canvas keeps the fill's alpha and a canvas the inputs cover whole stays opaque. The part of each input
+ * Each input is held to RGB after [filter], sixteen bits a channel when [deep] is set and eight otherwise, with an
+ * alpha channel only when a fill that is not opaque shows, so the canvas keeps the fill's alpha and a canvas the inputs
+ * cover whole stays opaque. The part of each input
  * [HeifOverlay.shown] says lands on the canvas is drawn at its offset in the order the overlay lists them, so a later
  * one lands over an earlier one where they meet. What no input covers is [HeifOverlay.fill] in the texels
  * [canvasTexels] gives for a picture described by [color]. The canvas takes the frame properties of the first input
@@ -129,8 +130,14 @@ internal fun overlayAssembly(
   overlay: HeifOverlay,
   filter: String,
   color: PictureColor?,
+  deep: Boolean,
 ): Assembly {
-  val pin = if (overlay.fill.opaque || !overlay.fillShown) "rgb24" else "rgba"
+  val opaque = overlay.fill.opaque || !overlay.fillShown
+  val pin =
+    when {
+      deep -> if (opaque) "rgb48be" else "rgba64be"
+      else -> if (opaque) "rgb24" else "rgba"
+    }
   val read = "$filter,format=$pin"
   val layout = AssemblyLayout.Cuts(overlay.shown, overlay.inputs.first().item)
   val texels = { format: String -> canvasTexels(overlay.fill, color, format) }
@@ -169,7 +176,8 @@ internal fun planesAssembly(
  * or null for a format that is not packed RGB.
  *
  * The fill is sRGB, so its red, green and blue are the codes [pictureCodesFor] gives for [color], and its alpha is kept
- * as it is, each rounded to the nearest eight-bit code. A canvas with no alpha channel leaves the alpha out.
+ * as it is. An eight-bit canvas rounds each to the nearest eight-bit code, and a sixteen-bit one holds each whole with
+ * its high byte first. A canvas with no alpha channel leaves the alpha out.
  */
 internal fun canvasTexels(
   fill: HeifCanvasFill,
@@ -177,11 +185,15 @@ internal fun canvasTexels(
   format: String,
 ): List<ByteArray>? {
   val (red, green, blue) = pictureCodesFor(fill.red, fill.green, fill.blue, color)
-  val codes = listOf(red, green, blue, fill.alpha).map { (it * BYTE_MAX / WIDE_MAX).roundToInt().toByte() }
+  val codes = listOf(red, green, blue, fill.alpha)
+  val narrow = { channels: Int -> codes.take(channels).map { (it * BYTE_MAX / WIDE_MAX).roundToInt().toByte() } }
+  val wide = { channels: Int -> codes.take(channels).flatMap { listOf((it shr BYTE_BITS).toByte(), it.toByte()) } }
   val texel =
     when (format) {
-      "rgb24" -> codes.take(RGB)
-      "rgba" -> codes
+      "rgb24" -> narrow(RGB)
+      "rgba" -> narrow(RGBA)
+      "rgb48be" -> wide(RGB)
+      "rgba64be" -> wide(RGBA)
       else -> return null
     }
   return listOf(texel.toByteArray())
@@ -235,6 +247,7 @@ internal const val UNASSEMBLED_REASON =
     "so this overlay picture cannot be drawn."
 
 private const val RGB = 3
+private const val RGBA = 4
 private const val BYTE_BITS = 8
 private const val BYTE_MAX = 255.0
 private const val WIDE_MAX = 65535

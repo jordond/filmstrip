@@ -6,12 +6,15 @@ import dev.jordond.filmstrip.geometry.Fill
 
 // Renders the filter vocabulary in filmstrip-core into the text a filter graph is written in.
 
-internal fun FilterNode.render(): String =
-  if (arguments.isEmpty()) {
+internal fun FilterNode.render(): String {
+  // A fork is a chain of its own, which only FilterGraphBuilder.chain can lay.
+  require(fork.isEmpty()) { "$name forks the pad it reads, which a single chain of text cannot hold" }
+  return if (arguments.isEmpty()) {
     name
   } else {
     name + "=" + arguments.joinToString(":") { "${it.key}=${escapeFilterValue(it.value)}" }
   }
+}
 
 internal fun List<FilterNode>.render(): String = joinToString(",") { it.render() }
 
@@ -55,6 +58,9 @@ private const val BLACK = 0xFF000000.toInt()
  * puts each lane into the slot its plane owns in the node's format: green, blue, red and alpha for RGB planes, y, u, v
  * and alpha for Y'CbCr planes. The merged frame is tagged video range and runs the filters after it. The pads in
  * between are named after the chain's output and plane, and go through the same proof as any other.
+ *
+ * A node with a [FilterNode.fork] is expanded too. The filters before it end in a `split`, the fork runs on one copy as
+ * a chain of its own, and the node reads the other copy and then the fork's pad.
  */
 internal class FilterGraphBuilder {
   private val chains = mutableListOf<String>()
@@ -86,21 +92,46 @@ internal class FilterGraphBuilder {
     require(output !in produced) { "Pad [$output] is written twice" }
     var reads = inputs
     val pending = mutableListOf<FilterNode>()
-    var lanes = 0
+    var expanded = 0
     nodes.forEach { node ->
       if (node.name == PlaneLanes.NAME) {
         val target = laneTarget(node)
-        reads = planeLanes(reads, pending, target, "$output$LANE_PAD${lanes++}")
+        reads = planeLanes(reads, pending, target, "$output$LANE_PAD${expanded++}")
         pending.clear()
         pending += target.merge
         // mergeplanes writes an untagged frame, so the merged frame is tagged with the range its lanes
         // were read in. setrange only relabels, so no sample moves.
         pending += FilterNode("setrange", "range" to "limited")
+      } else if (node.fork.isNotEmpty()) {
+        reads = forked(reads, pending, node.fork, "$output$FORK_PAD${expanded++}")
+        pending.clear()
+        pending += FilterNode(node.name, node.arguments)
       } else {
         pending += node
       }
     }
     write(reads, pending, listOf(output))
+  }
+
+  // Splits the frame [pending] leaves in two and runs [fork] on the second copy, giving back the pads the forked node
+  // reads, the frame first.
+  private fun forked(
+    reads: List<String>,
+    pending: List<FilterNode>,
+    fork: List<FilterNode>,
+    prefix: String,
+  ): List<String> {
+    require(pending.isNotEmpty() || reads.size == 1) { "A forked node reads one pad, not $reads" }
+    val frame = "${prefix}a"
+    val copy = "${prefix}b"
+    val worked = "${prefix}c"
+    if (pending.isEmpty()) {
+      split(reads.single(), listOf(frame, copy))
+    } else {
+      write(reads, pending + FilterNode("split", "outputs" to "2"), listOf(frame, copy))
+    }
+    chain(listOf(copy), fork, worked)
+    return listOf(frame, worked)
   }
 
   // swscale pulls the planes against each other by up to half a ten-bit code on any three plane int
@@ -235,4 +266,5 @@ private val PLANE_FAMILIES =
 private val EXTRACTED_ORDER = listOf("y", "u", "v", "r", "g", "b", "a")
 
 private const val LANE_PAD = "lane"
+private const val FORK_PAD = "fork"
 private const val FLOAT_PAD = "f"

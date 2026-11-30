@@ -67,6 +67,38 @@ class X265ParamsTest {
     arguments.takeLast(3) shouldBe listOf("-metadata", "title=x", "/out.mp4")
   }
 
+  @Test
+  fun `a caller's x265-params on the video stream specifier are lifted like the bare flag`() {
+    listOf("-x265-params:v", "-x265-params:v:0").forEach { flag ->
+      val arguments =
+        argumentsFor(
+          VideoCodec.Hevc,
+          "libx265",
+          HdrTransfer.Pq,
+          extraArgs = listOf(flag, "crf=18", "-metadata", "title=x"),
+        )
+
+      withClue(flag) {
+        arguments.shouldNotContain(flag)
+        arguments.count { it == "-x265-params" } shouldBe 1
+        arguments.after("-x265-params") shouldBe
+          "crf=18:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:hdr10=1:repeat-headers=1"
+        arguments.takeLast(3) shouldBe listOf("-metadata", "title=x", "/out.mp4")
+      }
+    }
+  }
+
+  // A specifier naming some other stream is the caller's own, so it stays where it was put.
+  @Test
+  fun `a caller's x265-params on any other specifier stay in the tail`() {
+    val extra = listOf("-x265-params:v:1", "crf=18")
+    val arguments = argumentsFor(VideoCodec.Hevc, "libx265", HdrTransfer.Pq, extraArgs = extra)
+
+    arguments.after("-x265-params") shouldBe
+      "colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:hdr10=1:repeat-headers=1"
+    arguments.takeLast(3) shouldBe extra + "/out.mp4"
+  }
+
   // 40 is the middle of the widths libx265 4.1 crashes on, so the literal pins that encoder's own limit.
   @Test
   fun `a caller's cutree on a width libx265 crashes on still ends on cutree off`() {

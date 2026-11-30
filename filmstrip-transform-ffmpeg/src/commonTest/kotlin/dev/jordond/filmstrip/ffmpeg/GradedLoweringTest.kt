@@ -35,9 +35,9 @@ import kotlin.time.Duration.Companion.seconds
 // What a color effect on a kept grade lowers to: the frame's codes onto float planes one plane at a time, a table and
 // mixer rows that decode them to the signal, a warp on PQ and the curve to the scaled SDR signal, the matrix, a warp
 // and the curve back onto the signal, mixer rows and a table that round it to whole codes, and the way back into the
-// grade's codes.
+// grade's codes, through a scale that rounds the drop to ten bits rather than dithering it.
 private val FRONT = listOf("setrange", PlaneLanes.NAME, "lut1d", "colorchannelmixer")
-private val TAIL = listOf("lut1d", "lut1d", "colorchannelmixer", "lut1d", "format", "mergeplanes", "format")
+private val TAIL = listOf("lut1d", "lut1d", "colorchannelmixer", "lut1d", "format", "mergeplanes", "scale", "format")
 
 /**
  * How a color effect on a kept HDR grade lowers onto lut1d and colorchannelmixer, each table a sidecar the graph
@@ -103,7 +103,7 @@ class GradedLoweringTest {
         val tables = fragment.chain.filter { it.name == "lut1d" }.map { it.argument("interp") }
 
         fragment.chain[1] shouldBe PlaneLanes.node(listOf("y", "u", "v", "a"), PlaneLanes.WITH_ALPHA.format)
-        fragment.chain.last().render() shouldBe "format=pix_fmts=yuva420p10le"
+        fragment.chain.last().render() shouldBe "format=pix_fmts=yuva444p10le"
         tables.first() shouldBe "nearest"
         tables.last() shouldBe "nearest"
         tables.drop(1).dropLast(1).forEach { it shouldBe "linear" }

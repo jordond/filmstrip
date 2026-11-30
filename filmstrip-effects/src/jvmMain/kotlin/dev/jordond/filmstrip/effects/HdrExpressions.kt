@@ -30,20 +30,6 @@ internal fun hlgSignal(scene: String): String =
   "if(lte($scene,1/12),sqrt(3*$scene),$HLG_A*log(12*$scene-$HLG_B)+$HLG_C)"
 
 /**
- * Takes a pixel's three channels of HLG scene light to linear BT.2020 display light, one expression per channel.
- *
- * The light is a fraction of the nominal thousand cd/m2 peak. HLG runs its opto-optical transfer on the scene's
- * luminance, so every channel of a color is scaled by the same figure rather than raised to a power on its own.
- *
- * @param scene The red, green and blue scene light, each an expression in the range zero to one.
- * @return Red, green and blue display light, in that order.
- */
-internal fun displayLightFromHlgScene(scene: List<String>): List<String> {
-  val gain = "pow(${luminance(scene)},${HLG_SYSTEM_GAMMA - 1.0})"
-  return scene.map { "($it)*$gain" }
-}
-
-/**
  * Encodes linear BT.2020 display light as a pixel's three signal channels.
  *
  * The light is a fraction of the transfer's peak, which is ten thousand cd/m2 on PQ and the nominal thousand on HLG.

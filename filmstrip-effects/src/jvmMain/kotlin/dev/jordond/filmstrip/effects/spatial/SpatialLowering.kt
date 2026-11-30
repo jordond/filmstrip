@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * alpha after, so a pixel the frame left empty adds no colour to the picture beside it. Each pixel then takes back the
  * alpha it came with, so an empty pixel stays empty for the fill and the picture's edge keeps its own colour. An SDR
  * frame comes back as `yuva420p`. A kept grade is blurred the same way on planes holding [SpatialSignal]'s scaled SDR
- * signal, and comes back as `yuva420p10le`.
+ * signal, and comes back as `yuva444p10le`.
  *
  * The blur is [BlurPlan]'s kernel with the frame's edge pixel held past it. The way through RGB rounds both ways, which
  * is ffmpeg's limit, and a test pins how close it lands.
@@ -158,7 +158,7 @@ public object SpatialBlurGraph {
 
   /**
    * The fragment that blurs an opaque frame of [size] on a kept [transfer] grade by [plan], then multiplies each colour
-   * by [gain], and hands it back as `yuva420p10le`.
+   * by [gain], and hands it back as `yuva444p10le`.
    *
    * The blur and the gain run on float planes holding [SpatialSignal]'s scaled SDR signal, so they are the blur and the
    * gain of the SDR signal, and the alpha plane comes through as it came. With [weightedByAlpha] the signal is

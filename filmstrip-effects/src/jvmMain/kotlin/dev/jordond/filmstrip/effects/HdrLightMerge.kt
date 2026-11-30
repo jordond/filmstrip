@@ -14,7 +14,7 @@ import dev.jordond.filmstrip.media.HdrTransfer
  * [under] carries the opaque frame and [over] the frame with alpha onto planar float display light, each from the
  * grade's ten-bit Y'CbCr. [mask] carries the alpha of the frame with alpha onto every plane. `maskedmerge` reads them
  * in that order, so the result is `a·over + (1 - a)·under` per channel, the rule every backend lands a source with
- * alpha on. [merged] encodes that light back to the grade's ten-bit 4:2:0 Y'CbCr with no alpha, tagged with no color
+ * alpha on. [merged] encodes that light back to the grade's ten-bit 4:4:4 Y'CbCr with no alpha, tagged with no color
  * attributes, so the caller sets the grade on it again.
  *
  * `maskedmerge` has no `shortest`, and holds the last frame of a branch that ends while another still runs, so the
@@ -66,19 +66,20 @@ public fun hdrLightOver(transfer: HdrTransfer): HdrLightOver {
  * transfer's peak, adding the tables they read to this list.
  *
  * HLG's scene light reaches display light through a gain read off all three channels, which lut1d's per-channel tables
- * cannot apply, so geq applies it.
+ * cannot apply, so [hlgDisplayGain] multiplies it in.
  */
 internal fun MutableList<Sidecar>.displayLightFromSignal(transfer: HdrTransfer): List<FilterNode> =
   buildList {
     add(lut1d(HdrGradeTables.LIGHT_WARP, LINEAR))
     add(lut1d(HdrGradeTables.lightCurve(transfer), LINEAR))
-    if (transfer == HdrTransfer.Hlg) add(geq(displayLightFromHlgScene(PIXEL)).keepingAlpha())
+    if (transfer == HdrTransfer.Hlg) add(hlgDisplayGain())
   }
 
 /**
  * This geq with its alpha read back from the frame, since geq writes an alpha it is given no expression for as opaque.
  */
-internal fun FilterNode.keepingAlpha(): FilterNode = FilterNode(name, arguments + FilterArgument("a", "alpha(X,Y)"))
+internal fun FilterNode.keepingAlpha(): FilterNode =
+  FilterNode(name, arguments + FilterArgument("a", "alpha(X,Y)"), fork)
 
 /**
  * A signal expression moved by its [channel]'s share of the chroma offset, which the encode rows read it at.
@@ -108,5 +109,6 @@ internal val RGBA_TO_FLOAT: List<FilterNode> =
 internal val ALPHA_TO_RGB: FilterNode =
   FilterNode("colorchannelmixer", "rr" to "0", "ra" to "1", "gg" to "0", "ga" to "1", "bb" to "0", "ba" to "1")
 
-// The grade's ten-bit 4:2:0 Y'CbCr with its alpha, which GRADE_WITH_ALPHA_TO_FLOAT reads its codes from.
-private val GRADE_WITH_ALPHA_FORMAT = FilterNode("format", "pix_fmts" to "yuva420p10le")
+// The grade's ten-bit 4:4:4 Y'CbCr with its alpha, which GRADE_WITH_ALPHA_TO_FLOAT reads its codes from. A frame an
+// HDR effect wrote is already in it, so its chroma is read as written.
+private val GRADE_WITH_ALPHA_FORMAT = FilterNode("format", "pix_fmts" to "yuva444p10le")

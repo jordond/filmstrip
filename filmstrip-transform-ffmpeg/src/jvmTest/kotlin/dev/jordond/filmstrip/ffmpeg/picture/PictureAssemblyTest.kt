@@ -70,7 +70,7 @@ class PictureAssemblyTest {
   fun `a pam frame larger than core's ceiling leaves beside the canvas is refused and its child stopped`() {
     val (bytes, overlay) = overlayOf(flat, flat)
     val stub = stub("${pamHeader(Size(20000, 20000))}; exec yes")
-    val read = assembled(stub, overlayAssembly(overlay, PASS_THROUGH, null), bytes, directory)
+    val read = assembled(stub, overlayAssembly(overlay, PASS_THROUGH, null, deep = false), bytes, directory)
     read.shouldBeInstanceOf<OverlayPictureRead.Refused>().reason shouldBe
       codedImageSizeReason(overlay.inputs.first().item, Size(20000, 20000))
   }
@@ -110,7 +110,7 @@ class PictureAssemblyTest {
     val stub = stub("if [ -e '$started' ]; then exec sleep 30; fi; touch '$started'; $first")
     val timeout = 2_000L
     val deadline = System.nanoTime() + timeout * 1_000_000
-    val assembly = overlayAssembly(overlay, PASS_THROUGH, null)
+    val assembly = overlayAssembly(overlay, PASS_THROUGH, null, deep = false)
     val read = assembled(stub, assembly, bytes, deadline, timeout, directory, emptyList(), ::wholeStream) { it }
     started.exists() shouldBe true
     val expired = read.shouldBeInstanceOf<OverlayPictureRead.Expired>()
@@ -126,7 +126,7 @@ class PictureAssemblyTest {
     val scratch = File(directory, "scratch").apply { mkdirs() }
     for ((post, read) in listOf("cat > /dev/null; printf done" to true, "exit 1" to false)) {
       val stub = stub("case \"$*\" in *rawvideo*) $post ;; *) ${frames.joinToString("; ")} ;; esac")
-      val drawn = assembled(stub, overlayAssembly(overlay, PASS_THROUGH, null), bytes, scratch)
+      val drawn = assembled(stub, overlayAssembly(overlay, PASS_THROUGH, null, deep = false), bytes, scratch)
       withClue("post child $post") {
         (drawn is OverlayPictureRead.Read) shouldBe read
         scratch.list()?.toList() shouldBe emptyList()

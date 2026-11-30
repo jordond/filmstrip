@@ -97,7 +97,7 @@ internal fun FilterNode.onFrame(
         argument
       }
     }
-  return FilterNode(name, placed + FilterArgument("format", format) + FilterArgument("alpha", OVERLAY_ALPHA))
+  return FilterNode(name, placed + FilterArgument("format", format) + FilterArgument("alpha", OVERLAY_ALPHA), fork)
 }
 
 private val EIGHT_BIT_420 = setOf("yuv420p", "yuva420p")

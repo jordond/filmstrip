@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.hdr
 
 import dev.jordond.filmstrip.color.TEN_BIT_LUMA_RANGE
-import dev.jordond.filmstrip.color.TEN_TO_SIXTEEN_BITS
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.hlgDisplayNitsFromSignal
 import dev.jordond.filmstrip.color.hlgSignalFromDisplayNits
@@ -30,10 +29,10 @@ import dev.jordond.filmstrip.ffmpeg.support.HdrRender.CAPABILITIES
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.FLOAT_RGB
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.FLOAT_RGBA
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.FRAME_YUV
+import dev.jordond.filmstrip.ffmpeg.support.HdrRender.FRAME_YUVA
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.GRADE_YUV
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.GRADE_YUVA
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.SIDE
-import dev.jordond.filmstrip.ffmpeg.support.HdrRender.WIDE_YUVA
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.attributes
 import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.OVERLAY_SIZE
 import dev.jordond.filmstrip.ffmpeg.support.RawFrame
@@ -55,6 +54,7 @@ import dev.jordond.filmstrip.test.AuthoredColors.MID_GREY
 import dev.jordond.filmstrip.test.HdrOverlayCells.WHITE
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -111,6 +111,34 @@ class FfmpegHdrColorGraphMediaTest {
       gradedMiss(HdrTransfer.Pq, spec, codes, written, what, FLOAT32_PLANES).shouldBeNull()
       withClue("$what landed within float precision, so FLOAT32_PLANES is wider than ffmpeg needs") {
         gradedMiss(HdrTransfer.Pq, spec, codes, written, what, FLOAT_PRECISION).shouldNotBeNull()
+      }
+    }
+  }
+
+  // The second effect reads the first one's codes pixel for pixel. A chroma grid coarser than the frame's between the
+  // two would hand it the mean of its neighbours' chroma instead.
+  @Test
+  fun `two chained color effects land every pixel on the second's grade of the codes the first rounds to`() {
+    val misses =
+      HdrTransfer.entries.flatMap { transfer ->
+        CHAINED.flatMap { (first, second) -> chainedMisses(transfer, first, second) }
+      }
+
+    withClue("${misses.size} pixels off\n" + misses.take(HdrGrid.MISSES_SHOWN).joinToString("\n")) {
+      misses.isEmpty().shouldBeTrue()
+    }
+  }
+
+  @Test
+  fun `a color effect names no format that subsamples chroma`() {
+    HdrTransfer.entries.forEach { transfer ->
+      (EFFECTS + WIDE_EXTREMES.keys).forEach { spec ->
+        val formats =
+          fragmentOf(spec, transfer).chain.filter { it.name == "format" }.flatMap { node ->
+            node.arguments.filter { it.key == "pix_fmts" }.map { it.value }
+          }
+
+        withClue("$transfer ${spec.id}") { formats.filterNot(FULL_CHROMA::matches).shouldBeEmpty() }
       }
     }
   }
@@ -186,20 +214,61 @@ class FfmpegHdrColorGraphMediaTest {
     }
 
   // Each pixel of the grid that [spec] writes away from the codes the shared grade rounds it to, by more than
-  // [precision] past a half. The grade's own 4:2:0 step is left off and the sixteen-bit samples before it are rounded
-  // to the nearest ten-bit code, which is what that step does.
+  // [precision] past a half, read off the whole chain with every pixel on its own chroma.
   private fun gridMisses(
     transfer: HdrTransfer,
     spec: EffectSpec,
     precision: Float,
   ): List<String> {
-    val chain = fragmentOf(spec, transfer).writtenChain()
-    withClue("$transfer ${spec.id} ends 4:2:0") { chain.last() shouldBe FilterNode("format", "pix_fmts" to GRADE_YUVA) }
-    val read = gridSamples(GRID_FRAME.rendered(chain.dropLast(1), WIDE_YUVA).withoutAlpha(WIDE_YUVA), GRID_CODES.size)
+    val read = gridCodes(fragmentOf(spec, transfer).writtenChain())
     return GRID_CODES.indices.mapNotNull { pixel ->
-      val written = IntArray(3) { (read[it][pixel] + TEN_TO_SIXTEEN_BITS / 2) / TEN_TO_SIXTEEN_BITS }
+      val written = IntArray(3) { read[it][pixel] }
       gradedMiss(transfer, spec, GRID_CODES[pixel], written, "$transfer ${spec.id} ${GRID[pixel].toList()}", precision)
     }
+  }
+
+  // Each pixel of the grid that [second] after [first] writes away from the shared grade of the codes [first] rounds
+  // it to. A code of the first that sits on a half may have gone either way, so each way is tried.
+  private fun chainedMisses(
+    transfer: HdrTransfer,
+    first: EffectSpec,
+    second: EffectSpec,
+  ): List<String> {
+    val read = gridCodes(fragmentOf(first, transfer).writtenChain() + fragmentOf(second, transfer).writtenChain())
+    return GRID_CODES.indices.mapNotNull { pixel ->
+      val written = IntArray(3) { read[it][pixel] }
+      val what = "$transfer ${first.id} then ${second.id} ${GRID[pixel].toList()}"
+      val misses =
+        roundings(transfer, first, GRID_CODES[pixel]).map { gradedMiss(transfer, second, it, written, what) }
+      if (misses.any { it == null }) null else misses.first()
+    }
+  }
+
+  // The grid's codes after [chain], plane by plane, with the frame written as the chain left it.
+  private fun gridCodes(chain: List<FilterNode>): List<IntArray> {
+    withClue("the chain ends on the exact step to ten-bit 4:4:4") { chain.takeLast(2) shouldBe EXACT_TAIL }
+    return gridSamples(GRID_FRAME.rendered(chain, FRAME_YUVA).withoutAlpha(FRAME_YUVA), GRID_CODES.size)
+  }
+
+  // Every set of codes [spec] may write for a pixel of [codes], one for each way its planes on a half may round.
+  private fun roundings(
+    transfer: HdrTransfer,
+    spec: EffectSpec,
+    codes: IntArray,
+  ): List<IntArray> {
+    val near = nearCodes(gradedSignal(transfer, spec, codes), FLOAT_PRECISION)
+    val planes = (0..2).map { plane -> near.map { it[plane] }.distinct() }
+    return planes[0].flatMap { luma -> planes[1].flatMap { cb -> planes[2].map { cr -> intArrayOf(luma, cb, cr) } } }
+  }
+
+  // The codes the shared grade rounds [graded] to, and the codes it rounds to with the signal moved by [precision]
+  // along any of its channels.
+  private fun nearCodes(
+    graded: FloatArray,
+    precision: Float,
+  ): List<IntArray> {
+    val nudge = precision / TEN_BIT_LUMA_RANGE
+    return NUDGES.map { by -> tenBitCodesFromSignal(FloatArray(3) { (graded[it] + by[it] * nudge).coerceIn(0f, 1f) }) }
   }
 
   // The entries a .cube file says each of its columns holds.
@@ -231,9 +300,7 @@ class FfmpegHdrColorGraphMediaTest {
     precision: Float = FLOAT_PRECISION,
   ): String? {
     val graded = gradedSignal(transfer, spec, codes)
-    val nudge = precision / TEN_BIT_LUMA_RANGE
-    val near =
-      NUDGES.map { by -> tenBitCodesFromSignal(FloatArray(3) { (graded[it] + by[it] * nudge).coerceIn(0f, 1f) }) }
+    val near = nearCodes(graded, precision)
     return if (written.indices.all { plane -> near.any { it[plane] == written[plane] } }) {
       null
     } else {
@@ -299,6 +366,18 @@ class FfmpegHdrColorGraphMediaTest {
     // channels. The stretches push a bright channel past the transfer's peak, where the grade clips.
     val EFFECTS: List<EffectSpec> =
       listOf(Brightness(HALF), Brightness(BRIGHTER), Contrast(HALF), Contrast(BRIGHTER), Saturation(HALF))
+
+    // A pair that dims then mixes the channels, and one that clips at the peak then dims what it clipped.
+    val CHAINED: List<Pair<EffectSpec, EffectSpec>> =
+      listOf(Brightness(HALF) to Saturation(HALF), Contrast(BRIGHTER) to Brightness(HALF))
+
+    // The step a whole-frame grade ends on: swscale with its dither off, so sixteen bits round to the nearest ten-bit
+    // code, and every pixel keeps its own chroma.
+    val EXACT_TAIL =
+      listOf(FilterNode("scale", "sws_dither" to "none"), FilterNode("format", "pix_fmts" to FRAME_YUVA))
+
+    // Every format with a chroma sample for each pixel.
+    val FULL_CHROMA = Regex("(yuva?444p|gbra?p).*")
 
     // White, where a gain error is widest, and two colors in the middle of the range.
     val COLORS = listOf(WHITE, MID_GREY, MID_GREEN)

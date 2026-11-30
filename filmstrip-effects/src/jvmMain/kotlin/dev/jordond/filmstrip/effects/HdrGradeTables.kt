@@ -419,7 +419,7 @@ private val LANE_ROWS: List<Int> = listOf("r", "g", "b").map { PlaneLanes.RGB_SL
 private val LUMA_ROW: Int = PlaneLanes.YCBCR_SLOTS.indexOf("y")
 
 // The last node of a MAX_1D_LEVEL table, which an input of one reads.
-private const val LAST_NODE: Int = MAX_1D_LEVEL - 1
+internal const val LAST_NODE: Int = MAX_1D_LEVEL - 1
 
 // A ten-bit code's sixteen-bit sample as a fraction of full scale, per code.
 private const val SIXTEEN_PER_TEN = TEN_TO_SIXTEEN_BITS.toDouble() / SIXTEEN_BIT_MAX

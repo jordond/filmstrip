@@ -205,14 +205,31 @@ public class FilterCrop(
  * Values are unescaped. The backend escapes them when it renders the graph, following the rules
  * of whichever tool consumes it.
  *
+ * A node with a [fork] reads two pads. The first is the pad it sits on, and the second is a copy of that pad run
+ * through [fork], so a filter such as `blend` can combine a frame with something worked out from the same frame.
+ *
  * @property name The filter's name.
  * @property arguments The filter's arguments, in the order they are written.
+ * @property fork Nodes applied in order to a copy of the pad this node reads, whose output is the node's second
+ * input. Empty for a node that reads one pad.
  */
 @Poko
 public class FilterNode(
   public val name: String,
-  public val arguments: List<FilterArgument> = emptyList(),
+  public val arguments: List<FilterArgument>,
+  public val fork: List<FilterNode>,
 ) {
+  /**
+   * Builds a node that reads one pad.
+   *
+   * @param name The filter's name.
+   * @param arguments The filter's arguments, in the order they are written.
+   */
+  public constructor(
+    name: String,
+    arguments: List<FilterArgument> = emptyList(),
+  ) : this(name, arguments, emptyList())
+
   /**
    * Builds a node from `key to value` pairs.
    *
@@ -222,7 +239,7 @@ public class FilterNode(
   public constructor(
     name: String,
     vararg arguments: Pair<String, String>,
-  ) : this(name, arguments.map { (key, value) -> FilterArgument(key, value) })
+  ) : this(name, arguments.map { (key, value) -> FilterArgument(key, value) }, emptyList())
 }
 
 /**

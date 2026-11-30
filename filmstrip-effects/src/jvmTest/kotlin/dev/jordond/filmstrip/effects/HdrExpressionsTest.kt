@@ -25,27 +25,6 @@ import kotlin.test.Test
  */
 class HdrExpressionsTest {
   @Test
-  fun `a grey HLG scene takes the system gamma core applies`() {
-    val scene = sceneFromHlgSignal(MID_SIGNAL)
-    val light = decode(floatArrayOf(scene, scene, scene))
-    val expected = hlgDisplayNitsFromScene(scene) / HLG_NOMINAL_PEAK_NITS
-
-    assertNear(light, FloatArray(3) { expected }, "HLG $MID_SIGNAL")
-  }
-
-  // A saturated color is where HLG's luminance-weighted system gamma parts from one applied to each channel alone.
-  @Test
-  fun `a color's HLG scene takes the display light core put it at`() {
-    for (color in COLORS) {
-      val nits = authoredHdrNits(color)
-      val signal = HdrTransfer.Hlg.signalFromNits(nits)
-      val light = decode(FloatArray(3) { sceneFromHlgSignal(signal[it]) })
-
-      assertNear(light, FloatArray(3) { nits[it] / HLG_NOMINAL_PEAK_NITS }, "HLG ${color.toUInt().toString(16)}")
-    }
-  }
-
-  @Test
   fun `a color's light encodes onto the signal core writes it at`() {
     for (transfer in HdrTransfer.entries) {
       for (color in COLORS) {
@@ -57,8 +36,6 @@ class HdrExpressionsTest {
       }
     }
   }
-
-  private fun decode(scene: FloatArray): FloatArray = evaluate(displayLightFromHlgScene(PIXEL), scene)
 
   private fun encode(
     transfer: HdrTransfer,

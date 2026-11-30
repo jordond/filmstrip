@@ -103,7 +103,8 @@ internal class TapePictureRampNodes(
     val running = "lt($tick,${checkNotNull(figures.ramp).endTick})"
     val held = node.arguments.firstOrNull { it.key == "enable" }
     val condition = if (held == null) running else "(${held.value})*$running"
-    return FilterNode(node.name, node.arguments.filter { it.key != "enable" } + FilterArgument("enable", condition))
+    val arguments = node.arguments.filter { it.key != "enable" } + FilterArgument("enable", condition)
+    return FilterNode(node.name, arguments, node.fork)
   }
 
   // The blur of the plane over a table of taps spaced as a share of [sigma], summed as the signal sums them, with the
@@ -125,7 +126,7 @@ internal class TapePictureRampNodes(
   }
 
   private fun FilterNode.switchedOn(condition: String): FilterNode =
-    FilterNode(name, arguments + FilterArgument("enable", condition))
+    FilterNode(name, arguments + FilterArgument("enable", condition), fork)
 
   private companion object {
     const val CHROMA_SCALE = 0.5
