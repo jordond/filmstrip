@@ -194,8 +194,10 @@ class FfmpegExportMediaTest {
         } else {
           val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
           val fallback = degraded.adjustments.single { it.kind == AdjustmentKind.CodecFallback }
-          fallback.requested shouldBe VideoCodec.Vp9.name
-          fallback.resolved shouldBe degraded.plan.output.videoCodec.name
+          fallback.requested shouldBe VideoCodec.Vp9.toString()
+          fallback.resolved shouldBe
+            degraded.plan.output.videoCodec
+              .toString()
           degraded.plan
         }
 
@@ -207,7 +209,7 @@ class FfmpegExportMediaTest {
       if (finished is ExportStatus.Failure) error(finished.error.message)
       finished.shouldBeInstanceOf<ExportStatus.Success>()
 
-      ffprobe(output.absolutePath).endsWith("${plan.output.videoCodec.name.lowercase()} aac") shouldBe true
+      ffprobe(output.absolutePath).endsWith("${plan.output.videoCodec.toString().lowercase()} aac") shouldBe true
 
       output.delete()
     }
@@ -236,8 +238,10 @@ class FfmpegExportMediaTest {
         } else {
           val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
           val fallback = degraded.adjustments.single { it.kind == AdjustmentKind.CodecFallback }
-          fallback.requested shouldBe AudioCodec.Alac.name
-          fallback.resolved shouldBe degraded.plan.output.audioCodec.name
+          fallback.requested shouldBe AudioCodec.Alac.toString()
+          fallback.resolved shouldBe
+            degraded.plan.output.audioCodec
+              .toString()
           degraded.plan
         }
 
@@ -249,7 +253,7 @@ class FfmpegExportMediaTest {
       if (finished is ExportStatus.Failure) error(finished.error.message)
       finished.shouldBeInstanceOf<ExportStatus.Success>()
 
-      ffprobe(output.absolutePath).endsWith("h264 ${plan.output.audioCodec.name.lowercase()}") shouldBe true
+      ffprobe(output.absolutePath).endsWith("h264 ${plan.output.audioCodec.toString().lowercase()}") shouldBe true
 
       output.delete()
     }

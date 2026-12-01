@@ -112,7 +112,7 @@ internal fun CapabilitiesContent(
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              Text(video.codec.name, style = MaterialTheme.typography.titleMedium)
+              Text(video.codec.toString(), style = MaterialTheme.typography.titleMedium)
               when (video.isHardwareAccelerated) {
                 true -> GoodPill("HARDWARE")
                 false -> PlainPill("SOFTWARE")
@@ -129,7 +129,7 @@ internal fun CapabilitiesContent(
 
         capabilities.audio.forEach { audio ->
           CodecCard {
-            Text(audio.codec.name, style = MaterialTheme.typography.titleMedium)
+            Text(audio.codec.toString(), style = MaterialTheme.typography.titleMedium)
             StatRow("Sample rates", audio.sampleRates.joinToString(" / ") { "$it Hz" })
             StatRow("Max channels", "${audio.maxChannelCount}")
           }

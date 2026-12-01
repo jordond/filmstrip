@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.MAX_STILL_FRAME
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.sinkParentRefusal
@@ -63,6 +64,7 @@ internal val StillFormat.mimeType: String
       StillFormat.Png -> "image/png"
       StillFormat.Jpeg -> "image/jpeg"
       StillFormat.Webp -> "image/webp"
+      StillFormat.Unlisted -> unlisted()
     }
 
 /**
@@ -74,6 +76,7 @@ internal val StillFormat.fileExtension: String
       StillFormat.Png -> "png"
       StillFormat.Jpeg -> "jpg"
       StillFormat.Webp -> "webp"
+      StillFormat.Unlisted -> unlisted()
     }
 
 /**

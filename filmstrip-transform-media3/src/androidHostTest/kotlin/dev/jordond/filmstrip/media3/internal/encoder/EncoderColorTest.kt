@@ -308,8 +308,8 @@ class EncoderColorTest {
     val adjustment = retagReport(ExportPath.Transcode, Retag(SOFTWARE, ColorInfo.SDR_BT709_LIMITED, BT601_LIMITED))
 
     adjustment?.kind shouldBe AdjustmentKind.ColorSpaceChanged
-    adjustment?.requested.orEmpty().startsWith(ColorSpace.Bt709.name) shouldBe true
-    adjustment?.resolved.orEmpty().startsWith(ColorSpace.Bt601.name) shouldBe true
+    adjustment?.requested.orEmpty().startsWith(ColorSpace.Bt709.toString()) shouldBe true
+    adjustment?.resolved.orEmpty().startsWith(ColorSpace.Bt601.toString()) shouldBe true
     adjustment?.message.orEmpty().contains(SOFTWARE) shouldBe true
     adjustment?.message.orEmpty().contains("BT.470 BG") shouldBe true
   }

@@ -196,11 +196,11 @@ private fun PlanSummary(
 
   Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
     MenuStat("Frame", "${output.size.width} x ${output.size.height}")
-    MenuStat("Video", output.videoCodec.name)
+    MenuStat("Video", output.videoCodec.toString())
     MenuStat(
       "Audio",
-      output.audioFormat?.let { "${output.audioCodec.name} · ${it.sampleRate} Hz · ${it.channelCount} ch" }
-        ?: output.audioCodec.name,
+      output.audioFormat?.let { "${output.audioCodec} · ${it.sampleRate} Hz · ${it.channelCount} ch" }
+        ?: output.audioCodec.toString(),
     )
     output.bitrate?.let { MenuStat("Bitrate", it.toString()) }
     MenuStat("Frame rate", "${output.frameRate} fps")
@@ -362,7 +362,7 @@ private fun CheckKey(
 private fun ExportPlan.oneLine(): String {
   val size = "${output.size.width} x ${output.size.height}"
   val run = estimate.approximateDuration?.let { "about ${it.asClock()}" }
-  return listOfNotNull(size, output.videoCodec.name, run).joinToString(" · ")
+  return listOfNotNull(size, output.videoCodec.toString(), run).joinToString(" · ")
 }
 
 /**

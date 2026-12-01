@@ -82,7 +82,7 @@ class Mp4CopyTest {
         rotationDegrees = 0,
         pixelAspectRatio = 1f,
         frameRate = 30f,
-        codec = TrackCodec(video.name, video),
+        codec = TrackCodec(video.toString(), video),
         bitDepth = 8,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
@@ -94,5 +94,13 @@ class Mp4CopyTest {
   )
 
   private fun track(kind: CodecKind) =
-    AudioTrackInfo(AudioTrackId(1), TrackCodec(kind.name, kind), 48_000, 2, null, language = null, isDefault = true)
+    AudioTrackInfo(
+      AudioTrackId(1),
+      TrackCodec(kind.toString(), kind),
+      48_000,
+      2,
+      null,
+      language = null,
+      isDefault = true,
+    )
 }

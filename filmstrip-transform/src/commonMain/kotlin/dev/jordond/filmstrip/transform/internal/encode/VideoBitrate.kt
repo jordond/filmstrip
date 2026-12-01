@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.max
@@ -59,6 +60,7 @@ private val VideoCodec.efficiency: Double
       VideoCodec.Av1 -> 0.4
       VideoCodec.Vp8 -> 1.2
       VideoCodec.Auto, VideoCodec.MatchSource -> error("$this is resolved to a codec before a bitrate is.")
+      VideoCodec.Unlisted -> unlisted()
     }
 
 private const val REFERENCE_BITRATE = 3_000_000.0

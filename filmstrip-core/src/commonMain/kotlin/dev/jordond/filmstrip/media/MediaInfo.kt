@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.geometry.Size
@@ -122,36 +123,81 @@ public class TrackCodec(
  *
  * Covers video and audio alike. Which media type a codec belongs to is already settled by whether
  * it arrived on a [VideoTrackInfo] or an [AudioTrackInfo].
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class CodecKind {
-  H264,
-  Hevc,
-  Vp8,
-  Vp9,
-  Av1,
-  Aac,
-  Opus,
-  Vorbis,
-  Flac,
-  Mp3,
-  Pcm,
+public sealed interface CodecKind {
+  public data object H264 : CodecKind
+
+  public data object Hevc : CodecKind
+
+  public data object Vp8 : CodecKind
+
+  public data object Vp9 : CodecKind
+
+  public data object Av1 : CodecKind
+
+  public data object Aac : CodecKind
+
+  public data object Opus : CodecKind
+
+  public data object Vorbis : CodecKind
+
+  public data object Flac : CodecKind
+
+  public data object Mp3 : CodecKind
+
+  public data object Pcm : CodecKind
 
   /**
    * A codec filmstrip does not recognize. Read [TrackCodec.name] to find out what it was.
    */
-  Other,
+  public data object Other : CodecKind
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [CodecKind]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : CodecKind
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<CodecKind> = listOf(H264, Hevc, Vp8, Vp9, Av1, Aac, Opus, Vorbis, Flac, Mp3, Pcm, Other)
+  }
 }
 
 /**
  * A color space, as far as both platforms agree on one.
  *
  * Describes what a source is. The composition declares the space its output is rendered in.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class ColorSpace {
-  Bt601,
-  Bt709,
-  Bt2020,
-  Unknown,
+public sealed interface ColorSpace {
+  public data object Bt601 : ColorSpace
+
+  public data object Bt709 : ColorSpace
+
+  public data object Bt2020 : ColorSpace
+
+  public data object Unknown : ColorSpace
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [ColorSpace]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : ColorSpace
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<ColorSpace> = listOf(Bt601, Bt709, Bt2020, Unknown)
+  }
 }
 
 /**

@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
@@ -156,6 +157,9 @@ internal fun VideoCodec.toMimeType(): String =
         "media3 has no encoder for $this.",
       )
     }
+    VideoCodec.Unlisted -> {
+      unlisted()
+    }
   }
 
 /**
@@ -171,6 +175,7 @@ internal fun AudioCodec.toMimeType(): String? =
     // plan can carry any of them, but it writes no file and never asks for a MIME type.
     AudioCodec.Auto, AudioCodec.Alac, AudioCodec.Opus -> error("media3 has no encoder for $this.")
     AudioCodec.Mp3, AudioCodec.Flac, AudioCodec.Vorbis -> error("media3 has no encoder for $this.")
+    AudioCodec.Unlisted -> unlisted()
   }
 
 /**
@@ -181,8 +186,8 @@ internal fun AudioCodec.toMimeType(): String? =
  */
 internal fun videoCodecName(mimeType: String): String =
   when (mimeType) {
-    MimeTypes.VIDEO_H265 -> VideoCodec.Hevc.name
-    MimeTypes.VIDEO_H264 -> VideoCodec.H264.name
+    MimeTypes.VIDEO_H265 -> VideoCodec.Hevc.toString()
+    MimeTypes.VIDEO_H264 -> VideoCodec.H264.toString()
     else -> mimeType
   }
 
@@ -191,7 +196,7 @@ internal fun videoCodecName(mimeType: String): String =
  */
 internal fun audioCodecName(mimeType: String): String =
   when (mimeType) {
-    MimeTypes.AUDIO_AAC -> AudioCodec.Aac.name
+    MimeTypes.AUDIO_AAC -> AudioCodec.Aac.toString()
     else -> mimeType
   }
 

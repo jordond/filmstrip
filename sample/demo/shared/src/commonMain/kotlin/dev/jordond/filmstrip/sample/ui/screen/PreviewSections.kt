@@ -37,7 +37,7 @@ internal fun PreviewSections(state: SampleAppState) {
     val frames = state.frames
     val sharer = rememberShareLauncher()
     ChipGroup(
-      options = StillFormat.entries.map { it.name.uppercase() to it },
+      options = StillFormat.entries.map { it.toString().uppercase() to it },
       selected = frames.format,
       onSelect = { frames.format = it },
     )
@@ -55,7 +55,7 @@ internal fun PreviewSections(state: SampleAppState) {
     }
     frames.saved?.let { saved ->
       Text(
-        "Saved ${saved.size.width} x ${saved.size.height} ${saved.format.name.uppercase()}",
+        "Saved ${saved.size.width} x ${saved.size.height} ${saved.format.toString().uppercase()}",
         style = MaterialTheme.typography.bodySmall,
       )
     }

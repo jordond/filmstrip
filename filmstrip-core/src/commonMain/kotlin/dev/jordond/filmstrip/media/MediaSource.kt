@@ -166,12 +166,31 @@ public sealed interface MediaSource {
  * A hint about what a byte buffer contains, which names the file the buffer is written to.
  *
  * Covers the containers both platforms read.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class FormatHint {
-  Mp4,
-  Mov,
-  M4a,
-  ThreeGp,
+public sealed interface FormatHint {
+  public data object Mp4 : FormatHint
+
+  public data object Mov : FormatHint
+
+  public data object M4a : FormatHint
+
+  public data object ThreeGp : FormatHint
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [FormatHint]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : FormatHint
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<FormatHint> = listOf(Mp4, Mov, M4a, ThreeGp)
+  }
 }
 
 /**

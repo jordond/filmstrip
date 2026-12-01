@@ -1,20 +1,24 @@
 package dev.jordond.filmstrip.still
 
+import dev.jordond.filmstrip.InternalFilmstripApi
+
 /**
  * An image format a still can be encoded in.
  *
  * [Png] and [Jpeg] are writable on every target. [Webp] is not, and says so on its own entry.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class StillFormat {
+public sealed interface StillFormat {
   /**
    * PNG. Lossless, so [StillSpec.quality] has no effect on it.
    */
-  Png,
+  public data object Png : StillFormat
 
   /**
    * JPEG. Lossy, and [StillSpec.quality] chooses how lossy.
    */
-  Jpeg,
+  public data object Jpeg : StillFormat
 
   /**
    * WebP, the one format that is not writable everywhere.
@@ -25,5 +29,19 @@ public enum class StillFormat {
    * than handing back a file that is not WebP. Ask for [Png] or [Jpeg] in code that has to run on
    * all four.
    */
-  Webp,
+  public data object Webp : StillFormat
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [StillFormat]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : StillFormat
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<StillFormat> = listOf(Png, Jpeg, Webp)
+  }
 }

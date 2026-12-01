@@ -212,12 +212,12 @@ private fun SampleAppState.capabilitiesSummary(): String =
               null -> "unknown path"
             }
           appendLine(
-            "* ${video.codec.name}: ${video.encoderName ?: "unnamed"}, $hardware, " +
+            "* ${video.codec}: ${video.encoderName ?: "unnamed"}, $hardware, " +
               "up to ${video.maxSize.width}x${video.maxSize.height}, alignment ${video.sizeAlignment}",
           )
         }
         capabilities.audio.forEach { audio ->
-          appendLine("* ${audio.codec.name}: up to ${audio.maxChannelCount} channels")
+          appendLine("* ${audio.codec}: up to ${audio.maxChannelCount} channels")
         }
       }.trimEnd()
     }
@@ -265,8 +265,8 @@ private fun ExportSpec.asJson(): JsonObject =
     put("heightPx", heightPx)
     put("bitrate", bitrate?.bitsPerSecond)
     put("quality", quality?.name)
-    put("videoCodec", videoCodec.name)
-    put("audioCodec", audioCodec.name)
+    put("videoCodec", videoCodec.toString())
+    put("audioCodec", audioCodec.toString())
     put("frameRate", frameRate)
     put("hdr", hdr.name)
     put("strict", strict)

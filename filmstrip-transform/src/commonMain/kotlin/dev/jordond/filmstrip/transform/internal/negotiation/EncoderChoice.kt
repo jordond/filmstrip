@@ -71,8 +71,8 @@ internal fun resolveVideoCodec(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = requested.name,
-            resolved = supported.name,
+            requested = requested.toString(),
+            resolved = supported.toString(),
             message = message,
           ),
         strictRefusal = FilmstripError.NoEncoder(requested, message),
@@ -143,8 +143,8 @@ internal fun resolveAudioCodec(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = requested.name,
-            resolved = fallback.name,
+            requested = requested.toString(),
+            resolved = fallback.toString(),
             message = message,
           ),
         strictRefusal = FilmstripError.InvalidComposition(message),
@@ -163,8 +163,8 @@ private fun audioDropped(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.AudioDropped,
-            requested = requested.name,
-            resolved = AudioCodec.None.name,
+            requested = requested.toString(),
+            resolved = AudioCodec.None.toString(),
             message = message,
           ),
         strictRefusal = FilmstripError.InvalidComposition(message),

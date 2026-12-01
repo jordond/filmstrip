@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.OutputFormat
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.AVEncoderBitRateKey
@@ -173,6 +174,9 @@ internal fun VideoCodec.toAvCodecType(): String =
       error(
         "AVFoundation has no encoder for $this.",
       )
+    }
+    VideoCodec.Unlisted -> {
+      unlisted()
     }
   }
 

@@ -68,7 +68,8 @@ class AppleExportHardwareTest : AppleExportCase() {
       withClue("expected at least one video encoder") { capabilities.video.isNotEmpty().shouldBeTrue() }
       capabilities.audio
         .single()
-        .codec.name shouldBe "Aac"
+        .codec
+        .toString() shouldBe "Aac"
 
       // The encoder tests pin each target's HDR answer, so this only checks the HEVC encoder that
       // answer rides on is listed.

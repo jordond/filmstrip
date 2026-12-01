@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.still
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import kotlinx.cinterop.COpaquePointer
@@ -183,6 +184,7 @@ private val StillFormat.uti: String
       StillFormat.Png -> "public.png"
       StillFormat.Jpeg -> "public.jpeg"
       StillFormat.Webp -> "org.webmproject.webp"
+      StillFormat.Unlisted -> unlisted()
     }
 
 private fun noContext(size: Size) =

@@ -33,7 +33,7 @@ class ConcessionsTest {
   private val fixture = PlannerFixture()
   private val clip = fixture.clip()
   private val info = fixture.infos(composition(clip)).getValue(clip.source)
-  private val aac = CodecChoice(AudioCodec.Aac, null)
+  private val aac = CodecChoice<AudioCodec>(AudioCodec.Aac, null)
 
   @Test
   fun `an export taken as asked concedes nothing`() {

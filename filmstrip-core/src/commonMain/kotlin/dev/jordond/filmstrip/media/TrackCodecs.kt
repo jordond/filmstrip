@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.internal.unlisted
 
 /**
  * Reads a platform's own codec spelling into a [TrackCodec].
@@ -32,6 +33,7 @@ public fun videoCodecOf(kind: CodecKind): VideoCodec? =
     CodecKind.Av1 -> VideoCodec.Av1
     CodecKind.Aac, CodecKind.Opus, CodecKind.Vorbis -> null
     CodecKind.Flac, CodecKind.Mp3, CodecKind.Pcm, CodecKind.Other -> null
+    CodecKind.Unlisted -> unlisted()
   }
 
 /**
@@ -50,6 +52,7 @@ public fun audioCodecOf(kind: CodecKind): AudioCodec? =
     CodecKind.Mp3 -> AudioCodec.Mp3
     CodecKind.H264, CodecKind.Hevc, CodecKind.Vp8 -> null
     CodecKind.Vp9, CodecKind.Av1, CodecKind.Pcm, CodecKind.Other -> null
+    CodecKind.Unlisted -> unlisted()
   }
 
 /**

@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.webcodecs.internal.interop
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.JsArray
@@ -215,6 +216,9 @@ internal fun webCodecString(
     VideoCodec.Vp8, VideoCodec.Av1 -> {
       error("$codec is never the ladder's encode pick, only ever copied across")
     }
+    VideoCodec.Unlisted -> {
+      unlisted()
+    }
   }
 
 /**
@@ -227,6 +231,7 @@ internal fun muxCodecKey(codec: VideoCodec): String =
     VideoCodec.Vp9 -> "vp9"
     VideoCodec.Auto, VideoCodec.MatchSource -> error("$codec is resolved by the planner before this is called")
     VideoCodec.Vp8, VideoCodec.Av1 -> error("$codec is never the ladder's encode pick, only ever copied across")
+    VideoCodec.Unlisted -> unlisted()
   }
 
 /**
