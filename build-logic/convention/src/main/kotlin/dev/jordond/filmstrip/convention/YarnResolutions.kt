@@ -15,11 +15,11 @@ import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 internal fun Project.configureYarnResolutions() {
   plugins.withType<YarnPlugin> {
     the<YarnRootExtension>().apply {
-      resolution("**/mocha/diff", "8.0.3")
-      resolution("**/mocha/glob", "14.0.2")
-      resolution("**/mocha/minimatch", "11.0.1")
+      resolution("**/mocha/diff", "8.0.4")
+      resolution("**/mocha/glob", "14.0.6")
+      resolution("**/mocha/minimatch", "11.0.9")
       resolution("**/mocha/serialize-javascript", "7.1.4")
-      resolution("**/karma-webpack/minimatch", "11.0.1")
+      resolution("**/karma-webpack/minimatch", "11.0.9")
     }
   }
 }
