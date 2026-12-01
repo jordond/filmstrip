@@ -155,6 +155,43 @@ class AndroidEverySlotMediaTest {
       assertEverySlot(listOf(Clip(MediaSource.of(fast.path), speed = 1.5)), gridSpec(FrameRate.of(30)))
     }
 
+  @Test
+  fun aWholeRateSourceAtAnNtscRateWritesTheNearestFrameOnEverySlot() =
+    runTest(timeout = TIMEOUT) {
+      listOf(FrameRate.ntsc(30), FrameRate.ntsc(24)).forEach { rate ->
+        assertEverySlot(listOf(Clip(probe.fixture(CLIP))), gridSpec(rate))
+      }
+    }
+
+  // media3 takes a whole rate as a video's cap, so a 60 fps source runs at 30 under it and the nearest frame rule
+  // still has to find every frame it names.
+  @Test
+  fun aSixtyFramesASecondSourceAtAnNtscRateWritesTheNearestFrameOnEverySlot() =
+    runTest(timeout = TIMEOUT) {
+      val fast = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "sixty.mp4"), 1.seconds / 60)
+
+      assertEverySlot(listOf(Clip(MediaSource.of(fast.path))), gridSpec(FrameRate.ntsc(30)))
+    }
+
+  // 1.010 s is 30.27 slots at 30000/1001, so the cut sits between two slots and rounds down onto one.
+  @Test
+  fun aCutBetweenTwoNtscSlotsWritesTheNearestFrameOnEverySlotOfBoth() =
+    runTest(timeout = TIMEOUT) {
+      val clips =
+        listOf(
+          Clip(probe.fixture(CLIP), TimeRange.of(Duration.ZERO, 1_010.milliseconds)),
+          Clip(probe.fixture(CLIP_24FPS), TimeRange.of(Duration.ZERO, 1.seconds)),
+        )
+
+      assertEverySlot(clips, gridSpec(FrameRate.ntsc(30)))
+    }
+
+  @Test
+  fun aClipSpedUpAtAnNtscRateWritesTheNearestFrameOnEverySlot() =
+    runTest(timeout = TIMEOUT) {
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 2.0)), gridSpec(FrameRate.ntsc(24)))
+    }
+
   /**
    * Exports [clips] as one track and holds the file to one sample on each slot the plan covers, each showing the sample
    * the shared rule names for that slot.
@@ -208,10 +245,7 @@ class AndroidEverySlotMediaTest {
     val slots = resolved.single().clips.flatMap { outputSlotsOf(it.span, rate).toList() }
     val file = probe.export(probe.plan(edit, spec))
 
-    val times = videoSampleTimes(file)
-    withClue("the file carries ${times.size} samples for ${slots.size} slots: $times") {
-      times shouldBe slots.map { outputSlotTime(it, rate) }
-    }
+    assertOnTheSlots(videoSampleTimes(file), slots, rate)
     return file
   }
 

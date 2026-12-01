@@ -256,7 +256,10 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     gap.frameRate shouldBe 25
     gap.removeAudio shouldBe true
     gap.effects.videoEffects shouldBe
-      listOf(PlacedFrame(NormalizedRect.Full, FRAME))
+      listOf(
+        PictureSlots(0L, 0L, outputSlotOf(start, FrameRate.of(25)).toInt(), FrameRate.of(25)),
+        PlacedFrame(NormalizedRect.Full, FRAME),
+      )
   }
 
   private fun EditedMediaItem.gapUs(): Long {

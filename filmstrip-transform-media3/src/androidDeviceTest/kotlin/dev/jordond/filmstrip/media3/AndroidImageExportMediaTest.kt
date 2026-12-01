@@ -175,6 +175,27 @@ class AndroidImageExportMediaTest {
     }
 
   /**
+   * A still held a second at 30000/1001, followed by a clip.
+   *
+   * media3 generates a picture's frames at a whole rate, so the still and the clip after it are read sample by sample
+   * against the NTSC grid.
+   */
+  @Test
+  fun aStillHeldASecondAtAnNtscRateWritesASampleOnEverySlot() =
+    runTest(timeout = TIMEOUT) {
+      val rate = FrameRate.ntsc(FRAME_RATE)
+      val edit =
+        composition(
+          Clip(stillSource(1.seconds)),
+          Clip(probe.fixture(CLIP), trim = TimeRange.of(Duration.ZERO, 1.seconds)),
+        )
+
+      val written = exported(probe.plan(edit, ExportSpec(frameRate = rate)))
+
+      assertOnTheSlots(videoSampleTimes(written.file), (0 until outputSlotOf(2.seconds, rate)).toList(), rate)
+    }
+
+  /**
    * A still names its length twice on media3: whole milliseconds on the media item, microseconds on
    * the edited item. The backend fills both from one span, so the two can only ever differ by the
    * rounding between them and nothing it exports could say which one media3 laid the picture out by.

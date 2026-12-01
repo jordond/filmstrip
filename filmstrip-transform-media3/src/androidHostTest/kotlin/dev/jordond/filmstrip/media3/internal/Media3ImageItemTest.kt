@@ -220,7 +220,7 @@ class Media3ImageItemTest {
   fun `a still is held at the rate the output was resolved to`() {
     val composition = composition(clip(), frameRate = FrameRate.of(24))
 
-    composition.firstItem().frameRate shouldBe composition.output.frameRate
+    composition.firstItem().frameRate shouldBe composition.output.frameRate.wholeRateAtOrAbove
   }
 
   // Neither a cached copy of a byte buffer nor a content:// reference is guaranteed to carry a file
