@@ -108,7 +108,7 @@ public class DiagnosticEvent
       public const val STAGE: String = "stage"
 
       /**
-       * The name of the error arm a [FAILURE] reported, such as `DecoderUnavailable`.
+       * The `code` of the error arm a [FAILURE] reported, such as `decoder_unavailable`.
        *
        * An export that failed for more than one reason lists every arm, comma separated, in the order of
        * [dev.jordond.filmstrip.export.ExportStatus.Failure.reasons].

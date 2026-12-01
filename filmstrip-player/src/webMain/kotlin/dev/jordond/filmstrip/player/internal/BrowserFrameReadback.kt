@@ -75,7 +75,7 @@ internal class BrowserFrameReadback(
           ) {
             ReadbackResult.Failure(
               PlaybackError.Underlying(
-                PlaybackError.Underlying.NO_PLATFORM_CODE,
+                null,
                 broken.message ?: broken.toString(),
               ),
             )
@@ -109,7 +109,7 @@ internal class BrowserFrameReadback(
       @Suppress("TooGenericExceptionCaught") broken: Throwable,
     ) {
       HdrPreviewResult.Failure(
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+        PlaybackError.Underlying(null, broken.message ?: broken.toString()),
       )
     }
   }

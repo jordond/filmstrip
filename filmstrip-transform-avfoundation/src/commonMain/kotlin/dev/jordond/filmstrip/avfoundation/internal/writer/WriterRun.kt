@@ -433,7 +433,7 @@ internal class WriterRun(
       ?.toFilmstripError(resolved.output.videoCodec, side, resolved.readSources, destination.path)
       ?.also { components.attachFailure(it, platformFailure(AVFOUNDATION_BACKEND, side.codecRole)) }
       ?: FilmstripError.Underlying(
-        FilmstripError.Underlying.NO_PLATFORM_CODE,
+        null,
         "AVFoundation refused to start and reported no error.",
       )
 

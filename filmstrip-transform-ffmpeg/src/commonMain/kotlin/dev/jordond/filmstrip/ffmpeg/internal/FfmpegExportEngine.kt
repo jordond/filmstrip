@@ -447,7 +447,7 @@ public class FfmpegExportEngine internal constructor(
       // ffmpeg falls back silently when it cannot honour a request, so the exit code is not enough. The probe is on
       // the critical path anyway, because Success carries a MediaInfo.
       drift(plan, written)?.let {
-        return send(ExportStatus.Failure(FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, it)))
+        return send(ExportStatus.Failure(FilmstripError.Underlying(null, it)))
       }
 
       send(

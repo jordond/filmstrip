@@ -105,7 +105,7 @@ class SampleSessionTest {
         PlaybackError.DecoderUnavailable(dump),
         PlaybackError.SourceNotExportable(dump),
         PlaybackError.BackendMissing("filmstrip-player", dump),
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, dump),
+        PlaybackError.Underlying(null, dump),
       )
 
     errors.forEach { it.stageSentence() shouldNotContain "format=" }

@@ -107,7 +107,7 @@ internal class Media3FrameReadback(
             ) {
               ReadbackResult.Failure(
                 PlaybackError.Underlying(
-                  PlaybackError.Underlying.NO_PLATFORM_CODE,
+                  null,
                   broken.message ?: broken.toString(),
                 ),
               )
@@ -161,7 +161,7 @@ internal class Media3FrameReadback(
       @Suppress("TooGenericExceptionCaught") broken: Exception,
     ) {
       HdrPreviewResult.Failure(
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+        PlaybackError.Underlying(null, broken.message ?: broken.toString()),
       )
     }
   }
@@ -253,7 +253,7 @@ internal class Media3FrameReadback(
           ) {
             ReadbackResult.Failure(
               PlaybackError.Underlying(
-                PlaybackError.Underlying.NO_PLATFORM_CODE,
+                null,
                 broken.message ?: broken.toString(),
               ),
             )

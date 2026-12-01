@@ -41,7 +41,7 @@ internal actual suspend fun PlatformImage.encode(
   val mimeType = spec.format.mimeType
   val blob =
     awaitCatching { target.convertToBlob(blobOptions(mimeType, spec.qualityFraction)).await() }.getOrElse { refused ->
-      return StillBytes.Failure(FilmstripError.Underlying(NO_CODE, refused.message ?: REFUSED))
+      return StillBytes.Failure(FilmstripError.Underlying(null, refused.message ?: REFUSED))
     }
 
   if (blob.type != mimeType) {
@@ -94,7 +94,7 @@ private fun OffscreenCanvas.scaledTo(size: Size): OffscreenCanvas? {
   return scaled
 }
 
-private fun noContext() = FilmstripError.Underlying(NO_CODE, "This browser gave back no 2D canvas context.")
+private fun noContext() = FilmstripError.Underlying(null, "This browser gave back no 2D canvas context.")
 
 private const val CONTEXT_2D = "2d"
 

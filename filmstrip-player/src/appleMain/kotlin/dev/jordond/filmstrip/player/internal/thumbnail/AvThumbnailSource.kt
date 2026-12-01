@@ -128,7 +128,7 @@ internal class AvThumbnailSource(
         ) {
           ThumbnailResult.Failure(
             FilmstripError.Underlying(
-              FilmstripError.Underlying.NO_PLATFORM_CODE,
+              null,
               broken.message ?: broken.toString(),
             ),
           )
@@ -158,7 +158,7 @@ internal class AvThumbnailSource(
     if (result != AVAssetImageGeneratorSucceeded || image == null) {
       return ThumbnailResult.Failure(
         FilmstripError.Underlying(
-          platformCode = error?.code?.toInt() ?: FilmstripError.Underlying.NO_PLATFORM_CODE,
+          platformCode = error?.code?.toInt() ?: null,
           message = error?.localizedDescription ?: NO_FRAME,
         ),
       )

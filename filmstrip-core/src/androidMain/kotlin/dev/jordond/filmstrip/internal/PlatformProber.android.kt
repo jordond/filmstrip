@@ -52,7 +52,7 @@ internal actual class PlatformProber actual constructor() {
         val android = FilmstripContext.get()
         if (android == null) {
           SourceRead.Failed(
-            FilmstripError.SourceUnreadable(source = source.uri, message = FilmstripContext.MISSING_CONTEXT),
+            FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT),
           )
         } else {
           source.readContainer { setDataSource(android, Uri.parse(source.uri)) }

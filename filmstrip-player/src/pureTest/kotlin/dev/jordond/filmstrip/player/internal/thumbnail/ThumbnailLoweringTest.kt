@@ -32,7 +32,7 @@ class ThumbnailLoweringTest {
       val error =
         (result.shouldBeInstanceOf<PlanResult.Refused<FilmstripError>>().error)
           .shouldBeInstanceOf<FilmstripError.Underlying>()
-      error.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+      error.platformCode shouldBe null
       error.message shouldBe "the prober fell over"
     }
 

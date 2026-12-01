@@ -93,7 +93,7 @@ internal class AvHdrReadback(
     HdrPreviewResult.Failure(PlaybackError.SourceUnreadable(message))
 
   private companion object {
-    val NO_CODE = PlaybackError.Underlying.NO_PLATFORM_CODE
+    val NO_CODE = null
     const val NO_COMPOSITION = "No composition is loaded, so there is no frame to read back."
     const val NO_HDR_GRADE = "The composition is on an SDR grade, so there are no HDR codes to read."
 

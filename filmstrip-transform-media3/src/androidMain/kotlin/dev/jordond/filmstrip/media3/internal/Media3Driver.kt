@@ -141,12 +141,10 @@ internal class Media3Driver(
     bounds: Media3ClipReads,
     to: MediaSink,
   ): Preparation {
-    // Not a platform failure with a code of its own, and every other arm is about a source, a sink
-    // or a codec. What went wrong is the graph filmstrip was built with.
     val android =
       FilmstripContext.get()
         ?: return Preparation.Failed(
-          FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, FilmstripContext.MISSING_CONTEXT),
+          FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT),
         )
 
     val composition =

@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip
 
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.FilmstripError.Underlying.Companion.NO_PLATFORM_CODE
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.geometry.Size
@@ -29,6 +28,14 @@ public sealed interface FilmstripError {
   public val message: String
 
   /**
+   * A stable name for this arm in lowercase snake case, the same on [dev.jordond.filmstrip.player.PlaybackError] where
+   * an arm means the same thing.
+   *
+   * It is what an `else` branch logs, since a minifier can rename the class.
+   */
+  public val code: String
+
+  /**
    * The device has no encoder for the requested codec.
    *
    * @property codec The codec that was asked for.
@@ -38,7 +45,9 @@ public sealed interface FilmstripError {
   public class NoEncoder(
     public val codec: VideoCodec,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "no_encoder"
+  }
 
   /**
    * The requested resolution is outside what the encoder publishes.
@@ -52,7 +61,9 @@ public sealed interface FilmstripError {
     public val requested: Size,
     public val max: Size,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "unsupported_resolution"
+  }
 
   /**
    * A decoder rejected the source.
@@ -67,7 +78,9 @@ public sealed interface FilmstripError {
   public class DecoderRejectedInput(
     public val codec: String,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "decoder_rejected_input"
+  }
 
   /**
    * The source is DRM-protected or otherwise not exportable.
@@ -79,7 +92,9 @@ public sealed interface FilmstripError {
   @Poko
   public class SourceNotExportable(
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "source_not_exportable"
+  }
 
   /**
    * The composition does not describe a valid graph: instructions that do not tile the timeline, a
@@ -90,7 +105,9 @@ public sealed interface FilmstripError {
   @Poko
   public class InvalidComposition(
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "invalid_composition"
+  }
 
   /**
    * No resolver claimed an effect on this platform.
@@ -103,7 +120,9 @@ public sealed interface FilmstripError {
   public class UnsupportedEffect(
     public val specId: EffectId,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "unsupported_effect"
+  }
 
   /**
    * An effect renders on one path but not the other, so it is refused rather than classified.
@@ -115,7 +134,9 @@ public sealed interface FilmstripError {
   public class UnpreviewableEffect(
     public val specId: EffectId,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "unpreviewable_effect"
+  }
 
   /**
    * A caller-supplied effect is implemented on one platform and not the other.
@@ -130,7 +151,9 @@ public sealed interface FilmstripError {
   public class PlatformEffectAsymmetry(
     public val specId: EffectId,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "platform_effect_asymmetry"
+  }
 
   /**
    * Apple only: hardware codec access was revoked because the app was suspended.
@@ -142,7 +165,9 @@ public sealed interface FilmstripError {
   @Poko
   public class InterruptedByBackgrounding(
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "interrupted_by_backgrounding"
+  }
 
   /**
    * Not enough free space to write the output.
@@ -154,7 +179,9 @@ public sealed interface FilmstripError {
   public class InsufficientStorage(
     public val requiredBytes: Long?,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "insufficient_storage"
+  }
 
   /**
    * The source could not be opened or read.
@@ -166,7 +193,9 @@ public sealed interface FilmstripError {
   public class SourceUnreadable(
     public val source: String,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "source_unreadable"
+  }
 
   /**
    * The destination could not be opened or written.
@@ -178,7 +207,9 @@ public sealed interface FilmstripError {
   public class SinkUnwritable(
     public val sink: String,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "sink_unwritable"
+  }
 
   /**
    * This target cannot write the still image format that was asked for.
@@ -194,7 +225,9 @@ public sealed interface FilmstripError {
   public class UnsupportedStillFormat(
     public val format: StillFormat,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "unsupported_still_format"
+  }
 
   /**
    * A backend that this operation needs was not registered.
@@ -207,7 +240,9 @@ public sealed interface FilmstripError {
   public class BackendMissing(
     public val artifact: String,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "backend_missing"
+  }
 
   /**
    * An external program this backend drives was not found, or is too old to use.
@@ -227,7 +262,9 @@ public sealed interface FilmstripError {
     public val tool: String,
     public val foundVersion: String?,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "toolchain_missing"
+  }
 
   /**
    * A probe or platform read was still running at its deadline and was stopped.
@@ -243,7 +280,9 @@ public sealed interface FilmstripError {
     public val operation: String,
     public val deadline: Duration,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "timed_out"
+  }
 
   /**
    * The overlays a stage draws could not be baked into pictures for an export.
@@ -256,6 +295,8 @@ public sealed interface FilmstripError {
     public val reason: Reason,
     override val message: String,
   ) : FilmstripError {
+    override val code: String get() = "overlay_bake_failed"
+
     /**
      * Why a bake could not run.
      *
@@ -301,23 +342,29 @@ public sealed interface FilmstripError {
   }
 
   /**
+   * Android only: filmstrip needed the application `Context` and none was installed.
+   *
+   * @property message A human-readable description naming how to install one.
+   */
+  @Poko
+  public class ContextMissing(
+    override val message: String,
+  ) : FilmstripError {
+    override val code: String get() = "context_missing"
+  }
+
+  /**
    * A platform failure filmstrip could not classify, with whatever code the platform gave.
    *
-   * @property platformCode The raw error code the platform reported, or [NO_PLATFORM_CODE] when
-   *   the platform gave none.
+   * @property platformCode The raw error code the platform reported, or null when it gave none.
    * @property message A human-readable description of the failure.
    */
   @Poko
   public class Underlying(
-    public val platformCode: Int,
+    public val platformCode: Int?,
     override val message: String,
   ) : FilmstripError {
-    public companion object {
-      /**
-       * Sentinel for [platformCode] when the platform reported no numeric code.
-       */
-      public const val NO_PLATFORM_CODE: Int = 0
-    }
+    override val code: String get() = "underlying"
   }
 
   /**
@@ -327,5 +374,6 @@ public sealed interface FilmstripError {
   @InternalFilmstripApi
   public class Unlisted private constructor() : FilmstripError {
     override val message: String get() = unlisted()
+    override val code: String get() = unlisted()
   }
 }

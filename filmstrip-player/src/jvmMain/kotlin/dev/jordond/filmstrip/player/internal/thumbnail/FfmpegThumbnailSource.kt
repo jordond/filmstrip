@@ -85,7 +85,7 @@ internal class FfmpegThumbnailSource(
         stream.frameAt(request.position, plan.resolved.frameRate)
           ?: return ThumbnailResult.Failure(
             stream.failedExit()
-              ?: FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, noFrame(request.position)),
+              ?: FilmstripError.Underlying(null, noFrame(request.position)),
           )
 
       return ThumbnailResult.Success(

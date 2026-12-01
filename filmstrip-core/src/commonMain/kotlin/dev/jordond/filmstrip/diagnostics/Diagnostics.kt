@@ -5,7 +5,6 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.EngineComponents
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.player.PlaybackError
 
 /**
@@ -55,7 +54,7 @@ internal fun EngineComponents.reportExportFailure(
   if (diagnosticListeners.isEmpty()) return
   reportFailure(
     stage = FailureStage.Export,
-    arms = reasons.map { it.armName() },
+    arms = reasons.map { it.code },
     messages = reasons.map { it.message },
     composition = composition,
     platform = platform,
@@ -73,7 +72,7 @@ internal fun EngineComponents.reportPlaybackFailure(
   if (diagnosticListeners.isEmpty()) return
   reportFailure(
     stage = FailureStage.Playback,
-    arms = listOf(error.armName()),
+    arms = listOf(error.code),
     messages = listOf(error.message),
     composition = composition,
     platform = platform,
@@ -130,40 +129,6 @@ public fun Filmstrip.reportExportFailure(
 ) {
   components.reportExportFailure(reasons, composition)
 }
-
-private fun FilmstripError.armName(): String =
-  when (this) {
-    is FilmstripError.NoEncoder -> "NoEncoder"
-    is FilmstripError.UnsupportedResolution -> "UnsupportedResolution"
-    is FilmstripError.DecoderRejectedInput -> "DecoderRejectedInput"
-    is FilmstripError.SourceNotExportable -> "SourceNotExportable"
-    is FilmstripError.InvalidComposition -> "InvalidComposition"
-    is FilmstripError.UnsupportedEffect -> "UnsupportedEffect"
-    is FilmstripError.UnpreviewableEffect -> "UnpreviewableEffect"
-    is FilmstripError.PlatformEffectAsymmetry -> "PlatformEffectAsymmetry"
-    is FilmstripError.InterruptedByBackgrounding -> "InterruptedByBackgrounding"
-    is FilmstripError.InsufficientStorage -> "InsufficientStorage"
-    is FilmstripError.SourceUnreadable -> "SourceUnreadable"
-    is FilmstripError.SinkUnwritable -> "SinkUnwritable"
-    is FilmstripError.UnsupportedStillFormat -> "UnsupportedStillFormat"
-    is FilmstripError.BackendMissing -> "BackendMissing"
-    is FilmstripError.ToolchainMissing -> "ToolchainMissing"
-    is FilmstripError.TimedOut -> "TimedOut"
-    is FilmstripError.OverlayBakeFailed -> "OverlayBakeFailed"
-    is FilmstripError.Underlying -> "Underlying"
-    is FilmstripError.Unlisted -> unlisted()
-  }
-
-private fun PlaybackError.armName(): String =
-  when (this) {
-    is PlaybackError.SourceUnreadable -> "SourceUnreadable"
-    is PlaybackError.UnsupportedFormat -> "UnsupportedFormat"
-    is PlaybackError.DecoderUnavailable -> "DecoderUnavailable"
-    is PlaybackError.SourceNotExportable -> "SourceNotExportable"
-    is PlaybackError.BackendMissing -> "BackendMissing"
-    is PlaybackError.Underlying -> "Underlying"
-    is PlaybackError.Unlisted -> unlisted()
-  }
 
 /**
  * The event source of a failure no backend attached anything to.

@@ -32,7 +32,7 @@ class PlatformPlaybackAndroidTest {
     engine.setComposition(SetCompositionRequest(Composition(tracks = emptyList()))) { result = it }
 
     val error = result.shouldBeInstanceOf<SetCompositionResult.Failure>().error
-    error.shouldBeInstanceOf<PlaybackError.Underlying>().message shouldBe FilmstripContext.MISSING_CONTEXT
+    error.shouldBeInstanceOf<PlaybackError.ContextMissing>().message shouldBe FilmstripContext.MISSING_CONTEXT
     engine.dispose()
   }
 
@@ -44,6 +44,6 @@ class PlatformPlaybackAndroidTest {
     createThumbnailSource(request, components).shouldNotBeNull().requestThumbnail(request) { result = it }
 
     val error = result.shouldBeInstanceOf<ThumbnailResult.Failure>().error
-    error.shouldBeInstanceOf<FilmstripError.Underlying>().message shouldBe FilmstripContext.MISSING_CONTEXT
+    error.shouldBeInstanceOf<FilmstripError.ContextMissing>().message shouldBe FilmstripContext.MISSING_CONTEXT
   }
 }

@@ -230,8 +230,7 @@ internal class Media3ThumbnailSource(
     }
   }
 
-  private fun Exception.asFailure(): FilmstripError =
-    FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, message ?: toString())
+  private fun Exception.asFailure(): FilmstripError = FilmstripError.Underlying(null, message ?: toString())
 
   /**
    * Decodes every frame [group] asks for out of the one clip [readback] draws them from.
@@ -309,7 +308,7 @@ internal class Media3ThumbnailSource(
       val owned =
         frame.bitmap.copy(frame.bitmap.config ?: Bitmap.Config.ARGB_8888, false)
           ?: return ThumbnailResult.Failure(
-            FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, NO_COPY),
+            FilmstripError.Underlying(null, NO_COPY),
           )
       ThumbnailResult.Success(
         image = PlatformImage(owned),
@@ -322,7 +321,7 @@ internal class Media3ThumbnailSource(
       // the batch still wants.
       currentCoroutineContext().ensureActive()
       ThumbnailResult.Failure(
-        FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, cancelled.message ?: CANCELLED),
+        FilmstripError.Underlying(null, cancelled.message ?: CANCELLED),
       )
     } catch (
       @Suppress("TooGenericExceptionCaught") broken: Exception,

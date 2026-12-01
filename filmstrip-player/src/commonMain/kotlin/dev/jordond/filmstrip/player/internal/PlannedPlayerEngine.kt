@@ -249,7 +249,7 @@ internal abstract class PlannedPlayerEngine<P : PlannedPreview>(
           @Suppress("TooGenericExceptionCaught") broken: Exception,
         ) {
           refuseLoad(
-            PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+            PlaybackError.Underlying(null, broken.message ?: broken.toString()),
           )
         }
         if (wanted != inputs) replan()

@@ -286,7 +286,7 @@ internal class WriterSession(
     val reason =
       readerFailure?.let { failure(it, FailingSide.Reader) }
         ?: writer.error?.let { failure(it, FailingSide.Writer) }
-        ?: FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, WRITER_GAVE_NO_ERROR)
+        ?: FilmstripError.Underlying(null, WRITER_GAVE_NO_ERROR)
     if (writer.status == AVAssetWriterStatusWriting) writer.cancelWriting()
     reader.cancelReading()
     outcome.complete(WriterOutcome.Failed(reason))

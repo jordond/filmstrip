@@ -20,7 +20,7 @@ class HdrEncodingTest {
 
   @Test
   fun failsOnAFailedQueryInsteadOfReadingAsNoHdr() {
-    val error = FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, "probe died")
+    val error = FilmstripError.Underlying(null, "probe died")
     val failed = CapabilitiesResult.Failure(error)
 
     val thrown = assertFailsWith<AssertionError> { failed.encodesHdr() }

@@ -33,7 +33,7 @@ internal actual suspend fun PlatformImage.encode(
       if (written) {
         StillBytes.Success(stream.toByteArray(), size, spec.format)
       } else {
-        StillBytes.Failure(FilmstripError.Underlying(NO_CODE, "Bitmap.compress refused to write ${spec.format}."))
+        StillBytes.Failure(FilmstripError.Underlying(null, "Bitmap.compress refused to write ${spec.format}."))
       }
     } finally {
       if (scaled !== source) scaled.recycle()
@@ -108,7 +108,7 @@ private fun writeUri(
 
   val resolver =
     FilmstripContext.get()?.contentResolver
-      ?: return StillWrite.Failure(FilmstripError.SinkUnwritable(uri, FilmstripContext.MISSING_CONTEXT))
+      ?: return StillWrite.Failure(FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT))
 
   val refused = resolver.writeContentUri(parsed) { it.write(bytes) }
   return if (refused == null) StillWrite.Success(MediaSink.Uri(uri)) else StillWrite.Failure(refused)

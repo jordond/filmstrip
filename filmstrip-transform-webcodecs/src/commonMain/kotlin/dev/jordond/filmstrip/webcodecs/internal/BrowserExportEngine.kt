@@ -217,7 +217,7 @@ public class BrowserExportEngine internal constructor(
         return
       } catch (error: Throwable) {
         val failure =
-          FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, error.message ?: error.toString())
+          FilmstripError.Underlying(null, error.message ?: error.toString())
         components.attachFailure(failure, webCodecsFailure(error))
         emit(ExportStatus.Failure(failure))
         return

@@ -154,7 +154,7 @@ class ScratchTest {
   fun `any other scratch failure is underlying with no platform code`() {
     val failure = scratchFailure(IOException("Read-only file system")).shouldBeInstanceOf<FilmstripError.Underlying>()
 
-    failure.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+    failure.platformCode shouldBe null
     failure.message shouldBe "Read-only file system"
   }
 

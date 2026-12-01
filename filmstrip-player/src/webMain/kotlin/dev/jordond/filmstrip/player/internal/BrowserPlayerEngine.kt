@@ -450,7 +450,7 @@ internal class BrowserPlayerEngine(
     fallback: String,
   ): PlaybackError =
     PlaybackError
-      .Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: fallback)
+      .Underlying(null, broken.message ?: fallback)
       .also { components.attachFailure(it, webCodecsFailure(broken)) }
 
   override fun fail(error: PlaybackError) {

@@ -1721,6 +1721,8 @@ sealed interface dev.jordond.filmstrip.media/ProbeResult { // dev.jordond.filmst
 }
 
 sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError|null[0]
+    abstract val code // dev.jordond.filmstrip.player/PlaybackError.code|{}code[0]
+        abstract fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.code.<get-code>|<get-code>(){}[0]
     abstract val message // dev.jordond.filmstrip.player/PlaybackError.message|{}message[0]
         abstract fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.message.<get-message>|<get-message>(){}[0]
 
@@ -1729,6 +1731,8 @@ sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.fil
 
         final val artifact // dev.jordond.filmstrip.player/PlaybackError.BackendMissing.artifact|{}artifact[0]
             final fun <get-artifact>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.BackendMissing.artifact.<get-artifact>|<get-artifact>(){}[0]
+        final val code // dev.jordond.filmstrip.player/PlaybackError.BackendMissing.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.BackendMissing.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip.player/PlaybackError.BackendMissing.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.BackendMissing.message.<get-message>|<get-message>(){}[0]
 
@@ -1737,9 +1741,24 @@ sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.fil
         final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.BackendMissing.toString|toString(){}[0]
     }
 
+    final class ContextMissing : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.ContextMissing|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.ContextMissing.<init>|<init>(kotlin.String){}[0]
+
+        final val code // dev.jordond.filmstrip.player/PlaybackError.ContextMissing.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.ContextMissing.code.<get-code>|<get-code>(){}[0]
+        final val message // dev.jordond.filmstrip.player/PlaybackError.ContextMissing.message|{}message[0]
+            final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.ContextMissing.message.<get-message>|<get-message>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.player/PlaybackError.ContextMissing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.ContextMissing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.ContextMissing.toString|toString(){}[0]
+    }
+
     final class DecoderUnavailable : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable|null[0]
         constructor <init>(kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable.<init>|<init>(kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable.message.<get-message>|<get-message>(){}[0]
 
@@ -1751,6 +1770,8 @@ sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.fil
     final class SourceNotExportable : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.SourceNotExportable|null[0]
         constructor <init>(kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.SourceNotExportable.<init>|<init>(kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip.player/PlaybackError.SourceNotExportable.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.SourceNotExportable.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip.player/PlaybackError.SourceNotExportable.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.SourceNotExportable.message.<get-message>|<get-message>(){}[0]
 
@@ -1762,6 +1783,8 @@ sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.fil
     final class SourceUnreadable : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.SourceUnreadable|null[0]
         constructor <init>(kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.SourceUnreadable.<init>|<init>(kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip.player/PlaybackError.SourceUnreadable.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.SourceUnreadable.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip.player/PlaybackError.SourceUnreadable.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.SourceUnreadable.message.<get-message>|<get-message>(){}[0]
 
@@ -1771,26 +1794,25 @@ sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.fil
     }
 
     final class Underlying : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.Underlying|null[0]
-        constructor <init>(kotlin/Int, kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.Underlying.<init>|<init>(kotlin.Int;kotlin.String){}[0]
+        constructor <init>(kotlin/Int?, kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.Underlying.<init>|<init>(kotlin.Int?;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip.player/PlaybackError.Underlying.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.Underlying.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip.player/PlaybackError.Underlying.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.Underlying.message.<get-message>|<get-message>(){}[0]
         final val platformCode // dev.jordond.filmstrip.player/PlaybackError.Underlying.platformCode|{}platformCode[0]
-            final fun <get-platformCode>(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.Underlying.platformCode.<get-platformCode>|<get-platformCode>(){}[0]
+            final fun <get-platformCode>(): kotlin/Int? // dev.jordond.filmstrip.player/PlaybackError.Underlying.platformCode.<get-platformCode>|<get-platformCode>(){}[0]
 
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.player/PlaybackError.Underlying.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.Underlying.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.Underlying.toString|toString(){}[0]
-
-        final object Companion { // dev.jordond.filmstrip.player/PlaybackError.Underlying.Companion|null[0]
-            final const val NO_PLATFORM_CODE // dev.jordond.filmstrip.player/PlaybackError.Underlying.Companion.NO_PLATFORM_CODE|{}NO_PLATFORM_CODE[0]
-                final fun <get-NO_PLATFORM_CODE>(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.Underlying.Companion.NO_PLATFORM_CODE.<get-NO_PLATFORM_CODE>|<get-NO_PLATFORM_CODE>(){}[0]
-        }
     }
 
     final class UnsupportedFormat : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.UnsupportedFormat|null[0]
         constructor <init>(kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.UnsupportedFormat.<init>|<init>(kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip.player/PlaybackError.UnsupportedFormat.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.UnsupportedFormat.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip.player/PlaybackError.UnsupportedFormat.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.UnsupportedFormat.message.<get-message>|<get-message>(){}[0]
 
@@ -2187,6 +2209,8 @@ sealed interface dev.jordond.filmstrip/CapabilitiesResult { // dev.jordond.films
 }
 
 sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError|null[0]
+    abstract val code // dev.jordond.filmstrip/FilmstripError.code|{}code[0]
+        abstract fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.code.<get-code>|<get-code>(){}[0]
     abstract val message // dev.jordond.filmstrip/FilmstripError.message|{}message[0]
         abstract fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.message.<get-message>|<get-message>(){}[0]
 
@@ -2195,6 +2219,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
 
         final val artifact // dev.jordond.filmstrip/FilmstripError.BackendMissing.artifact|{}artifact[0]
             final fun <get-artifact>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.BackendMissing.artifact.<get-artifact>|<get-artifact>(){}[0]
+        final val code // dev.jordond.filmstrip/FilmstripError.BackendMissing.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.BackendMissing.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.BackendMissing.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.BackendMissing.message.<get-message>|<get-message>(){}[0]
 
@@ -2203,9 +2229,24 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
         final fun toString(): kotlin/String // dev.jordond.filmstrip/FilmstripError.BackendMissing.toString|toString(){}[0]
     }
 
+    final class ContextMissing : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.ContextMissing|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip/FilmstripError.ContextMissing.<init>|<init>(kotlin.String){}[0]
+
+        final val code // dev.jordond.filmstrip/FilmstripError.ContextMissing.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.ContextMissing.code.<get-code>|<get-code>(){}[0]
+        final val message // dev.jordond.filmstrip/FilmstripError.ContextMissing.message|{}message[0]
+            final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.ContextMissing.message.<get-message>|<get-message>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/FilmstripError.ContextMissing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/FilmstripError.ContextMissing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/FilmstripError.ContextMissing.toString|toString(){}[0]
+    }
+
     final class DecoderRejectedInput : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.DecoderRejectedInput|null[0]
         constructor <init>(kotlin/String, kotlin/String) // dev.jordond.filmstrip/FilmstripError.DecoderRejectedInput.<init>|<init>(kotlin.String;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.DecoderRejectedInput.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.DecoderRejectedInput.code.<get-code>|<get-code>(){}[0]
         final val codec // dev.jordond.filmstrip/FilmstripError.DecoderRejectedInput.codec|{}codec[0]
             final fun <get-codec>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.DecoderRejectedInput.codec.<get-codec>|<get-codec>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.DecoderRejectedInput.message|{}message[0]
@@ -2219,6 +2260,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class InsufficientStorage : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.InsufficientStorage|null[0]
         constructor <init>(kotlin/Long?, kotlin/String) // dev.jordond.filmstrip/FilmstripError.InsufficientStorage.<init>|<init>(kotlin.Long?;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.InsufficientStorage.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.InsufficientStorage.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.InsufficientStorage.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.InsufficientStorage.message.<get-message>|<get-message>(){}[0]
         final val requiredBytes // dev.jordond.filmstrip/FilmstripError.InsufficientStorage.requiredBytes|{}requiredBytes[0]
@@ -2232,6 +2275,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class InterruptedByBackgrounding : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.InterruptedByBackgrounding|null[0]
         constructor <init>(kotlin/String) // dev.jordond.filmstrip/FilmstripError.InterruptedByBackgrounding.<init>|<init>(kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.InterruptedByBackgrounding.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.InterruptedByBackgrounding.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.InterruptedByBackgrounding.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.InterruptedByBackgrounding.message.<get-message>|<get-message>(){}[0]
 
@@ -2243,6 +2288,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class InvalidComposition : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.InvalidComposition|null[0]
         constructor <init>(kotlin/String) // dev.jordond.filmstrip/FilmstripError.InvalidComposition.<init>|<init>(kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.InvalidComposition.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.InvalidComposition.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.InvalidComposition.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.InvalidComposition.message.<get-message>|<get-message>(){}[0]
 
@@ -2254,6 +2301,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class NoEncoder : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.NoEncoder|null[0]
         constructor <init>(dev.jordond.filmstrip.codec/VideoCodec, kotlin/String) // dev.jordond.filmstrip/FilmstripError.NoEncoder.<init>|<init>(dev.jordond.filmstrip.codec.VideoCodec;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.NoEncoder.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.NoEncoder.code.<get-code>|<get-code>(){}[0]
         final val codec // dev.jordond.filmstrip/FilmstripError.NoEncoder.codec|{}codec[0]
             final fun <get-codec>(): dev.jordond.filmstrip.codec/VideoCodec // dev.jordond.filmstrip/FilmstripError.NoEncoder.codec.<get-codec>|<get-codec>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.NoEncoder.message|{}message[0]
@@ -2267,6 +2316,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class OverlayBakeFailed : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed|null[0]
         constructor <init>(dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason, kotlin/String) // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.<init>|<init>(dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.message.<get-message>|<get-message>(){}[0]
         final val reason // dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.reason|{}reason[0]
@@ -2311,6 +2362,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class PlatformEffectAsymmetry : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry|null[0]
         constructor <init>(dev.jordond.filmstrip.effect/EffectId, kotlin/String) // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry.<init>|<init>(dev.jordond.filmstrip.effect.EffectId;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry.message.<get-message>|<get-message>(){}[0]
         final val specId // dev.jordond.filmstrip/FilmstripError.PlatformEffectAsymmetry.specId|{}specId[0]
@@ -2324,6 +2377,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class SinkUnwritable : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.SinkUnwritable|null[0]
         constructor <init>(kotlin/String, kotlin/String) // dev.jordond.filmstrip/FilmstripError.SinkUnwritable.<init>|<init>(kotlin.String;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.SinkUnwritable.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.SinkUnwritable.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.SinkUnwritable.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.SinkUnwritable.message.<get-message>|<get-message>(){}[0]
         final val sink // dev.jordond.filmstrip/FilmstripError.SinkUnwritable.sink|{}sink[0]
@@ -2337,6 +2392,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class SourceNotExportable : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.SourceNotExportable|null[0]
         constructor <init>(kotlin/String) // dev.jordond.filmstrip/FilmstripError.SourceNotExportable.<init>|<init>(kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.SourceNotExportable.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.SourceNotExportable.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.SourceNotExportable.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.SourceNotExportable.message.<get-message>|<get-message>(){}[0]
 
@@ -2348,6 +2405,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class SourceUnreadable : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.SourceUnreadable|null[0]
         constructor <init>(kotlin/String, kotlin/String) // dev.jordond.filmstrip/FilmstripError.SourceUnreadable.<init>|<init>(kotlin.String;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.SourceUnreadable.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.SourceUnreadable.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.SourceUnreadable.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.SourceUnreadable.message.<get-message>|<get-message>(){}[0]
         final val source // dev.jordond.filmstrip/FilmstripError.SourceUnreadable.source|{}source[0]
@@ -2361,6 +2420,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class TimedOut : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.TimedOut|null[0]
         constructor <init>(kotlin/String, kotlin.time/Duration, kotlin/String) // dev.jordond.filmstrip/FilmstripError.TimedOut.<init>|<init>(kotlin.String;kotlin.time.Duration;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.TimedOut.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.TimedOut.code.<get-code>|<get-code>(){}[0]
         final val deadline // dev.jordond.filmstrip/FilmstripError.TimedOut.deadline|{}deadline[0]
             final fun <get-deadline>(): kotlin.time/Duration // dev.jordond.filmstrip/FilmstripError.TimedOut.deadline.<get-deadline>|<get-deadline>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.TimedOut.message|{}message[0]
@@ -2376,6 +2437,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class ToolchainMissing : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.ToolchainMissing|null[0]
         constructor <init>(kotlin/String, kotlin/String?, kotlin/String) // dev.jordond.filmstrip/FilmstripError.ToolchainMissing.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.ToolchainMissing.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.ToolchainMissing.code.<get-code>|<get-code>(){}[0]
         final val foundVersion // dev.jordond.filmstrip/FilmstripError.ToolchainMissing.foundVersion|{}foundVersion[0]
             final fun <get-foundVersion>(): kotlin/String? // dev.jordond.filmstrip/FilmstripError.ToolchainMissing.foundVersion.<get-foundVersion>|<get-foundVersion>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.ToolchainMissing.message|{}message[0]
@@ -2389,26 +2452,25 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     }
 
     final class Underlying : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.Underlying|null[0]
-        constructor <init>(kotlin/Int, kotlin/String) // dev.jordond.filmstrip/FilmstripError.Underlying.<init>|<init>(kotlin.Int;kotlin.String){}[0]
+        constructor <init>(kotlin/Int?, kotlin/String) // dev.jordond.filmstrip/FilmstripError.Underlying.<init>|<init>(kotlin.Int?;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.Underlying.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.Underlying.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.Underlying.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.Underlying.message.<get-message>|<get-message>(){}[0]
         final val platformCode // dev.jordond.filmstrip/FilmstripError.Underlying.platformCode|{}platformCode[0]
-            final fun <get-platformCode>(): kotlin/Int // dev.jordond.filmstrip/FilmstripError.Underlying.platformCode.<get-platformCode>|<get-platformCode>(){}[0]
+            final fun <get-platformCode>(): kotlin/Int? // dev.jordond.filmstrip/FilmstripError.Underlying.platformCode.<get-platformCode>|<get-platformCode>(){}[0]
 
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/FilmstripError.Underlying.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/FilmstripError.Underlying.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip/FilmstripError.Underlying.toString|toString(){}[0]
-
-        final object Companion { // dev.jordond.filmstrip/FilmstripError.Underlying.Companion|null[0]
-            final const val NO_PLATFORM_CODE // dev.jordond.filmstrip/FilmstripError.Underlying.Companion.NO_PLATFORM_CODE|{}NO_PLATFORM_CODE[0]
-                final fun <get-NO_PLATFORM_CODE>(): kotlin/Int // dev.jordond.filmstrip/FilmstripError.Underlying.Companion.NO_PLATFORM_CODE.<get-NO_PLATFORM_CODE>|<get-NO_PLATFORM_CODE>(){}[0]
-        }
     }
 
     final class UnpreviewableEffect : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.UnpreviewableEffect|null[0]
         constructor <init>(dev.jordond.filmstrip.effect/EffectId, kotlin/String) // dev.jordond.filmstrip/FilmstripError.UnpreviewableEffect.<init>|<init>(dev.jordond.filmstrip.effect.EffectId;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.UnpreviewableEffect.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.UnpreviewableEffect.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.UnpreviewableEffect.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.UnpreviewableEffect.message.<get-message>|<get-message>(){}[0]
         final val specId // dev.jordond.filmstrip/FilmstripError.UnpreviewableEffect.specId|{}specId[0]
@@ -2422,6 +2484,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class UnsupportedEffect : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.UnsupportedEffect|null[0]
         constructor <init>(dev.jordond.filmstrip.effect/EffectId, kotlin/String) // dev.jordond.filmstrip/FilmstripError.UnsupportedEffect.<init>|<init>(dev.jordond.filmstrip.effect.EffectId;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.UnsupportedEffect.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.UnsupportedEffect.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.UnsupportedEffect.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.UnsupportedEffect.message.<get-message>|<get-message>(){}[0]
         final val specId // dev.jordond.filmstrip/FilmstripError.UnsupportedEffect.specId|{}specId[0]
@@ -2435,6 +2499,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class UnsupportedResolution : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.UnsupportedResolution|null[0]
         constructor <init>(dev.jordond.filmstrip.geometry/Size, dev.jordond.filmstrip.geometry/Size, kotlin/String) // dev.jordond.filmstrip/FilmstripError.UnsupportedResolution.<init>|<init>(dev.jordond.filmstrip.geometry.Size;dev.jordond.filmstrip.geometry.Size;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.UnsupportedResolution.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.UnsupportedResolution.code.<get-code>|<get-code>(){}[0]
         final val max // dev.jordond.filmstrip/FilmstripError.UnsupportedResolution.max|{}max[0]
             final fun <get-max>(): dev.jordond.filmstrip.geometry/Size // dev.jordond.filmstrip/FilmstripError.UnsupportedResolution.max.<get-max>|<get-max>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.UnsupportedResolution.message|{}message[0]
@@ -2450,6 +2516,8 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     final class UnsupportedStillFormat : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat|null[0]
         constructor <init>(dev.jordond.filmstrip.still/StillFormat, kotlin/String) // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.<init>|<init>(dev.jordond.filmstrip.still.StillFormat;kotlin.String){}[0]
 
+        final val code // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.code.<get-code>|<get-code>(){}[0]
         final val format // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.format|{}format[0]
             final fun <get-format>(): dev.jordond.filmstrip.still/StillFormat // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.format.<get-format>|<get-format>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.message|{}message[0]

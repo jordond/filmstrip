@@ -222,7 +222,7 @@ class PreviewLoweringTest {
 
   @Test
   fun `every export error has a playback meaning`() {
-    val unclassified = PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, MESSAGE)
+    val unclassified = PlaybackError.Underlying(null, MESSAGE)
     val named =
       mapOf(
         FilmstripError.SourceUnreadable("a.mp4", MESSAGE) to PlaybackError.SourceUnreadable(MESSAGE),

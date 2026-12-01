@@ -204,11 +204,6 @@ internal fun closedFrame(): FilmstripError =
 internal const val NOT_A_FILE_URL: String = "This target writes to file URLs only."
 
 /**
- * The platform code an error carries when the platform reported none.
- */
-internal const val NO_CODE: Int = FilmstripError.Underlying.NO_PLATFORM_CODE
-
-/**
  * A path in the system temporary directory for a still a caller asked to have put somewhere it
  * does not name.
  */

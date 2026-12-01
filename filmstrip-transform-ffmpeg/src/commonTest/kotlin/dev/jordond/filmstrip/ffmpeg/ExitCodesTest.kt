@@ -32,7 +32,7 @@ class ExitCodesTest {
     val error = classifyExit(LIVE_FEED_FAILED, "write failed: No space left on device", SINK)
 
     error.shouldBeInstanceOf<FilmstripError.Underlying>().platformCode shouldBe
-      FilmstripError.Underlying.NO_PLATFORM_CODE
+      null
     error.message shouldBe "write failed: No space left on device"
   }
 
@@ -177,7 +177,7 @@ class ExitCodesTest {
   fun `a preview pump that never started keeps the reason the system gave`() {
     val error = unspawnablePump(IOException(EACCES_SPAWN)).shouldBeInstanceOf<FilmstripError.Underlying>()
 
-    error.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+    error.platformCode shouldBe null
     error.message shouldBe "$PUMP_UNSPAWNABLE $EACCES_SPAWN"
   }
 

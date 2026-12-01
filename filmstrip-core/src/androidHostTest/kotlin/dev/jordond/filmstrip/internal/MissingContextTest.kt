@@ -48,9 +48,8 @@ class MissingContextTest {
       val refusal =
         failureOf(
           prober.probe(MediaSource.ofUri(CONTENT)),
-        ).shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+        ).shouldBeInstanceOf<FilmstripError.ContextMissing>()
 
-      refusal.source shouldBe CONTENT
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT
     }
 
@@ -60,7 +59,7 @@ class MissingContextTest {
       val refusal =
         failureOf(
           prober.probe(MediaSource.Bytes(BYTES)),
-        ).shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+        ).shouldBeInstanceOf<FilmstripError.ContextMissing>()
 
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT
     }
@@ -70,9 +69,8 @@ class MissingContextTest {
     runTest {
       val image = MediaSource.Image(ImageSource.ofUri(CONTENT), duration = 2.seconds)
 
-      val refusal = failureOf(prober.probe(image)).shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+      val refusal = failureOf(prober.probe(image)).shouldBeInstanceOf<FilmstripError.ContextMissing>()
 
-      refusal.source shouldBe CONTENT
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT
     }
 
@@ -88,8 +86,7 @@ class MissingContextTest {
         written
           .shouldBeInstanceOf<StillWrite.Failure>()
           .error
-          .shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
-      refusal.sink shouldBe CONTENT
+          .shouldBeInstanceOf<FilmstripError.ContextMissing>()
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT
     }
 

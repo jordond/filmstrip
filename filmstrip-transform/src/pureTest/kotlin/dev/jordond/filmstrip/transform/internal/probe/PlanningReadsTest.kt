@@ -181,7 +181,7 @@ class PlanningReadsTest {
   @Test
   fun `a device read that fails fails the read and is not held`() =
     runTest {
-      val error = FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, "the ladder was stopped")
+      val error = FilmstripError.Underlying(null, "the ladder was stopped")
       var failing = true
       val reads =
         PlanningReads(prober(), {

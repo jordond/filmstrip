@@ -36,7 +36,7 @@ internal class MissingContextPlayerEngine(
   parent: CoroutineScope,
 ) : BasePlayerEngine(parent) {
   private val error =
-    PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, FilmstripContext.MISSING_CONTEXT)
+    PlaybackError.ContextMissing(FilmstripContext.MISSING_CONTEXT)
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.media3")
 
@@ -96,7 +96,7 @@ internal class MissingContextPlayerEngine(
 internal object MissingContextThumbnailSource : ThumbnailSource {
   private val failure =
     ThumbnailResult.Failure(
-      FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, FilmstripContext.MISSING_CONTEXT),
+      FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT),
     )
 
   override fun requestThumbnail(

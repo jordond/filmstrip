@@ -95,7 +95,7 @@ internal class BrowserThumbnailSource(
       @Suppress("TooGenericExceptionCaught") broken: Throwable,
     ) {
       return ThumbnailResult.Failure(
-        FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+        FilmstripError.Underlying(null, broken.message ?: broken.toString()),
       )
     } finally {
       preview.release()
