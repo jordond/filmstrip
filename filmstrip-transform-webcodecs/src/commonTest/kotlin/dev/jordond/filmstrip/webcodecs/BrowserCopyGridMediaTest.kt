@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -177,7 +178,7 @@ class BrowserCopyGridMediaTest {
   // A plain clip's packets muxed again in DECODE_ORDER, each one presented on its frame of the order and typed a key
   // packet where the order marks one.
   private suspend fun reorderedClip(): ByteArray {
-    val plain = makeClip(frames = DECODE_ORDER.size, frameRate = FRAME_RATE)
+    val plain = makeClip(frames = DECODE_ORDER.size, frameRate = FrameRate.of(FRAME_RATE))
     val reader = SourceReader.of(MediaSource.Bytes(plain)) ?: error("the plain clip did not open")
     try {
       val track = reader.videoTrack() ?: error("the plain clip has no video track")

@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -39,7 +40,7 @@ abstract class ShortClipOffGridContractTest(
     offGrid: OffGrid,
     speed: Double,
   ) = assertCell { source ->
-    val start = 1.seconds / frameRate * offGrid.trimFrames
+    val start = frameRate.period * offGrid.trimFrames
     val opening = Cut(TimeRange.of(Duration.ZERO, offGrid.opening), 1.0)
     val run = runOf(opening, Cut(TimeRange.of(start, start + HALF_SECOND), speed), CLOSING)
     val slots = outputSlotsOf(run[1].span, frameRate)

@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effect.StillRepeat
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.PictureOrientation
@@ -222,7 +223,7 @@ private fun PlacedPicture.openedOverlay(
   frames: List<SampledFrame>?,
   still: PixelRect,
 ): FilterFragment {
-  val rate = attributes.gridRate
+  val rate = attributes.frameRate
   val animated = frames?.takeIf { rate != null }
   val x = animated?.runsOf { it.drawn.x.toString() } ?: heldAt(still.x)
   val y = animated?.runsOf { it.drawn.y.toString() } ?: heldAt(still.y)
@@ -281,7 +282,7 @@ internal fun repeatOf(flipbook: Flipbook?): StillRepeat =
   }
 
 // A held series is written as its value and never reads a clock, so one with no rate to key on is still written.
-private fun mergeClockOf(rate: Int?): String = rate?.let(::mergeFrameClock).orEmpty()
+private fun mergeClockOf(rate: FrameRate?): String = rate?.let(::mergeFrameClock).orEmpty()
 
 /**
  * The nodes that lay a picture opened as stored out the way [orientation] shows it, ahead of the scale so the overlay's

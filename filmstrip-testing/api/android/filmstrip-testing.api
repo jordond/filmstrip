@@ -25,8 +25,8 @@ public final class dev/jordond/filmstrip/testing/ExportBuildersKt {
 	public static synthetic fun testIncapableVerdict$default (Ljava/util/List;Ldev/jordond/filmstrip/export/Verdict$Degraded;ILjava/lang/Object;)Ldev/jordond/filmstrip/export/Verdict$Incapable;
 	public static final fun testInertNotice (Ljava/lang/String;Ldev/jordond/filmstrip/export/InertReason;Ljava/lang/String;)Ldev/jordond/filmstrip/export/InertNotice;
 	public static synthetic fun testInertNotice$default (Ljava/lang/String;Ldev/jordond/filmstrip/export/InertReason;Ljava/lang/String;ILjava/lang/Object;)Ldev/jordond/filmstrip/export/InertNotice;
-	public static final fun testOutputFormat-RIzvpXE (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/codec/Bitrate;ILdev/jordond/filmstrip/export/AudioFormat;Ljava/lang/Integer;)Ldev/jordond/filmstrip/export/OutputFormat;
-	public static synthetic fun testOutputFormat-RIzvpXE$default (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/codec/Bitrate;ILdev/jordond/filmstrip/export/AudioFormat;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/jordond/filmstrip/export/OutputFormat;
+	public static final fun testOutputFormat-RIzvpXE (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/codec/Bitrate;Ldev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/export/AudioFormat;Ljava/lang/Integer;)Ldev/jordond/filmstrip/export/OutputFormat;
+	public static synthetic fun testOutputFormat-RIzvpXE$default (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/codec/Bitrate;Ldev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/export/AudioFormat;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/jordond/filmstrip/export/OutputFormat;
 	public static final fun testParityNote-L_O7TeA (Ljava/lang/String;Ldev/jordond/filmstrip/capability/EffectParity;Ljava/lang/String;)Ldev/jordond/filmstrip/capability/ParityNote;
 	public static synthetic fun testParityNote-L_O7TeA$default (Ljava/lang/String;Ldev/jordond/filmstrip/capability/EffectParity;Ljava/lang/String;ILjava/lang/Object;)Ldev/jordond/filmstrip/capability/ParityNote;
 	public static final fun testPlannedEffect (Ldev/jordond/filmstrip/effect/EffectSpec;Ldev/jordond/filmstrip/effect/EffectStage;Ldev/jordond/filmstrip/capability/EffectParity;Ldev/jordond/filmstrip/capability/ParityNote;)Ldev/jordond/filmstrip/export/PlannedEffect;
@@ -80,8 +80,8 @@ public final class dev/jordond/filmstrip/testing/FakeFilmstrip : dev/jordond/fil
 }
 
 public final class dev/jordond/filmstrip/testing/FakeVideoPlayer : dev/jordond/filmstrip/player/VideoPlayer {
-	public synthetic fun <init> (Lkotlinx/coroutines/test/TestScope;Ldev/jordond/filmstrip/edit/Composition;JILjava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlinx/coroutines/test/TestScope;Ldev/jordond/filmstrip/edit/Composition;JILjava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/test/TestScope;Ldev/jordond/filmstrip/edit/Composition;JLdev/jordond/filmstrip/media/FrameRate;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/test/TestScope;Ldev/jordond/filmstrip/edit/Composition;JLdev/jordond/filmstrip/media/FrameRate;Ljava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun addEventListener (Ldev/jordond/filmstrip/player/PlaybackEventListener;)Ldev/jordond/filmstrip/Cancellable;
 	public fun addPositionListener-VtjQ1oo (JLdev/jordond/filmstrip/player/PlayerPositionListener;)Ldev/jordond/filmstrip/Cancellable;
 	public fun addStateListener (Ldev/jordond/filmstrip/player/PlayerStateListener;)Ldev/jordond/filmstrip/Cancellable;
@@ -232,8 +232,8 @@ public final class dev/jordond/filmstrip/testing/MediaBuildersKt {
 	public static synthetic fun testMediaSink$default (Ljava/lang/String;ILjava/lang/Object;)Ldev/jordond/filmstrip/media/MediaSink;
 	public static final fun testMediaSource (Ljava/lang/String;)Ldev/jordond/filmstrip/media/MediaSource;
 	public static synthetic fun testMediaSource$default (Ljava/lang/String;ILjava/lang/Object;)Ldev/jordond/filmstrip/media/MediaSource;
-	public static final fun testVideoTrack-7vKOUNY (Ldev/jordond/filmstrip/geometry/Size;ILdev/jordond/filmstrip/geometry/Size;FLjava/lang/Float;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;Z)Ldev/jordond/filmstrip/media/VideoTrackInfo;
-	public static synthetic fun testVideoTrack-7vKOUNY$default (Ldev/jordond/filmstrip/geometry/Size;ILdev/jordond/filmstrip/geometry/Size;FLjava/lang/Float;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZILjava/lang/Object;)Ldev/jordond/filmstrip/media/VideoTrackInfo;
+	public static final fun testVideoTrack-7vKOUNY (Ldev/jordond/filmstrip/geometry/Size;ILdev/jordond/filmstrip/geometry/Size;FLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;Z)Ldev/jordond/filmstrip/media/VideoTrackInfo;
+	public static synthetic fun testVideoTrack-7vKOUNY$default (Ldev/jordond/filmstrip/geometry/Size;ILdev/jordond/filmstrip/geometry/Size;FLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZILjava/lang/Object;)Ldev/jordond/filmstrip/media/VideoTrackInfo;
 }
 
 public final class dev/jordond/filmstrip/testing/PlayerBuildersKt {

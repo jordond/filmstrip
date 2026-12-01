@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.channelAt
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.lumaCode
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
@@ -126,7 +127,7 @@ class FfmpegGlitchBlocksMediaTest {
 
     // Going through gbrap and back rounds twice, and the preview's RGBA rounds once more, which is ffmpeg's limit.
     const val ROUND_TRIP_CODES = 3.0
-    val READ_TIME = outputSlotTime(READ_SLOT.toLong(), FILTER_RATE)
+    val READ_TIME = outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE))
     val TICK = GlitchSignal.tickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 
     // The first seed whose burst at the read is rising and breaks at least two rows of blocks on the frame.

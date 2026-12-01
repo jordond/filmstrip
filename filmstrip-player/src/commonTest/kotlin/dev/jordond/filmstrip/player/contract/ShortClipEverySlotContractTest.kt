@@ -4,6 +4,8 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import kotlin.test.Test
@@ -31,7 +33,7 @@ abstract class ShortClipEverySlotContractTest(
   // a sped up clip every other slot's nearest frame is the one after the frame at or before it.
   private fun assertNearestFrameOnEverySlot(speed: Double) =
     assertCell { source ->
-      val frame = 1.seconds / frameRate
+      val frame = frameRate.period
       val start = frame / 4
       val run = runOf(OPENING, Cut(TimeRange.of(start, start + 1.seconds), speed), CLOSING)
       val slots = outputSlotsOf(run[1].span, frameRate)
@@ -48,7 +50,7 @@ abstract class ShortClipEverySlotContractTest(
     assertCell(source = { sourceAt(SLOWER_RATE) }, sourceRate = SLOWER_RATE) { slower ->
       val run = runOf(OPENING, Cut(TimeRange.of(Duration.ZERO, 1.seconds), 1.0))
       val reads = outputSlotsOf(run[1].span, frameRate).map { readOf(run[1], it, sourceRate = SLOWER_RATE) }
-      val frame = 1.seconds / SLOWER_RATE
+      val frame = SLOWER_RATE.period
       withClue("no slot reads a frame other than the one at or before its source time") {
         reads.any { read -> (sourceTimeAt(run[1], read.slot) / frame).toLong() != read.sourceFrame }.shouldBeTrue()
       }
@@ -58,6 +60,6 @@ abstract class ShortClipEverySlotContractTest(
 
   private companion object {
     const val SLOWED = 0.7
-    const val SLOWER_RATE = 24
+    val SLOWER_RATE: FrameRate = FrameRate.of(24)
   }
 }

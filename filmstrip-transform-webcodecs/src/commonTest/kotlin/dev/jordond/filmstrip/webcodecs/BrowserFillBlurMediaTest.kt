@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.geometry.blurPlan
@@ -40,8 +41,11 @@ class BrowserFillBlurMediaTest {
   @Test
   fun aBlurredFillLandsOnTheSharedPlanMidFrameAndAtTheCoverCropEdge() =
     runTest {
-      val wide = MediaSource.Bytes(makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _, _ -> MID })
-      val tall = MediaSource.Bytes(makePixelClip(WIDTH, TALL_HEIGHT, FRAMES, FRAME_RATE) { _, x, y -> tallAt(x, y) })
+      val wide = MediaSource.Bytes(makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _, _ -> MID })
+      val tall =
+        MediaSource.Bytes(
+          makePixelClip(WIDTH, TALL_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y -> tallAt(x, y) },
+        )
       val fill = Fill.Blurred(radius = RADIUS, dim = 0f)
       val drawn = frameOf(listOf(Clip(wide), Clip(tall)), fill, FRAMES + SLOT)
       val source = frameOf(listOf(Clip(tall)), Fill.Black, SLOT)
@@ -115,7 +119,7 @@ class BrowserFillBlurMediaTest {
         .composition
     val preview = resolved.toBrowserPreview(composition)
     try {
-      return preview.frameAt(outputSlotTime(slot.toLong(), FRAME_RATE)).shouldNotBeNull()
+      return preview.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))).shouldNotBeNull()
     } finally {
       preview.release()
     }

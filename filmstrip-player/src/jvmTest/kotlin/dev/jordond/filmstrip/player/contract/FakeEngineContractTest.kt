@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
@@ -42,7 +43,7 @@ class FakeEngineContractTest : PlayerEngineContractTest() {
 
   override val claimsLiveParameterRedraw: Boolean = true
 
-  override val fixtureFrameRate: Int = FAKE_FRAME_RATE
+  override val fixtureFrameRate: FrameRate = FrameRate.of(FAKE_FRAME_RATE)
 
   // The fake reports one preview info whatever it loads.
   override val reportsOutputFrame: Boolean = false

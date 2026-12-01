@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.time.Duration.Companion.milliseconds
@@ -25,7 +26,7 @@ internal fun spec(): ExportSpec {
       heightPx = 720,
       bitrate = Bitrate.mbps(2),
       videoCodec = VideoCodec.H264,
-      frameRate = 30,
+      frameRate = FrameRate.of(30),
       hdr = HdrMode.ToneMapToSdr,
     )
   // endregion

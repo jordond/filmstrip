@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.ffmpegEncoders
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
@@ -151,7 +152,7 @@ class InvocationTest {
 
   @Test
   fun `every encoder is held to the plan's key frame spacing`() {
-    val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), 30)
+    val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), FrameRate.of(30))
     val encoders =
       listOf(
         VideoCodec.H264 to "libx264",
@@ -271,7 +272,7 @@ class InvocationTest {
             videoCodec = VideoCodec.H264,
             audioCodec = AudioCodec.None,
             bitrate = PLANNED_BITRATE,
-            frameRate = 30,
+            frameRate = FrameRate.of(30),
             audioFormat = null,
             keyFrameSpacing = null,
           ),
@@ -339,7 +340,7 @@ class InvocationTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
         ),
@@ -361,7 +362,7 @@ class InvocationTest {
           videoCodec = VideoCodec.Auto,
           audioCodec = codec,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
           keyFrameSpacing = null,
         ),
@@ -388,7 +389,7 @@ class InvocationTest {
           videoCodec = codec,
           audioCodec = AudioCodec.None,
           bitrate = bitrate,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = keyFrameSpacing,
         ),
@@ -400,7 +401,7 @@ class InvocationTest {
   private companion object {
     const val CUBE = "LUT_3D_SIZE 2"
 
-    val PLANNED_BITRATE = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30)
+    val PLANNED_BITRATE = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30))
 
     // A colon in the directory, because that is the character a filter graph reads as the end of an
     // argument.

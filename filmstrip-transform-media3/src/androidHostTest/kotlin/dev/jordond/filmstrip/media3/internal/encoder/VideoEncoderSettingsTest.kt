@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.matchers.nulls.shouldBeNull
@@ -21,7 +22,7 @@ import kotlin.time.Duration.Companion.seconds
 class VideoEncoderSettingsTest {
   @Test
   fun `the encoder is asked for the plan's bitrate`() {
-    val planned = resolveVideoBitrate(VideoQuality.Medium, VideoCodec.Hevc, Size(1280, 720), 60)
+    val planned = resolveVideoBitrate(VideoQuality.Medium, VideoCodec.Hevc, Size(1280, 720), FrameRate.of(60))
 
     videoEncoderSettings(planned, null).bitrate.toLong() shouldBe planned.bitsPerSecond
   }
@@ -40,8 +41,9 @@ class VideoEncoderSettingsTest {
   @Test
   fun `the encoder is asked for the plan's key frame spacing in seconds of its rate`() {
     for ((interval, rate) in listOf(1.seconds to 30, 500.milliseconds to 25, 400.milliseconds to 24)) {
-      val frames = keyFrameIntervalOf(ExportSpec(keyFrameInterval = interval), rate)
-      val output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, null, rate, null, frames)
+      val frames = keyFrameIntervalOf(ExportSpec(keyFrameInterval = interval), FrameRate.of(rate))
+      val output =
+        OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, null, FrameRate.of(rate), null, frames)
 
       val seconds = keyFrameSecondsOf(output).shouldNotBeNull()
 
@@ -53,7 +55,15 @@ class VideoEncoderSettingsTest {
   @Test
   fun `a plan with no key frame spacing asks for none`() {
     keyFrameSecondsOf(
-      OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, null, 30, null, keyFrameSpacing = null),
+      OutputFormat(
+        Size(1280, 720),
+        VideoCodec.H264,
+        AudioCodec.None,
+        null,
+        FrameRate.of(30),
+        null,
+        keyFrameSpacing = null,
+      ),
     ).shouldBeNull()
   }
 }

@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
@@ -39,7 +40,7 @@ internal object WebShortClips : ShortClipBackend, ClipParityBackend by WebClipPa
     return videoSampleCount(file) ?: fail("the file carries no video sample table")
   }
 
-  override suspend fun sourceAt(rate: Int): MediaSource {
+  override suspend fun sourceAt(rate: FrameRate): MediaSource {
     val edit =
       Composition(listOf(Track(listOf(Clip(fixtureClip, TimeRange.of(Duration.ZERO, 1_500.milliseconds))))))
     val spec = ExportSpec(frameRate = rate, bitrate = PREVIEW_PARITY_EXPORT_BITRATE)

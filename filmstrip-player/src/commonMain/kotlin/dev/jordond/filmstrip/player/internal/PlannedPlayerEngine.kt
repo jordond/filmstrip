@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SetCompositionCallback
@@ -113,7 +114,7 @@ internal abstract class PlannedPlayerEngine<P : PlannedPreview>(
       ?.resolved
       ?.output
       ?.frameRate
-      ?.let { 1.seconds / it }
+      ?.period
   }
 
   final override fun landingOf(target: Duration): Duration = plan?.resolved?.seekLandingOf(target) ?: target

@@ -59,7 +59,6 @@ import dev.jordond.filmstrip.effects.overlay.encoded
 import dev.jordond.filmstrip.effects.overlay.fitsTextureSide
 import dev.jordond.filmstrip.effects.overlay.flipbookOver
 import dev.jordond.filmstrip.effects.overlay.flipbookRefusal
-import dev.jordond.filmstrip.effects.overlay.gridRate
 import dev.jordond.filmstrip.effects.overlay.halfFloatCurve
 import dev.jordond.filmstrip.effects.overlay.media3OverlayResolution
 import dev.jordond.filmstrip.effects.overlay.picturePastTextureSide
@@ -184,7 +183,7 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
         is AnimatedCellsRead.Made -> cells
       }
     val drawnRange = drawnRangeWithin(attributes.span)
-    val rate = checkNotNull(attributes.gridRate)
+    val rate = checkNotNull(attributes.frameRate)
     val timed = made.cells.timedAs(drawnRange.start, rate)
     val spec = this
     val placement = placedOn(attributes.inputSize, canvas)
@@ -268,7 +267,7 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
         return unsupported(id, sheetAllocationFailed(shown, crops.size))
       }
     val drawnRange = drawnRangeWithin(attributes.span)
-    val rate = checkNotNull(attributes.gridRate)
+    val rate = checkNotNull(attributes.frameRate)
     val cells = flipbook?.let { CellBitmaps(cut, cell, it, drawnRange.start, rate) }
     val spec = this
     val placement = placedOn(attributes.inputSize, cell)

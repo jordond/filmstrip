@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs.internal
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effect.WebGlPass
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioTrack
@@ -97,7 +98,7 @@ internal class RenderedClip(
    */
   fun sourceUsOf(
     slot: Long,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Double = sourceTimeOfSlot(trimStart, spanStart, speed, firstSlot + slot, frameRate, runStart).microseconds()
 
   /**

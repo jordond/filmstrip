@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.effects.filters.camcorder
 import dev.jordond.filmstrip.effect.WebGlPass
 import dev.jordond.filmstrip.effect.WebGlStep
 import dev.jordond.filmstrip.effect.WebGlTable
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 
 /**
@@ -13,7 +14,7 @@ import kotlin.time.Duration
  */
 internal fun camcorderPass(
   camcorder: Camcorder,
-  frameRate: Float?,
+  frameRate: FrameRate?,
 ): WebGlPass {
   val tables = OsdTables(CamcorderOsd(camcorder, frameRate))
   return WebGlPass(

@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -195,7 +196,7 @@ class TransformerRunMediaTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
         ),

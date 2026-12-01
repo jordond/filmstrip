@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -118,7 +119,7 @@ class ExactCropGuardTest {
         layoutSize = frame,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(0.seconds, 2.seconds),
         opaque = opaque,
         previewClock = null,

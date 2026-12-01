@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -272,7 +273,7 @@ class BrowserLutMediaTest {
   @Test
   fun aClipLutLeavesACanvasBarClearOverTheFill() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> GREY })
+      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
       val fill = Fill.Solid(SLATE_ARGB)
 
@@ -306,7 +307,7 @@ class BrowserLutMediaTest {
   fun aClipLutReadsAToneMappedFrame() =
     runTest {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
-      val clip = makeHdrClip(HdrTransfer.Pq, WIDTH, HEIGHT, FRAMES, FRAME_RATE) { HDR_NITS }
+      val clip = makeHdrClip(HdrTransfer.Pq, WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
       val spec = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
       val plain = frameOf(edit(Clip(MediaSource.Bytes(clip))), spec = spec)
@@ -340,13 +341,13 @@ class BrowserLutMediaTest {
 
   private suspend fun ramp(): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, y ->
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(60 + 120 * x / WIDTH, 170 - 80 * y / HEIGHT, 90 + 50 * x / WIDTH)
       },
     )
 
   private suspend fun flat(colour: Rgb): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> colour })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> colour })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -474,7 +475,7 @@ private const val HEIGHT = 720
 private const val SQUARE = 480
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
-private val READ_TIME: Duration = outputSlotTime(6L, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(6L, FrameRate.of(FRAME_RATE))
 private val READ_FRACTIONS = listOf(0.2, 0.35, 0.5, 0.65, 0.8)
 
 // The table moves a read well past the codec noise this guards, and the draw's own error sits under it.

@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -154,7 +155,7 @@ class BrowserBloomMediaTest {
       val preview = previewOf(edit(Clip(edgeClip()), listOf(Bloom())), SPEC)
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         again.pixels.contentEquals(first.pixels) shouldBe true
@@ -189,7 +190,7 @@ class BrowserBloomMediaTest {
   fun aClipBloomLeavesACanvasBarClearOverTheFill() =
     runTest {
       val bloom = Bloom(1f, MID, 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, bloom)), fill = Fill.Solid(SLATE_ARGB)))
@@ -267,11 +268,11 @@ class BrowserBloomMediaTest {
     height: Int = HEIGHT,
   ): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(width, height, FRAMES, FRAME_RATE) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
+      makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
     )
 
   private suspend fun brightClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
 
   // The largest gap between the frame and the signal over every pixel a step apart, in eight bit codes, with the glow
   // worked out from the picture with no Bloom on it.
@@ -326,7 +327,7 @@ private const val SMALL_HEIGHT = 120
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private const val BLACK_ARGB = 0xFF000000.toInt()
 private const val SLATE_ARGB = 0xFF204060.toInt()
 private const val BAR_BLACK_CODES = 32

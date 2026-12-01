@@ -79,7 +79,7 @@ internal fun videoWriterSettings(
           AVVideoAverageBitRateKey,
           checkNotNull(output.bitrate) { "The planner settles a bitrate on every transcode." }.bitsPerSecond,
         )
-        put(AVVideoExpectedSourceFrameRateKey, output.frameRate)
+        put(AVVideoExpectedSourceFrameRateKey, output.frameRate.toDouble())
         // VideoToolbox reads this as the longest run between two key frames and adds key frames of its own inside
         // it, which is VideoToolbox's limit. The file never goes longer than the plan's spacing without one.
         output.keyFrameSpacing?.let { put(AVVideoMaxKeyFrameIntervalKey, it) }

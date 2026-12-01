@@ -338,7 +338,9 @@ private fun AVMutableComposition.videoComposition(
     }
 
   composition.setRenderSize(CGSizeMake(output.size.width.toDouble(), output.size.height.toDouble()))
-  composition.setFrameDuration(CMTimeMake(value = 1, timescale = output.frameRate))
+  composition.setFrameDuration(
+    CMTimeMake(value = output.frameRate.denominator.toLong(), timescale = output.frameRate.numerator),
+  )
   if (timedByGrid) composition.setSourceTrackIDForFrameTiming(kCMPersistentTrackID_Invalid)
 
   if (encodesHdr) {
@@ -375,7 +377,9 @@ private fun AVMutableComposition.compositorComposition(chain: CoreImageChain): A
     listOf(AvCompositorInstruction(CMTimeRangeMake(kCMTimeZero.readValue(), duration), track.trackID, chain)),
   )
   composition.setRenderSize(CGSizeMake(output.size.width.toDouble(), output.size.height.toDouble()))
-  composition.setFrameDuration(CMTimeMake(value = 1, timescale = output.frameRate))
+  composition.setFrameDuration(
+    CMTimeMake(value = output.frameRate.denominator.toLong(), timescale = output.frameRate.numerator),
+  )
 
   return composition
 }

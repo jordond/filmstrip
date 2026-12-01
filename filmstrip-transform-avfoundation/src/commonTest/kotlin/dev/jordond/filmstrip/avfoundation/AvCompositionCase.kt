@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -93,7 +94,7 @@ abstract class AvCompositionCase {
           clip(third, Size(360, 640), Duration.ZERO, 1.seconds),
         ),
       duration = 2.seconds + SLIVER,
-      frameRate = GRID_RATE,
+      frameRate = FrameRate.of(GRID_RATE),
     )
   }
 
@@ -131,7 +132,7 @@ abstract class AvCompositionCase {
     clips: List<ResolvedClip>,
     start: Duration,
     duration: Duration,
-    frameRate: Int = FRAME_RATE,
+    frameRate: FrameRate = FrameRate.of(FRAME_RATE),
   ): ResolvedComposition =
     ResolvedComposition(
       tracks =
@@ -167,7 +168,7 @@ abstract class AvCompositionCase {
   internal fun resolvedComposition(
     clips: List<ResolvedClip>,
     duration: Duration,
-    frameRate: Int = FRAME_RATE,
+    frameRate: FrameRate = FrameRate.of(FRAME_RATE),
   ): ResolvedComposition =
     ResolvedComposition(
       tracks =
@@ -241,7 +242,7 @@ abstract class AvCompositionCase {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = FRAME_RATE,
+          frameRate = FrameRate.of(FRAME_RATE),
           audioFormat = null,
           keyFrameSpacing = null,
         ),
@@ -278,7 +279,7 @@ abstract class AvCompositionCase {
               displaySize = size,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
@@ -329,7 +330,7 @@ abstract class AvCompositionCase {
      */
     fun gridTime(
       time: Duration,
-      frameRate: Int,
+      frameRate: FrameRate,
     ): Duration = outputSlotTime(outputSlotOf(time, frameRate), frameRate)
 
     /**
@@ -337,8 +338,8 @@ abstract class AvCompositionCase {
      */
     fun frameTimeOf(
       slot: Long,
-      frameRate: Int,
-    ): Duration = (slot.toDouble() / frameRate).seconds
+      frameRate: FrameRate,
+    ): Duration = (slot.toDouble() * frameRate.denominator / frameRate.numerator).seconds
 
     /**
      * This time as AVFoundation reads it back, once it has been rounded onto the backend's timescale.

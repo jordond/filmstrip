@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_BUFFER_WIDTH_KE
 import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_FORMAT_KEY
 import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TIMESCALE
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
+import dev.jordond.filmstrip.media.FrameRate
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.UByteVar
@@ -97,14 +98,14 @@ import kotlin.time.TimeSource
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeOffGridClip(
   path: String,
-  frameRate: Int = 25,
+  frameRate: FrameRate = FrameRate.of(25),
   frames: Int = 26,
   endsAt: Duration = 1_030.milliseconds,
   audioUntil: Duration? = null,
   encodesAudio: Boolean = false,
   side: Int = CLIP_SIDE,
   timescale: Int = MEDIA_TIMESCALE,
-  frameTime: (Int) -> CValue<CMTime> = { (1.seconds * it / frameRate).toCMTime() },
+  frameTime: (Int) -> CValue<CMTime> = { (1.seconds * it * frameRate.denominator / frameRate.numerator).toCMTime() },
   matrix: String? = AVVideoYCbCrMatrix_ITU_R_709_2,
 ) {
   require(frames <= INDEXABLE_FRAMES) { "$frames frames is more than the $INDEXABLE_FRAMES colors an index reads as" }

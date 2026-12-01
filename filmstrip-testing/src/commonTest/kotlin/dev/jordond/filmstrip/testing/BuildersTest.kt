@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.export.InertNotice
 import dev.jordond.filmstrip.export.InertReason
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.still.StillBytes
 import dev.jordond.filmstrip.still.StillFormat
@@ -67,7 +68,7 @@ class BuildersTest {
     val video = info.video.shouldNotBeNull()
     video.displaySize shouldBe Size(3840, 2160)
     video.codedSize shouldBe Size(3840, 2160)
-    video.frameRate shouldBe 30f
+    video.frameRate shouldBe FrameRate.of(30)
     info.audioTracks shouldHaveSize 1
   }
 

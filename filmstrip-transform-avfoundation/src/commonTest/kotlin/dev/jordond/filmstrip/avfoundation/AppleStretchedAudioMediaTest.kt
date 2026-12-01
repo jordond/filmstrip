@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -308,7 +309,12 @@ class AppleStretchedAudioMediaTest {
           .addEffectResolver(BuiltInEffectResolver())
           .addAudioEffectResolver(testAudioEffects)
           .build()
-      when (val result = avFoundationExportEngine(components).resolve(composition, ExportSpec(frameRate = RATE))) {
+      when (
+        val result =
+          avFoundationExportEngine(
+            components,
+          ).resolve(composition, ExportSpec(frameRate = FrameRate.of(RATE)))
+      ) {
         is ResolveResult.Refused -> error(result.error.message)
         is ResolveResult.Resolved -> result.composition
       }

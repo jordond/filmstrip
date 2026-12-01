@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
@@ -61,8 +62,9 @@ class AppleKeyFrameHardwareTest {
 
   @Test
   fun `the writer asks for the plan's key frame spacing`() {
-    val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), 25)
-    val output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, Bitrate.mbps(2), 25, null, spacing)
+    val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), FrameRate.of(25))
+    val output =
+      OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, Bitrate.mbps(2), FrameRate.of(25), null, spacing)
 
     val settings = videoWriterSettings(output, encodesHdr = false, transfer = null, sourceFormat = null)
     val compression = (settings[AVVideoCompressionPropertiesKey] as? Map<*, *>).shouldNotBeNull()

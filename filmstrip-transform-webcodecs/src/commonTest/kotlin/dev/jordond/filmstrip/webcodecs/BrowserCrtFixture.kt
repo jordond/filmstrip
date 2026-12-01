@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -110,7 +111,7 @@ abstract class BrowserCrtFixture {
     height: Int,
   ): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(width, height, FRAMES, FRAME_RATE) { _, x, y ->
+      makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(60 + 120 * x / width, 170 - 80 * y / height, 90 + 50 * x / width)
       },
     )
@@ -119,7 +120,7 @@ abstract class BrowserCrtFixture {
     width: Int,
     height: Int,
     colour: Rgb,
-  ): MediaSource.Bytes = MediaSource.Bytes(makeClip(width, height, FRAMES, FRAME_RATE) { _, _ -> colour })
+  ): MediaSource.Bytes = MediaSource.Bytes(makeClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> colour })
 
   internal fun swatch(argb: Int = SWATCH_ARGB): ImageOverlay =
     ImageOverlay(
@@ -188,7 +189,7 @@ private const val READ_SLOT = 6L
 /**
  * The composition time [BrowserCrtFixture.drawn] reads its frame at, a few frames into the clip.
  */
-internal val DRAWN_READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+internal val DRAWN_READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private const val SPREAD_READS = 9
 private const val MIDDLE_READS = 6
 private const val BLACK_ARGB = 0xFF000000.toInt()

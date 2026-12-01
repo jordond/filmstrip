@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.hdrPaintNodes
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.solidInput
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.solidMediaInfoOf
@@ -18,13 +19,13 @@ import kotlin.time.Duration.Companion.seconds
 class SolidInputTest {
   @Test
   fun `an sdr solid is drawn by color in its own hex`() {
-    solidInput(SOLID, clipOf(SOLID), FRAME_RATE, transfer = null).description shouldBe
+    solidInput(SOLID, clipOf(SOLID), FrameRate.of(FRAME_RATE), transfer = null).description shouldBe
       "color=c=0x308020ff:s=64x36:r=25:d=1.040000"
   }
 
   @Test
   fun `a translucent sdr solid is read as rgba`() {
-    solidInput(TRANSLUCENT, clipOf(TRANSLUCENT), FRAME_RATE, transfer = null).description shouldBe
+    solidInput(TRANSLUCENT, clipOf(TRANSLUCENT), FrameRate.of(FRAME_RATE), transfer = null).description shouldBe
       "color=c=0x30802080:s=64x36:r=25:d=1.040000,format=rgba"
   }
 
@@ -33,7 +34,7 @@ class SolidInputTest {
   fun `a solid on a kept grade is repainted by the shared hdr paint`() {
     for (transfer in HdrTransfer.entries) {
       for (solid in listOf(SOLID, TRANSLUCENT)) {
-        solidInput(solid, clipOf(solid), FRAME_RATE, transfer).description shouldBe
+        solidInput(solid, clipOf(solid), FrameRate.of(FRAME_RATE), transfer).description shouldBe
           "color=s=64x36:r=25:d=1.040000," + hdrPaintNodes(solid.color, transfer).render()
       }
     }

@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.EngineUnderTest
 import dev.jordond.filmstrip.player.contract.FailingItem
@@ -87,7 +88,7 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
 
   override val claimsLiveParameterRedraw: Boolean = true
 
-  override val fixtureFrameRate: Int = FIXTURE_FRAME_RATE
+  override val fixtureFrameRate: FrameRate = FrameRate.of(FIXTURE_FRAME_RATE)
 
   // media3's own limit: a graph keeps the effect slots it was built with and a plain clip has none, so the first effect
   // needs a new one.
@@ -155,7 +156,8 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
         subject.engine.seekTo(OFF_GRID, SeekAccuracy.Nearest)
         awaitContract("the relaxed seek to land") { recorder.seekCompletions.isNotEmpty() }
 
-        val landing = outputSlotTime(outputSlotOf(OFF_GRID, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+        val landing =
+          outputSlotTime(outputSlotOf(OFF_GRID, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
         subject.engine.lastSeekAccuracy shouldBe SeekAccuracy.Exact
         recorder.seekCompletions.last().position shouldBe landing
         subject.engine.platformPosition shouldBe landing.toMediaMs().milliseconds
@@ -182,7 +184,8 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
         subject.engine.stepFrames(1)
         awaitContract("the frame step to land") { recorder.seekCompletions.size == before + 2 }
 
-        val landing = outputSlotTime(outputSlotOf(OFF_GRID, FIXTURE_FRAME_RATE) + 1, FIXTURE_FRAME_RATE)
+        val landing =
+          outputSlotTime(outputSlotOf(OFF_GRID, FrameRate.of(FIXTURE_FRAME_RATE)) + 1, FrameRate.of(FIXTURE_FRAME_RATE))
         recorder.seekCompletions.last().position shouldBe landing
         subject.engine.platformPosition shouldBe landing.inWholeMilliseconds.milliseconds
       }
@@ -220,14 +223,16 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
 
         val duration = recorder.lastState.duration ?: fail("The engine reported no duration to loop within.")
-        val range = TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, FIXTURE_FRAME_RATE) + FIXTURE_FRAME_STEP / 3, end)
-        val wrap = loopWrapOf(range, duration, FIXTURE_FRAME_RATE) ?: fail("The loop range has nothing to loop.")
-        val firstSlot = outputSlotTime(wrap.firstSlot, FIXTURE_FRAME_RATE)
+        val range =
+          TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP / 3, end)
+        val wrap =
+          loopWrapOf(range, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("The loop range has nothing to loop.")
+        val firstSlot = outputSlotTime(wrap.firstSlot, FrameRate.of(FIXTURE_FRAME_RATE))
         wrap.reachesEnd shouldBe false
         wrap.lastSlot shouldBe LOOP_END_SLOT - 1
 
         // Into the range before it is set, so setting it issues no seek of its own.
-        val approach = outputSlotTime(wrap.lastSlot - APPROACH_SLOTS, FIXTURE_FRAME_RATE)
+        val approach = outputSlotTime(wrap.lastSlot - APPROACH_SLOTS, FrameRate.of(FIXTURE_FRAME_RATE))
         val seeks = recorder.seekCompletions.size
         subject.engine.seekTo(approach, SeekAccuracy.Exact)
         awaitContract("the seek into the loop range to land") { recorder.seekCompletions.size > seeks }
@@ -355,8 +360,10 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
 
     // Two fifths of a slot either side of LOOP_END_SLOT, so one end rounds down onto it and one rounds up. Far enough
     // off it that a wrap taken at the raw end rather than on the grid shows up in the playhead.
-    val LOOP_END_ROUNDS_DOWN: Duration = outputSlotTime(LOOP_END_SLOT, FIXTURE_FRAME_RATE) + FIXTURE_FRAME_STEP * 2 / 5
-    val LOOP_END_ROUNDS_UP: Duration = outputSlotTime(LOOP_END_SLOT, FIXTURE_FRAME_RATE) - FIXTURE_FRAME_STEP * 2 / 5
+    val LOOP_END_ROUNDS_DOWN: Duration =
+      outputSlotTime(LOOP_END_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP * 2 / 5
+    val LOOP_END_ROUNDS_UP: Duration =
+      outputSlotTime(LOOP_END_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) - FIXTURE_FRAME_STEP * 2 / 5
 
     // How far before the range's last slot playback into it starts, so the first lap is short.
     const val APPROACH_SLOTS = 3

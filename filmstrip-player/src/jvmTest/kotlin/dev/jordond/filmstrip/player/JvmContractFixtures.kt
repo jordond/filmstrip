@@ -13,6 +13,8 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
 import dev.jordond.filmstrip.ffmpeg.ffmpegExportEngine
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
@@ -221,12 +223,12 @@ internal const val ENCODED_MIN_SSIM: Double = 0.985
 /**
  * The rate the fixture is encoded at, which its `FixtureSpec` pins and an export of it keeps.
  */
-internal const val FIXTURE_RATE: Int = 30
+internal val FIXTURE_RATE: FrameRate = FrameRate.of(30)
 
 /**
  * How long one frame of the fixture runs for, at the 30fps its `FixtureSpec` pins.
  */
-internal val FIXTURE_FRAME_STEP: Duration = 1.seconds / FIXTURE_RATE
+internal val FIXTURE_FRAME_STEP: Duration = FIXTURE_RATE.period
 
 /**
  * How far apart the fixture's sync samples sit, which is the keyframe interval it was encoded at.

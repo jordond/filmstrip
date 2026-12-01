@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.picture.animated
 
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.picture.PictureContainer
 import dev.jordond.filmstrip.test.AnimatedPictures.Blend
@@ -41,8 +42,8 @@ internal fun sameTimeline(
   val slots = expected.cycle.inWholeMilliseconds * 2 + 1
   for (slot in 0 until slots) {
     withClue("slot $slot") {
-      actual.frameOnSlot(Duration.ZERO, slot, SLOTS_PER_SECOND) shouldBe
-        expected.frameOnSlot(Duration.ZERO, slot, SLOTS_PER_SECOND)
+      actual.frameOnSlot(Duration.ZERO, slot, FrameRate.of(SLOTS_PER_SECOND)) shouldBe
+        expected.frameOnSlot(Duration.ZERO, slot, FrameRate.of(SLOTS_PER_SECOND))
     }
   }
 }

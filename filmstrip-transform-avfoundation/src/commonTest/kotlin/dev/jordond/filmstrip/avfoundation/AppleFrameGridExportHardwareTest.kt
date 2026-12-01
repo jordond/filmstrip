@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
@@ -61,12 +62,17 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
           }
 
         val output = temporaryPath("off-grid-seam")
-        filmstrip.exportOrFail(composition, ExportSpec(frameRate = FIXTURE_RATE, heightPx = 240), output)
+        filmstrip.exportOrFail(composition, ExportSpec(frameRate = FrameRate.of(FIXTURE_RATE), heightPx = 240), output)
 
-        assertOnTheGrid(sampleTimesOf(output), length + 1.seconds, FIXTURE_RATE, "a first clip of $length")
-        val seam = outputSlotOf(length, FIXTURE_RATE)
-        val closing = outputSlotTime(seam - 1, FIXTURE_RATE)
-        val opening = outputSlotTime(seam, FIXTURE_RATE)
+        assertOnTheGrid(
+          sampleTimesOf(output),
+          length + 1.seconds,
+          FrameRate.of(FIXTURE_RATE),
+          "a first clip of $length",
+        )
+        val seam = outputSlotOf(length, FrameRate.of(FIXTURE_RATE))
+        val closing = outputSlotTime(seam - 1, FrameRate.of(FIXTURE_RATE))
+        val opening = outputSlotTime(seam, FrameRate.of(FIXTURE_RATE))
         val fromFirst = frameOf(first, closing)
         val fromSecond = frameOf(second)
         assertShows(frameOf(output, closing), fromFirst, fromSecond, "the first clip's last slot at $closing")
@@ -98,12 +104,17 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
           }
 
         val output = temporaryPath("off-grid-start")
-        filmstrip.exportOrFail(composition, ExportSpec(frameRate = FIXTURE_RATE, heightPx = 240), output)
+        filmstrip.exportOrFail(composition, ExportSpec(frameRate = FrameRate.of(FIXTURE_RATE), heightPx = 240), output)
 
-        assertOnTheGrid(sampleTimesOf(output), start + 2.seconds, FIXTURE_RATE, "a primary starting at $start")
-        val opening = outputSlotOf(start, FIXTURE_RATE)
+        assertOnTheGrid(
+          sampleTimesOf(output),
+          start + 2.seconds,
+          FrameRate.of(FIXTURE_RATE),
+          "a primary starting at $start",
+        )
+        val opening = outputSlotOf(start, FrameRate.of(FIXTURE_RATE))
         (0L..opening).forEach { slot ->
-          val at = outputSlotTime(slot, FIXTURE_RATE)
+          val at = outputSlotTime(slot, FrameRate.of(FIXTURE_RATE))
           val spread = spreadOf(frameOf(output, at))
           val carriesPicture = spread >= picture * PICTURE_SPREAD_FLOOR
           withClue(
@@ -173,7 +184,14 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val offGrid = TestScratch.directory + "filmstrip-apple-copy-short-picture.mov"
       withContext(Dispatchers.Default) {
-        writeOffGridClip(offGrid, OFF_GRID_RATE, SHORT_FRAMES, SHORT_PICTURE, COPY_SOUND, encodesAudio = true)
+        writeOffGridClip(
+          offGrid,
+          FrameRate.of(OFF_GRID_RATE),
+          SHORT_FRAMES,
+          SHORT_PICTURE,
+          COPY_SOUND,
+          encodesAudio = true,
+        )
       }
 
       val composition = compositionOf { clip(MediaSource.of(offGrid)) }
@@ -200,7 +218,12 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val source = TestScratch.directory + "filmstrip-apple-copy-whole-tick.mov"
       withContext(Dispatchers.Default) {
-        writeOffGridClip(source, WHOLE_TICK_RATE, INDEXED_FRAMES, 1.seconds * INDEXED_FRAMES / WHOLE_TICK_RATE)
+        writeOffGridClip(
+          source,
+          FrameRate.of(WHOLE_TICK_RATE),
+          INDEXED_FRAMES,
+          1.seconds * INDEXED_FRAMES / WHOLE_TICK_RATE,
+        )
       }
 
       val composition = compositionOf { clip(MediaSource.of(source)) }
@@ -227,7 +250,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
   @Test
   fun `writes every frame on its own time at a rate the timescale divides`() =
     runTest(timeout = TIMEOUT) {
-      assertWritesEveryFrameOnItsSlot(WHOLE_TICK_RATE, SLOT_ROUNDING, "whole-tick-rate")
+      assertWritesEveryFrameOnItsSlot(FrameRate.of(WHOLE_TICK_RATE), SLOT_ROUNDING, "whole-tick-rate")
     }
 
   /**
@@ -240,7 +263,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
   @Test
   fun `writes every frame on its slot at a rate the timescale does not divide`() =
     runTest(timeout = TIMEOUT) {
-      assertWritesEveryFrameOnItsSlot(UNEVEN_RATE, MEDIA_TICK, "uneven-rate")
+      assertWritesEveryFrameOnItsSlot(FrameRate.of(UNEVEN_RATE), MEDIA_TICK, "uneven-rate")
     }
 
   /**
@@ -250,13 +273,18 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
    * too.
    */
   private suspend fun assertWritesEveryFrameOnItsSlot(
-    frameRate: Int,
+    frameRate: FrameRate,
     tolerance: Duration,
     name: String,
   ) {
     val written = TestScratch.directory + "filmstrip-apple-$name.mov"
     withContext(Dispatchers.Default) {
-      writeOffGridClip(written, frameRate, INDEXED_FRAMES, 1.seconds * INDEXED_FRAMES / frameRate)
+      writeOffGridClip(
+        written,
+        frameRate,
+        INDEXED_FRAMES,
+        1.seconds * INDEXED_FRAMES * frameRate.denominator / frameRate.numerator,
+      )
     }
 
     val composition =

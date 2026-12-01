@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
@@ -33,7 +34,8 @@ class OsdStampTest {
 
   @Test
   fun `the stamp follows the composition time across midnight`() {
-    val osd = CamcorderOsd(Camcorder(listOf(OsdElement.Stamp()), RecordedAt(1999, 12, 31, 23, 59, 59)), 30f)
+    val osd =
+      CamcorderOsd(Camcorder(listOf(OsdElement.Stamp()), RecordedAt(1999, 12, 31, 23, 59, 59)), FrameRate.of(30))
 
     osd
       .stateAt(1.days)
@@ -66,7 +68,7 @@ class OsdStampTest {
     val osd =
       CamcorderOsd(
         Camcorder(listOf(OsdElement.Label("O", OsdCorner.TopLeft), OsdElement.Stamp(OsdCorner.BottomRight))),
-        30f,
+        FrameRate.of(30),
       )
     val raster = osd.rasterAt(ZERO, WIDTH, HEIGHT)
     val state = osd.stateAt(ZERO)
@@ -96,6 +98,6 @@ class OsdStampTest {
     const val WIDTH = 1920
     const val HEIGHT = 1080
     const val EPSILON = 1e-9
-    val STAMP_OSD = CamcorderOsd(Camcorder(listOf(OsdElement.Stamp())), 30f)
+    val STAMP_OSD = CamcorderOsd(Camcorder(listOf(OsdElement.Stamp())), FrameRate.of(30))
   }
 }

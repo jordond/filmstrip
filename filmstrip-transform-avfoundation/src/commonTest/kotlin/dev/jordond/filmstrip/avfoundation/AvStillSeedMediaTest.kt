@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.avfoundation.internal.still.waitsForSeedInput
 import dev.jordond.filmstrip.avfoundation.internal.still.writeSeedMovie
 import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TIMESCALE
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.test.TestScratch
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -74,10 +75,10 @@ class AvStillSeedMediaTest {
   private val root = TestScratch.directory
 
   @BeforeTest
-  fun clearSeeds() = SEEDED.forEach { remove(stillSeedPath(it, root)) }
+  fun clearSeeds() = SEEDED.forEach { remove(stillSeedPath(FrameRate.of(it), root)) }
 
   @AfterTest
-  fun dropSeeds() = SEEDED.forEach { remove(stillSeedPath(it, root)) }
+  fun dropSeeds() = SEEDED.forEach { remove(stillSeedPath(FrameRate.of(it), root)) }
 
   // The whole of the leak: a name carrying a fresh UUID left one file per rate per run of the
   // process, none of which anything ever deleted.
@@ -86,34 +87,34 @@ class AvStillSeedMediaTest {
     val before = seedFiles()
 
     RATES.forEach { rate ->
-      val opened = withClue("no seed was written at $rate fps") { openedSeed(rate).shouldNotBeNull() }
-      withClue("no seed came back on a second ask at $rate fps") { openedSeed(rate).shouldNotBeNull() }
+      val opened = withClue("no seed was written at $rate fps") { openedSeed(FrameRate.of(rate)).shouldNotBeNull() }
+      withClue("no seed came back on a second ask at $rate fps") { openedSeed(FrameRate.of(rate)).shouldNotBeNull() }
       (opened.videoTrack() as? AVAssetTrack)?.naturalTimeScale shouldBe MEDIA_TIMESCALE
     }
 
-    seedFiles() - before shouldBe RATES.map { stillSeedPath(it, root).fileName() }.toSet()
+    seedFiles() - before shouldBe RATES.map { stillSeedPath(FrameRate.of(it), root).fileName() }.toSet()
   }
 
   // A seed written for a test lands under the root it was handed, so no other process on the machine reads or
   // replaces it.
   @Test
   fun `writes a seed under the root it is handed and nowhere else`() {
-    val shared = stillSeedPath(RATE)
+    val shared = stillSeedPath(FrameRate.of(RATE))
     val before = if (exists(shared)) modified(shared) else null
 
-    withClue("no seed was written at $RATE fps") { openedSeed(RATE).shouldNotBeNull() }
+    withClue("no seed was written at $RATE fps") { openedSeed(FrameRate.of(RATE)).shouldNotBeNull() }
 
-    withClue("no seed under $root") { exists(stillSeedPath(RATE, root)).shouldBeTrue() }
+    withClue("no seed under $root") { exists(stillSeedPath(FrameRate.of(RATE), root)).shouldBeTrue() }
     withClue("a seed was written to $shared") { (if (exists(shared)) modified(shared) else null) shouldBe before }
   }
 
   @Test
   fun `reads back the seed an earlier run left behind`() {
-    val path = stillSeedPath(RATE, root)
-    withClue("no seed was written at $RATE fps") { openedSeed(RATE).shouldNotBeNull() }
+    val path = stillSeedPath(FrameRate.of(RATE), root)
+    withClue("no seed was written at $RATE fps") { openedSeed(FrameRate.of(RATE)).shouldNotBeNull() }
     age(path)
 
-    withClue("the seed an earlier run wrote was not read back") { openedSeed(RATE).shouldNotBeNull() }
+    withClue("the seed an earlier run wrote was not read back") { openedSeed(FrameRate.of(RATE)).shouldNotBeNull() }
 
     modified(path) shouldBe AGED
   }
@@ -122,10 +123,10 @@ class AvStillSeedMediaTest {
   // that opens carrying nothing. Reading it back would leave the still holding no time at all.
   @Test
   fun `rewrites a seed no writer ever finished`() {
-    val path = stillSeedPath(RATE, root)
+    val path = stillSeedPath(FrameRate.of(RATE), root)
     NSFileManager.defaultManager.createFileAtPath(path, contents = null, attributes = null)
 
-    val asset = withClue("an unfinished seed was not rewritten") { openedSeed(RATE).shouldNotBeNull() }
+    val asset = withClue("an unfinished seed was not rewritten") { openedSeed(FrameRate.of(RATE)).shouldNotBeNull() }
 
     withClue("the rewritten seed carries no video track") { asset.videoTrack().shouldNotBeNull() }
     withClue("the rewritten seed runs for ${asset.duration.toDuration()}, not $STILL_SEED_LENGTH") {
@@ -137,12 +138,12 @@ class AvStillSeedMediaTest {
   // the length and the frame size all read as good.
   @Test
   fun `rewrites a seed carrying another rate's frames`() {
-    val other = stillSeedPath(OTHER_RATE, root)
-    withClue("no seed was written at $RATE fps") { openedSeed(RATE).shouldNotBeNull() }
-    NSFileManager.defaultManager.copyItemAtPath(stillSeedPath(RATE, root), toPath = other, error = null)
+    val other = stillSeedPath(FrameRate.of(OTHER_RATE), root)
+    withClue("no seed was written at $RATE fps") { openedSeed(FrameRate.of(RATE)).shouldNotBeNull() }
+    NSFileManager.defaultManager.copyItemAtPath(stillSeedPath(FrameRate.of(RATE), root), toPath = other, error = null)
     age(other)
 
-    withClue("a seed cut at another rate was not rewritten") { openedSeed(OTHER_RATE).shouldNotBeNull() }
+    withClue("a seed cut at another rate was not rewritten") { openedSeed(FrameRate.of(OTHER_RATE)).shouldNotBeNull() }
 
     withClue("the seed at $OTHER_RATE fps was read back at $RATE fps") { modified(other) shouldNotBe AGED }
   }
@@ -151,11 +152,11 @@ class AvStillSeedMediaTest {
   // its length, its frame size and its cadence alike.
   @Test
   fun `rewrites a seed written at another timescale`() {
-    val path = stillSeedPath(RATE, root)
-    writeOffGridClip(path, RATE, RATE, STILL_SEED_LENGTH, side = SEED_SIDE, timescale = STALE_TIMESCALE)
+    val path = stillSeedPath(FrameRate.of(RATE), root)
+    writeOffGridClip(path, FrameRate.of(RATE), RATE, STILL_SEED_LENGTH, side = SEED_SIDE, timescale = STALE_TIMESCALE)
     age(path)
 
-    val asset = withClue("no seed was opened at $RATE fps") { openedSeed(RATE).shouldNotBeNull() }
+    val asset = withClue("no seed was opened at $RATE fps") { openedSeed(FrameRate.of(RATE)).shouldNotBeNull() }
 
     withClue("the seed written at $STALE_TIMESCALE a second was read back") { modified(path) shouldNotBe AGED }
     (asset.videoTrack() as? AVAssetTrack)?.naturalTimeScale shouldBe MEDIA_TIMESCALE
@@ -234,7 +235,7 @@ class AvStillSeedMediaTest {
   @Test
   fun `leaves nothing behind a finish that ran out`() {
     val paths = List(FINISHES) { root + PREFIX + "finish-" + it + ".mov" }
-    val writes = paths.associateWith { writeSeedMovie(it, RATE, finishBudget = Duration.ZERO) }
+    val writes = paths.associateWith { writeSeedMovie(it, FrameRate.of(RATE), finishBudget = Duration.ZERO) }
 
     withClue("no finish ran out, so none was left to the writer") {
       writes.values.count { it == SeedWrite.Slow } shouldNotBe 0
@@ -255,7 +256,7 @@ class AvStillSeedMediaTest {
   fun `leaves nothing behind a finish whose file was already removed`() {
     val path = root + PREFIX + "finish-removed.mov"
 
-    val write = writeSeedMovie(path, RATE, finishBudget = Duration.ZERO)
+    val write = writeSeedMovie(path, FrameRate.of(RATE), finishBudget = Duration.ZERO)
     remove(path)
 
     write shouldNotBe SeedWrite.Failed
@@ -266,10 +267,10 @@ class AvStillSeedMediaTest {
   @Test
   fun `opens one lock a rate`() {
     withClue("two asks at $RATE fps took locks of their own") {
-      seedLockFor(RATE) shouldBeSameInstanceAs seedLockFor(RATE)
+      seedLockFor(FrameRate.of(RATE)) shouldBeSameInstanceAs seedLockFor(FrameRate.of(RATE))
     }
     withClue("$RATE and $OTHER_RATE fps share a lock") {
-      seedLockFor(OTHER_RATE) shouldNotBeSameInstanceAs seedLockFor(RATE)
+      seedLockFor(FrameRate.of(OTHER_RATE)) shouldNotBeSameInstanceAs seedLockFor(FrameRate.of(RATE))
     }
   }
 
@@ -277,13 +278,13 @@ class AvStillSeedMediaTest {
   // one lock over every rate that is every lowering in the process waiting on one cold encoder.
   @Test
   fun `opens a seed at one rate while another rate is held`() {
-    withClue("no seed was written at $FREE_RATE fps") { stillSeed(FREE_RATE, root).shouldNotBeNull() }
-    val held = seedLockFor(HELD_RATE)
+    withClue("no seed was written at $FREE_RATE fps") { stillSeed(FrameRate.of(FREE_RATE), root).shouldNotBeNull() }
+    val held = seedLockFor(FrameRate.of(HELD_RATE))
     held.lock()
 
     try {
       withClue("a lowering at $FREE_RATE fps waited on the lock held at $HELD_RATE fps") {
-        ranOffThread { stillSeed(FREE_RATE, root) }.shouldBeTrue()
+        ranOffThread { stillSeed(FrameRate.of(FREE_RATE), root) }.shouldBeTrue()
       }
     } finally {
       held.unlock()
@@ -306,7 +307,8 @@ class AvStillSeedMediaTest {
   /**
    * The asset the seed at [frameRate] opened as, or null when the attempt opened nothing.
    */
-  private fun openedSeed(frameRate: Int): AVURLAsset? = (stillSeedAsset(frameRate, root) as? SeedAttempt.Opened)?.asset
+  private fun openedSeed(frameRate: FrameRate): AVURLAsset? =
+    (stillSeedAsset(frameRate, root) as? SeedAttempt.Opened)?.asset
 
   private fun AVURLAsset.videoTrack() = tracksWithMediaType(AVMediaTypeVideo).firstOrNull()
 

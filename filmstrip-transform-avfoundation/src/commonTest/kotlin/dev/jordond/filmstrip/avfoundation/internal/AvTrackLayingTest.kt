@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.containerExtensionOf
@@ -54,7 +55,14 @@ class AvTrackLayingTest {
       val track = laidTrack(TrackContent.Audio, OFF_GRID, source to 700.milliseconds, source to 450.milliseconds)
       val media = mediaTrack(AVMediaTypeAudio)
 
-      val placements = track.layOnto(media, AVMediaTypeAudio, AssetCache(), frameRate = RATE, onGrid = false)
+      val placements =
+        track.layOnto(
+          media,
+          AVMediaTypeAudio,
+          AssetCache(),
+          frameRate = FrameRate.of(RATE),
+          onGrid = false,
+        )
 
       placements.map { it.start to it.end } shouldBe
         listOf(OFF_GRID to OFF_GRID + 700.milliseconds, OFF_GRID + 700.milliseconds to OFF_GRID + 1_150.milliseconds)
@@ -70,7 +78,14 @@ class AvTrackLayingTest {
       val track =
         laidTrack(TrackContent.AudioAndVideo, OFF_GRID, source to 700.milliseconds, source to 450.milliseconds)
 
-      val placements = track.layOnto(mediaTrack(AVMediaTypeVideo), AVMediaTypeVideo, AssetCache(), RATE, onGrid = true)
+      val placements =
+        track.layOnto(
+          mediaTrack(AVMediaTypeVideo),
+          AVMediaTypeVideo,
+          AssetCache(),
+          FrameRate.of(RATE),
+          onGrid = true,
+        )
 
       placements.first().start shouldBe slotTime(OFF_GRID)
       placements[0].end shouldBe placements[1].start
@@ -91,7 +106,14 @@ class AvTrackLayingTest {
           source to 1.seconds,
         )
 
-      val placements = track.layOnto(mediaTrack(AVMediaTypeVideo), AVMediaTypeVideo, AssetCache(), RATE, onGrid = true)
+      val placements =
+        track.layOnto(
+          mediaTrack(AVMediaTypeVideo),
+          AVMediaTypeVideo,
+          AssetCache(),
+          FrameRate.of(RATE),
+          onGrid = true,
+        )
 
       placements.map { it.clip } shouldBe listOf(track.clips[0], track.clips[2])
     }
@@ -107,11 +129,17 @@ class AvTrackLayingTest {
 
       val held =
         primary
-          .layOnto(mediaTrack(AVMediaTypeVideo), AVMediaTypeVideo, AssetCache(), RATE, onGrid = true, tail = tail)
-          .single()
+          .layOnto(
+            mediaTrack(AVMediaTypeVideo),
+            AVMediaTypeVideo,
+            AssetCache(),
+            FrameRate.of(RATE),
+            onGrid = true,
+            tail = tail,
+          ).single()
 
-      held.end shouldBe outputSlotTime(tail.last + 1, RATE).asLaid()
-      held.heldFrom shouldBe outputSlotTime(tail.first - 1, RATE)
+      held.end shouldBe outputSlotTime(tail.last + 1, FrameRate.of(RATE)).asLaid()
+      held.heldFrom shouldBe outputSlotTime(tail.first - 1, FrameRate.of(RATE))
     }
 
   // A still has no asset to read, so on the video track it takes a real segment of its own rather
@@ -124,7 +152,7 @@ class AvTrackLayingTest {
 
       val placement =
         ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = listOf(still))
-          .layOnto(media, AVMediaTypeVideo, AssetCache(), RATE, onGrid = true)
+          .layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
           .single()
 
       placement.end shouldBe slotTime(1.seconds)
@@ -208,7 +236,8 @@ class AvTrackLayingTest {
   }
 
   // Where time lands once it is on the output grid and on the composition's own tick.
-  private fun slotTime(time: Duration): Duration = outputSlotTime(outputSlotOf(time, RATE), RATE).asLaid()
+  private fun slotTime(time: Duration): Duration =
+    outputSlotTime(outputSlotOf(time, FrameRate.of(RATE)), FrameRate.of(RATE)).asLaid()
 
   private fun Duration.asLaid(): Duration = toCMTime().toDuration()
 

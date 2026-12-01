@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.ProbeResult
@@ -87,7 +88,7 @@ internal class WriterRun(
 
   // A plan on the grid renders a frame every frame duration until the audio ends, which can be up to half a slot past
   // the last slot, so the video pump stops once it reaches a frame past that slot.
-  private val clockFrameRate: Int? =
+  private val clockFrameRate: FrameRate? =
     resolved.output.frameRate.takeIf {
       resolved.path != ExportPath.Copy &&
         (!resolved.heldTail.isEmpty() || composition.drawnByCompositor || composition.timedByGrid)

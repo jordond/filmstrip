@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.media.FrameRate
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
 
@@ -234,7 +235,7 @@ internal class FfmpegRangeEnd(
   // A range with no end has no last slot, so no slot is past it.
   private fun TimeRange.endsBefore(
     slot: Long,
-    rate: Int,
+    rate: FrameRate,
   ): Boolean = lastSlotOf(this, rate)?.let { slot > it } ?: false
 }
 
@@ -246,7 +247,7 @@ internal class FfmpegRangeEnd(
  */
 internal fun lastSlotOf(
   range: TimeRange,
-  rate: Int,
+  rate: FrameRate,
 ): Long? {
   if (range.endExclusive == null) return null
   val slots = outputSlotsOf(range, rate)

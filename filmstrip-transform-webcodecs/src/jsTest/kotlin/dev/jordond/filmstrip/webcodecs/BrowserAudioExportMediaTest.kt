@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -42,7 +43,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   @Test
   fun aTranscodedExportCarriesAudibleAudio() =
     runTest {
-      val bytes = makeClipWithAudio(frames = 60, frameRate = 30)
+      val bytes = makeClipWithAudio(frames = 60, frameRate = FrameRate.of(30))
       val composition =
         Composition(
           tracks =
@@ -68,8 +69,8 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   @Test
   fun aMusicBedOnASecondAudioOnlyTrackReachesTheOutput() =
     runTest {
-      val video = makeClip(frames = 30, frameRate = 30)
-      val bed = makeClipWithAudio(frames = 30, frameRate = 30)
+      val video = makeClip(frames = 30, frameRate = FrameRate.of(30))
+      val bed = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30))
       val composition =
         Composition(
           tracks =
@@ -97,7 +98,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   @Test
   fun aMutedClipEncodesSilence() =
     runTest {
-      val bytes = makeClipWithAudio(frames = 30, frameRate = 30)
+      val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30))
       val composition =
         Composition(
           tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes)).withAudio(AudioLevel.Mute)))),
@@ -164,7 +165,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   @Test
   fun anExportCarryingBothTracksReportsBothOfThem() =
     runTest {
-      val bytes = makeClipWithAudio(frames = 30, frameRate = 30)
+      val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30))
       val composition =
         Composition(
           tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
@@ -185,7 +186,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   @Test
   fun anExportWithAudioOutlastingItsVideoReportsTheDurationAProbeOfTheFileReads() =
     runTest {
-      val bytes = makeClipWithAudio(frames = 60, frameRate = 30)
+      val bytes = makeClipWithAudio(frames = 60, frameRate = FrameRate.of(30))
       val composition =
         Composition(
           tracks =
@@ -222,7 +223,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   fun anAacAskOnABrowserWithOnlyOpusFallsBackAndWritesOpus() =
     runTest {
       val engine = opusOnlyEngine()
-      val bytes = makeClipWithAudio(frames = 60, frameRate = 30)
+      val bytes = makeClipWithAudio(frames = 60, frameRate = FrameRate.of(30))
       val composition =
         Composition(
           tracks =
@@ -276,7 +277,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   fun anOpusExportOfAFortyFourOneSourceIsWrittenAtFortyEightKilohertz() =
     runTest {
       val engine = opusOnlyEngine()
-      val bytes = makeClipWithAudio(frames = 30, frameRate = 30, sampleRate = 44_100)
+      val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30), sampleRate = 44_100)
       val composition =
         Composition(tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))), audio = AudioSpec.Keep)
       val plan = engine.plan(composition, autoAudioSpec()).shouldBeInstanceOf<Verdict.Capable>().plan
@@ -298,7 +299,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
    * One second of video with a tone under it, asked for as audio and nothing else.
    */
   private suspend fun audioOnlyComposition(): Composition {
-    val bytes = makeClipWithAudio(frames = 30, frameRate = 30)
+    val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30))
     return Composition(
       tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
       audio = AudioSpec.AudioOnly,

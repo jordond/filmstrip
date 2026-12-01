@@ -46,6 +46,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
@@ -332,7 +333,7 @@ class BrowserPlannerTest : BrowserPlannerCase() {
       layoutSize = Size(1920, 1080),
       colorSpace = if (transfer == null) ColorSpace.Bt709 else ColorSpace.Bt2020,
       hdrTransfer = transfer,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange.of(Duration.ZERO, 1.minutes),
       opaque = NormalizedRect.Full,
       previewClock = null,

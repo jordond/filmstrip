@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import kotlin.test.Test
@@ -62,7 +63,7 @@ class AvSettingsKeyTest {
       videoCodec = VideoCodec.Hevc,
       audioCodec = audio,
       bitrate = null,
-      frameRate = 30,
+      frameRate = FrameRate.of(30),
       audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
       keyFrameSpacing = null,
     )

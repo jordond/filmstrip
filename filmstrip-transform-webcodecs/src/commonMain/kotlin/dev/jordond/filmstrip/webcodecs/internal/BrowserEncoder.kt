@@ -110,7 +110,7 @@ internal class BrowserEncoder private constructor(
                 .put("hardwareAcceleration", "no-preference")
                 .build(),
             )
-          output.addVideoTrack(source, JsOptions().put("frameRate", render.frameRate).build())
+          output.addVideoTrack(source, JsOptions().put("frameRate", render.frameRate.toDouble()).build())
           source
         } else {
           null

@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage

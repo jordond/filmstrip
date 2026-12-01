@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 
 /**
  * A [Codec.EncoderFactory] that tags an SDR video with the color its encoder really writes.
@@ -60,7 +61,7 @@ internal class EncoderColor(
   private val probe: EncoderColorProbe,
   private val log: (String) -> Unit = { Log.w(TAG, it) },
   private val sdkInt: Int = Build.VERSION.SDK_INT,
-  private val frameRate: Int? = null,
+  private val frameRate: FrameRate? = null,
 ) : Codec.EncoderFactory {
   /**
    * The encoder whose output was tagged with another color than media3 asked for, or null while none was.
@@ -94,7 +95,14 @@ internal class EncoderColor(
     format: Format,
     logSessionId: LogSessionId?,
   ): Codec {
-    val paced = if (frameRate == null) format else format.buildUpon().setFrameRate(frameRate.toFloat()).build()
+    val paced =
+      if (frameRate ==
+        null
+      ) {
+        format
+      } else {
+        format.buildUpon().setFrameRate(frameRate.toDouble().toFloat()).build()
+      }
     val made =
       if (paced.colorInfo?.isSdrBt601() == true) {
         paced.buildUpon().setColorInfo(ColorInfo.SDR_BT709_LIMITED).build()
@@ -209,7 +217,7 @@ internal fun videoEncoderSettings(
  * it in. Null when the plan settled none.
  */
 internal fun keyFrameSecondsOf(output: OutputFormat): Float? =
-  output.keyFrameSpacing?.let { it.toFloat() / output.frameRate }
+  output.keyFrameSpacing?.let { (it / output.frameRate.toDouble()).toFloat() }
 
 private fun encoderFactoryBuilder(
   context: Context,

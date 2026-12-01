@@ -11,6 +11,8 @@ import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.ffmpeg.internal.preview.openPreview
 import dev.jordond.filmstrip.ffmpeg.internal.preview.openPreviewCodes
 import dev.jordond.filmstrip.ffmpeg.registeredFfmpegEngine
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
@@ -152,7 +154,7 @@ private val TONE_MAPPED =
 
 internal val PreviewPlan.frameStep: Duration get() = resolved.frameStep
 
-internal val PreviewPlan.frameRate: Int get() = resolved.frameRate
+internal val PreviewPlan.frameRate: FrameRate get() = resolved.frameRate
 
 /**
  * How long one frame of this graph's output occupies.
@@ -161,4 +163,4 @@ internal val PreviewPlan.frameRate: Int get() = resolved.frameRate
  * other rather than which slot either one is on.
  */
 internal val ResolvedComposition.frameStep: Duration
-  get() = 1.seconds / frameRate
+  get() = frameRate.period

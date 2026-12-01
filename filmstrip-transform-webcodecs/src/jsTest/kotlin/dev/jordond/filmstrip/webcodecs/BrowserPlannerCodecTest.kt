@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_OPUS_ENCODER
@@ -30,7 +31,8 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     val lowering = lower(compositionOf(listOf(Clip(source("a")))), spec = videoSpec(heightPx = 720))
     val plan = lowering.verdict.shouldBeInstanceOf<Verdict.Capable>().plan
 
-    plan.output.bitrate shouldBe resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30)
+    plan.output.bitrate shouldBe
+      resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30))
     lowering.graph
       .shouldNotBeNull()
       .bitrate

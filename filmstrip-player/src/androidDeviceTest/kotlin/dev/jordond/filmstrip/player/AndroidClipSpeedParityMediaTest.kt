@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
@@ -27,7 +28,7 @@ internal object AndroidClipParity : ClipParityBackend {
 
   override val fixtureClip: MediaSource = androidFixtureClip()
 
-  override val frameRate: Int = FIXTURE_FRAME_RATE
+  override val frameRate: FrameRate = FrameRate.of(FIXTURE_FRAME_RATE)
 
   // The encoder's limit: an export on OMX.google.h264.encoder reads as low as 0.983 on luma against the preview, where
   // c2.android.avc.encoder holds 0.990, and 32 Mbps against 8 moves the file about 1% and leaves that figure where it

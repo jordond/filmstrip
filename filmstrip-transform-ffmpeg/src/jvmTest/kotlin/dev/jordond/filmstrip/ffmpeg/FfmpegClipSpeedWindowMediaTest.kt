@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.FIRST_BLUE
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.indexedClip
 import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -71,17 +72,17 @@ class FfmpegClipSpeedWindowMediaTest {
     trim: TimeRange,
     effects: (Duration) -> List<EffectSpec>,
   ) {
-    val source = indexedClip(RATE, SOURCE_LENGTH, FIRST_BLUE)
+    val source = indexedClip(FrameRate.of(RATE), SOURCE_LENGTH, FIRST_BLUE)
     try {
       val length = outputLengthOf(checkNotNull(trim.duration), speed)
       val media = MediaSource.of(source.absolutePath)
       val drawn = effects(length)
       val composition = frames.composition(listOf(Clip(media, trim, effects = drawn, speed = speed)))
-      val slots = outputSlotOf(length, RATE).toInt()
+      val slots = outputSlotOf(length, FrameRate.of(RATE)).toInt()
       val forward = frames.frames(composition, Duration.ZERO, slots)
 
       for (slot in 0 until slots) {
-        val window = frames.frames(composition, outputSlotTime(slot.toLong(), RATE), 1).single()
+        val window = frames.frames(composition, outputSlotTime(slot.toLong(), FrameRate.of(RATE)), 1).single()
         withClue("the window at slot $slot of $slots at $speed drew another frame than reading forward did") {
           window.contentEquals(forward[slot]).shouldBeTrue()
         }
@@ -90,7 +91,7 @@ class FfmpegClipSpeedWindowMediaTest {
       if (drawn.isNotEmpty()) {
         val slot = slots / 2
         val bare = frames.composition(listOf(Clip(media, trim, speed = speed)))
-        val unaffected = frames.frames(bare, outputSlotTime(slot.toLong(), RATE), 1).single()
+        val unaffected = frames.frames(bare, outputSlotTime(slot.toLong(), FrameRate.of(RATE)), 1).single()
         withClue("the clip's effects drew nothing in the window at slot $slot at $speed") {
           unaffected.contentEquals(forward[slot]).shouldBeFalse()
         }

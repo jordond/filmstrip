@@ -26,6 +26,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -86,7 +87,10 @@ class BrowserAnimatedPictureMediaTest {
       val overlay = overlayOf(bytes)
       val preview = previewOf(overlay)
       try {
-        val frame = withClue("no preview frame") { preview.frameAt(outputSlotTime(0, FRAME_RATE)).shouldNotBeNull() }
+        val frame =
+          withClue(
+            "no preview frame",
+          ) { preview.frameAt(outputSlotTime(0, FrameRate.of(FRAME_RATE))).shouldNotBeNull() }
         val rect = placedRect(overlay, frame.size)
         indexIn(frame, rect) shouldBe 0
         val canvas = AnimatedPictures.COUNTER_CANVAS
@@ -118,9 +122,9 @@ class BrowserAnimatedPictureMediaTest {
         for (slot in listOf(40L, 3L, 29L, 12L, 0L, 33L, 7L)) {
           val frame =
             withClue("no preview frame at slot $slot") {
-              preview.frameAt(outputSlotTime(slot, FRAME_RATE)).shouldNotBeNull()
+              preview.frameAt(outputSlotTime(slot, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
             }
-          val expected = timeline.frameOnSlot(drawnStart, slot, FRAME_RATE)
+          val expected = timeline.frameOnSlot(drawnStart, slot, FrameRate.of(FRAME_RATE))
           withClue("slot $slot") { indexIn(frame, placedRect(overlay, frame.size)) shouldBe expected }
           seen += expected
         }
@@ -178,7 +182,7 @@ class BrowserAnimatedPictureMediaTest {
     val seen = mutableSetOf<Int>()
     withClue("the file holds frames") { frames.isNotEmpty() shouldBe true }
     for ((slot, frame) in frames.withIndex()) {
-      val expected = timeline.frameOnSlot(drawnStart, slot.toLong(), FRAME_RATE)
+      val expected = timeline.frameOnSlot(drawnStart, slot.toLong(), FrameRate.of(FRAME_RATE))
       val rect = placedRect(overlay, Size(frame.width, frame.height))
       val read =
         Pixels(frame.width, frame.height) { x, y ->
@@ -211,7 +215,7 @@ class BrowserAnimatedPictureMediaTest {
       for ((slot, colour) in listOf(0L to first, LATE_SLOT to second)) {
         val frame =
           withClue("no preview frame at slot $slot") {
-            preview.frameAt(outputSlotTime(slot, FRAME_RATE)).shouldNotBeNull()
+            preview.frameAt(outputSlotTime(slot, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
           }
         val rect = placedRect(overlay, frame.size, FLAT_CANVAS)
         val region = frame.regionIn(rect)
@@ -242,7 +246,7 @@ class BrowserAnimatedPictureMediaTest {
     val overlay = ImageOverlay(ImageSource.ofBytes(bytes), Corner.TopStart, margin = 0f, scale = STILL_SCALE)
     val preview = previewOf(overlay)
     try {
-      val frame = preview.frameAt(outputSlotTime(0, FRAME_RATE)).shouldNotBeNull()
+      val frame = preview.frameAt(outputSlotTime(0, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
       val rect = placedRect(overlay, frame.size, STILL)
       val drawn = frame.at(rect.middleX.toFloat(), rect.middleY.toFloat())
       val under = frame.at(FAR, FAR)
@@ -304,7 +308,14 @@ class BrowserAnimatedPictureMediaTest {
   }
 
   private suspend fun compositionOf(overlay: ImageOverlay): Composition {
-    val clip = makeClip(width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES, frameRate = FRAME_RATE, color = Rgb.Blue)
+    val clip =
+      makeClip(
+        width = WIDTH,
+        height = HEIGHT,
+        frames = CLIP_FRAMES,
+        frameRate = FrameRate.of(FRAME_RATE),
+        color = Rgb.Blue,
+      )
     return Composition(
       tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))))),
       effects = listOf(overlay),
@@ -448,7 +459,7 @@ class BrowserAnimatedPictureMediaTest {
     const val RED_SHIFT = 16
     const val GREEN_SHIFT = 8
 
-    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FRAME_RATE)
+    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(FRAME_RATE))
 
     val WEBGL =
       RenderCapabilities(
@@ -467,7 +478,7 @@ class BrowserAnimatedPictureMediaTest {
         layoutSize = Size(WIDTH, HEIGHT),
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = FRAME_RATE.toFloat(),
+        frameRate = FrameRate.of(FRAME_RATE),
         span = TimeRange(Duration.ZERO, CLIP_LENGTH),
         opaque = NormalizedRect.Full,
         previewClock = null,

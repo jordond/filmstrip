@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.imageMediaInfoOf
@@ -139,7 +140,7 @@ class CoreImageChainFailureTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = FRAME_RATE,
+          frameRate = FrameRate.of(FRAME_RATE),
           audioFormat = null,
           keyFrameSpacing = null,
         ),

@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -146,7 +147,7 @@ class BrowserCrtScopeMediaTest : BrowserCrtFixture() {
       val picture = drawn(edit(Clip(clip)))
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        val elsewhere = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        val elsewhere = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         again.pixels.contentEquals(first.pixels) shouldBe true
@@ -187,7 +188,7 @@ class BrowserCrtScopeMediaTest : BrowserCrtFixture() {
     runTest {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
       val crt = Crt(MID)
-      val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FRAME_RATE) { HDR_NITS }
+      val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
       val source = MediaSource.Bytes(clip)
       val toneMap = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
@@ -215,7 +216,7 @@ private const val HDR_HEIGHT = 96
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private const val SLATE_ARGB = 0xFF204060.toInt()
 private const val BAR_READ_OF_WIDTH = 8
 private const val SWATCH_CODE = 0x20

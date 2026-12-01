@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.timeRangeOf
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.shouldBe
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -37,9 +38,9 @@ class CoreMediaTimeTest {
   // A slot at 48 fps is 75 ticks, so every slot lands on its own tick rather than being rounded onto one.
   @Test
   fun `lands every slot at 48 fps on its own tick`() {
-    outputSlotTime(1, WHOLE_TICK_RATE).toCMTime().useContents { value } shouldBe 75L
+    outputSlotTime(1, FrameRate.of(WHOLE_TICK_RATE)).toCMTime().useContents { value } shouldBe 75L
     (0L..WHOLE_TICK_RATE).forEach { slot ->
-      outputSlotTime(slot, WHOLE_TICK_RATE).toCMTime().useContents { value } shouldBe
+      outputSlotTime(slot, FrameRate.of(WHOLE_TICK_RATE)).toCMTime().useContents { value } shouldBe
         slot * MEDIA_TIMESCALE / WHOLE_TICK_RATE
     }
   }
@@ -49,8 +50,8 @@ class CoreMediaTimeTest {
   // ending there and one opening there both land on.
   @Test
   fun `lands a slot at a rate the timescale does not divide on its nearest tick`() {
-    outputSlotTime(1, UNEVEN_RATE).toCMTime().useContents { value } shouldBe 113L
-    outputSlotTime(2, UNEVEN_RATE).toCMTime().useContents { value } shouldBe 225L
+    outputSlotTime(1, FrameRate.of(UNEVEN_RATE)).toCMTime().useContents { value } shouldBe 113L
+    outputSlotTime(2, FrameRate.of(UNEVEN_RATE)).toCMTime().useContents { value } shouldBe 225L
   }
 
   @Test

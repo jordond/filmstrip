@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effects.color.colorMatrixOf
 import dev.jordond.filmstrip.effects.color.transform
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.PacketStream
 import dev.jordond.filmstrip.webcodecs.internal.SourceReader
@@ -83,7 +84,7 @@ internal suspend fun makeClip(
   width: Int = 64,
   height: Int = 64,
   frames: Int = 12,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   keyFrameSeconds: Double = DEFAULT_KEY_FRAME_SECONDS,
   row: (frameIndex: Int, y: Int) -> Rgb,
 ): ByteArray = makePixelClip(width, height, frames, frameRate, keyFrameSeconds) { index, _, y -> row(index, y) }
@@ -96,7 +97,7 @@ internal suspend fun makePixelClip(
   width: Int = 64,
   height: Int = 64,
   frames: Int = 12,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   keyFrameSeconds: Double = DEFAULT_KEY_FRAME_SECONDS,
   pixel: (frameIndex: Int, x: Int, y: Int) -> Rgb,
 ): ByteArray {
@@ -117,7 +118,7 @@ internal suspend fun makePixelClip(
         .put("keyFrameInterval", keyFrameSeconds)
         .build(),
     )
-  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate).build())
+  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate.toDouble()).build())
   output.start().await()
 
   val pixels = ByteArray(width * height * RGBA_CHANNELS)
@@ -139,8 +140,8 @@ internal suspend fun makePixelClip(
           .put("format", "RGBA")
           .put("codedWidth", width)
           .put("codedHeight", height)
-          .put("timestamp", index.toDouble() / frameRate)
-          .put("duration", 1.0 / frameRate)
+          .put("timestamp", index.toDouble() / frameRate.toDouble())
+          .put("duration", 1.0 / frameRate.toDouble())
           .build(),
       )
     try {
@@ -161,7 +162,7 @@ internal suspend fun makeClip(
   width: Int = 64,
   height: Int = 64,
   frames: Int = 12,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   color: Rgb = Rgb.Grey,
 ): ByteArray = makeClip(width, height, frames, frameRate) { _, _ -> color }
 
@@ -174,7 +175,7 @@ internal suspend fun makeClipInCodec(
   width: Int = 64,
   height: Int = 64,
   frames: Int = 12,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   color: Rgb = Rgb.Grey,
 ): ByteArray {
   val target = BufferTarget()
@@ -193,7 +194,7 @@ internal suspend fun makeClipInCodec(
         .put("keyFrameInterval", 1.0)
         .build(),
     )
-  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate).build())
+  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate.toDouble()).build())
   output.start().await()
 
   val pixels = ByteArray(width * height * RGBA_CHANNELS)
@@ -214,8 +215,8 @@ internal suspend fun makeClipInCodec(
           .put("format", "RGBA")
           .put("codedWidth", width)
           .put("codedHeight", height)
-          .put("timestamp", index.toDouble() / frameRate)
-          .put("duration", 1.0 / frameRate)
+          .put("timestamp", index.toDouble() / frameRate.toDouble())
+          .put("duration", 1.0 / frameRate.toDouble())
           .build(),
       )
     try {
@@ -238,7 +239,7 @@ internal suspend fun makeClipWithAudio(
   width: Int = 64,
   height: Int = 64,
   frames: Int = 12,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   color: Rgb = Rgb.Grey,
   sampleRate: Int = 48_000,
   keyFrameSeconds: Double = DEFAULT_KEY_FRAME_SECONDS,
@@ -283,7 +284,7 @@ internal suspend fun makeClipWithAudioTracks(
   width: Int = 64,
   height: Int = 64,
   frames: Int = 12,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   color: Rgb = Rgb.Grey,
   sampleRate: Int = 48_000,
   keyFrameSeconds: Double = DEFAULT_KEY_FRAME_SECONDS,
@@ -305,7 +306,7 @@ internal suspend fun makeClipWithAudioTracks(
         .put("keyFrameInterval", keyFrameSeconds)
         .build(),
     )
-  output.addVideoTrack(videoSource, JsOptions().put("frameRate", frameRate).build())
+  output.addVideoTrack(videoSource, JsOptions().put("frameRate", frameRate.toDouble()).build())
   val audioSources =
     tracks.map { track ->
       val source =
@@ -341,8 +342,8 @@ internal suspend fun makeClipWithAudioTracks(
           .put("format", "RGBA")
           .put("codedWidth", width)
           .put("codedHeight", height)
-          .put("timestamp", index.toDouble() / frameRate)
-          .put("duration", 1.0 / frameRate)
+          .put("timestamp", index.toDouble() / frameRate.toDouble())
+          .put("duration", 1.0 / frameRate.toDouble())
           .build(),
       )
     try {
@@ -352,7 +353,7 @@ internal suspend fun makeClipWithAudioTracks(
     }
   }
 
-  val audioFrames = (frames.toDouble() / frameRate * sampleRate).toInt()
+  val audioFrames = (frames.toDouble() / frameRate.toDouble() * sampleRate).toInt()
   tracks.zip(audioSources).forEach { (track, source) ->
     val audioSample = toneSample(audioFrames, sampleRate, track.toneHzAt)
     try {

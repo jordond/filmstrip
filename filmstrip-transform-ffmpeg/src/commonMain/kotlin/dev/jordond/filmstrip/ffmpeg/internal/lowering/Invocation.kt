@@ -12,6 +12,8 @@ import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.process.PACKET_DROP_FILTER
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import kotlin.time.Duration
@@ -41,7 +43,7 @@ internal class InputSpec(
   val source: InputSource,
   val durationSeconds: Double? = null,
   val startSeconds: Double? = null,
-  val loopFrameRate: Float? = null,
+  val loopFrameRate: FrameRate? = null,
   val repeat: StillRepeat = StillRepeat.Demuxer,
   val rebased: Boolean = false,
   val decoderThreads: Int? = null,
@@ -313,7 +315,7 @@ internal fun InputSpec.loopArguments(): List<String> =
     ?.let { rate ->
       buildList {
         if (repeat == StillRepeat.Demuxer) addAll(listOf("-loop", "1"))
-        addAll(listOf("-framerate", rate.toString()))
+        addAll(listOf("-framerate", rate.ratioText))
       }
     }.orEmpty()
 

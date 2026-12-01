@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -99,13 +100,19 @@ class AndroidCaptionChromaMediaTest {
         .awaitComposition(openingEdit(Clip(moving, later, speed = speed)))
         .shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the edit a source frame later to be presentable") { recorder.lastState.hasComposition }
-      val wrong = slots.map { engine.readback.awaitFrame(outputSlotTime(it, FIXTURE_FRAME_RATE)).asTestFrame() }
+      val wrong =
+        slots.map {
+          engine.readback
+            .awaitFrame(
+              outputSlotTime(it, FrameRate.of(FIXTURE_FRAME_RATE)),
+            ).asTestFrame()
+        }
 
       engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the edit to be presentable") { recorder.lastState.hasComposition }
 
       slots.forEach { slot ->
-        val position = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+        val position = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
         val shown = engine.readback.awaitFrame(position)
         val luma = androidExportFrameCovering(edit, position).bt709Luma()
 
@@ -136,7 +143,7 @@ class AndroidCaptionChromaMediaTest {
           TextOverlay(
             text = "Speed",
             anchor = Anchor.Center,
-            animation = fade(inDuration = outputSlotTime(MEASURED_OPENING_FRAMES, FIXTURE_FRAME_RATE)),
+            animation = fade(inDuration = outputSlotTime(MEASURED_OPENING_FRAMES, FrameRate.of(FIXTURE_FRAME_RATE))),
           ),
         ),
     )
@@ -184,7 +191,7 @@ class AndroidCaptionChromaMediaTest {
   }
 
   private fun slotAt(position: Duration): Duration =
-    outputSlotTime(outputSlotOf(position, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+    outputSlotTime(outputSlotOf(position, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
 
   // The first slot at or after [position] that shows the same source frame as the slot before it, so a slowed clip's
   // fade is read where the preview has to draw a held frame at a time of its own. A clip with no held frame reads
@@ -197,10 +204,13 @@ class AndroidCaptionChromaMediaTest {
     val samples = (0L..SOURCE_FRAMES).map { FIXTURE_FRAME_STEP * it.toInt() }
 
     fun frameOf(slot: Long) =
-      nearestSourceFrame(samples, sourceTimeOfSlot(trimStart, LEAD, speed, slot, FIXTURE_FRAME_RATE, trimStart))
-    val from = outputSlotOf(position, FIXTURE_FRAME_RATE)
+      nearestSourceFrame(
+        samples,
+        sourceTimeOfSlot(trimStart, LEAD, speed, slot, FrameRate.of(FIXTURE_FRAME_RATE), trimStart),
+      )
+    val from = outputSlotOf(position, FrameRate.of(FIXTURE_FRAME_RATE))
     val held = (from..from + HELD_SEARCH_SLOTS).firstOrNull { frameOf(it) == frameOf(it - 1) } ?: from
-    return outputSlotTime(held, FIXTURE_FRAME_RATE)
+    return outputSlotTime(held, FrameRate.of(FIXTURE_FRAME_RATE))
   }
 
   // The bound past the opening frames, which only the encoder it was measured on holds.
@@ -321,7 +331,8 @@ class AndroidCaptionChromaMediaTest {
     const val HELD_SEARCH_SLOTS = 8L
 
     // A quarter of a slot short of one slot past the opening frames.
-    val SHORT_SLOW_LENGTH = outputSlotTime(MEASURED_OPENING_FRAMES + 1, FIXTURE_FRAME_RATE) - FIXTURE_FRAME_STEP / 4
+    val SHORT_SLOW_LENGTH =
+      outputSlotTime(MEASURED_OPENING_FRAMES + 1, FrameRate.of(FIXTURE_FRAME_RATE)) - FIXTURE_FRAME_STEP / 4
 
     // The same speeds opening the file. The first is about 8 ms of source at 1/32, short enough that all but its last
     // frame are opening ones.

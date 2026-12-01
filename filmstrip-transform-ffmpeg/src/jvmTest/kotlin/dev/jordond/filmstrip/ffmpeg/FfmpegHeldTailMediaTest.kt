@@ -40,6 +40,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.ToneAnalysis
 import dev.jordond.filmstrip.transform.internal.heldTail
@@ -77,19 +78,26 @@ class FfmpegHeldTailMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val short = indexedClip(GRID_RATE, SHORT_PICTURE, blue = FIRST_BLUE, sound = SHORT_PICTURE + SOUND_OVERHANG)
-      val next = indexedClip(GRID_RATE, 2.seconds, blue = SECOND_BLUE)
+      val short =
+        indexedClip(
+          FrameRate.of(GRID_RATE),
+          SHORT_PICTURE,
+          blue = FIRST_BLUE,
+          sound =
+            SHORT_PICTURE + SOUND_OVERHANG,
+        )
+      val next = indexedClip(FrameRate.of(GRID_RATE), 2.seconds, blue = SECOND_BLUE)
       val sources = listOf(short, next).map { MediaSource.of(it.absolutePath) }
       val composition =
         compositionOf {
           clip(sources[0])
           clip(sources[1]) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
         }
-      val spec = ExportSpec(frameRate = GRID_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
       val laid = fixture.plannedTracks(composition, spec, sources).single().clips
-      val held = outputSlotsOf(laid[0].span, GRID_RATE)
+      val held = outputSlotsOf(laid[0].span, FrameRate.of(GRID_RATE))
       // The picture is written at the output's own rate, so its frames are the slots its length covers from zero.
-      val pictureFrames = outputSlotOf(SHORT_PICTURE, GRID_RATE)
+      val pictureFrames = outputSlotOf(SHORT_PICTURE, FrameRate.of(GRID_RATE))
       withClue("the clip covers ${held.count()} slots, which its frames fill") {
         (held.count() > pictureFrames).shouldBeTrue()
       }
@@ -103,7 +111,12 @@ class FfmpegHeldTailMediaTest {
           .last()
           .span.endExclusive
           .shouldNotBeNull()
-      assertOnTheGrid(frames, outputSlotOf(end, GRID_RATE), GRID_RATE, "a picture shorter than its clip")
+      assertOnTheGrid(
+        frames,
+        outputSlotOf(end, FrameRate.of(GRID_RATE)),
+        FrameRate.of(GRID_RATE),
+        "a picture shorter than its clip",
+      )
       (pictureFrames - 1..held.last).forEach { slot ->
         frames[slot.toInt()].shown shouldBe Shown(FIRST_BLUE, pictureFrames.toInt() - 1)
       }
@@ -126,10 +139,10 @@ class FfmpegHeldTailMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val picture = indexedClip(GRID_RATE, TAIL_PICTURE, blue = FIRST_BLUE)
+      val picture = indexedClip(FrameRate.of(GRID_RATE), TAIL_PICTURE, blue = FIRST_BLUE)
       val sources = listOf(MediaSource.of(picture.absolutePath), MediaSource.of(fixture.long.absolutePath))
       val composition = underBed(sources[0], sources[1])
-      val spec = ExportSpec(frameRate = GRID_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
       val negotiated =
         fixture
           .plannedLowering(composition, spec, sources)
@@ -142,7 +155,7 @@ class FfmpegHeldTailMediaTest {
       fixture.exported(fixture.plannedRun(composition, spec), output)
 
       val frames = writtenFrames(output.absolutePath)
-      assertOnTheGrid(frames, negotiated.videoSlots, GRID_RATE, "a picture held under a longer bed")
+      assertOnTheGrid(frames, negotiated.videoSlots, FrameRate.of(GRID_RATE), "a picture held under a longer bed")
       val held = lastShown(negotiated)
       tail.readings().forEach { slot -> withClue("slot $slot") { frames[slot.toInt()].shown shouldBe held } }
 
@@ -151,7 +164,7 @@ class FfmpegHeldTailMediaTest {
       withClue("the audio decodes to ${samples.size} samples where the bed runs $bedSamples") {
         (abs(samples.size - bedSamples) <= AAC_UNIT_SAMPLES).shouldBeTrue()
       }
-      val middle = outputSlotTime(tail.middle(), GRID_RATE)
+      val middle = outputSlotTime(tail.middle(), FrameRate.of(GRID_RATE))
       val level = samples.toneAt(middle, PRIMARY_HZ) / samples.toneAt(BESIDE_PICTURE, PRIMARY_HZ)
       withClue("at $middle the bed read $level of the level it held beside the picture") {
         (abs(level - 1f) <= ToneAnalysis.MEASURED_GAIN_TOLERANCE).shouldBeTrue()
@@ -241,10 +254,10 @@ class FfmpegHeldTailMediaTest {
     composed: (MediaSource, MediaSource) -> Composition,
   ) {
     val blues = listOf(FIRST_BLUE, SECOND_BLUE)
-    val pictures = blues.map { indexedClip(GRID_RATE, TAIL_PICTURE, blue = it) }
+    val pictures = blues.map { indexedClip(FrameRate.of(GRID_RATE), TAIL_PICTURE, blue = it) }
     val sources = pictures.map { MediaSource.of(it.absolutePath) }
     val composition = composed(sources[0], sources[1])
-    val spec = ExportSpec(frameRate = GRID_RATE)
+    val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
     val lowering = fixture.plannedLowering(composition, spec, sources)
     val graph = lowering.graph.shouldNotBeNull().filterGraph
     withClue("the export of $what carries no $reaching: $graph") { (reaching in graph).shouldBeTrue() }
@@ -264,9 +277,9 @@ class FfmpegHeldTailMediaTest {
         .last()
         .span.endExclusive
         .shouldNotBeNull()
-    assertOnTheGrid(frames, outputSlotOf(end, GRID_RATE), GRID_RATE, what)
+    assertOnTheGrid(frames, outputSlotOf(end, FrameRate.of(GRID_RATE)), FrameRate.of(GRID_RATE), what)
     laid.forEachIndexed { index, clip ->
-      val covered = outputSlotsOf(clip.span, GRID_RATE)
+      val covered = outputSlotsOf(clip.span, FrameRate.of(GRID_RATE))
       covered.forEach { slot ->
         withClue("$what, clip $index on slot $slot") {
           frames[slot.toInt()].shown shouldBe Shown(blues[index], (slot - covered.first).toInt())
@@ -285,10 +298,10 @@ class FfmpegHeldTailMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val picture = indexedClip(GRID_RATE, TAIL_PICTURE, blue = FIRST_BLUE)
+      val picture = indexedClip(FrameRate.of(GRID_RATE), TAIL_PICTURE, blue = FIRST_BLUE)
       val sources = listOf(MediaSource.of(picture.absolutePath), MediaSource.of(fixture.long.absolutePath))
       val composition = underBed(sources[0], sources[1], bedStart = LATE_BED_START, bedLength = LATE_BED)
-      val spec = ExportSpec(frameRate = GRID_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
       val negotiated =
         fixture
           .plannedLowering(composition, spec, sources)
@@ -300,7 +313,7 @@ class FfmpegHeldTailMediaTest {
       fixture.exported(fixture.plannedRun(composition, spec), output)
 
       val frames = writtenFrames(output.absolutePath)
-      assertOnTheGrid(frames, negotiated.videoSlots, GRID_RATE, "a picture held to a late bed's end")
+      assertOnTheGrid(frames, negotiated.videoSlots, FrameRate.of(GRID_RATE), "a picture held to a late bed's end")
       val held = lastShown(negotiated)
       negotiated.heldTail.readings().forEach { slot ->
         withClue("slot $slot") { frames[slot.toInt()].shown shouldBe held }
@@ -323,10 +336,10 @@ class FfmpegHeldTailMediaTest {
     what: String,
     window: TimeRange? = CLOSES_WITH_PICTURE,
   ) {
-    val picture = indexedClip(GRID_RATE, TAIL_PICTURE, blue = FIRST_BLUE)
+    val picture = indexedClip(FrameRate.of(GRID_RATE), TAIL_PICTURE, blue = FIRST_BLUE)
     val sources = listOf(MediaSource.of(picture.absolutePath), MediaSource.of(fixture.long.absolutePath))
     val overlay = fixture.watermark().let { mark -> ImageOverlay(mark.image, mark.position, visibleDuring = window) }
-    val spec = ExportSpec(frameRate = GRID_RATE)
+    val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
     val composition = underBed(sources[0], sources[1], overlay = overlay, onClip = onClip)
     val lowering = fixture.plannedLowering(composition, spec, sources)
     val negotiated = lowering.export.composition.shouldNotBeNull()
@@ -344,7 +357,12 @@ class FfmpegHeldTailMediaTest {
     val tail = negotiated.heldTail
     val held = lastShown(negotiated)
 
-    assertOnTheGrid(writtenFrames(marked.file.absolutePath), negotiated.videoSlots, GRID_RATE, "a $what overlay")
+    assertOnTheGrid(
+      writtenFrames(marked.file.absolutePath),
+      negotiated.videoSlots,
+      FrameRate.of(GRID_RATE),
+      "a $what overlay",
+    )
     val drawnEarly = drawnAt(bare, marked, probe, BEFORE_CLOSING)
     if (window == null) {
       withClue("the $what overlay is missing ahead of the tail") { drawnEarly.shouldBeTrue() }
@@ -397,7 +415,7 @@ class FfmpegHeldTailMediaTest {
   // frame, so that is the frame whose index is one short of the slots its span covers.
   private fun lastShown(negotiated: ResolvedComposition): Shown {
     val primary = negotiated.tracks.first().onlyClip
-    return Shown(FIRST_BLUE, outputSlotsOf(primary.span, GRID_RATE).count() - 1)
+    return Shown(FIRST_BLUE, outputSlotsOf(primary.span, FrameRate.of(GRID_RATE)).count() - 1)
   }
 
   // The indexed frame the middle of [size] shows at [at], clear of any corner an overlay is drawn in.

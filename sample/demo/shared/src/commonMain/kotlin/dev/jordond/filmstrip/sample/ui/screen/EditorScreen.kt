@@ -420,7 +420,7 @@ private fun SampleAppState.sourceSummary(): String {
   if (sourceFailure != null) return "Can't read this file"
   val video = info?.video ?: return if (probing) "Reading the file" else "No video track"
   val size = "${video.displaySize.width} x ${video.displaySize.height}"
-  val fps = video.frameRate?.let { "${it.toInt()} fps" }
+  val fps = video.frameRate?.toString()
   val hdr = if (video.hdrTransfer != null) "HDR" else null
   return listOfNotNull(size, video.codec.name, fps, hdr, info?.duration?.asClock()).joinToString(" · ")
 }

@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.restateGrade
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.solidMediaInfoOf
@@ -192,7 +193,14 @@ class FillLoweringTest {
     val graph = FilterGraphBuilder()
     graph.chain(listOf("0:v"), listOf(FilterNode("null")), "read")
     val negotiated = negotiated(fill, hdrTransfer, clipAlpha)
-    val out = graph.flattenOntoFill("read", negotiated, frameRate = 25, pixelFormat = pixelFormat, mutableListOf())
+    val out =
+      graph.flattenOntoFill(
+        "read",
+        negotiated,
+        frameRate = FrameRate.of(25),
+        pixelFormat = pixelFormat,
+        mutableListOf(),
+      )
     return graph.build(out)
   }
 
@@ -230,7 +238,7 @@ class FillLoweringTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.None,
           bitrate = null,
-          frameRate = 25,
+          frameRate = FrameRate.of(25),
           audioFormat = null,
           keyFrameSpacing = null,
         ),

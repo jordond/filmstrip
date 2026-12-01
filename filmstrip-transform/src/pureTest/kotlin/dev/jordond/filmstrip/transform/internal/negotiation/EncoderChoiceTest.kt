@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
@@ -326,13 +327,13 @@ class EncoderChoiceTest {
 
   @Test
   fun `the asked rate wins then the source's rounded rate and the encoder's ceiling holds either`() {
-    resolveFrameRate(ExportSpec(frameRate = 24), 59.94f, null) shouldBe 24
-    resolveFrameRate(ExportSpec(), 29.97f, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), 0f, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), null, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), 59.94f, 48) shouldBe 48
-    resolveFrameRate(ExportSpec(frameRate = 120), null, 60) shouldBe 60
-    resolveFrameRate(ExportSpec(frameRate = 120), null, 0) shouldBe 120
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(24)), FrameRate.ntsc(60), null) shouldBe FrameRate.of(24)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(30), null) shouldBe FrameRate.of(30)
+    resolveFrameRate(ExportSpec(), FrameRate.of(1, 3), null) shouldBe FrameRate.of(30)
+    resolveFrameRate(ExportSpec(), null, null) shouldBe FrameRate.of(30)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(60), 48) shouldBe FrameRate.of(48)
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(120)), null, 60) shouldBe FrameRate.of(60)
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(120)), null, 0) shouldBe FrameRate.of(120)
   }
 
   @Test
@@ -440,12 +441,13 @@ class EncoderChoiceTest {
         ask,
         framingOf(clip, infos.getValue(clip.source)),
         gradeOf(path = ExportPath.Copy),
-        encodingOf(SIZE, frameRate = 30),
+        encodingOf(SIZE, frameRate = FrameRate.of(30)),
         CodecChoice(AudioCodec.Opus, null),
         fixture.resolve(edit).tracks,
       )
 
-    format shouldBe OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, 30, AudioFormat(37_800, 2), null)
+    format shouldBe
+      OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, FrameRate.of(30), AudioFormat(37_800, 2), null)
   }
 
   @Test
@@ -463,7 +465,7 @@ class EncoderChoiceTest {
         ask,
         framing,
         gradeOf(),
-        encodingOf(SIZE, frameRate = 25),
+        encodingOf(SIZE, frameRate = FrameRate.of(25)),
         CodecChoice(AudioCodec.Aac, null),
         tracks,
       )
@@ -472,12 +474,13 @@ class EncoderChoiceTest {
         ask,
         framing,
         gradeOf(),
-        encodingOf(SIZE, frameRate = 25),
+        encodingOf(SIZE, frameRate = FrameRate.of(25)),
         CodecChoice(AudioCodec.None, null),
         tracks,
       )
 
-    encoded shouldBe OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, 25, AudioFormat(44_100, 1), null)
+    encoded shouldBe
+      OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(25), AudioFormat(44_100, 1), null)
     silent.audioCodec shouldBe AudioCodec.None
     silent.audioFormat.shouldBeNull()
   }

@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.ffmpeg.support.writtenFrames
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.test.AuthoredColors
 import kotlinx.coroutines.test.runTest
@@ -60,7 +61,7 @@ class FfmpegOverlayPointMediaTest {
         }
       val output = File(directory, "out.mp4")
 
-      val plan = fixture.plannedRun(composition, ExportSpec(frameRate = RATE))
+      val plan = fixture.plannedRun(composition, ExportSpec(frameRate = FrameRate.of(RATE)))
       fixture.exported(plan, output)
 
       val size = plan.output.size

@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -23,7 +24,7 @@ public class ExportOptions {
   public var targetHeight: Int? by mutableStateOf(DEFAULT_HEIGHT)
   public var videoCodec: VideoCodec by mutableStateOf(VideoCodec.Auto)
   public var audioCodec: AudioCodec by mutableStateOf(AudioCodec.Auto)
-  public var frameRate: Int? by mutableStateOf(null)
+  public var frameRate: FrameRate? by mutableStateOf(null)
   public var hdr: HdrMode by mutableStateOf(HdrMode.Auto)
   public var strict: Boolean by mutableStateOf(false)
   public var keyFrameSeconds: Int? by mutableStateOf(null)

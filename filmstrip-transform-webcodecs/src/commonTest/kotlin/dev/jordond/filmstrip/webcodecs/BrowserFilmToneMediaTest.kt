@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
@@ -210,7 +211,7 @@ class BrowserFilmToneMediaTest {
   // Bright and grey quarters, so the tone is read on both a dark code and a bright one and the halation glows.
   private suspend fun quarteredClip(): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, y ->
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         if ((x < WIDTH / 2) != (y < HEIGHT / 2)) BRIGHT else GREY
       },
     )
@@ -297,8 +298,8 @@ private const val FRAME_RATE = 24
 private const val FRAMES = 48
 private const val READ_SLOT = 6L
 private const val KNOT_SLOT = 3L * FilmTone.KNOT_TICKS
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
-private val KNOT_TIME: Duration = outputSlotTime(KNOT_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
+private val KNOT_TIME: Duration = outputSlotTime(KNOT_SLOT, FrameRate.of(FRAME_RATE))
 private val TICK: Int = FilmSignal.grainTickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private val KNOT_TICK: Int = FilmSignal.grainTickAt(KNOT_TIME.toDouble(DurationUnit.SECONDS))
 private const val OWN_SEED = 68

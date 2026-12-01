@@ -13,6 +13,8 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -42,7 +44,7 @@ abstract class BrowserExportCase {
    */
   internal suspend fun assertOpensOnTheFill(
     start: Duration,
-    frameRate: Int = LATE_FRAME_RATE,
+    frameRate: FrameRate = FrameRate.of(LATE_FRAME_RATE),
     clipFrames: Int = LATE_CLIP_FRAMES,
   ) {
     val bytes = makeClip(frames = clipFrames, frameRate = frameRate, color = Rgb.Green)
@@ -56,7 +58,7 @@ abstract class BrowserExportCase {
 
     val resolved = engine.resolve(composition, ExportSpec()).shouldBeInstanceOf<ResolveResult.Resolved>().composition
     withClue("the slot counts here are for $frameRate fps") { resolved.output.frameRate shouldBe frameRate }
-    val oneSlotUs = micros(1.seconds / frameRate)
+    val oneSlotUs = micros(frameRate.period)
     val clip =
       resolved.tracks
         .first()
@@ -106,9 +108,9 @@ abstract class BrowserExportCase {
    */
   internal fun assertEveryFrameHoldsItsOwnSlot(
     frames: List<OutputFrame>,
-    frameRate: Int,
+    frameRate: FrameRate,
   ) {
-    val slotUs = micros(1.seconds / frameRate)
+    val slotUs = micros(frameRate.period)
     frames.forEachIndexed { slot, frame ->
       val opensUs = micros(outputSlotTime(slot.toLong(), frameRate))
       withClue("frame $slot landed at ${frame.timestampUs}us where its slot sits at ${opensUs}us") {

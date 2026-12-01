@@ -10,6 +10,8 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.ClipPace
 import dev.jordond.filmstrip.media3.internal.CompositionClock
 import dev.jordond.filmstrip.media3.internal.EffectWrapper
@@ -139,7 +141,7 @@ public class Media3Preview internal constructor(
     val span = spanAt(position) ?: return position
     if (span.shown.isEmpty()) return position
     val rate = resolved.output.frameRate
-    val offset = position - span.start + (1.seconds / rate / SLOT_SHARE)
+    val offset = position - span.start + (rate.period / SLOT_SHARE)
     val found = span.shown.binarySearch { (written, _) -> written.compareTo(offset) }
     val index = if (found >= 0) found else (-found - 2).coerceAtLeast(0)
     return minOf(position, span.start + span.shown[index].first)
@@ -364,7 +366,7 @@ private fun Media3Span.readbackChain(
  */
 private fun Media3Span.restampOf(
   position: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): SlotRestamp? {
   if (still || shown.isEmpty()) return null
   val written = clock.compositionTimeOf(positionIn(position)).inWholeMicroseconds

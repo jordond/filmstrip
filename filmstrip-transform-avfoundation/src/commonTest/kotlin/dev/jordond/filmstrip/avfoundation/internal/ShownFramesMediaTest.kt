@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -72,7 +73,12 @@ class ShownFramesMediaTest {
         val clip = clipOf(path, trim = speed.seconds, speed = speed)
         val track = videoTrack()
 
-        track.insertShown(sourceTrack, clip, outputSlotsOf(clip.span, FRAME_RATE), FRAME_RATE)
+        track.insertShown(
+          sourceTrack,
+          clip,
+          outputSlotsOf(clip.span, FrameRate.of(FRAME_RATE)),
+          FrameRate.of(FRAME_RATE),
+        )
 
         val segments = track.segments.filterIsInstance<AVAssetTrackSegment>()
         withClue("at $speed") {
@@ -99,7 +105,12 @@ class ShownFramesMediaTest {
 
       val refused =
         assertFailsWith<AvLoweringFailure> {
-          track.insertShown(sourceTrackOf(path), clip, outputSlotsOf(clip.span, FRAME_RATE), FRAME_RATE) { _, _ ->
+          track.insertShown(
+            sourceTrackOf(path),
+            clip,
+            outputSlotsOf(clip.span, FrameRate.of(FRAME_RATE)),
+            FrameRate.of(FRAME_RATE),
+          ) { _, _ ->
             null
           }
         }
@@ -125,7 +136,12 @@ class ShownFramesMediaTest {
 
       val refused =
         assertFailsWith<AvLoweringFailure> {
-          track.insertShown(sourceTrackOf(path), clip, outputSlotsOf(clip.span, FRAME_RATE), FRAME_RATE) { _, _ ->
+          track.insertShown(
+            sourceTrackOf(path),
+            clip,
+            outputSlotsOf(clip.span, FrameRate.of(FRAME_RATE)),
+            FrameRate.of(FRAME_RATE),
+          ) { _, _ ->
             samples
           }
         }
@@ -151,18 +167,19 @@ class ShownFramesMediaTest {
         )
       }
       val clip = clipOf(path, trim = PAIRED_TIMES[PAIRED_TIMES.lastIndex - 2], speed = 1.0)
-      val slots = outputSlotsOf(clip.span, PAIRED_RATE)
+      val slots = outputSlotsOf(clip.span, FrameRate.of(PAIRED_RATE))
       val track = videoTrack()
 
-      track.insertShown(sourceTrackOf(path), clip, slots, PAIRED_RATE)
+      track.insertShown(sourceTrackOf(path), clip, slots, FrameRate.of(PAIRED_RATE))
 
       val nearest =
         slots.map { slot ->
-          val target = sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, 1.0, slot, PAIRED_RATE, Duration.ZERO)
+          val target =
+            sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, 1.0, slot, FrameRate.of(PAIRED_RATE), Duration.ZERO)
           checkNotNull(nearestSourceFrame(PAIRED_TIMES, target))
         }
       withClue("slot 1's nearest frame is the earlier of the two in one tick") { nearest[1] shouldBe 1 }
-      val shown = slots.map { track.shownAt(outputSlotTime(it, PAIRED_RATE)) }
+      val shown = slots.map { track.shownAt(outputSlotTime(it, FrameRate.of(PAIRED_RATE))) }
       shown shouldBe nearest.map { if (it == 1) 2 else it }
       NSFileManager.defaultManager.removeItemAtPath(path, error = null)
     }
@@ -213,7 +230,7 @@ class ShownFramesMediaTest {
               displaySize = SIZE,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = FRAME_RATE.toFloat(),
+              frameRate = FrameRate.of(FRAME_RATE),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

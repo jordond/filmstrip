@@ -4,6 +4,7 @@ import androidx.media3.common.GlObjectsProvider
 import androidx.media3.common.GlTextureInfo
 import androidx.media3.common.util.SpeedProviderUtil.SpeedProviderMapper
 import androidx.media3.effect.GlShaderProgram
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.maps.shouldNotBeEmpty
@@ -110,11 +111,11 @@ class SlotRepeatTest {
   // a step off its key, and the key still has to be found.
   @Test
   fun `a hold of seconds is matched where the pace writes its next sample`() {
-    val frames = framesOf(sourceRate = 1, rate = 30, speed = SLOW)
+    val frames = framesOf(sourceRate = 1, rate = FrameRate.of(30), speed = SLOW)
     val mapper = SpeedProviderMapper(SlotPace(frames, SLOW))
     val written = frames.shown.map { (_, position) -> mapper.getAdjustedTimeUs(position) }
     written.zip(frames.shown).any { (at, shown) -> at != shown.first } shouldBe true
-    val program = programOf(frames.repeatsUs, toleranceUs = slotRepeatToleranceUs(30))
+    val program = programOf(frames.repeatsUs, toleranceUs = slotRepeatToleranceUs(FrameRate.of(30)))
 
     written.forEach { at ->
       val before = rig.outputs.size
@@ -196,7 +197,7 @@ class SlotRepeatTest {
 
   private fun framesOf(
     sourceRate: Int,
-    rate: Int,
+    rate: FrameRate,
     speed: Double,
   ): ShownFrames {
     val length = 3.seconds

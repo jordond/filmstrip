@@ -69,7 +69,7 @@ public class SampleAppState(
       composition = ::previewComposition,
       spec = ::spec,
       duration = { editedDuration },
-      frameRate = { options.frameRate ?: info?.video?.frameRate?.toInt() },
+      frameRate = { options.frameRate ?: info?.video?.frameRate },
     )
 
   /**

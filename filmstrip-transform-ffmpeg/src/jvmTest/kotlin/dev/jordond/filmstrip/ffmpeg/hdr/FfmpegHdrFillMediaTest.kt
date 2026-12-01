@@ -26,6 +26,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -87,7 +88,7 @@ class FfmpegHdrFillMediaTest {
     val frames = writtenFrames(exported.file.absolutePath)
     assertOnTheGrid(frames, slots, rate, what)
     val written = writtenVideoLength(exported.file)
-    val halfFrame = 1.seconds / rate / 2
+    val halfFrame = rate.period / 2
     withClue("$what: the video stream runs $written where the plan runs ${plan.duration}") {
       ((written - plan.duration).absoluteValue <= halfFrame).shouldBeTrue()
     }

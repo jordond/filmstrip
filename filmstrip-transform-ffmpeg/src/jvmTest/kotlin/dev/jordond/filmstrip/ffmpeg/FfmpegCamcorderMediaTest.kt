@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.ffmpeg.support.samplesWhollyOf
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -93,7 +94,7 @@ class FfmpegCamcorderMediaTest {
   fun `a frame count mid second at 29_97 lands on the raster's luma`() =
     runBlocking<Unit> {
       val clip = draw.clipOf(WIDTH, HEIGHT, RAMP, seconds = CLIP_SECONDS, rate = "30000/1001")
-      val osd = CamcorderOsd(CAMCORDER, NTSC)
+      val osd = CamcorderOsd(CAMCORDER, FrameRate.ntsc(30))
 
       assertOnCamcorderRaster(
         draw.planesAt(edit(clip, listOf(CAMCORDER)), NTSC_SLOT),
@@ -169,7 +170,11 @@ class FfmpegCamcorderMediaTest {
   @Test
   fun `a sample inside the red dot or inside white text holds that colour's chroma`() =
     runBlocking<Unit> {
-      val raster = CamcorderOsd(BOLD, FILTER_RATE.toFloat()).rasterAt(slotTime(READ_SLOT), LARGE_WIDTH, LARGE_HEIGHT)
+      val raster =
+        CamcorderOsd(
+          BOLD,
+          FrameRate.of(FILTER_RATE),
+        ).rasterAt(slotTime(READ_SLOT), LARGE_WIDTH, LARGE_HEIGHT)
       val frame =
         draw.planesAt(
           edit(draw.clipOf(LARGE_WIDTH, LARGE_HEIGHT, RAMP, seconds = 1), listOf(BOLD)),
@@ -204,7 +209,7 @@ class FfmpegCamcorderMediaTest {
         layoutSize = frame,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = FILTER_RATE.toFloat(),
+        frameRate = FrameRate.of(FILTER_RATE),
         span = TimeRange(Duration.ZERO),
         opaque = NormalizedRect.Full,
         previewClock = null,
@@ -259,7 +264,7 @@ class FfmpegCamcorderMediaTest {
     effects: List<EffectSpec> = emptyList(),
   ): Composition = draw.composition(listOf(clip), effects)
 
-  private fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FILTER_RATE)
+  private fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FrameRate.of(FILTER_RATE))
 
   private companion object {
     val CAMCORDER =
@@ -271,7 +276,7 @@ class FfmpegCamcorderMediaTest {
           OsdElement.Clock(),
         ),
       )
-    val OSD = CamcorderOsd(CAMCORDER, FILTER_RATE.toFloat())
+    val OSD = CamcorderOsd(CAMCORDER, FrameRate.of(FILTER_RATE))
     val FILTER_GRAPH =
       RenderCapabilities(
         api = RenderApi.FilterGraph,

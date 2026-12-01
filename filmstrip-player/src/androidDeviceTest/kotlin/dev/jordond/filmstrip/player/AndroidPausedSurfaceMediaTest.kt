@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.engineFor
 import dev.jordond.filmstrip.player.internal.surfaceRepresents
@@ -120,7 +121,8 @@ class AndroidPausedSurfaceMediaTest {
       val length =
         rig.player.state.value.duration
           .shouldNotBeNull()
-      val last = outputSlotTime(outputSlotOf(length, FIXTURE_FRAME_RATE) - 1, FIXTURE_FRAME_RATE)
+      val last =
+        outputSlotTime(outputSlotOf(length, FrameRate.of(FIXTURE_FRAME_RATE)) - 1, FrameRate.of(FIXTURE_FRAME_RATE))
       val exported = androidExportFrame(androidPannedClipComposition(), last)
       val seeks = rig.seeksCompleted
       rig.player.seekTo(length - RUN_IN, SeekAccuracy.Exact)
@@ -178,10 +180,10 @@ class AndroidPausedSurfaceMediaTest {
       val length =
         rig.player.state.value.duration
           .shouldNotBeNull()
-      val last = outputSlotOf(length, FIXTURE_FRAME_RATE) - 1
+      val last = outputSlotOf(length, FrameRate.of(FIXTURE_FRAME_RATE)) - 1
 
       for (back in SLOTS_BEFORE_LAST) {
-        val at = outputSlotTime(last - back, FIXTURE_FRAME_RATE)
+        val at = outputSlotTime(last - back, FrameRate.of(FIXTURE_FRAME_RATE))
         val seeks = rig.seeksCompleted
         rig.player.seekTo(at, SeekAccuracy.Exact)
         awaitOrFail("the seek to $at to land") { rig.seeksCompleted > seeks }
@@ -207,7 +209,8 @@ class AndroidPausedSurfaceMediaTest {
     assertFramesSimilar(held, shown, MIN_PSNR_DB, MIN_SSIM, "the surface does not show the slot the playhead is on")
     assertFramesDiffer(after, shown, MIN_PSNR_DB, MIN_SSIM, "the surface shows the slot after the playhead's")
     withClue("the playhead is off the slot") {
-      outputSlotOf(player.currentPosition(), FIXTURE_FRAME_RATE) shouldBe outputSlotOf(slotTime, FIXTURE_FRAME_RATE)
+      outputSlotOf(player.currentPosition(), FrameRate.of(FIXTURE_FRAME_RATE)) shouldBe
+        outputSlotOf(slotTime, FrameRate.of(FIXTURE_FRAME_RATE))
     }
   }
 
@@ -273,7 +276,10 @@ class AndroidPausedSurfaceMediaTest {
 
     // A slot inside the panned clip, where the frames either side are a different picture.
     val PANNED_SLOT: Duration =
-      outputSlotTime(outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FIXTURE_FRAME_RATE) + 1, FIXTURE_FRAME_RATE)
+      outputSlotTime(
+        outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FrameRate.of(FIXTURE_FRAME_RATE)) + 1,
+        FrameRate.of(FIXTURE_FRAME_RATE),
+      )
 
     // Another slot of the panned clip, a few frames on.
     val LATER_SLOT: Duration = PANNED_SLOT + FIXTURE_FRAME_STEP * LATER_FRAMES

@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 
 /**
@@ -250,7 +251,7 @@ public class ExportPlan
  * @property bitrate The video bitrate the encoder is handed. Null on a copy, which writes the source's own, and on an
  * audio-only export, which writes no video.
  * @property frameRate The frame rate the export writes, in frames per second. The planner resolves it from the spec,
- * the source or a default, so it is always above zero.
+ * the source or a default.
  * @property audioFormat The audio format the whole composition is normalised to, or null when there
  *   is no audio.
  * @property keyFrameSpacing How many frames apart the encoder is asked to place key frames, resolved from
@@ -265,12 +266,11 @@ public class OutputFormat
     public val videoCodec: VideoCodec,
     public val audioCodec: AudioCodec,
     public val bitrate: Bitrate?,
-    public val frameRate: Int,
+    public val frameRate: FrameRate,
     public val audioFormat: AudioFormat?,
     public val keyFrameSpacing: Int?,
   ) {
     init {
-      require(frameRate > 0) { "An output frame rate must be above zero, got $frameRate." }
       require(keyFrameSpacing == null || keyFrameSpacing > 0) {
         "Key frames must be at least one frame apart, got $keyFrameSpacing."
       }

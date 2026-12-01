@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -48,7 +49,7 @@ class AndroidPlayerSwapMediaTest {
   fun aPlayerBuiltForASecondVideoSequenceTakesTheTransportAndTheVolume() =
     contractTest { scope ->
       val plain = androidFixtureComposition()
-      val layered = plain.cutInTwo(FIXTURE_FRAME_RATE)
+      val layered = plain.cutInTwo(FrameRate.of(FIXTURE_FRAME_RATE))
       val subject = AndroidEngineUnderTest(scope, SecondVideoSequencePlanner(layered))
       withEngine(subject.engine) { recorder ->
         subject.engine.awaitComposition(plain).shouldBeInstanceOf<SetCompositionResult.Success>()

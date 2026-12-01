@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.test.LoopingCases
 import dev.jordond.filmstrip.transform.internal.passesCovering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -38,12 +39,12 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
       val laid = resolved.tracks.single().clips
       val composition = resolved.toAvComposition()
 
-      val opens = laid.map { gridTime(it.span.start, FRAME_RATE).asLaid() }
+      val opens = laid.map { gridTime(it.span.start, FrameRate.of(FRAME_RATE)).asLaid() }
       composition.spans.map { it.start } shouldBe opens
       composition.spans[2].start shouldNotBe laid[2].span.start
       val video = composition.segmentsOf(AVMediaTypeVideo)
       video.map { it.start } shouldBe opens
-      video.last().end shouldBe gridTime(laid.last().span.end(), FRAME_RATE).asLaid()
+      video.last().end shouldBe gridTime(laid.last().span.end(), FrameRate.of(FRAME_RATE)).asLaid()
     }
 
   // The same clips with the last one turned down, so its level is written as a ramp. Only the picture moves onto the
@@ -80,9 +81,9 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
             clip(long, Size(1280, 720), trim.start, trim.start + pass.length)
           },
         )
-      val composition = loopingComposition(laid, Duration.ZERO, LoopingCases.PRIMARY_RUN, GRID_RATE)
+      val composition = loopingComposition(laid, Duration.ZERO, LoopingCases.PRIMARY_RUN, FrameRate.of(GRID_RATE))
 
-      val opens = laid.map { gridTime(it.span.start, GRID_RATE).asLaid() }
+      val opens = laid.map { gridTime(it.span.start, FrameRate.of(GRID_RATE)).asLaid() }
       composition.spans.map { it.start } shouldBe opens
       composition.spans.zipWithNext().forEach { (first, second) -> first.end shouldBe second.start }
       withClue("the last span ends at ${composition.spans.last().end}, short of the ${LoopingCases.PRIMARY_RUN} run") {
@@ -90,7 +91,7 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
       }
       val video = composition.segmentsOf(AVMediaTypeVideo)
       video.map { it.start } shouldBe opens
-      video.last().end shouldBe gridTime(LoopingCases.PRIMARY_RUN, GRID_RATE).asLaid()
+      video.last().end shouldBe gridTime(LoopingCases.PRIMARY_RUN, FrameRate.of(GRID_RATE)).asLaid()
     }
 
   // The middle clip runs from 1.000 to 1.010 s, and at 25 fps both of its ends land on slot 25, so it covers no slot
@@ -100,12 +101,13 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
     runTest {
       val resolved = sliverBetweenTwoClips()
       val laid = resolved.tracks.single().clips
-      outputSlotsOf(laid[1].span, GRID_RATE).isEmpty() shouldBe true
+      outputSlotsOf(laid[1].span, FrameRate.of(GRID_RATE)).isEmpty() shouldBe true
 
       val composition = resolved.toAvComposition()
 
       val video = composition.segmentsOf(AVMediaTypeVideo)
-      video.map { it.start } shouldBe listOf(laid[0], laid[2]).map { gridTime(it.span.start, GRID_RATE).asLaid() }
+      video.map { it.start } shouldBe
+        listOf(laid[0], laid[2]).map { gridTime(it.span.start, FrameRate.of(GRID_RATE)).asLaid() }
       video.zipWithNext().forEach { (first, second) -> first.end shouldBe second.start }
       composition.segmentsOf(AVMediaTypeAudio).map { it.start } shouldBe laid.map { it.span.start.asLaid() }
       composition.spans.map { it.attributes.inputSize } shouldBe
@@ -126,11 +128,11 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
             clip(first, Size(640, 360), Duration.ZERO, pass.length, mediaDuration = OUTLASTING)
           },
         )
-      val composition = loopingComposition(laid, Duration.ZERO, run, GRID_RATE)
+      val composition = loopingComposition(laid, Duration.ZERO, run, FrameRate.of(GRID_RATE))
 
-      composition.spans.map { it.start } shouldBe laid.map { gridTime(it.span.start, GRID_RATE).asLaid() }
+      composition.spans.map { it.start } shouldBe laid.map { gridTime(it.span.start, FrameRate.of(GRID_RATE)).asLaid() }
       composition.spans.zipWithNext().forEach { (first, second) -> first.end shouldBe second.start }
-      composition.composition.duration.toDuration() shouldBe gridTime(run, GRID_RATE).asLaid()
+      composition.composition.duration.toDuration() shouldBe gridTime(run, FrameRate.of(GRID_RATE)).asLaid()
     }
 
   // 16 ms is 0.48 of a slot at 30 fps and 17 ms is 0.51, so one start rounds down and the other up. The picture opens
@@ -145,12 +147,12 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
         val laid = laidFrom(start, listOf(clip(first, Size(640, 360), Duration.ZERO, 1.seconds)))
         val composition = loopingComposition(laid, start, start + 1.seconds)
 
-        val opening = gridTime(start, FRAME_RATE)
+        val opening = gridTime(start, FrameRate.of(FRAME_RATE))
         val video = composition.segmentsOf(AVMediaTypeVideo)
         video.map { Triple(it.start, it.end, it.empty) } shouldBe
           listOfNotNull(
             Triple(Duration.ZERO, opening.asLaid(), true).takeIf { opening > Duration.ZERO },
-            Triple(opening.asLaid(), gridTime(laid.single().span.end(), FRAME_RATE).asLaid(), false),
+            Triple(opening.asLaid(), gridTime(laid.single().span.end(), FrameRate.of(FRAME_RATE)).asLaid(), false),
           )
         val audio = composition.segmentsOf(AVMediaTypeAudio)
         audio.first { !it.empty }.start shouldBe start.asLaid()
@@ -175,16 +177,16 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
               clip(first, Size(640, 360), Duration.ZERO, UNEVEN_SHORT),
             ),
           duration = (UNEVEN_LONG + UNEVEN_SHORT) * 2,
-          frameRate = UNEVEN_RATE,
+          frameRate = FrameRate.of(UNEVEN_RATE),
         )
       val laid = resolved.tracks.single().clips
 
       val composition = resolved.toAvComposition()
       val video = composition.segmentsOf(AVMediaTypeVideo)
 
-      video.map { it.start } shouldBe laid.map { gridTime(it.span.start, UNEVEN_RATE).asLaid() }
+      video.map { it.start } shouldBe laid.map { gridTime(it.span.start, FrameRate.of(UNEVEN_RATE)).asLaid() }
       video.zipWithNext().forEach { (first, second) -> first.end shouldBe second.start }
-      video.last().end shouldBe gridTime(laid.last().span.end(), UNEVEN_RATE).asLaid()
+      video.last().end shouldBe gridTime(laid.last().span.end(), FrameRate.of(UNEVEN_RATE)).asLaid()
       composition.spans.map { it.start } shouldBe video.map { it.start }
     }
 
@@ -202,14 +204,17 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
               clip(first, Size(640, 360), Duration.ZERO, 1.seconds),
             ),
           duration = 2_030.milliseconds,
-          frameRate = WHOLE_TICK_RATE,
+          frameRate = FrameRate.of(WHOLE_TICK_RATE),
         )
       val laid = resolved.tracks.single().clips
 
       val composition = resolved.toAvComposition()
       val video = composition.segmentsOf(AVMediaTypeVideo)
 
-      val frames = laid.map { frameTimeOf(outputSlotOf(it.span.start, WHOLE_TICK_RATE), WHOLE_TICK_RATE) }
+      val frames =
+        laid.map {
+          frameTimeOf(outputSlotOf(it.span.start, FrameRate.of(WHOLE_TICK_RATE)), FrameRate.of(WHOLE_TICK_RATE))
+        }
       listOf(composition.spans.map { it.start }, video.map { it.start }).forEach { opens ->
         opens.size shouldBe frames.size
         opens.zip(frames).forEach { (opened, frame) ->
@@ -218,7 +223,8 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
           }
         }
       }
-      val closes = frameTimeOf(outputSlotOf(laid.last().span.end(), WHOLE_TICK_RATE), WHOLE_TICK_RATE)
+      val closes =
+        frameTimeOf(outputSlotOf(laid.last().span.end(), FrameRate.of(WHOLE_TICK_RATE)), FrameRate.of(WHOLE_TICK_RATE))
       withClue("the video ends at ${video.last().end}") {
         ((video.last().end - closes).absoluteValue <= ON_THE_FRAME).shouldBeTrue()
       }
@@ -231,7 +237,7 @@ class AvCompositionFrameGridTest : AvCompositionCase() {
     clips: List<ResolvedClip>,
     start: Duration,
     duration: Duration,
-    frameRate: Int = FRAME_RATE,
+    frameRate: FrameRate = FrameRate.of(FRAME_RATE),
   ): AvComposition = loopingResolved(clips, start, duration, frameRate).toAvComposition()
 
   private companion object {

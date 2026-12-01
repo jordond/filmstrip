@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -144,16 +145,24 @@ class AppleShownFrameMediaTest {
     runTest(timeout = TIMEOUT) {
       val source = hdrFixture(HdrTransfer.Pq)
       val trim = TimeRange.of(Duration.ZERO, 1.seconds)
-      val graph = graphOf(clipOf(source, trim, 1.0), ExportSpec(frameRate = TONE_MAP_RATE, hdr = HdrMode.ToneMapToSdr))
+      val graph =
+        graphOf(
+          clipOf(source, trim, 1.0),
+          ExportSpec(frameRate = FrameRate.of(TONE_MAP_RATE), hdr = HdrMode.ToneMapToSdr),
+        )
       val times = checkNotNull(videoTrackOf(source).sampleTimesAround(Duration.ZERO, 1.seconds)).times
-      val slots = slotsOf(trim, 1.0, TONE_MAP_RATE)
-      val targets = slots.map { sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, 1.0, it, TONE_MAP_RATE, Duration.ZERO) }
+      val slots = slotsOf(trim, 1.0, FrameRate.of(TONE_MAP_RATE))
+      val targets =
+        slots.map {
+          sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, 1.0, it, FrameRate.of(TONE_MAP_RATE), Duration.ZERO)
+        }
 
       graph.drawnByCompositor.shouldBeTrue()
       withClue("no slot reads a frame other than the one at or before its source time") {
         (nearestFrames(times, targets) != targets.map { target -> times.indexOfLast { it <= target } }).shouldBeTrue()
       }
-      slots.map { graph.laidFrameAt(outputSlotTime(it, TONE_MAP_RATE), times) } shouldBe nearestFrames(times, targets)
+      slots.map { graph.laidFrameAt(outputSlotTime(it, FrameRate.of(TONE_MAP_RATE)), times) } shouldBe
+        nearestFrames(times, targets)
     }
 
   // Exports written at speed 1 and checks every slot shows its nearest frame, on the route asked for.
@@ -167,14 +176,21 @@ class AppleShownFrameMediaTest {
     withClue("no slot reads a frame other than the one at or before its source time") {
       (nearestFrames(times, targets) != targets.map { target -> times.indexOfLast { it <= target } }).shouldBeTrue()
     }
-    graphOf(clipOf(written, trim, 1.0), ExportSpec(frameRate = RATE)).drawnByCompositor shouldBe throughCompositor
+    graphOf(clipOf(written, trim, 1.0), ExportSpec(frameRate = FrameRate.of(RATE))).drawnByCompositor shouldBe
+      throughCompositor
     shownFrames(written, trim, 1.0) shouldBe nearestFrames(times, targets)
   }
 
   private fun writeFilmClip(
     path: String,
     matrix: String?,
-  ) = writeOffGridClip(path, frameRate = FILM_RATE, frames = FRAMES, endsAt = filmTime(FRAMES), matrix = matrix)
+  ) = writeOffGridClip(
+    path,
+    frameRate = FrameRate.of(FILM_RATE),
+    frames = FRAMES,
+    endsAt = filmTime(FRAMES),
+    matrix = matrix,
+  )
 
   private fun filmTime(frame: Int): Duration = 1.seconds * frame / FILM_RATE
 
@@ -225,13 +241,13 @@ class AppleShownFrameMediaTest {
     speed: Double,
   ): List<Duration> =
     slotsOf(trim, speed).map {
-      sourceTimeOfSlot(trim.start, Duration.ZERO, speed, it, RATE, trim.start)
+      sourceTimeOfSlot(trim.start, Duration.ZERO, speed, it, FrameRate.of(RATE), trim.start)
     }
 
   private fun slotsOf(
     trim: TimeRange,
     speed: Double,
-    rate: Int = RATE,
+    rate: FrameRate = FrameRate.of(RATE),
   ): LongRange = outputSlotsOf(TimeRange.of(Duration.ZERO, outputLengthOf(checkNotNull(trim.duration), speed)), rate)
 
   private fun clipOf(
@@ -260,7 +276,7 @@ class AppleShownFrameMediaTest {
     val composition = clipOf(written, trim, speed)
     val output = TestScratch.directory + "filmstrip-apple-shown-$speed.mp4"
     exported(composition, output)
-    val shown = slotsOf(trim, speed).map { frameIndexOf(frameOf(output, outputSlotTime(it, RATE))) }
+    val shown = slotsOf(trim, speed).map { frameIndexOf(frameOf(output, outputSlotTime(it, FrameRate.of(RATE)))) }
     remove(output)
     return shown
   }
@@ -274,7 +290,13 @@ class AppleShownFrameMediaTest {
     composition: Composition,
     output: String,
   ) = withContext(Dispatchers.Default) {
-    val statuses = filmstrip.export(composition, ExportSpec(frameRate = RATE), MediaSink.of(output)).toList()
+    val statuses =
+      filmstrip
+        .export(
+          composition,
+          ExportSpec(frameRate = FrameRate.of(RATE)),
+          MediaSink.of(output),
+        ).toList()
     when (val finished = statuses.last()) {
       is ExportStatus.Failure -> error(finished.error.message)
       else -> finished.shouldBeInstanceOf<ExportStatus.Success>()

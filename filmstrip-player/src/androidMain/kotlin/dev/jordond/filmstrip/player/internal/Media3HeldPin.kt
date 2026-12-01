@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 
 /**
@@ -21,7 +22,7 @@ import kotlin.time.Duration
  */
 internal class Media3HeldPin(
   private val player: () -> Player?,
-  private val frameRate: () -> Int?,
+  private val frameRate: () -> FrameRate?,
   private val firstSlotOf: (Duration) -> Duration = { it },
   private val pinSlot: (Duration?) -> Unit = {},
   private val drawn: () -> Duration? = { null },

@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.ffprobe
 import dev.jordond.filmstrip.ffmpeg.support.hostFfprobe
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -43,7 +44,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -134,7 +134,7 @@ class FfmpegExportMediaTest {
           ).shouldBeInstanceOf<ProbeResult.Success>()
       val video = result.info.video.shouldNotBeNull()
       video.displaySize shouldBe Size(640, 360)
-      video.frameRate!!.roundToInt() shouldBe 30
+      video.frameRate shouldBe FrameRate.of(30)
       result.info.audio
         .shouldNotBeNull()
         .sampleRate shouldBe 48_000

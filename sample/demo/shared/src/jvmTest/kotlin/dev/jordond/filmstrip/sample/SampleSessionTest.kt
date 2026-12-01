@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
@@ -424,7 +425,7 @@ class SampleSessionTest {
         displaySize = Size(1280, 720),
         rotationDegrees = 0,
         pixelAspectRatio = 1f,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         codec = TrackCodec("avc1", CodecKind.Other),
         bitDepth = null,
         colorSpace = ColorSpace.Bt709,

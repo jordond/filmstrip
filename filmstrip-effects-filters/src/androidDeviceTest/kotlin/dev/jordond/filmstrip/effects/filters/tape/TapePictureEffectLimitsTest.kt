@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -110,7 +111,7 @@ class TapePictureEffectLimitsTest {
       size,
       ColorSpace.Bt709,
       null,
-      30f,
+      FrameRate.of(30),
       span,
       opaque = NormalizedRect.Full,
       previewClock = null,

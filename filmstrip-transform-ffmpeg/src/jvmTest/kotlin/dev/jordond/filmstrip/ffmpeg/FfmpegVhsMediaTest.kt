@@ -34,6 +34,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
@@ -166,7 +167,7 @@ class FfmpegVhsMediaTest {
       val params = TapePictureParams.of(vhs)
       val tick =
         TapePictureSignal.tickAt(
-          outputSlotTime(READ_SLOT.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS),
         )
       val y = RAMP_HEIGHT - 1
       val row = TapePictureSignal.virtualRow(y, RAMP_HEIGHT)
@@ -243,7 +244,7 @@ class FfmpegVhsMediaTest {
       val params = TapePictureParams.of(vhs)
       val tick =
         TapePictureSignal.tickAt(
-          outputSlotTime(READ_SLOT.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS),
         )
       val y = RAMP_HEIGHT - 1
       val row = TapePictureSignal.virtualRow(y, RAMP_HEIGHT)
@@ -367,7 +368,7 @@ class FfmpegVhsMediaTest {
   private suspend fun assertSameFrameOnExport(composition: Composition) {
     val at = 1_000.milliseconds
     val windowed = draw.frames(composition, at, 1, ENCODED).single()
-    val exported = draw.exportedFrame(composition, outputSlotOf(at, FILTER_RATE).toInt(), ENCODED)
+    val exported = draw.exportedFrame(composition, outputSlotOf(at, FrameRate.of(FILTER_RATE)).toInt(), ENCODED)
 
     exported.size shouldBe windowed.size
     val error = meanCodes(windowed, exported)

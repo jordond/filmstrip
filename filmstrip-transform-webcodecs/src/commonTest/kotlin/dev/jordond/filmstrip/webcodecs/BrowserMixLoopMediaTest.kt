@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -277,7 +278,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
    * measured along with the bed rather than under it.
    */
   private suspend fun silentPrimary(): MediaSource =
-    MediaSource.Bytes(makeClip(frames = PRIMARY_FRAMES, frameRate = PRIMARY_RATE))
+    MediaSource.Bytes(makeClip(frames = PRIMARY_FRAMES, frameRate = FrameRate.of(PRIMARY_RATE)))
 
   private suspend fun probed(composition: Composition): Map<MediaSource, MediaInfo> {
     val prober = BrowserProber()

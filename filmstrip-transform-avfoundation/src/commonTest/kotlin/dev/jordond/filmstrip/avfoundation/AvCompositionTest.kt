@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import dev.jordond.filmstrip.transform.internal.heldTail
@@ -66,9 +67,9 @@ class AvCompositionTest : AvCompositionCase() {
       composition.spans.size shouldBe laid.size
       composition.spans.first().start shouldBe BED_START
       composition.spans.zipWithNext().forEach { (first, second) -> first.end shouldBe second.start }
-      composition.spans.last().heldFrom shouldBe outputSlotTime(resolved.heldTail.first - 1, FRAME_RATE)
+      composition.spans.last().heldFrom shouldBe outputSlotTime(resolved.heldTail.first - 1, FrameRate.of(FRAME_RATE))
       composition.composition.duration.toDuration() shouldBe
-        outputSlotTime(resolved.heldTail.last + 1, FRAME_RATE).asLaid()
+        outputSlotTime(resolved.heldTail.last + 1, FrameRate.of(FRAME_RATE)).asLaid()
     }
 
   @Test

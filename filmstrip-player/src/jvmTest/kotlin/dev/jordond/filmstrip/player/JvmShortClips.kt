@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
 import dev.jordond.filmstrip.player.contract.ShortClipBackend
@@ -48,10 +49,10 @@ internal object JvmShortClips : ShortClipBackend, ClipParityBackend by JvmClipPa
     return lines.count { it.isNotBlank() && !it.startsWith("#") }.toLong()
   }
 
-  private val copies = mutableMapOf<Int, MediaSource>()
+  private val copies = mutableMapOf<FrameRate, MediaSource>()
 
   // A copy of the moving source's file, so a clip cut from it is cut from another file than the moving source.
-  override suspend fun sourceAt(rate: Int): MediaSource =
+  override suspend fun sourceAt(rate: FrameRate): MediaSource =
     copies.getOrPut(rate) {
       val moving = JvmClipParity.movingSourceAt(rate).shouldBeInstanceOf<MediaSource.Path>()
       MediaSource.of(

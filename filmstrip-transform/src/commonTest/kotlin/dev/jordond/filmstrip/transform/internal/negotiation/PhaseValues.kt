@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
@@ -19,7 +20,7 @@ import kotlin.time.Duration
 
 internal fun loweringTarget(
   outputSize: Size = Size(1920, 1080),
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   hdrTransfer: HdrTransfer? = null,
 ) = LoweringTarget(
   outputSize = outputSize,
@@ -73,7 +74,7 @@ internal fun encodingOf(
   video: CodecChoice<VideoCodec> = CodecChoice(VideoCodec.H264, null),
   ceiling: Size? = null,
   overCeiling: Boolean = false,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   floor: Size? = null,
   underFloor: Boolean = false,
 ) = Encoding(

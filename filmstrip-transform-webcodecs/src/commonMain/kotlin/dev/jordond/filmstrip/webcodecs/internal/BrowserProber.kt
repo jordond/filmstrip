@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.SourceProber
 import dev.jordond.filmstrip.internal.SourceRead
 import dev.jordond.filmstrip.internal.awaitCatching
+import dev.jordond.filmstrip.internal.frameRateOf
 import dev.jordond.filmstrip.internal.missingVideoDecoder
 import dev.jordond.filmstrip.internal.noVideoDecoder
 import dev.jordond.filmstrip.internal.truncatedSource
@@ -207,7 +208,7 @@ internal class BrowserProber(
       displaySize = displaySizeOf(coded, rotation, pixelAspect),
       rotationDegrees = rotation,
       pixelAspectRatio = pixelAspect,
-      frameRate = measuredFrameRate(),
+      frameRate = measuredFrameRate()?.let { frameRateOf(it.toDouble()) },
       codec = trackCodec,
       bitDepth = bitDepth,
       colorSpace = space.primaries?.asString().toColorSpace(),

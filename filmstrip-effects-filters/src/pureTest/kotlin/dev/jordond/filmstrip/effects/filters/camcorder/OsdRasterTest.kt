@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -64,7 +65,7 @@ class OsdRasterTest {
   @Test
   fun `the record dot draws red on the blink and nothing off it`() {
     val spec = Camcorder(listOf(OsdElement.Rec()))
-    val osd = CamcorderOsd(spec, 30f)
+    val osd = CamcorderOsd(spec, FrameRate.of(30))
     val line = osd.stateAt(250.milliseconds).lines.single()
     val origin = osdLayout(1280, 720, spec.textSize).originOf(OsdCorner.TopLeft, 0, 1, line)
 
@@ -75,7 +76,7 @@ class OsdRasterTest {
 
   @Test
   fun `every pixel of every element is fully opaque or fully clear`() {
-    val osd = CamcorderOsd(EVERY_ELEMENT, 30f)
+    val osd = CamcorderOsd(EVERY_ELEMENT, FrameRate.of(30))
 
     listOf(250.milliseconds, 1_517.milliseconds, 2_750.milliseconds).forEach { time ->
       val raster = osd.rasterAt(time, 853, 480)
@@ -98,7 +99,7 @@ class OsdRasterTest {
     val counter = OsdElement.Counter(start = 9.hours + 59.minutes + 59.seconds, withFrames = true, OsdCorner.TopLeft)
     val spec =
       Camcorder(listOf(OsdElement.Rec(OsdCorner.TopRight), counter, OsdElement.Label("OVER", OsdCorner.TopRight)))
-    val osd = CamcorderOsd(spec, 30f)
+    val osd = CamcorderOsd(spec, FrameRate.of(30))
     val changes = osd.changesWithin(ZERO, 2.seconds)
     val bytes = osd.rasterAt(ZERO, 320, 240).rgbaBytes()
 
@@ -121,7 +122,8 @@ class OsdRasterTest {
     corner: OsdCorner,
     width: Int,
     height: Int,
-  ): OsdRaster = CamcorderOsd(Camcorder(listOf(OsdElement.Label(text, corner))), 30f).rasterAt(ZERO, width, height)
+  ): OsdRaster =
+    CamcorderOsd(Camcorder(listOf(OsdElement.Label(text, corner))), FrameRate.of(30)).rasterAt(ZERO, width, height)
 
   private fun labelOrigin(
     text: String,
@@ -129,7 +131,7 @@ class OsdRasterTest {
     width: Int,
     height: Int,
   ): DotOrigin {
-    val osd = CamcorderOsd(Camcorder(listOf(OsdElement.Label(text, corner))), 30f)
+    val osd = CamcorderOsd(Camcorder(listOf(OsdElement.Label(text, corner))), FrameRate.of(30))
     val line = osd.stateAt(ZERO).lines.single()
     return osdLayout(width, height, Camcorder.DEFAULT_TEXT_SIZE).originOf(corner, 0, 1, line)
   }

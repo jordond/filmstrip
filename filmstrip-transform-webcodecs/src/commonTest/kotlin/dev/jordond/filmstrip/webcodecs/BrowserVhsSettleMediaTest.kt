@@ -28,6 +28,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -65,7 +66,7 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
       val picture = afterAnother(clip, null)
 
       listOf(OPENING_SLOT, OPENING_SLOT + FRAMES / 2).forEach { slot ->
-        val time = outputSlotTime(slot, FRAME_RATE)
+        val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
         val tick = TapePictureSignal.tickAt(time.toDouble(DurationUnit.SECONDS))
 
         withClue("slot $slot") {
@@ -78,7 +79,10 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
           ) shouldBeLessThan SIGNAL_CODES
         }
       }
-      val first = TapePictureSignal.tickAt(outputSlotTime(OPENING_SLOT, FRAME_RATE).toDouble(DurationUnit.SECONDS))
+      val first =
+        TapePictureSignal.tickAt(
+          outputSlotTime(OPENING_SLOT, FrameRate.of(FRAME_RATE)).toDouble(DurationUnit.SECONDS),
+        )
       val bottom = TapePictureSignal.virtualRow(HEIGHT - 1, HEIGHT)
       TapePictureSignal.trackingWeight(
         ANCHORED_LATE.seed,
@@ -102,7 +106,7 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
       val picture = afterAnother(clip, null)
 
       listOf(OPENING_SLOT, OPENING_SLOT + ANCHOR_FRAMES).forEach { slot ->
-        val time = outputSlotTime(slot, FRAME_RATE)
+        val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
         val tick = TapePictureSignal.tickAt(time.toDouble(DurationUnit.SECONDS))
 
         withClue("slot $slot") {
@@ -117,7 +121,7 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
       }
       val onIt =
         TapePictureSignal.tickAt(
-          outputSlotTime(OPENING_SLOT + ANCHOR_FRAMES, FRAME_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(OPENING_SLOT + ANCHOR_FRAMES, FrameRate.of(FRAME_RATE)).toDouble(DurationUnit.SECONDS),
         )
       TapePictureSignal.trackingWeight(
         ANCHORED_AFTER.seed,
@@ -137,7 +141,7 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
       val strengths = mutableListOf<Double>()
 
       SETTLE_SLOTS.forEach { slot ->
-        val time = outputSlotTime(slot, FRAME_RATE)
+        val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
         val tick = TapePictureSignal.tickAt(time.toDouble(DurationUnit.SECONDS))
         strengths += TapePictureSignal.bandSettle(tick, params)
 
@@ -159,16 +163,21 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
       val clip = rampClip()
       val settling = afterAnother(clip, LOCKING)
       val picture = afterAnother(clip, null)
-      val ramp = TapePictureRamp.of(LOCKING, TimeRange(outputSlotTime(OPENING_SLOT, FRAME_RATE))).shouldNotBeNull()
+      val ramp =
+        TapePictureRamp
+          .of(
+            LOCKING,
+            TimeRange(outputSlotTime(OPENING_SLOT, FrameRate.of(FRAME_RATE))),
+          ).shouldNotBeNull()
       val levels = mutableListOf<Double>()
 
       LOCK_SLOTS.forEach { slot ->
-        val time = outputSlotTime(slot, FRAME_RATE)
+        val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
         val tick = TapePictureSignal.tickAt(time.toDouble(DurationUnit.SECONDS))
         levels += ramp.levelAt(tick)
 
         withClue("slot $slot") {
-          val params = LOCKING.pictureParams(ramp.levelAt(tick), outputSlotTime(OPENING_SLOT, FRAME_RATE))
+          val params = LOCKING.pictureParams(ramp.levelAt(tick), outputSlotTime(OPENING_SLOT, FrameRate.of(FRAME_RATE)))
           worstCodes(drawn(settling, at = time), drawn(picture, at = time), LOCKING, tick, params) shouldBeLessThan
             SIGNAL_CODES
         }
@@ -187,7 +196,7 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
       val ramp = TapePictureRamp.of(LOCKING, TimeRange(Duration.ZERO)).shouldNotBeNull()
 
       listOf(0L, 3L, 6L, 9L).forEach { slot ->
-        val time = outputSlotTime(slot, FRAME_RATE)
+        val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
         val tick = TapePictureSignal.tickAt(time.toDouble(DurationUnit.SECONDS))
         val params = LOCKING.pictureParams(ramp.levelAt(tick), Duration.ZERO)
 
@@ -222,7 +231,7 @@ private const val MID = 0.5f
 private const val MIDDLE = 0.5
 
 // Where the clip after another opens on the composition, which a band and a settle on the clip count from.
-private val OPENS = outputSlotTime(OPENING_SLOT, 30)
+private val OPENS = outputSlotTime(OPENING_SLOT, FrameRate.of(30))
 private val ANCHORED_LATE = Vhs(tracking = Tracking.Rolling(0.8.seconds, height = 0.3f, snow = MID))
 
 // The same band set to be at the top six frames after the clip's first, which is a fifth of a second.

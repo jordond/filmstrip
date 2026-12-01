@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSink
@@ -58,7 +59,7 @@ public fun testVideoTrack(
   rotationDegrees: Int = 0,
   codedSize: Size = if (rotationDegrees % 180 == 0) displaySize else Size(displaySize.height, displaySize.width),
   pixelAspectRatio: Float = 1f,
-  frameRate: Float? = 30f,
+  frameRate: FrameRate? = FrameRate.of(30),
   codec: TrackCodec = TrackCodec("avc1", CodecKind.H264),
   bitDepth: Int? = null,
   colorSpace: ColorSpace = ColorSpace.Bt709,

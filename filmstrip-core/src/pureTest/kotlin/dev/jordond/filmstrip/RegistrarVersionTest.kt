@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -213,7 +214,7 @@ class RegistrarVersionTest {
     fun planOf(composition: Composition): ExportPlan =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null, null),
+        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(30), null, null),
         effectOrder = emptyList(),
         inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),

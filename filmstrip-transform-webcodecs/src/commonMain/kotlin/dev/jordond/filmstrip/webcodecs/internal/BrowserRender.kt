@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.earliestReadTime
 import dev.jordond.filmstrip.transform.internal.geometry.coverScale
@@ -79,7 +80,7 @@ internal class BrowserRender(
   val writesVideo: Boolean,
   val clips: List<RenderedClip>,
   val duration: Duration,
-  val frameRate: Int,
+  val frameRate: FrameRate,
   val width: Int,
   val height: Int,
   val videoEncoding: VideoEncoding?,
@@ -103,7 +104,7 @@ internal class BrowserRender(
    * How long one output slot runs in microseconds at [frameRate]. Every pass that walks the output frame by frame
    * steps on by this, and it is the duration each encoded frame carries.
    */
-  val stepUs: Double = MICROS_PER_SECOND / frameRate
+  val stepUs: Double = MICROS_PER_SECOND / frameRate.toDouble()
 
   /**
    * Where output [slot] sits on the composition timeline in microseconds at [frameRate], read off the shared grid.
@@ -236,7 +237,7 @@ private fun renderedClip(
   heldFrames: Long,
   toneMaps: Boolean,
   fill: Fill,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): RenderedClip {
   resolved.effects.requireDrawable()
   val raw = track.clips[resolved.sourceIndex]
@@ -318,7 +319,7 @@ private fun audioOnlyRender(plan: ResolvedComposition): BrowserRender =
     writesVideo = false,
     clips = emptyList(),
     duration = plan.duration,
-    frameRate = 0,
+    frameRate = plan.output.frameRate,
     width = 0,
     height = 0,
     videoEncoding = null,

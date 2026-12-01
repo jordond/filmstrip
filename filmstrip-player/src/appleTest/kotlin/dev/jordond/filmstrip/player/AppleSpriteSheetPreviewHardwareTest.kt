@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -86,7 +87,7 @@ class AppleSpriteSheetPreviewHardwareTest {
           val rect = overlay.placedOn(frame.size, SpriteSheets.CELL).rectOn(frame.size)
           val read = withClue("the frame at $target holds no cell") { frame.cellIn(rect).shouldNotBeNull() }
           withClue("the frame shown for $displayed after a seek to $target") {
-            read shouldBe timelineOf(sheet).frameAt(Duration.ZERO, displayed, RATE)
+            read shouldBe timelineOf(sheet).frameAt(Duration.ZERO, displayed, FrameRate.of(RATE))
           }
           shown += read
         }

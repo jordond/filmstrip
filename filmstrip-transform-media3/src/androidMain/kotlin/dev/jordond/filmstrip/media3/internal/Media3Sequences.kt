@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
@@ -149,7 +150,7 @@ internal class Lowering(
    */
   private fun gapItem(
     length: Duration,
-    rate: Int,
+    rate: FrameRate,
   ): EditedMediaItem {
     val mediaItem =
       MediaItem
@@ -164,7 +165,7 @@ internal class Lowering(
       .Builder(mediaItem)
       .setRemoveAudio(true)
       .setDurationUs(length.inWholeMicroseconds)
-      .setFrameRate(rate)
+      .setFrameRate(rate.wholeRateAtOrAbove)
       .setEffects(Effects(emptyList(), listOf(wrapper.wrap(gapPlacement))))
       .build()
   }
@@ -185,7 +186,7 @@ internal class Lowering(
    */
   private fun ResolvedClip.gridItem(
     length: Duration,
-    rate: Int,
+    rate: FrameRate,
     startsAt: Duration,
   ): EditedMediaItem {
     val shown = bounds[this]?.let { ShownFrames.of(this, it, rate) }
@@ -204,7 +205,7 @@ internal class Lowering(
         pace?.let { setSpeed(SpeedParameters(it, true)) }
       }
       // A maximum rather than a target: a higher-rate source has frames dropped, a lower-rate one is left alone.
-      .setFrameRate(rate)
+      .setFrameRate(rate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
           emptyList(),
@@ -244,7 +245,7 @@ internal class Lowering(
       .setRemoveVideo(removeVideo)
       .apply {
         sourceDuration(info)
-        setFrameRate(plan.output.frameRate)
+        setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
         atSpeed(sourceDuration, outputDuration)?.let { setSpeed(SpeedParameters(it, true)) }
       }.setEffects(
         Effects(
@@ -280,7 +281,7 @@ internal class Lowering(
       .Builder(clipped(preroll?.unit ?: start, end + (preroll?.encoderDelay ?: Duration.ZERO), always = true))
       .setRemoveVideo(true)
       .apply { sourceDuration(info) }
-      .setFrameRate(plan.output.frameRate)
+      .setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
           clipAudioSpeed(start - opens, speed, outputDuration, clipAudioProcessors(mixesAudio, liveGain)),
@@ -399,7 +400,7 @@ internal class Lowering(
       .setRemoveAudio(removeAudio)
       .setRemoveVideo(removeVideo)
       .setDurationUs(length.inWholeMicroseconds)
-      .setFrameRate(rate)
+      .setFrameRate(rate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
           emptyList(),
@@ -471,3 +472,8 @@ private class HeldPicture(
 )
 
 private const val MICROS_PER_MILLISECOND = 1000L
+
+// EditedMediaItem takes a whole rate, so a fractional one is handed the whole rate just above it and the frames written
+// are picked by slot placement.
+private val FrameRate.wholeRateAtOrAbove: Int
+  get() = ((numerator.toLong() + denominator - 1) / denominator).toInt()

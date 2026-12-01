@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.ByteArrayOutputStream
@@ -45,7 +46,7 @@ internal fun fragmentOf(
       layoutSize = frame,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = FILTER_RATE.toFloat(),
+      frameRate = FrameRate.of(FILTER_RATE),
       span = TimeRange(Duration.ZERO, 1.seconds),
       opaque = NormalizedRect.Full,
       previewClock = null,

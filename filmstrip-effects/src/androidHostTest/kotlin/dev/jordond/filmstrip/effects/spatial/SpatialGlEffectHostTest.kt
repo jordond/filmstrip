@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.effects.media3SignalUniforms
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
@@ -122,7 +123,7 @@ class SpatialGlEffectHostTest {
       layoutSize = Size(WIDTH, HEIGHT),
       colorSpace = if (transfer == null) ColorSpace.Bt709 else ColorSpace.Bt2020,
       hdrTransfer = transfer,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange.of(Duration.ZERO, 1.seconds),
       opaque = NormalizedRect.Full,
       previewClock = null,

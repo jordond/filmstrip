@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -79,7 +80,7 @@ class ExportGradeTest {
   fun `an export that names a setting tone maps and a full preview of it tone maps too`() {
     val settings =
       listOf(
-        ExportSpec(frameRate = 24),
+        ExportSpec(frameRate = FrameRate.of(24)),
         ExportSpec(videoCodec = VideoCodec.H264),
         ExportSpec(audioCodec = AudioCodec.Aac),
         ExportSpec(heightPx = 720),

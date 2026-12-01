@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effect.AuxTimeline
 import dev.jordond.filmstrip.effect.FilterArgument
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.picturePeakBytes
 import kotlin.time.Duration
@@ -36,7 +37,7 @@ internal class OpacityPlanes(
  */
 internal fun opacityNodes(
   frames: List<SampledFrame>,
-  rate: Int,
+  rate: FrameRate,
   planes: OpacityPlanes,
 ): List<FilterNode> {
   val opacity = frames.runsOf { opacityValue(it.frame) }
@@ -97,7 +98,7 @@ internal fun stillOpacityNodes(opacity: Float): List<FilterNode> =
 internal fun cellNodes(
   flipbook: Flipbook,
   frames: List<SampledFrame>?,
-  rate: Int,
+  rate: FrameRate,
   span: TimeRange,
   format: String,
 ): List<FilterNode> {
@@ -170,7 +171,7 @@ internal fun sheetTooLargeToDraw(
 internal fun scaleNode(
   width: FrameRuns,
   height: FrameRuns,
-  rate: Int?,
+  rate: FrameRate?,
 ): FilterNode {
   val clock = rate?.let(::branchFrameClock).orEmpty()
   return FilterNode(
@@ -206,7 +207,7 @@ internal fun heldAt(value: Int): FrameRuns = FrameRuns(listOf(FrameRun(0, value.
 internal fun PlacedPicture.windowGate(
   drawnRange: TimeRange,
   span: TimeRange,
-  rate: Int?,
+  rate: FrameRate?,
 ): FilterNode? {
   if (effect.visibleDuring == null) return null
   val end = drawnRange.endExclusive ?: return null
@@ -219,7 +220,7 @@ internal fun PlacedPicture.windowGate(
 // is drawn for as long as the branch it merges onto, so the still is repeated across that whole
 // drawn range. A pipeline that resolved neither a rate nor a bounded span has nothing to repeat it over.
 internal fun Attributes.auxTimeline(): AuxTimeline? {
-  val rate = frameRate?.takeIf { it > 0f } ?: return null
+  val rate = frameRate ?: return null
   val length = span.duration ?: return null
 
   return AuxTimeline(rate, length)
@@ -232,7 +233,7 @@ internal fun Attributes.auxTimeline(): AuxTimeline? {
 internal fun frameIndexAt(
   time: Duration,
   span: TimeRange,
-  rate: Int,
+  rate: FrameRate,
 ): Int {
   val landed = outputSlotOf(time, rate)
   val atOrAfter = if (outputSlotTime(landed, rate) < time.inWholeMicroseconds.microseconds) landed + 1 else landed
@@ -246,12 +247,12 @@ internal fun frameIndexAt(
 private fun branchSeconds(
   time: Duration,
   span: TimeRange,
-  rate: Int?,
+  rate: FrameRate?,
 ): String =
   if (rate == null) {
     (time - span.start).toDouble(DurationUnit.SECONDS).toString()
   } else {
-    ((frameIndexAt(time, span, rate) - HALF_FRAME) / rate).toString()
+    ((frameIndexAt(time, span, rate) - HALF_FRAME) * rate.denominator / rate.numerator).toString()
   }
 
 // Half a frame, in frames, which is how far ahead of a frame a window bound is written.

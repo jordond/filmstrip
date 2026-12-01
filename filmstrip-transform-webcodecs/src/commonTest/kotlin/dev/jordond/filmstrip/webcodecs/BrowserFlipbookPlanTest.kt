@@ -38,6 +38,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
@@ -235,7 +236,7 @@ class BrowserFlipbookPlanTest {
       for (slot in 0 until CLIP_LENGTH.inWholeMilliseconds * FRAME_RATE / MILLIS) {
         for (inside in listOf(0.0, 1.0 / 3, 2.0 / 3)) {
           val time = ((slot + inside) / FRAME_RATE).seconds
-          val index = picture.timeline.frameAt(drawnStart, time, FRAME_RATE)
+          val index = picture.timeline.frameAt(drawnStart, time, FrameRate.of(FRAME_RATE))
           seen += index
           withClue("slot $slot at $time") { lowered.drawAt(time).shouldNotBeNull().cell shouldBe grid.cells[index] }
         }
@@ -333,7 +334,7 @@ class BrowserFlipbookPlanTest {
     for (slot in 0 until slots) {
       for (inside in listOf(0.0, 1.0 / 3, 2.0 / 3)) {
         val time = ((slot + inside) / FRAME_RATE).seconds
-        val index = timeline.frameAt(drawnStart, time, FRAME_RATE)
+        val index = timeline.frameAt(drawnStart, time, FrameRate.of(FRAME_RATE))
         seen += index
         withClue("slot $slot at $time") { overlay.drawAt(time).shouldNotBeNull().cell shouldBe cellOf(index) }
       }

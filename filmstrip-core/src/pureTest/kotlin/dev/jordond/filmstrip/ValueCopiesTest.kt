@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlayerConfig
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
@@ -86,7 +87,7 @@ class ValueCopiesTest {
       VideoQuality.Low,
       VideoCodec.Hevc,
       AudioCodec.Aac,
-      24,
+      FrameRate.of(24),
       HdrMode.KeepHdr,
       true,
       2.seconds,
@@ -341,14 +342,14 @@ class ValueCopiesTest {
           s.strict,
           s.keyFrameInterval,
         ),
-      s.withFrameRate(60) to
+      s.withFrameRate(FrameRate.of(60)) to
         ExportSpec(
           s.heightPx,
           s.bitrate,
           s.quality,
           s.videoCodec,
           s.audioCodec,
-          60,
+          FrameRate.of(60),
           s.hdr,
           s.strict,
           s.keyFrameInterval,

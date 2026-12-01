@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
@@ -273,7 +274,7 @@ class GraphLoweringTest : GraphLoweringCase() {
               displaySize = Size(1920, 1080),
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
@@ -327,7 +328,7 @@ class GraphLoweringTest : GraphLoweringCase() {
             videoCodec = VideoCodec.H264,
             audioCodec = AudioCodec.Aac,
             bitrate = null,
-            frameRate = 30,
+            frameRate = FrameRate.of(30),
             audioFormat = null,
             keyFrameSpacing = null,
           ),

@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.compareFrames
@@ -138,7 +139,7 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
   fun `a seek inside a frame period carries the branch onto the frame it lands on`() =
     runTest(timeout = TIMEOUT) {
       val faded = overlaid(watermark(animation = fade(inDuration = OFF_GRID_FADE)))
-      val slot = outputSlotOf(OFF_GRID_POSITION, FIXTURE_RATE)
+      val slot = outputSlotOf(OFF_GRID_POSITION, FrameRate.of(FIXTURE_RATE))
 
       val read = open(faded, Duration.ZERO)
       val forward =
@@ -157,7 +158,7 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
           seeked.close()
         }
 
-      seeked.startPosition shouldBe outputSlotTime(slot, FIXTURE_RATE)
+      seeked.startPosition shouldBe outputSlotTime(slot, FrameRate.of(FIXTURE_RATE))
       withClue("the branch was read a frame off the one the clip delivered") {
         forward.contentEquals(landed).shouldBeTrue()
       }
@@ -212,7 +213,7 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
     at: Duration,
     shown: ByteArray,
   ) {
-    val slot = outputSlotOf(at, FIXTURE_RATE).toInt()
+    val slot = outputSlotOf(at, FrameRate.of(FIXTURE_RATE)).toInt()
     val written = filterFrames.exportedFrame(composition, slot, ExportSpec(bitrate = HIGH_BITRATE))
 
     compareFrames(TestFrame(written, FIXTURE_FRAME), TestFrame(shown, FIXTURE_FRAME)).psnrDb shouldBeGreaterThanOrEqual

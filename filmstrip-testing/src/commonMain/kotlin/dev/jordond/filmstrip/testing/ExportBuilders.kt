@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.PlannedEffect
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSink
 import kotlin.time.Duration
@@ -97,7 +98,7 @@ public fun testOutputFormat(
   videoCodec: VideoCodec = VideoCodec.H264,
   audioCodec: AudioCodec = AudioCodec.Aac,
   bitrate: Bitrate? = Bitrate.mbps(8),
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   audioFormat: AudioFormat? = testAudioFormat(),
   keyFrameSpacing: Int? = null,
 ): OutputFormat = OutputFormat(size, videoCodec, audioCodec, bitrate, frameRate, audioFormat, keyFrameSpacing)

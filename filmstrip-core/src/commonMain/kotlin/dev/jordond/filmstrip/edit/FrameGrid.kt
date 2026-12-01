@@ -26,17 +26,6 @@ public fun outputSlotOf(
 }
 
 /**
- * The output slot [time] lands on at a whole [frameRate].
- *
- * @throws IllegalArgumentException when [frameRate] is zero or negative.
- */
-@InternalFilmstripApi
-public fun outputSlotOf(
-  time: Duration,
-  frameRate: Int,
-): Long = outputSlotOf(time, FrameRate.of(frameRate))
-
-/**
  * The output slots [span] covers at [frameRate].
  *
  * Runs from the slot the span's start lands on up to, and not including, the slot its end lands on, so the span covers
@@ -48,17 +37,6 @@ public fun outputSlotsOf(
   span: TimeRange,
   frameRate: FrameRate,
 ): LongRange = outputSlotOf(span.start, frameRate) until outputSlotOf(checkNotNull(span.endExclusive), frameRate)
-
-/**
- * The output slots [span] covers at a whole [frameRate].
- *
- * @throws IllegalArgumentException when [frameRate] is zero or negative.
- */
-@InternalFilmstripApi
-public fun outputSlotsOf(
-  span: TimeRange,
-  frameRate: Int,
-): LongRange = outputSlotsOf(span, FrameRate.of(frameRate))
 
 /**
  * Where [slot] sits on the composition timeline at [frameRate].
@@ -75,17 +53,6 @@ public fun outputSlotTime(
   val micros = mulAddDiv(magnitude, frameRate.denominator * MICROS_PER_SECOND, 0, frameRate.numerator.toLong())
   return (if (slot < 0) -micros else micros).microseconds
 }
-
-/**
- * Where [slot] sits on the composition timeline at a whole [frameRate].
- *
- * @throws IllegalArgumentException when [frameRate] is zero or negative.
- */
-@InternalFilmstripApi
-public fun outputSlotTime(
-  slot: Long,
-  frameRate: Int,
-): Duration = outputSlotTime(slot, FrameRate.of(frameRate))
 
 // floor((a * b + add) / divisor) for a, b and add at or above zero and a positive divisor. The product can pass a Long
 // at a rate read off a fine time scale, so it is carried in two halves and divided bit by bit, saturating at

@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
 import dev.jordond.filmstrip.player.contract.MOVING_PAN
@@ -61,7 +62,7 @@ internal object AppleShortClips : ShortClipBackend, ClipParityBackend by AppleCl
     }
   }
 
-  override suspend fun sourceAt(rate: Int): MediaSource {
+  override suspend fun sourceAt(rate: FrameRate): MediaSource {
     val moving = Clip(fixtureClip, MOVING_RUN, effects = listOf(MOVING_PAN))
     val path = AppleClipParity.export(Composition(listOf(Track(listOf(moving)))), ExportSpec(frameRate = rate))
     return MediaSource.of(path)

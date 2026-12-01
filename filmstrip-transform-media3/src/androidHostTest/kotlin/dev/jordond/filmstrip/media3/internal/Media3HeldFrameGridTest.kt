@@ -4,6 +4,7 @@ import androidx.media3.common.util.SpeedProviderUtil
 import androidx.media3.common.util.SpeedProviderUtil.SpeedProviderMapper
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.shouldBe
@@ -26,14 +27,20 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
     val clip = clip(source = "clip0.mp4", length = 2_020.milliseconds, at = Duration.ZERO, start = Duration.ZERO)
 
     val item =
-      composition(listOf(clip), frameRate = 30)
+      composition(listOf(clip), frameRate = FrameRate.of(30))
         .lower(clip to sourceEndingAt(2.seconds))
         .first()
         .editedMediaItems
         .single()
 
-    val slots = outputSlotsOf(clip.span, 30)
-    val length = (outputSlotTime(slots.last + 1, 30) - outputSlotTime(slots.first, 30)).inWholeMicroseconds
+    val slots = outputSlotsOf(clip.span, FrameRate.of(30))
+    val length =
+      (
+        outputSlotTime(
+          slots.last + 1,
+          FrameRate.of(30),
+        ) - outputSlotTime(slots.first, FrameRate.of(30))
+      ).inWholeMicroseconds
     val decoded = item.clippedUs()
     item.presentationDurationUs shouldBe length
     SpeedProviderUtil.getDurationAfterSpeedProviderApplied(item.speedProvider, decoded) shouldBe length
@@ -96,7 +103,7 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
     val clip = clip(source = "clip0.mp4", length = 2_020.milliseconds, at = Duration.ZERO, start = Duration.ZERO)
 
     val item =
-      composition(listOf(clip), frameRate = 30)
+      composition(listOf(clip), frameRate = FrameRate.of(30))
         .lower(clip to sourceEndingAt(2.seconds))
         .first()
         .editedMediaItems
@@ -113,7 +120,7 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
   @Test
   fun `a preview reads a held stretch at the frame it holds`() {
     val clip = clip(source = "clip0.mp4", length = 2_020.milliseconds, at = Duration.ZERO, start = Duration.ZERO)
-    val composition = composition(listOf(clip), frameRate = 30)
+    val composition = composition(listOf(clip), frameRate = FrameRate.of(30))
 
     val span = composition.toMedia3Preview(boundsOf(composition, clip to sourceEndingAt(2.seconds))).spans.single()
 

@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.contract
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionResult
 import io.kotest.assertions.withClue
@@ -27,7 +28,7 @@ import kotlin.time.Duration.Companion.microseconds
 internal class ReadbackSlotContract(
   private val createEngine: (CoroutineScope) -> EngineUnderTest,
   private val fixture: Composition,
-  private val rate: Int,
+  private val rate: FrameRate,
 ) {
   /**
    * Seeks exactly to each position of three slots spread over the fixture and reads a frame back at it.
@@ -69,7 +70,10 @@ internal class ReadbackSlotContract(
 
   // The earliest whole microsecond outputSlotOf sends to [slot], which is the half way point before it.
   private fun firstMicrosecondOf(slot: Long): Duration =
-    ((2 * slot - 1) * MICROS_PER_SECOND + 2 * rate - 1).div(2L * rate).microseconds
+    ((2 * slot - 1) * rate.denominator * MICROS_PER_SECOND + 2L * rate.numerator - 1)
+      .div(
+        2L * rate.numerator,
+      ).microseconds
 
   private companion object {
     val POINTS = listOf(0.25, 0.5, 0.75)

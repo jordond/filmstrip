@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.TrackCodec
@@ -58,17 +59,16 @@ class OutputDriftTest {
     drift(plan(), written(video = video(codec = TrackCodec("prores", CodecKind.Other)))) shouldBe null
   }
 
-  // The tolerance is half a frame per second either way, so a rate inside it reads as the planned one.
+  // The tolerance is half a frame per second either way, so the NTSC rate just under the planned one reads as it.
   @Test
   fun `a frame rate within the tolerance is not drift`() {
-    drift(plan(), written(video = video(frameRate = 30.4f))) shouldBe null
-    drift(plan(), written(video = video(frameRate = 29.6f))) shouldBe null
+    drift(plan(), written(video = video(frameRate = FrameRate.ntsc(30)))) shouldBe null
   }
 
   @Test
   fun `a frame rate past the tolerance drifts`() {
-    drift(plan(), written(video = video(frameRate = 25f))) shouldBe
-      "The written file runs at 25.0 fps, and the plan asked for 30."
+    drift(plan(), written(video = video(frameRate = FrameRate.of(25)))) shouldBe
+      "The written file runs at 25 fps, and the plan asked for 30 fps."
   }
 
   @Test
@@ -129,7 +129,7 @@ class OutputDriftTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = audioFormat,
           keyFrameSpacing = null,
         ),
@@ -155,7 +155,7 @@ class OutputDriftTest {
 
   private fun video(
     displaySize: Size = SIZE,
-    frameRate: Float? = 30f,
+    frameRate: FrameRate? = FrameRate.of(30),
     codec: TrackCodec = TrackCodec("avc1", CodecKind.H264),
   ): VideoTrackInfo =
     VideoTrackInfo(

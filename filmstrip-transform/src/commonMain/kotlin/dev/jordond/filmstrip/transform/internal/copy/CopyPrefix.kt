@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.export.ExportPath
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.negotiation.Phase
@@ -142,7 +143,7 @@ public fun copyPrefixOf(
   packets: List<CopyPacket>,
   opensAt: Duration,
   videoSlots: Long,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): CopyPrefix {
   if (packets.lacksPresentationTimes()) return CopyPrefix.Untimed
   val opening = packets.indexOfLast { it.key && it.pts <= opensAt }.coerceAtLeast(0)
@@ -234,7 +235,7 @@ internal fun copyPrefixPhaseOf(
   path: ExportPath,
   tracks: List<ResolvedTrack>,
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Phase<CopyPrefix.Packets?> {
   if (packets == null || path != ExportPath.Copy) return Phase.Next(null)
   val clip = tracks.first().clips.first()

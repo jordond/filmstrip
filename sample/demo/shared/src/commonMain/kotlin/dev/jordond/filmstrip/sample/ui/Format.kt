@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.sample.ui
 
 import dev.jordond.filmstrip.compose.ui.FilmstripTimelineDefaults
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -29,9 +30,9 @@ public fun Duration.asClock(): String =
  */
 public fun timecode(
   seconds: Double,
-  fps: Float?,
+  fps: FrameRate?,
 ): String {
-  val rate = fps?.takeIf { it > 0f }?.toDouble() ?: UNKNOWN_FRAME_RATE
+  val rate = fps?.toDouble() ?: UNKNOWN_FRAME_RATE
   val position = seconds.coerceAtLeast(0.0)
   // A position that arrived through a Float sits a hair under the frame it means, so it is read a thousandth of a
   // frame later.

@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.animated.ANIMATED_AVIF_REFUSED
 import dev.jordond.filmstrip.picture.animated.AnimatedCopies
@@ -178,7 +179,7 @@ class AnimatedPictureHostTest {
     a.cells.shouldBeInstanceOf<AnimatedCellsRead.Refused>().message shouldBe ANIMATED_NO_GRID
   }
 
-  private fun attributes(frameRate: Float?): Attributes =
+  private fun attributes(frameRate: FrameRate?): Attributes =
     Attributes(
       inputSize = Size(1280, 720),
       outputSize = Size(1280, 720),

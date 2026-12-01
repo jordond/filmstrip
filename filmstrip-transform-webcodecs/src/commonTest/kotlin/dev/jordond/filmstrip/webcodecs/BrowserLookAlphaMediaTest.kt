@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
 import io.kotest.assertions.withClue
@@ -148,7 +149,7 @@ class BrowserLookAlphaMediaTest {
   fun aClipCamcorderOnHalfAlphaReadsStraightColour() =
     runTest {
       val camcorder = Camcorder(listOf(OsdElement.Rec(), OsdElement.Counter()))
-      val raster = CamcorderOsd(camcorder, ALPHA_FRAME_RATE.toFloat()).rasterAt(READ_TIME, WIDTH, HEIGHT)
+      val raster = CamcorderOsd(camcorder, FrameRate.of(ALPHA_FRAME_RATE)).rasterAt(READ_TIME, WIDTH, HEIGHT)
       assertRowsLaid(camcorder) { plain, x, y ->
         val column = (x * WIDTH).toInt()
         val argb = raster.argbAt(column, y)
@@ -196,18 +197,26 @@ class BrowserLookAlphaMediaTest {
   private fun halfAlphaOf(column: Int): Double = if (column < WIDTH / 2) HALF else 1.0
 
   private suspend fun flat(color: Rgb): MediaSource =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, ALPHA_FRAME_RATE) { _, _ -> color })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, _ -> color })
 
   private suspend fun verticalEdge(): MediaSource =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, ALPHA_FRAME_RATE) { _, x, _ -> if (x < WIDTH / 2) LIGHT else DARK },
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, x, _ ->
+        if (x <
+          WIDTH / 2
+        ) {
+          LIGHT
+        } else {
+          DARK
+        }
+      },
     )
 }
 
 private val BRIGHT = Rgb(230, 200, 120)
 private val LIGHT = Rgb(220, 180, 140)
 private val DARK = Rgb(40, 60, 90)
-private val READ_TIME = outputSlotTime(ALPHA_READ_SLOT, ALPHA_FRAME_RATE)
+private val READ_TIME = outputSlotTime(ALPHA_READ_SLOT, FrameRate.of(ALPHA_FRAME_RATE))
 private val READ_SECONDS = READ_TIME.toDouble(DurationUnit.SECONDS)
 private const val WIDTH = 320
 private const val HEIGHT = 180

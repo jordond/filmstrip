@@ -27,6 +27,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -258,7 +259,15 @@ class BrowserOverlayHdrMediaTest {
     overlays: List<EffectSpec>,
   ): Composition {
     val clip =
-      makeHdrClip(transfer, width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES, frameRate = FRAME_RATE) { PICTURE }
+      makeHdrClip(
+        transfer,
+        width = WIDTH,
+        height = HEIGHT,
+        frames = CLIP_FRAMES,
+        frameRate = FrameRate.of(FRAME_RATE),
+      ) {
+        PICTURE
+      }
     return Composition(
       tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))), start = LATE_START)),
       effects = overlays,
@@ -404,7 +413,8 @@ class BrowserOverlayHdrMediaTest {
     val LATE_START = 200.milliseconds
 
     // The middle of the gap, on the output's own frame grid.
-    val GAP_TIME: Duration = outputSlotTime(outputSlotOf(LATE_START / 2, FRAME_RATE), FRAME_RATE)
+    val GAP_TIME: Duration =
+      outputSlotTime(outputSlotOf(LATE_START / 2, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
 
     // The clip after the gap. The overlays never sit over it, so its light only has to be a legal grade.
     val PICTURE = floatArrayOf(120f, 180f, 75f)
@@ -424,7 +434,7 @@ class BrowserOverlayHdrMediaTest {
       ExportSpec(
         bitrate = MEASURING_BITRATE,
         audioCodec = AudioCodec.None,
-        frameRate = FRAME_RATE,
+        frameRate = FrameRate.of(FRAME_RATE),
         hdr = HdrMode.KeepHdr,
       )
 

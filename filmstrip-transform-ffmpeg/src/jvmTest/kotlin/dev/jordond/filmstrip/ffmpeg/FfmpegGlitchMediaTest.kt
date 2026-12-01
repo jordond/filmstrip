@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -402,7 +403,7 @@ class FfmpegGlitchMediaTest {
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f
 
-    val READ_TIME = outputSlotTime(READ_SLOT.toLong(), FILTER_RATE)
+    val READ_TIME = outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE))
     val TICK = GlitchSignal.tickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
     val MID = GlitchParams.at(0.5)
 

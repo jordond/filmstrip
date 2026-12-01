@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -183,7 +184,7 @@ class OverlayHeaderTest {
       layoutSize = FRAME,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = RATE,
+      frameRate = FrameRate.of(RATE.toInt()),
       span = TimeRange.of(Duration.ZERO, 2.seconds),
       opaque = NormalizedRect.Full,
       previewClock = null,

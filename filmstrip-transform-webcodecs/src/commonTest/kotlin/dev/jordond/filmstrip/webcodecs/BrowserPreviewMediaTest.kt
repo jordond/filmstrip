@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.videoSlots
@@ -147,14 +148,14 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
   fun aPrimaryThatStartsBetweenTwoSlotsOpensWhereTheExportDoes() =
     runTest {
       val preview = previewOf(lateComposition(Fill.Solid(PURPLE_ARGB), start = OFF_GRID_START))
-      val lead = outputSlotOf(OFF_GRID_START, FRAME_RATE)
+      val lead = outputSlotOf(OFF_GRID_START, FrameRate.of(FRAME_RATE))
 
       try {
         val filled = withClue("no preview frame in the gap") { preview.frameAt(frameTime(GAP_PROBE)).shouldNotBeNull() }
         withClue("the gap drew ${filled.at(0.5, 0.5)}") { filled.at(x = 0.5, y = 0.5).isNear(PURPLE_RGB) shouldBe true }
 
         // Ten milliseconds short of the start and a whole slot past the last gap frame.
-        val shortOfStart = outputSlotTime(lead, FRAME_RATE)
+        val shortOfStart = outputSlotTime(lead, FrameRate.of(FRAME_RATE))
         withClue("the probe at $shortOfStart is not short of $OFF_GRID_START") {
           (shortOfStart < OFF_GRID_START) shouldBe true
         }
@@ -171,9 +172,9 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
         }
 
         val inClip = OFF_GRID_START + frameTime(CLIP_PROBE)
-        val onGrid = outputSlotOf(inClip, FRAME_RATE)
+        val onGrid = outputSlotOf(inClip, FrameRate.of(FRAME_RATE))
         val drawn = withClue("no preview frame at $inClip") { preview.frameAt(inClip).shouldNotBeNull() }
-        drawn.presentationTime shouldBe outputSlotTime(onGrid, FRAME_RATE)
+        drawn.presentationTime shouldBe outputSlotTime(onGrid, FrameRate.of(FRAME_RATE))
         val into = (onGrid - lead).toInt()
         withClue("$inClip drew ${drawn.at(0.5, 0.5)} where the clip's frame $into is ${ramp(into)}") {
           drawn.at(x = 0.5, y = 0.5).isNear(ramp(into)) shouldBe true
@@ -203,7 +204,7 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
           width = WIDTH,
           height = HEIGHT,
           frames = SEAM_SOURCE_FRAMES,
-          frameRate = FRAME_RATE,
+          frameRate = FrameRate.of(FRAME_RATE),
           color = Rgb.Green,
         )
       val composition =
@@ -220,19 +221,19 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
           audio = AudioSpec.Remove,
         )
       val preview = previewOf(composition)
-      val seam = outputSlotOf(OFF_GRID_SEAM, FRAME_RATE)
+      val seam = outputSlotOf(OFF_GRID_SEAM, FrameRate.of(FRAME_RATE))
 
       try {
         val opening =
           withClue("no preview frame at $OFF_GRID_SEAM") {
             preview.frameAt(OFF_GRID_SEAM).shouldNotBeNull()
           }
-        opening.presentationTime shouldBe outputSlotTime(seam, FRAME_RATE)
+        opening.presentationTime shouldBe outputSlotTime(seam, FrameRate.of(FRAME_RATE))
         withClue("$OFF_GRID_SEAM drew ${opening.at(0.5, 0.5)} where the second clip opens on ${ramp(0)}") {
           opening.at(x = 0.5, y = 0.5).isNear(ramp(0)) shouldBe true
         }
 
-        val lastOfFirst = outputSlotTime(seam - 1, FRAME_RATE)
+        val lastOfFirst = outputSlotTime(seam - 1, FrameRate.of(FRAME_RATE))
         val closing = withClue("no preview frame at $lastOfFirst") { preview.frameAt(lastOfFirst).shouldNotBeNull() }
         closing.presentationTime shouldBe lastOfFirst
         withClue("$lastOfFirst drew ${closing.at(0.5, 0.5)} where the first clip is ${Rgb.Green}") {
@@ -248,9 +249,15 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
   @Test
   fun aBlurredFillLeavesTheGapBlack() =
     runTest {
-      val filler = makeClip(width = WIDTH, height = HEIGHT, frames = SHORT_FRAMES, frameRate = FRAME_RATE)
+      val filler = makeClip(width = WIDTH, height = HEIGHT, frames = SHORT_FRAMES, frameRate = FrameRate.of(FRAME_RATE))
       val wide =
-        makeClip(width = WIDTH, height = HEIGHT / 2, frames = SHORT_FRAMES, frameRate = FRAME_RATE, color = Rgb.Red)
+        makeClip(
+          width = WIDTH,
+          height = HEIGHT / 2,
+          frames = SHORT_FRAMES,
+          frameRate = FrameRate.of(FRAME_RATE),
+          color = Rgb.Red,
+        )
       val preview = previewOf(lateComposition(Fill.Blur, clips = listOf(filler, wide)))
 
       try {
@@ -276,8 +283,8 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       try {
         val tail = preview.resolved.heldTail
         withClue("a bed of $BED_FRAMES frames under a shorter primary left no tail") { tail.isEmpty() shouldBe false }
-        val lastCovered = outputSlotTime(tail.first - 1, FRAME_RATE)
-        val middle = outputSlotTime((tail.first + tail.last) / 2, FRAME_RATE)
+        val lastCovered = outputSlotTime(tail.first - 1, FrameRate.of(FRAME_RATE))
+        val middle = outputSlotTime((tail.first + tail.last) / 2, FrameRate.of(FRAME_RATE))
 
         val held = withClue("no preview frame at $middle") { preview.frameAt(middle).shouldNotBeNull() }
         held.presentationTime shouldBe middle
@@ -290,7 +297,7 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
           withClue("no preview frame at the duration") {
             preview.frameAt(preview.resolved.duration).shouldNotBeNull()
           }
-        end.presentationTime shouldBe outputSlotTime(preview.resolved.videoSlots - 1, FRAME_RATE)
+        end.presentationTime shouldBe outputSlotTime(preview.resolved.videoSlots - 1, FrameRate.of(FRAME_RATE))
       } finally {
         preview.release()
       }
@@ -323,8 +330,8 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
               .first()
               .clips
               .first()
-          val slot = outputSlotOf(clip.outputDuration / 2, FRAME_RATE)
-          val at = outputSlotTime(slot, FRAME_RATE)
+          val slot = outputSlotOf(clip.outputDuration / 2, FrameRate.of(FRAME_RATE))
+          val at = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
           val index = (clip.sourceTimeAt(at).toDouble(DurationUnit.SECONDS) * FRAME_RATE).roundToInt()
 
           val drawn = withClue("no preview frame at $at") { preview.frameAt(at).shouldNotBeNull() }
@@ -349,14 +356,14 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
             width = WIDTH,
             height = HEIGHT,
             frames = FRAMES,
-            frameRate = SPARSE_RATE,
+            frameRate = FrameRate.of(SPARSE_RATE),
           ) { index, _ -> ramp(index) },
         )
       val composition = compositionOf(source)
-      val preview = resolve(composition, FRAME_RATE).toBrowserPreview(composition)
+      val preview = resolve(composition, FrameRate.of(FRAME_RATE)).toBrowserPreview(composition)
 
       try {
-        val drawn = preview.frameAt(outputSlotTime(4, FRAME_RATE)).shouldNotBeNull().at(x = 0.5, y = 0.5)
+        val drawn = preview.frameAt(outputSlotTime(4, FrameRate.of(FRAME_RATE))).shouldNotBeNull().at(x = 0.5, y = 0.5)
 
         withClue("slot 4 drew $drawn where source frame 3 is ${ramp(3)}") { drawn.isNear(ramp(3)) shouldBe true }
       } finally {

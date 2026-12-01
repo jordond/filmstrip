@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedBetween
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedTo
@@ -271,7 +272,11 @@ class OutputFormatTest {
   @Test
   fun `a frame rate left unset or positive still plans`() {
     fixture.plan(composition(fixture.clip()), ExportSpec()).shouldBeInstanceOf<Verdict.Capable>()
-    fixture.plan(composition(fixture.clip()), ExportSpec(frameRate = 30)).shouldBeInstanceOf<Verdict.Capable>()
+    fixture
+      .plan(
+        composition(fixture.clip()),
+        ExportSpec(frameRate = FrameRate.of(30)),
+      ).shouldBeInstanceOf<Verdict.Capable>()
   }
 
   @Test
@@ -280,12 +285,12 @@ class OutputFormatTest {
     val verdict =
       fixture.plan(
         composition(fixture.clip()),
-        ExportSpec(frameRate = 60),
+        ExportSpec(frameRate = FrameRate.of(60)),
         device = fixture.device(video = listOf(capped)),
       )
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
-    degraded.plan.output.frameRate shouldBe 30
+    degraded.plan.output.frameRate shouldBe FrameRate.of(30)
     degraded.adjustments.single().kind shouldBe AdjustmentKind.FrameRateClamped
   }
 
@@ -307,11 +312,14 @@ class OutputFormatTest {
   fun `a copy keeps a source rate above the encoder's ceiling`() {
     val capped = fixture.encoder(VideoCodec.H264, maxFrameRate = 60)
     val verdict =
-      fixture.plan(composition(fixture.clip(frameRate = 120f)), device = fixture.device(video = listOf(capped)))
+      fixture.plan(
+        composition(fixture.clip(frameRate = FrameRate.of(120))),
+        device = fixture.device(video = listOf(capped)),
+      )
 
     val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
     plan.path shouldBe ExportPath.Copy
-    plan.output.frameRate shouldBe 120
+    plan.output.frameRate shouldBe FrameRate.of(120)
   }
 
   @Test
@@ -319,14 +327,14 @@ class OutputFormatTest {
     val capped = fixture.encoder(VideoCodec.H264, maxFrameRate = 60)
     val verdict =
       fixture.plan(
-        composition(fixture.clip(frameRate = 120f)),
+        composition(fixture.clip(frameRate = FrameRate.of(120))),
         device = fixture.device(video = listOf(capped)),
         muxerAccepts = { false },
       )
 
     val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
     plan.path shouldBe ExportPath.Transcode
-    plan.output.frameRate shouldBe 60
+    plan.output.frameRate shouldBe FrameRate.of(60)
   }
 
   // The encoder's ceiling is a box too. Coercing each side on its own would leave this 1280x1080,

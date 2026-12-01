@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.collections.shouldContainExactly
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
@@ -41,7 +42,7 @@ class VerdictTest {
     val PLAN =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null, null),
+        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(30), null, null),
         effectOrder = emptyList(),
         inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),

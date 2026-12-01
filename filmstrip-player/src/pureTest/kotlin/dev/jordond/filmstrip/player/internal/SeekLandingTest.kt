@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -20,13 +21,13 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class SeekLandingTest {
-  private val composition = composition(RATE, LENGTH)
-  private val lastSlot = outputSlotOf(LENGTH, RATE) - 1
+  private val composition = composition(FrameRate.of(RATE), LENGTH)
+  private val lastSlot = outputSlotOf(LENGTH, FrameRate.of(RATE)) - 1
 
   @Test
   fun `a seek between two frames lands on the slot it rounds to`() {
-    composition.seekLandingOf(ROUNDS_DOWN) shouldBe outputSlotTime(13, RATE)
-    composition.seekLandingOf(ROUNDS_UP) shouldBe outputSlotTime(14, RATE)
+    composition.seekLandingOf(ROUNDS_DOWN) shouldBe outputSlotTime(13, FrameRate.of(RATE))
+    composition.seekLandingOf(ROUNDS_UP) shouldBe outputSlotTime(14, FrameRate.of(RATE))
   }
 
   @Test
@@ -37,34 +38,35 @@ class SeekLandingTest {
 
   @Test
   fun `a seek at or past the end lands on the last slot the composition covers`() {
-    composition.seekLandingOf(LENGTH) shouldBe outputSlotTime(lastSlot, RATE)
-    composition.seekLandingOf(10.seconds) shouldBe outputSlotTime(lastSlot, RATE)
+    composition.seekLandingOf(LENGTH) shouldBe outputSlotTime(lastSlot, FrameRate.of(RATE))
+    composition.seekLandingOf(10.seconds) shouldBe outputSlotTime(lastSlot, FrameRate.of(RATE))
   }
 
   // At 24fps a slot is not a whole number of milliseconds, so a landing that went through milliseconds anywhere would
   // come back a fraction off the slot it started on.
   @Test
   fun `a slot time that is not whole milliseconds lands on itself`() {
-    val film = composition(FILM_RATE, LENGTH)
-    outputSlotTime(1, FILM_RATE).inWholeMicroseconds % 1000 shouldNotBe 0
+    val film = composition(FrameRate.of(FILM_RATE), LENGTH)
+    outputSlotTime(1, FrameRate.of(FILM_RATE)).inWholeMicroseconds % 1000 shouldNotBe 0
 
-    for (slot in 0 until outputSlotOf(LENGTH, FILM_RATE)) {
-      film.seekLandingOf(outputSlotTime(slot, FILM_RATE)) shouldBe outputSlotTime(slot, FILM_RATE)
+    for (slot in 0 until outputSlotOf(LENGTH, FrameRate.of(FILM_RATE))) {
+      film.seekLandingOf(outputSlotTime(slot, FrameRate.of(FILM_RATE))) shouldBe
+        outputSlotTime(slot, FrameRate.of(FILM_RATE))
     }
   }
 
   @Test
   fun `a frame step from between two frames lands on the output grid`() {
-    val slot = outputSlotOf(ROUNDS_UP, RATE)
+    val slot = outputSlotOf(ROUNDS_UP, FrameRate.of(RATE))
 
-    composition.frameStepLanding(ROUNDS_UP, 1) shouldBe outputSlotTime(slot + 1, RATE)
-    composition.frameStepLanding(ROUNDS_UP, -1) shouldBe outputSlotTime(slot - 1, RATE)
+    composition.frameStepLanding(ROUNDS_UP, 1) shouldBe outputSlotTime(slot + 1, FrameRate.of(RATE))
+    composition.frameStepLanding(ROUNDS_UP, -1) shouldBe outputSlotTime(slot - 1, FrameRate.of(RATE))
   }
 
   // Counted in slots, so a step back to the first frame lands on zero itself rather than a fraction short of it.
   @Test
   fun `a frame step back to the first frame lands on zero and one further is refused`() {
-    val back = outputSlotOf(ROUNDS_UP, RATE).toInt()
+    val back = outputSlotOf(ROUNDS_UP, FrameRate.of(RATE)).toInt()
 
     composition.frameStepLanding(ROUNDS_UP, -back) shouldBe Duration.ZERO
     composition.frameStepLanding(ROUNDS_UP, -back - 1) shouldBe null
@@ -72,8 +74,8 @@ class SeekLandingTest {
 
   @Test
   fun `a frame step past the last slot is refused and one back from the end lands on it`() {
-    composition.frameStepLanding(outputSlotTime(lastSlot, RATE), 1) shouldBe null
-    composition.frameStepLanding(LENGTH, -1) shouldBe outputSlotTime(lastSlot, RATE)
+    composition.frameStepLanding(outputSlotTime(lastSlot, FrameRate.of(RATE)), 1) shouldBe null
+    composition.frameStepLanding(LENGTH, -1) shouldBe outputSlotTime(lastSlot, FrameRate.of(RATE))
   }
 
   // The duration itself sits past the last slot's own time, so a step forward from there is refused too.
@@ -85,10 +87,10 @@ class SeekLandingTest {
   // 30fps, where a frame is not a whole number of microseconds, so adding frame lengths would drift off the grid.
   @Test
   fun `a run of single frame steps lands where one step of the whole count does`() {
-    val video = composition(VIDEO_RATE, LENGTH)
+    val video = composition(FrameRate.of(VIDEO_RATE), LENGTH)
     val stepped = (1..STEPS).fold(Duration.ZERO) { at, _ -> video.frameStepLanding(at, 1).shouldNotBeNull() }
 
-    stepped shouldBe outputSlotTime(STEPS.toLong(), VIDEO_RATE)
+    stepped shouldBe outputSlotTime(STEPS.toLong(), FrameRate.of(VIDEO_RATE))
     stepped shouldBe video.frameStepLanding(Duration.ZERO, STEPS)
   }
 
@@ -106,7 +108,7 @@ class SeekLandingTest {
     val FRAME = Size(1280, 720)
 
     fun composition(
-      frameRate: Int,
+      frameRate: FrameRate,
       duration: Duration,
     ): ResolvedComposition =
       ResolvedComposition(

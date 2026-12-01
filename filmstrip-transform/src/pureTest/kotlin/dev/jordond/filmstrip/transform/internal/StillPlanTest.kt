@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.MAX_STILL_FRAME
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.imageMediaInfoOf
 import dev.jordond.filmstrip.media.videoCodecOf
 import io.kotest.matchers.nulls.shouldBeNull
@@ -115,22 +116,22 @@ class StillPlanTest {
   // A still has no cadence, so the clip that does is what the output rate comes from.
   @Test
   fun `a still beside a video clip leaves the frame rate to the clip that has one`() {
-    val verdict = fixture.plan(composition(fixture.clip(frameRate = 24f), fixture.imageClip()))
+    val verdict = fixture.plan(composition(fixture.clip(frameRate = FrameRate.of(24)), fixture.imageClip()))
 
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()
-      .plan.output.frameRate shouldBe 24
+      .plan.output.frameRate shouldBe FrameRate.of(24)
   }
 
   // The still leads here, so a rate read off the first clip rather than the first one that decodes
   // video would fall back to the default instead of finding the 24 that is right there.
   @Test
   fun `a still that leads still leaves the frame rate to the clip that has one`() {
-    val verdict = fixture.plan(composition(fixture.imageClip(), fixture.clip(frameRate = 24f)))
+    val verdict = fixture.plan(composition(fixture.imageClip(), fixture.clip(frameRate = FrameRate.of(24))))
 
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()
-      .plan.output.frameRate shouldBe 24
+      .plan.output.frameRate shouldBe FrameRate.of(24)
   }
 
   @Test

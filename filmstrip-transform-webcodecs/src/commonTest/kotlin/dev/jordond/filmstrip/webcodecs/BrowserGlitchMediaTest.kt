@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -135,7 +136,7 @@ class BrowserGlitchMediaTest {
       val preview = previewOf(edit(Clip(teethClip()), listOf(BURSTING)), SPEC)
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        val elsewhere = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        val elsewhere = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         withClue(
@@ -158,7 +159,7 @@ class BrowserGlitchMediaTest {
   @Test
   fun aClearBarBesideThePictureHoldsTheFillWhereTheSplitReadsPicture() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(HEIGHT, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> GREY })
+      val square = MediaSource.Bytes(makeClip(HEIGHT, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
       val wide = Crop(AspectRatio(WIDTH, HEIGHT), Fit.Contain)
       val params = GlitchParams.of(BURSTING)
 
@@ -224,7 +225,7 @@ class BrowserGlitchMediaTest {
   // Grey teeth rising and falling across the width, steep enough that a split or a slide reads codes off.
   private suspend fun teethClip(): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, _ ->
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
         val phase = x % TOOTH_PX
         val code = TOOTH_LOW + minOf(phase, TOOTH_PX - phase) * TOOTH_SLOPE
         Rgb(code, code, code)
@@ -234,7 +235,7 @@ class BrowserGlitchMediaTest {
   // Teeth across the width in red and down the height in green, so a block read from another row or column shows.
   private suspend fun gridClip(): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, y ->
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(tooth(x), tooth(y), tooth(x + y))
       },
     )
@@ -245,7 +246,7 @@ class BrowserGlitchMediaTest {
   }
 
   private suspend fun greyClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> GREY })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -324,7 +325,7 @@ private const val HALF_PIXEL = 0.5
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private val TICK: Int = GlitchSignal.tickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private val MID_PARAMS = GlitchParams.at(MID.toDouble())
 

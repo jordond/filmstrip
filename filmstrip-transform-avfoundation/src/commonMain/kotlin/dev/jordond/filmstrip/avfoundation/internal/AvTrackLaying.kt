@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
@@ -149,7 +150,7 @@ internal suspend fun ResolvedTrack.layOnto(
   media: AVMutableCompositionTrack,
   mediaType: String?,
   assets: AssetCache,
-  frameRate: Int,
+  frameRate: FrameRate,
   onGrid: Boolean,
   tail: LongRange = LongRange.EMPTY,
   copied: List<CopyRun>? = null,
@@ -240,7 +241,7 @@ private suspend fun AVMutableCompositionTrack.insertClip(
   placement: Placement,
   mediaType: String?,
   assets: AssetCache,
-  frameRate: Int,
+  frameRate: FrameRate,
   slots: LongRange,
   copied: List<CopyRun>?,
 ) {
@@ -409,7 +410,7 @@ private fun ticksToSourceEnd(
 private fun AVMutableCompositionTrack.insertStill(
   at: Duration,
   end: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ) {
   val seed = stillSeed(frameRate) ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_STILL_SEED))
   var cursor = at

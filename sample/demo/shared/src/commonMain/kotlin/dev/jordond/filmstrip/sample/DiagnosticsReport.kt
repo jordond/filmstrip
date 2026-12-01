@@ -267,7 +267,7 @@ private fun ExportSpec.asJson(): JsonObject =
     put("quality", quality?.name)
     put("videoCodec", videoCodec.toString())
     put("audioCodec", audioCodec.toString())
-    put("frameRate", frameRate)
+    put("frameRate", frameRate?.toString())
     put("hdr", hdr.name)
     put("strict", strict)
     put("keyFrameIntervalMs", keyFrameInterval?.inWholeMilliseconds)

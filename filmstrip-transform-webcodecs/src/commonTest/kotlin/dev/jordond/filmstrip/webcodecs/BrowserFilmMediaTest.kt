@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -173,7 +174,7 @@ class BrowserFilmMediaTest {
       val preview = previewOf(composition, SPEC)
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        val elsewhere = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        val elsewhere = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         withClue("the grain moves between the two times") {
@@ -211,7 +212,7 @@ class BrowserFilmMediaTest {
     runTest {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
       val film = Film(grain = MID, halation = 0f)
-      val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FRAME_RATE) { HDR_NITS }
+      val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
       val source = MediaSource.Bytes(clip)
       val toneMap = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
@@ -267,7 +268,7 @@ class BrowserFilmMediaTest {
   fun aClipFilmLeavesACanvasBarClearOverTheFill() =
     runTest {
       val film = Film(grain = 1f, halation = 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, film)), fill = Fill.Solid(SLATE_ARGB)))
@@ -288,7 +289,7 @@ class BrowserFilmMediaTest {
   fun aClipFilmLeavesABlurredFillsCanvasBarsBlack() =
     runTest {
       val film = Film(grain = 1f, halation = 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, film)), fill = Fill.Blurred()))
@@ -384,14 +385,14 @@ class BrowserFilmMediaTest {
     height: Int = HEIGHT,
   ): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(width, height, FRAMES, FRAME_RATE) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
+      makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
     )
 
   private suspend fun greyClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> GREY })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
   private suspend fun brightClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -460,7 +461,7 @@ private const val SMALL_HEIGHT = 120
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private val TICK: Int = FilmSignal.grainTickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private const val COLUMN_READS = 9
 private const val EDGE_READS = 8

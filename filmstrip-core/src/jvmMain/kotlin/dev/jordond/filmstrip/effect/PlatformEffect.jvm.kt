@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.effect
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import java.security.MessageDigest
 import kotlin.time.Duration
@@ -303,7 +304,7 @@ public enum class StillRepeat {
  */
 @Poko
 public class AuxTimeline(
-  public val frameRate: Float,
+  public val frameRate: FrameRate,
   public val duration: Duration,
 )
 

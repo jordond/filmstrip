@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.FrameSampler
 import dev.jordond.filmstrip.webcodecs.internal.FrameStream
@@ -359,7 +360,8 @@ class SampleReleaseMediaTest {
     }
   }
 
-  private suspend fun clip(): ByteArray = bytes ?: makeClip(frames = FRAMES, frameRate = RATE).also { bytes = it }
+  private suspend fun clip(): ByteArray =
+    bytes ?: makeClip(frames = FRAMES, frameRate = FrameRate.of(RATE)).also { bytes = it }
 
   private fun Double.shouldBeFrame(index: Int) {
     (abs(this - frameUs(index)) < FRAME_US / 4) shouldBe true

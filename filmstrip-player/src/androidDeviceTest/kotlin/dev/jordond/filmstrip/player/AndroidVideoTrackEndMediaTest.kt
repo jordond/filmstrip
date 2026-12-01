@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
 import io.kotest.assertions.withClue
@@ -42,7 +43,8 @@ class AndroidVideoTrackEndMediaTest {
           ),
         )
       val duration = checkNotNull(edit.duration)
-      val gridEnd = outputSlotTime(videoSlotsOf(duration, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+      val gridEnd =
+        outputSlotTime(videoSlotsOf(duration, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
       withClue("the composition ends on a slot, so either end reads the same") { gridEnd shouldNotBe duration }
 
       videoTrackLengthOf(androidExportedFile(edit)) shouldBe gridEnd

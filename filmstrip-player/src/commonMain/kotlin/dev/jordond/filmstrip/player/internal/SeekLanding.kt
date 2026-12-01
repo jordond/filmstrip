@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlin.time.Duration
 
@@ -8,7 +9,7 @@ import kotlin.time.Duration
  *
  * Read off the frame rate the negotiation settled, which is the same number every backend lays its frames on.
  */
-internal val ResolvedComposition.frameRate: Int
+internal val ResolvedComposition.frameRate: FrameRate
   get() = output.frameRate
 
 /**

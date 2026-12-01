@@ -6,6 +6,8 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
@@ -21,7 +23,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
-import kotlin.math.roundToInt
 import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -41,7 +42,7 @@ interface ShortClipBackend : ClipParityBackend {
   /**
    * A source running at [rate], with audio and at least a [MOVING_RUN] of picture at the fixture's rate.
    */
-  suspend fun sourceAt(rate: Int): MediaSource
+  suspend fun sourceAt(rate: FrameRate): MediaSource
 
   /**
    * Whether every slot of a cell is read through the preview, for a backend whose read opens its own window on the
@@ -71,7 +72,7 @@ interface ShortClipBackend : ClipParityBackend {
    * A quarter of a frame, where picking the frame at or before a time and picking the nearest both read it. It names
    * that backend's limit where it overrides this.
    */
-  fun frameReadLead(rate: Int): Duration = 1.seconds / rate / 4
+  fun frameReadLead(rate: FrameRate): Duration = rate.period / 4
 
   /**
    * Drops the file [composition] exported to after a cell that joins clips read the wrong frame from it, so the next
@@ -110,9 +111,9 @@ abstract class ShortClipCellReader(
    * Runs the cell [build] makes from [source], on a grid of [rate] from a source running at [sourceRate].
    */
   internal fun assertCell(
-    rate: Int = frameRate,
+    rate: FrameRate = frameRate,
     source: suspend () -> MediaSource = { movingSource() },
-    sourceRate: Int = rate,
+    sourceRate: FrameRate = rate,
     build: suspend (MediaSource) -> Cell,
   ) = contractTest(SHORT_CLIP_BUDGET) { scope ->
     val media = source()
@@ -135,8 +136,8 @@ abstract class ShortClipCellReader(
   internal fun readOf(
     placed: PlacedClip,
     slot: Long,
-    rate: Int = frameRate,
-    sourceRate: Int = rate,
+    rate: FrameRate = frameRate,
+    sourceRate: FrameRate = rate,
   ): Read =
     Read(
       slot,
@@ -149,7 +150,7 @@ abstract class ShortClipCellReader(
   internal fun sourceTimeAt(
     placed: PlacedClip,
     slot: Long,
-    rate: Int = frameRate,
+    rate: FrameRate = frameRate,
   ): Duration =
     sourceTimeOfSlot(
       placed.cut.trim.start,
@@ -171,21 +172,21 @@ abstract class ShortClipCellReader(
 
   private suspend fun assertRunsAt(
     source: MediaSource,
-    rate: Int,
+    rate: FrameRate,
   ) {
     val probed =
       filmstrip
         .probe(source)
         .shouldBeInstanceOf<ProbeResult.Success>()
         .info.video
-    withClue("the source does not run at $rate") { probed?.frameRate?.roundToInt() shouldBe rate }
+    withClue("the source does not run at $rate") { probed?.frameRate shouldBe rate }
   }
 
   private suspend fun assertFile(
     source: MediaSource,
     cell: Cell,
     references: Map<Long, TestFrame>,
-    rate: Int,
+    rate: FrameRate,
   ) {
     val duration = checkNotNull(cell.edit.duration)
     withClue("the frames in the file") {
@@ -204,7 +205,7 @@ abstract class ShortClipCellReader(
   private suspend fun assertFileReads(
     cell: Cell,
     references: Map<Long, TestFrame>,
-    rate: Int,
+    rate: FrameRate,
   ) = cell.reads.forEach { read ->
     val frame = exportFrame(cell.edit, outputSlotTime(read.slot, rate))
     val closest = closestOf(references, frame)
@@ -216,7 +217,7 @@ abstract class ShortClipCellReader(
     cell: Cell,
     references: Map<Long, TestFrame>,
     shown: MutableMap<Long, TestFrame>,
-    rate: Int,
+    rate: FrameRate,
   ) {
     val duration = checkNotNull(cell.edit.duration)
     val windows = if (readsEveryWindow) (0 until videoSlotsOf(duration, rate)).toList() else emptyList()
@@ -258,7 +259,7 @@ abstract class ShortClipCellReader(
   private suspend fun assertSeam(
     cell: Cell,
     shown: Map<Long, TestFrame>,
-    rate: Int,
+    rate: FrameRate,
   ) {
     val seam = cell.seam ?: return
     val before = seam.slot - 1
@@ -292,7 +293,7 @@ abstract class ShortClipCellReader(
   private suspend fun assertAgreement(
     edit: Composition,
     shown: Map<Long, TestFrame>,
-    rate: Int,
+    rate: FrameRate,
   ) {
     shown.forEach { (slot, frame) ->
       val written = exportFrame(edit, outputSlotTime(slot, rate))
@@ -318,7 +319,7 @@ abstract class ShortClipCellReader(
     scope: CoroutineScope,
     source: MediaSource,
     frames: Set<Long>,
-    rate: Int,
+    rate: FrameRate,
   ): Map<Long, TestFrame> {
     val run = TimeRange.of(Duration.ZERO, outputSlotTime(frames.max() + 2, rate))
     val plain = Composition(listOf(Track(listOf(Clip(source, run)))))
@@ -345,7 +346,7 @@ internal val SHORT_CLIP_BUDGET = 3.minutes
 /**
  * Every frame of a source at [rate] that holds a [MOVING_RUN] of picture, on its own time.
  */
-internal fun sourceFrameTimes(rate: Int): List<Duration> {
-  val frame = 1.seconds / rate
+internal fun sourceFrameTimes(rate: FrameRate): List<Duration> {
+  val frame = rate.period
   return (0..(checkNotNull(MOVING_RUN.duration) / frame).toInt()).map { frame * it }
 }

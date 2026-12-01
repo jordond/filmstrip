@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
@@ -79,7 +80,7 @@ abstract class BrowserTapePictureFrames {
 
   internal suspend fun rampClip(): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, _ ->
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
         val step = x * RAMP_CODES / WIDTH
         Rgb(RAMP_FLOOR + step, RAMP_MIDDLE, RAMP_FLOOR + RAMP_CODES - step)
       },
@@ -138,7 +139,7 @@ abstract class BrowserTapePictureFrames {
     const val FRAMES = 12
     const val FRAME_RATE = 30
     const val READ_SLOT = 6L
-    val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+    val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
     val TICK: Int = TapePictureSignal.tickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
     const val RAMP_FLOOR = 64
     const val RAMP_CODES = 128

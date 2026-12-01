@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
@@ -49,7 +50,7 @@ class ConcessionsTest {
         video = listOf(fixture.encoder(VideoCodec.H264)),
         audio = listOf(AudioEncoderCapability(AudioCodec.Aac, listOf(48_000), 2)),
       )
-    val spec = ExportSpec(videoCodec = VideoCodec.Hevc, audioCodec = AudioCodec.Opus, frameRate = 120)
+    val spec = ExportSpec(videoCodec = VideoCodec.Hevc, audioCodec = AudioCodec.Opus, frameRate = FrameRate.of(120))
     val video = resolveVideoCodec(spec, device, false, listOf(VideoCodec.H264), DEFAULT_HDR_LADDER).shouldNotBeNull()
     val audio = resolveAudioCodec(spec, device, silent = false)
     val degraded = LoweredEffect(Sepia(1f), listOf(Sepia(1f)), fakePlatformEffect(), null, listOf("rounds"))
@@ -59,7 +60,7 @@ class ConcessionsTest {
         spec = spec,
         framing = framingOf(clip, info, requestedSize = Size(1921, 1081)),
         grade = gradeOf(sourceIsHdr = true, hdr = ResolvedHdr.ToneMap),
-        encoding = encodingOf(Size(1920, 1080), video = video, frameRate = 60),
+        encoding = encodingOf(Size(1920, 1080), video = video, frameRate = FrameRate.of(60)),
         audio = audio,
         degraded = degraded.degraded,
         dropped = setOf(EffectIds.BRIGHTNESS),
@@ -122,17 +123,24 @@ class ConcessionsTest {
 
   @Test
   fun `a frame rate the encoder holds lower is reported and an unset or matching one is not`() {
-    val clamped = concessions(spec = ExportSpec(frameRate = 120), encoding = encodingOf(SIZE, frameRate = 60)).single()
+    val clamped =
+      concessions(
+        spec = ExportSpec(frameRate = FrameRate.of(120)),
+        encoding = encodingOf(SIZE, frameRate = FrameRate.of(60)),
+      ).single()
 
-    val message = "The encoder does not accept 120 fps, so 60 is used instead."
+    val message = "The encoder does not accept 120 fps, so 60 fps is used instead."
     clamped.adjustment shouldBe Adjustment(AdjustmentKind.FrameRateClamped, "120 fps", "60 fps", message)
     clamped.strictRefusal
       .shouldBeRefusedFor(
         CompositionProblem.StrictRefused(AdjustmentKind.FrameRateClamped),
       ).message shouldBe
       message
-    concessions(spec = ExportSpec(frameRate = 60), encoding = encodingOf(SIZE, frameRate = 60)).shouldBeEmpty()
-    concessions(spec = ExportSpec(), encoding = encodingOf(SIZE, frameRate = 60)).shouldBeEmpty()
+    concessions(
+      spec = ExportSpec(frameRate = FrameRate.of(60)),
+      encoding = encodingOf(SIZE, frameRate = FrameRate.of(60)),
+    ).shouldBeEmpty()
+    concessions(spec = ExportSpec(), encoding = encodingOf(SIZE, frameRate = FrameRate.of(60))).shouldBeEmpty()
   }
 
   @Test

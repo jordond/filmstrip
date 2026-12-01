@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldBeNull
@@ -28,21 +29,24 @@ class BitratePlanTest {
 
   @Test
   fun `a transcode with no bitrate runs at the default tier`() {
-    val plan = transcode(ExportSpec(frameRate = 24))
+    val plan = transcode(ExportSpec(frameRate = FrameRate.of(24)))
 
-    plan.output.bitrate shouldBe resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1920, 1080), 24)
+    plan.output.bitrate shouldBe
+      resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1920, 1080), FrameRate.of(24))
   }
 
   @Test
   fun `a quality tier resolves through the shared bitrate`() {
-    val plan = transcode(ExportSpec(quality = VideoQuality.Low, frameRate = 60))
+    val plan = transcode(ExportSpec(quality = VideoQuality.Low, frameRate = FrameRate.of(60)))
 
-    plan.output.bitrate shouldBe resolveVideoBitrate(VideoQuality.Low, VideoCodec.H264, Size(1920, 1080), 60)
+    plan.output.bitrate shouldBe
+      resolveVideoBitrate(VideoQuality.Low, VideoCodec.H264, Size(1920, 1080), FrameRate.of(60))
   }
 
   @Test
   fun `an asked bitrate goes to the encoder as it is`() {
-    transcode(ExportSpec(bitrate = Bitrate.mbps(5), frameRate = 24)).output.bitrate shouldBe Bitrate.mbps(5)
+    transcode(ExportSpec(bitrate = Bitrate.mbps(5), frameRate = FrameRate.of(24))).output.bitrate shouldBe
+      Bitrate.mbps(5)
   }
 
   @Test
@@ -123,7 +127,7 @@ class BitratePlanTest {
 
   @Test
   fun `a transcode with no bitrate has a size estimate`() {
-    val plan = transcode(ExportSpec(frameRate = 24))
+    val plan = transcode(ExportSpec(frameRate = FrameRate.of(24)))
 
     plan.estimate.outputSizeBytesMin.shouldNotBeNull()
   }
@@ -165,7 +169,7 @@ class BitratePlanTest {
 
   @Test
   fun `match source re-encodes an hevc source in hevc`() {
-    val plan = transcode(ExportSpec(videoCodec = VideoCodec.MatchSource, frameRate = 24), codec = "hvc1")
+    val plan = transcode(ExportSpec(videoCodec = VideoCodec.MatchSource, frameRate = FrameRate.of(24)), codec = "hvc1")
 
     plan.output.videoCodec shouldBe VideoCodec.Hevc
   }
@@ -177,7 +181,7 @@ class BitratePlanTest {
     val verdict =
       fixture.plan(
         composition(fixture.clip(codec = "hvc1")),
-        ExportSpec(videoCodec = VideoCodec.MatchSource, frameRate = 24),
+        ExportSpec(videoCodec = VideoCodec.MatchSource, frameRate = FrameRate.of(24)),
         device = device,
       )
 

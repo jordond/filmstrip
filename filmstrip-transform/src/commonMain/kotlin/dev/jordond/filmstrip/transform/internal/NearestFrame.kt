@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
@@ -64,7 +65,7 @@ public fun sourceTimeOfSlot(
   spanStart: Duration,
   speed: Double,
   slot: Long,
-  frameRate: Int,
+  frameRate: FrameRate,
   runStart: Duration,
 ): Duration = maxOf(runStart, trimStart + sourceOffsetAt(outputSlotTime(slot, frameRate) - spanStart, speed))
 
@@ -73,7 +74,7 @@ public fun sourceTimeOfSlot(
  * from the clip before it and its first slot sits ahead of its span.
  */
 @InternalFilmstripApi
-public fun ResolvedClip.earliestReadTime(frameRate: Int): Duration {
+public fun ResolvedClip.earliestReadTime(frameRate: FrameRate): Duration {
   val first = outputSlotOf(span.start, frameRate)
   return minOf(start, sourceTimeOfSlot(start, span.start, speed, first, frameRate, runStart))
     .coerceAtLeast(Duration.ZERO)

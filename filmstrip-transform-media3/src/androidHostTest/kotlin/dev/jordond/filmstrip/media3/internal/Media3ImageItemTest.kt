@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
@@ -97,8 +98,8 @@ class Media3ImageItemTest {
   // length the still is laid out by is the exact one either way.
   @Test
   fun `a still's slots round media3's own millisecond field to the nearest`() {
-    val down = outputSlotTime(31, 30)
-    val up = outputSlotTime(32, 30)
+    val down = outputSlotTime(31, FrameRate.of(30))
+    val up = outputSlotTime(32, FrameRate.of(30))
 
     val shorter = composition(clip(declared = down)).firstItem()
     val longer = composition(clip(declared = up)).firstItem()
@@ -117,9 +118,9 @@ class Media3ImageItemTest {
   // down to, so the field is clamped to one.
   @Test
   fun `a still one slot shorter than a millisecond is lowered rather than rejected`() {
-    val slot = outputSlotTime(1, SUB_MILLISECOND_RATE)
+    val slot = outputSlotTime(1, FrameRate.of(SUB_MILLISECOND_RATE))
 
-    val item = composition(clip(declared = slot), frameRate = SUB_MILLISECOND_RATE).firstItem()
+    val item = composition(clip(declared = slot), frameRate = FrameRate.of(SUB_MILLISECOND_RATE)).firstItem()
 
     item.durationUs shouldBe slot.inWholeMicroseconds
     item.mediaItem.localConfiguration
@@ -204,20 +205,20 @@ class Media3ImageItemTest {
   // first slot, read in the middle of the timeline where the error would have piled up.
   @Test
   fun `the clip after a still opens on its own first slot`() {
-    val still = clip(declared = outputSlotTime(31, 30))
+    val still = clip(declared = outputSlotTime(31, FrameRate.of(30)))
     val after = videoClip(at = still.span.endExclusive!!)
     val composition = composition(still, after, content = TrackContent.Video)
 
     val spans = composition.toMedia3Preview(Media3ClipReads.None).spans
 
-    spans[1].start shouldBe outputSlotTime(outputSlotsOf(after.span, 30).first, 30)
+    spans[1].start shouldBe outputSlotTime(outputSlotsOf(after.span, FrameRate.of(30)).first, FrameRate.of(30))
   }
 
   // Read off the output rather than pinned to a number here, since the cadence a still is held at is
   // the one the whole composition is encoded at and the planner is what settles it.
   @Test
   fun `a still is held at the rate the output was resolved to`() {
-    val composition = composition(clip(), frameRate = 24)
+    val composition = composition(clip(), frameRate = FrameRate.of(24))
 
     composition.firstItem().frameRate shouldBe composition.output.frameRate
   }
@@ -286,7 +287,7 @@ class Media3ImageItemTest {
 
   private fun composition(
     vararg clips: ResolvedClip,
-    frameRate: Int = 30,
+    frameRate: FrameRate = FrameRate.of(30),
     content: TrackContent = TrackContent.AudioAndVideo,
     trackStart: Duration = Duration.ZERO,
     path: ExportPath = ExportPath.Transcode,
@@ -360,7 +361,7 @@ class Media3ImageItemTest {
               displaySize = Size(640, 360),
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

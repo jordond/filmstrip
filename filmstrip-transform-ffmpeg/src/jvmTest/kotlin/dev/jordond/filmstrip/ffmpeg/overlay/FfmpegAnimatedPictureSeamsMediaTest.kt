@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -244,7 +245,7 @@ class FfmpegAnimatedPictureSeamsMediaTest {
   private fun atlasOf(resolution: EffectResolution) = ImageIO.read(ByteArrayInputStream(opened(resolution)))
 
   private fun attributes(
-    frameRate: Float? = 30f,
+    frameRate: FrameRate? = FrameRate.of(30),
     span: TimeRange = TimeRange.of(Duration.ZERO, 3.seconds),
     transfer: HdrTransfer? = null,
   ): Attributes =

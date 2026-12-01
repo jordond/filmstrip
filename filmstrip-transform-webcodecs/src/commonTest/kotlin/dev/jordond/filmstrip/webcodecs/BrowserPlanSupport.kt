@@ -38,6 +38,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
@@ -131,7 +132,7 @@ internal object BrowserPlanSupport {
           displaySize = size,
           rotationDegrees = 0,
           pixelAspectRatio = 1f,
-          frameRate = 30f,
+          frameRate = FrameRate.of(30),
           codec = trackCodecOf(if (transfer == null) "avc1" else "vp09"),
           bitDepth = if (transfer == null) 8 else 10,
           colorSpace = if (transfer == null) ColorSpace.Bt709 else ColorSpace.Bt2020,
@@ -156,7 +157,8 @@ internal object BrowserPlanSupport {
   const val FRAME_RATE = 25
   const val MILLIS = 1000
   const val MAX_SIDE = 4096
-  val RATED_SPEC = ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, frameRate = FRAME_RATE)
+  val RATED_SPEC =
+    ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, frameRate = FrameRate.of(FRAME_RATE))
   val ATTRIBUTES =
     Attributes(
       inputSize = OUTPUT_FRAME,
@@ -164,7 +166,7 @@ internal object BrowserPlanSupport {
       layoutSize = OUTPUT_FRAME,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = FRAME_RATE.toFloat(),
+      frameRate = FrameRate.of(FRAME_RATE),
       span = TimeRange(Duration.ZERO, CLIP_LENGTH),
       opaque = NormalizedRect.Full,
       previewClock = null,

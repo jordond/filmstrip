@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.max
@@ -31,12 +32,12 @@ public fun resolveVideoBitrate(
   quality: VideoQuality,
   codec: VideoCodec,
   size: Size,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Bitrate {
   val pixels = size.width.toDouble() * size.height.toDouble()
   val base = REFERENCE_BITRATE * (pixels / REFERENCE_PIXELS).pow(PIXEL_EXPONENT)
   val tier = TIER_BASE * exp(TIER_EXPONENT * quality.position)
-  val rate = max(1.0, frameRate / REFERENCE_FRAME_RATE)
+  val rate = max(1.0, frameRate.toDouble() / REFERENCE_FRAME_RATE)
   val bits = base * codec.efficiency * tier * rate
   return Bitrate(ceil(bits / KILOBIT).toLong() * KILOBIT.toLong())
 }

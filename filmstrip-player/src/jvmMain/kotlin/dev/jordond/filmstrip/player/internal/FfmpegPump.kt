@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.ffmpeg.internal.failure.ffmpegExitFailure
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStream
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.transform.internal.videoSlots
 import kotlinx.coroutines.CoroutineScope
@@ -208,7 +209,7 @@ internal class FfmpegPump(
 
   private suspend fun read(
     stream: PreviewStream,
-    frameRate: Int,
+    frameRate: FrameRate,
     frames: SendChannel<PreviewFrame>,
   ) {
     var slot = outputSlotOf(stream.startPosition, frameRate)

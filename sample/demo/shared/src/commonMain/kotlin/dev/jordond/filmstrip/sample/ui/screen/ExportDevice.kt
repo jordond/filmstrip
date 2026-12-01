@@ -203,7 +203,7 @@ private fun PlanSummary(
         ?: output.audioCodec.toString(),
     )
     output.bitrate?.let { MenuStat("Bitrate", it.toString()) }
-    MenuStat("Frame rate", "${output.frameRate} fps")
+    MenuStat("Frame rate", "${output.frameRate}")
     MenuStat("Path", plan.path.toString().lowercase())
     if (plan.copyBlockedBy.isNotEmpty()) {
       MenuStat("No copy because", plan.copyBlockedBy.joinToString { it.toString() })

@@ -28,6 +28,8 @@ import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.OVERLAY_SIZE
 import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.PROBE_SIDE
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.test.ToneAnalysis
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
@@ -128,7 +130,7 @@ internal fun FloatArray.toneAt(
 internal fun assertOnTheGrid(
   frames: List<WrittenFrame>,
   slots: Long,
-  frameRate: Int,
+  frameRate: FrameRate,
   what: String,
 ) {
   withClue(what) {
@@ -149,7 +151,7 @@ internal fun assertOnTheGrid(
  * and units, so a frame read back out of an export says which source frame it is without a pixel comparison.
  */
 internal fun indexedClip(
-  frameRate: Int,
+  frameRate: FrameRate,
   length: Duration,
   blue: Int,
   sound: Duration? = null,
@@ -157,7 +159,7 @@ internal fun indexedClip(
   val target = File.createTempFile("filmstrip-grid-source", ".mp4")
   val seconds = length.toDouble(DurationUnit.SECONDS)
   val picture =
-    "color=c=black:s=${INDEXED_SIZE.width}x${INDEXED_SIZE.height}:r=$frameRate:d=$seconds,format=gbrp," +
+    "color=c=black:s=${INDEXED_SIZE.width}x${INDEXED_SIZE.height}:r=${frameRate.ratioText}:d=$seconds,format=gbrp," +
       "geq=r='$INDEX_FLOOR+mod(N\\,10)*$INDEX_STEP':g='$INDEX_FLOOR+trunc(N/10)*$INDEX_STEP':b=$blue"
   val command =
     buildList {
@@ -397,8 +399,8 @@ internal fun opensOn(
 
 internal fun frameTime(
   index: Int,
-  rate: Int,
-): Duration = (index.toDouble() / rate).seconds
+  rate: FrameRate,
+): Duration = (index.toDouble() * rate.denominator / rate.numerator).seconds
 
 // Where the shared sampler and the shared placement put the overlay at one instant, which is what
 // the written file is read against rather than a rectangle this test works out for itself.

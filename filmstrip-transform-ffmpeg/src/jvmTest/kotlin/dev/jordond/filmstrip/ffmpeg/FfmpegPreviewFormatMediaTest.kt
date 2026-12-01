@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.ffmpeg.support.rawFrames
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestFrame
@@ -156,7 +157,7 @@ class FfmpegPreviewFormatMediaTest {
         for ((speed, trim) in HDR_SPEEDS) {
           val sped = Clip(media, trim, speed = speed)
           val length = outputLengthOf(checkNotNull(trim.duration), speed)
-          val slots = HDR_SPED_SLOTS.filter { outputSlotTime(it.toLong(), FILTER_RATE) < length }
+          val slots = HDR_SPED_SLOTS.filter { outputSlotTime(it.toLong(), FrameRate.of(FILTER_RATE)) < length }
           for (effects in listOf(emptyList(), listOf<EffectSpec>(caption))) {
             withClue("$file at $speed") {
               assertShownAsWritten(
@@ -200,7 +201,7 @@ class FfmpegPreviewFormatMediaTest {
     val size = frames.invocationOf(edit).output.size
     val exported = frames.exportedFrames(edit, slots, spec)
     for ((slot, written) in slots.zip(exported)) {
-      val shown = frames.frames(edit, frameTime(slot, FILTER_RATE), 1, spec).single()
+      val shown = frames.frames(edit, frameTime(slot, FrameRate.of(FILTER_RATE)), 1, spec).single()
 
       withClue("slot $slot") {
         compareFrames(written.framed(size), shown.framed(size)).psnrDb shouldBeGreaterThanOrEqual floor.minPsnrDb

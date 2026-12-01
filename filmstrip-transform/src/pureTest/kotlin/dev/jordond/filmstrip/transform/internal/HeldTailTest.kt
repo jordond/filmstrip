@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.test.LoopingCases
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -33,11 +34,12 @@ class HeldTailTest {
   fun `a non-looping audio track that outlasts the primary leaves a held tail`() {
     val laid = negotiate(underBed(fixture.clip(duration = 1.seconds), bed = 5.seconds))
 
-    laid.heldTail shouldBe (outputSlotOf(1.seconds, GRID_RATE) until outputSlotOf(5.seconds, GRID_RATE))
-    laid.videoSlots shouldBe outputSlotOf(5.seconds, GRID_RATE)
+    laid.heldTail shouldBe
+      (outputSlotOf(1.seconds, FrameRate.of(GRID_RATE)) until outputSlotOf(5.seconds, FrameRate.of(GRID_RATE)))
+    laid.videoSlots shouldBe outputSlotOf(5.seconds, FrameRate.of(GRID_RATE))
     laid.heldTail.last + 1 shouldBe laid.videoSlots
     withClue("the middle of the bed is not held") {
-      (outputSlotOf(3.seconds, GRID_RATE) in laid.heldTail).shouldBeTrue()
+      (outputSlotOf(3.seconds, FrameRate.of(GRID_RATE)) in laid.heldTail).shouldBeTrue()
     }
   }
 
@@ -48,8 +50,8 @@ class HeldTailTest {
     val laid = negotiate(underBed(fixture.clip(duration = 1_010.milliseconds), bed = 5_006.milliseconds))
     val lastPass = laid.primary.clips.last()
 
-    laid.heldTail.first shouldBe outputSlotsOf(lastPass.span, GRID_RATE).last + 1
-    laid.heldTail.last + 1 shouldBe outputSlotOf(5_006.milliseconds, GRID_RATE)
+    laid.heldTail.first shouldBe outputSlotsOf(lastPass.span, FrameRate.of(GRID_RATE)).last + 1
+    laid.heldTail.last + 1 shouldBe outputSlotOf(5_006.milliseconds, FrameRate.of(GRID_RATE))
   }
 
   // Read slot by slot rather than at the two ends, so a tail that skipped or doubled a slot anywhere in its middle
@@ -63,14 +65,15 @@ class HeldTailTest {
       )
     val laid = negotiate(Composition(listOf(primary, bed(5_006.milliseconds))))
     val laidPrimary = laid.primary
-    val lead = 0L until outputSlotOf(laidPrimary.start, GRID_RATE)
-    val owners = listOf(lead) + laidPrimary.clips.map { outputSlotsOf(it.span, GRID_RATE) } + listOf(laid.heldTail)
+    val lead = 0L until outputSlotOf(laidPrimary.start, FrameRate.of(GRID_RATE))
+    val owners =
+      listOf(lead) + laidPrimary.clips.map { outputSlotsOf(it.span, FrameRate.of(GRID_RATE)) } + listOf(laid.heldTail)
 
     (0L until laid.videoSlots).forEach { slot ->
       withClue("slot $slot is not covered exactly once") { owners.count { slot in it } shouldBe 1 }
     }
     withClue("the middle of the bed is not held") {
-      (outputSlotOf(3.seconds, GRID_RATE) in laid.heldTail).shouldBeTrue()
+      (outputSlotOf(3.seconds, FrameRate.of(GRID_RATE)) in laid.heldTail).shouldBeTrue()
     }
   }
 
@@ -79,9 +82,9 @@ class HeldTailTest {
     val late = Track(listOf(fixture.audioOnlyClip(1.seconds)), content = TrackContent.Audio, start = 4_500.milliseconds)
     val laid = negotiate(Composition(listOf(Track(listOf(fixture.clip(duration = 1.seconds))), late)))
 
-    laid.heldTail.first shouldBe outputSlotOf(1.seconds, GRID_RATE)
-    laid.heldTail.last + 1 shouldBe outputSlotOf(5_500.milliseconds, GRID_RATE)
-    laid.videoSlots shouldBe outputSlotOf(5_500.milliseconds, GRID_RATE)
+    laid.heldTail.first shouldBe outputSlotOf(1.seconds, FrameRate.of(GRID_RATE))
+    laid.heldTail.last + 1 shouldBe outputSlotOf(5_500.milliseconds, FrameRate.of(GRID_RATE))
+    laid.videoSlots shouldBe outputSlotOf(5_500.milliseconds, FrameRate.of(GRID_RATE))
   }
 
   @Test
@@ -90,7 +93,7 @@ class HeldTailTest {
     val laid = negotiate(Composition(listOf(Track(listOf(fixture.clip(duration = 1.seconds))), looping)))
 
     withClue("a looping bed left ${laid.heldTail}") { laid.heldTail.isEmpty().shouldBeTrue() }
-    laid.videoSlots shouldBe outputSlotOf(1.seconds, GRID_RATE)
+    laid.videoSlots shouldBe outputSlotOf(1.seconds, FrameRate.of(GRID_RATE))
   }
 
   // Case three of the looping suite: the primary repeats under a longer audio-only track, so its last pass is cut
@@ -102,7 +105,7 @@ class HeldTailTest {
     val laid = negotiate(Composition(listOf(primary, underlay)))
 
     withClue("a looping primary left ${laid.heldTail}") { laid.heldTail.isEmpty().shouldBeTrue() }
-    laid.videoSlots shouldBe outputSlotOf(LoopingCases.UNDERLAY_RUN, GRID_RATE)
+    laid.videoSlots shouldBe outputSlotOf(LoopingCases.UNDERLAY_RUN, FrameRate.of(GRID_RATE))
     laid.videoSlots shouldBe slotsCoveredBy(laid.primary)
   }
 
@@ -120,9 +123,10 @@ class HeldTailTest {
   fun `a still primary under a bed leaves a tail`() {
     val laid = negotiate(underBed(fixture.imageClip(duration = 1.seconds), bed = 3.seconds))
 
-    laid.heldTail shouldBe (outputSlotOf(1.seconds, GRID_RATE) until outputSlotOf(3.seconds, GRID_RATE))
+    laid.heldTail shouldBe
+      (outputSlotOf(1.seconds, FrameRate.of(GRID_RATE)) until outputSlotOf(3.seconds, FrameRate.of(GRID_RATE)))
     withClue("the middle of the bed is not held") {
-      (outputSlotOf(2.seconds, GRID_RATE) in laid.heldTail).shouldBeTrue()
+      (outputSlotOf(2.seconds, FrameRate.of(GRID_RATE)) in laid.heldTail).shouldBeTrue()
     }
   }
 
@@ -132,8 +136,8 @@ class HeldTailTest {
     val laid = negotiate(Composition(listOf(primary, bed(5.seconds))))
     val covered = slotsCoveredBy(laid.primary)
 
-    laid.heldTail.first shouldBe outputSlotOf(1_500.milliseconds, GRID_RATE)
-    laid.videoSlots - covered - laid.heldTail.count() shouldBe outputSlotOf(500.milliseconds, GRID_RATE)
+    laid.heldTail.first shouldBe outputSlotOf(1_500.milliseconds, FrameRate.of(GRID_RATE))
+    laid.videoSlots - covered - laid.heldTail.count() shouldBe outputSlotOf(500.milliseconds, FrameRate.of(GRID_RATE))
   }
 
   @Test
@@ -146,15 +150,15 @@ class HeldTailTest {
     val laid = negotiate(Composition(listOf(primary, bed(1.seconds))))
 
     withClue("a shorter bed left ${laid.heldTail}") { laid.heldTail.isEmpty().shouldBeTrue() }
-    laid.videoSlots shouldBe outputSlotOf(laid.primary.start, GRID_RATE) + slotsCoveredBy(laid.primary)
+    laid.videoSlots shouldBe outputSlotOf(laid.primary.start, FrameRate.of(GRID_RATE)) + slotsCoveredBy(laid.primary)
   }
 
   @Test
   fun `a negotiated composition reads its tail off the shared functions`() {
     val negotiated = negotiate(underBed(fixture.clip(duration = 1_010.milliseconds), bed = 5_006.milliseconds))
 
-    negotiated.heldTail shouldBe heldTailOf(negotiated.primary, negotiated.duration, GRID_RATE)
-    negotiated.videoSlots shouldBe videoSlotsOf(negotiated.duration, GRID_RATE)
+    negotiated.heldTail shouldBe heldTailOf(negotiated.primary, negotiated.duration, FrameRate.of(GRID_RATE))
+    negotiated.videoSlots shouldBe videoSlotsOf(negotiated.duration, FrameRate.of(GRID_RATE))
   }
 
   @Test
@@ -165,13 +169,13 @@ class HeldTailTest {
     val lastPass = laid.primary.clips.last()
 
     lastPass.outputDuration shouldBe outputLengthOf(1_010.milliseconds, speed)
-    laid.heldTail.first shouldBe outputSlotsOf(lastPass.span, GRID_RATE).last + 1
-    laid.heldTail.last + 1 shouldBe outputSlotOf(5_006.milliseconds, GRID_RATE)
+    laid.heldTail.first shouldBe outputSlotsOf(lastPass.span, FrameRate.of(GRID_RATE)).last + 1
+    laid.heldTail.last + 1 shouldBe outputSlotOf(5_006.milliseconds, FrameRate.of(GRID_RATE))
   }
 
   private fun negotiate(
     composition: Composition,
-    spec: ExportSpec = ExportSpec(frameRate = GRID_RATE),
+    spec: ExportSpec = ExportSpec(frameRate = FrameRate.of(GRID_RATE)),
   ) = fixture
     .planner(resolvers = emptyList())
     .negotiate(composition, Ask(spec, fixture.device(), fixture.infos(composition)))
@@ -182,7 +186,7 @@ class HeldTailTest {
     get() = tracks.first()
 
   private fun slotsCoveredBy(track: ResolvedTrack): Long =
-    track.clips.sumOf { outputSlotsOf(it.span, GRID_RATE).count().toLong() }
+    track.clips.sumOf { outputSlotsOf(it.span, FrameRate.of(GRID_RATE)).count().toLong() }
 
   private fun underBed(
     primary: Clip,

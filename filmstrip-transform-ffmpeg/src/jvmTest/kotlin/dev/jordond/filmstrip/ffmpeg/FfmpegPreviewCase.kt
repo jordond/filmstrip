@@ -26,6 +26,7 @@ import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.OVERLAY_SIZE
 import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -80,7 +81,7 @@ abstract class FfmpegPreviewCase {
   internal suspend fun forwardFrame(
     composition: Composition,
     at: Duration,
-  ): ByteArray = frames(composition, Duration.ZERO, outputSlotOf(at, FIXTURE_RATE).toInt() + 1).last()
+  ): ByteArray = frames(composition, Duration.ZERO, outputSlotOf(at, FrameRate.of(FIXTURE_RATE)).toInt() + 1).last()
 
   internal suspend fun frames(
     composition: Composition,

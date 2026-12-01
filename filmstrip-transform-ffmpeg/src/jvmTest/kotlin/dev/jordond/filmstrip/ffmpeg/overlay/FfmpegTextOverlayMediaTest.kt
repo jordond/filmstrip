@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.color.tenBitCodesFromSignal
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.geometry.crop
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
@@ -70,9 +71,10 @@ class FfmpegTextOverlayMediaTest {
       if (!fixture.available()) return@runTest
       val exported = exported(composition(TextOverlay(TEXT, STYLE, Anchor.TopStart, visibleDuring = WINDOW)))
       val rate = exported.second.output.frameRate
+      val second = outputSlotOf(1.seconds, rate).toInt()
 
-      withClue("inside the window") { assertPlate(exported.first, frameTime(rate, rate), 1f) }
-      for (outside in listOf(frameTime(rate / QUARTERS, rate), frameTime(rate * LATE_QUARTERS / QUARTERS, rate))) {
+      withClue("inside the window") { assertPlate(exported.first, frameTime(second, rate), 1f) }
+      for (outside in listOf(frameTime(second / QUARTERS, rate), frameTime(second * LATE_QUARTERS / QUARTERS, rate))) {
         withClue("outside the window at $outside") { assertPlate(exported.first, outside, 0f) }
       }
       exported.first.delete()
@@ -86,15 +88,16 @@ class FfmpegTextOverlayMediaTest {
       val composition = composition(spec)
       val (file, plan) = exported(composition)
       val rate = plan.output.frameRate
+      val second = outputSlotOf(1.seconds, rate).toInt()
       val span = TimeRange.of(Duration.ZERO, plan.duration)
 
-      for (index in listOf(rate / QUARTERS, rate * (QUARTERS - 1) / QUARTERS)) {
+      for (index in listOf(second / QUARTERS, second * (QUARTERS - 1) / QUARTERS)) {
         val at = frameTime(index, rate)
         val opacity = spec.frameAt(at, span).shouldNotBeNull().opacity
         withClue("frame $index") { assertPlate(file, at, opacity) }
       }
 
-      val late = frameTime(rate * (QUARTERS - 1) / QUARTERS, rate)
+      val late = frameTime(second * (QUARTERS - 1) / QUARTERS, rate)
       val previewed = previewTexel(composition, late)
       val opacity = spec.frameAt(late, span).shouldNotBeNull().opacity
       withClue("the preview at $late") { assertCodes(previewed, expectedCodes(opacity)) }

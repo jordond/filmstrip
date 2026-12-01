@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.ReadbackFrame
@@ -88,7 +89,7 @@ abstract class ClipSpeedParityContractTest(
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine.awaitComposition(plain).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the plain clip to be presentable") { recorder.lastState.hasComposition }
-      val offset = sourceOffsetAt(middle, speed) / (1.seconds / frameRate)
+      val offset = sourceOffsetAt(middle, speed) / frameRate.period
       val reached =
         listOf(floor(offset), ceil(offset)).map { frame ->
           engine.readback
@@ -174,7 +175,7 @@ abstract class ClipSpeedParityContractTest(
     speed: Double,
   ) {
     val frame = comparedPart(shown.asTestFrame())
-    val sourceFrame = 1.seconds / frameRate
+    val sourceFrame = frameRate.period
     val lastSlot = outputSlotTime(outputSlotOf(checkNotNull(edit.duration), frameRate) - 1, frameRate)
     val halves = if (landsOnAFrame(shown.presentationTime, trim, speed)) 2 else 0
     val (position, exported) =
@@ -199,7 +200,7 @@ abstract class ClipSpeedParityContractTest(
     speed: Double,
   ): Boolean {
     if (previewReadSlack == Duration.ZERO) return false
-    val sourceFrame = 1.seconds / frameRate
+    val sourceFrame = frameRate.period
     val frames = (trim.start + sourceOffsetAt(at, speed)) / sourceFrame
     return outputLengthOf(sourceFrame * abs(frames - round(frames)), speed) <= previewReadSlack
   }

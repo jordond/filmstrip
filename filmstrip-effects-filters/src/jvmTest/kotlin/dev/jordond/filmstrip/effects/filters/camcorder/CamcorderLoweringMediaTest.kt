@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.effects.filters.camcorder
 import dev.jordond.filmstrip.effects.filters.hostFfmpeg
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
@@ -24,7 +25,7 @@ import kotlin.time.Duration.Companion.seconds
 class CamcorderLoweringMediaTest {
   @Test
   fun `ffmpeg reads one frame a state at the time each state starts`() {
-    val osd = CamcorderOsd(BUSY, NTSC)
+    val osd = CamcorderOsd(BUSY, FrameRate.ntsc(30))
     val changes = osd.changesWithin(ZERO, 2.seconds, withFrames = false)
 
     val frames = decoded(osdAnimation(osd, SMALL, ZERO, 2.seconds), SMALL)
@@ -34,7 +35,7 @@ class CamcorderLoweringMediaTest {
 
   @Test
   fun `every frame ffmpeg reads is the raster of its state with the frame counts hidden`() {
-    val osd = CamcorderOsd(BUSY, NTSC)
+    val osd = CamcorderOsd(BUSY, FrameRate.ntsc(30))
     val changes = osd.changesWithin(ZERO, 2.seconds, withFrames = false)
 
     val frames = decoded(osdAnimation(osd, SMALL, ZERO, 2.seconds), SMALL)
@@ -46,7 +47,7 @@ class CamcorderLoweringMediaTest {
 
   @Test
   fun `a day counting frames loops one second of frame counts beside a frame a second`() {
-    val osd = CamcorderOsd(Camcorder(listOf(OsdElement.Counter(withFrames = true))), NTSC)
+    val osd = CamcorderOsd(Camcorder(listOf(OsdElement.Counter(withFrames = true))), FrameRate.ntsc(30))
 
     val sidecars = camcorderFragment(osd, SMALL, ZERO, 24.hours).sidecars
 
@@ -58,7 +59,7 @@ class CamcorderLoweringMediaTest {
   // The rest of the display is laid over the loop, the way the graph lays it.
   @Test
   fun `the loop and the rest of the display add up to the raster mid second`() {
-    val osd = CamcorderOsd(BUSY, NTSC)
+    val osd = CamcorderOsd(BUSY, FrameRate.ntsc(30))
     val until = 3.seconds
     val loop = osdFrameLoops(osd, SMALL, ZERO, until).single()
     val counts = decoded(loop.animation, Size(loop.region.width, loop.region.height))
@@ -85,7 +86,7 @@ class CamcorderLoweringMediaTest {
   @Test
   fun `a left corner counter growing an hour digit loops each stretch on its own`() {
     val counter = OsdElement.Counter(start = 9.hours + 59.minutes + 58.seconds, true, OsdCorner.TopLeft)
-    val osd = CamcorderOsd(Camcorder(listOf(counter)), NTSC)
+    val osd = CamcorderOsd(Camcorder(listOf(counter)), FrameRate.ntsc(30))
 
     val loops = osdFrameLoops(osd, SMALL, ZERO, 4.seconds)
 
@@ -97,7 +98,7 @@ class CamcorderLoweringMediaTest {
   @Test
   fun `a frame count past the frame's edge loops nothing`() {
     val counter = OsdElement.Counter(withFrames = true, corner = OsdCorner.BottomLeft)
-    val osd = CamcorderOsd(Camcorder(listOf(counter), textSize = 0.15f), NTSC)
+    val osd = CamcorderOsd(Camcorder(listOf(counter), textSize = 0.15f), FrameRate.ntsc(30))
 
     osdFrameLoops(osd, Size(1080, 1920), ZERO, 2.seconds) shouldBe emptyList()
     camcorderFragment(osd, Size(1080, 1920), ZERO, 2.seconds).sidecars.size shouldBe 1
@@ -105,7 +106,7 @@ class CamcorderLoweringMediaTest {
 
   @Test
   fun `a state longer than a second is a whole second frame and the rest`() {
-    val osd = CamcorderOsd(Camcorder(listOf(OsdElement.Label("SP"))), NTSC)
+    val osd = CamcorderOsd(Camcorder(listOf(OsdElement.Label("SP"))), FrameRate.ntsc(30))
 
     val frames = decoded(osdAnimation(osd, SMALL, ZERO, 3_250.milliseconds), SMALL)
 
@@ -115,7 +116,7 @@ class CamcorderLoweringMediaTest {
 
   @Test
   fun `an hour of a blinking clock writes one frame a state and not a frame a video frame`() {
-    val clock = CamcorderOsd(Camcorder(listOf(OsdElement.Rec(), OsdElement.Clock())), NTSC)
+    val clock = CamcorderOsd(Camcorder(listOf(OsdElement.Rec(), OsdElement.Clock())), FrameRate.ntsc(30))
 
     val animation = osdAnimation(clock, SMALL, ZERO, 1.hours)
 

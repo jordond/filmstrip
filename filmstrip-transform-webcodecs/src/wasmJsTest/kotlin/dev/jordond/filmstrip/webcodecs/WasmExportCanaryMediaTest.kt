@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
@@ -43,7 +44,7 @@ class WasmExportCanaryMediaTest {
   @Test
   fun aTrimmedClipEncodesAudibleAudio() =
     runTest {
-      val bytes = makeClipWithAudio(frames = 60, frameRate = 30)
+      val bytes = makeClipWithAudio(frames = 60, frameRate = FrameRate.of(30))
       val composition =
         Composition(
           tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),

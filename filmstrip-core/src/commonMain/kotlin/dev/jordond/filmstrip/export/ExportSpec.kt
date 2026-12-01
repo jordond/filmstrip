@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 
 /**
@@ -25,7 +26,7 @@ import kotlin.time.Duration
  * Setting both this and [bitrate] is refused. Either one also blocks a stream copy.
  * @property videoCodec The codec to encode video with.
  * @property audioCodec The codec to encode audio with.
- * @property frameRate Output frame rate, or null to keep the source's. Positive when set.
+ * @property frameRate Output frame rate, or null to keep the source's.
  * @property hdr What to do about high dynamic range.
  * @property strict Fail rather than accept a fallback. False by default: fall back, and report every adjustment. Set it
  * when a byte budget or a codec requirement is non-negotiable. A tone map on a curve that departs from the one the
@@ -37,7 +38,7 @@ import kotlin.time.Duration
  * interval makes seeking in the written file cheaper and the file larger. It rounds to a whole number of frames, and
  * [OutputFormat.keyFrameSpacing] says how many. A stream copy keeps the source's own key frames, so the interval
  * neither applies to one nor blocks it. Positive when set.
- * @throws IllegalArgumentException when [heightPx], [frameRate] or [keyFrameInterval] is set to zero or less.
+ * @throws IllegalArgumentException when [heightPx] or [keyFrameInterval] is set to zero or less.
  */
 @Poko
 public class ExportSpec(
@@ -46,14 +47,13 @@ public class ExportSpec(
   public val quality: VideoQuality? = null,
   public val videoCodec: VideoCodec = VideoCodec.Auto,
   public val audioCodec: AudioCodec = AudioCodec.Auto,
-  public val frameRate: Int? = null,
+  public val frameRate: FrameRate? = null,
   public val hdr: HdrMode = HdrMode.Auto,
   public val strict: Boolean = false,
   public val keyFrameInterval: Duration? = null,
 ) {
   init {
     require(heightPx == null || heightPx > 0) { "An export height has to be positive or null, got $heightPx." }
-    require(frameRate == null || frameRate > 0) { "An export frame rate has to be positive or null, got $frameRate." }
     require(keyFrameInterval == null || keyFrameInterval > Duration.ZERO) {
       "A key frame interval has to be positive or null, got $keyFrameInterval."
     }
@@ -87,7 +87,7 @@ public class ExportSpec(
   /**
    * A copy at a different frame rate, or the source's own when null.
    */
-  public fun withFrameRate(frameRate: Int?): ExportSpec = copy(frameRate = frameRate)
+  public fun withFrameRate(frameRate: FrameRate?): ExportSpec = copy(frameRate = frameRate)
 
   /**
    * A copy that handles high dynamic range with [hdr].
@@ -110,7 +110,7 @@ public class ExportSpec(
     quality: VideoQuality? = this.quality,
     videoCodec: VideoCodec = this.videoCodec,
     audioCodec: AudioCodec = this.audioCodec,
-    frameRate: Int? = this.frameRate,
+    frameRate: FrameRate? = this.frameRate,
     hdr: HdrMode = this.hdr,
     strict: Boolean = this.strict,
     keyFrameInterval: Duration? = this.keyFrameInterval,

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.EngineUnderTest
 import dev.jordond.filmstrip.player.contract.FailingItem
 import dev.jordond.filmstrip.player.contract.Interruption
@@ -88,7 +89,7 @@ class IosEngineContractMediaTest : PlayerEngineContractTest() {
 
   override val claimsLiveParameterRedraw: Boolean = true
 
-  override val fixtureFrameRate: Int = FIXTURE_FRAME_RATE
+  override val fixtureFrameRate: FrameRate = FrameRate.of(FIXTURE_FRAME_RATE)
 
   override val relaxedSeekTolerance: Duration = NEAREST_SEEK_TOLERANCE
 

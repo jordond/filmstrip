@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -190,8 +191,8 @@ class AndroidCaptionReadMediaTest {
   }
 
   private fun middleSlotOf(edit: Composition): Duration {
-    val slot = outputSlotOf(checkNotNull(edit.duration) / 2, FIXTURE_FRAME_RATE)
-    return outputSlotTime(slot, FIXTURE_FRAME_RATE)
+    val slot = outputSlotOf(checkNotNull(edit.duration) / 2, FrameRate.of(FIXTURE_FRAME_RATE))
+    return outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
   }
 
   private fun captionedEdit(speed: Double): Composition =

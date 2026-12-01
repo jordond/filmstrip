@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.ffmpeg.support.drawnRect
 import dev.jordond.filmstrip.ffmpeg.support.indexedClip
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.SpriteSheets
@@ -54,7 +55,7 @@ class FfmpegSpriteSheetMediaTest {
   @Test
   fun `a sheet of one duration shows the timeline's frame on every slot at every rate`() =
     runTest(timeout = TIMEOUT) {
-      for (rate in RATES) assertExport(overlayOf(even()), rate)
+      for (rate in RATES) assertExport(overlayOf(even()), FrameRate.of(rate))
     }
 
   // The durations are 100, 30, 250, 40 and 70 ms over and over, so a slot lands in the middle of a long frame and
@@ -63,7 +64,7 @@ class FfmpegSpriteSheetMediaTest {
   fun `a sheet of uneven durations shows the timeline's frame on every slot at every rate`() =
     runTest(timeout = TIMEOUT) {
       for (rate in RATES) {
-        val read = assertExport(overlayOf(uneven()), rate)
+        val read = assertExport(overlayOf(uneven()), FrameRate.of(rate))
         if (rate == FINE_RATE) {
           withClue("the second cycle reads every cell of the sheet") {
             read.distinct().size shouldBe SpriteSheets.COLUMNS * SpriteSheets.ROWS
@@ -76,7 +77,7 @@ class FfmpegSpriteSheetMediaTest {
   fun `a sheet on a clip shows the timeline's frame on every slot`() =
     runTest(timeout = TIMEOUT) {
       val spec = overlayOf(uneven())
-      for (rate in RATES) assertExport(spec, rate) { source -> clipScoped(source, spec) }
+      for (rate in RATES) assertExport(spec, FrameRate.of(rate)) { source -> clipScoped(source, spec) }
     }
 
   @Test
@@ -85,9 +86,9 @@ class FfmpegSpriteSheetMediaTest {
       val window = TimeRange.of(WINDOW_START, WINDOW_END)
       val spec = overlayOf(uneven(), visibleDuring = window)
       for (rate in listOf(30, FINE_RATE)) {
-        val first = outputSlot(WINDOW_START, rate)
-        val last = outputSlot(WINDOW_END, rate)
-        assertExport(spec, rate, drawnSlots = first until last)
+        val first = outputSlot(WINDOW_START, FrameRate.of(rate))
+        val last = outputSlot(WINDOW_END, FrameRate.of(rate))
+        assertExport(spec, FrameRate.of(rate), drawnSlots = first until last)
       }
     }
 
@@ -99,14 +100,14 @@ class FfmpegSpriteSheetMediaTest {
       for (rate in RATES) {
         val span = TimeRange.of(Duration.ZERO, CLIP_LENGTH)
         val opaque =
-          (0 until slotsOf(CLIP_LENGTH, rate)).filter { slot ->
-            spec.frameAt(outputSlotTime(slot.toLong(), rate), span)!!.opacity >= 1f
+          (0 until slotsOf(CLIP_LENGTH, FrameRate.of(rate))).filter { slot ->
+            spec.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(rate)), span)!!.opacity >= 1f
           }
         // The slide is still moving after the fade has finished, so the cells are read mid-slide.
         withClue("a slot is read while the slide moves") {
-          opaque.any { outputSlotTime(it.toLong(), rate) < SLIDE } shouldBe true
+          opaque.any { outputSlotTime(it.toLong(), FrameRate.of(rate)) < SLIDE } shouldBe true
         }
-        assertExport(spec, rate, drawnSlots = opaque.first()..opaque.last())
+        assertExport(spec, FrameRate.of(rate), drawnSlots = opaque.first()..opaque.last())
       }
     }
 
@@ -115,7 +116,11 @@ class FfmpegSpriteSheetMediaTest {
     runTest(timeout = TIMEOUT) {
       val spec = overlayOf(uneven())
       for (rate in listOf(30, FINE_RATE)) {
-        assertExport(spec, rate, source = SheetReads.backdrop(30, CLIP_LENGTH * 2)) { source ->
+        assertExport(
+          spec,
+          FrameRate.of(rate),
+          source = SheetReads.backdrop(FrameRate.of(30), CLIP_LENGTH * 2),
+        ) { source ->
           compositionOf {
             clip(MediaSource.of(source.absolutePath)) { speed(2.0) }
             effects { add(spec) }
@@ -131,7 +136,7 @@ class FfmpegSpriteSheetMediaTest {
     runTest(timeout = TIMEOUT) {
       val sheet = SpriteSheet(SpriteSheets.COLUMNS, SpriteSheets.ROWS, 40.milliseconds, plays = FramePlays.Times(2))
       for (rate in listOf(30, FINE_RATE)) {
-        val read = assertExport(overlayOf(sheet), rate)
+        val read = assertExport(overlayOf(sheet), FrameRate.of(rate))
         val held = read.takeLastWhile { it == read.last() }
         withClue("the last frame holds from the end of the second play") {
           read.last() shouldBe sheet.frameCount - 1
@@ -185,14 +190,15 @@ class FfmpegSpriteSheetMediaTest {
     tolerance: Int = TOLERANCE,
     read: (cell: Int) -> Unit,
   ): Int {
-    val exported = exported(spec, FINE_RATE)
+    val exported = exported(spec, FrameRate.of(FINE_RATE))
     val size = exported.plan.output.size
     val span = TimeRange.of(Duration.ZERO, exported.plan.duration)
     var foreign = 0
     SheetReads.forEachFrame(exported.file.absolutePath, size) { slot, rgb ->
-      val cell = SheetReads.expectedFrame(spec, span, slot.toLong(), FINE_RATE)
+      val cell = SheetReads.expectedFrame(spec, span, slot.toLong(), FrameRate.of(FINE_RATE))
       if (slot >= SETTLED && cell in cells) {
-        val rect = drawnRect(spec, size, span, outputSlotTime(slot.toLong(), FINE_RATE), SpriteSheets.CELL)
+        val rect =
+          drawnRect(spec, size, span, outputSlotTime(slot.toLong(), FrameRate.of(FINE_RATE)), SpriteSheets.CELL)
         foreign += SpriteSheets.foreignTexels(SheetReads.regionIn(rgb, size, rect), cell, tolerance)
         read(cell)
       }
@@ -217,7 +223,7 @@ class FfmpegSpriteSheetMediaTest {
   @Test
   fun `the sheet is opened once and the graph repeats it`() =
     runTest(timeout = TIMEOUT) {
-      val source = SheetReads.backdrop(30, CLIP_LENGTH)
+      val source = SheetReads.backdrop(FrameRate.of(30), CLIP_LENGTH)
       val invocation = frames.invocationOf(compositionOf(source, overlayOf(uneven())))
       val sheet = invocation.inputs.last()
 
@@ -230,8 +236,8 @@ class FfmpegSpriteSheetMediaTest {
 
   private suspend fun exported(
     spec: ImageOverlay,
-    rate: Int,
-    source: File = SheetReads.backdrop(SOURCE_RATE, CLIP_LENGTH),
+    rate: FrameRate,
+    source: File = SheetReads.backdrop(FrameRate.of(SOURCE_RATE), CLIP_LENGTH),
     build: (File) -> Composition = { compositionOf(it, spec) },
   ): ExportedOverlay {
     val output = File.createTempFile("filmstrip-sheet", ".mp4").also { it.delete() }
@@ -247,9 +253,9 @@ class FfmpegSpriteSheetMediaTest {
    */
   private suspend fun assertExport(
     spec: ImageOverlay,
-    rate: Int,
+    rate: FrameRate,
     drawnSlots: IntRange? = null,
-    source: File = SheetReads.backdrop(SOURCE_RATE, CLIP_LENGTH),
+    source: File = SheetReads.backdrop(FrameRate.of(SOURCE_RATE), CLIP_LENGTH),
     build: (File) -> Composition = { compositionOf(it, spec) },
   ): List<Int> {
     val exported = exported(spec, rate, source, build)
@@ -298,12 +304,12 @@ class FfmpegSpriteSheetMediaTest {
 
   private fun slotsOf(
     length: Duration,
-    rate: Int,
+    rate: FrameRate,
   ): Int = outputSlot(length, rate)
 
   private fun outputSlot(
     time: Duration,
-    rate: Int,
+    rate: FrameRate,
   ): Int = outputSlotOf(time, rate).toInt()
 
   private fun overlayOf(

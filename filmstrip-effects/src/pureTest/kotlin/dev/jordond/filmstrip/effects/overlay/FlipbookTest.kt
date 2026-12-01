@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.test.SpriteSheets
 import io.kotest.matchers.nulls.shouldBeNull
@@ -75,13 +76,14 @@ class FlipbookTest {
     val drawnStart = 1.234.seconds
 
     for (rate in listOf(24, 30, 60)) {
-      val first = outputSlotOf(drawnStart, rate)
+      val first = outputSlotOf(drawnStart, FrameRate.of(rate))
       val cycleSlots = (flipbook.timeline.cycle.inWholeMicroseconds * rate / 1_000_000)
       for (slot in first + cycleSlots until first + 2 * cycleSlots) {
-        val index = flipbook.timeline.frameOnSlot(drawnStart, slot, rate)
+        val index = flipbook.timeline.frameOnSlot(drawnStart, slot, FrameRate.of(rate))
 
-        flipbook.cellOnSlot(drawnStart, slot, rate) shouldBe flipbook.cells[index]
-        flipbook.cellAt(drawnStart, outputSlotTime(slot, rate), rate) shouldBe flipbook.cells[index]
+        flipbook.cellOnSlot(drawnStart, slot, FrameRate.of(rate)) shouldBe flipbook.cells[index]
+        flipbook.cellAt(drawnStart, outputSlotTime(slot, FrameRate.of(rate)), FrameRate.of(rate)) shouldBe
+          flipbook.cells[index]
       }
     }
   }
@@ -93,8 +95,8 @@ class FlipbookTest {
     val rate = 60
 
     val shownCells =
-      (0L until outputSlotOf(flipbook.timeline.cycle * 2, rate)).map {
-        flipbook.cellOnSlot(Duration.ZERO, it, rate)
+      (0L until outputSlotOf(flipbook.timeline.cycle * 2, FrameRate.of(rate))).map {
+        flipbook.cellOnSlot(Duration.ZERO, it, FrameRate.of(rate))
       }
 
     shownCells.distinct().size shouldBe 12
@@ -102,14 +104,11 @@ class FlipbookTest {
 
   @Test
   fun aMissingFrameRateIsRefusedAndAResolvedOneIsNot() {
-    attributes(frameRate = null).gridRate.shouldBeNull()
     flipbookRefusal(attributes(frameRate = null)) shouldBe FLIPBOOK_NO_GRID
-    flipbookRefusal(attributes(frameRate = 0f)) shouldBe FLIPBOOK_NO_GRID
-    flipbookRefusal(attributes(frameRate = 30f)).shouldBeNull()
-    attributes(frameRate = 29.97f).gridRate shouldBe 30
+    flipbookRefusal(attributes(frameRate = FrameRate.of(30))).shouldBeNull()
   }
 
-  private fun attributes(frameRate: Float?): Attributes =
+  private fun attributes(frameRate: FrameRate?): Attributes =
     Attributes(
       inputSize = Size(1280, 720),
       outputSize = Size(1280, 720),

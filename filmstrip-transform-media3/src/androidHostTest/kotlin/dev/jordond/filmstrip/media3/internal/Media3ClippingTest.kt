@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -153,7 +154,7 @@ class Media3ClippingTest {
   // gives the slots' length, and the earlier of the source's own end and that length past the clip's start is the cut
   // regardless of which of those two the lowering's own branch picks, so a wrong branch there fails this rather than
   // being copied into it.
-  private fun ResolvedClip.gridEndUs(rate: Int): Long {
+  private fun ResolvedClip.gridEndUs(rate: FrameRate): Long {
     val slots = outputSlotsOf(span, rate)
     val length = outputSlotTime(slots.last + 1, rate) - outputSlotTime(slots.first, rate)
     return minOf(start + length, end).inWholeMicroseconds
@@ -188,7 +189,7 @@ class Media3ClippingTest {
           videoCodec = VideoCodec.H264,
           audioCodec = audioCodec,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
         ),
@@ -222,7 +223,7 @@ class Media3ClippingTest {
               displaySize = Size(640, 360),
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

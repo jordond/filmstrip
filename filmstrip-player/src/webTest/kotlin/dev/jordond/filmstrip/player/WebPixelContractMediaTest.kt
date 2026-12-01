@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.overlay.frameAt
 import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.PixelFixture
 import dev.jordond.filmstrip.player.contract.PlayerPixelContractTest
 import dev.jordond.filmstrip.player.contract.asTestFrame
@@ -86,7 +87,7 @@ class WebPixelContractMediaTest : PlayerPixelContractTest() {
       val span = TimeRange(Duration.ZERO, CLIP_LENGTH)
       val positions =
         listOf(RAMP / 4, RAMP * 3 / 4).map {
-          outputSlotTime(outputSlotOf(it, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+          outputSlotTime(outputSlotOf(it, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
         }
 
       val drawn = readbacks(scope, composition, positions)

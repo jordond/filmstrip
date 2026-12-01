@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.PLANES_BYTES_PER_TWO_PIXELS
 import dev.jordond.filmstrip.ffmpeg.support.formPlanes
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
@@ -48,7 +49,7 @@ class FfmpegLookLastSlotMediaTest {
         "[0:v]format=yuv420p,geq=lum=$LUMA_BLACK+N*$STEP:cb=$CHROMA_MID:cr=$CHROMA_MID,$coarse[src];" +
           "color=c=black:s=${SIZE}x$SIZE:r=$SOURCE_RATE,format=yuv420p,$coarse[map];" +
           "[src][map]lut2=shortest=1:c0=x:c1=x:c2=x," +
-          trailingNodes(rate, "yuv420p", rate.toLong()).render() + "[out]"
+          trailingNodes(FrameRate.of(rate), "yuv420p", rate.toLong()).render() + "[out]"
       val read =
         ProcessBuilder(
           hostFfmpeg,
@@ -81,7 +82,7 @@ class FfmpegLookLastSlotMediaTest {
     val composition = draw.composition(listOf(clip))
 
     for (rate in RATES) {
-      val spec = ExportSpec(frameRate = rate)
+      val spec = ExportSpec(frameRate = FrameRate.of(rate))
       val (_, planned) =
         draw.engine.runs
           .lowered(composition, spec, null)

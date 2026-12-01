@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
@@ -83,11 +84,15 @@ class BrowserCamcorderMediaTest {
   fun aFrameCountMidSecondLandsOnTheRaster() =
     runTest {
       val clip = rampClip()
-      val counting = CamcorderOsd(COUNTING, FRAME_RATE.toFloat())
+      val counting = CamcorderOsd(COUNTING, FrameRate.of(FRAME_RATE))
       val raster = counting.rasterAt(READ_TIME, WIDTH, HEIGHT)
 
       withClue("the count has to differ from the frame before for this to tell") {
-        differing(raster, counting.rasterAt(outputSlotTime(5, FRAME_RATE), WIDTH, HEIGHT)) shouldBeGreaterThan 0
+        differing(
+          raster,
+          counting.rasterAt(outputSlotTime(5, FrameRate.of(FRAME_RATE)), WIDTH, HEIGHT),
+        ) shouldBeGreaterThan
+          0
       }
       assertOnRaster(drawn(edit(clip, listOf(COUNTING))), drawn(edit(clip)), raster)
     }
@@ -236,7 +241,7 @@ class BrowserCamcorderMediaTest {
 
   private suspend fun rampClip(): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, _ ->
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
         val step = x * RAMP_CODES / WIDTH
         Rgb(RAMP_FLOOR + step, RAMP_MIDDLE, RAMP_FLOOR + RAMP_CODES - step)
       },
@@ -265,17 +270,17 @@ private val CAMCORDER =
 private val COUNTING =
   Camcorder(listOf(OsdElement.Rec(), OsdElement.Counter(start = 400.milliseconds, withFrames = true)))
 private const val FRAME_RATE = 30
-private val OSD = CamcorderOsd(CAMCORDER, FRAME_RATE.toFloat())
+private val OSD = CamcorderOsd(CAMCORDER, FrameRate.of(FRAME_RATE))
 private val SPEC = ExportSpec(videoCodec = VideoCodec.H264)
 private const val WIDTH = 320
 private const val HEIGHT = 240
 private const val SMALL_HEIGHT = 120
 private const val FRAMES = 12
-private val READ_TIME: Duration = outputSlotTime(6, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(6, FrameRate.of(FRAME_RATE))
 
 // The counter starts at 0.9 s, so slot 2 reads 0:00:00 and slot 4 reads 0:00:01.
-private val BEFORE_SECOND: Duration = outputSlotTime(2, FRAME_RATE)
-private val AFTER_SECOND: Duration = outputSlotTime(4, FRAME_RATE)
+private val BEFORE_SECOND: Duration = outputSlotTime(2, FrameRate.of(FRAME_RATE))
+private val AFTER_SECOND: Duration = outputSlotTime(4, FrameRate.of(FRAME_RATE))
 private const val MID = 0.5f
 private const val RGB = 3
 private const val FULL = 255.0

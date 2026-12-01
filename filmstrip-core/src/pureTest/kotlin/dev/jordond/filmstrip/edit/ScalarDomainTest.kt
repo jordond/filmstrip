@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.edit
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.still.StillSpec
 import io.kotest.matchers.shouldBe
@@ -105,13 +106,14 @@ class ScalarDomainTest {
 
   @Test
   fun `an export spec has a positive height and rate and key frame interval`() {
-    val spec = ExportSpec(heightPx = 1, frameRate = 24, keyFrameInterval = 1.nanoseconds)
-    listOf(spec.heightPx, spec.frameRate) shouldBe listOf(1, 24)
+    val spec = ExportSpec(heightPx = 1, frameRate = FrameRate.of(24), keyFrameInterval = 1.nanoseconds)
+    spec.heightPx shouldBe 1
+    spec.frameRate shouldBe FrameRate.of(24)
     ExportSpec().withHeightPx(null).heightPx shouldBe null
 
     listOf(0, -1).forEach { bad ->
       assertFailsWith<IllegalArgumentException> { ExportSpec(heightPx = bad) }
-      assertFailsWith<IllegalArgumentException> { ExportSpec(frameRate = bad) }
+      assertFailsWith<IllegalArgumentException> { ExportSpec(frameRate = FrameRate.of(bad)) }
       assertFailsWith<IllegalArgumentException> { ExportSpec().withHeightPx(bad) }
     }
     assertFailsWith<IllegalArgumentException> { ExportSpec(keyFrameInterval = Duration.ZERO) }

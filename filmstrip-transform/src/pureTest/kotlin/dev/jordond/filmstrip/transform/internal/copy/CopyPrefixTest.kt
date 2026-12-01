@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.copy
 
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
 import io.kotest.matchers.should
@@ -25,18 +26,21 @@ class CopyPrefixTest {
   // Frame 5 decodes after frames 8 and 6, which it references, so both are written ahead of it.
   @Test
   fun `a reorder group straddling the grid end writes the references past it`() {
-    copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 6, frameRate = RATE) should packets(6 + 2)
+    copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 6, frameRate = FrameRate.of(RATE)) should
+      packets(6 + 2)
   }
 
   // Frames 0 to 4 are the first five packets in decode order, so nothing past the grid is needed.
   @Test
   fun `a reorder group ending on the grid end writes the grid alone`() {
-    copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 5, frameRate = RATE) should packets(5)
+    copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 5, frameRate = FrameRate.of(RATE)) should
+      packets(5)
   }
 
   @Test
   fun `a stream with no B-frames writes the grid alone`() {
-    copyPrefixOf(inOrder(frames = 40), Duration.ZERO, videoSlots = 17, frameRate = RATE) should packets(17)
+    copyPrefixOf(inOrder(frames = 40), Duration.ZERO, videoSlots = 17, frameRate = FrameRate.of(RATE)) should
+      packets(17)
   }
 
   // A read that opened on an earlier sync sample hands over packets the copy never writes, so the count starts on the
@@ -45,15 +49,15 @@ class CopyPrefixTest {
   fun `the count starts on the sync sample the copy opens on`() {
     val packets = reordered(frames = 60, keyEvery = 20)
 
-    copyPrefixOf(packets, frameTime(20), videoSlots = 6, frameRate = RATE) should packets(6 + 2)
-    copyPrefixOf(packets, frameTime(20), videoSlots = 5, frameRate = RATE) should packets(5)
+    copyPrefixOf(packets, frameTime(20), videoSlots = 6, frameRate = FrameRate.of(RATE)) should packets(6 + 2)
+    copyPrefixOf(packets, frameTime(20), videoSlots = 5, frameRate = FrameRate.of(RATE)) should packets(5)
   }
 
   // Frames 0 to 6 and 8 are written for a six slot grid, so the video shows through frame 8 and stops on frame 9.
   @Test
   fun `the counted video stops showing on the first frame presented after it`() {
     val prefix =
-      copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 6, frameRate = RATE)
+      copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 6, frameRate = FrameRate.of(RATE))
         .shouldBeInstanceOf<CopyPrefix.Packets>()
 
     prefix.end shouldBe frameTime(9)
@@ -61,20 +65,20 @@ class CopyPrefixTest {
 
   @Test
   fun `counted video that reaches the listing's end has no end of its own`() {
-    copyPrefixOf(inOrder(frames = 10), Duration.ZERO, videoSlots = 30, frameRate = RATE) should
+    copyPrefixOf(inOrder(frames = 10), Duration.ZERO, videoSlots = 30, frameRate = FrameRate.of(RATE)) should
       runs(Run(frameTime(0), frameTime(9), null))
   }
 
   @Test
   fun `frames written in presentation order make one run`() {
-    copyPrefixOf(inOrder(frames = 40), Duration.ZERO, videoSlots = 17, frameRate = RATE) should
+    copyPrefixOf(inOrder(frames = 40), Duration.ZERO, videoSlots = 17, frameRate = FrameRate.of(RATE)) should
       runs(Run(frameTime(0), frameTime(16), frameTime(17)))
   }
 
   // Frame 7 decodes after frame 5, the last on the grid, so it is left out between frame 6 and the reference 8.
   @Test
   fun `a frame left out between written ones splits the runs`() {
-    copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 6, frameRate = RATE) should
+    copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 6, frameRate = FrameRate.of(RATE)) should
       runs(
         Run(frameTime(0), frameTime(6), frameTime(7)),
         Run(frameTime(8), frameTime(8), frameTime(9)),
@@ -84,7 +88,7 @@ class CopyPrefixTest {
   // A pyramid of eight decodes 8, 4 and 2 ahead of 1, so a grid ending on frame 2 leaves out 3 and 5 to 7.
   @Test
   fun `several frames left out make a run between each`() {
-    copyPrefixOf(pyramid(frames = 40), Duration.ZERO, videoSlots = 3, frameRate = RATE) should
+    copyPrefixOf(pyramid(frames = 40), Duration.ZERO, videoSlots = 3, frameRate = FrameRate.of(RATE)) should
       runs(
         Run(frameTime(0), frameTime(2), frameTime(3)),
         Run(frameTime(4), frameTime(4), frameTime(5)),
@@ -95,7 +99,12 @@ class CopyPrefixTest {
   // A copy opening on a later sync sample has runs on the source's own timeline, not counted from zero.
   @Test
   fun `the runs of a copy opening mid source sit on the source's timeline`() {
-    copyPrefixOf(reordered(frames = 60, keyEvery = 20), frameTime(20), videoSlots = 6, frameRate = RATE) should
+    copyPrefixOf(
+      reordered(frames = 60, keyEvery = 20),
+      frameTime(20),
+      videoSlots = 6,
+      frameRate = FrameRate.of(RATE),
+    ) should
       runs(
         Run(frameTime(20), frameTime(26), frameTime(27)),
         Run(frameTime(28), frameTime(28), frameTime(29)),
@@ -105,27 +114,32 @@ class CopyPrefixTest {
   // Frames 6 and 8 are written only as references for frame 5, so the frames on the grid stop showing on frame 6.
   @Test
   fun `the shown runs hold the counted frames on the grid alone`() {
-    copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 6, frameRate = RATE) should
+    copyPrefixOf(reordered(frames = 40), Duration.ZERO, videoSlots = 6, frameRate = FrameRate.of(RATE)) should
       shown(Run(frameTime(0), frameTime(5), frameTime(6)))
   }
 
   // Frames 4 and 8 sit between and past the left out ones, and none of them is on a three slot grid.
   @Test
   fun `the shown runs leave out every reference past the grid`() {
-    copyPrefixOf(pyramid(frames = 40), Duration.ZERO, videoSlots = 3, frameRate = RATE) should
+    copyPrefixOf(pyramid(frames = 40), Duration.ZERO, videoSlots = 3, frameRate = FrameRate.of(RATE)) should
       shown(Run(frameTime(0), frameTime(2), frameTime(3)))
   }
 
   @Test
   fun `the shown runs of a copy opening mid source count the grid from the opening`() {
-    copyPrefixOf(reordered(frames = 60, keyEvery = 20), frameTime(20), videoSlots = 6, frameRate = RATE) should
+    copyPrefixOf(
+      reordered(frames = 60, keyEvery = 20),
+      frameTime(20),
+      videoSlots = 6,
+      frameRate = FrameRate.of(RATE),
+    ) should
       shown(Run(frameTime(20), frameTime(25), frameTime(26)))
   }
 
   @Test
   fun `the shown runs match the runs when nothing is written past the grid`() {
     val prefix =
-      copyPrefixOf(inOrder(frames = 40), Duration.ZERO, videoSlots = 17, frameRate = RATE)
+      copyPrefixOf(inOrder(frames = 40), Duration.ZERO, videoSlots = 17, frameRate = FrameRate.of(RATE))
         .shouldBeInstanceOf<CopyPrefix.Packets>()
 
     prefix.shown.map { it.toRun() } shouldBe prefix.runs.map { it.toRun() }
@@ -144,7 +158,7 @@ class CopyPrefixTest {
   fun `a listing with no presentation times is untimed`() {
     val untimed = reordered(frames = 40).map { CopyPacket(Duration.INFINITE, it.key) }
 
-    copyPrefixOf(untimed, Duration.ZERO, videoSlots = 6, frameRate = RATE) shouldBe CopyPrefix.Untimed
+    copyPrefixOf(untimed, Duration.ZERO, videoSlots = 6, frameRate = FrameRate.of(RATE)) shouldBe CopyPrefix.Untimed
   }
 
   // One packet without a time could sit anywhere on the grid, so the count would be a guess.
@@ -152,23 +166,25 @@ class CopyPrefixTest {
   fun `one packet with no time in the middle makes the listing untimed`() {
     val packets = inOrder(frames = 10).toMutableList().apply { set(5, CopyPacket(Duration.INFINITE, key = false)) }
 
-    copyPrefixOf(packets, Duration.ZERO, videoSlots = 8, frameRate = RATE) shouldBe CopyPrefix.Untimed
+    copyPrefixOf(packets, Duration.ZERO, videoSlots = 8, frameRate = FrameRate.of(RATE)) shouldBe CopyPrefix.Untimed
   }
 
   @Test
   fun `an empty listing is untimed`() {
-    copyPrefixOf(emptyList(), Duration.ZERO, videoSlots = 6, frameRate = RATE) shouldBe CopyPrefix.Untimed
+    copyPrefixOf(emptyList(), Duration.ZERO, videoSlots = 6, frameRate = FrameRate.of(RATE)) shouldBe CopyPrefix.Untimed
   }
 
   @Test
   fun `a grid no packet lands on is none on grid rather than a count of zero`() {
-    copyPrefixOf(inOrder(frames = 10), frameTime(4), videoSlots = 0, frameRate = RATE) shouldBe CopyPrefix.NoneOnGrid
+    copyPrefixOf(inOrder(frames = 10), frameTime(4), videoSlots = 0, frameRate = FrameRate.of(RATE)) shouldBe
+      CopyPrefix.NoneOnGrid
   }
 
   // Every packet is timed, but the whole listing sits before the copy opens.
   @Test
   fun `timed packets all before the opening are none on grid`() {
-    copyPrefixOf(inOrder(frames = 10), frameTime(20), videoSlots = 6, frameRate = RATE) shouldBe CopyPrefix.NoneOnGrid
+    copyPrefixOf(inOrder(frames = 10), frameTime(20), videoSlots = 6, frameRate = FrameRate.of(RATE)) shouldBe
+      CopyPrefix.NoneOnGrid
   }
 
   private companion object {

@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.internal.chainedProber
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
@@ -290,7 +291,7 @@ class AppleFastTrimMediaTest {
       val packets = readerPacketsOf(sourceTrack(long, AVMediaTypeVideo))
       val opens = packets.indexOfFirst { it.key && it.pts == opening }
       val kept = packets.drop(opens).take(resolved.copyPrefixOf(packets).shouldBeInstanceOf<CopyPrefix.Packets>().count)
-      val runs = kept.maxOf { it.pts } + 1.seconds / resolved.output.frameRate - opening
+      val runs = kept.maxOf { it.pts } + resolved.output.frameRate.period - opening
 
       val success = written.shouldBeInstanceOf<ExportStatus.Success>()
       val length = success.info.duration
@@ -315,7 +316,7 @@ class AppleFastTrimMediaTest {
         }
         val resolved = resolved(composition)
         val kept = packets.take(resolved.copyPrefixOf(packets).shouldBeInstanceOf<CopyPrefix.Packets>().count)
-        val runs = kept.maxOf { it.pts } + 1.seconds / resolved.output.frameRate
+        val runs = kept.maxOf { it.pts } + resolved.output.frameRate.period
         val output = TestScratch.directory + "filmstrip-apple-short-copy.mp4"
 
         val written =

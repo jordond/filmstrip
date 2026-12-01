@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.contract.awaitStep
@@ -269,7 +270,7 @@ class AndroidThumbnailContractMediaTest {
       val tile = source(scope).awaitThumbnail(request)
 
       try {
-        val slot = outputSlotOf(tile.presentationTime, FIXTURE_FRAME_RATE)
+        val slot = outputSlotOf(tile.presentationTime, FrameRate.of(FIXTURE_FRAME_RATE))
         assertFramesSimilar(
           expected = androidExportFrame(composition, tile.presentationTime),
           actual = tile.frame(),
@@ -278,7 +279,10 @@ class AndroidThumbnailContractMediaTest {
         )
         for (neighbour in listOf(slot - 1, slot + 1)) {
           val read =
-            compareFrames(androidExportFrame(composition, outputSlotTime(neighbour, FIXTURE_FRAME_RATE)), tile.frame())
+            compareFrames(
+              androidExportFrame(composition, outputSlotTime(neighbour, FrameRate.of(FIXTURE_FRAME_RATE))),
+              tile.frame(),
+            )
           withClue("the export's slot $neighbour against the tile of slot $slot read $read") {
             read.ssim shouldBeLessThan ENCODED_MIN_SSIM
           }

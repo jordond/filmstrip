@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.effect.WebGlPass
 import dev.jordond.filmstrip.effects.geometry.CropRect
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
@@ -41,7 +42,7 @@ class BrowserTimedPassMediaTest {
       val frames = exported(listOf(switch))
 
       withClue("the last slot is past the switch") {
-        (outputSlotTime(frames.lastIndex.toLong(), FRAME_RATE) >= SWITCH_AT) shouldBe true
+        (outputSlotTime(frames.lastIndex.toLong(), FrameRate.of(FRAME_RATE)) >= SWITCH_AT) shouldBe true
       }
       val first = frames.first().at(PROBE_X, PROBE_Y)
       val last = frames.last().at(PROBE_X, PROBE_Y)
@@ -72,7 +73,13 @@ class BrowserTimedPassMediaTest {
     }
 
   private suspend fun exported(effects: List<EffectSpec>): List<OutputFrame> {
-    val bytes = makePixelClip(frames = FRAMES, frameRate = FRAME_RATE) { _, x, _ -> BANDS[x * BANDS.size / WIDTH] }
+    val bytes =
+      makePixelClip(frames = FRAMES, frameRate = FrameRate.of(FRAME_RATE)) { _, x, _ ->
+        BANDS[
+          x * BANDS.size /
+            WIDTH,
+        ]
+      }
     val composition =
       Composition(
         tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = effects)))),

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.transform.internal
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import kotlin.math.ceil
 import kotlin.time.Duration
@@ -28,7 +29,7 @@ public fun trimHoldsNoFrame(
  * The frame rate this clip's source runs at, or [outputRate] for a container that doesn't say.
  */
 @InternalFilmstripApi
-public fun ResolvedClip.sourceRateOr(outputRate: Int): Double =
+public fun ResolvedClip.sourceRateOr(outputRate: FrameRate): Double =
   info.video
     ?.frameRate
     ?.toDouble()
@@ -38,4 +39,5 @@ public fun ResolvedClip.sourceRateOr(outputRate: Int): Double =
  * Whether this clip's trim holds no frame of its source, read at [sourceRateOr].
  */
 @InternalFilmstripApi
-public fun ResolvedClip.holdsNoFrame(outputRate: Int): Boolean = trimHoldsNoFrame(start, end, sourceRateOr(outputRate))
+public fun ResolvedClip.holdsNoFrame(outputRate: FrameRate): Boolean =
+  trimHoldsNoFrame(start, end, sourceRateOr(outputRate))

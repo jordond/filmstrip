@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effects.spatial.GaussianBlur
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
 import io.kotest.assertions.withClue
@@ -138,11 +139,19 @@ class BrowserEffectAlphaMediaTest {
     }
 
   private suspend fun flat(color: Rgb): MediaSource =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, ALPHA_FRAME_RATE) { _, _ -> color })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, _ -> color })
 
   private suspend fun verticalEdge(): MediaSource =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, ALPHA_FRAME_RATE) { _, x, _ -> if (x < WIDTH / 2) LIGHT else DARK },
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, x, _ ->
+        if (x <
+          WIDTH / 2
+        ) {
+          LIGHT
+        } else {
+          DARK
+        }
+      },
     )
 
   // Straight color at alpha source over the fill, in eight bit codes.

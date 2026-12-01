@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.TrackCodec
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -81,7 +82,7 @@ class Mp4CopyTest {
         displaySize = Size(1920, 1080),
         rotationDegrees = 0,
         pixelAspectRatio = 1f,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         codec = TrackCodec(video.toString(), video),
         bitDepth = 8,
         colorSpace = ColorSpace.Bt709,

@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
 import dev.jordond.filmstrip.player.contract.ClipSpeedParityContractTest
@@ -65,13 +67,13 @@ class JvmClipSpeedParityMediaTest : ClipSpeedParityContractTest(JvmClipParity) {
  * ffmpeg's side of the suites that hold a clip's preview to its export.
  */
 internal object JvmClipParity : ClipParityBackend {
-  private val moving = mutableMapOf<Int, MediaSource>()
+  private val moving = mutableMapOf<FrameRate, MediaSource>()
 
   override val filmstrip: Filmstrip = Filmstrip { ffmpegBackend() }
 
   override val fixtureClip: MediaSource = MediaSource.of(jvmFixtureClip())
 
-  override val frameRate: Int = FIXTURE_RATE
+  override val frameRate: FrameRate = FIXTURE_RATE
 
   override val minPsnrDb: Double get() = ENCODED_MIN_PSNR_DB
 
@@ -90,7 +92,7 @@ internal object JvmClipParity : ClipParityBackend {
   /**
    * A moving source drawn by ffmpeg at [rate], written once per rate.
    */
-  fun movingSourceAt(rate: Int): MediaSource = moving.getOrPut(rate) { drawMovingSource(rate) }
+  fun movingSourceAt(rate: FrameRate): MediaSource = moving.getOrPut(rate) { drawMovingSource(rate) }
 
   override suspend fun exportedSource(composition: Composition): MediaSource =
     MediaSource.of(jvmExportedFile(composition))
@@ -100,7 +102,7 @@ internal object JvmClipParity : ClipParityBackend {
     position: Duration,
   ): TestFrame = jvmExportFrame(composition, position)
 
-  private fun drawMovingSource(rate: Int): MediaSource {
+  private fun drawMovingSource(rate: FrameRate): MediaSource {
     val file = File.createTempFile("filmstrip-jvm-moving", ".mp4").also { it.deleteOnExit() }
     val seconds = "1.5"
     val process =
@@ -114,7 +116,7 @@ internal object JvmClipParity : ClipParityBackend {
         "-f",
         "lavfi",
         "-i",
-        "testsrc2=size=${FIXTURE_FRAME.width}x${FIXTURE_FRAME.height}:rate=$rate:duration=$seconds",
+        "testsrc2=size=${FIXTURE_FRAME.width}x${FIXTURE_FRAME.height}:rate=${rate.ratioText}:duration=$seconds",
         "-f",
         "lavfi",
         "-i",

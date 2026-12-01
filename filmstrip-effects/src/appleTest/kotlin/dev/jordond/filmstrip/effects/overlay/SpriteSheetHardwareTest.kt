@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
@@ -143,7 +144,7 @@ class SpriteSheetHardwareTest {
     val step = stepFor(spec, ATTRIBUTES)
 
     listOf(0, 7, 23, 41).forEach { slot ->
-      val drawn = cellIndexOf(step.apply(background(), at(outputSlotTime(slot.toLong(), RATE))))
+      val drawn = cellIndexOf(step.apply(background(), at(outputSlotTime(slot.toLong(), FrameRate.of(RATE)))))
       withClue("slot $slot") { drawn shouldBe 0 }
     }
   }
@@ -159,7 +160,7 @@ class SpriteSheetHardwareTest {
       val step = stepFor(spec, attributes)
       val slots = (0 until RUN_SLOTS) + (RUN_SLOTS - 1 downTo 0 step BACK_STEP) + (0 until RUN_SLOTS step FORWARD_STEP)
       slots.forEach { slot ->
-        val time = outputSlotTime(slot.toLong(), RATE)
+        val time = outputSlotTime(slot.toLong(), FrameRate.of(RATE))
         val expected = expectedCell(spec, time)
         val drawn = cellIndexOf(step.apply(background(), FrameInfo(attributes, time)), transfer)
         withClue("$transfer slot $slot") { drawn shouldBe expected }
@@ -183,8 +184,12 @@ class SpriteSheetHardwareTest {
     val step = stepFor(spec, ATTRIBUTES)
 
     BLEED_CELLS.forEach { index ->
-      val slot = (0 until RUN_SLOTS).first { expectedCell(spec, outputSlotTime(it.toLong(), RATE)) == index }
-      val time = outputSlotTime(slot.toLong(), RATE)
+      val slot =
+        (0 until RUN_SLOTS).first {
+          expectedCell(spec, outputSlotTime(it.toLong(), FrameRate.of(RATE))) ==
+            index
+        }
+      val time = outputSlotTime(slot.toLong(), FrameRate.of(RATE))
       val foreign = SpriteSheets.foreignTexels(texelsOf(pixels(step.apply(background(), at(time)), context)), index)
       withClue("cell $index drew $foreign texels of a neighbour's color") { foreign shouldBe 0 }
     }
@@ -296,7 +301,7 @@ class SpriteSheetHardwareTest {
     slots: IntRange = 0 until RUN_SLOTS,
   ): List<Int> =
     slots.map { slot ->
-      val time = outputSlotTime(slot.toLong(), RATE)
+      val time = outputSlotTime(slot.toLong(), FrameRate.of(RATE))
       val drawn = cellIndexOf(step.apply(background(), at(time)))
       withClue("slot $slot at $time") { drawn shouldBe expectedCell(spec, time) }
       drawn
@@ -306,7 +311,7 @@ class SpriteSheetHardwareTest {
   private fun expectedCell(
     spec: ImageOverlay,
     time: Duration,
-  ): Int = checkNotNull(spec.sheet).timeline.frameAt(spec.drawnRangeWithin(SPAN).start, time, RATE)
+  ): Int = checkNotNull(spec.sheet).timeline.frameAt(spec.drawnRangeWithin(SPAN).start, time, FrameRate.of(RATE))
 
   private fun SpriteSheet.cropsOver(shown: Size): List<PictureCrop> =
     flipbookOver(shown).shouldBeInstanceOf<FlipbookRead.Drawn>().flipbook.cells
@@ -337,14 +342,14 @@ class SpriteSheetHardwareTest {
       FRAME,
       ColorSpace.Bt2020,
       transfer,
-      RATE.toFloat(),
+      FrameRate.of(RATE),
       SPAN,
       opaque = NormalizedRect.Full,
       previewClock = null,
       storedSize = FRAME,
     )
 
-  private fun attributesAt(frameRate: Float?) =
+  private fun attributesAt(frameRate: FrameRate?) =
     Attributes(
       FRAME,
       FRAME,

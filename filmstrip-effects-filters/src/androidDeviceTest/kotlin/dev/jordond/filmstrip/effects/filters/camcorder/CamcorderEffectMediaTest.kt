@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureShaderProgram
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
@@ -347,7 +348,7 @@ class CamcorderEffectMediaTest {
             OsdElement.Clock(),
           ),
         ),
-        30f,
+        FrameRate.of(30),
       )
     val BLINK_ON = 250.milliseconds
     val BEFORE_SECOND = 1_900.milliseconds

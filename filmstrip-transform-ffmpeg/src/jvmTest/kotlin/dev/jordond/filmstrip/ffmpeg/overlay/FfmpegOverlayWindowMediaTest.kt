@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.ffmpeg.support.centreOf
 import dev.jordond.filmstrip.ffmpeg.support.drawnAt
 import dev.jordond.filmstrip.ffmpeg.support.frameTime
 import dev.jordond.filmstrip.ffmpeg.support.opensOn
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -101,14 +102,14 @@ class FfmpegOverlayWindowMediaTest {
 
       val windowed =
         fixture.watermark().let { mark -> ImageOverlay(mark.image, mark.position, visibleDuring = RESAMPLED_WINDOW) }
-      val resampled = ExportSpec(frameRate = RESAMPLED_RATE)
+      val resampled = ExportSpec(frameRate = FrameRate.of(RESAMPLED_RATE))
       val bare = fixture.exportedWatermark("filmstrip-overlay-rate-bare", null, onClip = true, spec = resampled)
       val marked = fixture.exportedWatermark("filmstrip-overlay-rate", windowed, onClip = true, spec = resampled)
       val size = marked.plan.output.size
       val probe = centreOf(windowed.placedOn(size, OVERLAY_SIZE).rectOn(size), size)
 
       // The mismatch is the whole point of the fixture, so it is asserted rather than assumed.
-      marked.plan.output.frameRate shouldBe RESAMPLED_RATE
+      marked.plan.output.frameRate shouldBe FrameRate.of(RESAMPLED_RATE)
       val inside = windowFrames(windowed, marked.plan)
 
       listOf(inside.first() + 1, inside.last() - 1).forEach { frame ->
@@ -139,7 +140,7 @@ class FfmpegOverlayWindowMediaTest {
   ): List<Int> {
     val rate = plan.output.frameRate
     val span = TimeRange.of(Duration.ZERO, plan.duration)
-    val frames = (plan.duration.toDouble(DurationUnit.SECONDS) * rate).toInt()
+    val frames = (plan.duration.toDouble(DurationUnit.SECONDS) * rate.toDouble()).toInt()
 
     return (0 until frames).filter { index -> spec.frameAt(frameTime(index, rate), span) != null }
   }

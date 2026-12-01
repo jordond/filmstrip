@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -46,7 +47,7 @@ public class PreviewSession internal constructor(
   private val composition: () -> Composition?,
   private val spec: () -> ExportSpec,
   private val duration: () -> Duration,
-  private val frameRate: () -> Int?,
+  private val frameRate: () -> FrameRate?,
 ) {
   var positionSeconds: Float by mutableStateOf(0f)
     internal set
@@ -222,8 +223,8 @@ public class PreviewSession internal constructor(
       return
     }
 
-    val fps = frameRate() ?: DEFAULT_FRAME_RATE
-    seekTo(positionSeconds + frames.toFloat() / fps)
+    val fps = frameRate() ?: FrameRate.of(DEFAULT_FRAME_RATE)
+    seekTo(positionSeconds + (frames.toDouble() / fps.toDouble()).toFloat())
   }
 
   private fun observe(open: VideoPlayer) {

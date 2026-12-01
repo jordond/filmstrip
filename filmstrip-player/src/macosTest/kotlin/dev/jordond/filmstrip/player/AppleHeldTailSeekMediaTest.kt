@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -49,8 +50,8 @@ class AppleHeldTailSeekMediaTest {
 
       val reported = recorder.seekCompletions.last().position
       reported shouldBe resolved.seekLandingOf(at)
-      reported shouldBe slotTime(outputSlotOf(at, FIXTURE_FRAME_RATE))
-      resolved.heldTail shouldContain outputSlotOf(reported, FIXTURE_FRAME_RATE)
+      reported shouldBe slotTime(outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE)))
+      resolved.heldTail shouldContain outputSlotOf(reported, FrameRate.of(FIXTURE_FRAME_RATE))
 
       engine.drainCallbacks()
       recorder.playhead shouldBe reported
@@ -64,7 +65,7 @@ class AppleHeldTailSeekMediaTest {
 
       val reported = recorder.seekCompletions.last().position
       reported shouldBe resolved.seekLandingOf(at)
-      reported shouldBe slotTime(outputSlotOf(at, FIXTURE_FRAME_RATE))
+      reported shouldBe slotTime(outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE)))
 
       engine.drainCallbacks()
       recorder.playhead shouldBe reported
@@ -137,7 +138,7 @@ class AppleHeldTailSeekMediaTest {
     awaitContract("the seek to $at to complete") { recorder.seekCompletions.size > before }
   }
 
-  private fun slotTime(slot: Long): Duration = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+  private fun slotTime(slot: Long): Duration = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
 
   private companion object {
     val PRIMARY_LENGTH: Duration = 500.milliseconds

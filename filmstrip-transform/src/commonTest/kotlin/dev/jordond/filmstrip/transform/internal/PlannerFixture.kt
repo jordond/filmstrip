@@ -33,6 +33,7 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
@@ -158,7 +159,7 @@ internal class PlannerFixture {
     exportable: Boolean = true,
     audioRate: Int? = null,
     codec: String? = null,
-    frameRate: Float = 30f,
+    frameRate: FrameRate = FrameRate.of(30),
     snapWithin: Duration = Duration.ZERO,
     fadeIn: Duration = Duration.ZERO,
     fadeOut: Duration = Duration.ZERO,

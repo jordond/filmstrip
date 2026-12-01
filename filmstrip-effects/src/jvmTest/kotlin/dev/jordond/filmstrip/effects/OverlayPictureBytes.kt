@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.pictureColorFromDecodedProfile
@@ -272,7 +273,7 @@ internal fun attributes(transfer: HdrTransfer?): Attributes =
     layoutSize = FRAME,
     colorSpace = if (transfer == null) ColorSpace.Bt709 else ColorSpace.Bt2020,
     hdrTransfer = transfer,
-    frameRate = RATE,
+    frameRate = FrameRate.of(RATE.toInt()),
     span = TimeRange.of(Duration.ZERO, 2.seconds),
     opaque = NormalizedRect.Full,
     previewClock = null,

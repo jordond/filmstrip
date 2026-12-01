@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.FrameStream
 import dev.jordond.filmstrip.webcodecs.internal.FrameWindow
@@ -144,7 +145,8 @@ class FrameWindowMediaTest {
     }
   }
 
-  private suspend fun clip(): ByteArray = bytes ?: makeClip(frames = FRAMES, frameRate = RATE).also { bytes = it }
+  private suspend fun clip(): ByteArray =
+    bytes ?: makeClip(frames = FRAMES, frameRate = FrameRate.of(RATE)).also { bytes = it }
 
   private fun FrameWindow.assertClearedClean() {
     clear()

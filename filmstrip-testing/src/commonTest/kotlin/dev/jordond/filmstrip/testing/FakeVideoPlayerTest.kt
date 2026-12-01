@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.testing
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -116,9 +117,9 @@ class FakeVideoPlayerTest {
   @Test
   fun `a seek lands on the frame grid and reports it once`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
       val events = player.recordEvents()
-      val landing = outputSlotTime(outputSlotOf(OFF_GRID, RATE), RATE)
+      val landing = outputSlotTime(outputSlotOf(OFF_GRID, FrameRate.of(RATE)), FrameRate.of(RATE))
 
       player.seekTo(OFF_GRID, SeekAccuracy.Exact)
       runCurrent()
@@ -133,7 +134,7 @@ class FakeVideoPlayerTest {
   @Test
   fun `a seek while playing moves the clock and playback carries on from there`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
       player.play()
       advanceTimeBy(1.seconds)
 
@@ -167,14 +168,15 @@ class FakeVideoPlayerTest {
   @Test
   fun `a frame step moves one slot of the grid`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
       player.seekTo(2.seconds, SeekAccuracy.Exact)
       runCurrent()
 
       player.stepFrames(1)
       runCurrent()
 
-      player.currentPosition() shouldBe outputSlotTime(outputSlotOf(2.seconds, RATE) + 1, RATE)
+      player.currentPosition() shouldBe
+        outputSlotTime(outputSlotOf(2.seconds, FrameRate.of(RATE)) + 1, FrameRate.of(RATE))
       player.close()
     }
 

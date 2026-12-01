@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
@@ -65,7 +66,7 @@ internal suspend fun alphaFrameOf(
       .composition
   val preview = resolved.toBrowserPreview(composition)
   try {
-    return preview.frameAt(outputSlotTime(ALPHA_READ_SLOT, ALPHA_FRAME_RATE)).shouldNotBeNull()
+    return preview.frameAt(outputSlotTime(ALPHA_READ_SLOT, FrameRate.of(ALPHA_FRAME_RATE))).shouldNotBeNull()
   } finally {
     preview.release()
   }

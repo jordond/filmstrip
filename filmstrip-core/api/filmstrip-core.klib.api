@@ -2503,7 +2503,7 @@ final class dev.jordond.filmstrip.effect/Attributes { // dev.jordond.filmstrip.e
     final val colorSpace // dev.jordond.filmstrip.effect/Attributes.colorSpace|{}colorSpace[0]
         final fun <get-colorSpace>(): dev.jordond.filmstrip.media/ColorSpace // dev.jordond.filmstrip.effect/Attributes.colorSpace.<get-colorSpace>|<get-colorSpace>(){}[0]
     final val frameRate // dev.jordond.filmstrip.effect/Attributes.frameRate|{}frameRate[0]
-        final fun <get-frameRate>(): kotlin/Float? // dev.jordond.filmstrip.effect/Attributes.frameRate.<get-frameRate>|<get-frameRate>(){}[0]
+        final fun <get-frameRate>(): dev.jordond.filmstrip.media/FrameRate? // dev.jordond.filmstrip.effect/Attributes.frameRate.<get-frameRate>|<get-frameRate>(){}[0]
     final val hdrTransfer // dev.jordond.filmstrip.effect/Attributes.hdrTransfer|{}hdrTransfer[0]
         final fun <get-hdrTransfer>(): dev.jordond.filmstrip.media/HdrTransfer? // dev.jordond.filmstrip.effect/Attributes.hdrTransfer.<get-hdrTransfer>|<get-hdrTransfer>(){}[0]
     final val inputSize // dev.jordond.filmstrip.effect/Attributes.inputSize|{}inputSize[0]
@@ -2637,14 +2637,14 @@ final class dev.jordond.filmstrip.export/ExportPlan { // dev.jordond.filmstrip.e
 }
 
 final class dev.jordond.filmstrip.export/ExportSpec { // dev.jordond.filmstrip.export/ExportSpec|null[0]
-    constructor <init>(kotlin/Int? = ..., dev.jordond.filmstrip.codec/Bitrate? = ..., dev.jordond.filmstrip.export/VideoQuality? = ..., dev.jordond.filmstrip.codec/VideoCodec = ..., dev.jordond.filmstrip.codec/AudioCodec = ..., kotlin/Int? = ..., dev.jordond.filmstrip.export/HdrMode = ..., kotlin/Boolean = ..., kotlin.time/Duration? = ...) // dev.jordond.filmstrip.export/ExportSpec.<init>|<init>(kotlin.Int?;dev.jordond.filmstrip.codec.Bitrate?;dev.jordond.filmstrip.export.VideoQuality?;dev.jordond.filmstrip.codec.VideoCodec;dev.jordond.filmstrip.codec.AudioCodec;kotlin.Int?;dev.jordond.filmstrip.export.HdrMode;kotlin.Boolean;kotlin.time.Duration?){}[0]
+    constructor <init>(kotlin/Int? = ..., dev.jordond.filmstrip.codec/Bitrate? = ..., dev.jordond.filmstrip.export/VideoQuality? = ..., dev.jordond.filmstrip.codec/VideoCodec = ..., dev.jordond.filmstrip.codec/AudioCodec = ..., dev.jordond.filmstrip.media/FrameRate? = ..., dev.jordond.filmstrip.export/HdrMode = ..., kotlin/Boolean = ..., kotlin.time/Duration? = ...) // dev.jordond.filmstrip.export/ExportSpec.<init>|<init>(kotlin.Int?;dev.jordond.filmstrip.codec.Bitrate?;dev.jordond.filmstrip.export.VideoQuality?;dev.jordond.filmstrip.codec.VideoCodec;dev.jordond.filmstrip.codec.AudioCodec;dev.jordond.filmstrip.media.FrameRate?;dev.jordond.filmstrip.export.HdrMode;kotlin.Boolean;kotlin.time.Duration?){}[0]
 
     final val audioCodec // dev.jordond.filmstrip.export/ExportSpec.audioCodec|{}audioCodec[0]
         final fun <get-audioCodec>(): dev.jordond.filmstrip.codec/AudioCodec // dev.jordond.filmstrip.export/ExportSpec.audioCodec.<get-audioCodec>|<get-audioCodec>(){}[0]
     final val bitrate // dev.jordond.filmstrip.export/ExportSpec.bitrate|{}bitrate[0]
         final fun <get-bitrate>(): dev.jordond.filmstrip.codec/Bitrate? // dev.jordond.filmstrip.export/ExportSpec.bitrate.<get-bitrate>|<get-bitrate>(){}[0]
     final val frameRate // dev.jordond.filmstrip.export/ExportSpec.frameRate|{}frameRate[0]
-        final fun <get-frameRate>(): kotlin/Int? // dev.jordond.filmstrip.export/ExportSpec.frameRate.<get-frameRate>|<get-frameRate>(){}[0]
+        final fun <get-frameRate>(): dev.jordond.filmstrip.media/FrameRate? // dev.jordond.filmstrip.export/ExportSpec.frameRate.<get-frameRate>|<get-frameRate>(){}[0]
     final val hdr // dev.jordond.filmstrip.export/ExportSpec.hdr|{}hdr[0]
         final fun <get-hdr>(): dev.jordond.filmstrip.export/HdrMode // dev.jordond.filmstrip.export/ExportSpec.hdr.<get-hdr>|<get-hdr>(){}[0]
     final val heightPx // dev.jordond.filmstrip.export/ExportSpec.heightPx|{}heightPx[0]
@@ -2663,7 +2663,7 @@ final class dev.jordond.filmstrip.export/ExportSpec { // dev.jordond.filmstrip.e
     final fun toString(): kotlin/String // dev.jordond.filmstrip.export/ExportSpec.toString|toString(){}[0]
     final fun withAudioCodec(dev.jordond.filmstrip.codec/AudioCodec): dev.jordond.filmstrip.export/ExportSpec // dev.jordond.filmstrip.export/ExportSpec.withAudioCodec|withAudioCodec(dev.jordond.filmstrip.codec.AudioCodec){}[0]
     final fun withBitrate(dev.jordond.filmstrip.codec/Bitrate?): dev.jordond.filmstrip.export/ExportSpec // dev.jordond.filmstrip.export/ExportSpec.withBitrate|withBitrate(dev.jordond.filmstrip.codec.Bitrate?){}[0]
-    final fun withFrameRate(kotlin/Int?): dev.jordond.filmstrip.export/ExportSpec // dev.jordond.filmstrip.export/ExportSpec.withFrameRate|withFrameRate(kotlin.Int?){}[0]
+    final fun withFrameRate(dev.jordond.filmstrip.media/FrameRate?): dev.jordond.filmstrip.export/ExportSpec // dev.jordond.filmstrip.export/ExportSpec.withFrameRate|withFrameRate(dev.jordond.filmstrip.media.FrameRate?){}[0]
     final fun withHdr(dev.jordond.filmstrip.export/HdrMode): dev.jordond.filmstrip.export/ExportSpec // dev.jordond.filmstrip.export/ExportSpec.withHdr|withHdr(dev.jordond.filmstrip.export.HdrMode){}[0]
     final fun withHeightPx(kotlin/Int?): dev.jordond.filmstrip.export/ExportSpec // dev.jordond.filmstrip.export/ExportSpec.withHeightPx|withHeightPx(kotlin.Int?){}[0]
     final fun withKeyFrameInterval(kotlin.time/Duration?): dev.jordond.filmstrip.export/ExportSpec // dev.jordond.filmstrip.export/ExportSpec.withKeyFrameInterval|withKeyFrameInterval(kotlin.time.Duration?){}[0]
@@ -2704,7 +2704,7 @@ final class dev.jordond.filmstrip.export/OutputFormat { // dev.jordond.filmstrip
     final val bitrate // dev.jordond.filmstrip.export/OutputFormat.bitrate|{}bitrate[0]
         final fun <get-bitrate>(): dev.jordond.filmstrip.codec/Bitrate? // dev.jordond.filmstrip.export/OutputFormat.bitrate.<get-bitrate>|<get-bitrate>(){}[0]
     final val frameRate // dev.jordond.filmstrip.export/OutputFormat.frameRate|{}frameRate[0]
-        final fun <get-frameRate>(): kotlin/Int // dev.jordond.filmstrip.export/OutputFormat.frameRate.<get-frameRate>|<get-frameRate>(){}[0]
+        final fun <get-frameRate>(): dev.jordond.filmstrip.media/FrameRate // dev.jordond.filmstrip.export/OutputFormat.frameRate.<get-frameRate>|<get-frameRate>(){}[0]
     final val keyFrameSpacing // dev.jordond.filmstrip.export/OutputFormat.keyFrameSpacing|{}keyFrameSpacing[0]
         final fun <get-keyFrameSpacing>(): kotlin/Int? // dev.jordond.filmstrip.export/OutputFormat.keyFrameSpacing.<get-keyFrameSpacing>|<get-keyFrameSpacing>(){}[0]
     final val size // dev.jordond.filmstrip.export/OutputFormat.size|{}size[0]
@@ -2928,7 +2928,7 @@ final class dev.jordond.filmstrip.media/TrackCodec { // dev.jordond.filmstrip.me
 }
 
 final class dev.jordond.filmstrip.media/VideoTrackInfo { // dev.jordond.filmstrip.media/VideoTrackInfo|null[0]
-    constructor <init>(dev.jordond.filmstrip.geometry/Size, dev.jordond.filmstrip.geometry/Size, kotlin/Int, kotlin/Float, kotlin/Float?, dev.jordond.filmstrip.media/TrackCodec, kotlin/Int?, dev.jordond.filmstrip.media/ColorSpace, dev.jordond.filmstrip.media/HdrTransfer?, dev.jordond.filmstrip.codec/Bitrate?, kotlin/Boolean) // dev.jordond.filmstrip.media/VideoTrackInfo.<init>|<init>(dev.jordond.filmstrip.geometry.Size;dev.jordond.filmstrip.geometry.Size;kotlin.Int;kotlin.Float;kotlin.Float?;dev.jordond.filmstrip.media.TrackCodec;kotlin.Int?;dev.jordond.filmstrip.media.ColorSpace;dev.jordond.filmstrip.media.HdrTransfer?;dev.jordond.filmstrip.codec.Bitrate?;kotlin.Boolean){}[0]
+    constructor <init>(dev.jordond.filmstrip.geometry/Size, dev.jordond.filmstrip.geometry/Size, kotlin/Int, kotlin/Float, dev.jordond.filmstrip.media/FrameRate?, dev.jordond.filmstrip.media/TrackCodec, kotlin/Int?, dev.jordond.filmstrip.media/ColorSpace, dev.jordond.filmstrip.media/HdrTransfer?, dev.jordond.filmstrip.codec/Bitrate?, kotlin/Boolean) // dev.jordond.filmstrip.media/VideoTrackInfo.<init>|<init>(dev.jordond.filmstrip.geometry.Size;dev.jordond.filmstrip.geometry.Size;kotlin.Int;kotlin.Float;dev.jordond.filmstrip.media.FrameRate?;dev.jordond.filmstrip.media.TrackCodec;kotlin.Int?;dev.jordond.filmstrip.media.ColorSpace;dev.jordond.filmstrip.media.HdrTransfer?;dev.jordond.filmstrip.codec.Bitrate?;kotlin.Boolean){}[0]
 
     final val bitDepth // dev.jordond.filmstrip.media/VideoTrackInfo.bitDepth|{}bitDepth[0]
         final fun <get-bitDepth>(): kotlin/Int? // dev.jordond.filmstrip.media/VideoTrackInfo.bitDepth.<get-bitDepth>|<get-bitDepth>(){}[0]
@@ -2943,7 +2943,7 @@ final class dev.jordond.filmstrip.media/VideoTrackInfo { // dev.jordond.filmstri
     final val displaySize // dev.jordond.filmstrip.media/VideoTrackInfo.displaySize|{}displaySize[0]
         final fun <get-displaySize>(): dev.jordond.filmstrip.geometry/Size // dev.jordond.filmstrip.media/VideoTrackInfo.displaySize.<get-displaySize>|<get-displaySize>(){}[0]
     final val frameRate // dev.jordond.filmstrip.media/VideoTrackInfo.frameRate|{}frameRate[0]
-        final fun <get-frameRate>(): kotlin/Float? // dev.jordond.filmstrip.media/VideoTrackInfo.frameRate.<get-frameRate>|<get-frameRate>(){}[0]
+        final fun <get-frameRate>(): dev.jordond.filmstrip.media/FrameRate? // dev.jordond.filmstrip.media/VideoTrackInfo.frameRate.<get-frameRate>|<get-frameRate>(){}[0]
     final val hasAlpha // dev.jordond.filmstrip.media/VideoTrackInfo.hasAlpha|{}hasAlpha[0]
         final fun <get-hasAlpha>(): kotlin/Boolean // dev.jordond.filmstrip.media/VideoTrackInfo.hasAlpha.<get-hasAlpha>|<get-hasAlpha>(){}[0]
     final val hdrTransfer // dev.jordond.filmstrip.media/VideoTrackInfo.hdrTransfer|{}hdrTransfer[0]

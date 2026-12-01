@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.effects.color.fusedColorMatrices
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.geometry.OpaqueTracker
@@ -35,7 +36,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 internal class LoweringTarget(
   val outputSize: Size,
   val capabilities: RenderCapabilities,
-  val frameRate: Int,
+  val frameRate: FrameRate,
   val hdrTransfer: HdrTransfer?,
   val previewClock: PreviewClock? = null,
 )
@@ -95,7 +96,7 @@ internal class StageLowering(
         laidOut,
         colorSpace,
         target.hdrTransfer,
-        target.frameRate.toFloat(),
+        target.frameRate,
         span,
         held,
         opaque,

@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
@@ -173,8 +174,8 @@ class X265ParamsTest {
           size = size,
           videoCodec = codec,
           audioCodec = AudioCodec.None,
-          bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30),
-          frameRate = 30,
+          bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30)),
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
         ),

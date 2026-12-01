@@ -37,9 +37,9 @@ internal fun concessionsOf(
       add(
         concession(
           kind = AdjustmentKind.FrameRateClamped,
-          requested = "$requestedRate fps",
-          resolved = "$frameRate fps",
-          message = "The encoder does not accept $requestedRate fps, so $frameRate is used instead.",
+          requested = "$requestedRate",
+          resolved = "$frameRate",
+          message = "The encoder does not accept $requestedRate, so $frameRate is used instead.",
         ),
       )
     }

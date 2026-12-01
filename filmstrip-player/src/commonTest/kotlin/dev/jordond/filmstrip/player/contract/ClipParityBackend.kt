@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.motion.Easing
@@ -49,7 +51,7 @@ interface ClipParityBackend {
   /**
    * The rate the fixture plays at, which is the grid both sides of a comparison read on.
    */
-  val frameRate: Int
+  val frameRate: FrameRate
 
   /**
    * Writes [composition] through a real export and hands back the file as a source.
@@ -146,7 +148,7 @@ internal suspend fun ClipParityBackend.assertWrittenLength(
   val added = writtenLengthOf(unity) - checkNotNull(unity.duration)
   val written = writtenLengthOf(edit)
   withClue("the file at $speed ran $written against a shared length of $length, and speed 1 adds $added") {
-    val tolerance = 1.seconds / frameRate + AAC_UNIT + writtenLengthSlack(speed)
+    val tolerance = frameRate.period + AAC_UNIT + writtenLengthSlack(speed)
     ((written - length - added).absoluteValue <= tolerance).shouldBeTrue()
   }
 }

@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import io.kotest.assertions.withClue
@@ -37,7 +38,7 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
     val clip = clip(source = "clip0.mp4", length = 2.seconds, at = Duration.ZERO, start = Duration.ZERO)
 
     val item =
-      composition(listOf(clip), frameRate = 30)
+      composition(listOf(clip), frameRate = FrameRate.of(30))
         .lower(clip to sourceEndingAt(2.seconds))
         .first()
         .editedMediaItems
@@ -61,13 +62,13 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
         clip(source = "clip0.mp4", length = 3.seconds, at = Duration.ZERO, start = Duration.ZERO, speed = speed)
 
       val item =
-        composition(listOf(clip), frameRate = 30)
+        composition(listOf(clip), frameRate = FrameRate.of(30))
           .lower()
           .first()
           .editedMediaItems
           .single()
 
-      val length = slotLengthUs(clip, 30)
+      val length = slotLengthUs(clip, FrameRate.of(30))
       val decoded = item.clippedUs()
       clip.outputDuration shouldBe outputLengthOf(3.seconds, speed)
       (item.presentationDurationUs - length) shouldBeInRange 0L..speedStepUs(length)
@@ -82,7 +83,7 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
     val clip = clip(source = "clip0.mp4", length = 3.seconds, at = Duration.ZERO, start = Duration.ZERO)
 
     val item =
-      composition(listOf(clip), frameRate = 30)
+      composition(listOf(clip), frameRate = FrameRate.of(30))
         .toMedia3(Media3ClipReads.None)
         .sequences
         .first()
@@ -102,7 +103,7 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
       val clip = clip(source = "clip0.mp4", length = 3.seconds, at = 1.seconds, start = start, speed = speed)
 
       val item =
-        composition(listOf(clip), frameRate = 30)
+        composition(listOf(clip), frameRate = FrameRate.of(30))
           .lower()
           .first()
           .editedMediaItems
@@ -125,12 +126,12 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
           keeps
         }
 
-      val slots = outputSlotsOf(clip.span, 30)
-      val opensAt = outputSlotTime(slots.first, 30)
+      val slots = outputSlotsOf(clip.span, FrameRate.of(30))
+      val opensAt = outputSlotTime(slots.first, FrameRate.of(30))
       val expected =
         slots
-          .groupBy { shownAt(clip, it, 30) }
-          .map { (_, showing) -> (outputSlotTime(showing.first(), 30) - opensAt).inWholeMicroseconds }
+          .groupBy { shownAt(clip, it, FrameRate.of(30)) }
+          .map { (_, showing) -> (outputSlotTime(showing.first(), FrameRate.of(30)) - opensAt).inWholeMicroseconds }
       withClue("speed $speed") { kept shouldBe expected }
     }
   }
@@ -139,17 +140,17 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
   fun `a preview reads a frame at speed through the shared offset`() {
     listOf(0.7, 1.5).forEach { speed ->
       val clip = clip(source = "clip0.mp4", length = 3.seconds, at = 1.seconds, start = Duration.ZERO, speed = speed)
-      val composition = composition(listOf(clip), frameRate = 30, trackStart = 1.seconds)
+      val composition = composition(listOf(clip), frameRate = FrameRate.of(30), trackStart = 1.seconds)
 
       val span = composition.toMedia3Preview(boundsOf(composition)).spans.last()
 
       span.speed shouldBe speed
-      val slot = outputSlotOf(1.seconds + clip.outputDuration / 2, 30)
-      val at = outputSlotTime(slot, 30)
+      val slot = outputSlotOf(1.seconds + clip.outputDuration / 2, FrameRate.of(30))
+      val at = outputSlotTime(slot, FrameRate.of(30))
       val opens = span.item.clippingConfiguration.startPositionUs.microseconds
       (span.positionIn(at) - sourceOffsetAt(at - span.start, speed)).absoluteValue shouldBeLessThanOrEqualTo
         1.seconds / 30 / 2
-      span.positionIn(at) shouldBe shownAt(clip, slot, 30) - opens
+      span.positionIn(at) shouldBe shownAt(clip, slot, FrameRate.of(30)) - opens
     }
   }
 
@@ -159,7 +160,7 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
       val clip = clip(source = "clip0.mp4", length = 3.seconds, at = Duration.ZERO, start = 1.seconds, speed = speed)
 
       val item =
-        composition(listOf(clip), frameRate = 30)
+        composition(listOf(clip), frameRate = FrameRate.of(30))
           .lower()
           .last()
           .editedMediaItems

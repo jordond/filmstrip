@@ -16,6 +16,8 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.ffmpeg.internal.probe.ProvenEntry
+import dev.jordond.filmstrip.internal.periodText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.passesCovering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
@@ -136,7 +138,12 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
 
     asks.map { it.sourceIndex } shouldBe laid.clips.map { it.sourceIndex }.distinct()
     asks.forEach { ask ->
-      val windows = laid.clips.filter { it.sourceIndex == ask.sourceIndex }.map { it.readWindow(LOOP_RATE) }
+      val windows =
+        laid.clips.filter { it.sourceIndex == ask.sourceIndex }.map {
+          it.readWindow(
+            FrameRate.of(LOOP_RATE),
+          )
+        }
       ask.opening shouldBe windows.minOf { it.opens }
       ask.end shouldBe windows.maxOf { it.end }
       ask.laysPicture shouldBe windows.map { true }
@@ -205,12 +212,14 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
   @Test
   fun `cuts a clip to the slots its span covers and holds its last frame into them`() {
     val laid = gridTrack(listOf(OFF_GRID_LENGTH))
-    val slots = outputSlotsOf(laid.clips.single().span, GRID_RATE).count()
+    val slots = outputSlotsOf(laid.clips.single().span, FrameRate.of(GRID_RATE)).count()
 
     val graph = gridInvocationFor(laid).filterGraph
 
     graph shouldContain
-      "setsar=r=1,setpts=expr=PTS+eq(PTS\\,PREV_INPTS)*ceil(1/($GRID_RATE*TB)),fps=fps=$GRID_RATE," +
+      "setsar=r=1,setpts=expr=PTS+eq(PTS\\,PREV_INPTS)*ceil(${FrameRate.of(
+        GRID_RATE,
+      ).periodText}/TB),fps=fps=$GRID_RATE," +
       "tpad=stop_mode=clone:stop=2,trim=end_frame=$slots,setpts=expr=PTS-STARTPTS,format=pix_fmts=yuv420p[v0]"
   }
 
@@ -220,7 +229,7 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
   @Test
   fun `cuts back to back clips to the slots between their snapped boundaries`() {
     val laid = gridTrack(List(3) { OFF_GRID_LENGTH })
-    val counts = laid.clips.map { outputSlotsOf(it.span, GRID_RATE).count() }
+    val counts = laid.clips.map { outputSlotsOf(it.span, FrameRate.of(GRID_RATE)).count() }
     withClue("every clip covers ${counts.first()} slots, so no seam moved") {
       (counts.distinct().size > 1) shouldBe true
     }
@@ -255,7 +264,10 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
   @Test
   fun `lays no picture for a clip that covers no slot and keeps its sound`() {
     val laid = gridTrack(listOf(1.seconds, UNDER_HALF_SLOT, 1.seconds))
-    withClue("the middle clip covers a slot") { outputSlotsOf(laid.clips[1].span, GRID_RATE).isEmpty() shouldBe true }
+    withClue("the middle clip covers a slot") {
+      outputSlotsOf(laid.clips[1].span, FrameRate.of(GRID_RATE)).isEmpty() shouldBe
+        true
+    }
 
     val graph = gridInvocationFor(laid).filterGraph
 
@@ -274,7 +286,7 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
         loopedClip(start = Duration.ZERO, length = pass.length, offset = pass.offset, sourceIndex = pass.index)
       }
     val laid = ResolvedTrack(TrackContent.AudioAndVideo, looping = true, start = Duration.ZERO, clips = passes)
-    val pictured = passes.count { !outputSlotsOf(it.span, GRID_RATE).isEmpty() }
+    val pictured = passes.count { !outputSlotsOf(it.span, FrameRate.of(GRID_RATE)).isEmpty() }
     withClue("$pictured of ${passes.size} passes lay a picture") { (pictured in 2..<passes.size) shouldBe true }
 
     val invocation = gridInvocationFor(laid)
@@ -305,13 +317,13 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
   fun `leads a late track with the slots its start covers`() {
     val graph = gridInvocationFor(gridTrack(listOf(1.seconds), start = HALF_SLOT_START)).filterGraph
 
-    graph shouldContain "tpad=start=${outputSlotOf(HALF_SLOT_START, GRID_RATE)}:color=0x000000"
+    graph shouldContain "tpad=start=${outputSlotOf(HALF_SLOT_START, FrameRate.of(GRID_RATE))}:color=0x000000"
   }
 
   // A start short of half a slot rounds down onto the first slot, so there is no gap to lay.
   @Test
   fun `lays no lead for a start short of half a slot`() {
-    outputSlotOf(SHORT_START, GRID_RATE) shouldBe 0L
+    outputSlotOf(SHORT_START, FrameRate.of(GRID_RATE)) shouldBe 0L
 
     val graph = gridInvocationFor(gridTrack(listOf(1.seconds), start = SHORT_START)).filterGraph
 

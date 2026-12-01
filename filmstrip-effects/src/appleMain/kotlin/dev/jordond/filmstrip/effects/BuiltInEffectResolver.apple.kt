@@ -43,7 +43,6 @@ import dev.jordond.filmstrip.effects.overlay.encodedRead
 import dev.jordond.filmstrip.effects.overlay.flipbookOver
 import dev.jordond.filmstrip.effects.overlay.flipbookRefusal
 import dev.jordond.filmstrip.effects.overlay.frameWithin
-import dev.jordond.filmstrip.effects.overlay.gridRate
 import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rasterizeText
 import dev.jordond.filmstrip.effects.overlay.resolvedFrom
@@ -220,7 +219,7 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     limits: List<Degradation>,
   ): EffectResolution {
     val drawnRange = drawnRangeWithin(attributes.span)
-    val rate = checkNotNull(attributes.gridRate)
+    val rate = checkNotNull(attributes.frameRate)
 
     return resolution(limits) { image, frame ->
       val sampled = frameWithin(drawnRange, frame.compositionTime)

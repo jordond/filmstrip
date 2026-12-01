@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
@@ -41,7 +42,7 @@ internal suspend fun webExportFrame(
  */
 internal class WebExport(
   val url: String,
-  val frameRate: Int,
+  val frameRate: FrameRate,
 )
 
 /**
@@ -52,7 +53,7 @@ internal class WebExport(
  */
 internal suspend fun webExported(
   composition: Composition,
-  frameRate: Int? = null,
+  frameRate: FrameRate? = null,
   hdr: HdrMode = HdrMode.Auto,
 ): WebExport {
   val plan =

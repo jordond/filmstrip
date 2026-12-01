@@ -3,6 +3,7 @@
 package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.webcodecs.internal.interop.BufferTarget
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
 import dev.jordond.filmstrip.webcodecs.internal.interop.Mp4OutputFormat
@@ -24,7 +25,7 @@ internal suspend fun makeClipWithVideoTracks(
   sizes: List<Size>,
   defaultIndex: Int,
   frames: Int = 6,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
 ): ByteArray {
   val target = BufferTarget()
   val output = Output(JsOptions().put("format", Mp4OutputFormat()).put("target", target).build())
@@ -39,7 +40,10 @@ internal suspend fun makeClipWithVideoTracks(
             .build(),
         )
       val disposition = JsOptions().put("default", index == defaultIndex).build()
-      output.addVideoTrack(source, JsOptions().put("frameRate", frameRate).put("disposition", disposition).build())
+      output.addVideoTrack(
+        source,
+        JsOptions().put("frameRate", frameRate.toDouble()).put("disposition", disposition).build(),
+      )
       source
     }
   output.start().await()
@@ -63,8 +67,8 @@ internal suspend fun makeClipWithVideoTracks(
             .put("format", "RGBA")
             .put("codedWidth", size.width)
             .put("codedHeight", size.height)
-            .put("timestamp", index.toDouble() / frameRate)
-            .put("duration", 1.0 / frameRate)
+            .put("timestamp", index.toDouble() / frameRate.toDouble())
+            .put("duration", 1.0 / frameRate.toDouble())
             .build(),
         )
       try {

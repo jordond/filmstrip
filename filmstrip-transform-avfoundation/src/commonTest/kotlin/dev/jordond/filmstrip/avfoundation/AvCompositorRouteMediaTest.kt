@@ -281,7 +281,14 @@ class AvCompositorRouteMediaTest {
           .toDouble(),
       ),
     )
-    composition.setFrameDuration(CMTimeMake(value = 1, timescale = resolved.output.frameRate))
+    composition.setFrameDuration(
+      CMTimeMake(
+        value =
+          resolved.output.frameRate.denominator
+            .toLong(),
+        timescale = resolved.output.frameRate.numerator,
+      ),
+    )
     composition.setInstructions(listOf(instruction))
     if (holdsTail) composition.setSourceTrackIDForFrameTiming(kCMPersistentTrackID_Invalid)
     return composition

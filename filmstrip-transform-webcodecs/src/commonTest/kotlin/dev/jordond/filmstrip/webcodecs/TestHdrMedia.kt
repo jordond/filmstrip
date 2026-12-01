@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -53,7 +54,7 @@ internal suspend fun makeHdrClip(
   width: Int = 64,
   height: Int = 64,
   frames: Int = 12,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   row: (y: Int) -> FloatArray,
 ): ByteArray {
   val target = BufferTarget()
@@ -73,7 +74,7 @@ internal suspend fun makeHdrClip(
         .put("keyFrameInterval", 1.0)
         .build(),
     )
-  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate).build())
+  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate.toDouble()).build())
   output.start().await()
 
   val planes = tenBitPlanes(transfer, width, height, row)
@@ -85,8 +86,8 @@ internal suspend fun makeHdrClip(
           .put("format", TEN_BIT)
           .put("codedWidth", width)
           .put("codedHeight", height)
-          .put("timestamp", index.toDouble() / frameRate)
-          .put("duration", 1.0 / frameRate)
+          .put("timestamp", index.toDouble() / frameRate.toDouble())
+          .put("duration", 1.0 / frameRate.toDouble())
           .put("colorSpace", colorSpaceOf(transfer))
           .build(),
       )

@@ -35,7 +35,11 @@ internal fun FilterGraphBuilder.auxPads(
     inputs +=
       InputSpec(
         source = InputSource.OfImage(aux.image),
-        durationSeconds = aux.timeline?.let { it.duration.seconds() + 1.0 / it.frameRate },
+        durationSeconds =
+          aux.timeline?.let {
+            it.duration.seconds() +
+              it.frameRate.denominator.toDouble() / it.frameRate.numerator
+          },
         loopFrameRate = aux.timeline?.frameRate,
         repeat = aux.repeat,
         rebased = true,

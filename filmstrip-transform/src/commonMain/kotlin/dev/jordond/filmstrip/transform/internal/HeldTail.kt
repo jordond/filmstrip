@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.transform.internal
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.time.Duration
@@ -23,7 +24,7 @@ import kotlin.time.Duration
 public fun heldTailOf(
   primary: ResolvedTrack,
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): LongRange {
   val lastPass = primary.clips.last()
   val primaryEnd = checkNotNull(lastPass.span.endExclusive)
@@ -40,7 +41,7 @@ public fun heldTailOf(
 @InternalFilmstripApi
 public fun videoSlotsOf(
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Long = outputSlotOf(duration, frameRate)
 
 /**

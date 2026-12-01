@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -34,7 +35,7 @@ import kotlin.time.TimeMark
 internal class FakePlayerEngine(
   private val testScope: TestScope,
   supported: Set<PlayerFeature>,
-  private val frameRate: Int,
+  private val frameRate: FrameRate,
   private var length: Duration,
 ) : BasePlayerEngine(testScope, timeSource = testScope.testScheduler.timeSource) {
   val compositions: MutableList<Composition> = mutableListOf()

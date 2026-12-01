@@ -6,6 +6,8 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.NEAREST_FRAME_TIE
 import kotlinx.coroutines.CancellationException
@@ -132,9 +134,9 @@ internal fun editOf(
  */
 internal fun sitsOnATie(
   time: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Boolean {
-  val frame = 1.seconds / frameRate
+  val frame = frameRate.period
   val before = frame * (time / frame).toLong().toDouble()
   return ((time - before) - (before + frame - time)).absoluteValue <= NEAREST_FRAME_TIE * 2
 }

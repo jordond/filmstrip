@@ -82,9 +82,7 @@ internal class TransformerRun(
     CopyEndMuxerFactory(
       sourceEnd = copiedVideoEnd,
       gridEnd =
-        resolved.output.frameRate
-          .takeIf { it > 0 }
-          ?.let { outputSlotTime(resolved.videoSlots, it) },
+        outputSlotTime(resolved.videoSlots, resolved.output.frameRate),
     )
 
   private val encoders =
@@ -94,7 +92,7 @@ internal class TransformerRun(
         pinnedEncoderFactory(context, encoder, resolved.output.bitrate, keyFrameSecondsOf(resolved.output))
       },
       MeasuredEncoderColor.Device,
-      frameRate = resolved.output.frameRate.takeIf { it > 0 },
+      frameRate = resolved.output.frameRate,
     )
 
   fun run(): Flow<ExportStatus> =

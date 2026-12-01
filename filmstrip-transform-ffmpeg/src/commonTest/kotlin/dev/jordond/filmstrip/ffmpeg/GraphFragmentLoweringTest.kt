@@ -114,7 +114,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
         "[1:v]setpts=expr=PTS-STARTPTS[v0m0a0]",
         "[v0m0pre][v0m0a0]overlay=x=0:y=0:format=yuv420:alpha=straight[v0m0]",
         "[v0m0]" + containedTail("black@0") + ",setsar=r=1," +
-          "setpts=expr=PTS+eq(PTS\\,PREV_INPTS)*ceil(1/(30*TB)),fps=fps=30,tpad=stop_mode=clone:stop=2," +
+          "setpts=expr=PTS+eq(PTS\\,PREV_INPTS)*ceil(1/30/TB),fps=fps=30,tpad=stop_mode=clone:stop=2," +
           "trim=end_frame=60,setpts=expr=PTS-STARTPTS,format=pix_fmts=yuva420p[v0]",
         "[v0]eq=brightness=0.1[vfx0]",
         "color=c=0x000000:s=1920x1080:r=30[vbg]",

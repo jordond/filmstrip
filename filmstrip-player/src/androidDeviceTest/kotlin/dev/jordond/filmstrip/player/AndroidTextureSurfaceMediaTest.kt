@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.internal.SDR_SURFACE_MAPS_HDR
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
@@ -124,8 +125,8 @@ class AndroidTextureSurfaceMediaTest {
       assertFramesSimilar(held, shown, SEEK_MIN_PSNR_DB, SEEK_MIN_SSIM, "the new texture does not show the held slot")
       assertFramesDiffer(after, shown, SEEK_MIN_PSNR_DB, SEEK_MIN_SSIM, "the new texture shows the slot after")
       withClue("the playhead moved off the slot it held") {
-        outputSlotOf(rig.player.currentPosition(), FIXTURE_FRAME_RATE) shouldBe
-          outputSlotOf(PANNED_SLOT, FIXTURE_FRAME_RATE)
+        outputSlotOf(rig.player.currentPosition(), FrameRate.of(FIXTURE_FRAME_RATE)) shouldBe
+          outputSlotOf(PANNED_SLOT, FrameRate.of(FIXTURE_FRAME_RATE))
       }
       withClue("a seek nobody asked for was reported") { rig.seeksCompleted shouldBe seeks }
     }
@@ -194,9 +195,9 @@ class AndroidTextureSurfaceMediaTest {
       realTime {
         val composition = androidPannedClipComposition()
         val landing = PANNED_SLOT
-        val slot = outputSlotOf(landing, FIXTURE_FRAME_RATE)
+        val slot = outputSlotOf(landing, FrameRate.of(FIXTURE_FRAME_RATE))
         val exported = androidExportFrame(composition, landing)
-        val before = androidExportFrame(composition, outputSlotTime(slot - 1, FIXTURE_FRAME_RATE))
+        val before = androidExportFrame(composition, outputSlotTime(slot - 1, FrameRate.of(FIXTURE_FRAME_RATE)))
         assertFramesDiffer(exported, before, SEEK_MIN_PSNR_DB, SEEK_MIN_SSIM, "slot $slot exports like the one before")
 
         var onTexture: TestFrame? = null
@@ -360,7 +361,10 @@ class AndroidTextureSurfaceMediaTest {
 
     // A slot inside the panned clip, where the frames either side are a different picture.
     val PANNED_SLOT: Duration =
-      outputSlotTime(outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FIXTURE_FRAME_RATE) + 1, FIXTURE_FRAME_RATE)
+      outputSlotTime(
+        outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FrameRate.of(FIXTURE_FRAME_RATE)) + 1,
+        FrameRate.of(FIXTURE_FRAME_RATE),
+      )
     const val QUARTER = 90
 
     const val HDR_CLIP = "android_export_hdr.mp4"

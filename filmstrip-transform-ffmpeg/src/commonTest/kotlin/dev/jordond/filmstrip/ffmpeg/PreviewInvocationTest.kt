@@ -26,6 +26,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
@@ -248,7 +249,7 @@ class PreviewInvocationTest {
     listOf(ROUNDS_DOWN, ROUNDS_UP).forEach { at ->
       val previewed = previewArgumentsFor(at)
 
-      previewed.after("-frames:v") shouldBe (VIDEO_SLOTS - outputSlotOf(at, RATE)).toString()
+      previewed.after("-frames:v") shouldBe (VIDEO_SLOTS - outputSlotOf(at, FrameRate.of(RATE))).toString()
       withClue(previewed.toString()) { (previewed.indexOf("-frames:v") > previewed.lastIndexOf("-map")) shouldBe true }
     }
   }
@@ -412,7 +413,7 @@ class PreviewInvocationTest {
           InputSpec(
             source = InputSource.OfImage(ImageSource.of("/fixtures/logo.png")),
             durationSeconds = 1.0,
-            loopFrameRate = 30f,
+            loopFrameRate = FrameRate.of(30),
             rebased = rebased,
           ),
         ),
@@ -426,7 +427,7 @@ class PreviewInvocationTest {
       seekSpeed = seekSpeed,
     )
 
-  private fun slotOf(at: Duration): Duration = outputSlotTime(outputSlotOf(at, RATE), RATE)
+  private fun slotOf(at: Duration): Duration = outputSlotTime(outputSlotOf(at, FrameRate.of(RATE)), FrameRate.of(RATE))
 
   private fun secondsOf(time: Duration): String = formatSeconds(time.toDouble(DurationUnit.SECONDS))
 
@@ -459,7 +460,7 @@ class PreviewInvocationTest {
     const val RATE = 30
 
     // The slots the graphed clip's one second covers on that grid.
-    val VIDEO_SLOTS = outputSlotOf(1.seconds, RATE)
+    val VIDEO_SLOTS = outputSlotOf(1.seconds, FrameRate.of(RATE))
 
     // Where the overlaid clip's trim opens, which composition time zero maps to.
     val SEEK_BASE = 500.milliseconds
@@ -482,8 +483,8 @@ class PreviewInvocationTest {
         size = Size(1280, 720),
         videoCodec = VideoCodec.H264,
         audioCodec = AudioCodec.Aac,
-        bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30),
-        frameRate = 30,
+        bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30)),
+        frameRate = FrameRate.of(30),
         audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
         keyFrameSpacing = null,
       )

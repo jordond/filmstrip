@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -187,7 +188,7 @@ internal object HdrRender {
       layoutSize = FIXTURE_SIZE,
       colorSpace = ColorSpace.Bt2020,
       hdrTransfer = transfer,
-      frameRate = RATE,
+      frameRate = FrameRate.of(RATE.toInt()),
       span = TimeRange.of(Duration.ZERO, length),
       opaque = NormalizedRect.Full,
       previewClock = null,

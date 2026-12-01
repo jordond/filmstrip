@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.media.FrameRate
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.autoreleasepool
@@ -86,7 +87,7 @@ internal class WriterSession(
   private val outcome: CompletableDeferred<WriterOutcome>,
   private val queue: dispatch_queue_t,
   private val composition: AvComposition,
-  private val clockFrameRate: Int?,
+  private val clockFrameRate: FrameRate?,
   private val videoSlots: Long,
   private val copyVideoPackets: Int?,
   private val failure: (NSError?, FailingSide) -> FilmstripError,

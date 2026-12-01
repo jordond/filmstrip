@@ -274,7 +274,7 @@ internal actual class PlatformProber actual constructor() {
             displaySize = displaySizeOf(coded, rotation, pixelAspect),
             rotationDegrees = rotation,
             pixelAspectRatio = pixelAspect,
-            frameRate = video?.int(MediaFormat.KEY_FRAME_RATE)?.toFloat(),
+            frameRate = video?.int(MediaFormat.KEY_FRAME_RATE)?.let { frameRateOf(it.toDouble()) },
             codec = trackCodecOf(video?.string(MediaFormat.KEY_MIME).orEmpty()),
             bitDepth = video?.bitDepth(),
             colorSpace = video?.colorSpace() ?: signal?.colorSpace() ?: retrieverColorSpace(),

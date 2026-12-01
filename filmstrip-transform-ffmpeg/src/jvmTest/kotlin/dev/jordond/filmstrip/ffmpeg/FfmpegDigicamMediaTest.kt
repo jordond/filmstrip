@@ -29,6 +29,7 @@ import dev.jordond.filmstrip.ffmpeg.support.samplesWhollyOf
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.doubles.plusOrMinus
@@ -350,7 +351,10 @@ class FfmpegDigicamMediaTest {
   }
 
   private fun rasterOf(stamp: Camcorder): OsdRaster =
-    CamcorderOsd(stamp, FILTER_RATE.toFloat()).rasterAt(outputSlotTime(READ_SLOT.toLong(), FILTER_RATE), WIDTH, HEIGHT)
+    CamcorderOsd(
+      stamp,
+      FrameRate.of(FILTER_RATE),
+    ).rasterAt(outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)), WIDTH, HEIGHT)
 
   private fun clip(
     width: Int,

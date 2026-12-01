@@ -33,6 +33,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
@@ -101,7 +102,7 @@ abstract class GraphLoweringCase {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = GRID_RATE,
+          frameRate = FrameRate.of(GRID_RATE),
           audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
           keyFrameSpacing = null,
         ),
@@ -170,7 +171,7 @@ abstract class GraphLoweringCase {
               displaySize = NARROW,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
@@ -217,8 +218,8 @@ abstract class GraphLoweringCase {
           size = output,
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
-          bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, output, 30),
-          frameRate = 30,
+          bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, output, FrameRate.of(30)),
+          frameRate = FrameRate.of(30),
           audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
           keyFrameSpacing = null,
         ),
@@ -311,7 +312,7 @@ abstract class GraphLoweringCase {
     hdrPixelFormat: String? = hdrTransfer?.let { "yuv420p10le" },
     clipStart: Duration = Duration.ZERO,
     clipEnd: Duration = 2.seconds,
-    sourceRate: Float = 30f,
+    sourceRate: FrameRate = FrameRate.of(30),
   ): Invocation {
     val duration = 2.seconds
     val length = outputLengthOf(duration, speed)
@@ -364,7 +365,7 @@ abstract class GraphLoweringCase {
             videoCodec = VideoCodec.H264,
             audioCodec = AudioCodec.None,
             bitrate = null,
-            frameRate = 30,
+            frameRate = FrameRate.of(30),
             audioFormat = null,
             keyFrameSpacing = null,
           ),

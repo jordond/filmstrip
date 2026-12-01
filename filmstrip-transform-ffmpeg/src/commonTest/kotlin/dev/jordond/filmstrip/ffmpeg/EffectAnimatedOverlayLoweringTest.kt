@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.overlay.frameAt
 import dev.jordond.filmstrip.effects.overlay.slideIn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.test.evaluateFrameTime
 import io.kotest.assertions.withClue
@@ -61,7 +62,12 @@ class EffectAnimatedOverlayLoweringTest : EffectLoweringCase() {
     val fragment = fragmentOf(spec, attributes)
 
     valuesOf(fragment, "a").forEachIndexed { index, written ->
-      val sampled = spec.frameAt(outputSlotTime(index.toLong(), RATE.toInt()), attributes.span).shouldNotBeNull()
+      val sampled =
+        spec
+          .frameAt(
+            outputSlotTime(index.toLong(), FrameRate.of(RATE.toInt())),
+            attributes.span,
+          ).shouldNotBeNull()
       withClue("frame $index") { written shouldBe opacityOf(sampled.opacity) }
     }
     valuesOf(fragment, "a").distinct().size shouldBe 30
@@ -84,14 +90,14 @@ class EffectAnimatedOverlayLoweringTest : EffectLoweringCase() {
         animation = fade(inDuration = 200.milliseconds),
       )
     val span = TimeRange.of(20.milliseconds, 1_020.milliseconds)
-    val opens = outputSlotTime(outputSlotOf(span.start, GRID_RATE), GRID_RATE)
+    val opens = outputSlotTime(outputSlotOf(span.start, FrameRate.of(GRID_RATE)), FrameRate.of(GRID_RATE))
     withClue("the span's first slot at $opens is ahead of the window") { (opens >= window.start) shouldBe true }
 
-    val fragment = fragmentOf(spec, attributes(Size(640, 360), span = span, frameRate = GRID_RATE.toFloat()))
+    val fragment = fragmentOf(spec, attributes(Size(640, 360), span = span, frameRate = FrameRate.of(GRID_RATE)))
 
-    gatedFrames(fragment, GRID_RATE).first shouldBe 0
+    gatedFrames(fragment, FrameRate.of(GRID_RATE)).first shouldBe 0
     val sampled = spec.frameAt(opens, span).shouldNotBeNull().opacity
-    valuesOf(fragment, "a", GRID_RATE).first() shouldBe opacityOf(sampled)
+    valuesOf(fragment, "a", FrameRate.of(GRID_RATE)).first() shouldBe opacityOf(sampled)
   }
 
   // Where the span's start and the window's edge both sit on the same side of half a slot, counting
@@ -107,16 +113,19 @@ class EffectAnimatedOverlayLoweringTest : EffectLoweringCase() {
         animation = fade(inDuration = 200.milliseconds),
       )
     val span = TimeRange.of(30.milliseconds, 1_030.milliseconds)
-    val landed = outputSlotOf(window.start, GRID_RATE)
-    withClue("the window's slot sits ahead of it") { (outputSlotTime(landed, GRID_RATE) >= window.start) shouldBe true }
-    val frame = (landed - outputSlotOf(span.start, GRID_RATE)).toInt()
+    val landed = outputSlotOf(window.start, FrameRate.of(GRID_RATE))
+    withClue("the window's slot sits ahead of it") {
+      (outputSlotTime(landed, FrameRate.of(GRID_RATE)) >= window.start) shouldBe
+        true
+    }
+    val frame = (landed - outputSlotOf(span.start, FrameRate.of(GRID_RATE))).toInt()
 
-    val fragment = fragmentOf(spec, attributes(Size(640, 360), span = span, frameRate = GRID_RATE.toFloat()))
-    val faded = valuesOf(fragment, "a", GRID_RATE)
-    val opening = spec.frameAt(outputSlotTime(landed, GRID_RATE), span).shouldNotBeNull().opacity
-    val next = spec.frameAt(outputSlotTime(landed + 1, GRID_RATE), span).shouldNotBeNull().opacity
+    val fragment = fragmentOf(spec, attributes(Size(640, 360), span = span, frameRate = FrameRate.of(GRID_RATE)))
+    val faded = valuesOf(fragment, "a", FrameRate.of(GRID_RATE))
+    val opening = spec.frameAt(outputSlotTime(landed, FrameRate.of(GRID_RATE)), span).shouldNotBeNull().opacity
+    val next = spec.frameAt(outputSlotTime(landed + 1, FrameRate.of(GRID_RATE)), span).shouldNotBeNull().opacity
 
-    gatedFrames(fragment, GRID_RATE).first shouldBe frame
+    gatedFrames(fragment, FrameRate.of(GRID_RATE)).first shouldBe frame
     withClue("the fade opens on the window's first frame") { faded[frame] shouldBe opacityOf(opening) }
     faded[frame + 1] shouldBe opacityOf(next)
   }
@@ -153,7 +162,12 @@ class EffectAnimatedOverlayLoweringTest : EffectLoweringCase() {
       .chain
       .none { it.name == "colorchannelmixer" } shouldBe true
     valuesOf(fragment, "a").forEachIndexed { index, written ->
-      val sampled = spec.frameAt(outputSlotTime(index.toLong(), RATE.toInt()), attributes.span).shouldNotBeNull()
+      val sampled =
+        spec
+          .frameAt(
+            outputSlotTime(index.toLong(), FrameRate.of(RATE.toInt())),
+            attributes.span,
+          ).shouldNotBeNull()
       written shouldBe opacityOf(sampled.opacity)
     }
   }
@@ -282,10 +296,10 @@ class EffectAnimatedOverlayLoweringTest : EffectLoweringCase() {
   private fun valuesOf(
     fragment: FilterFragment,
     option: String,
-    rate: Int = RATE.toInt(),
+    rate: FrameRate = FrameRate.of(RATE.toInt()),
   ): List<Double> {
     val expression = expressionOf(fragment, option)
-    return (0 until rate).map { evaluateFrameTime(expression, it * (1.0 / rate)) }
+    return (0 until outputSlotOf(1.seconds, rate)).map { evaluateFrameTime(expression, it / rate.toDouble()) }
   }
 
   // An opacity as the graph writes it, to the six decimals the sampler's values are written to.

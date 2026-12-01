@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.ffmpeg.support.lumaCode
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
@@ -40,7 +41,7 @@ class FfmpegVhsBarEdgeMediaTest {
       val params = TapePictureParams.of(vhs)
       val tick =
         TapePictureSignal.tickAt(
-          outputSlotTime(READ_SLOT.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS),
         )
       val pictureLeft = (RAMP_WIDTH - RAMP_HEIGHT) / 2
       val pictureRight = pictureLeft + RAMP_HEIGHT

@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStream
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.ReadbackCallback
@@ -38,7 +39,7 @@ internal class PreviewFrame(
  */
 internal suspend fun PreviewStream.frameAt(
   at: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): PreviewFrame? {
   val target = outputSlotOf(at, frameRate)
   var slot = outputSlotOf(startPosition, frameRate)
@@ -168,7 +169,7 @@ internal class FfmpegFrameReadback(
   private fun PreviewFrame.answers(
     requested: Duration,
     landing: Duration,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Boolean {
     if (landing == position) return true
     val before = outputSlotTime(outputSlotOf(position, frameRate) - 1, frameRate)

@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -159,7 +160,7 @@ class BrowserGeometryExportMediaTest {
       val slot = written.lastIndex
       val preview = previewOf(composition)
       try {
-        val drawn = preview.frameAt(outputSlotTime(slot.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val drawn = preview.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         for ((x, y) in QUADRANT_PROBES + listOf(EDGE_PROBE to 0.3)) {
           assertReads(
             written[slot].at(x, y),
@@ -206,7 +207,7 @@ class BrowserGeometryExportMediaTest {
 
       val preview = previewOf(composition)
       try {
-        val previewed = preview.frameAt(outputSlotTime(slot.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val previewed = preview.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         for (x in FILL_PROBES) {
           val expected = bandAt(turned(1, 0.5 + (x - 0.5) / coverW, 0.5 + (FILL_ROW - 0.5) / coverH).second)
           assertReads(expected, written[slot].at(x, FILL_ROW), "the bar at $x", Rgb.DEFAULT_TOLERANCE.toFloat())
@@ -255,7 +256,7 @@ class BrowserGeometryExportMediaTest {
 
       val preview = previewOf(composition)
       try {
-        val previewed = preview.frameAt(outputSlotTime(slot.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val previewed = preview.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         assertReads(
           frame.at(turnedX, turnedY),
           previewed.at(turnedX, turnedY),
@@ -290,17 +291,29 @@ class BrowserGeometryExportMediaTest {
 }
 
 private suspend fun quadrantClip(): ByteArray =
-  makePixelClip(width = QUADRANT_SIZE.width, height = QUADRANT_SIZE.height, frameRate = FRAME_RATE) { _, x, y ->
+  makePixelClip(
+    width = QUADRANT_SIZE.width,
+    height = QUADRANT_SIZE.height,
+    frameRate = FrameRate.of(FRAME_RATE),
+  ) { _, x, y ->
     quadrantAt((x + 0.5) / QUADRANT_SIZE.width to (y + 0.5) / QUADRANT_SIZE.height)
   }
 
 private suspend fun bandedClip(): ByteArray =
-  makePixelClip(width = BANDED_SIZE.width, height = BANDED_SIZE.height, frameRate = FRAME_RATE) { _, x, _ ->
+  makePixelClip(
+    width = BANDED_SIZE.width,
+    height = BANDED_SIZE.height,
+    frameRate = FrameRate.of(FRAME_RATE),
+  ) { _, x, _ ->
     bandAt((x + 0.5) / BANDED_SIZE.width)
   }
 
 private suspend fun rowBandedClip(): ByteArray =
-  makePixelClip(width = ROW_BANDED_SIZE.width, height = ROW_BANDED_SIZE.height, frameRate = FRAME_RATE) { _, _, y ->
+  makePixelClip(
+    width = ROW_BANDED_SIZE.width,
+    height = ROW_BANDED_SIZE.height,
+    frameRate = FrameRate.of(FRAME_RATE),
+  ) { _, _, y ->
     bandAt((y + 0.5) / ROW_BANDED_SIZE.height)
   }
 

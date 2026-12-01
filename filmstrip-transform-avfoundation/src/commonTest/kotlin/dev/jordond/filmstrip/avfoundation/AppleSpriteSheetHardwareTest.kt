@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -130,9 +131,9 @@ class AppleSpriteSheetHardwareTest {
       }
     val spec =
       if (transfer == null) {
-        ExportSpec(heightPx = 180, frameRate = RATE, bitrate = COLOR_READ_BITRATE)
+        ExportSpec(heightPx = 180, frameRate = FrameRate.of(RATE), bitrate = COLOR_READ_BITRATE)
       } else {
-        ExportSpec(heightPx = 720, frameRate = RATE, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+        ExportSpec(heightPx = 720, frameRate = FrameRate.of(RATE), hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
       }
 
     val path = exported(composition, spec)
@@ -147,7 +148,7 @@ class AppleSpriteSheetHardwareTest {
         val read = frame.cellIn(rect, if (transfer == null) SDR_WHITE else HDR_WHITE)
         val shown = withClue("the $name frame of slot $slot holds no cell") { read.shouldNotBeNull() }
         withClue("the $name frame of slot $slot") {
-          shown shouldBe timeline.frameOnSlot(Duration.ZERO, slot.toLong(), RATE)
+          shown shouldBe timeline.frameOnSlot(Duration.ZERO, slot.toLong(), FrameRate.of(RATE))
         }
         shown
       }

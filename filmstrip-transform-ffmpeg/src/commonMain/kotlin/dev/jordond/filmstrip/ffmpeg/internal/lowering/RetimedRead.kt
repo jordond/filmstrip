@@ -5,6 +5,8 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.WINDOW_CLOCK
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.NEAREST_FRAME_TIE
 import dev.jordond.filmstrip.transform.internal.holdsNoFrame
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
@@ -26,7 +28,7 @@ import kotlin.time.Duration.Companion.seconds
  * restarts on the first frame the trim holds, which is the frame its first slot shows. Both clocks open on that slot,
  * so [readClockOrigin] is the origin of either.
  */
-internal fun ResolvedClip.readAt(frameRate: Int): List<FilterNode> {
+internal fun ResolvedClip.readAt(frameRate: FrameRate): List<FilterNode> {
   val window = readWindow(frameRate)
   val trim =
     FilterNode(
@@ -55,7 +57,7 @@ internal class ReadWindow(
  * A retimed read opens half a source frame ahead of the frame its first slot shows and runs a frame past the clip's
  * end. A plain read keeps the clip's own span of its source.
  */
-internal fun ResolvedClip.readWindow(frameRate: Int): ReadWindow =
+internal fun ResolvedClip.readWindow(frameRate: FrameRate): ReadWindow =
   if (retimes(frameRate)) {
     ReadWindow(retimedReadOpens(frameRate), end + 1.seconds / sourceRateOr(frameRate))
   } else {
@@ -69,7 +71,7 @@ internal fun ResolvedClip.readWindow(frameRate: Int): ReadWindow =
  * restart the clock on, and a clock restarted on the first frame a trim holds shows the wrong frame when the nearest is
  * the one before it or the span opens far enough off its first slot to land a slot on the next one.
  */
-internal fun ResolvedClip.retimes(frameRate: Int): Boolean =
+internal fun ResolvedClip.retimes(frameRate: FrameRate): Boolean =
   speed != 1.0 ||
     sourceRateOr(frameRate) != frameRate.toDouble() ||
     holdsNoFrame(frameRate) ||
@@ -106,19 +108,19 @@ internal fun ResolvedClip.retimes(frameRate: Int): Boolean =
 internal fun retimedNodes(
   trimStart: Duration,
   speed: Double,
-  frameRate: Int,
+  frameRate: FrameRate,
   sourceRate: Double,
   spanLead: Duration,
 ): List<FilterNode> {
-  val nearest = (TICKS_PER_SLOT - TICKS_PER_SLOT * frameRate / (sourceRate * speed)) / 2
-  val shift = (nearest + spanLead.seconds() * frameRate * TICKS_PER_SLOT).roundToLong()
+  val nearest = (TICKS_PER_SLOT - TICKS_PER_SLOT * frameRate.toDouble() / (sourceRate * speed)) / 2
+  val shift = (nearest + spanLead.seconds() * frameRate.toDouble() * TICKS_PER_SLOT).roundToLong()
   val opens = formatSeconds(trimStart.seconds())
   val tie = formatSeconds(NEAREST_FRAME_TIE.seconds())
   val clock = "trunc((PTS-$opens/TB+$tie/TB)/$speed)+($shift)-round($WINDOW_CLOCK/TB)"
   return buildList {
-    add(FilterNode("settb", "expr" to "1/${frameRate * TICKS_PER_SLOT}"))
+    add(FilterNode("settb", "expr" to "${frameRate.denominator}/${frameRate.numerator.toLong() * TICKS_PER_SLOT}"))
     add(FilterNode("setpts", "expr" to clock))
-    add(FilterNode("fps", "fps" to frameRate.toString(), "start_time" to "0"))
+    add(FilterNode("fps", "fps" to frameRate.ratioText, "start_time" to "0"))
     if (shift < 0) add(FilterNode("tpad", "stop_mode" to "clone", "stop" to (-shift / TICKS_PER_SLOT + 1).toString()))
     add(FilterNode("settb", "expr" to "1/$LIVE_STAMP_BASE"))
   }
@@ -129,7 +131,7 @@ private const val TICKS_PER_SLOT = 1_000
 /**
  * How far past its first slot's time this clip's span opens at [frameRate], negative when it opens ahead of it.
  */
-internal fun ResolvedClip.spanLead(frameRate: Int): Duration = span.start - readClockOrigin(frameRate)
+internal fun ResolvedClip.spanLead(frameRate: FrameRate): Duration = span.start - readClockOrigin(frameRate)
 
 /**
  * Where the clock a read of this clip hands its effects has its zero in the composition at [frameRate].
@@ -137,7 +139,7 @@ internal fun ResolvedClip.spanLead(frameRate: Int): Duration = span.start - read
  * It is the time of the first slot the clip covers, so the frame on each slot reads that slot's own time, whether the
  * clip opens on a slot or between two.
  */
-internal fun ResolvedClip.readClockOrigin(frameRate: Int): Duration =
+internal fun ResolvedClip.readClockOrigin(frameRate: FrameRate): Duration =
   outputSlotTime(outputSlotOf(span.start, frameRate), frameRate)
 
 /**
@@ -148,7 +150,7 @@ internal fun ResolvedClip.readClockOrigin(frameRate: Int): Duration =
  * decide it. Reads the source's frame grid from zero the way `holdsNoFrame` does, with each frame on its whole
  * microsecond, and [outputRate] stands in for a source that names no rate.
  */
-internal fun ResolvedClip.restartShowsTheNearestFrames(outputRate: Int): Boolean {
+internal fun ResolvedClip.restartShowsTheNearestFrames(outputRate: FrameRate): Boolean {
   val slots = outputSlotsOf(span, outputRate)
   if (slots.isEmpty()) return true
   val rate = sourceRateOr(outputRate)
@@ -165,7 +167,7 @@ internal fun ResolvedClip.restartShowsTheNearestFrames(outputRate: Int): Boolean
  *
  * Reads the source's frame grid the way [restartShowsTheNearestFrames] does.
  */
-internal fun ResolvedClip.retimedReadOpens(outputRate: Int): Duration {
+internal fun ResolvedClip.retimedReadOpens(outputRate: FrameRate): Duration {
   val rate = sourceRateOr(outputRate)
   val first = outputSlotOf(span.start, outputRate)
   val shown = gridFrameNearest(sourceTimeOfSlot(start, span.start, speed, first, outputRate, runStart), rate)

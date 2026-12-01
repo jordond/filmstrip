@@ -14,6 +14,8 @@ import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SetCompositionResult
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -126,14 +128,14 @@ abstract class ShortClipSlotContractTest(
 
   @Test
   fun cellHAClipThatCoversOneSlotOnlyAtAFasterRate() =
-    assertCell(FAST_RATE, { sourceAt(FAST_RATE) }) { source ->
+    assertCell(FrameRate.of(FAST_RATE), { sourceAt(FrameRate.of(FAST_RATE)) }) { source ->
       val cut = Cut(TimeRange.of(Duration.ZERO, HALF_SECOND), CLIP_SPEED_RANGE.endInclusive)
       val run = runOf(cut)
       withClue("the clip covers a slot at the fixture's rate") {
         outputSlotsOf(run.single().span, frameRate).isEmpty().shouldBeTrue()
       }
-      val slot = outputSlotsOf(run.single().span, FAST_RATE).single()
-      Cell(editOf(source, run), listOf(readOf(run.single(), slot, FAST_RATE)))
+      val slot = outputSlotsOf(run.single().span, FrameRate.of(FAST_RATE)).single()
+      Cell(editOf(source, run), listOf(readOf(run.single(), slot, FrameRate.of(FAST_RATE))))
     }
 
   private fun assertRefused(
@@ -187,7 +189,7 @@ abstract class ShortClipSlotContractTest(
   // time is the one the trim holds, and the nearest is the one after it.
   private fun assertNearestFrameInARun(speed: Double) =
     assertCell { source ->
-      val frame = 1.seconds / frameRate
+      val frame = frameRate.period
       val slot = outputSlotOf(HALF_SECOND, frameRate)
       val into = frame * 3 / 4
       val opening = Cut(TimeRange.of(Duration.ZERO, outputSlotTime(slot, frameRate) - into), 1.0)

@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.media.clipAudioTrackOf
 import dev.jordond.filmstrip.media.videoCodecOf
@@ -255,11 +256,18 @@ internal fun audioFormat(
  */
 internal fun resolveFrameRate(
   spec: ExportSpec,
-  sourceRate: Float?,
+  sourceRate: FrameRate?,
   maxRate: Int?,
-): Int {
-  val requested = spec.frameRate ?: sourceRate?.roundToInt()?.takeIf { it > 0 } ?: DEFAULT_RATE
-  return if (maxRate != null && maxRate > 0) requested.coerceAtMost(maxRate) else requested
+): FrameRate {
+  val requested =
+    spec.frameRate
+      ?: sourceRate
+        ?.toDouble()
+        ?.roundToInt()
+        ?.takeIf { it > 0 }
+        ?.let { FrameRate.of(it) }
+      ?: FrameRate.of(DEFAULT_RATE)
+  return if (maxRate != null && maxRate > 0 && requested.toDouble() > maxRate) FrameRate.of(maxRate) else requested
 }
 
 /**

@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.copyFormatDescription
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.videoSlots
@@ -226,7 +227,7 @@ class AppleExportHardwareTest : AppleExportCase() {
       }
       // Runs long enough that it is still drawing when the first progress arrives.
       val long = compositionOf { repeat(SD_LONG_RUN_CLIPS) { clip(MediaSource.of(sd)) } }
-      val spec = ExportSpec(frameRate = SD_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(SD_RATE))
       withContext(Dispatchers.Default) { resolved(long, spec).toAvComposition() }.drawnByCompositor.shouldBeTrue()
 
       val output = temporaryPath("sd-cancelled")

@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.export.ExportPath
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.transform.internal.earliestReadTime
@@ -135,7 +136,7 @@ private suspend fun List<MediaSource>.sdPrimaries(): Map<MediaSource, Int> =
  * Clips with one trim share a window, and one that plays on from the clip before it can read ahead of that trim, so the
  * window opens early enough for each of them.
  */
-internal fun Collection<ResolvedClip>.readsFrom(frameRate: Int): Map<ClipWindow, Duration> =
+internal fun Collection<ResolvedClip>.readsFrom(frameRate: FrameRate): Map<ClipWindow, Duration> =
   groupBy { it.window }.mapValues { (_, clips) -> clips.minOf { it.earliestReadTime(frameRate) } }
 
 private val ResolvedClip.window: ClipWindow get() = ClipWindow(source, start, end)

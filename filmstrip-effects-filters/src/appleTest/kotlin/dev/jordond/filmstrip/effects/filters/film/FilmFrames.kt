@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.effects.color.createCodeSpace
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -42,7 +43,7 @@ internal fun filmAttributes(
   layoutSize = Size(width, height),
   colorSpace = ColorSpace.Bt709,
   hdrTransfer = null,
-  frameRate = 30f,
+  frameRate = FrameRate.of(30),
   span = TimeRange(0.seconds, 4.seconds),
   opaque = NormalizedRect.Full,
   previewClock = null,

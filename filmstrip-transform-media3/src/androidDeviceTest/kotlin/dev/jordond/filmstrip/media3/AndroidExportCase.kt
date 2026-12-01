@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -172,7 +173,7 @@ abstract class AndroidExportCase {
     plan: ExportPlan,
   ) {
     val rate = plan.output.frameRate
-    val frame = (MILLIS_PER_SECOND / rate).milliseconds
+    val frame = rate.period
     val accessUnit = AAC_UNIT_SAMPLES.seconds / decoded.sampleRate
     withClue(
       "the file runs ${written.duration} and decodes ${decoded.duration} of audio, where the plan is " +
@@ -271,8 +272,6 @@ abstract class AndroidExportCase {
     // Long enough to hold every tone in a window without reaching a pass boundary, and a whole
     // number of cycles of both frequencies so neither leaks into the other's reading.
     val LOOP_WINDOW = 200.milliseconds
-
-    const val MILLIS_PER_SECOND = 1_000
 
     // The samples one AAC access unit carries, divided by the rate the decode ran at to give media3
     // its own limit on how far past the plan a file may run, which is the only allowance made.

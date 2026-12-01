@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.transform.internal
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.test.LoopingCases
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -121,7 +122,7 @@ class LaidPassesTest {
     val fill = 7_300.milliseconds
     val slots =
       passesCovering(listOf(1_700.milliseconds), fill).map { pass ->
-        outputSlotsOf(TimeRange.of(pass.offset, pass.offset + pass.length), frameRate = 25)
+        outputSlotsOf(TimeRange.of(pass.offset, pass.offset + pass.length), frameRate = FrameRate.of(25))
       }
 
     slots shouldBe listOf(0L..42L, 43L..84L, 85L..127L, 128L..169L, 170L..182L)

@@ -64,7 +64,7 @@ public class VideoTrackInfo(
   public val displaySize: Size,
   public val rotationDegrees: Int,
   public val pixelAspectRatio: Float,
-  public val frameRate: Float?,
+  public val frameRate: FrameRate?,
   public val codec: TrackCodec,
   public val bitDepth: Int?,
   public val colorSpace: ColorSpace,

@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PictureCrop
@@ -139,9 +140,9 @@ class AnimatedPictureHardwareTest {
 
       val shown =
         (0 until COUNTER_SLOTS step COUNTER_STEP).map { slot ->
-          val time = outputSlotTime(slot.toLong(), RATE)
+          val time = outputSlotTime(slot.toLong(), FrameRate.of(RATE))
           val read = counterIndexOf(step.apply(background(), at(time)))
-          withClue("$name slot $slot") { read shouldBe timeline.frameAt(SPAN.start, time, RATE) }
+          withClue("$name slot $slot") { read shouldBe timeline.frameAt(SPAN.start, time, FrameRate.of(RATE)) }
           read
         }
 
@@ -221,11 +222,11 @@ class AnimatedPictureHardwareTest {
     val slots = (timeline.cycle.inWholeMilliseconds * RATE / MILLIS).toInt()
     var drawn = -1
     for (slot in 0 until slots) {
-      val time = outputSlotTime(slot.toLong(), RATE)
-      val crop = frames.flipbook.cellAt(SPAN.start, time, RATE)
-      counterIndexOfCell(cells, crop, null) shouldBe timeline.frameAt(SPAN.start, time, RATE)
+      val time = outputSlotTime(slot.toLong(), FrameRate.of(RATE))
+      val crop = frames.flipbook.cellAt(SPAN.start, time, FrameRate.of(RATE))
+      counterIndexOfCell(cells, crop, null) shouldBe timeline.frameAt(SPAN.start, time, FrameRate.of(RATE))
       cells.kept shouldBe minOf(2, cells.conversions)
-      drawn = timeline.frameAt(SPAN.start, time, RATE)
+      drawn = timeline.frameAt(SPAN.start, time, FrameRate.of(RATE))
     }
 
     drawn shouldBe AnimatedPictures.COUNTER_FRAMES - 1
@@ -331,7 +332,7 @@ class AnimatedPictureHardwareTest {
 
     val shown =
       times.map { time ->
-        val index = timeline.frameAt(SPAN.start, time, RATE)
+        val index = timeline.frameAt(SPAN.start, time, FrameRate.of(RATE))
         val read = texelsOf(step.apply(background(), at(time)), canvas)
         painted[index].forEachIndexed { texel, argb ->
           withClue("$name frame $index at $time texel $texel") { read.assertNear(texel, argb) }

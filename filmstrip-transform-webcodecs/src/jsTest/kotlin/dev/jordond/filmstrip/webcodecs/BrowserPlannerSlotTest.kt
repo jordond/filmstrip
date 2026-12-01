@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.test.LoopingCases
 import dev.jordond.filmstrip.transform.internal.LoweredExport
@@ -122,8 +123,17 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
           ),
         ask =
           Ask(
-            spec = ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.Aac, frameRate = GRID_RATE),
-            device = device(VideoCodec.H264, audio = listOf(AudioEncoderCapability(AudioCodec.Aac, listOf(48_000), 2))),
+            spec =
+              ExportSpec(
+                videoCodec = VideoCodec.H264,
+                audioCodec = AudioCodec.Aac,
+                frameRate = FrameRate.of(GRID_RATE),
+              ),
+            device =
+              device(
+                VideoCodec.H264,
+                audio = listOf(AudioEncoderCapability(AudioCodec.Aac, listOf(48_000), 2)),
+              ),
             infos =
               mapOf(
                 bed.source to info(width = 320, height = 240, duration = LOOP_SOURCE, audio = tone),
@@ -135,7 +145,7 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     val render = lowering.graph.shouldNotBeNull()
     render.duration shouldBe LoopingCases.UNDERLAY_RUN
-    render.frameRate shouldBe GRID_RATE
+    render.frameRate shouldBe FrameRate.of(GRID_RATE)
 
     // The schedule by name first, so a wrong pass count or an uncut last pass fails before any
     // geometry is compared.
@@ -154,14 +164,14 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     laid.forEachIndexed { index, pass ->
       val drawn = render.clips[index]
       withClue("pass $index") { drawn.source shouldBe bed.source }
-      withClue("pass $index") { drawn.firstSlot shouldBe outputSlotOf(pass.span.start, GRID_RATE) }
+      withClue("pass $index") { drawn.firstSlot shouldBe outputSlotOf(pass.span.start, FrameRate.of(GRID_RATE)) }
       withClue("pass $index opens away from where the one before it ended") { drawn.firstSlot shouldBe opens }
       withClue("pass $index") { drawn.trimStartUs shouldBe micros(pass.start) }
       withClue("pass $index") { drawn.trimEndUs shouldBe micros(pass.end) }
       opens = drawn.firstSlot + drawn.frames
     }
     render.leadFrames + render.clips.sumOf { it.frames } shouldBe
-      outputSlotOf(checkNotNull(laid.last().span.endExclusive), GRID_RATE)
+      outputSlotOf(checkNotNull(laid.last().span.endExclusive), FrameRate.of(GRID_RATE))
     // The loop runs the primary to the composition's end, so nothing is left for a held frame to cover.
     render.clips.forEachIndexed { index, drawn -> withClue("pass $index") { drawn.heldFrames shouldBe 0L } }
 
@@ -213,14 +223,14 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
       10.milliseconds to 30,
     ).forEach { (start, frameRate) ->
       withClue("a start of $start at $frameRate fps") {
-        leadOf(start, frameRate) shouldBe outputSlotOf(start, frameRate)
+        leadOf(start, FrameRate.of(frameRate)) shouldBe outputSlotOf(start, FrameRate.of(frameRate))
       }
     }
   }
 
   private fun leadOf(
     start: Duration,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Long {
     val composition =
       Composition(tracks = listOf(Track(listOf(Clip(source("a"))), start = start)), audio = AudioSpec.Remove)
@@ -252,9 +262,9 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     val render = lower(compositionOf(listOf(first, second)), gridSpec()).graph.shouldNotBeNull()
 
     val laid = render.audioTracks.first().clips
-    render.clips.first().frames shouldBe outputSlotsOf(laid.first().span, GRID_RATE).count().toLong()
+    render.clips.first().frames shouldBe outputSlotsOf(laid.first().span, FrameRate.of(GRID_RATE)).count().toLong()
     render.clips.last().firstSlot shouldBe render.clips.first().firstSlot + render.clips.first().frames
-    render.estimatedFrames shouldBe outputSlotOf(checkNotNull(laid.last().span.endExclusive), GRID_RATE)
+    render.estimatedFrames shouldBe outputSlotOf(checkNotNull(laid.last().span.endExclusive), FrameRate.of(GRID_RATE))
   }
 
   // Exactly half a slot in. The gap takes the slot the grid rounds the start onto, and the first clip
@@ -269,7 +279,7 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
 
     val render = lower(composition, gridSpec()).graph.shouldNotBeNull()
 
-    render.leadFrames shouldBe outputSlotOf(HALF_SLOT_START, GRID_RATE)
+    render.leadFrames shouldBe outputSlotOf(HALF_SLOT_START, FrameRate.of(GRID_RATE))
     render.clips.first().firstSlot shouldBe render.leadFrames
   }
 
@@ -290,7 +300,7 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
 
     val laid = render.audioTracks.first().clips
     withClue("a span of $UNDER_HALF_SLOT covers a slot of its own") {
-      outputSlotsOf(laid[1].span, GRID_RATE).isEmpty() shouldBe true
+      outputSlotsOf(laid[1].span, FrameRate.of(GRID_RATE)).isEmpty() shouldBe true
     }
     render.clips[1].frames shouldBe 0L
     render.clips[2].firstSlot shouldBe render.clips[0].firstSlot + render.clips[0].frames
@@ -315,7 +325,7 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
 
     val laid = render.audioTracks.first().clips
     val last = render.clips.last()
-    last.frames shouldBe outputSlotsOf(laid.last().span, GRID_RATE).count().toLong()
+    last.frames shouldBe outputSlotsOf(laid.last().span, FrameRate.of(GRID_RATE)).count().toLong()
     last.heldFrames shouldBe tail.count().toLong()
     tail.first shouldBe last.firstSlot + last.frames
     render.clips.dropLast(1).forEachIndexed { index, clip -> withClue("clip $index") { clip.heldFrames shouldBe 0L } }
@@ -376,7 +386,7 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
   }
 
   private fun gridSpec(): ExportSpec =
-    ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, frameRate = GRID_RATE)
+    ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, frameRate = FrameRate.of(GRID_RATE))
 
   // The render carries its times as WebCodecs microseconds, so a laid clip is compared in those.
   private fun micros(duration: Duration): Double = duration.inWholeMicroseconds.toDouble()

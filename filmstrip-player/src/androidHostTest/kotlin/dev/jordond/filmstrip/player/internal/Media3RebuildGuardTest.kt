@@ -8,6 +8,7 @@ import androidx.media3.common.Player
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.SeekAccuracy
@@ -270,15 +271,19 @@ class Media3RebuildGuardTest {
   fun `a state reported past where the loop range wraps wraps before it is published`() =
     runTest {
       val rig = Rig(this)
-      val range = TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, RATE), outputSlotTime(LOOP_END_SLOT, RATE))
+      val range =
+        TimeRange.of(
+          outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(RATE)),
+          outputSlotTime(LOOP_END_SLOT, FrameRate.of(RATE)),
+        )
       rig.loops.setLoopRange(range)
-      rig.reading = outputSlotTime(LOOP_END_SLOT, RATE).inWholeMilliseconds + 7
+      rig.reading = outputSlotTime(LOOP_END_SLOT, FrameRate.of(RATE)).inWholeMilliseconds + 7
 
       rig.loads.handOver(rig.loads.issue())
       rig.listener.onPlaybackStateChanged(Player.STATE_READY)
       runCurrent()
 
-      rig.wraps shouldBe listOf(outputSlotTime(LOOP_FIRST_SLOT, RATE))
+      rig.wraps shouldBe listOf(outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(RATE)))
     }
 
   // An end inside the loop range is read as a position past the wrap and then heard as an end, and laps once.
@@ -286,7 +291,7 @@ class Media3RebuildGuardTest {
   fun `an end inside the loop range wraps once and is not reported as an ending`() =
     runTest {
       val rig = Rig(this)
-      rig.loops.setLoopRange(TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, RATE), LENGTH))
+      rig.loops.setLoopRange(TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(RATE)), LENGTH))
       rig.reading = LENGTH.inWholeMilliseconds
 
       rig.loads.handOver(rig.loads.issue())
@@ -294,7 +299,7 @@ class Media3RebuildGuardTest {
       rig.listener.onPlaybackStateChanged(Player.STATE_ENDED)
       runCurrent()
 
-      rig.wraps shouldBe listOf(outputSlotTime(LOOP_FIRST_SLOT, RATE))
+      rig.wraps shouldBe listOf(outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(RATE)))
       rig.events.filterIsInstance<PlaybackEvent.Ended>().shouldBeEmpty()
     }
 
@@ -389,7 +394,7 @@ class Media3RebuildGuardTest {
     private val loaded =
       mockk<ResolvedComposition>().also {
         every { it.duration } returns LENGTH
-        every { it.frameRate } returns RATE
+        every { it.frameRate } returns FrameRate.of(RATE)
       }
     private val guard = WrapGuard()
 
@@ -408,7 +413,13 @@ class Media3RebuildGuardTest {
         emitEvent = { events += it },
       )
 
-    val pin = Media3HeldPin(player = { player }, frameRate = { RATE }, pinSlot = { pins += it }, drawn = { drawn })
+    val pin =
+      Media3HeldPin(
+        player = { player },
+        frameRate = { FrameRate.of(RATE) },
+        pinSlot = { pins += it },
+        drawn = { drawn },
+      )
 
     val seeks =
       Media3SeekCoordinator(

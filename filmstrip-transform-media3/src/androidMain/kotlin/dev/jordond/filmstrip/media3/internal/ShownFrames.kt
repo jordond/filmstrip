@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3.internal
 
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.bounds.FrameBounds
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -53,7 +54,7 @@ internal class ShownFrames(
     fun of(
       clip: ResolvedClip,
       bounds: FrameBounds,
-      frameRate: Int,
+      frameRate: FrameRate,
     ): ShownFrames? {
       val slots = outputSlotsOf(clip.span, frameRate)
       if (slots.isEmpty()) return null
