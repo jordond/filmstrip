@@ -270,8 +270,7 @@ private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): F
     continuation.invokeOnCancellation { handle.cancel() }
   }
 
-private fun FrameResult.Success.frame(): TestFrame =
-  TestFrame(image.toRgba8888(), Size(image.widthPx, image.heightPx))
+private fun FrameResult.Success.frame(): TestFrame = TestFrame(image.toRgba8888(), Size(image.widthPx, image.heightPx))
 
 private const val CHANNELS = 4
 private const val RGB = 3

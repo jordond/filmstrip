@@ -387,7 +387,7 @@ internal class FakeAudioResolver(
  * The error [FakeAudioResolver] fails an effect with.
  */
 internal val AUDIO_READ_FAILED: FilmstripError =
-FilmstripError.Underlying(null, "the impulse response did not load")
+  FilmstripError.Underlying(null, "the impulse response did not load")
 
 /**
  * The cause [FakeResolver] gives for an effect it degrades, unless a test hands it others.
