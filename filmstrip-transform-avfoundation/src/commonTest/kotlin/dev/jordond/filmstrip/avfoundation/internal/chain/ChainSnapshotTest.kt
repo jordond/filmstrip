@@ -59,7 +59,7 @@ class ChainSnapshotTest {
 
   @Test
   fun `the frame rate is the output's own`() {
-    snapshot(encodesHdr = false, frameRate = FrameRate.of(24)).compositionAttributes.frameRate shouldBe 24f
+    snapshot(encodesHdr = false, frameRate = FrameRate.of(24)).compositionAttributes.frameRate shouldBe FrameRate.of(24)
   }
 
   private fun snapshot(
