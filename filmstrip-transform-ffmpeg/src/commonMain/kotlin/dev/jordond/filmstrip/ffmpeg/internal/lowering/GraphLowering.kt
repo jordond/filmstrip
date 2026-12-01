@@ -193,13 +193,22 @@ internal class GraphLowering(
     // the join, and every slot a lead's tpad steps from there, lands a little early. A flatten onto a fill on the
     // exact grid would then drop the last slot. Every join is restamped onto the output frame's own time base so each
     // frame sits on its slot whatever runs after it.
+    //
+    // ffmpeg's limit, not the plan's: a filter writes its frames into a pool on its own link, and the pool keeps every
+    // buffer it handed out until the graph closes. Frames waiting on the encoder would grow the pools of every clip's
+    // branch in turn, so the join copies each frame into one pool of its own and a branch keeps only the few its own
+    // filters work on.
     var current =
       if (segments.size == 1) {
         segments.single()
       } else {
         "vcat".also { label ->
           val concat = FilterNode("concat", "n" to segments.size.toString(), "v" to "1", "a" to "0")
-          graph.chain(segments, listOf(concat, FilterNode("settb", "expr" to "1/$frameRate")), label)
+          graph.chain(
+            segments,
+            listOf(concat, FilterNode("copy"), FilterNode("settb", "expr" to "1/$frameRate")),
+            label,
+          )
         }
       }
 

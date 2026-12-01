@@ -207,7 +207,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
     for (transfer in HdrTransfer.entries) {
       val graph = graphFor(fill = Fill.Solid(0), trackStart = 500.milliseconds, hdrTransfer = transfer, passes = 2)
 
-      graph shouldContain "[v0][v1]concat=n=2:v=1:a=0,settb=expr=1/30[vcat];[vcat]tpad=start="
+      graph shouldContain "[v0][v1]concat=n=2:v=1:a=0,copy,settb=expr=1/30[vcat];[vcat]tpad=start="
     }
   }
 
@@ -216,7 +216,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   fun `a fill painted straight in restamps joined clips onto the output frame grid ahead of the lead`() {
     val graph = graphFor(fill = Fill.Solid(0), trackStart = 500.milliseconds, passes = 2)
 
-    graph shouldContain "[v0][v1]concat=n=2:v=1:a=0,settb=expr=1/30[vcat];[vcat]tpad=start="
+    graph shouldContain "[v0][v1]concat=n=2:v=1:a=0,copy,settb=expr=1/30[vcat];[vcat]tpad=start="
     graph shouldNotContain "shortest=1"
   }
 

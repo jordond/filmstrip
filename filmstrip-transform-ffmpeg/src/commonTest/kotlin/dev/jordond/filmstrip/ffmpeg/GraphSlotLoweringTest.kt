@@ -215,6 +215,23 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
     graph shouldContain "[v0][v1][v2]concat=n=3:v=1:a=0"
   }
 
+  // A branch's frames come out of pools ffmpeg keeps until the graph closes, each as large as the most frames it had
+  // out at once. Frames waiting on the encoder would size every branch's pools, so the join copies them into one.
+  @Test
+  fun `a join copies each frame out of the branch that drew it`() {
+    val graph = gridInvocationFor(gridTrack(List(3) { 1.seconds })).filterGraph
+
+    graph shouldContain "[v0][v1][v2]concat=n=3:v=1:a=0,copy,settb=expr=1/$GRID_RATE[vcat]"
+  }
+
+  @Test
+  fun `a single clip is not copied`() {
+    val graph = gridInvocationFor(gridTrack(listOf(1.seconds))).filterGraph
+
+    graph shouldNotContain "concat"
+    graph shouldNotContain "copy"
+  }
+
   // A clip between two others that reaches no point half way between two slots covers none of them,
   // so it lays no picture at all. Its sound is exact rather than snapped, so the audio still joins it.
   @Test
