@@ -141,14 +141,54 @@ class TrackHeadersTest {
       track.signal.shouldBeNull()
     }
 
-  private fun videoTrack(vararg children: ByteArray): ByteArray {
+  @Test
+  fun aVideoTrackReadsTheRateItsLongestSampleRunStepsAt() =
+    runTest {
+      val ntsc = videoTrack(timescale = 30_000, stts = stts(58L to 1001L, 1L to 500L))
+      val film = videoTrack(timescale = 24_000, stts = stts(2L to 1001L, 46L to 1001L))
+      val whole = videoTrack(timescale = 90_000, stts = stts(1L to 1500L, 59L to 3000L))
+
+      headersOf(movieFile(movieHeader(1000, 2000) + ntsc)).shouldNotBeNull().single().frameRate shouldBe
+        FrameRate.ntsc(30)
+      headersOf(movieFile(movieHeader(1000, 2000) + film)).shouldNotBeNull().single().frameRate shouldBe
+        FrameRate.ntsc(24)
+      headersOf(movieFile(movieHeader(1000, 2000) + whole)).shouldNotBeNull().single().frameRate shouldBe
+        FrameRate.of(30)
+    }
+
+  @Test
+  fun aSoundTrackAndATornSampleTableReadNoRate() =
+    runTest {
+      val sound = videoTrack(timescale = 48_000, stts = stts(10L to 1024L), media = "soun")
+      val torn = videoTrack(timescale = 30_000, stts = box("stts", u32(0) + u32(5) + u32(1)))
+
+      headersOf(movieFile(movieHeader(1000, 2000) + sound))
+        .shouldNotBeNull()
+        .single()
+        .frameRate
+        .shouldBeNull()
+      val track = headersOf(movieFile(movieHeader(1000, 2000) + torn)).shouldNotBeNull().single()
+      track.id shouldBe 1L
+      track.frameRate.shouldBeNull()
+    }
+
+  private fun videoTrack(
+    vararg children: ByteArray,
+    timescale: Long = 1000,
+    stts: ByteArray = ByteArray(0),
+    media: String = "vide",
+  ): ByteArray {
     val entry = box("hvc1", ByteArray(VISUAL_ENTRY_FIELDS) + children.toList().flatten())
-    val table = box("stbl", box("stsd", u32(0) + u32(1) + entry))
+    val table = box("stbl", box("stsd", u32(0) + u32(1) + entry) + stts)
     return box(
       "trak",
-      trackHeader(2000, id = 1) + box("mdia", mediaHeader(1000, 2000) + handler("vide") + box("minf", table)),
+      trackHeader(2000, id = 1) +
+        box("mdia", mediaHeader(timescale, 2000) + handler(media) + box("minf", table)),
     )
   }
+
+  private fun stts(vararg runs: Pair<Long, Long>): ByteArray =
+    box("stts", u32(0) + u32(runs.size.toLong()) + runs.map { (count, delta) -> u32(count) + u32(delta) }.flatten())
 
   private fun u16(value: Int): ByteArray = byteArrayOf((value shr 8).toByte(), value.toByte())
 

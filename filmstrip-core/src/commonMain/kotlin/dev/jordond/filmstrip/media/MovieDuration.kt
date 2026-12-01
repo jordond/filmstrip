@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.color.CodestreamSignal
+import dev.jordond.filmstrip.internal.frameRateOf
 import dev.jordond.filmstrip.picture.ByteRangeRead
 import dev.jordond.filmstrip.picture.PictureWalk
 import dev.jordond.filmstrip.picture.RangedPicture
@@ -56,8 +57,8 @@ public suspend fun movieLengthOf(
 internal val MAX_MOVIE_LENGTH: Duration = 7.days
 
 /**
- * One track of an MP4 or QuickTime file, as its `tkhd`, its `mdia/mdhd`, its `mdia/hdlr` and the first sample entry in
- * its `stsd` describe it.
+ * One track of an MP4 or QuickTime file, as its `tkhd`, its `mdia/mdhd`, its `mdia/hdlr`, its `stts` and the first
+ * sample entry in its `stsd` describe it.
  *
  * @property id The track id the `tkhd` gives.
  * @property isEnabled Whether the `tkhd` flags the track enabled, which is how a muxer marks the track of each kind a
@@ -68,6 +69,8 @@ internal val MAX_MOVIE_LENGTH: Duration = 7.days
  * header or QuickTime wrote a Macintosh language number there instead.
  * @property signal The color a video sample entry states, from its `colr` box, or else from the first sequence
  * parameter set in its `hvcC`. Null for any other track, and for a sample entry that states none or does not parse.
+ * @property frameRate The rate the `stts` run holding the most samples steps at, through [frameRateOf]. Null for a
+ * track that is not video, and for one with no timescale or no samples in a table that parses.
  */
 internal class TrackHeader(
   val id: Long,
@@ -75,6 +78,7 @@ internal class TrackHeader(
   val handler: Int?,
   val language: String?,
   val signal: CodestreamSignal? = null,
+  val frameRate: FrameRate? = null,
 ) {
   /**
    * Whether this is an audio track.
@@ -179,6 +183,8 @@ private suspend fun PictureWalk.trackHeader(
   var handler: Int? = null
   var language: String? = null
   var signal: CodestreamSignal? = null
+  var timescale = 0L
+  var delta: Long? = null
   forEachChild(start, end) { type, childStart, childEnd ->
     when (type) {
       TKHD -> {
@@ -189,16 +195,72 @@ private suspend fun PictureWalk.trackHeader(
       MDIA -> {
         forEachChild(childStart, childEnd) { mediaType, mediaStart, mediaEnd ->
           when (mediaType) {
-            HDLR -> handler = u32(mediaStart + 8, limit = mediaEnd).toInt()
-            MDHD -> language = mediaLanguage(mediaStart, mediaEnd)
-            MINF -> signal = sampleSignal(mediaStart, mediaEnd)
+            HDLR -> {
+              handler = u32(mediaStart + 8, limit = mediaEnd).toInt()
+            }
+            MDHD -> {
+              language = mediaLanguage(mediaStart, mediaEnd)
+              timescale = mediaTimescale(mediaStart, mediaEnd)
+            }
+            MINF -> {
+              signal = sampleSignal(mediaStart, mediaEnd)
+              delta = commonSampleDelta(mediaStart, mediaEnd)
+            }
           }
         }
       }
     }
   }
-  return id?.let { TrackHeader(it, enabled, handler, language, signal) }
+  val rate = delta?.takeIf { handler == VIDE && timescale > 0 }?.let { frameRateOf(timescale.toDouble() / it) }
+  return id?.let { TrackHeader(it, enabled, handler, language, signal, rate) }
 }
+
+// The sample duration of the `stts` run holding the most samples under the `minf` between start and end. A table that
+// does not parse gives null rather than losing the track's other fields.
+private suspend fun PictureWalk.commonSampleDelta(
+  start: Long,
+  end: Long,
+): Long? =
+  try {
+    var delta: Long? = null
+    forEachChild(start, end) { type, tableStart, tableEnd ->
+      if (type == STBL) {
+        forEachChild(tableStart, tableEnd) { boxType, boxStart, boxEnd ->
+          if (boxType == STTS) delta = longestRunDelta(boxStart, boxEnd)
+        }
+      }
+    }
+    delta
+  } catch (_: MalformedPicture) {
+    null
+  }
+
+private suspend fun PictureWalk.longestRunDelta(
+  start: Long,
+  end: Long,
+): Long? {
+  val count = u32(start + 4, limit = end)
+  if (count > (end - start - 8) / 8) malformed()
+  var most = 0L
+  var delta: Long? = null
+  var entry = start + 8
+  repeat(count.toInt()) {
+    val samples = u32(entry, limit = end)
+    val run = u32(entry + 4, limit = end)
+    if (run > 0 && samples > most) {
+      most = samples
+      delta = run
+    }
+    entry += 8
+  }
+  return delta
+}
+
+// The ticks a second the `mdhd` between start and end counts its samples in.
+private suspend fun PictureWalk.mediaTimescale(
+  start: Long,
+  end: Long,
+): Long = u32(start + if (u8(start, limit = end) == 1) 20 else 12, limit = end)
 
 // The color the first sample entry under the `minf` between start and end states, when it is a video one. A sample
 // entry that does not parse gives null rather than losing the track's other fields.
@@ -341,7 +403,7 @@ private suspend fun PictureWalk.sampleReach(
   forEachChild(start, end) { type, childStart, childEnd ->
     when (type) {
       MDHD -> {
-        timescale = u32(childStart + if (u8(childStart, limit = childEnd) == 1) 20 else 12, limit = childEnd)
+        timescale = mediaTimescale(childStart, childEnd)
       }
       MINF -> {
         forEachChild(childStart, childEnd) { infoType, infoStart, infoEnd ->

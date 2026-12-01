@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.media.containerExtensionOf
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.ThreeAudio
 import dev.jordond.filmstrip.test.ThreeAudioGapped
 import dev.jordond.filmstrip.test.ThreeAudioMatroska
@@ -59,11 +60,13 @@ class AndroidProbeTest {
     runTest(timeout = TIMEOUT) {
       val thirty = infoOf(CLIP)
       val twentyFour = infoOf(CLIP_24FPS)
+      val ntsc = infoOf(NtscClip.FILE_NAME)
 
       // The planner falls back to thirty when the source rate is absent, so a single thirty-fps
       // fixture cannot tell a real reading from the fallback.
       withClue("30fps clip") { thirty.video?.frameRate shouldBe FrameRate.of(30) }
       withClue("24fps clip") { twentyFour.video?.frameRate shouldBe FrameRate.of(24) }
+      withClue("29.97fps clip") { ntsc.video?.frameRate shouldBe NtscClip.RATE }
     }
 
   @Test

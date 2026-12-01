@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
+import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Fill
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
 import dev.jordond.filmstrip.test.assumeDecodesTenBitHevc
 import dev.jordond.filmstrip.test.assumeEncodesHdr
@@ -30,6 +32,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -192,6 +195,23 @@ class AndroidEverySlotMediaTest {
       assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 2.0)), gridSpec(FrameRate.ntsc(24)))
     }
 
+  // Half the fixture's height, so the export transcodes rather than copies the source's own frames through.
+  @Test
+  fun anNtscSourceExportsOnItsOwnGrid() =
+    runTest(timeout = TIMEOUT) {
+      val edit = Composition(listOf(Track(listOf(Clip(probe.fixture(NtscClip.FILE_NAME))))))
+      val plan = probe.plan(edit, ExportSpec(heightPx = HALF_HEIGHT))
+      plan.path shouldBe ExportPath.Transcode
+      plan.output.frameRate shouldBe NtscClip.RATE
+
+      val file = probe.export(plan)
+      val written = probe.infoOf(MediaSource.of(file.path)).video.shouldNotBeNull()
+
+      written.frameRate shouldBe NtscClip.RATE
+      val slots = outputSlotsOf(TimeRange.of(Duration.ZERO, NtscClip.DURATION), NtscClip.RATE).toList()
+      assertOnTheSlots(videoSampleTimes(file), slots, NtscClip.RATE)
+    }
+
   /**
    * Exports [clips] as one track and holds the file to one sample on each slot the plan covers, each showing the sample
    * the shared rule names for that slot.
@@ -281,6 +301,7 @@ class AndroidEverySlotMediaTest {
   private companion object {
     const val CLIP_24FPS = "android_export_24fps.mp4"
     const val OFF_GRID_RATE = 25
+    const val HALF_HEIGHT = 120
     const val MOVING_BAND = 0.8f
     val FRAME_ACROSS = (0..15).map { it / 15f }
   }

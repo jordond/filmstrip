@@ -25,6 +25,15 @@ class ProbeReportTest {
     info.audio!!.channelCount shouldBe 2
   }
 
+  @Test
+  fun `an NTSC rate reads as its ratio from either rate field`() {
+    fun rateOf(fields: String) = parseMediaInfo(PROBE.replace("avg_frame_rate=30/1", fields))!!.video!!.frameRate
+
+    rateOf("avg_frame_rate=30000/1001") shouldBe FrameRate.ntsc(30)
+    rateOf("avg_frame_rate=2997/100") shouldBe FrameRate.ntsc(30)
+    rateOf("avg_frame_rate=0/0\nr_frame_rate=24000/1001") shouldBe FrameRate.ntsc(24)
+  }
+
   // A display matrix reports the rotation to undo, so -90 in the side data is a clockwise source
   // and the upright frame is portrait.
   @Test

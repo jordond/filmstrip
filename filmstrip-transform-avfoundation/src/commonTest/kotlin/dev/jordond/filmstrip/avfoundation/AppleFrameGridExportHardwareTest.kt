@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.copy.CopyPrefix
 import dev.jordond.filmstrip.transform.internal.copy.copyPrefixOf
@@ -277,6 +278,37 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     }
 
   /**
+   * The NTSC fixture with no rate asked for, at half its height so the export transcodes. The plan keeps the source's
+   * rate and the file carries one frame on each of its slots.
+   */
+  @Test
+  fun `exports an NTSC source on its own grid when no rate is asked for`() =
+    runTest(timeout = TIMEOUT) {
+      val composition = compositionOf { clip(MediaSource.of(fixture(NtscClip.FILE_NAME))) }
+      val spec = ExportSpec(heightPx = NTSC_HALF_HEIGHT)
+      val plan = filmstrip.plan(composition, spec).shouldBeInstanceOf<Verdict.Capable>().plan
+      plan.path shouldBe ExportPath.Transcode
+      plan.output.frameRate shouldBe NtscClip.RATE
+
+      val output = temporaryPath("ntsc-source")
+      val written = loopExported(composition, spec, output)
+      val times = sampleTimesOf(output)
+      remove(output)
+
+      written.video?.frameRate shouldBe NtscClip.RATE
+      val slots = outputSlotOf(NtscClip.DURATION, NtscClip.RATE)
+      withClue("the export wrote ${times.size} frames where the grid holds $slots: $times") {
+        times.size.toLong() shouldBe slots
+      }
+      times.forEachIndexed { index, time ->
+        val slot = outputSlotTime(index.toLong(), NtscClip.RATE)
+        withClue("frame $index was written at $time, off its slot at $slot") {
+          ((time - slot).absoluteValue <= MEDIA_TICK).shouldBeTrue()
+        }
+      }
+    }
+
+  /**
    * Exports a clip written at [frameRate] followed by a still, at that same rate, and asserts every frame lands within
    * [tolerance] of its own slot, one a slot, and that a thumbnail of the same lowering at each of the clip's slots
    * shows that slot's frame. The still's frames are cut from the seed for [frameRate], so the seed is held to the grid
@@ -366,6 +398,9 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
   private companion object {
     // The fixtures' own rate, asked for by the cases that count frames, so every frame written is one the source holds.
     const val FIXTURE_RATE = 30
+
+    // Half the NTSC fixture's height, so the export transcodes rather than copies the source's own frames through.
+    const val NTSC_HALF_HEIGHT = 120
 
     // A trim end 0.3 of a frame past a frame of the fixture, and sound running 0.75 of a slot past a picture, both of
     // which a copy keeps exactly.

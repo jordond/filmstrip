@@ -7,16 +7,21 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.preview.toBrowserPreview
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
@@ -67,6 +72,39 @@ class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
       val source = indexedClip(FIRST_GREEN)
       val composition = compositionOf { clip(source) { speed(2.0) } }
       assertNearestOnEverySlot("a clip at 2x", composition, listOf(source), FrameRate.ntsc(24))
+    }
+
+  @Test
+  fun anNtscSourceProbesAtItsOwnRate() =
+    runTest(timeout = TIMEOUT) {
+      val info = BrowserProber().probe(NTSC).shouldBeInstanceOf<ProbeResult.Success>().info
+
+      info.video.shouldNotBeNull().frameRate shouldBe NtscClip.RATE
+    }
+
+  // Half the fixture's height, so the export transcodes rather than copies the source's own frames through.
+  @Test
+  fun anNtscSourceExportsOnItsOwnGrid() =
+    runTest(timeout = TIMEOUT) {
+      val composition = compositionOf { clip(NTSC) }
+      val spec = ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, heightPx = NTSC_HALF_HEIGHT)
+      val plan = planOf(webCodecsFilmstrip(), composition, spec)
+      plan.path shouldBe ExportPath.Transcode
+      plan.output.frameRate shouldBe NtscClip.RATE
+
+      val output = outputOf(exportOf(composition, MediaSink.Uri(""), spec))
+      val written = BrowserProber().probe(output).shouldBeInstanceOf<ProbeResult.Success>().info
+      written.video.shouldNotBeNull().frameRate shouldBe NtscClip.RATE
+
+      val frames = decodeFrames(output)
+      val slots = outputSlotsOf(TimeRange.of(Duration.ZERO, NtscClip.DURATION), NtscClip.RATE).toList()
+      withClue("frames in the file") { frames.size shouldBe slots.size }
+      frames.zip(slots).forEach { (frame, slot) ->
+        val slotUs = outputSlotTime(slot, NtscClip.RATE).toDouble(DurationUnit.MICROSECONDS)
+        withClue("slot $slot of the file sits at ${frame.timestampUs} us for $slotUs us") {
+          (abs(frame.timestampUs - slotUs) <= TICK_US) shouldBe true
+        }
+      }
     }
 
   // Exports [composition] at [rate] and checks the file lands on the grid with the expected frame on every slot, then
@@ -160,6 +198,8 @@ class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
     const val FIRST_GREEN = 40
     const val SECOND_GREEN = 200
     const val TICK_US = 1.0
+    const val NTSC_HALF_HEIGHT = 120
+    val NTSC = MediaSource.Uri("/base/kotlin/${NtscClip.FILE_NAME}")
 
     // 1.010 s is 30.27 slots at 30000/1001, so the cut sits between two slots and rounds down onto one.
     val BETWEEN_SLOTS = 1_010.milliseconds
