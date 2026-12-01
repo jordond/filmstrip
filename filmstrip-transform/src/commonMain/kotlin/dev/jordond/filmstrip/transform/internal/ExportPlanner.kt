@@ -33,13 +33,17 @@ import dev.jordond.filmstrip.transform.internal.copy.CopySupport
 import dev.jordond.filmstrip.transform.internal.copy.copyPrefixPhaseOf
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.AudioEffectLowering
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.negotiation.Framing
 import dev.jordond.filmstrip.transform.internal.negotiation.Grade
 import dev.jordond.filmstrip.transform.internal.negotiation.NO_AUDIO_TO_WRITE
 import dev.jordond.filmstrip.transform.internal.negotiation.Phase
 import dev.jordond.filmstrip.transform.internal.negotiation.StageLowering
 import dev.jordond.filmstrip.transform.internal.negotiation.Streams
+import dev.jordond.filmstrip.transform.internal.negotiation.carriesAudio
 import dev.jordond.filmstrip.transform.internal.negotiation.concessionsOf
+import dev.jordond.filmstrip.transform.internal.negotiation.containerLabel
+import dev.jordond.filmstrip.transform.internal.negotiation.containerRefusal
 import dev.jordond.filmstrip.transform.internal.negotiation.encodingOf
 import dev.jordond.filmstrip.transform.internal.negotiation.framingOf
 import dev.jordond.filmstrip.transform.internal.negotiation.gradeOf
@@ -49,6 +53,7 @@ import dev.jordond.filmstrip.transform.internal.negotiation.laidWindowOf
 import dev.jordond.filmstrip.transform.internal.negotiation.orElse
 import dev.jordond.filmstrip.transform.internal.negotiation.outputFormatOf
 import dev.jordond.filmstrip.transform.internal.negotiation.resolveAudioCodec
+import dev.jordond.filmstrip.transform.internal.negotiation.resolveContainer
 import dev.jordond.filmstrip.transform.internal.negotiation.streamsOf
 import dev.jordond.filmstrip.transform.internal.negotiation.structuralRefusal
 import dev.jordond.filmstrip.transform.internal.negotiation.timelineOf
@@ -81,10 +86,8 @@ public val DEFAULT_HDR_LADDER: List<VideoCodec> = listOf(VideoCodec.Hevc)
  * approximates, `supportsCopy` says whether it can copy a stream across without an encoder at
  * all, `muxerAccepts` says whether the muxer will take a source's streams without re-encoding them,
  * `copyLimit` names the blocker a limit of the engine's own puts on copying a source, [canToneMap]
- * says whether it can bring an HDR grade down to SDR, [containerCarries] says whether the file an encode writes
- * carries an audio codec, given the video codec it writes, or null when it writes none, the audio codec, and whether
- * that video keeps HDR, and [containerName] names that file's container from the same video codec and HDR, or null
- * when the engine has no name for it.
+ * says whether it can bring an HDR grade down to SDR, and [containers] says which files it writes and which one it picks
+ * when the spec asks for none.
  */
 @InternalFilmstripApi
 public class ExportPlanner(
@@ -103,12 +106,11 @@ public class ExportPlanner(
   private val fillLimit: (Fill) -> String? = { null },
   private val hdrLadder: List<VideoCodec> = DEFAULT_HDR_LADDER,
   copyLimit: (MediaInfo) -> CopyBlocker? = { null },
-  private val containerCarries: (VideoCodec?, AudioCodec, Boolean) -> Boolean = { _, _, _ -> true },
-  private val containerName: (VideoCodec?, Boolean) -> String? = { _, _ -> null },
+  private val containers: ContainerSupport = ContainerSupport.Mp4Only,
 ) {
   private val lowering = StageLowering(resolvers, unclaimedMessage)
   private val audioLowering = AudioEffectLowering(audioResolvers)
-  private val copySupport = CopySupport(supportsCopy, muxerAccepts, copyLimit)
+  private val copySupport = CopySupport(supportsCopy, muxerAccepts, copyLimit, containers.copies)
 
   /**
    * Negotiates [composition] against what [ask] read into a verdict and the graph an export would run.
@@ -253,6 +255,7 @@ public class ExportPlanner(
   ): Phase<Graded> {
     val streams = streamsOf(authored, ask.spec, ask.infos)
     structuralRefusal(authored, ask.spec, ask.infos, streams)?.let { return Phase.Refused(it) }
+    containerRefusal(ask.spec, containers)?.let { return Phase.Refused(it) }
     val inert = withoutInert(authored, ask, framingOf(authored, ask).orElse { return Phase.Refused(it) }, streams)
     val framing = framingOf(inert.edit, ask).orElse { return Phase.Refused(it) }
     val grade =
@@ -341,18 +344,21 @@ public class ExportPlanner(
 
     val video = encoding.video.codec.takeUnless { edit.audio == AudioSpec.AudioOnly }
     val hdr = grade.hdrTransfer != null
+    val copied = grade.path == ExportPath.Copy
     val audio =
       resolveAudioCodec(
         spec = ask.spec,
         device = ask.device,
         silent = !streams.keepAudio,
         graded = ask.writesNoFile,
-        copied = grade.path == ExportPath.Copy,
+        copied = copied,
         // A mix effect can put sound into a mix nothing else is heard in.
         audible = hasAudibleAudio(edit, streams, ask) || edit.audioEffects.isNotEmpty(),
-        container = containerLabel(video, hdr),
-      ) { codec -> containerCarries(video, codec, hdr) }
-    val output = outputFormatOf(ask, framing, grade, encoding, audio, timeline.tracks)
+        container = containerLabel(ask.spec, video, hdr, containers),
+      ) { codec -> carriesAudio(ask.spec, video, codec, hdr, containers) }
+    val container =
+      resolveContainer(ask.spec, video, audio.codec, hdr, copied, containers).orElse { return refused(it) }
+    val output = outputFormatOf(ask, framing, grade, encoding, audio, timeline.tracks, container)
     if (!streams.keepVideo &&
       output.audioCodec == AudioCodec.None
     ) {
@@ -437,16 +443,6 @@ public class ExportPlanner(
       approximateDuration = null,
       isCopy = path == ExportPath.Copy,
     )
-  }
-
-  // How the audio messages name the file an encode writes, with the video codec that chose its container.
-  private fun containerLabel(
-    video: VideoCodec?,
-    hdr: Boolean,
-  ): String {
-    val name = containerName(video, hdr) ?: return "This export's container"
-    val export = if (video == null) "this audio-only export" else "this ${if (hdr) "HDR " else ""}$video export"
-    return "The $name file $export writes"
   }
 
   private fun refused(error: FilmstripError): Settlement =

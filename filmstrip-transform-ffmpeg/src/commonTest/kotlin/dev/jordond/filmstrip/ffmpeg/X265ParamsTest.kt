@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
@@ -179,6 +180,7 @@ class X265ParamsTest {
           audioFormat = null,
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       videoEncoder = encoder,
       duration = 2.seconds,

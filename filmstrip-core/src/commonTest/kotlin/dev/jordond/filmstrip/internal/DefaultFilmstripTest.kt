@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportEngine
 import dev.jordond.filmstrip.export.ExportEngineFactory
 import dev.jordond.filmstrip.export.ExportEstimate
@@ -327,6 +328,7 @@ class DefaultFilmstripTest {
             null,
             null,
             null,
+            Container.Mp4,
           ),
         effectOrder = emptyList(),
         inertNotices = emptyList(),

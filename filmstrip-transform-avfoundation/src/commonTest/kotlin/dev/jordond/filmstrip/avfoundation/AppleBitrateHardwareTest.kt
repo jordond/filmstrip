@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.scale
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -65,6 +66,7 @@ class AppleBitrateHardwareTest {
         null,
         keyFrameSpacing = null,
         audioBitrate = null,
+        container = Container.Mp4,
       )
 
     val settings = videoWriterSettings(output, encodesHdr = false, transfer = null, sourceFormat = null)

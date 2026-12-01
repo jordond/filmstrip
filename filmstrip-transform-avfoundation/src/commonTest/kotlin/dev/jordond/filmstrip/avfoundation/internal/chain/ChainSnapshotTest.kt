@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
@@ -80,6 +81,7 @@ class ChainSnapshotTest {
           audioFormat = null,
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = LAYOUT,
       fill = Fill.Black,

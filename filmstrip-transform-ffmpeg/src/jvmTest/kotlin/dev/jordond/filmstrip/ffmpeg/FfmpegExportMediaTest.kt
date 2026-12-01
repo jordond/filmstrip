@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.geometry.scale
 import dev.jordond.filmstrip.effects.overlay.textOverlay
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
@@ -52,6 +53,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 // How far a measured stream may sit from the planned bitrate, as a fraction of it.
 private const val TOLERANCE = 0.15
+
+// What ffprobe names the MP4 and MOV demuxer they share.
+private const val MP4_FORMAT = "mov,mp4,m4a,3gp,3g2,mj2"
 
 /**
  * The end-to-end pass: real clips, a real ffmpeg, a real file, verified with ffprobe.
@@ -315,6 +319,67 @@ class FfmpegExportMediaTest {
         output.delete()
       }
       source.delete()
+    }
+
+  // Every sink is named .mkv, so a muxer picked by the name would write Matroska in all three. MP4 and MOV share a
+  // format name and differ in the major brand.
+  @Test
+  fun `writes the container the plan names whatever the sink is called`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val source = noiseClip()
+      val composition =
+        compositionOf {
+          clip(MediaSource.of(source.absolutePath)) {
+            trim(TimeRange.of(0.milliseconds, 1_000.milliseconds))
+          }
+        }
+      val cases =
+        listOf(
+          Triple(null, MP4_FORMAT, "isom"),
+          Triple(Container.Mov, MP4_FORMAT, "qt"),
+          Triple(Container.WebM, "matroska,webm", null),
+        )
+
+      for ((container, format, brand) in cases) {
+        val output = File.createTempFile("filmstrip-container", ".mkv").also { it.delete() }
+        val plan = fixture.plannedRun(composition, ExportSpec(heightPx = 120, container = container))
+        plan.output.container shouldBe (container ?: Container.Mp4)
+
+        fixture.exported(plan, output)
+
+        withClue("$container") {
+          // csv quotes a value holding commas.
+          probeEntries(output.absolutePath, "format=format_name").trim('"') shouldBe format
+          // WebM has no brand of its own, and ffmpeg copies the source's tag into its metadata.
+          if (brand != null) probeEntries(output.absolutePath, "format_tags=major_brand").trim() shouldBe brand
+        }
+        if (container == Container.WebM) {
+          probeField(output.absolutePath, "codec_name") shouldBe "vp9"
+          probeField(output.absolutePath, "codec_name", streams = "a") shouldBe "opus"
+        }
+        output.delete()
+      }
+      source.delete()
+    }
+
+  @Test
+  fun `refuses h264 in webm at plan`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val source = noiseClip()
+      val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+
+      val verdict =
+        fixture.filmstrip.plan(composition, ExportSpec(videoCodec = VideoCodec.H264, container = Container.WebM))
+      source.delete()
+
+      verdict
+        .shouldBeInstanceOf<Verdict.Incapable>()
+        .reasons
+        .single()
+        .shouldBeInstanceOf<FilmstripError.UnsupportedContainer>()
+        .container shouldBe Container.WebM
     }
 
   private fun noiseClip(): File {

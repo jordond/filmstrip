@@ -28,6 +28,9 @@ import kotlin.time.Duration
  * @property audioBitrate The audio bitrate to encode at, held to the range the codec takes, or null to let filmstrip pick
  * one from the channel count and the video tier. Setting one blocks a stream copy. Positive when set.
  * @property frameRate Output frame rate, or null to keep the source's.
+ * @property container The file format to write, or null to let the backend pick the one it writes for the codecs it
+ * encodes. A backend that does not write it, or a codec named outright that it cannot carry, refuses the export. A
+ * codec left on auto is picked among those it carries. The sink's name plays no part.
  * @property hdr What to do about high dynamic range.
  * @property strict Fail rather than accept a fallback. False by default: fall back, and report every adjustment. Set it
  * when a bitrate or a codec requirement is non-negotiable. A tone map on a curve that departs from the one the
@@ -49,6 +52,7 @@ public class ExportSpec(
   public val audioCodec: AudioCodec = AudioCodec.Auto,
   public val audioBitrate: Bitrate? = null,
   public val frameRate: FrameRate? = null,
+  public val container: Container? = null,
   public val hdr: HdrMode = HdrMode.Auto,
   public val strict: Boolean = false,
   public val keyFrameInterval: Duration? = null,
@@ -94,6 +98,11 @@ public class ExportSpec(
   public fun withFrameRate(frameRate: FrameRate?): ExportSpec = copy(frameRate = frameRate)
 
   /**
+   * A copy written in [container], or in the one the backend picks when null.
+   */
+  public fun withContainer(container: Container?): ExportSpec = copy(container = container)
+
+  /**
    * A copy that handles high dynamic range with [hdr].
    */
   public fun withHdr(hdr: HdrMode): ExportSpec = copy(hdr = hdr)
@@ -115,11 +124,23 @@ public class ExportSpec(
     audioCodec: AudioCodec = this.audioCodec,
     audioBitrate: Bitrate? = this.audioBitrate,
     frameRate: FrameRate? = this.frameRate,
+    container: Container? = this.container,
     hdr: HdrMode = this.hdr,
     strict: Boolean = this.strict,
     keyFrameInterval: Duration? = this.keyFrameInterval,
   ): ExportSpec =
-    ExportSpec(heightPx, videoRate, videoCodec, audioCodec, audioBitrate, frameRate, hdr, strict, keyFrameInterval)
+    ExportSpec(
+      heightPx,
+      videoRate,
+      videoCodec,
+      audioCodec,
+      audioBitrate,
+      frameRate,
+      container,
+      hdr,
+      strict,
+      keyFrameInterval,
+    )
 
   public companion object {
     /**

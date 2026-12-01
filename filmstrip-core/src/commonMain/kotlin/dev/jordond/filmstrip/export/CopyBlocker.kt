@@ -141,7 +141,7 @@ public enum class CopyBlocker {
   SourceUntimed,
 
   /**
-   * The muxer will not take this source's streams without re-encoding them.
+   * The muxer, or the container the spec asks for, will not take this source's streams without re-encoding them.
    */
   MuxerRefusesSource,
 

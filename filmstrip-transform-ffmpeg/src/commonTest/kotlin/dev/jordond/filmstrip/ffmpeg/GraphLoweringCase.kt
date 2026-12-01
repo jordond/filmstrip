@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
@@ -106,6 +107,7 @@ abstract class GraphLoweringCase {
           audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = output,
       fill = fill,
@@ -224,6 +226,7 @@ abstract class GraphLoweringCase {
           audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = output,
       fill = Fill.Black,
@@ -371,6 +374,7 @@ abstract class GraphLoweringCase {
             audioFormat = null,
             keyFrameSpacing = null,
             audioBitrate = null,
+            container = Container.Mp4,
           ),
         layoutSize = output,
         fill = fill,

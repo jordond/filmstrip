@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.CODEC_LADDER
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.GraphLowering
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
@@ -49,6 +50,7 @@ import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.geometry.backgroundGain
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.negotiation.effectsThatRequireSdr
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
@@ -91,11 +93,12 @@ internal class FfmpegPlanner(
       ladder = CODEC_LADDER,
       noteOf = FfmpegParity::noteFor,
       supportsCopy = true,
-      // Every export here writes mp4, so a copy is allowed for exactly what mp4 carries.
+      // A copy is allowed for what mp4 carries, and a container the spec asks for is held to its own table on top.
       muxerAccepts = { info -> Mp4Copy.accepts(info) },
       // The shared tone curve runs on lut1d, geq and colorchannelmixer, which every supported
       // build carries.
       canToneMap = canToneMap,
+      containers = FFMPEG_CONTAINERS,
     )
 
   /**
@@ -373,4 +376,10 @@ private fun renderCapabilities(
 
 private const val MAX_TEXTURE_FLOOR = 16_384
 
-// What the mp4 muxer this backend always writes will take as-is, without an encoder.
+// ffmpeg muxes and copies into all three, and writes MP4 when the spec asks for none.
+private val FFMPEG_CONTAINERS =
+  ContainerSupport(
+    writes = setOf(Container.Mp4, Container.Mov, Container.WebM),
+    copies = setOf(Container.Mp4, Container.Mov, Container.WebM),
+    pick = { _, _, _ -> Container.Mp4 },
+  )

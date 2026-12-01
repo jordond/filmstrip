@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
@@ -21,7 +22,6 @@ import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.interop.containerFor
-import dev.jordond.filmstrip.webcodecs.internal.interop.fileExtensionOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -213,7 +213,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       val spec = autoAudioSpec()
       val success = exportOf(audioOnlyComposition(), MediaSink.Temporary, spec)
 
-      val extension = fileExtensionOf(containerFor(null, plannedAudioOf(audioOnlyComposition(), spec)), false)
+      val extension = containerFor(null, plannedAudioOf(audioOnlyComposition(), spec)).fileExtension(audioOnly = true)
       val output = success.output.shouldBeInstanceOf<MediaSink.Path>()
       withClue("an audio-only export resolved to ${output.path}") { output.path.endsWith(".$extension") shouldBe true }
     }
@@ -264,7 +264,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
           .single()
 
       plan.output.audioCodec shouldBe AudioCodec.Opus
-      val extension = fileExtensionOf(containerFor(null, AudioCodec.Opus), false)
+      val extension = containerFor(null, AudioCodec.Opus).fileExtension(audioOnly = true)
       val output = success.output.shouldBeInstanceOf<MediaSink.Path>()
       withClue("an audio-only Opus export resolved to ${output.path}") {
         output.path.endsWith(".$extension") shouldBe true

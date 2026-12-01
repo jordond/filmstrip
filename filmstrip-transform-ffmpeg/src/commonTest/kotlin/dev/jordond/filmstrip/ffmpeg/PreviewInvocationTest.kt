@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
@@ -488,6 +489,7 @@ class PreviewInvocationTest {
         audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
         keyFrameSpacing = null,
         audioBitrate = null,
+        container = Container.Mp4,
       )
 
     val TOOLCHAIN =

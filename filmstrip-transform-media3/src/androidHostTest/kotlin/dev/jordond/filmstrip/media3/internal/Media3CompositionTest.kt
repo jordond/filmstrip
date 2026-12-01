@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.KenBurns
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.AspectRatio
@@ -255,11 +256,14 @@ class Media3CompositionTest {
       sequence.editedMediaItems
         .first()
         .isGap shouldBe true
-      // A gap reaches the composition's chain at the output frame's size, the same as every clip.
-      sequence.editedMediaItems
-        .first()
-        .effects.videoEffects shouldBe
-        listOf(PlacedFrame(NormalizedRect.Full, OUTPUT))
+      // A gap lays its frames on the output grid and reaches the composition's chain at the output frame's size, the
+      // same as every clip. 700 ms at 30 fps is 21 slots.
+      val gapEffects =
+        sequence.editedMediaItems
+          .first()
+          .effects.videoEffects
+      gapEffects.first().toString() shouldBe "PictureSlots(startUs=0, firstSlot=0, slots=21, rate=30 fps)"
+      gapEffects.drop(1) shouldBe listOf(PlacedFrame(NormalizedRect.Full, OUTPUT))
       sequence.editedMediaItems.drop(1).forEach { it.isGap shouldBe false }
     } finally {
       unmockkAll()
@@ -327,6 +331,7 @@ class Media3CompositionTest {
           audioFormat = null,
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = Size(320, 180),
       fill = fill,

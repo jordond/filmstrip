@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effect.LiveInput
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.effect.StillRepeat
 import dev.jordond.filmstrip.effect.WINDOW_CLOCK
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.process.PACKET_DROP_FILTER
@@ -281,8 +282,13 @@ internal fun Invocation.arguments(
       add(it.toString())
     }
 
-    add("-movflags")
-    add("+faststart")
+    // The plan names the container, so the sink's extension never picks the muxer.
+    add("-f")
+    add(output.container.muxerName)
+    if (output.container != Container.WebM) {
+      add("-movflags")
+      add("+faststart")
+    }
 
     addAll(extra.tail)
     add(outputPath)
@@ -429,6 +435,14 @@ internal fun keyFrameArguments(
     }
   }
 
+private val Container.muxerName: String
+  get() =
+    when (this) {
+      Container.Mp4 -> "mp4"
+      Container.Mov -> "mov"
+      Container.WebM -> "webm"
+    }
+
 private fun Invocation.audioArguments(): List<String> =
   buildList {
     val format = output.audioFormat ?: return@buildList
@@ -437,8 +451,8 @@ private fun Invocation.audioArguments(): List<String> =
       when (output.audioCodec) {
         AudioCodec.Alac -> "alac"
         AudioCodec.Aac -> "aac"
+        AudioCodec.Opus -> "libopus"
         AudioCodec.Auto,
-        AudioCodec.Opus,
         AudioCodec.Mp3,
         AudioCodec.Flac,
         AudioCodec.Vorbis,

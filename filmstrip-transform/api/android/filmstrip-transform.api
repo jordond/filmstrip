@@ -47,3 +47,7 @@ public final class dev/jordond/filmstrip/transform/internal/copy/CopyPrefix$Unti
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/jordond/filmstrip/transform/internal/negotiation/ContainerSupport$Companion {
+	public final fun getMp4Only ()Ldev/jordond/filmstrip/transform/internal/negotiation/ContainerSupport;
+}
+

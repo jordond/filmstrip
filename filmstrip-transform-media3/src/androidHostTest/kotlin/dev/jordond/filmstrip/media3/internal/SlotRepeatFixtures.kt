@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
@@ -104,6 +105,7 @@ internal fun resolvedTrack(
         audioFormat = null,
         keyFrameSpacing = null,
         audioBitrate = null,
+        container = Container.Mp4,
       ),
     layoutSize = FRAME_SIZE,
     fill = Fill.Black,

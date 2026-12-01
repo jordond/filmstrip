@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
 import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 
 /**
  * Registers the AVFoundation export backend, so `plan`, `export` and `capabilities` work on Apple
@@ -91,6 +92,8 @@ internal fun avFoundationExportEngine(
     supportsCopy = true,
     // Every export here writes AVFileTypeMPEG4, so a copy is allowed for exactly what mp4 carries.
     muxerAccepts = { info -> Mp4Copy.accepts(info) },
+    // AVAssetWriter has no WebM file type.
+    containers = ContainerSupport.Mp4Only,
   )
 
 internal val AV_LADDER: List<VideoCodec> = listOf(VideoCodec.H264, VideoCodec.Hevc)

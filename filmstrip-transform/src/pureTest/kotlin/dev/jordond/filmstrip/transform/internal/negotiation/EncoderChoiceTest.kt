@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
@@ -203,8 +204,12 @@ class EncoderChoiceTest {
     val planner =
       fixture.planner(
         ladder = vp9,
-        containerCarries = { video, audio, _ -> video != VideoCodec.Vp9 || audio == AudioCodec.Opus },
-        containerName = { video, _ -> if (video == VideoCodec.Vp9) "webm" else "mp4" },
+        containers =
+          ContainerSupport(
+            writes = setOf(Container.Mp4, Container.WebM),
+            copies = setOf(Container.Mp4),
+            pick = { video, _, _ -> if (video == VideoCodec.Vp9) Container.WebM else Container.Mp4 },
+          ),
       )
     val edit = composition(fixture.clip(audioRate = 48_000))
     val device = fixture.device(video = listOf(fixture.encoder(VideoCodec.Vp9)))
@@ -447,10 +452,21 @@ class EncoderChoiceTest {
         encodingOf(SIZE, frameRate = FrameRate.of(30)),
         CodecChoice(AudioCodec.Opus, null),
         fixture.resolve(edit).tracks,
+        Container.Mp4,
       )
 
     format shouldBe
-      OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, FrameRate.of(30), AudioFormat(37_800, 2), null, null)
+      OutputFormat(
+        SIZE,
+        VideoCodec.Hevc,
+        AudioCodec.Aac,
+        null,
+        FrameRate.of(30),
+        AudioFormat(37_800, 2),
+        null,
+        null,
+        Container.Mp4,
+      )
   }
 
   @Test
@@ -471,6 +487,7 @@ class EncoderChoiceTest {
         encodingOf(SIZE, frameRate = FrameRate.of(25)),
         CodecChoice(AudioCodec.Aac, null),
         tracks,
+        Container.Mp4,
       )
     val silent =
       outputFormatOf(
@@ -480,12 +497,23 @@ class EncoderChoiceTest {
         encodingOf(SIZE, frameRate = FrameRate.of(25)),
         CodecChoice(AudioCodec.None, null),
         tracks,
+        Container.Mp4,
       )
 
     val mono = AudioFormat(44_100, 1)
     val audioBitrate = resolveAudioBitrate(ask.spec, AudioCodec.Aac, mono, null)
     encoded shouldBe
-      OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(25), mono, null, audioBitrate)
+      OutputFormat(
+        SIZE,
+        VideoCodec.H264,
+        AudioCodec.Aac,
+        null,
+        FrameRate.of(25),
+        mono,
+        null,
+        audioBitrate,
+        Container.Mp4,
+      )
     silent.audioCodec shouldBe AudioCodec.None
     silent.audioFormat.shouldBeNull()
     silent.audioBitrate.shouldBeNull()

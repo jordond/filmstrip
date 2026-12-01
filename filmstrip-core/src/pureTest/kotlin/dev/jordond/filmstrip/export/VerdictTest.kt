@@ -52,6 +52,7 @@ class VerdictTest {
             null,
             null,
             null,
+            Container.Mp4,
           ),
         effectOrder = emptyList(),
         inertNotices = emptyList(),

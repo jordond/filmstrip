@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.AspectRatio
@@ -199,6 +200,7 @@ class ClipPlacementLoweringTest {
           audioFormat = null,
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,

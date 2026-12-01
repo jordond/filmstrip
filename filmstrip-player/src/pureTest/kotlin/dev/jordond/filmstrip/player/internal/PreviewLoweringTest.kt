@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
@@ -434,6 +435,7 @@ class PreviewLoweringTest {
             audioFormat = null,
             keyFrameSpacing = null,
             audioBitrate = null,
+            container = Container.Mp4,
           ),
         layoutSize = NATURAL,
         fill = Fill.Black,

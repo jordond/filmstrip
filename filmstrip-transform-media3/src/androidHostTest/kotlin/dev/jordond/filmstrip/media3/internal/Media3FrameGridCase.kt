@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
@@ -173,6 +174,7 @@ abstract class Media3FrameGridCase {
           audioFormat = null,
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = FRAME,
       fill = Fill.Black,

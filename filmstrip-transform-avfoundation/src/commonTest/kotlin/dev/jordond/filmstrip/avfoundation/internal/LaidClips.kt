@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
@@ -111,6 +112,7 @@ internal fun laidPlan(
         audioFormat = null,
         keyFrameSpacing = null,
         audioBitrate = null,
+        container = Container.Mp4,
       ),
     layoutSize = output,
     fill = Fill.Black,

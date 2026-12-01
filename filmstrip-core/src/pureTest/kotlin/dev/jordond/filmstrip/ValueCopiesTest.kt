@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoQuality
@@ -89,6 +90,7 @@ class ValueCopiesTest {
       AudioCodec.Aac,
       Bitrate.kbps(160),
       FrameRate.of(24),
+      Container.Mov,
       HdrMode.KeepHdr,
       true,
       2.seconds,
@@ -291,6 +293,7 @@ class ValueCopiesTest {
           s.audioCodec,
           s.audioBitrate,
           s.frameRate,
+          s.container,
           s.hdr,
           s.strict,
           s.keyFrameInterval,
@@ -303,6 +306,7 @@ class ValueCopiesTest {
           s.audioCodec,
           s.audioBitrate,
           s.frameRate,
+          s.container,
           s.hdr,
           s.strict,
           s.keyFrameInterval,
@@ -315,6 +319,7 @@ class ValueCopiesTest {
           s.audioCodec,
           s.audioBitrate,
           s.frameRate,
+          s.container,
           s.hdr,
           s.strict,
           s.keyFrameInterval,
@@ -327,6 +332,7 @@ class ValueCopiesTest {
           AudioCodec.Auto,
           s.audioBitrate,
           s.frameRate,
+          s.container,
           s.hdr,
           s.strict,
           s.keyFrameInterval,
@@ -339,6 +345,20 @@ class ValueCopiesTest {
           s.audioCodec,
           s.audioBitrate,
           FrameRate.of(60),
+          s.container,
+          s.hdr,
+          s.strict,
+          s.keyFrameInterval,
+        ),
+      s.withContainer(Container.WebM) to
+        ExportSpec(
+          s.heightPx,
+          s.videoRate,
+          s.videoCodec,
+          s.audioCodec,
+          s.audioBitrate,
+          s.frameRate,
+          Container.WebM,
           s.hdr,
           s.strict,
           s.keyFrameInterval,
@@ -351,6 +371,7 @@ class ValueCopiesTest {
           s.audioCodec,
           s.audioBitrate,
           s.frameRate,
+          s.container,
           HdrMode.ToneMapToSdr,
           s.strict,
           s.keyFrameInterval,
@@ -363,6 +384,7 @@ class ValueCopiesTest {
           s.audioCodec,
           s.audioBitrate,
           s.frameRate,
+          s.container,
           s.hdr,
           false,
           s.keyFrameInterval,
@@ -375,6 +397,7 @@ class ValueCopiesTest {
           s.audioCodec,
           s.audioBitrate,
           s.frameRate,
+          s.container,
           s.hdr,
           s.strict,
           null,
@@ -387,6 +410,7 @@ class ValueCopiesTest {
           s.audioCodec,
           null,
           s.frameRate,
+          s.container,
           s.hdr,
           s.strict,
           s.keyFrameInterval,

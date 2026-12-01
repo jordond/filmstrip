@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent.Detail
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.report
+import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.PreviewClock
@@ -18,6 +19,7 @@ import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.failure.ffmpegExitFailure
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
@@ -361,8 +363,9 @@ public class FfmpegExportEngine internal constructor(
 
     // ffmpeg opens its inputs and its output only once it runs, and a missing file reads the same from either side on
     // every release, so both are looked for here before anything is spawned.
+    val extension = plan.output.container.fileExtension(audioOnly = plan.composition.audio == AudioSpec.AudioOnly)
     val outputPath =
-      when (val sink = Scratch.resolveSink(to)) {
+      when (val sink = Scratch.resolveSink(to, extension)) {
         is Scratch.SinkResult.Refused -> return send(ExportStatus.Failure(sink.error))
         is Scratch.SinkResult.Ready -> sink.path
       }

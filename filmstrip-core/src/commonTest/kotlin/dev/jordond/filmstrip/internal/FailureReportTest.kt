@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.diagnostics.reportExportFailure
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportEngine
 import dev.jordond.filmstrip.export.ExportEngineFactory
@@ -294,6 +295,7 @@ class FailureReportTest {
             null,
             null,
             null,
+            Container.Mp4,
           ),
         effectOrder = emptyList(),
         inertNotices = emptyList(),

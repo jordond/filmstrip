@@ -3,6 +3,7 @@
 package dev.jordond.filmstrip.webcodecs.internal
 
 import dev.jordond.filmstrip.diagnostics.CodecRole
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.media.URL
 import dev.jordond.filmstrip.media.downloadBlob
 import dev.jordond.filmstrip.webcodecs.internal.failure.CodecSite
@@ -13,7 +14,6 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.AudioBufferSource
 import dev.jordond.filmstrip.webcodecs.internal.interop.Blob
 import dev.jordond.filmstrip.webcodecs.internal.interop.BufferTarget
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
-import dev.jordond.filmstrip.webcodecs.internal.interop.MP4
 import dev.jordond.filmstrip.webcodecs.internal.interop.Mp4OutputFormat
 import dev.jordond.filmstrip.webcodecs.internal.interop.Output
 import dev.jordond.filmstrip.webcodecs.internal.interop.Quality
@@ -90,7 +90,12 @@ internal class BrowserEncoder private constructor(
       val container = render.container
 
       val target = BufferTarget()
-      val format: JsAny = if (container == MP4) Mp4OutputFormat() else WebMOutputFormat()
+      val format: JsAny =
+        when (container) {
+          Container.Mp4 -> Mp4OutputFormat()
+          Container.WebM -> WebMOutputFormat()
+          Container.Mov -> error("The browser planner refuses a MOV export.")
+        }
       val output =
         Output(
           JsOptions()

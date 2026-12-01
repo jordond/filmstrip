@@ -43,6 +43,7 @@ import dev.jordond.filmstrip.media.imageMediaInfoOf
 import dev.jordond.filmstrip.media.solidMediaInfoOf
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -66,8 +67,7 @@ internal class PlannerFixture {
     solidGradeLimit: () -> String? = { null },
     fillLimit: (Fill) -> String? = { null },
     copyLimit: (MediaInfo) -> CopyBlocker? = { null },
-    containerCarries: (VideoCodec?, AudioCodec, Boolean) -> Boolean = { _, _, _ -> true },
-    containerName: (VideoCodec?, Boolean) -> String? = { _, _ -> null },
+    containers: ContainerSupport = ContainerSupport.Mp4Only,
     audioResolvers: List<AudioEffectResolver> = listOf(FakeAudioResolver()),
   ) = ExportPlanner(
     resolvers = resolvers,
@@ -93,8 +93,7 @@ internal class PlannerFixture {
     solidGradeLimit = solidGradeLimit,
     fillLimit = fillLimit,
     copyLimit = copyLimit,
-    containerCarries = containerCarries,
-    containerName = containerName,
+    containers = containers,
   )
 
   // Every fabricated clip carries its own source, so the map is keyed the way the planner reads it.

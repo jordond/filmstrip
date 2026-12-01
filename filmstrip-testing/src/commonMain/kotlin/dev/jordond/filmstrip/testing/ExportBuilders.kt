@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
@@ -82,7 +83,7 @@ public fun testExportPlan(
   )
 
 /**
- * Makes a 1080p, 30 frames per second, H.264 and stereo AAC output format.
+ * Makes a 1080p, 30 frames per second, H.264 and stereo AAC output format, written in MP4.
  *
  * @param size The size of the written frame.
  * @param videoCodec The video codec the export resolved to.
@@ -92,6 +93,7 @@ public fun testExportPlan(
  * @param audioFormat The written audio's rate and channels, or null when no audio is written.
  * @param keyFrameSpacing Frames between key frames, or null when the encoder picks.
  * @param audioBitrate The audio bitrate, or null on a copy or for a codec that takes none.
+ * @param container The file format written.
  * @return The format.
  */
 public fun testOutputFormat(
@@ -103,8 +105,9 @@ public fun testOutputFormat(
   audioFormat: AudioFormat? = testAudioFormat(),
   keyFrameSpacing: Int? = null,
   audioBitrate: Bitrate? = Bitrate.kbps(192),
+  container: Container = Container.Mp4,
 ): OutputFormat =
-  OutputFormat(size, videoCodec, audioCodec, bitrate, frameRate, audioFormat, keyFrameSpacing, audioBitrate)
+  OutputFormat(size, videoCodec, audioCodec, bitrate, frameRate, audioFormat, keyFrameSpacing, audioBitrate, container)
 
 /**
  * Makes the verdict of a device that runs [plan] as asked.

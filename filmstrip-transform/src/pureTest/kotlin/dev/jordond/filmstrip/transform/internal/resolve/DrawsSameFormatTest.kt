@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effects.color.Brightness
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
@@ -90,6 +91,7 @@ class DrawsSameFormatTest {
           audioFormat = output.audioFormat,
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
     )
 

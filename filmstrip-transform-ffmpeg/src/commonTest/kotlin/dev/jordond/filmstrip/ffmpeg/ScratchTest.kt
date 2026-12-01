@@ -105,6 +105,13 @@ class ScratchTest {
   }
 
   @Test
+  fun `names a temporary sink with the extension it is handed`() {
+    val path = Scratch.resolveSink(MediaSink.temporary(), "webm").shouldBeInstanceOf<Scratch.SinkResult.Ready>().path
+
+    path.endsWith(".webm") shouldBe true
+  }
+
+  @Test
   fun `resolves a sink path as it came in`() {
     sinkPathOf(MediaSink.of("/exports/my holiday.mp4")) shouldBe "/exports/my holiday.mp4"
     sinkPathOf(MediaSink.ofUri("/exports/my holiday.mp4")) shouldBe "/exports/my holiday.mp4"
@@ -159,12 +166,13 @@ class ScratchTest {
   }
 
   private fun sinkPathOf(sink: MediaSink): String =
-    Scratch.resolveSink(sink).shouldBeInstanceOf<Scratch.SinkResult.Ready>().path
+    Scratch.resolveSink(sink, "mp4").shouldBeInstanceOf<Scratch.SinkResult.Ready>().path
 
   private fun refusalOf(sink: MediaSink): FilmstripError.SinkUnwritable =
     Scratch
       .resolveSink(
         sink,
+        "mp4",
       ).shouldBeInstanceOf<Scratch.SinkResult.Refused>()
       .error
       .shouldBeInstanceOf<FilmstripError.SinkUnwritable>()

@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
@@ -143,6 +144,7 @@ class SeekLandingTest {
             audioFormat = null,
             keyFrameSpacing = null,
             audioBitrate = null,
+            container = Container.Mp4,
           ),
         layoutSize = FRAME,
         fill = Fill.Solid(),

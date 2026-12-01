@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
@@ -40,7 +41,6 @@ import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.webcodecs.internal.failure.webCodecsFailure
 import dev.jordond.filmstrip.webcodecs.internal.interop.Date
-import dev.jordond.filmstrip.webcodecs.internal.interop.fileExtensionOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -253,7 +253,7 @@ public class BrowserExportEngine internal constructor(
         estimatedRemaining = Duration.ZERO,
       ),
     )
-    val extension = fileExtensionOf(render.container, render.writesVideo)
+    val extension = render.container.fileExtension(audioOnly = !render.writesVideo)
     emit(
       ExportStatus.Success(
         output = deliver(result.file, to, extension),

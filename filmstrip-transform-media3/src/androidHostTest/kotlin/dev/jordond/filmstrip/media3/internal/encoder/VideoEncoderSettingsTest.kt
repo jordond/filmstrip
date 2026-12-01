@@ -4,6 +4,7 @@ import androidx.media3.transformer.VideoEncoderSettings
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
@@ -43,7 +44,17 @@ class VideoEncoderSettingsTest {
     for ((interval, rate) in listOf(1.seconds to 30, 500.milliseconds to 25, 400.milliseconds to 24)) {
       val frames = keyFrameIntervalOf(ExportSpec(keyFrameInterval = interval), FrameRate.of(rate))
       val output =
-        OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, null, FrameRate.of(rate), null, frames, null)
+        OutputFormat(
+          Size(1280, 720),
+          VideoCodec.H264,
+          AudioCodec.None,
+          null,
+          FrameRate.of(rate),
+          null,
+          frames,
+          null,
+          Container.Mp4,
+        )
 
       val seconds = keyFrameSecondsOf(output).shouldNotBeNull()
 
@@ -64,6 +75,7 @@ class VideoEncoderSettingsTest {
         null,
         keyFrameSpacing = null,
         audioBitrate = null,
+        container = Container.Mp4,
       ),
     ).shouldBeNull()
   }

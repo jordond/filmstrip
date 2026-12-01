@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
@@ -58,7 +59,28 @@ class InvocationTest {
   // the file without saying so.
   @Test
   fun `a plan with an unencodable audio codec is refused rather than encoded as aac`() {
-    assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.Opus) }
+    assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.Vorbis) }
+  }
+
+  @Test
+  fun `encodes opus with libopus`() {
+    audioArgumentsFor(AudioCodec.Opus).after("-c:a") shouldBe "libopus"
+  }
+
+  // The sink is named .mp4 in every case, so only the plan can pick the muxer.
+  @Test
+  fun `names the muxer the plan resolved and moves the moov atom only where there is one`() {
+    val mp4 = audioArgumentsFor(AudioCodec.Aac)
+    mp4.after("-f") shouldBe "mp4"
+    mp4.after("-movflags") shouldBe "+faststart"
+
+    val mov = audioArgumentsFor(AudioCodec.Aac, container = Container.Mov)
+    mov.after("-f") shouldBe "mov"
+    mov.after("-movflags") shouldBe "+faststart"
+
+    val webm = audioArgumentsFor(AudioCodec.Opus, container = Container.WebM)
+    webm.after("-f") shouldBe "webm"
+    webm.shouldNotContain("-movflags")
   }
 
   @Test
@@ -292,6 +314,7 @@ class InvocationTest {
             audioFormat = null,
             keyFrameSpacing = null,
             audioBitrate = null,
+            container = Container.Mp4,
           ),
         videoEncoder = "libx264",
         duration = 2.seconds,
@@ -361,6 +384,7 @@ class InvocationTest {
           audioFormat = null,
           keyFrameSpacing = null,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       videoEncoder = null,
       duration = 2.seconds,
@@ -371,6 +395,7 @@ class InvocationTest {
   private fun audioArgumentsFor(
     codec: AudioCodec,
     audioBitrate: Bitrate? = null,
+    container: Container = Container.Mp4,
   ): List<String> =
     Invocation(
       inputs = listOf(InputSpec(InputSource.OfPath("/fixtures/a.mp4"))),
@@ -387,6 +412,7 @@ class InvocationTest {
           audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
           keyFrameSpacing = null,
           audioBitrate = audioBitrate,
+          container = container,
         ),
       videoEncoder = null,
       duration = 2.seconds,
@@ -415,6 +441,7 @@ class InvocationTest {
           audioFormat = null,
           keyFrameSpacing = keyFrameSpacing,
           audioBitrate = null,
+          container = Container.Mp4,
         ),
       videoEncoder = encoder,
       duration = 2.seconds,

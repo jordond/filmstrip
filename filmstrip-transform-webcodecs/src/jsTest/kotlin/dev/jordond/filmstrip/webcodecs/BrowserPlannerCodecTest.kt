@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
@@ -80,7 +81,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     lowering.graph
       .shouldNotBeNull()
-      .container shouldBe "webm"
+      .container shouldBe Container.WebM
   }
 
   @Test
@@ -109,7 +110,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
 
     auto.verdict.shouldBeInstanceOf<Verdict.Capable>()
     auto.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Opus
-    auto.graph.shouldNotBeNull().container shouldBe "webm"
+    auto.graph.shouldNotBeNull().container shouldBe Container.WebM
     val fallback =
       aac.verdict
         .shouldBeInstanceOf<Verdict.Degraded>()
@@ -127,7 +128,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
 
     lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     lowering.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Aac
-    lowering.graph.shouldNotBeNull().container shouldBe "mp4"
+    lowering.graph.shouldNotBeNull().container shouldBe Container.Mp4
   }
 
   @Test
@@ -136,7 +137,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
 
     val render = lowering.graph.shouldNotBeNull()
     render.audioCodec shouldBe AudioCodec.Opus
-    render.container shouldBe "webm"
+    render.container shouldBe Container.WebM
   }
 
   // The video codec asked for writes no file here, so the container follows the audio and mp4 keeps AAC.
@@ -148,6 +149,6 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     val render = lowering.graph.shouldNotBeNull()
     render.audioCodec shouldBe AudioCodec.Aac
-    render.container shouldBe "mp4"
+    render.container shouldBe Container.Mp4
   }
 }

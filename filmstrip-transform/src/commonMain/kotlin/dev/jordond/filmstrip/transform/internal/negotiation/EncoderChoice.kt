@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
@@ -40,6 +41,9 @@ import kotlin.math.ceil
  * @param sourceCodec The codec of the video the output is framed from, which [VideoCodec.MatchSource] tries first.
  *   Null when the source's codec has no name here, which leaves only the ladder and reports no fallback. That holds
  *   for an HDR source too, the way it does for [VideoCodec.Auto], since there is no named codec to report a swap from.
+ * @param container The container the spec asks for, or null when it asks for none. Only codecs it carries are tried,
+ *   and past the ladder an SDR export tries every other codec the device encodes, so a container the ladder misses
+ *   still gets one.
  */
 internal fun resolveVideoCodec(
   spec: ExportSpec,
@@ -48,14 +52,21 @@ internal fun resolveVideoCodec(
   ladder: List<VideoCodec>,
   hdrLadder: List<VideoCodec>,
   sourceCodec: VideoCodec? = null,
+  container: Container? = null,
 ): CodecChoice<VideoCodec>? {
   val requested = spec.videoCodec
   val wanted = if (requested == VideoCodec.MatchSource) sourceCodec else requested
-  val tried =
+  val ordered =
     when {
       encodesHdr -> hdrLadder
       requested == VideoCodec.Auto || wanted == null -> ladder
       else -> listOf(wanted) + ladder.filterNot { it == wanted }
+    }
+  val tried =
+    when {
+      container == null -> ordered
+      encodesHdr -> ordered.filter { container.carries(it) }
+      else -> (ordered + device.video.map { it.codec }).distinct().filter { container.carries(it) }
     }
   val supported = tried.firstOrNull { codec -> device.video.any { it.codec == codec } } ?: return null
   if (supported == wanted || requested == VideoCodec.Auto || wanted == null) return CodecChoice(supported, null)
@@ -63,6 +74,7 @@ internal fun resolveVideoCodec(
   val reason =
     when {
       encodesHdr -> "Keeping the HDR grade needs a 10-bit encoder"
+      container != null && !container.carries(wanted) -> "$container does not carry $wanted"
       else -> "This device has no encoder for $wanted"
     }
   val message = "$reason, so $supported is used instead."
@@ -191,6 +203,7 @@ internal fun outputFormatOf(
   encoding: Encoding,
   audio: CodecChoice<AudioCodec>,
   tracks: List<ResolvedTrack>,
+  container: Container,
 ): OutputFormat {
   if (grade.path == ExportPath.Copy) {
     val sourceAudio = clipAudioTrackOf(framing.firstClip, ask.infos.getValue(framing.firstClip.source))
@@ -208,6 +221,7 @@ internal fun outputFormatOf(
       audioFormat = sourceAudio?.let { AudioFormat(sampleRate = it.sampleRate, channelCount = it.channelCount) },
       keyFrameSpacing = null,
       audioBitrate = null,
+      container = container,
     )
   }
   val audioEncoder = ask.device.audio.firstOrNull { it.codec == audio.codec }
@@ -222,6 +236,7 @@ internal fun outputFormatOf(
     audioFormat = audioFormat,
     keyFrameSpacing = encoding.keyFrameSpacing,
     audioBitrate = audioFormat?.let { resolveAudioBitrate(ask.spec, audio.codec, it, sourceAudio?.bitrate) },
+    container = container,
   )
 }
 

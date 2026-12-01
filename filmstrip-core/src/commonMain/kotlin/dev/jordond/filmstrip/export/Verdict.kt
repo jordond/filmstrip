@@ -24,7 +24,6 @@ public sealed interface Verdict {
   /**
    * A verdict with a plan to export, either [Capable] or [Degraded].
    *
-   *
    * @property plan What will run.
    */
   public sealed interface Runnable : Verdict {
@@ -258,6 +257,7 @@ public class ExportPlan
  * audio-only export, which writes no video.
  * @property audioBitrate The audio bitrate the encoder is handed. Null on a copy, which writes the source's own, on an
  * export with no audio, and for a codec that takes no bitrate, such as ALAC.
+ * @property container The file format the export writes, from [ExportSpec.container] or the backend's own pick.
  */
 @Poko
 public class OutputFormat
@@ -271,6 +271,7 @@ public class OutputFormat
     public val audioFormat: AudioFormat?,
     public val keyFrameSpacing: Int?,
     public val audioBitrate: Bitrate?,
+    public val container: Container,
   ) {
     init {
       require(keyFrameSpacing == null || keyFrameSpacing > 0) {

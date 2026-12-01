@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effect.Sidecar
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.GraphLowering
@@ -332,6 +333,7 @@ class GraphLoweringTest : GraphLoweringCase() {
             audioFormat = null,
             keyFrameSpacing = null,
             audioBitrate = null,
+            container = Container.Mp4,
           ),
         layoutSize = output,
         fill = Fill.Black,

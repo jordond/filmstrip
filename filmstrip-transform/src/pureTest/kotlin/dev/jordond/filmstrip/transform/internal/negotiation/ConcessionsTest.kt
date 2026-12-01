@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.color.Sepia
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
@@ -227,6 +228,16 @@ class ConcessionsTest {
   private companion object {
     val SIZE = Size(1920, 1080)
     val OUTPUT =
-      OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(30), AudioFormat(48_000, 2), null, null)
+      OutputFormat(
+        SIZE,
+        VideoCodec.H264,
+        AudioCodec.Aac,
+        null,
+        FrameRate.of(30),
+        AudioFormat(48_000, 2),
+        null,
+        null,
+        Container.Mp4,
+      )
   }
 }

@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
@@ -68,5 +69,6 @@ class AvSettingsKeyTest {
       audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
       keyFrameSpacing = null,
       audioBitrate = Bitrate.kbps(192),
+      container = Container.Mp4,
     )
 }

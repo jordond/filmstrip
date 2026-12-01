@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
@@ -224,6 +225,7 @@ class RegistrarVersionTest {
             null,
             null,
             null,
+            Container.Mp4,
           ),
         effectOrder = emptyList(),
         inertNotices = emptyList(),

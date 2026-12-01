@@ -89,11 +89,15 @@ internal class Scratch private constructor(
     /**
      * Where the output goes.
      *
-     * A temporary sink resolves outside the scratch directory, because it outlives the export. A
+     * A temporary sink resolves outside the scratch directory, because it outlives the export, and is named with
+     * [extension]. A
      * `file:` URI resolves to the path it names and a URI with no scheme is a path already. Any other
      * URI names nothing on this machine's filesystem and is refused.
      */
-    fun resolveSink(sink: MediaSink): SinkResult =
+    fun resolveSink(
+      sink: MediaSink,
+      extension: String,
+    ): SinkResult =
       when (val arm = sink) {
         is MediaSink.Path -> {
           SinkResult.Ready(arm.path)
@@ -107,7 +111,9 @@ internal class Scratch private constructor(
           }
         }
         is MediaSink.Temporary -> {
-          SinkResult.Ready(Path(SystemTemporaryDirectory, "filmstrip-export-${Random.nextToken()}.mp4").toString())
+          SinkResult.Ready(
+            Path(SystemTemporaryDirectory, "filmstrip-export-${Random.nextToken()}.$extension").toString(),
+          )
         }
       }
   }
