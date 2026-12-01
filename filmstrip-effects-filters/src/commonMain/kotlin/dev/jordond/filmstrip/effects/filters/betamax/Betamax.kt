@@ -77,6 +77,8 @@ public class Betamax(
 
 /**
  * How fast a Betamax tape ran, and so how much picture and sound it kept.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class BetaSpeed(
   override val label: String,

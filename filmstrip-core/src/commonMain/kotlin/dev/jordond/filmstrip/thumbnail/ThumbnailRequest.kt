@@ -67,6 +67,8 @@ public class ThumbnailRequest(
 
 /**
  * The outcome of one thumbnail request.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface ThumbnailResult {
   /**

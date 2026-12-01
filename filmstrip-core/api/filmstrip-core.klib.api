@@ -409,7 +409,6 @@ final enum class dev.jordond.filmstrip.player/PlayerFeature : kotlin/Enum<dev.jo
     enum entry FrameStepping // dev.jordond.filmstrip.player/PlayerFeature.FrameStepping|null[0]
     enum entry HdrPreview // dev.jordond.filmstrip.player/PlayerFeature.HdrPreview|null[0]
     enum entry LiveParameterRedraw // dev.jordond.filmstrip.player/PlayerFeature.LiveParameterRedraw|null[0]
-    enum entry PlaybackSpeed // dev.jordond.filmstrip.player/PlayerFeature.PlaybackSpeed|null[0]
     enum entry Shuttle // dev.jordond.filmstrip.player/PlayerFeature.Shuttle|null[0]
 
     final val entries // dev.jordond.filmstrip.player/PlayerFeature.entries|#static{}entries[0]
@@ -915,7 +914,12 @@ sealed interface dev.jordond.filmstrip.export/ExportStatus { // dev.jordond.film
 }
 
 sealed interface dev.jordond.filmstrip.export/Verdict { // dev.jordond.filmstrip.export/Verdict|null[0]
-    final class Capable : dev.jordond.filmstrip.export/Verdict { // dev.jordond.filmstrip.export/Verdict.Capable|null[0]
+    sealed interface Runnable : dev.jordond.filmstrip.export/Verdict { // dev.jordond.filmstrip.export/Verdict.Runnable|null[0]
+        abstract val plan // dev.jordond.filmstrip.export/Verdict.Runnable.plan|{}plan[0]
+            abstract fun <get-plan>(): dev.jordond.filmstrip.export/ExportPlan // dev.jordond.filmstrip.export/Verdict.Runnable.plan.<get-plan>|<get-plan>(){}[0]
+    }
+
+    final class Capable : dev.jordond.filmstrip.export/Verdict.Runnable { // dev.jordond.filmstrip.export/Verdict.Capable|null[0]
         constructor <init>(dev.jordond.filmstrip.export/ExportPlan) // dev.jordond.filmstrip.export/Verdict.Capable.<init>|<init>(dev.jordond.filmstrip.export.ExportPlan){}[0]
 
         final val plan // dev.jordond.filmstrip.export/Verdict.Capable.plan|{}plan[0]
@@ -926,7 +930,7 @@ sealed interface dev.jordond.filmstrip.export/Verdict { // dev.jordond.filmstrip
         final fun toString(): kotlin/String // dev.jordond.filmstrip.export/Verdict.Capable.toString|toString(){}[0]
     }
 
-    final class Degraded : dev.jordond.filmstrip.export/Verdict { // dev.jordond.filmstrip.export/Verdict.Degraded|null[0]
+    final class Degraded : dev.jordond.filmstrip.export/Verdict.Runnable { // dev.jordond.filmstrip.export/Verdict.Degraded|null[0]
         final val adjustments // dev.jordond.filmstrip.export/Verdict.Degraded.adjustments|{}adjustments[0]
             final fun <get-adjustments>(): kotlin.collections/List<dev.jordond.filmstrip.export/Adjustment> // dev.jordond.filmstrip.export/Verdict.Degraded.adjustments.<get-adjustments>|<get-adjustments>(){}[0]
         final val plan // dev.jordond.filmstrip.export/Verdict.Degraded.plan|{}plan[0]

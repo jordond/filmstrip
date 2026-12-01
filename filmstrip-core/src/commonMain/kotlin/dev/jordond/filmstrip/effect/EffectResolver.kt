@@ -50,6 +50,8 @@ public fun interface EffectResolver {
 
 /**
  * The outcome of asking one resolver to realize one spec.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface EffectResolution {
   /**

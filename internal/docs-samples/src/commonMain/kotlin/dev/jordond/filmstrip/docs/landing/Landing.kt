@@ -54,8 +54,7 @@ internal suspend fun landingExport(composition: Composition) {
 
   val plan =
     when (val verdict = filmstrip.plan(composition, ExportSpec.Upload)) {
-      is Verdict.Capable -> verdict.plan
-      is Verdict.Degraded -> verdict.plan
+      is Verdict.Runnable -> verdict.plan
       is Verdict.Incapable -> return
     }
 

@@ -46,6 +46,8 @@ public expect class PlatformImage : AutoCloseable {
  *
  * A frame that could not be produced is a [Failure] arm rather than a thrown exception, so branch
  * on it.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface FrameResult {
   /**

@@ -91,6 +91,8 @@ public interface EffectSpec {
  * An effect that reads the time a frame sits at within its span therefore sees a span of its own on
  * each clip rather than one across the track, which is a different picture on backends that fan and
  * on backends that do not.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class EffectScope {
   /**
@@ -114,6 +116,8 @@ public enum class EffectScope {
  * region that frame does not cover, so a solid bar or a timeline gap keeps exactly the color it was
  * given. A blurred background is made of the clip's own pixels rather than a named color, so it
  * carries the same grade the frame does.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class EffectStage {
   /**

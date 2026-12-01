@@ -132,8 +132,7 @@ internal class StoryExport(
 
 private fun Verdict.runnable(): ExportPlan? =
   when (this) {
-    is Verdict.Capable -> plan
-    is Verdict.Degraded -> plan
+    is Verdict.Runnable -> plan
     is Verdict.Incapable -> withoutUnsupported?.plan
   }
 

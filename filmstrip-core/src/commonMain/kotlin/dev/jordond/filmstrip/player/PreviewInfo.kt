@@ -42,6 +42,8 @@ public class PreviewInfo
 
 /**
  * How hard the preview may work.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface PreviewQualityPolicy {
   /**
@@ -72,6 +74,8 @@ public sealed interface PreviewQualityPolicy {
 
 /**
  * How exact a seek needs to be.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class SeekAccuracy {
   /**
@@ -122,11 +126,6 @@ public enum class PlayerFeature {
    * Stepping by whole frames is supported.
    */
   FrameStepping,
-
-  /**
-   * Playback speed can be changed.
-   */
-  PlaybackSpeed,
 
   /**
    * The transport can run a picture search at a signed rate. See [PlayerTransport.beginShuttle].

@@ -370,6 +370,8 @@ public class Clip(
  * and are not capped, so a gain above `1f` boosts, and a [Mute] at any of them silences everything
  * below it. A negative or non-finite gain is refused with
  * [dev.jordond.filmstrip.FilmstripError.InvalidComposition] when the composition is planned.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface AudioLevel {
   /**
@@ -435,6 +437,8 @@ public class EnvelopePoint(
  *
  * How long a scope runs is only known once its sources have been probed, so a point that has to
  * land at the end is written against [End] and placed when the plan settles the length.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class EnvelopeAnchor {
   /**
@@ -453,6 +457,8 @@ public enum class EnvelopeAnchor {
  *
  * [Mute] keeps a silent track in the output, [Remove] writes no audio track at all. To quieten one
  * clip or one track rather than the whole edit, see [AudioLevel].
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface AudioSpec {
   /**

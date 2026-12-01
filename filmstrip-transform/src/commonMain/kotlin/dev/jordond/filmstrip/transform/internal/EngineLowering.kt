@@ -238,8 +238,7 @@ public class EngineLowering<G : Any>(
       val graph = lowered.graph
       val settled =
         when (val verdict = lowered.verdict) {
-          is Verdict.Capable -> verdict.plan
-          is Verdict.Degraded -> verdict.plan
+          is Verdict.Runnable -> verdict.plan
           is Verdict.Incapable -> null
         }
       if (graph != null && settled != null) {

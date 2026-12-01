@@ -158,9 +158,8 @@ internal class BrowserPlayerEngine(
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.webcodecs")
 
   // Discovered, not assumed. Readback is the whole display path here, so a page that cannot give
-  // out a WebGL2 context has none of the drawing features rather than some of them. HdrPreview and
-  // PlaybackSpeed stay unclaimed: the canvas composites in standard range, and nothing here varies
-  // the rate the clock counts at yet.
+  // out a WebGL2 context has none of the drawing features rather than some of them. HdrPreview stays
+  // unclaimed: the canvas composites in standard range.
   override val features: PlayerFeatures =
     PlayerFeatures(
       buildSet {

@@ -161,6 +161,8 @@ public class ExportSpec(
  * Resolved once, up front, and the resolved mode is used by both the preview and the export, so the
  * grade a user looks at is the grade they get. A preview reads it off
  * [dev.jordond.filmstrip.player.PlayerConfig.exportSpec].
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class HdrMode {
   /**

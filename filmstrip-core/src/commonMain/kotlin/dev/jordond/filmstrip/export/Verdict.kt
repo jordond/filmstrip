@@ -19,8 +19,21 @@ import kotlin.time.Duration
  * What this device will do with an edit, decided before any decoding, encoding or writing happens.
  *
  * Returned by [dev.jordond.filmstrip.Filmstrip.plan], and the only source of an [ExportPlan].
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface Verdict {
+  /**
+   * A verdict with a plan to export, either [Capable] or [Degraded].
+   *
+   * The set is closed, so a `when` over it needs no `else`.
+   *
+   * @property plan What will run.
+   */
+  public sealed interface Runnable : Verdict {
+    public val plan: ExportPlan
+  }
+
   /**
    * The edit runs exactly as declared.
    *
@@ -28,8 +41,8 @@ public sealed interface Verdict {
    */
   @Poko
   public class Capable(
-    public val plan: ExportPlan,
-  ) : Verdict
+    override val plan: ExportPlan,
+  ) : Runnable
 
   /**
    * The edit runs, but not exactly as declared.
@@ -44,9 +57,9 @@ public sealed interface Verdict {
   public class Degraded
     @InternalFilmstripApi
     constructor(
-      public val plan: ExportPlan,
+      override val plan: ExportPlan,
       public val adjustments: List<Adjustment>,
-    ) : Verdict {
+    ) : Runnable {
       init {
         require(adjustments.isNotEmpty()) { "A degraded verdict needs at least one adjustment." }
       }

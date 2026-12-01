@@ -103,7 +103,7 @@ internal fun PhoneDeviceStrip(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           VerdictWordFor(verdict)
-          verdict.planOrNull()?.let { plan ->
+          (verdict as? Verdict.Runnable)?.plan?.let { plan ->
             Text(
               text = plan.oneLine(),
               style = MaterialTheme.typography.bodySmall,
@@ -300,7 +300,7 @@ private fun RunKey(
   overlays: OverlayBaker,
 ) {
   val verdict = state.exports.verdict
-  val plan = verdict?.planOrNull()
+  val plan = (verdict as? Verdict.Runnable)?.plan
   val modifier = Modifier.fillMaxWidth()
 
   when {
@@ -358,13 +358,6 @@ private fun CheckKey(
     horizontalPadding = 12.dp,
   )
 }
-
-private fun Verdict.planOrNull(): ExportPlan? =
-  when (this) {
-    is Verdict.Capable -> plan
-    is Verdict.Degraded -> plan
-    is Verdict.Incapable -> null
-  }
 
 private fun ExportPlan.oneLine(): String {
   val size = "${output.size.width} x ${output.size.height}"

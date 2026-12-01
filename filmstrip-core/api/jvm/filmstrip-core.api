@@ -1393,18 +1393,18 @@ public final class dev/jordond/filmstrip/export/PlannedEffect {
 public abstract interface class dev/jordond/filmstrip/export/Verdict {
 }
 
-public final class dev/jordond/filmstrip/export/Verdict$Capable : dev/jordond/filmstrip/export/Verdict {
+public final class dev/jordond/filmstrip/export/Verdict$Capable : dev/jordond/filmstrip/export/Verdict$Runnable {
 	public fun <init> (Ldev/jordond/filmstrip/export/ExportPlan;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getPlan ()Ldev/jordond/filmstrip/export/ExportPlan;
+	public fun getPlan ()Ldev/jordond/filmstrip/export/ExportPlan;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/jordond/filmstrip/export/Verdict$Degraded : dev/jordond/filmstrip/export/Verdict {
+public final class dev/jordond/filmstrip/export/Verdict$Degraded : dev/jordond/filmstrip/export/Verdict$Runnable {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdjustments ()Ljava/util/List;
-	public final fun getPlan ()Ldev/jordond/filmstrip/export/ExportPlan;
+	public fun getPlan ()Ldev/jordond/filmstrip/export/ExportPlan;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1415,6 +1415,10 @@ public final class dev/jordond/filmstrip/export/Verdict$Incapable : dev/jordond/
 	public final fun getWithoutUnsupported ()Ldev/jordond/filmstrip/export/Verdict$Degraded;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/jordond/filmstrip/export/Verdict$Runnable : dev/jordond/filmstrip/export/Verdict {
+	public abstract fun getPlan ()Ldev/jordond/filmstrip/export/ExportPlan;
 }
 
 public final class dev/jordond/filmstrip/export/VideoQuality : java/lang/Enum {
@@ -2115,7 +2119,6 @@ public final class dev/jordond/filmstrip/player/PlayerFeature : java/lang/Enum {
 	public static final field FrameStepping Ldev/jordond/filmstrip/player/PlayerFeature;
 	public static final field HdrPreview Ldev/jordond/filmstrip/player/PlayerFeature;
 	public static final field LiveParameterRedraw Ldev/jordond/filmstrip/player/PlayerFeature;
-	public static final field PlaybackSpeed Ldev/jordond/filmstrip/player/PlayerFeature;
 	public static final field Shuttle Ldev/jordond/filmstrip/player/PlayerFeature;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/player/PlayerFeature;

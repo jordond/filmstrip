@@ -237,8 +237,7 @@ internal fun Verdict.inertNotices(): List<InertNotice> = plan()?.inertNotices.or
 
 private fun Verdict.plan(): ExportPlan? =
   when (this) {
-    is Verdict.Capable -> plan
-    is Verdict.Degraded -> plan
+    is Verdict.Runnable -> plan
     is Verdict.Incapable -> withoutUnsupported?.plan
   }
 

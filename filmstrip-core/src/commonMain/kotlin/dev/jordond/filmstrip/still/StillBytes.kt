@@ -11,6 +11,8 @@ import dev.jordond.filmstrip.geometry.Size
  * A format this target cannot write is a [Failure] carrying
  * [FilmstripError.UnsupportedStillFormat], so branch on it rather than reading an empty buffer as an
  * encode that worked.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface StillBytes {
   /**

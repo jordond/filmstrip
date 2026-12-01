@@ -124,6 +124,8 @@ public sealed interface PlaybackEvent {
  * An end of the span a shuttle may show.
  *
  * The span is the playback range when one is set, or the whole composition.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class ShuttleEdge {
   /**

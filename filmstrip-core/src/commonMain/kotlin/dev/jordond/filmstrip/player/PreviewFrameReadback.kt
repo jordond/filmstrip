@@ -91,6 +91,8 @@ public fun interface ReadbackCallback {
 
 /**
  * The outcome of one readback.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface ReadbackResult {
   /**

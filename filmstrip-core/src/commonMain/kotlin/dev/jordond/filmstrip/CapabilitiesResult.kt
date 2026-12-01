@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.capability.DeviceCapabilities
  * The outcome of asking what this device can encode.
  *
  * A missing export backend is a [Failure] naming the artifact, not an empty encoder list.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface CapabilitiesResult {
   /**

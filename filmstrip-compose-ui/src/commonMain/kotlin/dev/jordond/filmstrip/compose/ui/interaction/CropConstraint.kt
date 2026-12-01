@@ -9,6 +9,8 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
  * What a crop gesture is allowed to produce.
  *
  * Immutable, so an overlay holding one as an option stays skippable.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 @Immutable
 public sealed interface CropConstraint {

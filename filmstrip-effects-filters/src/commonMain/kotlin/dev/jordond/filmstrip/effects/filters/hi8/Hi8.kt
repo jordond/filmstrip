@@ -79,6 +79,8 @@ public class Hi8(
 /**
  * How fast a Hi8 tape ran, and so how much picture detail it kept. The sound rides the picture heads, so it is the same
  * at both speeds.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class Hi8Speed(
   override val label: String,

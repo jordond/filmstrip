@@ -80,6 +80,8 @@ public class AspectRatio(
 
 /**
  * How content is fitted into a target frame.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class Fit {
   /**
@@ -176,6 +178,8 @@ public class Anchor(
 
 /**
  * One of the four corners of the output frame.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class Corner {
   TopStart,
@@ -186,6 +190,8 @@ public enum class Corner {
 
 /**
  * Which axis to mirror across.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class FlipAxis {
   /**

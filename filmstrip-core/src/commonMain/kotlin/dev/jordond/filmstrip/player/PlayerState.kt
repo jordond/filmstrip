@@ -72,6 +72,8 @@ public class PlayerState
  *
  * [Ready] means presentable, not buffered: whether data is available is [PlayerState.isStalled], on
  * its own axis.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface PlaybackStatus {
   /**

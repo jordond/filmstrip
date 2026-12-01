@@ -156,6 +156,8 @@ public enum class ColorSpace {
 
 /**
  * An HDR transfer function.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class HdrTransfer {
   Hlg,
@@ -166,6 +168,8 @@ public enum class HdrTransfer {
  * The result of probing a source.
  *
  * An unreadable file is a [Failure] arm, never a thrown exception, so branch on it.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface ProbeResult {
   /**

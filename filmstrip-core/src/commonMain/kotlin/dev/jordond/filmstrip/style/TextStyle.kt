@@ -86,6 +86,8 @@ public class TextStyle(
 
 /**
  * How heavy the typeface is.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class FontWeight {
   Regular,
@@ -95,6 +97,8 @@ public enum class FontWeight {
 
 /**
  * How lines are aligned within the text block.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class TextAlignment {
   Start,

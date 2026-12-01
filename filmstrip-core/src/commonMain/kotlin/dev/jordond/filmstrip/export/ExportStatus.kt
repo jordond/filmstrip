@@ -19,6 +19,8 @@ public sealed interface ExportStatus {
    *
    * Implemented only by [Success] and [Failure], so a caller that only cares about the outcome
    * branches on two.
+   *
+   * The set is closed, so a `when` over it needs no `else`.
    */
   public sealed interface Finished : ExportStatus
 

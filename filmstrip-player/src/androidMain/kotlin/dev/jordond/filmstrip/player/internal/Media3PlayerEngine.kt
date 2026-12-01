@@ -266,7 +266,6 @@ internal class Media3PlayerEngine(
    */
   val interruptions = Media3Interruptions(context) { scope.launch { status.onInterrupted() } }
 
-  // PlaybackSpeed is absent from CompositionPlayer's own command set, so it is never claimed.
   // AudioMonitoring is asked of the player, since setVolume is only real where
   // the command is available. HdrPreview is asked of the display, which is what decides whether a
   // grade survives the last step.

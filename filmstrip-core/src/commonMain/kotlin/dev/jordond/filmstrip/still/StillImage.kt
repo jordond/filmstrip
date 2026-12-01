@@ -18,6 +18,8 @@ import kotlin.time.Duration
  *
  * The mirror of [StillBytes] for the one-call [still] form, which delivers the bytes instead of
  * handing them back.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface StillResult {
   /**

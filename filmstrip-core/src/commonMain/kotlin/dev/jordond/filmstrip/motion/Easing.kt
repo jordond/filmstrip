@@ -6,6 +6,8 @@ package dev.jordond.filmstrip.motion
  * The curves are quadratic, and every one of them passes through 0 at the start and 1 at the end.
  * What separates them is the middle, so an effect reading this is only paced differently between
  * its two ends.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class Easing {
   /**

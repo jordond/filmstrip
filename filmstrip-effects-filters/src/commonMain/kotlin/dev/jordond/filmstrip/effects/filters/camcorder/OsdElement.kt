@@ -127,6 +127,8 @@ public sealed interface OsdElement {
 
 /**
  * A corner of the frame, inset by the title safe margin.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class OsdCorner {
   /**
@@ -152,6 +154,8 @@ public enum class OsdCorner {
 
 /**
  * What the tape transport is doing, shown by [OsdElement.Transport].
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class TransportMode {
   /**
@@ -182,6 +186,8 @@ public enum class TransportMode {
 
 /**
  * The order an [OsdElement.Date] shows its parts in.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class DateStyle {
   /**
@@ -202,6 +208,8 @@ public enum class DateStyle {
 
 /**
  * How an [OsdElement.Clock] shows the time of day.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class ClockStyle {
   /**

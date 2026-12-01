@@ -191,6 +191,8 @@ public fun interface SetCompositionCallback {
 
 /**
  * The outcome of setting a composition.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface SetCompositionResult {
   /**

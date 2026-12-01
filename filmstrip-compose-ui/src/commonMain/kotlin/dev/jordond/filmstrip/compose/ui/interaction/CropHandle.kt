@@ -3,7 +3,8 @@ package dev.jordond.filmstrip.compose.ui.interaction
 /**
  * Which part of a crop rectangle a gesture is touching.
  *
- * A closed type: the four corners, the four edges and the rectangle's body is all there is.
+ * The four corners, the four edges and the rectangle's body is all there is. The set is closed, so a `when` over it
+ * needs no `else`.
  */
 public enum class CropHandle {
   /**

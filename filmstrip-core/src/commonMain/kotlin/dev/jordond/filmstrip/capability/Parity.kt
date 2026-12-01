@@ -10,6 +10,8 @@ import dev.jordond.filmstrip.effect.EffectId
  *
  * Every effect filmstrip applies is one of these two. An effect that renders on only one of the two
  * paths is refused at plan time with [FilmstripError.UnpreviewableEffect] rather than classified here.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class EffectParity {
   /**
@@ -58,6 +60,8 @@ public class ParityNote
  *
  * Distinct from [EffectParity]: that describes an effect, this describes an [OutputProperty]. An
  * effect can be [EffectParity.Exact] while [OutputProperty.EncoderArtifacts] is [NotPreviewable].
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class PreviewFidelity {
   /**

@@ -9,6 +9,8 @@ import dev.jordond.filmstrip.geometry.Anchor
  *
  * [Corner] tucks the overlay into one corner, inset from both edges. [At] puts the overlay's centre on any point of the
  * frame, which is how a freely placed sticker or title lands where it was dropped.
+ *
+ * The set is closed, so a `when` over it needs no `else`.
  */
 @Immutable
 public sealed interface OverlayPosition {
