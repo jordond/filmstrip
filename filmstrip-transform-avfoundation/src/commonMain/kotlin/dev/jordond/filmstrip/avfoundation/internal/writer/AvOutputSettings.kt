@@ -7,7 +7,9 @@ import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.AVFAudio.AVAudioBitRateStrategy_Constant
 import platform.AVFAudio.AVEncoderBitRateKey
+import platform.AVFAudio.AVEncoderBitRateStrategyKey
 import platform.AVFAudio.AVFormatIDKey
 import platform.AVFAudio.AVLinearPCMBitDepthKey
 import platform.AVFAudio.AVLinearPCMIsBigEndianKey
@@ -113,7 +115,9 @@ internal fun audioWriterSettings(output: OutputFormat): Map<Any?, Any?>? {
     AVFormatIDKey to kAudioFormatMPEG4AAC,
     AVSampleRateKey to format.sampleRate.toDouble(),
     AVNumberOfChannelsKey to format.channelCount,
-    AVEncoderBitRateKey to AAC_BITRATE,
+    AVEncoderBitRateKey to checkNotNull(output.audioBitrate) { "The planner settles a bitrate on AAC." }.bitsPerSecond,
+    // AudioToolbox's own strategy spends what the sound needs, so a quiet track lands far under the plan's rate.
+    AVEncoderBitRateStrategyKey to AVAudioBitRateStrategy_Constant,
   )
 }
 
@@ -244,7 +248,6 @@ private fun Map<*, *>?.orEmptyMap(): Map<Any?, Any?> = this as? Map<Any?, Any?> 
 
 private const val DEFAULT_SAMPLE_RATE = 44_100
 private const val PCM_BIT_DEPTH = 16
-private const val AAC_BITRATE = 128_000
 
 private const val FULL_HD_SIDE = 1_920
 private const val HD_SIDE = 1_280

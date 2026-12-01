@@ -118,11 +118,13 @@ internal class BrowserEncoder private constructor(
 
       val audioSource =
         render.audioFormat?.let {
+          val bitrate =
+            checkNotNull(render.audioBitrate) { "The planner settles a bitrate on every encoded audio track." }
           val source =
             AudioBufferSource(
               JsOptions()
                 .put("codec", muxAudioCodecKey(render.audioCodec))
-                .put("quality", Quality(JsOptions().put("bitrate", AUDIO_BITRATE).build()))
+                .put("quality", Quality(JsOptions().put("bitrate", bitrate).build()))
                 .build(),
             )
           output.addAudioTrack(source, JsOptions().build())
@@ -143,7 +145,6 @@ internal class BrowserEncoder private constructor(
       )
     }
 
-    private const val AUDIO_BITRATE = 128_000
     private const val NO_BUFFER = "The muxer finalized without producing a buffer."
     private const val NO_VIDEO_TRACK = "This output writes no video track, so it takes no frames."
   }
