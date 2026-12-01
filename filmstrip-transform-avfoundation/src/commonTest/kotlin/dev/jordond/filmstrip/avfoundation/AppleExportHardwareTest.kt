@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.copyFormatDescription
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.videoSlots
@@ -290,7 +291,7 @@ class AppleExportHardwareTest : AppleExportCase() {
           }
         }
 
-      val path = success.output.shouldBeInstanceOf<MediaSink.Path>().path
+      val path = success.output.shouldBeInstanceOf<MediaOutput.File>().path
       NSFileManager.defaultManager.fileExistsAtPath(path) shouldBe true
       remove(path)
     }

@@ -254,7 +254,7 @@ class FakeFilmstripTest {
       runCurrent()
 
       val success = seen.last().shouldBeInstanceOf<ExportStatus.Success>()
-      success.output shouldBe testMediaSink()
+      success.output shouldBe testMediaOutput()
       success.info.duration shouldBe 4.seconds
       seen.size shouldBe 3
       job.isCompleted.shouldBeTrue()

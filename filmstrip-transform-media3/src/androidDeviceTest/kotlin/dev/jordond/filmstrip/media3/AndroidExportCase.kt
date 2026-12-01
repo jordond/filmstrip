@@ -10,8 +10,10 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.toSourceOrNull
 import dev.jordond.filmstrip.test.LoopingCases
 import dev.jordond.filmstrip.test.ToneAnalysis.MEASURED_GAIN_TOLERANCE
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -223,12 +225,8 @@ abstract class AndroidExportCase {
 
   internal fun composition(clip: Clip) = Composition(listOf(Track(listOf(clip))))
 
-  internal fun MediaSink.asSource(): MediaSource =
-    when (val arm = this) {
-      is MediaSink.Path -> MediaSource.of(arm.path)
-      is MediaSink.Uri -> MediaSource.ofUri(arm.uri)
-      is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
-    }
+  internal fun MediaOutput.asSource(): MediaSource =
+    toSourceOrNull() ?: throw AssertionError("a finished export on Android is a file or a uri, and gave $this")
 
   internal infix fun Duration.shouldBeCloseTo(expected: Duration) =
     withClue("expected about $expected, got $this") {

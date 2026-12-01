@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.filekit
 
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.FileKitUserDirectory
 import io.github.vinceglb.filekit.userDirectory
@@ -23,7 +23,7 @@ class GalleryJvmTest {
       val written = sourceFile("mp4")
 
       try {
-        val result = FileKit.saveVideoToGallery(MediaSink.of(written.absolutePath), written.name)
+        val result = FileKit.saveVideoToGallery(MediaOutput.File(written.absolutePath), written.name)
         assertSaved(result, FileKitUserDirectory.Videos, written.name)
       } finally {
         written.delete()
@@ -36,7 +36,7 @@ class GalleryJvmTest {
       val written = sourceFile("png")
 
       try {
-        val result = FileKit.saveImageToGallery(MediaSink.of(written.absolutePath), written.name)
+        val result = FileKit.saveImageToGallery(MediaOutput.File(written.absolutePath), written.name)
         assertSaved(result, FileKitUserDirectory.Pictures, written.name)
       } finally {
         written.delete()
@@ -49,7 +49,7 @@ class GalleryJvmTest {
       val written = sourceFile("mp4")
 
       try {
-        val result = FileKit.saveVideoToGallery(MediaSink.of(written.absolutePath))
+        val result = FileKit.saveVideoToGallery(MediaOutput.File(written.absolutePath))
         assertSaved(result, FileKitUserDirectory.Videos, written.name)
       } finally {
         written.delete()
@@ -57,10 +57,10 @@ class GalleryJvmTest {
     }
 
   @Test
-  fun `a temporary sink fails the save rather than throwing`() =
+  fun `a browser output fails the save rather than throwing`() =
     runTest {
-      val video = FileKit.saveVideoToGallery(MediaSink.temporary())
-      val image = FileKit.saveImageToGallery(MediaSink.temporary())
+      val video = FileKit.saveVideoToGallery(MediaOutput.Download("clip.mp4"))
+      val image = FileKit.saveImageToGallery(MediaOutput.ObjectUrl("blob:clip"))
 
       video.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
       image.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
@@ -69,7 +69,7 @@ class GalleryJvmTest {
   @Test
   fun `a uri that is not a local file fails the save rather than throwing`() =
     runTest {
-      val result = FileKit.saveVideoToGallery(MediaSink.ofUri("content://media/external/video/media/42"))
+      val result = FileKit.saveVideoToGallery(MediaOutput.Uri("content://media/external/video/media/42"))
 
       result.exceptionOrNull().shouldBeInstanceOf<IllegalArgumentException>()
     }

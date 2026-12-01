@@ -34,7 +34,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -231,7 +231,7 @@ public fun testExportProgress(
 ): ExportStatus.Progress = ExportStatus.Progress(fraction, position, estimatedRemaining)
 
 /**
- * Makes an [ExportStatus.Success] for an export that wrote the default media to the default sink.
+ * Makes an [ExportStatus.Success] for an export that wrote the default media to the default output.
  *
  * @param output Where the file was written.
  * @param info What the written file turned out to be.
@@ -239,7 +239,7 @@ public fun testExportProgress(
  * @return The status.
  */
 public fun testExportSuccess(
-  output: MediaSink = testMediaSink(),
+  output: MediaOutput = testMediaOutput(),
   info: MediaInfo = testMediaInfo(),
   adjustments: List<Adjustment> = emptyList(),
 ): ExportStatus.Success = ExportStatus.Success(output, info, adjustments)

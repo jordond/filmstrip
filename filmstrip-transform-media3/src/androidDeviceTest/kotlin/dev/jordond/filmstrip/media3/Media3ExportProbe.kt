@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -79,7 +80,7 @@ internal class Media3ExportProbe(
    */
   suspend fun export(plan: ExportPlan): File =
     when (val output = finish(plan).output) {
-      is MediaSink.Path -> File(output.path)
+      is MediaOutput.File -> File(output.path)
       else -> throw AssertionError("a finished export resolves to a real path, and gave $output")
     }
 
@@ -99,7 +100,7 @@ internal class Media3ExportProbe(
    * The first frame of the file [finished] wrote, as [written] reads it.
    */
   fun writtenBy(finished: ExportStatus.Success): Written {
-    val file = File(finished.output.shouldBeInstanceOf<MediaSink.Path>().path)
+    val file = File(finished.output.shouldBeInstanceOf<MediaOutput.File>().path)
     val (matrix, fullRange) = colorTagOf(file)
     return Written(firstEightBitFrame(file), matrix, fullRange, rotationOf(file))
   }

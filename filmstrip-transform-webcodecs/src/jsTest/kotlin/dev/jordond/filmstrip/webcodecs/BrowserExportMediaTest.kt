@@ -10,8 +10,10 @@ import dev.jordond.filmstrip.effects.geometry.CropRect
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.toSourceOrNull
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -131,9 +133,11 @@ class BrowserExportMediaTest : BrowserExportCase() {
     runTest {
       val success = exportOf(compositionOf(MediaSource.Bytes(makeClip())), MediaSink.Uri(""))
 
-      val output = success.output.shouldBeInstanceOf<MediaSink.Uri>()
-      withClue("a Uri sink handed back ${output.uri}") { output.uri.startsWith("blob:") shouldBe true }
-      withClue("the blob url decoded nothing") { decodeFrames(MediaSource.Uri(output.uri)).isNotEmpty() shouldBe true }
+      val output = success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>()
+      withClue("a Uri sink handed back ${output.url}") { output.url.startsWith("blob:") shouldBe true }
+      withClue("the blob url decoded nothing") {
+        decodeFrames(output.toSourceOrNull().shouldNotBeNull()).isNotEmpty() shouldBe true
+      }
     }
 
   @Test
@@ -141,9 +145,9 @@ class BrowserExportMediaTest : BrowserExportCase() {
     runTest {
       val success = exportOf(compositionOf(MediaSource.Bytes(makeClip())), MediaSink.Temporary)
 
-      val output = success.output.shouldBeInstanceOf<MediaSink.Path>()
-      withClue("a Temporary sink resolved to ${output.path}") { output.path.endsWith(".mp4") shouldBe true }
-      recordedDownloads().last() shouldBe output.path
+      val output = success.output.shouldBeInstanceOf<MediaOutput.Download>()
+      withClue("a Temporary sink resolved to ${output.fileName}") { output.fileName.endsWith(".mp4") shouldBe true }
+      recordedDownloads().last() shouldBe output.fileName
     }
 
   @Test
@@ -153,7 +157,7 @@ class BrowserExportMediaTest : BrowserExportCase() {
 
       val success = exportOf(compositionOf(MediaSource.Bytes(makeClip())), sink)
 
-      success.output shouldBe sink
+      success.output shouldBe MediaOutput.Download("out.mp4")
       recordedDownloads().last() shouldBe "out.mp4"
     }
 

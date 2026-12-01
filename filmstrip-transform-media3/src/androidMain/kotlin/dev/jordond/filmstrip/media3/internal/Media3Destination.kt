@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3.internal
 import android.content.Context
 import android.net.Uri
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.sinkParentRefusal
 import dev.jordond.filmstrip.media.writeContentUri
@@ -21,12 +22,12 @@ internal class Media3Destination(
   val path: String,
   private val context: Context,
   private val target: Uri?,
-  private val reported: MediaSink,
+  private val reported: MediaOutput,
 ) {
   /**
    * Moves the written file where the caller asked for it.
    *
-   * @return The sink to report, or the error that stopped it getting there.
+   * @return The output to report, or the error that stopped it getting there.
    */
   fun publish(): PublishResult {
     val destination = target ?: return PublishResult.Success(reported)
@@ -56,7 +57,7 @@ internal class Media3Destination(
    */
   sealed interface PublishResult {
     class Success(
-      val sink: MediaSink,
+      val output: MediaOutput,
     ) : PublishResult
 
     class Failure(
@@ -82,25 +83,29 @@ internal sealed interface DestinationResult {
  * Works out where to write for [sink].
  *
  * A path is written to directly. Anything else goes through the cache, because media3 writes to
- * paths and nothing else.
+ * paths and nothing else. A file in the cache is named with [extension].
  */
 internal fun resolveDestination(
   context: Context,
   sink: MediaSink,
+  extension: String,
 ): DestinationResult =
   when (val arm = sink) {
     is MediaSink.Path -> {
-      context.forFile(arm.path, MediaSink.Path(arm.path))
+      context.forFile(arm.path, MediaOutput.File(arm.path))
     }
     is MediaSink.Temporary -> {
-      context.forScratch(target = null, reported = null)
+      context.forScratch(target = null, reported = null, extension)
     }
     is MediaSink.Uri -> {
-      context.forUri(arm.uri)
+      context.forUri(arm.uri, extension)
     }
   }
 
-private fun Context.forUri(uri: String): DestinationResult {
+private fun Context.forUri(
+  uri: String,
+  extension: String,
+): DestinationResult {
   val parsed = runCatching { Uri.parse(uri) }.getOrNull()
   val scheme = parsed?.scheme
 
@@ -111,31 +116,32 @@ private fun Context.forUri(uri: String): DestinationResult {
       )
     }
     scheme != null && scheme != "file" -> {
-      forScratch(target = parsed, reported = MediaSink.Uri(uri))
+      forScratch(target = parsed, reported = MediaOutput.Uri(uri), extension)
     }
     parsed.path == null -> {
       DestinationResult.Failed(FilmstripError.SinkUnwritable(uri, "The file URI names no path."))
     }
     else -> {
-      forFile(parsed.path.orEmpty(), MediaSink.Path(parsed.path.orEmpty()))
+      forFile(parsed.path.orEmpty(), MediaOutput.Uri(uri))
     }
   }
 }
 
 private fun Context.forFile(
   path: String,
-  reported: MediaSink,
+  reported: MediaOutput,
 ): DestinationResult =
   sinkParentRefusal(path)?.let { DestinationResult.Failed(it) }
     ?: DestinationResult.Ready(Media3Destination(path, this, target = null, reported = reported))
 
 private fun Context.forScratch(
   target: Uri?,
-  reported: MediaSink?,
+  reported: MediaOutput?,
+  extension: String,
 ): DestinationResult =
   try {
-    val file = File.createTempFile("filmstrip-", ".mp4", cacheDir)
-    DestinationResult.Ready(Media3Destination(file.path, this, target, reported ?: MediaSink.Path(file.path)))
+    val file = File.createTempFile("filmstrip-", ".$extension", cacheDir)
+    DestinationResult.Ready(Media3Destination(file.path, this, target, reported ?: MediaOutput.File(file.path)))
   } catch (failure: IOException) {
     DestinationResult.Failed(
       FilmstripError.SinkUnwritable(

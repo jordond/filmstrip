@@ -1,5 +1,8 @@
 package dev.jordond.filmstrip.export
 
+import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.internal.unlisted
+
 /**
  * The file format an export writes its streams into.
  *
@@ -21,6 +24,13 @@ public sealed interface Container {
    * A WebM file, which carries VP8, VP9 or AV1 video and Opus or Vorbis audio only.
    */
   public data object WebM : Container
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [Container] needs an
+   * `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : Container
 }
 
 /**
@@ -35,6 +45,7 @@ public fun Container.fileExtension(audioOnly: Boolean = false): String =
     Container.Mp4 -> if (audioOnly) EXTENSION_M4A else EXTENSION_MP4
     Container.Mov -> EXTENSION_MOV
     Container.WebM -> EXTENSION_WEBM
+    is Container.Unlisted -> unlisted()
   }
 
 internal const val EXTENSION_MP4 = "mp4"

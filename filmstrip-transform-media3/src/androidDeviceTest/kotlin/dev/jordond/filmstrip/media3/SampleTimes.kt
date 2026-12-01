@@ -40,8 +40,8 @@ internal fun videoSampleTimes(file: File): List<Duration> =
 /**
  * Asserts [times] carries one sample for each of [slots] at [rate], each within one tick of its slot's time.
  *
- * The muxer writes video on a 90 kHz clock, so a slot that is no whole number of its ticks is stored on the tick next to
- * it and read back up to one tick away.
+ * The muxer writes video on a 90 kHz clock, so a slot that is no whole number of its ticks is stored on the tick next
+ * to it and read back up to one tick away.
  */
 internal fun assertOnTheSlots(
   times: List<Duration>,

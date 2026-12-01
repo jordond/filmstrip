@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.still
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.SINK_PARENT_MISSING
@@ -117,7 +118,7 @@ class StillEncodeJvmTest {
 
       val written = writeStill(pngOf(COLOR), MediaSink.Path(target.path), StillFormat.Png)
 
-      (written as StillWrite.Success).output shouldBe MediaSink.Path(target.path)
+      (written as StillWrite.Success).output shouldBe MediaOutput.File(target.path)
       withClue("nothing was written to ${target.path}") { target.exists().shouldBeTrue() }
       decode(target.readBytes()).colorAt(0, 0) shouldBe COLOR
     }
@@ -127,7 +128,7 @@ class StillEncodeJvmTest {
     runTest {
       val written = writeStill(pngOf(COLOR), MediaSink.Temporary, StillFormat.Png)
 
-      val path = (written as StillWrite.Success).output as MediaSink.Path
+      val path = (written as StillWrite.Success).output as MediaOutput.File
       val file = File(path.path)
       try {
         withClue("nothing was written to ${path.path}") { file.exists().shouldBeTrue() }

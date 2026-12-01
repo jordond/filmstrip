@@ -86,8 +86,8 @@ public val DEFAULT_HDR_LADDER: List<VideoCodec> = listOf(VideoCodec.Hevc)
  * approximates, `supportsCopy` says whether it can copy a stream across without an encoder at
  * all, `muxerAccepts` says whether the muxer will take a source's streams without re-encoding them,
  * `copyLimit` names the blocker a limit of the engine's own puts on copying a source, [canToneMap]
- * says whether it can bring an HDR grade down to SDR, and [containers] says which files it writes and which one it picks
- * when the spec asks for none.
+ * says whether it can bring an HDR grade down to SDR, and [containers] says which files it writes and which one it
+ * picks when the spec asks for none.
  */
 @InternalFilmstripApi
 public class ExportPlanner(

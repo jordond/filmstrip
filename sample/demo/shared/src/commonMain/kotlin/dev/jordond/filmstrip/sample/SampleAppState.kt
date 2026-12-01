@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +31,7 @@ public class SampleAppState(
   internal val filmstrip: Filmstrip,
   public val recorder: DiagnosticsRecorder = DiagnosticsRecorder(),
   private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-  private val release: (MediaSink) -> Unit = ::releaseExport,
+  private val release: (MediaOutput) -> Unit = ::releaseExport,
   private val download: suspend (SamplePreset) -> MediaSource = ::loadPreset,
 ) {
   public val edit: EditState = EditState()

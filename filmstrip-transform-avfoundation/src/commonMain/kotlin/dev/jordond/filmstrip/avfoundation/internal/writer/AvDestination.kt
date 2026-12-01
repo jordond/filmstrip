@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.avfoundation.internal.writer
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.sinkParentRefusal
@@ -24,12 +25,12 @@ import platform.Foundation.NSUUID
 internal class AvDestination(
   val url: NSURL,
   val path: String,
-  private val reported: MediaSink,
+  private val reported: MediaOutput,
 ) {
   /**
-   * The sink to report on success. A [MediaSink.Temporary] request resolves to the real path here.
+   * What to report on success. A [MediaSink.Temporary] request resolves to the real file here.
    */
-  val sink: MediaSink get() = reported
+  val output: MediaOutput get() = reported
 
   /**
    * The written file, as something the prober can read back.
@@ -71,11 +72,11 @@ internal fun resolveDestination(
 ): DestinationResult =
   when (val arm = sink) {
     is MediaSink.Path -> {
-      forFile(arm.path, MediaSink.Path(arm.path))
+      forFile(arm.path, MediaOutput.File(arm.path))
     }
     is MediaSink.Temporary -> {
       val path = AppleScratch.defaultRoot + "filmstrip-" + NSUUID().UUIDString() + "." + extension
-      DestinationResult.Ready(AvDestination(NSURL.fileURLWithPath(path), path, MediaSink.Path(path)))
+      DestinationResult.Ready(AvDestination(NSURL.fileURLWithPath(path), path, MediaOutput.File(path)))
     }
     is MediaSink.Uri -> {
       forUri(arm.uri)
@@ -93,14 +94,14 @@ private fun forUri(uri: String): DestinationResult {
   }
 
   val path = parsed.path ?: return DestinationResult.Failed(FilmstripError.SinkUnwritable(uri, NO_PATH))
-  return forFile(path, MediaSink.Uri(uri))
+  return forFile(path, MediaOutput.Uri(uri))
 }
 
 // NSURL reads a relative path against the working directory, which is where the shared check reads it too.
 @OptIn(ExperimentalForeignApi::class)
 private fun forFile(
   path: String,
-  reported: MediaSink,
+  reported: MediaOutput,
 ): DestinationResult =
   sinkParentRefusal(path)?.let { DestinationResult.Failed(it) }
     ?: DestinationResult.Ready(AvDestination(NSURL.fileURLWithPath(path), path, reported))

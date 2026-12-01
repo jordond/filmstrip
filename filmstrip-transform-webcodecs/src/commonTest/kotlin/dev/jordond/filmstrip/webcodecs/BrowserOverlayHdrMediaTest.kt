@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.style.TextStyle
@@ -299,7 +300,7 @@ class BrowserOverlayHdrMediaTest {
       throw AssertionError("the $transfer export failed: ${it.error.message}")
     }
     val success = (statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()).shouldNotBeNull()
-    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri)
+    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url)
   }
 
   private fun engine(): BrowserExportEngine =

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.sample
 
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 
 /**
@@ -12,13 +13,13 @@ public expect fun exportSink(): MediaSink
 /**
  * Hands a finished export to the user where the result screen alone would not leave them with a file.
  *
- * @param output The sink the export reported it wrote to.
+ * @param output Where the export reported it wrote.
  */
-public expect fun saveExport(output: MediaSink)
+public expect fun saveExport(output: MediaOutput)
 
 /**
  * Lets go of what a finished export holds once the session has moved past it.
  *
- * @param output The sink the export reported it wrote to.
+ * @param output Where the export reported it wrote.
  */
-public expect fun releaseExport(output: MediaSink)
+public expect fun releaseExport(output: MediaOutput)

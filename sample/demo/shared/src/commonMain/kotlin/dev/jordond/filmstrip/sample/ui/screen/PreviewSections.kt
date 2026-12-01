@@ -49,7 +49,7 @@ internal fun PreviewSections(state: SampleAppState) {
         style = KeyStyle.Secondary,
       )
       val saved = frames.saved
-      if (sharer != null && saved != null && saved.output !is MediaSink.Temporary) {
+      if (sharer != null && saved != null && saved.output.isShareable()) {
         Key(label = "SHARE", onClick = { sharer.launch(saved.output) })
       }
     }

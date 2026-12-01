@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.avfoundation.internal.writer
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.test.TestScratch
 import io.kotest.assertions.withClue
@@ -249,7 +250,7 @@ class WriterSessionMediaTest {
   fun `a finish outlasting the wait is not cancelled and a discard leaves no file`() =
     runTest {
       val rig = WriterSessionRig(written)
-      val destination = AvDestination(NSURL.fileURLWithPath(written), written, MediaSink.Path(written))
+      val destination = AvDestination(NSURL.fileURLWithPath(written), written, MediaOutput.File(written))
       val discarded = CompletableDeferred<Unit>()
 
       withContext(Dispatchers.Default) {

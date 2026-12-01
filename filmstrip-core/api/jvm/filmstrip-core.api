@@ -1495,7 +1495,7 @@ public final class dev/jordond/filmstrip/export/ExportStatus$Success : dev/jordo
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdjustments ()Ljava/util/List;
 	public final fun getInfo ()Ldev/jordond/filmstrip/media/MediaInfo;
-	public final fun getOutput ()Ldev/jordond/filmstrip/media/MediaSink;
+	public final fun getOutput ()Ldev/jordond/filmstrip/media/MediaOutput;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1925,6 +1925,41 @@ public final class dev/jordond/filmstrip/media/MediaInfo {
 	public fun hashCode ()I
 	public final fun isExportable ()Z
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/jordond/filmstrip/media/MediaOutput {
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutput$Download : dev/jordond/filmstrip/media/MediaOutput {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFileName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutput$File : dev/jordond/filmstrip/media/MediaOutput {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutput$ObjectUrl : dev/jordond/filmstrip/media/MediaOutput {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutput$Uri : dev/jordond/filmstrip/media/MediaOutput {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutputKt {
+	public static final fun toSourceOrNull (Ldev/jordond/filmstrip/media/MediaOutput;)Ldev/jordond/filmstrip/media/MediaSource;
 }
 
 public abstract interface class dev/jordond/filmstrip/media/MediaSink {
@@ -2646,7 +2681,7 @@ public final class dev/jordond/filmstrip/still/StillResult$Failure : dev/jordond
 public final class dev/jordond/filmstrip/still/StillResult$Success : dev/jordond/filmstrip/still/StillResult {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFormat ()Ldev/jordond/filmstrip/still/StillFormat;
-	public final fun getOutput ()Ldev/jordond/filmstrip/media/MediaSink;
+	public final fun getOutput ()Ldev/jordond/filmstrip/media/MediaOutput;
 	public final fun getSize ()Ldev/jordond/filmstrip/geometry/Size;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

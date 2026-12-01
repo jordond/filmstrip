@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.shouldBe
@@ -41,10 +42,10 @@ class BrowserContainerMediaTest : BrowserExportCase() {
     val composition = compositionOf(MediaSource.Bytes(makeClip(frames = 12, color = Rgb.Green)))
     val plan = planWith(engine, composition, spec)
     plan.output.container shouldBe spec.container
-    val output = exportWith(engine, plan).output.shouldBeInstanceOf<MediaSink.Uri>()
+    val output = exportWith(engine, plan).output.shouldBeInstanceOf<MediaOutput.ObjectUrl>()
     val buffer =
       window
-        .fetch(output.uri)
+        .fetch(output.url)
         .await()
         .arrayBuffer()
         .await()

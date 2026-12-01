@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -32,6 +33,7 @@ import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.testing.testExportSuccess
+import dev.jordond.filmstrip.testing.testObjectUrlOutput
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -177,7 +179,7 @@ class SampleSessionTest {
 
   @Test
   fun `an export is released once the session moves past it`() {
-    val released = mutableListOf<MediaSink>()
+    val released = mutableListOf<MediaOutput>()
     val state =
       SampleAppState(
         filmstrip =
@@ -194,26 +196,26 @@ class SampleSessionTest {
         scope = CoroutineScope(Dispatchers.Unconfined),
         release = { released += it },
       )
-    val output = MediaSink.ofUri("blob:one")
+    val output = testObjectUrlOutput("blob:one")
 
     fun finished() = testExportSuccess(output, MediaInfo(5.seconds, null, emptyList(), true))
     state.onPicked(FIRST, "first.mp4")
 
     state.exports.exported = finished()
     state.onEditChanged()
-    released shouldBe listOf<MediaSink>(output)
+    released shouldBe listOf<MediaOutput>(output)
     state.exports.exported.shouldBeNull()
 
     state.onEditChanged()
-    released shouldBe listOf<MediaSink>(output)
+    released shouldBe listOf<MediaOutput>(output)
 
     state.exports.exported = finished()
     state.onPicked(SECOND, "second.mp4")
-    released shouldBe listOf<MediaSink>(output, output)
+    released shouldBe listOf<MediaOutput>(output, output)
 
     state.exports.exported = finished()
     state.closeProject()
-    released shouldBe listOf<MediaSink>(output, output, output)
+    released shouldBe listOf<MediaOutput>(output, output, output)
   }
 
   @Test

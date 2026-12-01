@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import dev.jordond.filmstrip.ffmpeg.internal.process.scratchFailure
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -105,10 +106,19 @@ class ScratchTest {
   }
 
   @Test
-  fun `names a temporary sink with the extension it is handed`() {
-    val path = Scratch.resolveSink(MediaSink.temporary(), "webm").shouldBeInstanceOf<Scratch.SinkResult.Ready>().path
+  fun `names a temporary sink with the extension it is handed and reports the file`() {
+    val ready = Scratch.resolveSink(MediaSink.temporary(), "webm").shouldBeInstanceOf<Scratch.SinkResult.Ready>()
 
-    path.endsWith(".webm") shouldBe true
+    ready.path.endsWith(".webm") shouldBe true
+    ready.output shouldBe MediaOutput.File(ready.path)
+  }
+
+  @Test
+  fun `reports a path sink as a file and a uri sink as the uri asked for`() {
+    val uri = "file:///exports/my%20holiday.mp4"
+
+    readyOf(MediaSink.of("/exports/one.mp4")).output shouldBe MediaOutput.File("/exports/one.mp4")
+    readyOf(MediaSink.ofUri(uri)).output shouldBe MediaOutput.Uri(uri)
   }
 
   @Test
@@ -165,8 +175,10 @@ class ScratchTest {
     failure.message shouldBe "Read-only file system"
   }
 
-  private fun sinkPathOf(sink: MediaSink): String =
-    Scratch.resolveSink(sink, "mp4").shouldBeInstanceOf<Scratch.SinkResult.Ready>().path
+  private fun sinkPathOf(sink: MediaSink): String = readyOf(sink).path
+
+  private fun readyOf(sink: MediaSink): Scratch.SinkResult.Ready =
+    Scratch.resolveSink(sink, "mp4").shouldBeInstanceOf<Scratch.SinkResult.Ready>()
 
   private fun refusalOf(sink: MediaSink): FilmstripError.SinkUnwritable =
     Scratch

@@ -10,8 +10,10 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.toSourceOrNull
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.test.assumeDecodesTenBitHevc
@@ -136,10 +138,6 @@ class AndroidHdrMediaTest {
     return Run(probe.infoOf(success.output.asSource()), toneMapped)
   }
 
-  private fun MediaSink.asSource(): MediaSource =
-    when (val arm = this) {
-      is MediaSink.Path -> MediaSource.of(arm.path)
-      is MediaSink.Uri -> MediaSource.ofUri(arm.uri)
-      is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
-    }
+  private fun MediaOutput.asSource(): MediaSource =
+    toSourceOrNull() ?: throw AssertionError("a finished export on Android is a file or a uri, and gave $this")
 }

@@ -8,7 +8,7 @@
 
 // Library unique name: <filmstrip-root:filmstrip-io-filekit-compose>
 abstract interface dev.jordond.filmstrip.filekit.compose/ShareLauncher { // dev.jordond.filmstrip.filekit.compose/ShareLauncher|null[0]
-    abstract fun launch(dev.jordond.filmstrip.media/MediaSink) // dev.jordond.filmstrip.filekit.compose/ShareLauncher.launch|launch(dev.jordond.filmstrip.media.MediaSink){}[0]
+    abstract fun launch(dev.jordond.filmstrip.media/MediaOutput) // dev.jordond.filmstrip.filekit.compose/ShareLauncher.launch|launch(dev.jordond.filmstrip.media.MediaOutput){}[0]
     abstract fun launch(io.github.vinceglb.filekit/PlatformFile) // dev.jordond.filmstrip.filekit.compose/ShareLauncher.launch|launch(io.github.vinceglb.filekit.PlatformFile){}[0]
 }
 
@@ -51,4 +51,4 @@ final fun dev.jordond.filmstrip.filekit.compose/rememberMediaPickerLauncher(io.g
 final fun dev.jordond.filmstrip.filekit.compose/rememberShareLauncher(kotlin/Function1<io.github.vinceglb.filekit.dialogs/FileKitDialogException, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.jordond.filmstrip.filekit.compose/ShareLauncher? // dev.jordond.filmstrip.filekit.compose/rememberShareLauncher|rememberShareLauncher(kotlin.Function1<io.github.vinceglb.filekit.dialogs.FileKitDialogException,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 
 // Targets: [ios]
-final fun (io.github.vinceglb.filekit.dialogs.compose/ShareResultLauncher).dev.jordond.filmstrip.filekit.compose/launch(dev.jordond.filmstrip.media/MediaSink) // dev.jordond.filmstrip.filekit.compose/launch|launch@io.github.vinceglb.filekit.dialogs.compose.ShareResultLauncher(dev.jordond.filmstrip.media.MediaSink){}[0]
+final fun (io.github.vinceglb.filekit.dialogs.compose/ShareResultLauncher).dev.jordond.filmstrip.filekit.compose/launch(dev.jordond.filmstrip.media/MediaOutput) // dev.jordond.filmstrip.filekit.compose/launch|launch@io.github.vinceglb.filekit.dialogs.compose.ShareResultLauncher(dev.jordond.filmstrip.media.MediaOutput){}[0]

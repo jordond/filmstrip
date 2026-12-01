@@ -1,12 +1,15 @@
 package dev.jordond.filmstrip.okio
 
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.FormatHint
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import okio.BufferedSource
 import okio.ByteString
 import okio.Path
+import okio.Path.Companion.toPath
 
 // FileSystem is not touched here. An okio Path renders as the platform path the engine opens, so
 // there is no sink from a Sink either: export to MediaSink.Temporary and copy the result with a
@@ -35,6 +38,21 @@ public fun Path.toImageSource(): ImageSource = ImageSource.of(toString())
  * the way [toMediaSource] passes it.
  */
 public fun Path.toMediaSink(): MediaSink = MediaSink.of(toString())
+
+/**
+ * Reads the path an export or a still was written to.
+ *
+ * Only a [MediaOutput.File] names a path. A [MediaOutput.Uri] is left to the platform that reads it, and a browser's
+ * outputs name no file at all.
+ *
+ * @return The written file's path, or null when the output is not a file.
+ */
+public fun MediaOutput.toPathOrNull(): Path? =
+  when (this) {
+    is MediaOutput.File -> path.toPath()
+    is MediaOutput.Uri, is MediaOutput.ObjectUrl, is MediaOutput.Download -> null
+    is MediaOutput.Unlisted -> unlisted()
+  }
 
 /**
  * Reads the whole of this source into a media source, consuming it.

@@ -25,8 +25,8 @@ import kotlin.time.Duration
  * the only choice that leaves a stream copy open.
  * @property videoCodec The codec to encode video with.
  * @property audioCodec The codec to encode audio with.
- * @property audioBitrate The audio bitrate to encode at, held to the range the codec takes, or null to let filmstrip pick
- * one from the channel count and the video tier. Setting one blocks a stream copy. Positive when set.
+ * @property audioBitrate The audio bitrate to encode at, held to the range the codec takes, or null to let filmstrip
+ * pick one from the channel count and the video tier. Setting one blocks a stream copy. Positive when set.
  * @property frameRate Output frame rate, or null to keep the source's.
  * @property container The file format to write, or null to let the backend pick the one it writes for the codecs it
  * encodes. A backend that does not write it, or a codec named outright that it cannot carry, refuses the export. A

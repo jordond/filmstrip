@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
@@ -152,7 +153,7 @@ class AndroidClipAudioStartMediaTest {
     val finished = statuses.last()
     if (finished is ExportStatus.Failure) throw AssertionError("export failed: ${finished.error.message}")
     val written = finished.shouldBeInstanceOf<ExportStatus.Success>().output
-    return File(written.shouldBeInstanceOf<MediaSink.Path>().path)
+    return File(written.shouldBeInstanceOf<MediaOutput.File>().path)
   }
 
   private companion object {

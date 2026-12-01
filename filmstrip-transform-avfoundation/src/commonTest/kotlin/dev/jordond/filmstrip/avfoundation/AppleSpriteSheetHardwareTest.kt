@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.FrameTimeline
@@ -178,7 +179,7 @@ class AppleSpriteSheetHardwareTest {
     return finished
       .shouldBeInstanceOf<ExportStatus.Success>()
       .output
-      .shouldBeInstanceOf<MediaSink.Path>()
+      .shouldBeInstanceOf<MediaOutput.File>()
       .path
   }
 

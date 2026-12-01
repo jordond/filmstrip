@@ -2,7 +2,7 @@ package dev.jordond.filmstrip.testing
 
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.still.StillBytes
 import dev.jordond.filmstrip.still.StillFormat
@@ -39,7 +39,7 @@ public expect fun testPlatformImage(
 ): PlatformImage
 
 /**
- * Makes a [StillResult.Success] for a 1080p PNG written to the default sink.
+ * Makes a [StillResult.Success] for a 1080p PNG written to the default output.
  *
  * @param output Where the still was written.
  * @param size The still's size in pixels.
@@ -47,7 +47,7 @@ public expect fun testPlatformImage(
  * @return The result.
  */
 public fun testStill(
-  output: MediaSink = testMediaSink("still"),
+  output: MediaOutput = testMediaOutput("still"),
   size: Size = Size(1920, 1080),
   format: StillFormat = StillFormat.Png,
 ): StillResult.Success = StillResult.Success(output, size, format)

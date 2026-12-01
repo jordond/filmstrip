@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.still
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.awaitCatching
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.OffscreenCanvas
 import dev.jordond.filmstrip.media.PlatformImage
@@ -63,21 +64,17 @@ internal actual suspend fun writeStill(
 
   return when (val arm = to) {
     is MediaSink.Uri -> {
-      StillWrite.Success(MediaSink.Uri(URL.createObjectURL(blob)))
+      StillWrite.Success(MediaOutput.ObjectUrl(URL.createObjectURL(blob)))
     }
     is MediaSink.Path -> {
-      downloadBlob(
-        blob,
-        arm.path
-          .substringAfterLast('/')
-          .ifBlank { arm.path },
-      )
-      StillWrite.Success(to)
+      val name = arm.path.substringAfterLast('/').ifBlank { arm.path }
+      downloadBlob(blob, name)
+      StillWrite.Success(MediaOutput.Download(name))
     }
     is MediaSink.Temporary -> {
       val name = temporaryStillName(format)
       downloadBlob(blob, name)
-      StillWrite.Success(MediaSink.Path(name))
+      StillWrite.Success(MediaOutput.Download(name))
     }
   }
 }

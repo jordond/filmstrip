@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.sample.exportRefusalOf
 import dev.jordond.filmstrip.sample.exportSink
@@ -41,7 +42,7 @@ internal sealed interface ExportPhase {
   ) : ExportPhase
 
   data class Done(
-    val output: MediaSink,
+    val output: MediaOutput,
   ) : ExportPhase
 
   data class Failed(

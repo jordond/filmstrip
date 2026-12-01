@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -114,7 +115,7 @@ class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
       finished
         .shouldBeInstanceOf<ExportStatus.Success>()
         .output
-        .shouldBeInstanceOf<MediaSink.Path>()
+        .shouldBeInstanceOf<MediaOutput.File>()
         .path
     val written =
       filmstrip

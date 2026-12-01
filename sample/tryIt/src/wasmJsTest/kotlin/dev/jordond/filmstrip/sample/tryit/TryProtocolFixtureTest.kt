@@ -2,7 +2,7 @@
 
 package dev.jordond.filmstrip.sample.tryit
 
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.testing.testObjectUrlOutput
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -42,7 +42,7 @@ class TryProtocolFixtureTest {
         TryStatus(
           position = 7000.milliseconds,
           duration = clip,
-          export = ExportState.Done(MediaSink.ofUri("blob:written")),
+          export = ExportState.Done(testObjectUrlOutput("blob:written")),
           error = "The file could not be \"read\": a\\b.",
         ),
         TryStatus(

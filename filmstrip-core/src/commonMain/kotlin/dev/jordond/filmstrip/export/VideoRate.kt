@@ -1,11 +1,11 @@
 package dev.jordond.filmstrip.export
 
 import dev.drewhamilton.poko.Poko
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.Bitrate
 
 /**
  * How an export picks its video bitrate, which [OutputFormat.bitrate] reports once the plan resolves it.
- *
  */
 public sealed interface VideoRate {
   /**
@@ -38,4 +38,11 @@ public sealed interface VideoRate {
       require(bitrate.bitsPerSecond > 0) { "A fixed video bitrate has to be positive, got $bitrate." }
     }
   }
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [VideoRate] needs an
+   * `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : VideoRate
 }

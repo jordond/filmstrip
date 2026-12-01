@@ -4,6 +4,7 @@ import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import kotlin.time.Duration
 
@@ -68,7 +69,7 @@ public sealed interface ExportStatus {
    *
    * Only filmstrip builds one. A test makes its own with `testExportSuccess` from `filmstrip-testing`.
    *
-   * @property output Where the file is. A [MediaSink.Temporary] request is resolved to a real path here.
+   * @property output Where the file is. A [MediaSink.Temporary] request is resolved to a real file here.
    * @property info What the written file turned out to be.
    * @property adjustments What filmstrip changed, non-empty when the plan was degraded or the run changed something the
    * plan could not see, as [ExportSpec.strict] describes.
@@ -77,7 +78,7 @@ public sealed interface ExportStatus {
   public class Success
     @InternalFilmstripApi
     constructor(
-      public val output: MediaSink,
+      public val output: MediaOutput,
       public val info: MediaInfo,
       public val adjustments: List<Adjustment>,
     ) : ExportStatus,

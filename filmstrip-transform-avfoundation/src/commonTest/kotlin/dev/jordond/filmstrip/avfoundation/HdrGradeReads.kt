@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
@@ -76,7 +77,7 @@ internal suspend fun Filmstrip.exportedGradeLight(
     finished
       .shouldBeInstanceOf<ExportStatus.Success>()
       .output
-      .shouldBeInstanceOf<MediaSink.Path>()
+      .shouldBeInstanceOf<MediaOutput.File>()
       .path
 
   try {

@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -126,12 +127,13 @@ public class FakeExport internal constructor(
    *
    * @param info What the written file is, by default a file as long as the plan.
    * @param adjustments What the device changed along the way.
-   * @param output Where the output ended up, by default the sink that was asked for.
+   * @param output Where the output ended up, by default the file or URI the sink asked for, and [testMediaOutput] for a
+   * temporary sink.
    */
   public fun succeed(
     info: MediaInfo = testMediaInfo(duration = plan.duration),
     adjustments: List<Adjustment> = emptyList(),
-    output: MediaSink = sink,
+    output: MediaOutput = sink.reported(),
   ) {
     start()
     statuses.trySend(ExportStatus.Success(output, info, adjustments))
@@ -149,3 +151,10 @@ public class FakeExport internal constructor(
     statuses.trySend(ExportStatus.Failure(error))
   }
 }
+
+private fun MediaSink.reported(): MediaOutput =
+  when (this) {
+    is MediaSink.Path -> MediaOutput.File(path)
+    is MediaSink.Uri -> MediaOutput.Uri(uri)
+    else -> testMediaOutput()
+  }

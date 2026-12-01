@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.filekit
 
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.name
@@ -18,13 +18,12 @@ import io.github.vinceglb.filekit.saveVideoToGallery
  *
  * @param output Where the export wrote, taken whole so a `content://` destination stays one.
  * @param filename The name the gallery entry takes, defaulting to the written file's own name.
- * @return [Result.failure] when the save does not go through. It carries an [IllegalStateException] for
- *   [MediaSink.Temporary], which is a request rather than a location, so read the resolved path off
- *   `ExportStatus.Success.output` instead. A [MediaSink.Uri] this platform cannot parse carries an
- *   [IllegalArgumentException], and anything else is FileKit's own exception.
+ * @return [Result.failure] when the save does not go through. A [MediaOutput.Uri] this platform cannot parse carries
+ *   an [IllegalArgumentException], a browser's [MediaOutput.ObjectUrl] or [MediaOutput.Download] an
+ *   [IllegalStateException], and anything else is FileKit's own exception.
  */
 public suspend fun FileKit.saveVideoToGallery(
-  output: MediaSink,
+  output: MediaOutput,
   filename: String? = null,
 ): Result<Unit> {
   val file = output.toGalleryFile().getOrElse { return Result.failure(it) }
@@ -41,13 +40,12 @@ public suspend fun FileKit.saveVideoToGallery(
  *
  * @param output Where the still was written, taken whole so a `content://` destination stays one.
  * @param filename The name the gallery entry takes, defaulting to the written file's own name.
- * @return [Result.failure] when the save does not go through. It carries an [IllegalStateException] for
- *   [MediaSink.Temporary], which is a request rather than a location, so read the resolved path off
- *   `ExportStatus.Success.output` instead. A [MediaSink.Uri] this platform cannot parse carries an
- *   [IllegalArgumentException], and anything else is FileKit's own exception.
+ * @return [Result.failure] when the save does not go through. A [MediaOutput.Uri] this platform cannot parse carries
+ *   an [IllegalArgumentException], a browser's [MediaOutput.ObjectUrl] or [MediaOutput.Download] an
+ *   [IllegalStateException], and anything else is FileKit's own exception.
  */
 public suspend fun FileKit.saveImageToGallery(
-  output: MediaSink,
+  output: MediaOutput,
   filename: String? = null,
 ): Result<Unit> {
   val file = output.toGalleryFile().getOrElse { return Result.failure(it) }
@@ -55,11 +53,11 @@ public suspend fun FileKit.saveImageToGallery(
   return saveImageToGallery(file = file, filename = filename ?: file.name)
 }
 
-private fun MediaSink.toGalleryFile(): Result<PlatformFile> =
+private fun MediaOutput.toGalleryFile(): Result<PlatformFile> =
   try {
     Result.success(toPlatformFile())
   } catch (unparseable: IllegalArgumentException) {
     Result.failure(unparseable)
-  } catch (temporary: IllegalStateException) {
-    Result.failure(temporary)
+  } catch (browser: IllegalStateException) {
+    Result.failure(browser)
   }

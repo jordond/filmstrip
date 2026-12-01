@@ -1,8 +1,8 @@
 public final class dev/jordond/filmstrip/filekit/GalleryKt {
-	public static final fun saveImageToGallery (Lio/github/vinceglb/filekit/FileKit;Ldev/jordond/filmstrip/media/MediaSink;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun saveImageToGallery$default (Lio/github/vinceglb/filekit/FileKit;Ldev/jordond/filmstrip/media/MediaSink;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static final fun saveVideoToGallery (Lio/github/vinceglb/filekit/FileKit;Ldev/jordond/filmstrip/media/MediaSink;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun saveVideoToGallery$default (Lio/github/vinceglb/filekit/FileKit;Ldev/jordond/filmstrip/media/MediaSink;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun saveImageToGallery (Lio/github/vinceglb/filekit/FileKit;Ldev/jordond/filmstrip/media/MediaOutput;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun saveImageToGallery$default (Lio/github/vinceglb/filekit/FileKit;Ldev/jordond/filmstrip/media/MediaOutput;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun saveVideoToGallery (Lio/github/vinceglb/filekit/FileKit;Ldev/jordond/filmstrip/media/MediaOutput;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun saveVideoToGallery$default (Lio/github/vinceglb/filekit/FileKit;Ldev/jordond/filmstrip/media/MediaOutput;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class dev/jordond/filmstrip/filekit/PlatformFiles_androidKt {
@@ -14,6 +14,6 @@ public final class dev/jordond/filmstrip/filekit/PlatformFiles_androidKt {
 public final class dev/jordond/filmstrip/filekit/PlatformFiles_nonWebKt {
 	public static final fun releasePicked (Ldev/jordond/filmstrip/media/ImageSource;)V
 	public static final fun releasePicked (Ldev/jordond/filmstrip/media/MediaSource;)V
-	public static final fun toPlatformFile (Ldev/jordond/filmstrip/media/MediaSink;)Lio/github/vinceglb/filekit/PlatformFile;
+	public static final fun toPlatformFile (Ldev/jordond/filmstrip/media/MediaOutput;)Lio/github/vinceglb/filekit/PlatformFile;
 }
 

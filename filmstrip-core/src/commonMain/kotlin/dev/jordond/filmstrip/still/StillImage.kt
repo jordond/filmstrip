@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage
@@ -25,7 +26,7 @@ public sealed interface StillResult {
    * Only filmstrip builds one. A test makes its own with `testStill` from `filmstrip-testing`.
    *
    * @property output Where the still is. A [MediaSink.Temporary] request is resolved to a real
-   *   [MediaSink.Path] here.
+   *   [MediaOutput.File] here.
    * @property size The size the image was encoded at.
    * @property format The format that was written.
    */
@@ -33,7 +34,7 @@ public sealed interface StillResult {
   public class Success
     @InternalFilmstripApi
     constructor(
-      public val output: MediaSink,
+      public val output: MediaOutput,
       public val size: Size,
       public val format: StillFormat,
     ) : StillResult
@@ -74,9 +75,9 @@ public suspend fun PlatformImage.encodeStill(spec: StillSpec = StillSpec()): Sti
  * returns.
  *
  * Delivery follows the target. Android, Apple and the JVM write a file, and a
- * [MediaSink.Temporary] comes back as the [MediaSink.Path] it resolved to. A browser has no
- * filesystem, so a [MediaSink.Uri] hands back a `blob:` URL that the caller owns and has to revoke,
- * and a [MediaSink.Path] or [MediaSink.Temporary] starts a download under that name.
+ * [MediaSink.Temporary] comes back as the [MediaOutput.File] it resolved to. A browser has no
+ * filesystem, so a [MediaSink.Uri] hands back a [MediaOutput.ObjectUrl] that the caller owns and has
+ * to revoke, and a [MediaSink.Path] or [MediaSink.Temporary] starts a [MediaOutput.Download].
  *
  * @param composition The edit to render from.
  * @param at Where in the composition to render.

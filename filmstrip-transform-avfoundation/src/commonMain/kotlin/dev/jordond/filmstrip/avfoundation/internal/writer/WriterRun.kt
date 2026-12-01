@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
@@ -388,7 +389,7 @@ internal class WriterRun(
   private suspend fun probed(): ExportStatus =
     when (val probe = prober.probe(destination.asSource())) {
       is ProbeResult.Failure -> ExportStatus.Failure(FilmstripError.SinkUnwritable(destination.path, NOT_READABLE))
-      is ProbeResult.Success -> ExportStatus.Success(destination.sink, probe.info, resolved.adjustments)
+      is ProbeResult.Success -> ExportStatus.Success(destination.output, probe.info, resolved.adjustments)
     }
 
   private fun videoOutput(
@@ -513,4 +514,5 @@ private val Container.fileType: String?
       Container.Mp4 -> AVFileTypeMPEG4
       Container.Mov -> AVFileTypeQuickTimeMovie
       Container.WebM -> error("AVAssetWriter writes no WebM.")
+      is Container.Unlisted -> unlisted()
     }

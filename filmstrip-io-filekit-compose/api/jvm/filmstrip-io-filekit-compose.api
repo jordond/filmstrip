@@ -32,7 +32,7 @@ public final class dev/jordond/filmstrip/filekit/compose/Saver_nonWebKt {
 }
 
 public abstract interface class dev/jordond/filmstrip/filekit/compose/ShareLauncher {
-	public abstract fun launch (Ldev/jordond/filmstrip/media/MediaSink;)V
+	public abstract fun launch (Ldev/jordond/filmstrip/media/MediaOutput;)V
 	public abstract fun launch (Lio/github/vinceglb/filekit/PlatformFile;)V
 }
 

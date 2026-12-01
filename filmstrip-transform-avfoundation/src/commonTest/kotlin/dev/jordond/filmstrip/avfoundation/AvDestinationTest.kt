@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.writer.DestinationResult
 import dev.jordond.filmstrip.avfoundation.internal.writer.resolveDestination
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.SINK_PARENT_MISSING
 import dev.jordond.filmstrip.test.TestScratch
@@ -29,7 +30,7 @@ class AvDestinationTest {
     val ready = resolveDestination(MediaSink.of(path), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
 
     ready.destination.path shouldBe path
-    ready.destination.sink shouldBe MediaSink.Path(path)
+    ready.destination.output shouldBe MediaOutput.File(path)
   }
 
   @Test
@@ -82,7 +83,7 @@ class AvDestinationTest {
 
     ready.destination.path shouldStartWith AppleScratch.defaultRoot
     ready.destination.path shouldEndWith ".mov"
-    ready.destination.sink.shouldBeInstanceOf<MediaSink.Path>()
+    ready.destination.output shouldBe MediaOutput.File(ready.destination.path)
   }
 
   @Test
@@ -91,6 +92,7 @@ class AvDestinationTest {
     val fileUrl = NSURL.fileURLWithPath(path).absoluteString!!
     val ready = resolveDestination(MediaSink.ofUri(fileUrl), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
     ready.destination.path shouldBe path
+    ready.destination.output shouldBe MediaOutput.Uri(fileUrl)
 
     val refused =
       resolveDestination(

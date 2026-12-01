@@ -7,14 +7,15 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.fileExtension
+import dev.jordond.filmstrip.internal.unlisted
 
 /**
  * What one engine writes files in.
  *
- * [writes] holds every container the engine can write, and [copies] the ones its stream copy can write. [pick] answers for an export that asks for none, from the video
- * codec it writes or null when it writes no video, the audio codec, and whether the video keeps HDR. [limit] names
- * what stops the engine writing a container it otherwise writes with that video codec and HDR, or null when nothing
- * does.
+ * [writes] holds every container the engine can write, and [copies] the ones its stream copy can write. [pick]
+ * answers for an export that asks for none, from the video codec it writes or null when it writes no video, the audio
+ * codec, and whether the video keeps HDR. [limit] names what stops the engine writing a container it otherwise writes
+ * with that video codec and HDR, or null when nothing does.
  *
  * Every engine carries a codec in a container the way [carries] says, and an engine's own gap goes in [limit].
  */
@@ -44,6 +45,7 @@ internal fun Container.carries(codec: VideoCodec): Boolean =
     Container.Mp4 -> codec in MP4_VIDEO
     Container.Mov -> codec == VideoCodec.H264 || codec == VideoCodec.Hevc
     Container.WebM -> codec in WEBM_VIDEO
+    is Container.Unlisted -> unlisted()
   }
 
 /**
@@ -57,6 +59,7 @@ internal fun Container.carries(codec: AudioCodec): Boolean =
       Container.Mp4 -> codec in MP4_AUDIO
       Container.Mov -> codec == AudioCodec.Aac || codec == AudioCodec.Alac || codec == AudioCodec.Mp3
       Container.WebM -> codec == AudioCodec.Opus || codec == AudioCodec.Vorbis
+      is Container.Unlisted -> unlisted()
     }
 
 /**

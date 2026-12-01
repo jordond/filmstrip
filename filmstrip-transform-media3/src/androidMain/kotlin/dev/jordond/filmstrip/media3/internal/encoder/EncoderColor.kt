@@ -163,8 +163,8 @@ internal class EncoderColor(
  * The [DefaultEncoderFactory] an export on [context] picks its encoders with, asking the video encoder for [bitrate]
  * and a key frame every [keyFrameSeconds], and the audio encoder for [audioBitrate].
  *
- * All three are the plan's own. The planner holds the bitrate at or under the encoder's ceiling, and media3 still clamps
- * it to the encoder's range, which can raise a rate below the encoder's floor. A copy carries neither and leaves
+ * All three are the plan's own. The planner holds the bitrate at or under the encoder's ceiling, and media3 still
+ * clamps it to the encoder's range, which can raise a rate below the encoder's floor. A copy carries neither and leaves
  * media3's settings alone.
  * [pinnedEncoderFactory] builds from the same settings, so an encoder made again by name is set up as the first was.
  */

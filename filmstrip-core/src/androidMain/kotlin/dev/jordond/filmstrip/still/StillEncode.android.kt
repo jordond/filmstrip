@@ -6,6 +6,7 @@ import android.os.Build
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.writeContentUri
@@ -99,7 +100,7 @@ private fun writeUri(
   if (parsed == null) return StillWrite.Failure(FilmstripError.SinkUnwritable(uri, NOT_A_URI))
   if (scheme == null || scheme == "file") {
     val path = parsed.path ?: return StillWrite.Failure(FilmstripError.SinkUnwritable(uri, NO_PATH))
-    return writeStillFile(bytes, path, MediaSink.Uri(uri))
+    return writeStillFile(bytes, path, MediaOutput.Uri(uri))
   }
 
   val resolver =
@@ -107,7 +108,7 @@ private fun writeUri(
       ?: return StillWrite.Failure(FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT))
 
   val refused = resolver.writeContentUri(parsed) { it.write(bytes) }
-  return if (refused == null) StillWrite.Success(MediaSink.Uri(uri)) else StillWrite.Failure(refused)
+  return if (refused == null) StillWrite.Success(MediaOutput.Uri(uri)) else StillWrite.Failure(refused)
 }
 
 private const val NOT_A_URI = "The destination is not a valid URI."

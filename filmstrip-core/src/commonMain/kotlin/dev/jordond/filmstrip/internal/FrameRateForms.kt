@@ -26,7 +26,8 @@ public val FrameRate.periodText: String
 /**
  * One frame's length at this rate, to the nanosecond.
  *
- * For a check that asks whether two times sit within a frame of each other. A slot's own time comes from the frame grid.
+ * For a check that asks whether two times sit within a frame of each other. A slot's own time comes from the frame
+ * grid.
  */
 @InternalFilmstripApi
 public val FrameRate.period: Duration

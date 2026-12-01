@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage
@@ -48,7 +49,7 @@ class StillFacadeTest {
         filmstrip.still(COMPOSITION, Duration.ZERO, MediaSink.Path(target.path), StillSpec(format = StillFormat.Png))
 
       val success = result.shouldBeInstanceOf<StillResult.Success>()
-      success.output shouldBe MediaSink.Path(target.path)
+      success.output shouldBe MediaOutput.File(target.path)
       success.format shouldBe StillFormat.Png
       success.size shouldBe Size(SolidThumbnailSource.WIDTH, SolidThumbnailSource.HEIGHT)
       decode(target.readBytes()).getRGB(0, 0) shouldBe SolidThumbnailSource.COLOR
@@ -82,7 +83,7 @@ class StillFacadeTest {
 
       val success = result.shouldBeInstanceOf<StillResult.Success>()
       success.size shouldBe wanted
-      File((success.output as MediaSink.Path).path).delete()
+      File((success.output as MediaOutput.File).path).delete()
     }
 
   @Test
@@ -92,7 +93,7 @@ class StillFacadeTest {
 
       val result = filmstrip.still(COMPOSITION, Duration.ZERO, MediaSink.Temporary, StillSpec())
 
-      val path = result.shouldBeInstanceOf<StillResult.Success>().output.shouldBeInstanceOf<MediaSink.Path>()
+      val path = result.shouldBeInstanceOf<StillResult.Success>().output.shouldBeInstanceOf<MediaOutput.File>()
       val file = File(path.path)
       try {
         withClue("nothing was written to ${path.path}") { file.exists().shouldBeTrue() }

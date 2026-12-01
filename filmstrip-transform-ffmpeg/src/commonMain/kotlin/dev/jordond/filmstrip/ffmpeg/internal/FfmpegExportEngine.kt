@@ -364,11 +364,12 @@ public class FfmpegExportEngine internal constructor(
     // ffmpeg opens its inputs and its output only once it runs, and a missing file reads the same from either side on
     // every release, so both are looked for here before anything is spawned.
     val extension = plan.output.container.fileExtension(audioOnly = plan.composition.audio == AudioSpec.AudioOnly)
-    val outputPath =
-      when (val sink = Scratch.resolveSink(to, extension)) {
-        is Scratch.SinkResult.Refused -> return send(ExportStatus.Failure(sink.error))
-        is Scratch.SinkResult.Ready -> sink.path
+    val sink =
+      when (val resolved = Scratch.resolveSink(to, extension)) {
+        is Scratch.SinkResult.Refused -> return send(ExportStatus.Failure(resolved.error))
+        is Scratch.SinkResult.Ready -> resolved
       }
+    val outputPath = sink.path
     sinkParentRefusal(outputPath)?.let { return send(ExportStatus.Failure(it)) }
 
     val scratch =
@@ -455,7 +456,7 @@ public class FfmpegExportEngine internal constructor(
 
       send(
         ExportStatus.Success(
-          output = MediaSink.Path(outputPath),
+          output = sink.output,
           info = written,
           adjustments = adjustments,
         ),

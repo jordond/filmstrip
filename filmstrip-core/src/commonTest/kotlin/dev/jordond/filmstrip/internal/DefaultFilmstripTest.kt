@@ -27,6 +27,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
@@ -436,7 +437,11 @@ private class SucceedingExportEngine(
   ): Flow<ExportStatus> =
     flowOf(
       ExportStatus.Started,
-      ExportStatus.Success(to, MediaInfo(4.seconds, null, emptyList(), isExportable = true), adjustments),
+      ExportStatus.Success(
+        MediaOutput.File("out.mp4"),
+        MediaInfo(4.seconds, null, emptyList(), isExportable = true),
+        adjustments,
+      ),
     )
 
   override fun parityOf(specId: EffectId): EffectParity? = null

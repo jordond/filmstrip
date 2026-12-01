@@ -4,6 +4,7 @@ package dev.jordond.filmstrip.webcodecs.internal
 
 import dev.jordond.filmstrip.diagnostics.CodecRole
 import dev.jordond.filmstrip.export.Container
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.URL
 import dev.jordond.filmstrip.media.downloadBlob
 import dev.jordond.filmstrip.webcodecs.internal.failure.CodecSite
@@ -96,6 +97,7 @@ internal class BrowserEncoder private constructor(
           Container.Mp4 -> Mp4OutputFormat()
           Container.WebM -> WebMOutputFormat()
           Container.Mov -> MovOutputFormat()
+          is Container.Unlisted -> unlisted()
         }
       val output =
         Output(

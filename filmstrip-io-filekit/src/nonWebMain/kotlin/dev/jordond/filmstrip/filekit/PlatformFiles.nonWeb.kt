@@ -1,26 +1,27 @@
 package dev.jordond.filmstrip.filekit
 
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
 import io.github.vinceglb.filekit.PlatformFile
 
 /**
  * Hands an export result back to FileKit, for a share sheet or a save dialog.
  *
- * Android, Apple and the JVM only. A browser sink names a download rather than a file that already
- * exists, so there is nothing to hand back there.
+ * Android, Apple and the JVM only. A browser output is a download or a `blob:` URL rather than a file, so there is
+ * nothing to hand back there.
  *
- * @throws IllegalArgumentException on a [MediaSink.Uri] this platform cannot parse. Which uris
+ * @throws IllegalArgumentException on a [MediaOutput.Uri] this platform cannot parse. Which uris
  *   those are is per platform, since each one hands the string to its own URL type.
- * @throws IllegalStateException on [MediaSink.Temporary], which is a request rather than a
- *   location. Read the resolved path off `ExportStatus.Success.output` instead.
+ * @throws IllegalStateException on a [MediaOutput.ObjectUrl] or [MediaOutput.Download], which only a browser reports.
  */
-public fun MediaSink.toPlatformFile(): PlatformFile =
-  when (val arm = this) {
-    is MediaSink.Path -> platformFileAt(arm.path)
-    is MediaSink.Uri -> platformFileOf(arm.uri)
-    is MediaSink.Temporary -> error("A temporary sink has no location until the export resolves it.")
+public fun MediaOutput.toPlatformFile(): PlatformFile =
+  when (this) {
+    is MediaOutput.File -> platformFileAt(path)
+    is MediaOutput.Uri -> platformFileOf(uri)
+    is MediaOutput.ObjectUrl, is MediaOutput.Download -> error("A browser output names no file on this platform.")
+    is MediaOutput.Unlisted -> unlisted()
   }
 
 internal expect fun platformFileAt(path: String): PlatformFile

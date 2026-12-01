@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.filekit
 
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.github.vinceglb.filekit.PlatformFile
@@ -45,23 +46,24 @@ class PlatformFilesAppleTest {
 
   @Test
   fun `a path sink comes back as a file url`() {
-    MediaSink
-      .of(path)
+    MediaOutput
+      .File(path)
       .toPlatformFile()
       .nsUrl.path shouldBe path
   }
 
   @Test
   fun `a uri sink comes back as the same url`() {
-    MediaSink
-      .ofUri(REMOTE)
+    MediaOutput
+      .Uri(REMOTE)
       .toPlatformFile()
       .nsUrl.absoluteString shouldBe REMOTE
   }
 
   @Test
-  fun `a temporary sink has no file`() {
-    assertFailsWith<IllegalStateException> { MediaSink.temporary().toPlatformFile() }
+  fun `a browser output has no file`() {
+    assertFailsWith<IllegalStateException> { MediaOutput.Download("clip.mp4").toPlatformFile() }
+    assertFailsWith<IllegalStateException> { MediaOutput.ObjectUrl("blob:clip").toPlatformFile() }
   }
 
   private companion object {

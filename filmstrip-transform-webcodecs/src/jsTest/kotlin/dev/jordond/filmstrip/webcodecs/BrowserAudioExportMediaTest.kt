@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -214,8 +215,11 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       val success = exportOf(audioOnlyComposition(), MediaSink.Temporary, spec)
 
       val extension = containerFor(null, plannedAudioOf(audioOnlyComposition(), spec)).fileExtension(audioOnly = true)
-      val output = success.output.shouldBeInstanceOf<MediaSink.Path>()
-      withClue("an audio-only export resolved to ${output.path}") { output.path.endsWith(".$extension") shouldBe true }
+      val output = success.output.shouldBeInstanceOf<MediaOutput.Download>()
+      withClue("an audio-only export resolved to ${output.fileName}") {
+        output.fileName.endsWith(".$extension") shouldBe
+          true
+      }
     }
 
   // Asking for AAC on a browser without it is what a Linux runner does, so this is that path run where AAC exists.
@@ -265,9 +269,9 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
 
       plan.output.audioCodec shouldBe AudioCodec.Opus
       val extension = containerFor(null, AudioCodec.Opus).fileExtension(audioOnly = true)
-      val output = success.output.shouldBeInstanceOf<MediaSink.Path>()
-      withClue("an audio-only Opus export resolved to ${output.path}") {
-        output.path.endsWith(".$extension") shouldBe true
+      val output = success.output.shouldBeInstanceOf<MediaOutput.Download>()
+      withClue("an audio-only Opus export resolved to ${output.fileName}") {
+        output.fileName.endsWith(".$extension") shouldBe true
       }
       shouldCarryAudioIn(success, AudioCodec.Opus)
     }

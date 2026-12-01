@@ -33,6 +33,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -139,7 +140,7 @@ class FailureReportTest {
     runTest {
       val success =
         ExportStatus.Success(
-          SINK,
+          MediaOutput.File("out.mp4"),
           MediaInfo(4.seconds, null, emptyList(), isExportable = true),
           emptyList(),
         )

@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.export.InertReason
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.still.StillBytes
 import dev.jordond.filmstrip.still.StillFormat
@@ -123,6 +124,10 @@ class BuildersTest {
     testMediaSource("a") shouldNotBe testMediaSource("b")
     testMediaSink("a") shouldBe testMediaSink("a")
     testMediaSink("a") shouldNotBe testMediaSink("b")
+    testMediaOutput("a") shouldBe MediaOutput.File("/filmstrip-testing/a.mp4")
+    testUriOutput("content://a") shouldBe MediaOutput.Uri("content://a")
+    testObjectUrlOutput("blob:a") shouldBe MediaOutput.ObjectUrl("blob:a")
+    testDownloadOutput("a.mp4") shouldBe MediaOutput.Download("a.mp4")
   }
 
   @Test
@@ -139,7 +144,7 @@ class BuildersTest {
 
   @Test
   fun `each export record builder hands back its arguments`() {
-    val sink = testMediaSink("out")
+    val output = testMediaOutput("out")
     val info = testMediaInfo(duration = 3.seconds)
     val adjustment = testAdjustment()
     val note = testParityNote(specId = EffectId("a"), parity = EffectParity.Approximate, message = "m")
@@ -149,8 +154,8 @@ class BuildersTest {
       it.position shouldBe 2.seconds
       it.estimatedRemaining shouldBe 6.seconds
     }
-    testExportSuccess(sink, info, listOf(adjustment)).let {
-      it.output shouldBe sink
+    testExportSuccess(output, info, listOf(adjustment)).let {
+      it.output shouldBe output
       it.info shouldBe info
       it.adjustments shouldBe listOf(adjustment)
     }
@@ -172,10 +177,10 @@ class BuildersTest {
 
   @Test
   fun `each still diagnostic and preview builder hands back its arguments`() {
-    val sink = testMediaSink("still")
+    val output = testMediaOutput("still")
     val bytes = byteArrayOf(1, 2)
 
-    testStill(sink, Size(2, 2), StillFormat.Jpeg) shouldBe StillResult.Success(sink, Size(2, 2), StillFormat.Jpeg)
+    testStill(output, Size(2, 2), StillFormat.Jpeg) shouldBe StillResult.Success(output, Size(2, 2), StillFormat.Jpeg)
     testStillBytes(bytes, Size(2, 2), StillFormat.Jpeg) shouldBe StillBytes.Success(bytes, Size(2, 2), StillFormat.Jpeg)
     testDiagnosticEvent("a", "b", mapOf("c" to "d")) shouldBe DiagnosticEvent("a", "b", mapOf("c" to "d"))
     testBackendInfo("a", "b") shouldBe BackendInfo("a", "b")

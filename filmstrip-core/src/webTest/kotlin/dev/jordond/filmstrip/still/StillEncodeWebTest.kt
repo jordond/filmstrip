@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.internal.recordedDownloads
 import dev.jordond.filmstrip.media.Blob
 import dev.jordond.filmstrip.media.ImageBitmap
 import dev.jordond.filmstrip.media.ImageData
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.OffscreenCanvas
 import dev.jordond.filmstrip.media.PlatformImage
@@ -136,9 +137,9 @@ class StillEncodeWebTest {
 
       val written = writeStill(bytes, MediaSink.Uri("still.png"), StillFormat.Png)
 
-      val output = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaSink.Uri>()
-      withClue(output.uri) { output.uri.startsWith("blob:").shouldBeTrue() }
-      URL.revokeObjectURL(output.uri)
+      val output = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaOutput.ObjectUrl>()
+      withClue(output.url) { output.url.startsWith("blob:").shouldBeTrue() }
+      URL.revokeObjectURL(output.url)
     }
 
   @Test
@@ -155,9 +156,9 @@ class StillEncodeWebTest {
 
       val written = writeStill(bytes, MediaSink.Temporary, StillFormat.Png)
 
-      val output = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaSink.Path>()
-      withClue(output.path) { output.path.endsWith(".${StillFormat.Png.fileExtension}").shouldBeTrue() }
-      recordedDownloads().last() shouldBe output.path
+      val output = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaOutput.Download>()
+      withClue(output.fileName) { output.fileName.endsWith(".${StillFormat.Png.fileExtension}").shouldBeTrue() }
+      recordedDownloads().last() shouldBe output.fileName
     }
 
   private suspend fun ByteArray.firstPixel(format: StillFormat): List<Int> {

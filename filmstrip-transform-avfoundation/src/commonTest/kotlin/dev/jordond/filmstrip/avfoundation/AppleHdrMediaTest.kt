@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -136,7 +137,7 @@ class AppleHdrMediaTest {
     // and a test that looked there would read every export as having reported nothing.
     val toneMapped = success.adjustments.any { it.kind == AdjustmentKind.HdrToneMapped }
     val approximated = success.adjustments.any { it.kind == AdjustmentKind.EffectApproximated }
-    val path = success.output.shouldBeInstanceOf<MediaSink.Path>().path
+    val path = success.output.shouldBeInstanceOf<MediaOutput.File>().path
 
     try {
       return Run(probe(path), toneMapped, approximated)
