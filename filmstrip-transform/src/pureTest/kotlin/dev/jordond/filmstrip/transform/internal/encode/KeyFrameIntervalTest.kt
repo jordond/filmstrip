@@ -22,12 +22,15 @@ class KeyFrameIntervalTest {
   fun `one second is the frame rate`() {
     framesOf(1.seconds, FrameRate.of(30)) shouldBe 30
     framesOf(1.seconds, FrameRate.of(25)) shouldBe 25
+    framesOf(1.seconds, FrameRate.ntsc(30)) shouldBe 30
   }
 
   @Test
   fun `half a second is half the frame rate`() {
     framesOf(500.milliseconds, FrameRate.of(30)) shouldBe 15
     framesOf(500.milliseconds, FrameRate.of(60)) shouldBe 30
+    framesOf(500.milliseconds, FrameRate.ntsc(30)) shouldBe 15
+    framesOf(500.milliseconds, FrameRate.ntsc(60)) shouldBe 30
   }
 
   @Test

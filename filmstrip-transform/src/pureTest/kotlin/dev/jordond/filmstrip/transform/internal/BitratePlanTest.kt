@@ -17,6 +17,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
@@ -41,6 +42,21 @@ class BitratePlanTest {
 
     plan.output.bitrate shouldBe
       resolveVideoBitrate(VideoQuality.Low, VideoCodec.H264, Size(1920, 1080), FrameRate.of(60))
+  }
+
+  // Above thirty a frame a second the bitrate scales with the rate, so 60000/1001 sits a thousandth under sixty, and at
+  // or under thirty it stays flat, so 30000/1001 matches thirty.
+  @Test
+  fun `a source at an NTSC rate plans its own rate and the bitrate of that rate`() {
+    val size = Size(1920, 1080)
+    val thirty = transcode(ExportSpec(videoCodec = VideoCodec.Hevc), sourceRate = FrameRate.ntsc(30))
+    val sixty = transcode(ExportSpec(videoCodec = VideoCodec.Hevc), sourceRate = FrameRate.ntsc(60))
+
+    thirty.output.frameRate shouldBe FrameRate.ntsc(30)
+    thirty.output.bitrate shouldBe resolveVideoBitrate(VideoQuality.High, VideoCodec.Hevc, size, FrameRate.of(30))
+    sixty.output.frameRate shouldBe FrameRate.ntsc(60)
+    sixty.output.bitrate shouldBe resolveVideoBitrate(VideoQuality.High, VideoCodec.Hevc, size, FrameRate.ntsc(60))
+    sixty.output.bitrate shouldNotBe resolveVideoBitrate(VideoQuality.High, VideoCodec.Hevc, size, FrameRate.of(60))
   }
 
   @Test
@@ -204,8 +220,9 @@ class BitratePlanTest {
   private fun transcode(
     spec: ExportSpec,
     codec: String? = null,
+    sourceRate: FrameRate? = null,
   ) = fixture
-    .plan(composition(fixture.clip(codec = codec)), spec)
+    .plan(composition(fixture.clip(codec = codec, frameRate = sourceRate ?: FrameRate.of(30))), spec)
     .shouldBeInstanceOf<Verdict.Capable>()
     .plan
     .also { it.path shouldBe ExportPath.Transcode }

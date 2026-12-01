@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
+import dev.jordond.filmstrip.internal.frameRateOf
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.media.clipAudioTrackOf
@@ -24,7 +25,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 /**
  * The video codec to encode with, or null when the device encodes none of them.
@@ -253,6 +253,9 @@ internal fun audioFormat(
 
 /**
  * The rate the spec asks for, or the source's own, held under [maxRate] when the encoder has one.
+ *
+ * A source's rate lands where [frameRateOf] puts it, so an NTSC source keeps its ratio and a rate that reads as no
+ * frame a second falls back to thirty.
  */
 internal fun resolveFrameRate(
   spec: ExportSpec,
@@ -261,11 +264,7 @@ internal fun resolveFrameRate(
 ): FrameRate {
   val requested =
     spec.frameRate
-      ?: sourceRate
-        ?.toDouble()
-        ?.roundToInt()
-        ?.takeIf { it > 0 }
-        ?.let { FrameRate.of(it) }
+      ?: sourceRate?.let { frameRateOf(it.toDouble()) }
       ?: FrameRate.of(DEFAULT_RATE)
   return if (maxRate != null && maxRate > 0 && requested.toDouble() > maxRate) FrameRate.of(maxRate) else requested
 }

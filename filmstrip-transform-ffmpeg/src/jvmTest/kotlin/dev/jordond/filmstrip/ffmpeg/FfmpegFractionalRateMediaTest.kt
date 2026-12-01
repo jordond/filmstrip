@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.ffmpeg.internal.preview.openPreview
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.ffmpeg.support.indexedClip
 import dev.jordond.filmstrip.ffmpeg.support.writtenFrames
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
 import io.kotest.assertions.withClue
@@ -89,6 +91,28 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
       val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) { speed(2.0) } }
       assertNearestOnEverySlot("a clip at 2x", composition, mapOf(FIRST_BLUE to source), FrameRate.ntsc(24))
       source.delete()
+    }
+
+  // Half the fixture's height, so the export transcodes rather than copies the source's own frames through.
+  @Test
+  fun `an NTSC source exports on its own grid`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val source = File(fixture.fixtures, NtscClip.FILE_NAME)
+      val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+      val plan = fixture.plannedRun(composition, ExportSpec(heightPx = HALF_HEIGHT))
+      plan.path shouldBe ExportPath.Transcode
+      plan.output.frameRate shouldBe NtscClip.RATE
+
+      val output = File.createTempFile("filmstrip-ntsc-source", ".mp4").also { it.delete() }
+      val written = fixture.exported(plan, output).video.shouldNotBeNull()
+      val frames = writtenFrames(output.absolutePath)
+      output.delete()
+
+      written.frameRate shouldBe NtscClip.RATE
+      val slots = outputSlotsOf(TimeRange.of(Duration.ZERO, NtscClip.DURATION), NtscClip.RATE).count().toLong()
+      assertOnTheGrid(frames, slots, NtscClip.RATE, "the NTSC source at its own rate")
     }
 
   // Exports [composition] at [rate] and checks the file lands on the grid with the expected frame on every slot, then
@@ -179,5 +203,6 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
     // 1.010 s is 30.27 slots at 30000/1001, so the cut sits between two slots and rounds down onto one.
     val BETWEEN_SLOTS = 1_010.milliseconds
     const val RGBA = 4
+    const val HALF_HEIGHT = 120
   }
 }

@@ -106,7 +106,7 @@ abstract class GenerateTestMediaTask
             "-f",
             "lavfi",
             "-i",
-            "testsrc=size=${spec.width}x${spec.height}:rate=${spec.frameRate}:duration=${spec.durationSeconds}",
+            "testsrc=size=${spec.width}x${spec.height}:rate=${spec.rateText}:duration=${spec.durationSeconds}",
           ),
         )
         spec.audioTracks.forEach { track ->
@@ -150,9 +150,9 @@ abstract class GenerateTestMediaTask
             "-bufsize",
             "${spec.bitrateKbps * 2}k",
             "-g",
-            spec.frameRate.toString(),
+            spec.keyFrameFrames.toString(),
             "-keyint_min",
-            spec.frameRate.toString(),
+            spec.keyFrameFrames.toString(),
             "-c:a",
             "aac",
             "-b:a",
@@ -351,7 +351,7 @@ abstract class GenerateTestMediaTask
       val drift =
         buildList {
           if (width != spec.width || height != spec.height) add("size ${width}x$height != ${spec.width}x${spec.height}")
-          if (kotlin.math.abs(frameRate - spec.frameRate) > 0.01) add("fps $frameRate != ${spec.frameRate}")
+          if (kotlin.math.abs(frameRate - spec.framesPerSecond) > 0.01) add("fps $frameRate != ${spec.rateText}")
           if (sampleRate != spec.sampleRate) add("sampleRate $sampleRate != ${spec.sampleRate}")
           if (channels != spec.channelCount) add("channels $channels != ${spec.channelCount}")
           if (kotlin.math.abs(duration - spec.durationSeconds) >

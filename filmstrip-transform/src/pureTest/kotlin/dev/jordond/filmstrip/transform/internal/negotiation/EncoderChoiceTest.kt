@@ -326,9 +326,11 @@ class EncoderChoiceTest {
   }
 
   @Test
-  fun `the asked rate wins then the source's rounded rate and the encoder's ceiling holds either`() {
+  fun `the asked rate wins then the source's own rate and the encoder's ceiling holds either`() {
     resolveFrameRate(ExportSpec(frameRate = FrameRate.of(24)), FrameRate.ntsc(60), null) shouldBe FrameRate.of(24)
-    resolveFrameRate(ExportSpec(), FrameRate.ntsc(30), null) shouldBe FrameRate.of(30)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(30), null) shouldBe FrameRate.ntsc(30)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(60), 60) shouldBe FrameRate.ntsc(60)
+    resolveFrameRate(ExportSpec(), FrameRate.of(2997, 100), null) shouldBe FrameRate.ntsc(30)
     resolveFrameRate(ExportSpec(), FrameRate.of(1, 3), null) shouldBe FrameRate.of(30)
     resolveFrameRate(ExportSpec(), null, null) shouldBe FrameRate.of(30)
     resolveFrameRate(ExportSpec(), FrameRate.ntsc(60), 48) shouldBe FrameRate.of(48)
