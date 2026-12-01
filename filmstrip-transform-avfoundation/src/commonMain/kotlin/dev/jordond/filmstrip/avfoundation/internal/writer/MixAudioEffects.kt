@@ -81,7 +81,7 @@ internal class MixAudioEffects(
       processed()
     } catch (broken: Exception) {
       ended = true
-      failure = FilmstripError.InvalidComposition("$NOT_RUN ${broken.message ?: broken.toString()}")
+      failure = FilmstripError.Underlying(null, "$NOT_RUN ${broken.message ?: broken.toString()}")
       null
     }
 

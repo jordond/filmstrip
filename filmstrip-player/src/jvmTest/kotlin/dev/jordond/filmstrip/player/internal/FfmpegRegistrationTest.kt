@@ -46,7 +46,7 @@ class FfmpegRegistrationTest {
         .plan(jvmFixtureComposition(), PreviewQualityPolicy.Full, ExportSpec())
         .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
         .error
-        .shouldBeInstanceOf<PlaybackError.DecoderUnavailable>()
+        .shouldBeInstanceOf<PlaybackError.ToolchainMissing>()
     }
 
   @Test
@@ -58,6 +58,6 @@ class FfmpegRegistrationTest {
         .plan(jvmFixtureComposition(), PreviewQualityPolicy.Full, ExportSpec())
         .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
         .error
-        .shouldBeInstanceOf<PlaybackError.DecoderUnavailable>()
+        .shouldBeInstanceOf<PlaybackError.ToolchainMissing>()
     }
 }

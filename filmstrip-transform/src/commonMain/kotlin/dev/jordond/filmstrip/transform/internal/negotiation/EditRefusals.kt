@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -51,25 +52,41 @@ internal fun structuralRefusal(
   infos: Map<MediaSource, MediaInfo>,
   streams: Streams,
 ): FilmstripError? {
-  val primary = edit.tracks.firstOrNull() ?: return invalid(NO_TRACKS)
+  val primary = edit.tracks.firstOrNull() ?: return invalid(CompositionProblem.NoTracks, NO_TRACKS)
 
-  if (edit.tracks.drop(1).any { it.content.carriesVideo }) return invalid(SECOND_VIDEO_TRACK)
-  if (primary.clips.isEmpty()) return invalid(PRIMARY_HAS_NO_CLIPS)
-  if (!primary.content.carriesVideo) return invalid(NO_PRIMARY_VIDEO)
-  if (edit.tracks.all { it.looping }) return invalid(EVERY_TRACK_LOOPS)
-  if (edit.frame !is OutputFrame.Fixed && primary.clips.all { it.source is MediaSource.Solid }) {
-    return invalid(SOLIDS_NEED_A_FRAME)
+  edit.tracks.withIndex().drop(1).firstOrNull { it.value.content.carriesVideo }?.let {
+    return invalid(CompositionProblem.VideoOffPrimaryTrack, SECOND_VIDEO_TRACK, trackIndex = it.index)
   }
-  if (spec.bitrate != null && spec.quality != null) return invalid(BITRATE_AND_QUALITY)
-  if (edit.tracks.none { it.contributes(streams.keepAudio, streams.keepVideo) }) return invalid(NOTHING_TO_ENCODE)
+  if (primary.clips.isEmpty()) {
+    return invalid(
+      CompositionProblem.PrimaryTrackEmpty,
+      PRIMARY_HAS_NO_CLIPS,
+      trackIndex = 0,
+    )
+  }
+  if (!primary.content.carriesVideo) return invalid(CompositionProblem.NoPrimaryVideo, NO_PRIMARY_VIDEO, trackIndex = 0)
+  if (edit.tracks.all { it.looping }) return invalid(CompositionProblem.EveryTrackLoops, EVERY_TRACK_LOOPS)
+  if (edit.frame !is OutputFrame.Fixed && primary.clips.all { it.source is MediaSource.Solid }) {
+    return invalid(CompositionProblem.FrameNeeded, SOLIDS_NEED_A_FRAME, trackIndex = 0)
+  }
+  if (spec.bitrate != null && spec.quality != null) {
+    return invalid(CompositionProblem.SpecConflict, BITRATE_AND_QUALITY)
+  }
+  if (edit.tracks.none { it.contributes(streams.keepAudio, streams.keepVideo) }) {
+    return invalid(CompositionProblem.NothingToEncode, NOTHING_TO_ENCODE)
+  }
 
-  edit.tracks.flatMap { it.clips }.forEach { clip ->
-    val info = infos[clip.source] ?: return FilmstripError.SourceUnreadable(clip.source.describe(), UNREADABLE)
-    if (!info.isExportable) {
-      return FilmstripError.SourceNotExportable("${clip.source.describe()} is protected and cannot be exported.")
-    }
-    clip.audioTrack?.let { id ->
-      if (info.audioTracks.none { it.id == id }) return invalid(unknownAudioTrack(clip, id, info))
+  edit.tracks.forEachIndexed { trackIndex, track ->
+    track.clips.forEachIndexed { clipIndex, clip ->
+      val info = infos[clip.source] ?: return FilmstripError.SourceUnreadable(clip.source.describe(), UNREADABLE)
+      if (!info.isExportable) {
+        return FilmstripError.SourceNotExportable("${clip.source.describe()} is protected and cannot be exported.")
+      }
+      clip.audioTrack?.let { id ->
+        if (info.audioTracks.none { it.id == id }) {
+          return invalid(CompositionProblem.UnknownAudioTrack, unknownAudioTrack(clip, id, info), trackIndex, clipIndex)
+        }
+      }
     }
   }
 
@@ -93,9 +110,14 @@ internal fun structuralRefusal(
 }
 
 /**
- * A refusal of the composition itself, worded by [message].
+ * A refusal of the composition itself for [problem], worded by [message], on the track and clip it names.
  */
-internal fun invalid(message: String): FilmstripError = FilmstripError.InvalidComposition(message)
+internal fun invalid(
+  problem: CompositionProblem,
+  message: String,
+  trackIndex: Int? = null,
+  clipIndex: Int? = null,
+): FilmstripError = FilmstripError.InvalidComposition(problem, message, trackIndex, clipIndex)
 
 internal const val SOLIDS_NEED_A_FRAME =
   "The primary track holds only solids, which have no size of their own. Give the composition an " +

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.composition
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.avfoundation.internal.AssetCache
@@ -206,7 +207,7 @@ public suspend fun ResolvedComposition.toPreviewComposition(
     )
   } catch (failure: AudioStretchFailure) {
     stretched?.discard()
-    throw AvLoweringFailure(failure.error.message)
+    throw AvLoweringFailure(failure.error)
   } catch (failure: Exception) {
     stretched?.discard()
     throw failure
@@ -249,7 +250,7 @@ internal suspend fun ResolvedComposition.toAvComposition(
       ?.let { track ->
         val media =
           composition.addMutableTrackWithMediaType(AVMediaTypeVideo, kCMPersistentTrackID_Invalid)
-            ?: throw AvLoweringFailure(NO_VIDEO_TRACK)
+            ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_VIDEO_TRACK))
         // The preferred transform is a player instruction, and a composition carrying a video
         // composition ignores it. Every clip bakes its own rotation instead, so this says the frames
         // are already the way round they should be shown.
@@ -267,7 +268,9 @@ internal suspend fun ResolvedComposition.toAvComposition(
     }
 
   if (placements.isEmpty() && mixed.all { it.placements.isEmpty() }) {
-    throw AvLoweringFailure(NOTHING_INSERTED)
+    throw AvLoweringFailure(
+      FilmstripError.InvalidComposition(CompositionProblem.NothingToEncode, NOTHING_INSERTED, null, null),
+    )
   }
   // The composition's audio effects run over the whole timeline, whatever audio the tracks lay under it. A player
   // can be handed them later without a new composition, so one that runs any audio effect lays the silence too.

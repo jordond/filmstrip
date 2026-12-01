@@ -151,7 +151,7 @@ internal class Media3ThumbnailSource(
 
     val readbacks =
       preview.readbacksAt(group.map { it.position }, head.effectsRevision)
-        ?: return run.failAll(group, offset, FilmstripError.InvalidComposition(NO_CLIP))
+        ?: return run.failAll(group, offset, FilmstripError.Underlying(null, NO_CLIP))
 
     // Positions drawn from one clip share a readback, so a stretch of them is one extractor.
     var from = 0

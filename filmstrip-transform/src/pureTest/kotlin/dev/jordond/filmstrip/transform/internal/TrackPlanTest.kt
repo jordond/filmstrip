@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -32,7 +32,7 @@ class TrackPlanTest {
     val verdict = fixture.plan(Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE))), second)))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.VideoOffPrimaryTrack, 1).message shouldBe
       "This backend renders video from the primary track only. A second video track needs a " +
       "compositor, which has not landed here. A second audio-only track works."
   }
@@ -59,7 +59,7 @@ class TrackPlanTest {
       )
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.EveryTrackLoops).message shouldBe
       "Every track loops, so the composition has nothing to bound it."
   }
 
@@ -96,7 +96,7 @@ class TrackPlanTest {
     val verdict = fixture.plan(loopingFor(passes = MAX_LAID_PASSES + 1))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.TooManyLoopPasses, 1).message shouldBe
       "The track at index 1 lays more than $MAX_LAID_PASSES passes, which is the most one track may lay. A " +
       "looping track repeats until the composition ends, so a short clip under a long composition asks for a " +
       "pass per repeat. A track laid once lays one pass per clip."
@@ -109,7 +109,7 @@ class TrackPlanTest {
     val verdict = fixture.plan(loopingFor(passes = MAX_LAID_PASSES * 6))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.TooManyLoopPasses, 1).message shouldBe
       "The track at index 1 lays more than $MAX_LAID_PASSES passes, which is the most one track may lay. A " +
       "looping track repeats until the composition ends, so a short clip under a long composition asks for a " +
       "pass per repeat. A track laid once lays one pass per clip."

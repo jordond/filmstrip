@@ -91,7 +91,7 @@ class SyncSampleTest {
 
       val refused = assertFailsWith<AvLoweringFailure> { track.syncSampleAtOrBefore(probe, cap = SMALL_CAP) }
 
-      refused.reason shouldContain "$SMALL_CAP frames"
+      refused.error.message shouldContain "$SMALL_CAP frames"
     }
 
   @Test

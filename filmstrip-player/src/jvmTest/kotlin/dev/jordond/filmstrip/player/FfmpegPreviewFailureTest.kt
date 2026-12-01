@@ -87,7 +87,11 @@ class FfmpegPreviewFailureTest {
     contractTest { scope ->
       val exits =
         listOf(
-          Exit(status = INVALID_ARGUMENT, stderr = STDERR, failure = FilmstripError.InvalidComposition(STDERR)),
+          Exit(
+            status = INVALID_ARGUMENT,
+            stderr = STDERR,
+            failure = FilmstripError.Underlying(INVALID_ARGUMENT, STDERR),
+          ),
           Exit(status = FAILED, stderr = STDERR, failure = FilmstripError.SourceUnreadable(SOURCE, STDERR)),
           Exit(status = FAILED, stderr = STDERR, failure = FilmstripError.SinkUnwritable(SINK, STDERR)),
           Exit(status = KILLED_BY_SIGNAL, stderr = ""),
@@ -311,7 +315,7 @@ class FfmpegPreviewFailureTest {
 
     const val STDERR = "scripted.mp4: No such file or directory"
 
-    // AVERROR(EINVAL) truncated to a byte, which an export reads as a composition ffmpeg refused.
+    // AVERROR(EINVAL) truncated to a byte, which an export reads as a platform failure carrying the exit code.
     const val INVALID_ARGUMENT = 234
 
     // What a child killed by SIGKILL reads back as.

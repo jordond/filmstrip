@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.docs.guides
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
@@ -162,7 +163,15 @@ internal fun filmstripAnswers(): TestResult =
     filmstrip.onPlan = { _, spec ->
       if (spec == ExportSpec.Archive) testIncapableVerdict() else testDegradedVerdict()
     }
-    filmstrip.onFrame = { _, _ -> FrameResult.Failure(FilmstripError.InvalidComposition("Nothing to draw.")) }
+    filmstrip.onFrame =
+      {
+        _,
+        _,
+        ->
+        FrameResult.Failure(
+          FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Nothing to draw.", null, null),
+        )
+      }
 
     val probed = filmstrip.probe(testMediaSource("silent-4k"))
     val verdict = filmstrip.plan(Composition(emptyList()), ExportSpec.Archive)

@@ -139,7 +139,7 @@ private fun bitrateClamp(
         resolved = resolved,
         message = message,
       ),
-    strictRefusal = FilmstripError.InvalidComposition(message),
+    strictRefusal = strictRefusal(AdjustmentKind.BitrateClamped, message),
   )
 }
 

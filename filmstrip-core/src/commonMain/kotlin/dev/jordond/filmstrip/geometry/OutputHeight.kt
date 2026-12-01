@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.geometry
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 
@@ -14,8 +15,11 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 public fun outputHeightRefusal(heightPx: Int?): FilmstripError.InvalidComposition? =
   if (heightPx != null && heightPx <= 0) {
     FilmstripError.InvalidComposition(
+      CompositionProblem.HeightNotPositive,
       "The output height is $heightPx px, and a height has to be positive. Leave it null to keep the " +
         "frame's own height.",
+      trackIndex = null,
+      clipIndex = null,
     )
   } else {
     null

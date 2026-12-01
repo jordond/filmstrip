@@ -151,7 +151,7 @@ internal class Media3Driver(
       try {
         resolved.toMedia3(bounds)
       } catch (failure: Media3LoweringFailure) {
-        return Preparation.Failed(FilmstripError.InvalidComposition(failure.reason))
+        return Preparation.Failed(failure.error)
       }
 
     return when (val destination = resolveDestination(android, to)) {

@@ -7,7 +7,6 @@ import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contract.withEngine
 import dev.jordond.filmstrip.player.internal.AvPlayerEngine
 import dev.jordond.filmstrip.player.internal.AvPreviewPlanner
-import dev.jordond.filmstrip.player.internal.toPlaybackError
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
@@ -22,7 +21,7 @@ class AppleLoweringRefusalTest {
   }
 
   @Test
-  fun `a lowering refusal reads as the export's invalid composition`() =
+  fun `a lowering refusal reads as the error it carries`() =
     contractTest { scope ->
       val engine =
         AvPlayerEngine(
@@ -30,7 +29,7 @@ class AppleLoweringRefusalTest {
           AvPreviewPlanner(CONTRACT_COMPONENTS),
           PlayerConfig(),
           muted = true,
-          lower = { throw AvLoweringFailure(REASON) },
+          lower = { throw AvLoweringFailure(FilmstripError.SourceUnreadable("clip.mp4", REASON)) },
         )
       withEngine(engine) { recorder ->
         val failed =
@@ -38,7 +37,7 @@ class AppleLoweringRefusalTest {
             .awaitComposition(appleFixtureComposition())
             .shouldBeInstanceOf<SetCompositionResult.Failure>()
 
-        failed.error shouldBe FilmstripError.InvalidComposition(REASON).toPlaybackError()
+        failed.error shouldBe PlaybackError.SourceUnreadable(REASON)
         recorder.lastState.status shouldBe PlaybackStatus.Error(failed.error)
       }
     }

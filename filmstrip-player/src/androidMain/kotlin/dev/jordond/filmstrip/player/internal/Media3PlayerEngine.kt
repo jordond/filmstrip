@@ -9,7 +9,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.Cancellable
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.effectsRevision
@@ -483,7 +482,7 @@ internal class Media3PlayerEngine(
       try {
         lower(next)
       } catch (refused: Media3LoweringFailure) {
-        return FilmstripError.InvalidComposition(refused.reason).toPlaybackError()
+        return refused.error.toPlaybackError()
       }
 
     platformLoads++

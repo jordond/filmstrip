@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
@@ -153,7 +154,7 @@ class FailureReportTest {
     runTest {
       val reasons =
         listOf(
-          FilmstripError.InvalidComposition("No tracks."),
+          FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "No tracks.", null, null),
           FilmstripError.NoEncoder(VideoCodec.Hevc, "No HEVC encoder."),
         )
       val filmstrip =

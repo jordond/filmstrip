@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
 import dev.jordond.filmstrip.transform.internal.refusal
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -74,14 +76,26 @@ class EditRefusalsTest {
 
   @Test
   fun `the shape of the tracks is refused in the order the planner reads it`() {
-    message(Composition(emptyList())) shouldBe "A composition needs at least one track."
-    message(Composition(listOf(Track(listOf(fixture.clip())), Track(listOf(fixture.clip()))))) shouldBe
+    message(Composition(emptyList()), CompositionProblem.NoTracks) shouldBe "A composition needs at least one track."
+    message(
+      Composition(listOf(Track(listOf(fixture.clip())), Track(listOf(fixture.clip())))),
+      CompositionProblem.VideoOffPrimaryTrack,
+      trackIndex = 1,
+    ) shouldBe
       "This backend renders video from the primary track only. A second video track needs a compositor, which has " +
       "not landed here. A second audio-only track works."
-    message(Composition(listOf(Track(emptyList())))) shouldBe "The primary track has no clips."
-    message(Composition(listOf(Track(listOf(fixture.clip()), content = TrackContent.Audio)))) shouldBe
+    message(Composition(listOf(Track(emptyList()))), CompositionProblem.PrimaryTrackEmpty, 0) shouldBe
+      "The primary track has no clips."
+    message(
+      Composition(listOf(Track(listOf(fixture.clip()), content = TrackContent.Audio))),
+      CompositionProblem.NoPrimaryVideo,
+      trackIndex = 0,
+    ) shouldBe
       NO_PRIMARY_VIDEO
-    message(Composition(listOf(Track(listOf(fixture.clip()), looping = true)))) shouldBe
+    message(
+      Composition(listOf(Track(listOf(fixture.clip()), looping = true))),
+      CompositionProblem.EveryTrackLoops,
+    ) shouldBe
       "Every track loops, so the composition has nothing to bound it."
   }
 
@@ -90,7 +104,7 @@ class EditRefusalsTest {
     val edit =
       Composition(listOf(Track(listOf(fixture.clip()), content = TrackContent.Video)), audio = AudioSpec.AudioOnly)
 
-    message(edit) shouldBe
+    message(edit, CompositionProblem.NothingToEncode) shouldBe
       "No track survives what the composition and the spec ask for, so the export would write a file with no " +
       "tracks in it."
   }
@@ -167,7 +181,7 @@ class EditRefusalsTest {
     val edit =
       Composition(listOf(Track(listOf(fixture.clip(exportable = false)), looping = true)))
 
-    message(edit) shouldBe
+    message(edit, CompositionProblem.EveryTrackLoops) shouldBe
       "Every track loops, so the composition has nothing to bound it."
   }
 
@@ -183,9 +197,9 @@ class EditRefusalsTest {
   @Test
   fun `a clip naming an audio track its source lacks is refused by name`() {
     val clip = fixture.multiAudioClip()
-    val edit = composition(clip.withAudioTrack(AudioTrackId(9)))
+    val edit = Composition(listOf(Track(listOf(fixture.clip(), clip.withAudioTrack(AudioTrackId(9))))))
 
-    val message = message(edit)
+    val message = message(edit, CompositionProblem.UnknownAudioTrack, trackIndex = 0, clipIndex = 1)
 
     message shouldContain "asks for audio track 9"
     message shouldContain "2, 3, 4"
@@ -209,8 +223,10 @@ class EditRefusalsTest {
 
   private fun message(
     edit: Composition,
-    spec: ExportSpec = ExportSpec(),
-  ): String = refusal(edit, spec).shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
+    problem: CompositionProblem,
+    trackIndex: Int? = null,
+    clipIndex: Int? = null,
+  ): String = refusal(edit).shouldBeRefusedFor(problem, trackIndex, clipIndex).message
 
   private fun Streams.keeps(): Pair<Boolean, Boolean> = keepVideo to keepAudio
 

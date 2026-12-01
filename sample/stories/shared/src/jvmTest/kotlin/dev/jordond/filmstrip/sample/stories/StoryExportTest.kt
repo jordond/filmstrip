@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import dev.jordond.filmstrip.CapabilitiesResult
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
@@ -241,7 +242,9 @@ class StoryExportTest {
     val exported = mutableListOf<ExportPlan>()
 
     override suspend fun capabilities(): CapabilitiesResult =
-      CapabilitiesResult.Failure(FilmstripError.InvalidComposition("The test probes no device."))
+      CapabilitiesResult.Failure(
+        FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "The test probes no device.", null, null),
+      )
 
     override suspend fun plan(
       composition: Composition,

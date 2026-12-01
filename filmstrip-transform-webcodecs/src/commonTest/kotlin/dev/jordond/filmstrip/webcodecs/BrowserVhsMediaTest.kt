@@ -356,7 +356,7 @@ class BrowserVhsMediaTest : BrowserTapePictureFrames() {
       }
       clipFrameError(resolved, frame.width) shouldBe null
       clipFrameError(resolved, frame.width - 1)
-        .shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+        .shouldBeInstanceOf<FilmstripError.UnsupportedResolution>()
         .message shouldContain "clip's own frame"
     }
 

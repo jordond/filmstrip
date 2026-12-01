@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.transform.internal.composition
@@ -23,7 +24,7 @@ class NegotiationPhasesTest {
 
   @Test
   fun `a phase that refused hands its own error to the refusal`() {
-    val error = FilmstripError.InvalidComposition("refused here")
+    val error = FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "refused here", null, null)
     val refused: Phase<Int> = Phase.Refused(error)
 
     val thrown = assertFailsWith<Refusal> { refused.orElse { throw Refusal(it) } }

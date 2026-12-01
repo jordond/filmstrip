@@ -23,7 +23,7 @@ class ErrorCodeTest {
       FilmstripError.UnsupportedResolution(Size(1, 1), Size(1, 1), M),
       FilmstripError.DecoderRejectedInput("h264", M),
       FilmstripError.SourceNotExportable(M),
-      FilmstripError.InvalidComposition(M),
+      FilmstripError.InvalidComposition(CompositionProblem.NoTracks, M, null, null),
       FilmstripError.UnsupportedEffect(EffectId("a"), M),
       FilmstripError.UnpreviewableEffect(EffectId("a"), M),
       FilmstripError.PlatformEffectAsymmetry(EffectId("a"), M),
@@ -47,6 +47,7 @@ class ErrorCodeTest {
       PlaybackError.DecoderUnavailable(M),
       PlaybackError.SourceNotExportable(M),
       PlaybackError.BackendMissing("a", M),
+      PlaybackError.ToolchainMissing("ffmpeg", null, M),
       PlaybackError.ContextMissing(M),
       PlaybackError.Underlying(null, M),
     )
@@ -78,7 +79,14 @@ class ErrorCodeTest {
     val shared = filmstripErrors.map { it.code }.toSet() intersect playbackErrors.map { it.code }.toSet()
 
     shared shouldBe
-      setOf("source_unreadable", "source_not_exportable", "backend_missing", "context_missing", "underlying")
+      setOf(
+        "source_unreadable",
+        "source_not_exportable",
+        "backend_missing",
+        "toolchain_missing",
+        "context_missing",
+        "underlying",
+      )
   }
 
   private fun pinned(error: FilmstripError): String =
@@ -112,6 +120,7 @@ class ErrorCodeTest {
       is PlaybackError.DecoderUnavailable -> "decoder_unavailable"
       is PlaybackError.SourceNotExportable -> "source_not_exportable"
       is PlaybackError.BackendMissing -> "backend_missing"
+      is PlaybackError.ToolchainMissing -> "toolchain_missing"
       is PlaybackError.ContextMissing -> "context_missing"
       is PlaybackError.Underlying -> "underlying"
       is PlaybackError.Unlisted -> unlisted()

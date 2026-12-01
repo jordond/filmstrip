@@ -6,6 +6,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
@@ -106,7 +108,9 @@ internal fun ResolvedComposition.toMedia3(
       }
 
   if (sequences.isEmpty()) {
-    throw Media3LoweringFailure("Nothing in this composition contributes a track to encode.")
+    throw Media3LoweringFailure(
+      FilmstripError.InvalidComposition(CompositionProblem.NothingToEncode, NOTHING_CONTRIBUTES, null, null),
+    )
   }
   // media3's mix ends with its last audio sequence and a composition with none has no mix, so the composition's
   // audio effects get a sequence of silence as long as the timeline to run over.
@@ -234,3 +238,5 @@ private fun ResolvedTrack.trackTypes(
   }
 
 private const val BLACK = 0xFF000000.toInt()
+
+private const val NOTHING_CONTRIBUTES = "Nothing in this composition contributes a track to encode."

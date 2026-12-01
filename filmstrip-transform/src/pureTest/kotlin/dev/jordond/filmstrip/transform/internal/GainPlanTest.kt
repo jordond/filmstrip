@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
@@ -287,7 +287,7 @@ class GainPlanTest {
     val verdict = fixture.plan(composition(fixture.clip(audioRate = AUDIO_RATE, fadeIn = 9_000.milliseconds)))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.FadesOverlap, 0, 0).message shouldBe
       "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
@@ -299,7 +299,7 @@ class GainPlanTest {
       )
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.FadesOverlap, 0, 0).message shouldBe
       "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
@@ -314,7 +314,7 @@ class GainPlanTest {
         .shouldBeInstanceOf<Verdict.Incapable>()
         .reasons
         .single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.FadesOverlap, 0).message shouldBe
       "A track's fade in and fade out together run longer than the track, so the two ramps would cross."
   }
 
@@ -326,7 +326,11 @@ class GainPlanTest {
         Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE).withAudio(past))))),
       )
 
-    verdict.shouldBeInstanceOf<Verdict.Incapable>()
+    verdict
+      .shouldBeInstanceOf<Verdict.Incapable>()
+      .reasons
+      .single()
+      .shouldBeRefusedFor(CompositionProblem.LevelOutsideSpan, 0, 0)
   }
 
   @Test

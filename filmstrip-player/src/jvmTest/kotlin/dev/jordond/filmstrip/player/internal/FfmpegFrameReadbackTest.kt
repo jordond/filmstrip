@@ -182,7 +182,7 @@ class FfmpegFrameReadbackTest {
       val result = read(readback(planner), slotTime(SLOT))
 
       val error = result.shouldBeInstanceOf<ReadbackResult.Failure>().error
-      error.shouldBeInstanceOf<PlaybackError.DecoderUnavailable>().message shouldBe WHY
+      error.shouldBeInstanceOf<PlaybackError.ToolchainMissing>().message shouldBe WHY
     }
 
   @Test

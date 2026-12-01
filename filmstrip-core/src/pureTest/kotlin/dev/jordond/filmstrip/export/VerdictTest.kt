@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.export
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.AudioCodec
@@ -19,7 +20,10 @@ class VerdictTest {
       listOf(
         Verdict.Capable(PLAN),
         degraded,
-        Verdict.Incapable(listOf(FilmstripError.InvalidComposition("no")), null),
+        Verdict.Incapable(
+          listOf(FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "no", null, null)),
+          null,
+        ),
       )
 
     val plans =

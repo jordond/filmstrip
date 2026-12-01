@@ -107,7 +107,7 @@ internal class TransformerRun(
       try {
         when (val started = looper.run { start(outcome, looper.looper) }) {
           is Startup.Rejected -> {
-            emit(ExportStatus.Failure(FilmstripError.InvalidComposition(started.reason)))
+            emit(ExportStatus.Failure(started.error))
           }
           is Startup.Running -> {
             transformer = started.transformer
@@ -185,9 +185,9 @@ internal class TransformerRun(
       transformer.start(composition, destination.path)
       Startup.Running(transformer)
     } catch (rejected: IllegalArgumentException) {
-      Startup.Rejected(rejected.message ?: REJECTED)
+      Startup.Rejected(FilmstripError.Underlying(null, rejected.message ?: REJECTED))
     } catch (rejected: IllegalStateException) {
-      Startup.Rejected(rejected.message ?: REJECTED)
+      Startup.Rejected(FilmstripError.Underlying(null, rejected.message ?: REJECTED))
     }
   }
 
@@ -387,7 +387,7 @@ internal class TransformerRun(
     ) : Startup
 
     class Rejected(
-      val reason: String,
+      val error: FilmstripError,
     ) : Startup
   }
 

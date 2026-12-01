@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.avfoundation.internal.writer
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.fixture
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
@@ -221,7 +222,7 @@ internal class WriterSessionRig(
       videoSlots = videoSlots,
       copyVideoPackets = null,
       failure = { error, side ->
-        FilmstripError.InvalidComposition("$side failed: $error").also {
+        FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "$side failed: $error", null, null).also {
           reported += it
           reportedSides += side
           reportedErrors += error

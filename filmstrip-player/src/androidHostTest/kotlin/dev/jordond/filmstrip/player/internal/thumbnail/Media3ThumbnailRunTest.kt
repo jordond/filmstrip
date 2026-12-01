@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal.thumbnail
 import android.graphics.Bitmap
 import android.os.HandlerThread
 import androidx.media3.inspector.frame.FrameExtractor
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -142,6 +143,12 @@ class Media3ThumbnailRunTest {
   }
 
   private companion object {
-    val FAILURE = FilmstripError.InvalidComposition("the group could not be read")
+    val FAILURE =
+      FilmstripError.InvalidComposition(
+        CompositionProblem.NoTracks,
+        "the group could not be read",
+        null,
+        null,
+      )
   }
 }

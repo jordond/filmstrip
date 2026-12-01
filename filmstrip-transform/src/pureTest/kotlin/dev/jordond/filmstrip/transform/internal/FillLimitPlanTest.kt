@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -30,7 +30,7 @@ class FillLimitPlanTest {
     val verdict = planner.negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit))).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    val message = reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
+    val message = reason.shouldBeRefusedFor(CompositionProblem.FillBlur).message
     message shouldContain "Fill.Blurred"
     message shouldContain LIMIT
   }

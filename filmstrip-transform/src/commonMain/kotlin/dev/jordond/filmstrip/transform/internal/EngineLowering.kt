@@ -297,6 +297,6 @@ public fun NegotiatedExport.toResolveResult(): ResolveResult =
 @InternalFilmstripApi
 public fun NegotiatedExport.refusal(): FilmstripError =
   (verdict as? Verdict.Incapable)?.reasons?.firstOrNull()
-    ?: FilmstripError.InvalidComposition(NO_LONGER_RUNNABLE)
+    ?: FilmstripError.Underlying(null, NO_LONGER_RUNNABLE)
 
 private const val NO_LONGER_RUNNABLE = "The composition no longer plans to anything runnable."

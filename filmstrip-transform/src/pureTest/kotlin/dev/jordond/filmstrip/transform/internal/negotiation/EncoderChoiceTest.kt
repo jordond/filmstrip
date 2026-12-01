@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.AudioEncoderCapability
 import dev.jordond.filmstrip.codec.AudioCodec
@@ -22,6 +23,7 @@ import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -138,7 +140,11 @@ class EncoderChoiceTest {
     choice.codec shouldBe AudioCodec.Aac
     val fallback = choice.fallback.shouldNotBeNull()
     fallback.adjustment shouldBe Adjustment(AdjustmentKind.CodecFallback, "Flac", "Aac", message)
-    fallback.strictRefusal.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe message
+    fallback.strictRefusal
+      .shouldBeRefusedFor(
+        CompositionProblem.StrictRefused(AdjustmentKind.CodecFallback),
+      ).message shouldBe
+      message
   }
 
   @Test
@@ -149,7 +155,11 @@ class EncoderChoiceTest {
     choice.codec shouldBe AudioCodec.None
     val dropped = choice.fallback.shouldNotBeNull()
     dropped.adjustment shouldBe Adjustment(AdjustmentKind.AudioDropped, "Aac", "None", message)
-    dropped.strictRefusal.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe message
+    dropped.strictRefusal
+      .shouldBeRefusedFor(
+        CompositionProblem.StrictRefused(AdjustmentKind.AudioDropped),
+      ).message shouldBe
+      message
   }
 
   @Test

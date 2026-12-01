@@ -107,7 +107,7 @@ class SampleTimesMediaTest {
           videoTrackOf(fixture(FIXTURE)).sampleTimesAround(frame * 10, frame * 20, cap = SMALL_CAP)
         }
 
-      refused.reason shouldContain "$SMALL_CAP frames"
+      refused.error.message shouldContain "$SMALL_CAP frames"
     }
 
   @Test

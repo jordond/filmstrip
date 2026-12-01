@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.writer
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.videoCompositionOutput
@@ -141,7 +142,7 @@ internal class WriterRun(
         val failure = alloc<ObjCObjectVar<NSError?>>()
         AVAssetReader.assetReaderWithAsset(asset, error = failure.ptr)
           ?: return Startup.Rejected(
-            failure.value?.toFilmstripError(FailingSide.Reader) ?: FilmstripError.InvalidComposition(NO_READER),
+            failure.value?.toFilmstripError(FailingSide.Reader) ?: FilmstripError.Underlying(null, NO_READER),
           )
       }
     val writer =
@@ -172,7 +173,7 @@ internal class WriterRun(
     val pumps =
       try {
         if (refusesFallbackEncode(resolved.path, copies, resolved.hdrTransfer)) {
-          return Startup.Rejected(FilmstripError.InvalidComposition(NO_HDR_COPY))
+          return Startup.Rejected(FilmstripError.Underlying(null, NO_HDR_COPY))
         }
         pumpsFor(videoTracks, audioTracks, copies, videoHint, audioHint)
       } finally {
@@ -180,7 +181,11 @@ internal class WriterRun(
         audioHint?.let { CFRelease(it) }
       }
 
-    if (pumps.isEmpty()) return Startup.Rejected(FilmstripError.InvalidComposition(NOTHING_TO_WRITE))
+    if (pumps.isEmpty()) {
+      return Startup.Rejected(
+        FilmstripError.InvalidComposition(CompositionProblem.NothingToEncode, NOTHING_TO_WRITE, null, null),
+      )
+    }
     attach(reader, writer, pumps)?.let { return Startup.Rejected(it) }
     begin(reader, writer)?.let { return Startup.Rejected(it) }
 
@@ -292,7 +297,7 @@ internal class WriterRun(
     pumps: List<WriterPump>,
   ): FilmstripError? {
     pumps.forEach { pump ->
-      if (!reader.canAddOutput(pump.output)) return FilmstripError.InvalidComposition(READER_REFUSED)
+      if (!reader.canAddOutput(pump.output)) return FilmstripError.Underlying(null, READER_REFUSED)
       if (!writer.canAddInput(pump.input)) return FilmstripError.NoEncoder(resolved.output.videoCodec, WRITER_REFUSED)
       reader.addOutput(pump.output)
       pump.input.expectsMediaDataInRealTime = false

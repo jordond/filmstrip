@@ -266,7 +266,7 @@ internal fun FilmstripError.toPlaybackError(): PlaybackError =
       PlaybackError.ContextMissing(message)
     }
     is FilmstripError.ToolchainMissing -> {
-      PlaybackError.DecoderUnavailable(message)
+      PlaybackError.ToolchainMissing(tool, foundVersion, message)
     }
     is FilmstripError.NoEncoder,
     is FilmstripError.UnsupportedResolution,

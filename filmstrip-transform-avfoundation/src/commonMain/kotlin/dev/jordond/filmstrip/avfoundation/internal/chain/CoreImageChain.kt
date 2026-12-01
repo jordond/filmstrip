@@ -219,7 +219,7 @@ internal class CoreImageChain(
       failed(state, FilmstripError.UnsupportedEffect(broken.specId, broken.reason))
       source
     } catch (broken: Exception) {
-      failed(state, FilmstripError.InvalidComposition(broken.message ?: broken.toString()))
+      failed(state, FilmstripError.Underlying(null, broken.message ?: broken.toString()))
       source
     }
 

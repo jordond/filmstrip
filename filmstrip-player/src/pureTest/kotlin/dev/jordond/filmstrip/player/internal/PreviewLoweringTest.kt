@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
@@ -120,7 +121,13 @@ class PreviewLoweringTest {
   @Test
   fun `a refused grade lowers nothing and reads as an unsupported format with the planner's message`() =
     runTest {
-      val resolver = RecordingResolve(answer = ExportGrade.Refused(FilmstripError.InvalidComposition(MESSAGE)))
+      val resolver =
+        RecordingResolve(
+          answer =
+            ExportGrade.Refused(
+              FilmstripError.InvalidComposition(CompositionProblem.NoTracks, MESSAGE, null, null),
+            ),
+        )
 
       planPreview(
         EDIT,
@@ -228,7 +235,8 @@ class PreviewLoweringTest {
         FilmstripError.SourceUnreadable("a.mp4", MESSAGE) to PlaybackError.SourceUnreadable(MESSAGE),
         FilmstripError.SourceNotExportable(MESSAGE) to PlaybackError.SourceNotExportable(MESSAGE),
         FilmstripError.BackendMissing("artifact", MESSAGE) to PlaybackError.BackendMissing("artifact", MESSAGE),
-        FilmstripError.ToolchainMissing("ffmpeg", null, MESSAGE) to PlaybackError.DecoderUnavailable(MESSAGE),
+        FilmstripError.ToolchainMissing("ffmpeg", "6.1", MESSAGE) to
+          PlaybackError.ToolchainMissing("ffmpeg", "6.1", MESSAGE),
         FilmstripError.Underlying(PLATFORM_CODE, MESSAGE) to PlaybackError.Underlying(PLATFORM_CODE, MESSAGE),
         FilmstripError.InterruptedByBackgrounding(MESSAGE) to unclassified,
         FilmstripError.InsufficientStorage(null, MESSAGE) to unclassified,
@@ -241,7 +249,7 @@ class PreviewLoweringTest {
         FilmstripError.NoEncoder(VideoCodec.Hevc, MESSAGE),
         FilmstripError.UnsupportedResolution(NATURAL, NATURAL, MESSAGE),
         FilmstripError.DecoderRejectedInput("hvc1", MESSAGE),
-        FilmstripError.InvalidComposition(MESSAGE),
+        FilmstripError.InvalidComposition(CompositionProblem.NoTracks, MESSAGE, null, null),
         FilmstripError.UnsupportedEffect(EffectId("spec"), MESSAGE),
         FilmstripError.UnpreviewableEffect(EffectId("spec"), MESSAGE),
         FilmstripError.PlatformEffectAsymmetry(EffectId("spec"), MESSAGE),
@@ -336,7 +344,13 @@ class PreviewLoweringTest {
   @Test
   fun `a refused grade is refused on a surface that shows SDR only too`() =
     runTest {
-      val resolver = RecordingResolve(answer = ExportGrade.Refused(FilmstripError.InvalidComposition(MESSAGE)))
+      val resolver =
+        RecordingResolve(
+          answer =
+            ExportGrade.Refused(
+              FilmstripError.InvalidComposition(CompositionProblem.NoTracks, MESSAGE, null, null),
+            ),
+        )
 
       planPreview(EDIT, PreviewQualityPolicy.Full, ExportSpec(), emptyList(), resolver.grade, true, resolver.resolve)
         .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()

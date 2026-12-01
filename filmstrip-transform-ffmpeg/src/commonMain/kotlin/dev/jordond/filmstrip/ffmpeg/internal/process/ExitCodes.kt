@@ -54,7 +54,7 @@ internal fun classifyExit(
     sinkParentMissing -> FilmstripError.SinkUnwritable(sink = sink, message = message)
     exitCode == SPAWN_FAILED -> FilmstripError.Underlying(exitCode, message)
     exitCode == BAD_OPTION -> FilmstripError.Underlying(exitCode, message)
-    exitCode == INVALID_ARGUMENT -> FilmstripError.InvalidComposition(message)
+    exitCode == INVALID_ARGUMENT -> FilmstripError.Underlying(exitCode, message)
     exitCode > SIGNAL_FLOOR -> FilmstripError.Underlying(exitCode - BYTE_RANGE, message)
     else -> FilmstripError.Underlying(exitCode, message)
   }

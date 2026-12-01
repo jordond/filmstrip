@@ -1793,6 +1793,23 @@ sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.fil
         final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.SourceUnreadable.toString|toString(){}[0]
     }
 
+    final class ToolchainMissing : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing|null[0]
+        constructor <init>(kotlin/String, kotlin/String?, kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String){}[0]
+
+        final val code // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.code.<get-code>|<get-code>(){}[0]
+        final val foundVersion // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.foundVersion|{}foundVersion[0]
+            final fun <get-foundVersion>(): kotlin/String? // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.foundVersion.<get-foundVersion>|<get-foundVersion>(){}[0]
+        final val message // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.message|{}message[0]
+            final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.message.<get-message>|<get-message>(){}[0]
+        final val tool // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.tool|{}tool[0]
+            final fun <get-tool>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.tool.<get-tool>|<get-tool>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.ToolchainMissing.toString|toString(){}[0]
+    }
+
     final class Underlying : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.Underlying|null[0]
         constructor <init>(kotlin/Int?, kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.Underlying.<init>|<init>(kotlin.Int?;kotlin.String){}[0]
 
@@ -2208,6 +2225,121 @@ sealed interface dev.jordond.filmstrip/CapabilitiesResult { // dev.jordond.films
     }
 }
 
+sealed interface dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem|null[0]
+    final class StrictRefused : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.StrictRefused|null[0]
+        constructor <init>(dev.jordond.filmstrip.export/AdjustmentKind) // dev.jordond.filmstrip/CompositionProblem.StrictRefused.<init>|<init>(dev.jordond.filmstrip.export.AdjustmentKind){}[0]
+
+        final val kind // dev.jordond.filmstrip/CompositionProblem.StrictRefused.kind|{}kind[0]
+            final fun <get-kind>(): dev.jordond.filmstrip.export/AdjustmentKind // dev.jordond.filmstrip/CompositionProblem.StrictRefused.kind.<get-kind>|<get-kind>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.StrictRefused.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.StrictRefused.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.StrictRefused.toString|toString(){}[0]
+    }
+
+    final object BackendLimit : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.BackendLimit|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.BackendLimit.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.BackendLimit.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.BackendLimit.toString|toString(){}[0]
+    }
+
+    final object EveryTrackLoops : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.EveryTrackLoops|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.EveryTrackLoops.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.EveryTrackLoops.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.EveryTrackLoops.toString|toString(){}[0]
+    }
+
+    final object FadesOverlap : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.FadesOverlap|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.FadesOverlap.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.FadesOverlap.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.FadesOverlap.toString|toString(){}[0]
+    }
+
+    final object FillBlur : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.FillBlur|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.FillBlur.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.FillBlur.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.FillBlur.toString|toString(){}[0]
+    }
+
+    final object FrameNeeded : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.FrameNeeded|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.FrameNeeded.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.FrameNeeded.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.FrameNeeded.toString|toString(){}[0]
+    }
+
+    final object HdrGradeConflict : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.HdrGradeConflict|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.HdrGradeConflict.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.HdrGradeConflict.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.HdrGradeConflict.toString|toString(){}[0]
+    }
+
+    final object HeightNotPositive : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.HeightNotPositive|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.HeightNotPositive.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.HeightNotPositive.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.HeightNotPositive.toString|toString(){}[0]
+    }
+
+    final object LevelOutsideSpan : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.LevelOutsideSpan|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.LevelOutsideSpan.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.LevelOutsideSpan.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.LevelOutsideSpan.toString|toString(){}[0]
+    }
+
+    final object NoPrimaryVideo : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.NoPrimaryVideo|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.NoPrimaryVideo.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.NoPrimaryVideo.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.NoPrimaryVideo.toString|toString(){}[0]
+    }
+
+    final object NoTracks : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.NoTracks|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.NoTracks.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.NoTracks.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.NoTracks.toString|toString(){}[0]
+    }
+
+    final object NothingToEncode : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.NothingToEncode|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.NothingToEncode.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.NothingToEncode.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.NothingToEncode.toString|toString(){}[0]
+    }
+
+    final object PrimaryTrackEmpty : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackEmpty|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackEmpty.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackEmpty.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackEmpty.toString|toString(){}[0]
+    }
+
+    final object SpecConflict : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.SpecConflict|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.SpecConflict.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.SpecConflict.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.SpecConflict.toString|toString(){}[0]
+    }
+
+    final object TooManyLoopPasses : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.TooManyLoopPasses|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.TooManyLoopPasses.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.TooManyLoopPasses.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.TooManyLoopPasses.toString|toString(){}[0]
+    }
+
+    final object TrimEmpty : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.TrimEmpty|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.TrimEmpty.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.TrimEmpty.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.TrimEmpty.toString|toString(){}[0]
+    }
+
+    final object UnknownAudioTrack : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.UnknownAudioTrack|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.UnknownAudioTrack.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.UnknownAudioTrack.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.UnknownAudioTrack.toString|toString(){}[0]
+    }
+
+    final object VideoOffPrimaryTrack : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.VideoOffPrimaryTrack|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.VideoOffPrimaryTrack.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.VideoOffPrimaryTrack.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.VideoOffPrimaryTrack.toString|toString(){}[0]
+    }
+}
+
 sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError|null[0]
     abstract val code // dev.jordond.filmstrip/FilmstripError.code|{}code[0]
         abstract fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.code.<get-code>|<get-code>(){}[0]
@@ -2286,12 +2418,18 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
     }
 
     final class InvalidComposition : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.InvalidComposition|null[0]
-        constructor <init>(kotlin/String) // dev.jordond.filmstrip/FilmstripError.InvalidComposition.<init>|<init>(kotlin.String){}[0]
+        constructor <init>(dev.jordond.filmstrip/CompositionProblem, kotlin/String, kotlin/Int?, kotlin/Int?) // dev.jordond.filmstrip/FilmstripError.InvalidComposition.<init>|<init>(dev.jordond.filmstrip.CompositionProblem;kotlin.String;kotlin.Int?;kotlin.Int?){}[0]
 
+        final val clipIndex // dev.jordond.filmstrip/FilmstripError.InvalidComposition.clipIndex|{}clipIndex[0]
+            final fun <get-clipIndex>(): kotlin/Int? // dev.jordond.filmstrip/FilmstripError.InvalidComposition.clipIndex.<get-clipIndex>|<get-clipIndex>(){}[0]
         final val code // dev.jordond.filmstrip/FilmstripError.InvalidComposition.code|{}code[0]
             final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.InvalidComposition.code.<get-code>|<get-code>(){}[0]
         final val message // dev.jordond.filmstrip/FilmstripError.InvalidComposition.message|{}message[0]
             final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.InvalidComposition.message.<get-message>|<get-message>(){}[0]
+        final val problem // dev.jordond.filmstrip/FilmstripError.InvalidComposition.problem|{}problem[0]
+            final fun <get-problem>(): dev.jordond.filmstrip/CompositionProblem // dev.jordond.filmstrip/FilmstripError.InvalidComposition.problem.<get-problem>|<get-problem>(){}[0]
+        final val trackIndex // dev.jordond.filmstrip/FilmstripError.InvalidComposition.trackIndex|{}trackIndex[0]
+            final fun <get-trackIndex>(): kotlin/Int? // dev.jordond.filmstrip/FilmstripError.InvalidComposition.trackIndex.<get-trackIndex>|<get-trackIndex>(){}[0]
 
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/FilmstripError.InvalidComposition.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/FilmstripError.InvalidComposition.hashCode|hashCode(){}[0]

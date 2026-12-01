@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.interop
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.internal.time.NANOS_TIMESCALE
 import dev.jordond.filmstrip.transform.internal.copy.COPY_PACKET_MARGIN
@@ -51,7 +52,7 @@ internal suspend fun AVAssetTrack.copyPacketsWithin(
   return buildList {
     while (true) {
       context.ensureActive()
-      if (size >= cap) throw AvLoweringFailure(pastCopyCap(cap, to))
+      if (size >= cap) throw AvLoweringFailure(FilmstripError.Underlying(null, pastCopyCap(cap, to)))
       val at = cursor.composedAt(shift)
       add(CopyPacket(at, cursor.isFullSync()))
       if (at >= closes || cursor.stepInDecodeOrderByCount(1) != 1L) break

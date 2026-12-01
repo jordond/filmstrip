@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.AudioEncoderCapability
 import dev.jordond.filmstrip.codec.AudioCodec
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.transform.internal.fakePlatformEffect
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -124,7 +126,11 @@ class ConcessionsTest {
 
     val message = "The encoder does not accept 120 fps, so 60 is used instead."
     clamped.adjustment shouldBe Adjustment(AdjustmentKind.FrameRateClamped, "120 fps", "60 fps", message)
-    clamped.strictRefusal.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe message
+    clamped.strictRefusal
+      .shouldBeRefusedFor(
+        CompositionProblem.StrictRefused(AdjustmentKind.FrameRateClamped),
+      ).message shouldBe
+      message
     concessions(spec = ExportSpec(frameRate = 60), encoding = encodingOf(SIZE, frameRate = 60)).shouldBeEmpty()
     concessions(spec = ExportSpec(), encoding = encodingOf(SIZE, frameRate = 60)).shouldBeEmpty()
   }
@@ -179,7 +185,11 @@ class ConcessionsTest {
 
     val message = "${EffectIds.SEPIA} cannot run on this device and is not in this plan."
     dropped.adjustment shouldBe Adjustment(AdjustmentKind.EffectDropped, EffectIds.SEPIA.value, "removed", message)
-    dropped.strictRefusal.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe message
+    dropped.strictRefusal
+      .shouldBeRefusedFor(
+        CompositionProblem.StrictRefused(AdjustmentKind.EffectDropped),
+      ).message shouldBe
+      message
   }
 
   private fun concessions(

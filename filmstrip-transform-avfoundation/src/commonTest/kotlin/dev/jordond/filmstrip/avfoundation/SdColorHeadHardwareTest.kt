@@ -201,7 +201,7 @@ class SdColorHeadHardwareTest {
           .clips
           .first()
       val refused = AssetCache(kernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
-      assertFailsWith<AvLoweringFailure> { refused.sdColorOf(clip) }.reason shouldBe SD_PRIMARIES_KERNEL_LIMIT
+      assertFailsWith<AvLoweringFailure> { refused.sdColorOf(clip) }.error.message shouldBe SD_PRIMARIES_KERNEL_LIMIT
       AssetCache(kernelLimit = { null }).sdColorOf(clip).shouldNotBeNull()
       remove(path)
     }
@@ -232,7 +232,7 @@ class SdColorHeadHardwareTest {
       val plan = resolved(inOrder(hdrFixture(HdrTransfer.Hlg), path), TONE_MAP_SPEC)
       assertFailsWith<AvLoweringFailure> {
         plan.toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
-      }.reason shouldBe SD_PRIMARIES_KERNEL_LIMIT
+      }.error.message shouldBe SD_PRIMARIES_KERNEL_LIMIT
       remove(path)
     }
 

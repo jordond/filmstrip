@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
@@ -36,7 +37,8 @@ internal fun framingOf(
   val firstClip = primary.clips.first()
   val frameClip = frameClipOf(primary, ask.infos)
   val firstVideo =
-    ask.infos.getValue(frameClip.source).video ?: return Phase.Refused(invalid(NO_PRIMARY_VIDEO))
+    ask.infos.getValue(frameClip.source).video
+      ?: return Phase.Refused(invalid(CompositionProblem.NoPrimaryVideo, NO_PRIMARY_VIDEO, trackIndex = 0))
   val inputFrame = checkNotNull(frameOf(edit, ask.infos))
 
   val compositionGeometry = edit.effects.filter { it.stage == EffectStage.Geometry }

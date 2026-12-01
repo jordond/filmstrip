@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -149,7 +149,7 @@ class HdrPlanTest {
       )
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    reason.shouldBeRefusedFor(CompositionProblem.StrictRefused(AdjustmentKind.HdrToneMapped)).message shouldBe
       "This device cannot encode HDR, so the grade is tone-mapped to SDR."
   }
 
@@ -230,7 +230,7 @@ class HdrPlanTest {
         .verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    reason.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldBe
       "This source carries an HDR grade and this engine can neither encode it nor tone-map it, so " +
       "there is nowhere to put it."
   }
@@ -279,7 +279,7 @@ class HdrPlanTest {
         ).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe TONE_MAP_LIMIT
+    reason.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldBe TONE_MAP_LIMIT
     asked shouldBe 1
   }
 
@@ -313,7 +313,7 @@ class HdrPlanTest {
         .verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldNotBe TONE_MAP_LIMIT
+    reason.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldNotBe TONE_MAP_LIMIT
   }
 
   @Test
@@ -344,7 +344,7 @@ class HdrPlanTest {
       )
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldBe
       "These sources do not share one HDR transfer, so no single grade describes the output. Use " +
       "HdrMode.Auto or HdrMode.ToneMapToSdr to bring them down to SDR together."
   }
@@ -360,7 +360,7 @@ class HdrPlanTest {
       )
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldBe
       "These sources do not share one HDR transfer, so no single grade describes the output. Use " +
       "HdrMode.Auto or HdrMode.ToneMapToSdr to bring them down to SDR together."
   }

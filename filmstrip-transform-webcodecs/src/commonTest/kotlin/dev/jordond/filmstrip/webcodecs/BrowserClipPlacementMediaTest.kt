@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
@@ -111,6 +112,9 @@ class BrowserClipPlacementMediaTest {
       val verdict = webCodecsFilmstrip().plan(single(WIDE, effects), SPEC).shouldBeInstanceOf<Verdict.Incapable>()
 
       val reason = verdict.reasons.filterIsInstance<FilmstripError.InvalidComposition>().single()
+      reason.problem shouldBe CompositionProblem.BackendLimit
+      reason.trackIndex shouldBe 0
+      reason.clipIndex shouldBe 0
       withClue(reason.message) {
         ("builds ${MAX_CANVASES + 1} canvases" in reason.message && "at most $MAX_CANVASES" in reason.message) shouldBe
           true

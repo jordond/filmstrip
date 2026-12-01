@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.TimeRange
@@ -57,7 +58,8 @@ class SolidPlanTest {
 
     for (frame in listOf(OutputFrame.Auto, OutputFrame.Aspect(AspectRatio.Square))) {
       val incapable = fixture.plan(solids.withFrame(frame)).shouldBeInstanceOf<Verdict.Incapable>()
-      incapable.reasons shouldContainExactly listOf(FilmstripError.InvalidComposition(SOLIDS_NEED_A_FRAME))
+      incapable.reasons shouldContainExactly
+        listOf(FilmstripError.InvalidComposition(CompositionProblem.FrameNeeded, SOLIDS_NEED_A_FRAME, 0, null))
     }
 
     fixture
@@ -194,7 +196,7 @@ class SolidPlanTest {
         .reasons
         .single()
 
-    reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    reason.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldBe
       "$SOLID_LIMIT Use HdrMode.Auto or HdrMode.ToneMapToSdr to bring it down to SDR, or take the solid out."
   }
 

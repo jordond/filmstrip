@@ -472,7 +472,7 @@ private class BakedEffects(
       work()
     } catch (broken: Exception) {
       val reason = "$CLIP_EFFECTS_NOT_RUN ${broken.message ?: broken.toString()}"
-      throw AudioStretchFailure(FilmstripError.InvalidComposition(reason))
+      throw AudioStretchFailure(FilmstripError.Underlying(null, reason))
     }
 }
 

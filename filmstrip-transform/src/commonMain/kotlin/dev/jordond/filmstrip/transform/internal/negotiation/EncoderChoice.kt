@@ -147,7 +147,7 @@ internal fun resolveAudioCodec(
             resolved = fallback.toString(),
             message = message,
           ),
-        strictRefusal = FilmstripError.InvalidComposition(message),
+        strictRefusal = strictRefusal(AdjustmentKind.CodecFallback, message),
       ),
   )
 }
@@ -167,7 +167,7 @@ private fun audioDropped(
             resolved = AudioCodec.None.toString(),
             message = message,
           ),
-        strictRefusal = FilmstripError.InvalidComposition(message),
+        strictRefusal = strictRefusal(AdjustmentKind.AudioDropped, message),
       ),
   )
 

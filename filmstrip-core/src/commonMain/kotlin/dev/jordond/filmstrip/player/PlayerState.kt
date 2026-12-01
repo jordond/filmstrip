@@ -196,6 +196,22 @@ public sealed interface PlaybackError {
   }
 
   /**
+   * An external program the preview drives was not found, is too old to use, or was built without a part the edit
+   * needs.
+   *
+   * @property tool The program that is missing, such as `ffmpeg`.
+   * @property foundVersion What was found, when something was found but was unusable. Null when nothing was found.
+   */
+  @Poko
+  public class ToolchainMissing(
+    public val tool: String,
+    public val foundVersion: String?,
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "toolchain_missing"
+  }
+
+  /**
    * Android only: the preview needed the application `Context` and none was installed.
    */
   @Poko

@@ -138,7 +138,7 @@ class PlannerColorTest : PlannerCase() {
           .verdict
 
       val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-      reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldContain "no $filter filter"
+      reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "no $filter filter"
     }
   }
 

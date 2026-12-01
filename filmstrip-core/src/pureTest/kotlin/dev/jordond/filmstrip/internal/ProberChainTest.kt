@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
@@ -148,7 +149,7 @@ class ProberChainTest {
     asked: MutableList<String>,
   ) = MediaProber {
     asked += name
-    ProbeResult.Failure(FilmstripError.InvalidComposition(name))
+    ProbeResult.Failure(FilmstripError.InvalidComposition(CompositionProblem.NoTracks, name, null, null))
   }
 
   private fun answering(info: MediaInfo) = MediaProber { ProbeResult.Success(info) }

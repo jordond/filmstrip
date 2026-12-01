@@ -7,7 +7,6 @@ import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contract.withEngine
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
-import dev.jordond.filmstrip.player.internal.toPlaybackError
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
@@ -18,7 +17,7 @@ import kotlin.test.Test
  */
 class AndroidLoweringRefusalTest {
   @Test
-  fun aLoweringRefusalReadsAsTheExportsInvalidComposition() =
+  fun aLoweringRefusalReadsAsTheErrorItCarries() =
     contractTest { scope ->
       val engine =
         Media3PlayerEngine(
@@ -26,7 +25,7 @@ class AndroidLoweringRefusalTest {
           context = contractContext(),
           planner = Media3PreviewPlanner(CONTRACT_COMPONENTS),
           config = PlayerConfig(),
-          lower = { throw Media3LoweringFailure(REASON) },
+          lower = { throw Media3LoweringFailure(FilmstripError.SourceUnreadable("clip.mp4", REASON)) },
         )
       withEngine(engine) { recorder ->
         val failed =
@@ -34,7 +33,7 @@ class AndroidLoweringRefusalTest {
             .awaitComposition(androidFixtureComposition())
             .shouldBeInstanceOf<SetCompositionResult.Failure>()
 
-        failed.error shouldBe FilmstripError.InvalidComposition(REASON).toPlaybackError()
+        failed.error shouldBe PlaybackError.SourceUnreadable(REASON)
         recorder.lastState.status shouldBe PlaybackStatus.Error(failed.error)
       }
     }

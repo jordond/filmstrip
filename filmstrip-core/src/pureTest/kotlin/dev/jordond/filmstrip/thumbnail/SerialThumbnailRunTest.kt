@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.thumbnail
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
@@ -105,7 +106,9 @@ class SerialThumbnailRunTest {
 }
 
 private fun failureFor(request: ThumbnailRequest): ThumbnailResult =
-  ThumbnailResult.Failure(FilmstripError.InvalidComposition(request.position.toString()))
+  ThumbnailResult.Failure(
+    FilmstripError.InvalidComposition(CompositionProblem.NoTracks, request.position.toString(), null, null),
+  )
 
 /**
  * A source that holds every request until [answer] lands the oldest one, logging each request and release.

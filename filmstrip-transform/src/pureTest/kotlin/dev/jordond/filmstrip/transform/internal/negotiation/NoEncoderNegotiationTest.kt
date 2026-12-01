@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.codec.AudioCodec
@@ -24,6 +25,7 @@ import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -196,7 +198,7 @@ class NoEncoderNegotiationTest {
       .shouldBeInstanceOf<Verdict.Incapable>()
       .reasons
       .single()
-      .shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+      .shouldBeRefusedFor(CompositionProblem.StrictRefused(AdjustmentKind.AudioDropped))
   }
 
   // With the audio gone there is no stream left to write, so the file would have no track in it.
@@ -210,7 +212,7 @@ class NoEncoderNegotiationTest {
         .shouldBeInstanceOf<Verdict.Incapable>()
         .reasons
         .single()
-        .shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+        .shouldBeRefusedFor(CompositionProblem.NothingToEncode)
         .message shouldBe NO_AUDIO_TO_WRITE
     }
   }

@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -170,7 +172,7 @@ internal fun LaidPass.spanFrom(trackStart: Duration): TimeRange =
   TimeRange.of(trackStart + offset, trackStart + offset + length)
 
 /**
- * Why the track at [trackIndex] cannot be laid over [runLength], or null when it can.
+ * The refusal for the track at [trackIndex] when it cannot be laid over [runLength], or null when it can.
  *
  * Checks every clip's level and fades against its own length on the timeline in [lengths], then the pass
  * count, then the track's level and fades against the whole run. The passes are counted rather
@@ -181,14 +183,22 @@ internal fun trackRefusal(
   track: Track,
   lengths: List<Duration>,
   runLength: Duration,
-): String? {
+): FilmstripError? {
   track.clips.forEachIndexed { index, clip ->
-    if (!clip.audio.isValidOver(lengths[index])) return CLIP_LEVEL
-    if (!fadesFit(clip.fadeIn, clip.fadeOut, lengths[index])) return CLIP_FADE
+    if (!clip.audio.isValidOver(lengths[index])) {
+      return invalid(CompositionProblem.LevelOutsideSpan, CLIP_LEVEL, trackIndex, index)
+    }
+    if (!fadesFit(clip.fadeIn, clip.fadeOut, lengths[index])) {
+      return invalid(CompositionProblem.FadesOverlap, CLIP_FADE, trackIndex, index)
+    }
   }
-  if (passCountCovering(lengths, runLength) > MAX_LAID_PASSES) return tooManyPasses(trackIndex)
-  if (!track.audio.isValidOver(runLength)) return TRACK_LEVEL
-  if (!fadesFit(track.fadeIn, track.fadeOut, runLength)) return TRACK_FADE
+  if (passCountCovering(lengths, runLength) > MAX_LAID_PASSES) {
+    return invalid(CompositionProblem.TooManyLoopPasses, tooManyPasses(trackIndex), trackIndex)
+  }
+  if (!track.audio.isValidOver(runLength)) return invalid(CompositionProblem.LevelOutsideSpan, TRACK_LEVEL, trackIndex)
+  if (!fadesFit(track.fadeIn, track.fadeOut, runLength)) {
+    return invalid(CompositionProblem.FadesOverlap, TRACK_FADE, trackIndex)
+  }
   return null
 }
 
@@ -222,17 +232,20 @@ internal class LaidWindows(
  * all consume.
  *
  * @param openAt Where each window opens on a copy, passed to [trimWindow].
- * @param onNothing Called for the first clip that trims to nothing, and has to leave the caller.
+ * @param onNothing Called with the track index, the clip index and the clip for the first clip that trims to nothing,
+ * and has to leave the caller.
  */
 internal inline fun laidWindows(
   edit: Composition,
   ask: Ask,
   openAt: Duration? = null,
-  onNothing: (Clip) -> Nothing,
+  onNothing: (trackIndex: Int, clipIndex: Int, clip: Clip) -> Nothing,
 ): LaidWindows {
   val tracks =
-    edit.tracks.map { track ->
-      track.clips.map { clip -> laidWindowOf(clip, ask.infos.getValue(clip.source), openAt) ?: onNothing(clip) }
+    edit.tracks.mapIndexed { trackIndex, track ->
+      track.clips.mapIndexed { clipIndex, clip ->
+        laidWindowOf(clip, ask.infos.getValue(clip.source), openAt) ?: onNothing(trackIndex, clipIndex, clip)
+      }
     }
   val duration =
     edit.tracks

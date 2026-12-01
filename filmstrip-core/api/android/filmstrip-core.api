@@ -42,6 +42,136 @@ public final class dev/jordond/filmstrip/ComponentRegistry$Builder {
 	public final fun build ()Ldev/jordond/filmstrip/ComponentRegistry;
 }
 
+public abstract interface class dev/jordond/filmstrip/CompositionProblem {
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$BackendLimit : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$BackendLimit;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$EveryTrackLoops : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$EveryTrackLoops;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$FadesOverlap : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$FadesOverlap;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$FillBlur : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$FillBlur;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$FrameNeeded : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$FrameNeeded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$HdrGradeConflict : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$HdrGradeConflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$HeightNotPositive : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$HeightNotPositive;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$LevelOutsideSpan : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$LevelOutsideSpan;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$NoPrimaryVideo : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$NoPrimaryVideo;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$NoTracks : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$NoTracks;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$NothingToEncode : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$NothingToEncode;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$PrimaryTrackEmpty : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$PrimaryTrackEmpty;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$SpecConflict : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$SpecConflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$StrictRefused : dev/jordond/filmstrip/CompositionProblem {
+	public fun <init> (Ldev/jordond/filmstrip/export/AdjustmentKind;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ldev/jordond/filmstrip/export/AdjustmentKind;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$TooManyLoopPasses : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$TooManyLoopPasses;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$TrimEmpty : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$TrimEmpty;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$UnknownAudioTrack : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$UnknownAudioTrack;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$VideoOffPrimaryTrack : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$VideoOffPrimaryTrack;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface annotation class dev/jordond/filmstrip/ExperimentalFilmstripApi : java/lang/annotation/Annotation {
 }
 
@@ -129,10 +259,13 @@ public final class dev/jordond/filmstrip/FilmstripError$InterruptedByBackgroundi
 }
 
 public final class dev/jordond/filmstrip/FilmstripError$InvalidComposition : dev/jordond/filmstrip/FilmstripError {
-	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ldev/jordond/filmstrip/CompositionProblem;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClipIndex ()Ljava/lang/Integer;
 	public fun getCode ()Ljava/lang/String;
 	public fun getMessage ()Ljava/lang/String;
+	public final fun getProblem ()Ldev/jordond/filmstrip/CompositionProblem;
+	public final fun getTrackIndex ()Ljava/lang/Integer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2592,6 +2725,17 @@ public final class dev/jordond/filmstrip/player/PlaybackError$SourceUnreadable :
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCode ()Ljava/lang/String;
 	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/player/PlaybackError$ToolchainMissing : dev/jordond/filmstrip/player/PlaybackError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode ()Ljava/lang/String;
+	public final fun getFoundVersion ()Ljava/lang/String;
+	public fun getMessage ()Ljava/lang/String;
+	public final fun getTool ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

@@ -80,10 +80,10 @@ class ExitCodesTest {
   }
 
   @Test
-  fun `an invalid argument is an invalid composition`() {
+  fun `an invalid argument is a platform failure carrying its exit code`() {
     val error = classifyExit(234, "Error initializing complex filters.", SINK)
 
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe "Error initializing complex filters."
+    error shouldBe FilmstripError.Underlying(234, "Error initializing complex filters.")
   }
 
   // Neither run says which side was missing, so on its own a missing file is only its code, AVERROR(ENOENT), which

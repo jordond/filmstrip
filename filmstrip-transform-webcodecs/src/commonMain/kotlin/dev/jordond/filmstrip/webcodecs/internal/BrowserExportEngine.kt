@@ -213,7 +213,7 @@ public class BrowserExportEngine internal constructor(
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (failure: BrowserExportFailure) {
-        emit(ExportStatus.Failure(FilmstripError.InvalidComposition(failure.message ?: UNKNOWN_FAILURE)))
+        emit(ExportStatus.Failure(FilmstripError.Underlying(null, failure.message ?: UNKNOWN_FAILURE)))
         return
       } catch (error: Throwable) {
         val failure =
@@ -226,7 +226,7 @@ public class BrowserExportEngine internal constructor(
     val verified = if (render.writesVideo) result.file.verify() else result.file.verifyAudio()
     if (verified == null) {
       emit(
-        ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
+        ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
       )
       return
     }
@@ -234,7 +234,7 @@ public class BrowserExportEngine internal constructor(
     // back, silence included. What has to hold there is that the mix reads back as real samples.
     val leastThatCounts = if (render.writesVideo) result.encodedFrames else 1
     if (verified.decodedFrames < leastThatCounts) {
-      emit(ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_SHORT else NO_SAMPLES)))
+      emit(ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_SHORT else NO_SAMPLES)))
       return
     }
 
@@ -242,7 +242,7 @@ public class BrowserExportEngine internal constructor(
     val info = BrowserProber().probe(result.file)
     if (info == null) {
       emit(
-        ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
+        ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
       )
       return
     }

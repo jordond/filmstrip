@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Composition
@@ -239,7 +239,7 @@ class FrameCoverageTest {
       outputSlotsOf(run, frameRate).isEmpty().shouldBeTrue()
     }
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.PrimaryTrackEmpty, trackIndex = 0).message shouldBe
       "The primary track's video runs ${run.duration}, starting and ending on the same output frame at " +
       "$frameRate fps, so it covers none."
   }

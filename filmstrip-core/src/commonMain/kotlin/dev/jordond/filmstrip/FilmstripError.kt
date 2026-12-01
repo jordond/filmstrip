@@ -3,6 +3,7 @@ package dev.jordond.filmstrip
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.still.StillFormat
@@ -71,7 +72,8 @@ public sealed interface FilmstripError {
    * It is reported when a decoder is configured or when a frame fails to decode. A source whose video codec the
    * platform has no decoder for is refused with this at probe, and so at plan, on every backend.
    *
-   * @property codec The source codec the decoder was configured for, or the one no decoder was found for.
+   * @property codec The source codec the decoder was configured for, or the one no decoder was found for. Empty when
+   *   the platform has no video decoder at all.
    * @property message A human-readable description of the failure.
    */
   @Poko
@@ -97,20 +99,28 @@ public sealed interface FilmstripError {
   }
 
   /**
-   * The composition does not describe a valid graph: instructions that do not tile the timeline, a
-   * clip with no readable track, a crop with no area.
+   * The edit was refused when it was planned, for its shape or for something measured against its sources, the device
+   * or another part of the edit.
    *
+   * A platform call that failed while the edit ran is [Underlying] instead.
+   *
+   * @property problem What about the edit was refused.
    * @property message A human-readable description of the failure.
+   * @property trackIndex The index of the track the problem is on, or null when it is not on one track.
+   * @property clipIndex The index of the clip within that track, or null when it is not on one clip.
    */
   @Poko
   public class InvalidComposition(
+    public val problem: CompositionProblem,
     override val message: String,
+    public val trackIndex: Int?,
+    public val clipIndex: Int?,
   ) : FilmstripError {
     override val code: String get() = "invalid_composition"
   }
 
   /**
-   * No resolver claimed an effect on this platform.
+   * No resolver claimed an effect on this platform, or the backend cannot lower it.
    *
    * @property specId The id of the effect that went unclaimed.
    * @property message A human-readable description of the failure, naming the backend and the
@@ -245,12 +255,11 @@ public sealed interface FilmstripError {
   }
 
   /**
-   * An external program this backend drives was not found, or is too old to use.
+   * An external program this backend drives was not found, is too old to use, or was built without a part the edit
+   * needs.
    *
    * Distinct from [BackendMissing], whose [BackendMissing.artifact] is a Maven coordinate: nothing
-   * a build file can add fixes this one. A Swift caller matching arms with `as?` gets no compile
-   * error for leaving this out, and no Apple backend drives an external program, so it will not
-   * reach one.
+   * a build file can add fixes this one.
    *
    * @property tool The program that is missing, such as `ffmpeg`.
    * @property foundVersion What was found, when something was found but was unusable. Null when
@@ -376,4 +385,115 @@ public sealed interface FilmstripError {
     override val message: String get() = unlisted()
     override val code: String get() = unlisted()
   }
+}
+
+/**
+ * What about an edit [FilmstripError.InvalidComposition] refused.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
+ */
+public sealed interface CompositionProblem {
+  /**
+   * The composition has no tracks.
+   */
+  public data object NoTracks : CompositionProblem
+
+  /**
+   * A track after the primary carries video, and only the primary track's video is rendered.
+   */
+  public data object VideoOffPrimaryTrack : CompositionProblem
+
+  /**
+   * The primary track has no clips, or lays none of them before the composition ends.
+   */
+  public data object PrimaryTrackEmpty : CompositionProblem
+
+  /**
+   * The primary track, or a clip on it, carries no video, so there is no picture to encode or to size the output
+   * from.
+   */
+  public data object NoPrimaryVideo : CompositionProblem
+
+  /**
+   * Every track loops, so nothing bounds the composition's length.
+   */
+  public data object EveryTrackLoops : CompositionProblem
+
+  /**
+   * No stream survives what the composition and the spec ask for, so the output would hold nothing.
+   */
+  public data object NothingToEncode : CompositionProblem
+
+  /**
+   * The primary track holds only solids, which have no size of their own, and the composition gives no fixed frame.
+   */
+  public data object FrameNeeded : CompositionProblem
+
+  /**
+   * A clip asks for an audio track its source does not carry.
+   */
+  public data object UnknownAudioTrack : CompositionProblem
+
+  /**
+   * A clip's trim keeps no frames, or its speed leaves it no time on the timeline.
+   */
+  public data object TrimEmpty : CompositionProblem
+
+  /**
+   * Two settings of the spec ask for the same thing in different ways, such as a bitrate and a quality.
+   */
+  public data object SpecConflict : CompositionProblem
+
+  /**
+   * An audio level envelope has a point past the span of the clip or track it is on.
+   */
+  public data object LevelOutsideSpan : CompositionProblem
+
+  /**
+   * A clip's or a track's fades are longer together than the span they fade.
+   */
+  public data object FadesOverlap : CompositionProblem
+
+  /**
+   * A looping track lays more passes than one track is allowed.
+   */
+  public data object TooManyLoopPasses : CompositionProblem
+
+  /**
+   * What the spec asks of HDR cannot be met by the sources' grades, the effects or this device.
+   */
+  public data object HdrGradeConflict : CompositionProblem
+
+  /**
+   * The blurred fill cannot be drawn as asked on this backend.
+   */
+  public data object FillBlur : CompositionProblem
+
+  /**
+   * A frame call asked for an output height of zero or less.
+   */
+  public data object HeightNotPositive : CompositionProblem
+
+  /**
+   * The edit needs something past a limit of this backend's own, such as a rotation it cannot bake or more canvases
+   * than it draws.
+   */
+  public data object BackendLimit : CompositionProblem
+
+  /**
+   * The spec is strict and the backend would have had to change what it asked for.
+   *
+   * @property kind The kind of change the backend would have made.
+   */
+  @Poko
+  public class StrictRefused(
+    public val kind: AdjustmentKind,
+  ) : CompositionProblem
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [CompositionProblem]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : CompositionProblem
 }

@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.player.internal
 
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
@@ -436,7 +435,7 @@ internal class BrowserPlayerEngine(
         return platformError(broken, "The browser could not draw this composition.")
       }
 
-    if (!drawn) return FilmstripError.InvalidComposition(NO_FIRST_FRAME).toPlaybackError()
+    if (!drawn) return PlaybackError.Underlying(null, NO_FIRST_FRAME)
     firstFrameOwed = false
     emitEvent(PlaybackEvent.FirstFrameRendered)
     return null

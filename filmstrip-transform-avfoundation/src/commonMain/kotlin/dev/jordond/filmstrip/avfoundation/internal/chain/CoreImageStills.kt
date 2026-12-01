@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.chain
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.unlisted
@@ -90,7 +91,7 @@ private fun MediaSource.open(
 ): CIImage =
   when (this) {
     is MediaSource.Image -> {
-      image.open() ?: throw AvLoweringFailure(unreadable(image))
+      image.open() ?: throw AvLoweringFailure(FilmstripError.SourceUnreadable(image.describe(), unreadable(image)))
     }
     is MediaSource.Solid -> {
       CIImage(color = fillCIColor(color, transfer, alpha = (color ushr ALPHA_SHIFT) / OPAQUE)).imageByCroppingToRect(

@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -66,7 +66,7 @@ class BitratePlanTest {
       fixture.plan(composition(fixture.clip()), ExportSpec(bitrate = Bitrate.mbps(5), quality = VideoQuality.Low))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldContain "both a bitrate and a quality"
+    error.shouldBeRefusedFor(CompositionProblem.SpecConflict).message shouldContain "both a bitrate and a quality"
   }
 
   @Test
@@ -117,7 +117,8 @@ class BitratePlanTest {
       fixture.plan(composition(fixture.clip()), ExportSpec(bitrate = Bitrate.mbps(10), strict = true), device = device)
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldContain "at most 4 Mbps"
+    error.shouldBeRefusedFor(CompositionProblem.StrictRefused(AdjustmentKind.BitrateClamped)).message shouldContain
+      "at most 4 Mbps"
   }
 
   @Test

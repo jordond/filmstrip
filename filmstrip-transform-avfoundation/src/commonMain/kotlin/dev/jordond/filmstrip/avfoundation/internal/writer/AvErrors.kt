@@ -84,7 +84,7 @@ internal fun NSError.toFilmstripError(
     AVErrorInvalidCompositionTrackSegmentSourceStartTime,
     AVErrorInvalidCompositionTrackSegmentSourceDuration,
     -> {
-      FilmstripError.InvalidComposition("$detail $SPANS_HINT")
+      FilmstripError.Underlying(code.toInt(), "$detail $SPANS_HINT")
     }
     AVErrorEncoderNotFound,
     AVErrorUnsupportedOutputSettings,
