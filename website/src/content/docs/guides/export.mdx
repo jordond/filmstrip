@@ -71,6 +71,18 @@ rate above 30 fps. `VideoRate.Fixed` takes a bitrate as it is. `VideoRate.Auto`,
 When an encoder publishes a ceiling, a rate above it is held there and reported as a `BitrateClamped` adjustment.
 The plan's `output.bitrate` is the rate the encoder is handed.
 
+`audioBitrate` sets the audio rate. Left null, filmstrip picks one from the channel count and the `Quality` tier, the
+`High` tier when there is none, so a stereo AAC track at `High` gets 192 kbps on every backend. An asked rate outside
+what the codec takes is held to its range and reported as `BitrateClamped`. Setting one rules out a stream copy. The
+plan's `output.audioBitrate` is the rate the encoder is handed, and null when no audio is encoded.
+
+### Container
+
+`container` asks for `Container.Mp4`, `Mov` or `WebM`. Left null, filmstrip picks one and the plan's
+`output.container` says which. The file is written in that container whatever the sink is named. A container the
+backend doesn't write, or one that can't carry a codec the spec names, is refused when the export is planned, and a
+codec left on `Auto` is picked among the ones the container carries. See [Codecs](/reference/codecs/#containers).
+
 ### Key frames
 
 A player can only start decoding at a key frame, so the closer together they are, the less it decodes to land a seek.
@@ -113,13 +125,21 @@ them out of the export and lists each on the plan, so you can tell the user why 
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="run" />
 
+When only the outcome matters, `awaitFinished` runs the export and returns the `Success` or `Failure` it ended on,
+handing each `Progress` to a callback on the way. Cancelling the caller cancels the export.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="await" />
+
+The flow takes `sample` or `conflate` like any other when progress arrives faster than a UI wants it.
+
 - `Started` arrives when the work actually begins. Exports run one at a time across the process, so a second one
   waits for the first. On Apple an export with a [clip at a speed](/guides/edits/#speed) begins by rendering that clip's
   audio, so `Started` comes before the render and the first `Progress` only once frames are being written.
 - `Adjusted` only comes from the `export(composition, spec, sink)` overload, which plans for you. Running a plan you
   already have doesn't repeat it.
 - `Progress.fraction` only ever goes up.
-- `Success` carries where the file went, what it turned out to be, and every adjustment again.
+- `Success` carries where the file went as a `MediaOutput`, what it turned out to be, and every adjustment again. See
+  [Sources and sinks](/guides/sources-and-sinks/#where-an-export-went).
 
 There's no cancelled status. Cancel the collecting scope and the export stops.
 

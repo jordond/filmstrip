@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.export.awaitFinished
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -103,6 +104,19 @@ internal suspend fun runPlan(
       is ExportStatus.Success -> println("Wrote ${status.output}, ${status.info.duration}")
       is ExportStatus.Failure -> println("Failed: ${status.error.message}")
     }
+  }
+  // endregion
+}
+
+internal suspend fun awaitExport(
+  filmstrip: Filmstrip,
+  plan: ExportPlan,
+) {
+  // region await
+  val export = filmstrip.export(plan, MediaSink.temporary())
+  when (val finished = export.awaitFinished { println("${(it.fraction * 100).toInt()}%") }) {
+    is ExportStatus.Success -> println("Wrote ${finished.output}")
+    is ExportStatus.Failure -> println("Failed: ${finished.error.message}")
   }
   // endregion
 }

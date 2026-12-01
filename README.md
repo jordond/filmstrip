@@ -55,8 +55,9 @@ val plan = when (val verdict = filmstrip.plan(composition, ExportSpec.Upload)) {
   is Verdict.Incapable -> error("Can't export on this device: ${verdict.reasons}")
 }
 
-filmstrip.export(plan, MediaSink.temporary()).collect { status ->
-  if (status is ExportStatus.Success) println("Wrote ${status.output}")
+when (val finished = filmstrip.export(plan, MediaSink.temporary()).awaitFinished()) {
+  is ExportStatus.Success -> println("Wrote ${finished.output}")
+  is ExportStatus.Failure -> println("Failed: ${finished.error.message}")
 }
 ```
 

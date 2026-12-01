@@ -13,6 +13,8 @@ import Snippet from '../../../components/Snippet.astro'
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/ProbeAndFrames.kt" region="probe" />
 
+To probe a file an export wrote, turn its `Success.output` into a source with `toSourceOrNull()`.
+
 `MediaInfo` has the `duration`, a `video` and an `audio` track, either of which is null when the source has none, and
 `isExportable`, which is false for DRM-protected files. Those can't be exported or previewed, so check it first.
 

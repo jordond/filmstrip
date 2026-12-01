@@ -387,11 +387,35 @@ Apple's own video compositions fail the same way with no filmstrip code involved
 - Exports still work.
 - The iOS 27.2 simulator plays. Physical devices on iOS 27 haven't been tested.
 
+## One export at a time
+
+Exports run one at a time across the process, whichever backend runs them. A second one waits for the first, and its
+`Started` arrives when its turn comes.
+
+## Containers
+
+Each backend writes only some containers, see [Codecs](/reference/codecs/#containers). A container the backend doesn't
+write is refused when the export is planned, as `UnsupportedContainer`.
+
+- Android writes MP4 only. Its muxers write ISO BMFF and nothing else.
+- Apple writes no WebM, since `AVAssetWriter` has no WebM file type.
+- Chrome copies a stream into MP4 only, and encodes into all three.
+
+## Fractional frame rates
+
+A rate like 30000/1001 is kept exact on every backend, and each slot shows the source frame nearest its time.
+
+- Android's muxer stores video on a 90 kHz clock, so at 24000/1001, where a slot is no whole number of ticks, a frame
+  reads back up to one tick from its slot.
+- Apple writes an NTSC slot up to one tick after its time.
+- Chrome writes MP4 on the rate's own time scale and WebM on a 1 ms one.
+
 ## Sinks
 
 `MediaSink.Uri` takes only `file://` on Apple and ffmpeg, and ffmpeg also takes a bare path. Anything else is refused as
-`SinkUnwritable`. Android writes to any URI its content resolver can open. The browser ignores the URI and hands back an
-object URL. See [Sinks](/guides/sources-and-sinks/#sinks).
+`SinkUnwritable`. Android writes to any URI its content resolver can open. Each reports the URI it was handed as a
+`MediaOutput.Uri`. The browser ignores the URI and hands back a `MediaOutput.ObjectUrl`, and a path or a temporary sink
+becomes a `MediaOutput.Download`. See [Sinks](/guides/sources-and-sinks/#sinks).
 
 ## In-memory sources
 
