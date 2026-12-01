@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.SINK_PARENT_MISSING
 import dev.jordond.filmstrip.test.TestScratch
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.BetaInteropApi
@@ -25,7 +26,7 @@ class AvDestinationTest {
   @Test
   fun `takes a path whose parent directory exists`() {
     val path = TestScratch.directory + "filmstrip-destination.mp4"
-    val ready = resolveDestination(MediaSink.of(path)).shouldBeInstanceOf<DestinationResult.Ready>()
+    val ready = resolveDestination(MediaSink.of(path), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
 
     ready.destination.path shouldBe path
     ready.destination.sink shouldBe MediaSink.Path(path)
@@ -36,6 +37,7 @@ class AvDestinationTest {
     val failed =
       resolveDestination(
         MediaSink.of(TestScratch.directory + "filmstrip-absent/out.mp4"),
+        "mp4",
       ).shouldBeInstanceOf<DestinationResult.Failed>()
 
     failed.error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>().message shouldBe SINK_PARENT_MISSING
@@ -49,7 +51,11 @@ class AvDestinationTest {
       .writeToFile(taken, atomically = true, encoding = NSUTF8StringEncoding, error = null)
 
     try {
-      val failed = resolveDestination(MediaSink.of("$taken/out.mp4")).shouldBeInstanceOf<DestinationResult.Failed>()
+      val failed =
+        resolveDestination(
+          MediaSink.of("$taken/out.mp4"),
+          "mp4",
+        ).shouldBeInstanceOf<DestinationResult.Failed>()
 
       val unwritable = failed.error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
       unwritable.sink shouldBe "$taken/out.mp4"
@@ -61,16 +67,21 @@ class AvDestinationTest {
 
   @Test
   fun `takes a bare name as a file in the working directory`() {
-    val ready = resolveDestination(MediaSink.of("filmstrip-bare.mp4")).shouldBeInstanceOf<DestinationResult.Ready>()
+    val ready =
+      resolveDestination(
+        MediaSink.of("filmstrip-bare.mp4"),
+        "mp4",
+      ).shouldBeInstanceOf<DestinationResult.Ready>()
 
     ready.destination.path shouldBe "filmstrip-bare.mp4"
   }
 
   @Test
   fun `resolves a temporary sink to a real path under the temporary directory`() {
-    val ready = resolveDestination(MediaSink.Temporary).shouldBeInstanceOf<DestinationResult.Ready>()
+    val ready = resolveDestination(MediaSink.Temporary, "mov").shouldBeInstanceOf<DestinationResult.Ready>()
 
     ready.destination.path shouldStartWith AppleScratch.defaultRoot
+    ready.destination.path shouldEndWith ".mov"
     ready.destination.sink.shouldBeInstanceOf<MediaSink.Path>()
   }
 
@@ -78,12 +89,13 @@ class AvDestinationTest {
   fun `takes a file URL and refuses every other scheme`() {
     val path = TestScratch.directory + "filmstrip-url.mp4"
     val fileUrl = NSURL.fileURLWithPath(path).absoluteString!!
-    val ready = resolveDestination(MediaSink.ofUri(fileUrl)).shouldBeInstanceOf<DestinationResult.Ready>()
+    val ready = resolveDestination(MediaSink.ofUri(fileUrl), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
     ready.destination.path shouldBe path
 
     val refused =
       resolveDestination(
         MediaSink.ofUri("https://example.com/out.mp4"),
+        "mp4",
       ).shouldBeInstanceOf<DestinationResult.Failed>()
     refused.error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
   }
@@ -98,7 +110,7 @@ class AvDestinationTest {
       .writeToFile(path, atomically = true, encoding = NSUTF8StringEncoding, error = null)
     NSFileManager.defaultManager.fileExistsAtPath(path) shouldBe true
 
-    val ready = resolveDestination(MediaSink.of(path)).shouldBeInstanceOf<DestinationResult.Ready>()
+    val ready = resolveDestination(MediaSink.of(path), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
     ready.destination.discard()
 
     NSFileManager.defaultManager.fileExistsAtPath(path) shouldBe false

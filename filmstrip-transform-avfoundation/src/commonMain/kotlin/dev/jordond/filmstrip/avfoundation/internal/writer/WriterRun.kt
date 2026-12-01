@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TIMESCALE
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.platformFailure
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
@@ -45,6 +46,7 @@ import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetWriter
 import platform.AVFoundation.AVAssetWriterInput
 import platform.AVFoundation.AVFileTypeMPEG4
+import platform.AVFoundation.AVFileTypeQuickTimeMovie
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.mediaTimeScale
@@ -149,7 +151,11 @@ internal class WriterRun(
     val writer =
       memScoped {
         val failure = alloc<ObjCObjectVar<NSError?>>()
-        AVAssetWriter.assetWriterWithURL(destination.url, fileType = AVFileTypeMPEG4, error = failure.ptr)
+        AVAssetWriter.assetWriterWithURL(
+          destination.url,
+          fileType = resolved.output.container.fileType,
+          error = failure.ptr,
+        )
           ?: return Startup.Rejected(
             failure.value?.toFilmstripError(FailingSide.Writer)
               ?: FilmstripError.SinkUnwritable(destination.path, NO_WRITER),
@@ -499,3 +505,12 @@ internal fun refusesFallbackEncode(
   canCopy: Boolean,
   transfer: HdrTransfer?,
 ): Boolean = path == ExportPath.Copy && !canCopy && transfer != null
+
+// The planner refuses WebM here, since AVAssetWriter has no file type for it.
+private val Container.fileType: String?
+  get() =
+    when (this) {
+      Container.Mp4 -> AVFileTypeMPEG4
+      Container.Mov -> AVFileTypeQuickTimeMovie
+      Container.WebM -> error("AVAssetWriter writes no WebM.")
+    }

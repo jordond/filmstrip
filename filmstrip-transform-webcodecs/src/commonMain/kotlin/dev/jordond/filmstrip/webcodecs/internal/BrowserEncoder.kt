@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.AudioBufferSource
 import dev.jordond.filmstrip.webcodecs.internal.interop.Blob
 import dev.jordond.filmstrip.webcodecs.internal.interop.BufferTarget
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
+import dev.jordond.filmstrip.webcodecs.internal.interop.MovOutputFormat
 import dev.jordond.filmstrip.webcodecs.internal.interop.Mp4OutputFormat
 import dev.jordond.filmstrip.webcodecs.internal.interop.Output
 import dev.jordond.filmstrip.webcodecs.internal.interop.Quality
@@ -94,7 +95,7 @@ internal class BrowserEncoder private constructor(
         when (container) {
           Container.Mp4 -> Mp4OutputFormat()
           Container.WebM -> WebMOutputFormat()
-          Container.Mov -> error("The browser planner refuses a MOV export.")
+          Container.Mov -> MovOutputFormat()
         }
       val output =
         Output(

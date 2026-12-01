@@ -124,6 +124,11 @@ internal external class BufferTarget : JsAny {
 internal external class Mp4OutputFormat : JsAny
 
 /**
+ * The QuickTime container.
+ */
+internal external class MovOutputFormat : JsAny
+
+/**
  * The WebM container, for VP9.
  */
 internal external class WebMOutputFormat : JsAny

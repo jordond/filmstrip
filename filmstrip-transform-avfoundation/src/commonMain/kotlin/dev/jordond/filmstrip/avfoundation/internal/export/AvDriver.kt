@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.avfoundation.internal.writer.WriterRun
 import dev.jordond.filmstrip.avfoundation.internal.writer.avEncoderCapabilities
 import dev.jordond.filmstrip.avfoundation.internal.writer.resolveDestination
 import dev.jordond.filmstrip.capability.DeviceCapabilities
+import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
@@ -27,6 +28,7 @@ import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.effects.spatial.blurKernelLimit
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
@@ -189,7 +191,8 @@ internal class AvDriver(
       return Preparation.Failed(FilmstripError.SourceUnreadable(failure.source, failure.message))
     }
 
-    return when (val destination = resolveDestination(to)) {
+    val extension = resolved.output.container.fileExtension(audioOnly = resolved.audio == AudioSpec.AudioOnly)
+    return when (val destination = resolveDestination(to, extension)) {
       is DestinationResult.Failed -> Preparation.Failed(destination.error)
       is DestinationResult.Ready -> Preparation.Ready(composition, destination.destination)
     }

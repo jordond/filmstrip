@@ -62,16 +62,19 @@ internal sealed interface DestinationResult {
 }
 
 /**
- * Works out where to write for [sink].
+ * Works out where to write for [sink]. A temporary sink is named with [extension].
  */
 @OptIn(ExperimentalForeignApi::class)
-internal fun resolveDestination(sink: MediaSink): DestinationResult =
+internal fun resolveDestination(
+  sink: MediaSink,
+  extension: String,
+): DestinationResult =
   when (val arm = sink) {
     is MediaSink.Path -> {
       forFile(arm.path, MediaSink.Path(arm.path))
     }
     is MediaSink.Temporary -> {
-      val path = AppleScratch.defaultRoot + "filmstrip-" + NSUUID().UUIDString() + ".mp4"
+      val path = AppleScratch.defaultRoot + "filmstrip-" + NSUUID().UUIDString() + "." + extension
       DestinationResult.Ready(AvDestination(NSURL.fileURLWithPath(path), path, MediaSink.Path(path)))
     }
     is MediaSink.Uri -> {

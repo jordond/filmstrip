@@ -290,7 +290,7 @@ internal fun webmLimit(
  */
 internal val BROWSER_CONTAINERS: ContainerSupport =
   ContainerSupport(
-    writes = setOf(Container.Mp4, Container.WebM),
+    writes = setOf(Container.Mp4, Container.Mov, Container.WebM),
     copies = setOf(Container.Mp4),
     pick = ::containerFor,
     limit = ::webmLimit,
