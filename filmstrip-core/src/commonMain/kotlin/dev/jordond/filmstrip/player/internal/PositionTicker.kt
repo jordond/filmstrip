@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -21,7 +22,8 @@ import kotlin.time.Duration
  * @param read Reads the platform's current position.
  * @param emit Receives every read, starting with one at [start].
  */
-internal class PositionTicker(
+@InternalFilmstripApi
+public class PositionTicker(
   private val scope: CoroutineScope,
   private val interval: Duration,
   private val read: () -> Duration,
@@ -30,9 +32,11 @@ internal class PositionTicker(
   private var job: Job? = null
 
   /**
-   * Starts reading, emitting once straight away. Does nothing when already running.
+   * Starts reading, emitting once straight away.
+   *
+   * Does nothing when already running.
    */
-  fun start() {
+  public fun start() {
     if (job?.isActive == true) return
     job =
       scope.launch {
@@ -44,9 +48,11 @@ internal class PositionTicker(
   }
 
   /**
-   * Stops reading. Does nothing when already stopped.
+   * Stops reading and cancels the loop.
+   *
+   * Does nothing when already stopped.
    */
-  fun stop() {
+  public fun stop() {
     job?.cancel()
     job = null
   }

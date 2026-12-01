@@ -30,9 +30,9 @@ internal enum class Layer(
   // preview frame through the player. Declared below Player, since an enum entry cannot name one that comes later.
   Binaries(setOf(Core, Effects, Transform, Backend), mayTestWith = setOf(Player)),
 
-  // Fakes a consumer's tests run against. It reaches the player for the half of an engine with no platform in it.
+  // Fakes a consumer's tests run against, over core alone so a test classpath gets no backend.
   // Declared above the layers that test with it, since an enum entry cannot name one that comes later.
-  Testing(setOf(Core, Effects, Transform, Backend, Player)),
+  Testing(setOf(Core)),
   Compose(setOf(Core, Effects, Transform, Backend, Player), mayTestWith = setOf(Testing)),
   ComposeUi(setOf(Core, Effects, Transform, Backend, Player, Compose)),
   Umbrella(setOf(Core, Effects, Transform, Backend, Player)),
@@ -125,7 +125,7 @@ private val FORBIDDEN_EXTERNALS: Map<Layer, Set<String>> =
     Layer.Io to COMPOSE + "androidx.media3",
     Layer.IoCompose to setOf("androidx.media3"),
     Layer.Fixtures to COMPOSE,
-    Layer.Testing to COMPOSE,
+    Layer.Testing to COMPOSE + "androidx.media3",
   )
 
 /**

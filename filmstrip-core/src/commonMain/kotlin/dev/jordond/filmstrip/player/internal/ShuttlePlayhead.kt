@@ -1,8 +1,5 @@
 package dev.jordond.filmstrip.player.internal
 
-import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.player.ShuttleEdge
 import kotlin.time.Duration
 
@@ -55,24 +52,4 @@ internal fun shuttlePlayheadAt(
     rate < 0f && travelled <= bounds.start -> ShuttlePlayhead(bounds.start, ShuttleEdge.Start)
     else -> ShuttlePlayhead(travelled, null)
   }
-}
-
-/**
- * The span a shuttle may show in a composition [duration] long at [frameRate], as the times of its first and last
- * frames.
- *
- * That is the slots [playbackRange] plays, counted the way [loopWrapOf] counts a range's, or every slot of the
- * composition when there is no range or the range starts past the last one.
- */
-@InternalFilmstripApi
-public fun shuttleBoundsOf(
-  duration: Duration,
-  frameRate: Int,
-  playbackRange: TimeRange?,
-): ClosedRange<Duration> {
-  val span =
-    playbackRange?.let { loopWrapOf(it, duration, frameRate) }
-      ?: loopWrapOf(TimeRange(Duration.ZERO), duration, frameRate)
-      ?: return Duration.ZERO..Duration.ZERO
-  return outputSlotTime(span.firstSlot, frameRate)..outputSlotTime(span.lastSlot, frameRate)
 }

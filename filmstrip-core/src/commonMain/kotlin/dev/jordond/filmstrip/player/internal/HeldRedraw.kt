@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -44,7 +45,12 @@ internal class HeldRedraw(
 
 /**
  * Whether any effect that draws in this edit asks a preview to keep drawing a held frame.
+ *
+ * A paused engine redraws on a timer while this is true, so an effect that moves on its own keeps moving.
+ *
+ * @return True when at least one drawn effect asks for redraws while held.
  */
-internal fun Composition.redrawsWhileHeld(): Boolean =
+@InternalFilmstripApi
+public fun Composition.redrawsWhileHeld(): Boolean =
   (effects + tracks.flatMap { track -> track.effects + track.clips.flatMap { it.effects } })
     .any { it.redrawsWhileHeld && !it.isInert }
