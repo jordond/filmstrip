@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.transform.internal.negotiation
 
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.EnvelopePoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputLengthOf
@@ -92,15 +93,14 @@ class TrackLayingTest {
 
   @Test
   fun `a clip's level and fades are read against its own trim before anything else`() {
-    val loud = Track(listOf(Clip(fixture.clip().source, audio = AudioLevel.Volume(-1f))))
+    val late = AudioLevel.Envelope(listOf(EnvelopePoint(3.seconds, 1f)))
+    val loud = Track(listOf(Clip(fixture.clip().source, audio = late)))
     val long = Track(listOf(fixture.clip(fadeIn = 1.seconds, fadeOut = 1_500.milliseconds)))
 
     trackRefusal(0, loud, listOf(2.seconds), 2.seconds) shouldBe
-      "A clip's audio level asks for a negative or non-finite gain, or its envelope has points that fall outside " +
-      "the clip or run backwards."
+      "A clip's audio envelope has points that fall outside the clip or run backwards."
     trackRefusal(0, long, listOf(2.seconds), 3.seconds * MAX_LAID_PASSES) shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
+      "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
   @Test
@@ -116,15 +116,13 @@ class TrackLayingTest {
 
   @Test
   fun `a track's level and fades are read against the whole run`() {
-    val loud = Track(listOf(fixture.clip()), audio = AudioLevel.Volume(Float.NaN))
+    val loud = Track(listOf(fixture.clip()), audio = AudioLevel.Envelope(listOf(EnvelopePoint(3.seconds, 1f))))
     val crossing = Track(listOf(fixture.clip()), fadeIn = 2.seconds, fadeOut = 2.seconds)
 
     trackRefusal(0, loud, listOf(2.seconds), 2.seconds) shouldBe
-      "A track's audio level asks for a negative or non-finite gain, or its envelope has points that fall " +
-      "outside the track or run backwards."
+      "A track's audio envelope has points that fall outside the track or run backwards."
     trackRefusal(0, crossing, listOf(2.seconds), 3.seconds) shouldBe
-      "A track's fade is negative, longer than the track, or its fade in and fade out together run longer than " +
-      "the track, so the two ramps would cross."
+      "A track's fade in and fade out together run longer than the track, so the two ramps would cross."
     trackRefusal(0, crossing, listOf(2.seconds), 4.seconds).shouldBeNull()
   }
 

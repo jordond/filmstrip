@@ -235,7 +235,7 @@ abstract class PlayerEngineContractTest {
   open fun aPlayingShuttleEndsPlayingFromTheFrameShowing() = shuttles.aPlayingShuttleEndsPlayingFromTheFrameShowing()
 
   @Test
-  fun anInvalidShuttleRateThrows() = shuttles.anInvalidRateThrows()
+  fun anInvalidShuttleRateIsIgnored() = shuttles.anInvalidRateIsIgnored()
 
   @Test
   fun aPausedRelaxedSeekHoldsTheRequestedSlotThenStaysWhereItLanded() =

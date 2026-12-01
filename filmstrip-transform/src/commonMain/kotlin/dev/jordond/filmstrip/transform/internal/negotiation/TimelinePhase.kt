@@ -8,7 +8,6 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.resolve.flatGain
-import dev.jordond.filmstrip.transform.internal.resolve.isValid
 import dev.jordond.filmstrip.transform.internal.runLengthOf
 import kotlin.time.Duration
 
@@ -38,7 +37,6 @@ internal fun timelineOf(
     }
   val duration = windows.duration
 
-  if (!edit.audio.isValid) return Phase.Refused(invalid(COMPOSITION_LEVEL))
   val compositionGeometry = edit.effects.filter { it.stage == EffectStage.Geometry }
   val layer =
     TrackLayer(
@@ -94,5 +92,3 @@ private fun primaryCoversNoFrame(
 ): String =
   "The primary track's video runs $run, starting and ending on the same output frame at $frameRate fps, so " +
     "it covers none."
-
-private const val COMPOSITION_LEVEL = "The composition's audio volume asks for a negative or non-finite gain."

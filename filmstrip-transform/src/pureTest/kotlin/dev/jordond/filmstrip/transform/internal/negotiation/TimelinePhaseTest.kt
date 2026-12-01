@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
 import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -72,14 +71,6 @@ class TimelinePhaseTest {
     refusal(Composition(listOf(Track(listOf(emptied))))) shouldContain "trims to nothing"
   }
 
-  @Test
-  fun `a negative composition volume is refused`() {
-    val edit = Composition(listOf(Track(listOf(fixture.clip()))), audio = AudioSpec.Volume(-0.5f))
-
-    refusal(edit) shouldContain "negative or non-finite gain"
-  }
-
-  // A looping primary takes its run from the bed, and opening past the bed's end leaves it none.
   @Test
   fun `a primary that opens after the composition ends is refused`() {
     val late = Track(listOf(fixture.clip(duration = 1.seconds)), start = 6.seconds, looping = true)

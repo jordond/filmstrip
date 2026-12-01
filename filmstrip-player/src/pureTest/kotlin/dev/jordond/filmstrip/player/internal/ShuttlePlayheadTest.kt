@@ -5,7 +5,6 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.player.ShuttleEdge
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -128,15 +127,9 @@ class ShuttlePlayheadTest {
   }
 
   @Test
-  fun `the rates at the limit are accepted`() {
-    for (rate in listOf(32f, -32f, 0.01f, -0.01f, 3f, -7f)) requireShuttleRate(rate)
-  }
+  fun `a rate past the limit is clamped and one with no nearest rate is ignored`() {
+    val read = listOf(0f, -0f, Float.NaN, Float.POSITIVE_INFINITY, 0.01f, 16f, 32f, 64f, -7f, -64f).map(::shuttleRateOf)
 
-  @Test
-  fun `a zero or non-finite or oversized rate is refused`() {
-    val refused = listOf(0f, -0f, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 32.5f, -33f)
-    for (rate in refused) {
-      assertFailsWith<IllegalArgumentException> { requireShuttleRate(rate) }
-    }
+    read shouldBe listOf(null, null, null, null, 0.01f, 16f, MAX_SHUTTLE_RATE, MAX_SHUTTLE_RATE, -7f, -MAX_SHUTTLE_RATE)
   }
 }

@@ -18,7 +18,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestResult
-import kotlin.test.assertFailsWith
 import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
@@ -28,8 +27,8 @@ import kotlin.time.TimeSource
  * What a shuttle shows and reports, run by [PlayerEngineContractTest] on every backend.
  *
  * An engine that claims [PlayerFeature.Shuttle] moves the playhead frame by frame in the direction of the rate, holds
- * at each edge and resumes from the frame showing. One that does not claim it ignores both calls. Either way an
- * invalid rate throws.
+ * at each edge and resumes from the frame showing. One that does not claim it ignores both calls. Either way a rate
+ * with no nearest valid rate is ignored.
  *
  * @param createEngine Builds a fresh engine holding no composition.
  * @param fixture The composition each case shuttles through.
@@ -148,20 +147,18 @@ internal class ShuttleContract(
     }
 
   /**
-   * Hands every engine a rate no shuttle takes.
+   * Hands every engine a rate no shuttle can run at.
    *
-   * Each one throws, whether or not the engine claims the feature, and no shuttle starts.
+   * Each one is ignored, whether or not the engine claims the feature, and no shuttle starts.
    */
-  fun anInvalidRateThrows(): TestResult =
+  fun anInvalidRateIsIgnored(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
       withEngine(subject.engine) { recorder ->
         subject.engine.awaitComposition(fixture).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
 
-        for (invalid in listOf(0f, Float.NaN, Float.NEGATIVE_INFINITY, 32.5f, -33f)) {
-          assertFailsWith<IllegalArgumentException> { subject.engine.beginShuttle(invalid) }
-        }
+        for (invalid in listOf(0f, Float.NaN, Float.NEGATIVE_INFINITY)) subject.engine.beginShuttle(invalid)
         recorder.lastState.shuttleRate shouldBe null
       }
     }

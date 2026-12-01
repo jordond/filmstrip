@@ -285,45 +285,6 @@ class TrackPlanTest {
     return pass.gain.gainAt(at - pass.span.start)
   }
 
-  @Test
-  fun `a primary track that starts before the composition is refused by name`() {
-    val composition =
-      Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE)), start = (-500).milliseconds)))
-
-    val error =
-      fixture
-        .plan(composition)
-        .shouldBeInstanceOf<Verdict.Incapable>()
-        .reasons
-        .single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A track's start is negative, so it would begin before the composition does. A start is " +
-      "measured from the start of the composition and has to be zero or later."
-  }
-
-  // Every track is measured from the same start, so a bed that starts early is refused the same way
-  // a primary track is.
-  @Test
-  fun `an audio track that starts before the composition is refused by name`() {
-    val composition =
-      Composition(
-        listOf(
-          Track(listOf(fixture.clip(audioRate = AUDIO_RATE))),
-          Track(listOf(fixture.clip(audioRate = 48_000)), content = TrackContent.Audio, start = (-500).milliseconds),
-        ),
-      )
-
-    val error =
-      fixture
-        .plan(composition)
-        .shouldBeInstanceOf<Verdict.Incapable>()
-        .reasons
-        .single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A track's start is negative, so it would begin before the composition does. A start is " +
-      "measured from the start of the composition and has to be zero or later."
-  }
-
   private companion object {
     // Every clip carries audio, since a fade over a clip that has none is left out of the plan.
     const val AUDIO_RATE = 48_000

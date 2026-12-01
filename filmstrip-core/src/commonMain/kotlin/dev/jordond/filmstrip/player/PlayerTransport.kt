@@ -77,8 +77,8 @@ public interface PlayerTransport {
    * shuttle to the seek's target. [play] and [pause] end it into that state, and [beginScrub] and [stepFrames] end it
    * as [endShuttle] does. A shuttle is preview only and never reaches an export.
    *
-   * @param rate Composition seconds per second. Finite, not zero, and at most 32 in either direction.
-   * @throws IllegalArgumentException when [rate] is zero, not finite, or past 32 in either direction.
+   * @param rate Composition seconds per second. A rate past 32 in either direction runs at 32 that way, and zero or
+   * a rate that is not finite is ignored.
    */
   public fun beginShuttle(rate: Float)
 

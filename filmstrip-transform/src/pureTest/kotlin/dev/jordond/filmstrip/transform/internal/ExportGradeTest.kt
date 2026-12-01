@@ -179,7 +179,7 @@ class ExportGradeTest {
   @Test
   fun `a setting the export refuses is refused in the words of the export`() {
     val source = edit(fixture.clip(hdr = HdrTransfer.Pq))
-    val noHeight = ExportSpec(heightPx = 0)
+    val noHeight = ExportSpec(bitrate = Bitrate(4_000_000), quality = VideoQuality.High)
     val refusal =
       fixture
         .plan(source, noHeight, encodesHdr)

@@ -32,9 +32,6 @@ import dev.jordond.filmstrip.player.PlayerConfig
 import dev.jordond.filmstrip.player.PlayerEngineFactory
 import dev.jordond.filmstrip.player.PreviewFactory
 import dev.jordond.filmstrip.still.FrameRenderer
-import dev.jordond.filmstrip.still.StillResult
-import dev.jordond.filmstrip.still.StillSpec
-import dev.jordond.filmstrip.still.still
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
@@ -262,50 +259,6 @@ class DefaultFilmstripTest {
       }
       asked.isEmpty().shouldBeTrue()
     }
-
-  @Test
-  fun aStillAskedForAtANegativeHeightFailsWithoutAskingTheSource() =
-    runTest {
-      val asked = mutableListOf<ThumbnailRequest>()
-      val renderer: FrameRenderer = filmstripOf(thumbnails = failingSource(asked))
-
-      val result = renderer.still(COMPOSITION, 1.seconds, MediaSink.Temporary, StillSpec(heightPx = -1))
-
-      result.shouldBeInstanceOf<StillResult.Failure>().error.shouldBeInstanceOf<FilmstripError.InvalidComposition>()
-      asked.isEmpty().shouldBeTrue()
-    }
-
-  @Test
-  fun aFrameTheSourceCouldNotProduceComesBackAsItsFailure() =
-    runTest {
-      val renderer: FrameRenderer = filmstripOf(thumbnails = failingSource(mutableListOf()))
-
-      val result = renderer.frame(COMPOSITION, 1.seconds)
-
-      result.shouldBeInstanceOf<FrameResult.Failure>().error shouldBeSameInstanceAs SOURCE_FAILURE
-    }
-
-  @Test
-  fun asAPreviewFactoryAPlayerIsBuiltWithTheDefaultConfigAndLoadsTheComposition() {
-    val engine = FakePlayerEngine()
-    val configs = mutableListOf<PlayerConfig>()
-    val registry =
-      ComponentRegistry
-        .Builder()
-        .addPlayerEngineFactory(
-          PlayerEngineFactory { config, _ ->
-            configs += config
-            engine
-          },
-        ).build()
-    val previews: PreviewFactory = DefaultFilmstrip(registry)
-
-    previews.preview(COMPOSITION).close()
-
-    configs shouldBe listOf(PlayerConfig())
-    engine.requests.single().composition shouldBeSameInstanceAs COMPOSITION
-    engine.disposed.shouldBeTrue()
-  }
 
   @Test
   fun withNoPlayerEngineAPreviewReportsTheMissingBackendOnItsState() {

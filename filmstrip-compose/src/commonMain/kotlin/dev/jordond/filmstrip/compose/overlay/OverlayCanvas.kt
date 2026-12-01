@@ -17,6 +17,7 @@ import kotlin.math.roundToInt
  * the same on a phone stage, a desktop window and the export. Content wraps its own size inside the canvas.
  *
  * @property width How wide the output frame reads to the content laid out on it. Must be positive.
+ * @throws IllegalArgumentException when [width] is not positive and finite.
  */
 @Poko
 @Immutable

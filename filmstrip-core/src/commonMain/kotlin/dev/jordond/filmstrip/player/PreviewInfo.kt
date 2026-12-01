@@ -61,6 +61,7 @@ public sealed interface PreviewQualityPolicy {
    * is never scaled up.
    *
    * @property heightPx The tallest the preview may render, in pixels. At least one.
+   * @throws IllegalArgumentException when [heightPx] is below one.
    */
   @Poko
   public class CapHeight(

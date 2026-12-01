@@ -9,10 +9,10 @@ import dev.drewhamilton.poko.Poko
  * @property quality How much of the image a lossy [format] keeps, from 0 to 100. A value outside
  *   that range is clamped rather than refused, and [StillFormat.Png] ignores it.
  * @property heightPx The height to encode at, in pixels. The width follows from the frame's aspect.
- *   Null keeps the frame's own height, and a height of zero or less fails the still with
- *   [dev.jordond.filmstrip.FilmstripError.InvalidComposition]. A height that would scale the frame
- *   past the largest still filmstrip encodes is held to that size instead, so an upscale can grow a
- *   frame only so far.
+ *   Null keeps the frame's own height, and it is positive otherwise. A height that would scale the
+ *   frame past the largest still filmstrip encodes is held to that size instead, so an upscale can
+ *   grow a frame only so far.
+ * @throws IllegalArgumentException when [heightPx] is zero or less.
  */
 @Poko
 public class StillSpec(
@@ -20,6 +20,10 @@ public class StillSpec(
   public val quality: Int = DEFAULT_QUALITY,
   public val heightPx: Int? = null,
 ) {
+  init {
+    require(heightPx == null || heightPx > 0) { "A still height has to be positive or null, got $heightPx." }
+  }
+
   /**
    * A copy encoded as [format].
    */

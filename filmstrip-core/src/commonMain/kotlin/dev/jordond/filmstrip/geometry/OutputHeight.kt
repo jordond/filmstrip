@@ -6,9 +6,9 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 /**
  * The refusal for an output height that is not positive, or null when [heightPx] can be used.
  *
- * Every `heightPx` on the public API reads the same way. Null keeps the frame's own height and a positive value asks
- * for that height. Zero or a negative value is refused with the [FilmstripError.InvalidComposition] this returns, which
- * the export planner, [dev.jordond.filmstrip.still.FrameRenderer] and the still encoder all hand back as their failure.
+ * A `heightPx` handed to a frame call reads the way a spec's does. Null keeps the frame's own height and a positive
+ * value asks for that height. A spec throws on zero or less when it is built, and a call hands back the
+ * [FilmstripError.InvalidComposition] this returns as its failure instead.
  */
 @InternalFilmstripApi
 public fun outputHeightRefusal(heightPx: Int?): FilmstripError.InvalidComposition? =

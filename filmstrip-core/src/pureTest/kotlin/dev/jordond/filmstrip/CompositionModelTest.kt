@@ -277,13 +277,6 @@ class CompositionModelTest {
   }
 
   @Test
-  fun `a clip at a speed the planner will refuse has no duration yet`() {
-    listOf(0.0, -1.0, Double.NaN).forEach { speed ->
-      Clip(source("a"), TimeRange.of(Duration.ZERO, 3.seconds), speed = speed).duration.shouldBeNull()
-    }
-  }
-
-  @Test
   fun `the clip builder carries a speed`() {
     ClipBuilder(source("a")).speed(0.7).build().speed shouldBe 0.7
     ClipBuilder(source("a")).build().speed shouldBe 1.0

@@ -14,10 +14,8 @@ import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
-import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.SOLIDS_NEED_A_FRAME
-import dev.jordond.filmstrip.transform.internal.negotiation.solidDurationNotPositive
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -66,15 +64,6 @@ class SolidPlanTest {
       .plan(solids.withFrame(OutputFrame.Fixed(Size(640, 360))))
       .shouldBeInstanceOf<Verdict.Capable>()
       .plan.output.size shouldBe Size(640, 360)
-  }
-
-  @Test
-  fun `a solid held for no time refuses by name`() {
-    val empty = fixture.solidClip(duration = Duration.ZERO)
-    val incapable = fixture.plan(composition(fixture.clip(), empty)).shouldBeInstanceOf<Verdict.Incapable>()
-
-    incapable.reasons shouldContainExactly
-      listOf(FilmstripError.InvalidComposition(solidDurationNotPositive(empty.source as MediaSource.Solid)))
   }
 
   @Test

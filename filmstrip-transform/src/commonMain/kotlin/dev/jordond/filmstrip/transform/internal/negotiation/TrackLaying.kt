@@ -289,7 +289,7 @@ private fun fadesFit(
   fadeIn: Duration,
   fadeOut: Duration,
   length: Duration,
-): Boolean = fadeIn >= Duration.ZERO && fadeOut >= Duration.ZERO && fadeIn + fadeOut <= length
+): Boolean = fadeIn + fadeOut <= length
 
 private fun tooManyPasses(trackIndex: Int): String =
   "The track at index $trackIndex lays more than $MAX_LAID_PASSES passes, which is the most one track may " +
@@ -297,20 +297,16 @@ private fun tooManyPasses(trackIndex: Int): String =
     "for a pass per repeat. A track laid once lays one pass per clip."
 
 private const val TRACK_LEVEL =
-  "A track's audio level asks for a negative or non-finite gain, or its envelope has points " +
-    "that fall outside the track or run backwards."
+  "A track's audio envelope has points that fall outside the track or run backwards."
 
 private const val CLIP_LEVEL =
-  "A clip's audio level asks for a negative or non-finite gain, or its envelope has points " +
-    "that fall outside the clip or run backwards."
+  "A clip's audio envelope has points that fall outside the clip or run backwards."
 
 private const val TRACK_FADE =
-  "A track's fade is negative, longer than the track, or its fade in and fade out together run " +
-    "longer than the track, so the two ramps would cross."
+  "A track's fade in and fade out together run longer than the track, so the two ramps would cross."
 
 private const val CLIP_FADE =
-  "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-    "longer than the clip, so the two ramps would cross."
+  "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
 
 // Where the crop at [chainIndex] of a clip's flattened chain sits in its resolved effects. The lowering keeps the
 // chain's order, folding a run into one effect that names every spec it was folded from, so counting sources finds the

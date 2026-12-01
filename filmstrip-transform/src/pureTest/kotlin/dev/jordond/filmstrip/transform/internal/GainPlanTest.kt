@@ -283,23 +283,12 @@ class GainPlanTest {
   }
 
   @Test
-  fun `a negative fade is refused by name`() {
-    val verdict = fixture.plan(composition(fixture.clip(audioRate = AUDIO_RATE, fadeIn = -1_000.milliseconds)))
-
-    val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
-  }
-
-  @Test
   fun `a fade longer than the clip is refused by name`() {
     val verdict = fixture.plan(composition(fixture.clip(audioRate = AUDIO_RATE, fadeIn = 9_000.milliseconds)))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
+      "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
   @Test
@@ -311,8 +300,7 @@ class GainPlanTest {
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
+      "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
   @Test
@@ -327,8 +315,7 @@ class GainPlanTest {
         .reasons
         .single()
     error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A track's fade is negative, longer than the track, or its fade in and fade out together " +
-      "run longer than the track, so the two ramps would cross."
+      "A track's fade in and fade out together run longer than the track, so the two ramps would cross."
   }
 
   @Test
@@ -342,37 +329,6 @@ class GainPlanTest {
     verdict.shouldBeInstanceOf<Verdict.Incapable>()
   }
 
-  @Test
-  fun `an envelope asking for a negative gain is refused`() {
-    val negative = AudioLevel.Envelope(listOf(EnvelopePoint(Duration.ZERO, -1f)))
-    val verdict =
-      fixture.plan(
-        Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE).withAudio(negative))))),
-      )
-
-    verdict.shouldBeInstanceOf<Verdict.Incapable>()
-  }
-
-  // A constant level is held to the rule an envelope point is, at every scope.
-  @Test
-  fun `a negative or non-finite volume is refused at every scope`() {
-    for (gain in listOf(-0.5f, Float.NaN, Float.POSITIVE_INFINITY)) {
-      val clip = composition(fixture.clip(audioRate = AUDIO_RATE).withAudio(AudioLevel.Volume(gain)))
-      val track =
-        Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE)), audio = AudioLevel.Volume(gain))))
-      val whole = composition(fixture.clip(audioRate = AUDIO_RATE)).withAudio(AudioSpec.Volume(gain))
-
-      for (edit in listOf(clip, track, whole)) {
-        val error =
-          withClue("gain $gain") {
-            fixture.plan(edit).shouldBeInstanceOf<Verdict.Incapable>()
-          }.reasons.single()
-        error.shouldBeInstanceOf<FilmstripError.InvalidComposition>()
-      }
-    }
-  }
-
-  // Levels multiply and are not capped, so a boost plans at every scope like a cut does.
   @Test
   fun `a volume above one plans at every scope`() {
     val clip = composition(fixture.clip(audioRate = AUDIO_RATE).withAudio(AudioLevel.Volume(1.5f)))

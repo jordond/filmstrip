@@ -16,7 +16,7 @@ import kotlin.time.Duration
  * @property heightPx The most the output can be tall, in pixels. Width follows from the composition's aspect. A height
  * below the composition's own scales it down, and one at or above it keeps the composition's height, so a frame is
  * never scaled up. A composition framed by a still or by an [dev.jordond.filmstrip.edit.OutputFrame.Fixed] takes this
- * height as it is, up or down. Null keeps the composition's own height. A height of zero or less is refused. The
+ * height as it is, up or down. Null keeps the composition's own height, and it is positive otherwise. The
  * composition's own frame is the one its [dev.jordond.filmstrip.edit.Composition.frame] sets, then the composition's
  * geometry. A height here alone does not make that frame independent of the first clip, because it never scales up, so
  * use `OutputFrame.Fixed` for one size whichever clip is first.
@@ -25,7 +25,7 @@ import kotlin.time.Duration
  * Setting both this and [bitrate] is refused. Either one also blocks a stream copy.
  * @property videoCodec The codec to encode video with.
  * @property audioCodec The codec to encode audio with.
- * @property frameRate Output frame rate, or null to keep the source's. A rate of zero or less is refused.
+ * @property frameRate Output frame rate, or null to keep the source's. Positive when set.
  * @property hdr What to do about high dynamic range.
  * @property strict Fail rather than accept a fallback. False by default: fall back, and report every adjustment. Set it
  * when a byte budget or a codec requirement is non-negotiable. A tone map on a curve that departs from the one the
@@ -36,7 +36,8 @@ import kotlin.time.Duration
  * @property keyFrameInterval The longest the encoder goes between two key frames, or null for one second. A shorter
  * interval makes seeking in the written file cheaper and the file larger. It rounds to a whole number of frames, and
  * [OutputFormat.keyFrameSpacing] says how many. A stream copy keeps the source's own key frames, so the interval
- * neither applies to one nor blocks it. An interval of zero or less is refused.
+ * neither applies to one nor blocks it. Positive when set.
+ * @throws IllegalArgumentException when [heightPx], [frameRate] or [keyFrameInterval] is set to zero or less.
  */
 @Poko
 public class ExportSpec(
@@ -50,6 +51,14 @@ public class ExportSpec(
   public val strict: Boolean = false,
   public val keyFrameInterval: Duration? = null,
 ) {
+  init {
+    require(heightPx == null || heightPx > 0) { "An export height has to be positive or null, got $heightPx." }
+    require(frameRate == null || frameRate > 0) { "An export frame rate has to be positive or null, got $frameRate." }
+    require(keyFrameInterval == null || keyFrameInterval > Duration.ZERO) {
+      "A key frame interval has to be positive or null, got $keyFrameInterval."
+    }
+  }
+
   /**
    * A copy at most [heightPx] tall, or at the composition's own height when null.
    */

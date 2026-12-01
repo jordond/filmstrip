@@ -5,17 +5,13 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Composition
-import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.NormalizedRect
-import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.geometry.outputHeightRefusal
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -29,7 +25,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Which streams an output keeps, and the refusals that read only the shape of an edit and what its sources are.
@@ -88,39 +83,6 @@ class EditRefusalsTest {
       NO_PRIMARY_VIDEO
     message(Composition(listOf(Track(listOf(fixture.clip()), looping = true)))) shouldBe
       "Every track loops, so the composition has nothing to bound it."
-    message(Composition(listOf(Track(listOf(fixture.clip()), start = (-1).milliseconds)))) shouldBe
-      "A track's start is negative, so it would begin before the composition does. A start is measured from the " +
-      "start of the composition and has to be zero or later."
-  }
-
-  @Test
-  fun `an output frame with a side of zero or less is refused with the frame it asked for`() {
-    for (size in listOf(Size(0, 480), Size(640, -1))) {
-      message(composition(fixture.clip()).withFrame(OutputFrame.Fixed(size))) shouldBe frameSizeNotPositive(size)
-    }
-    for (aspect in listOf(AspectRatio(0, 1), AspectRatio(4, 0))) {
-      message(composition(fixture.clip()).withFrame(OutputFrame.Aspect(aspect))) shouldBe
-        frameAspectNotPositive(aspect)
-    }
-  }
-
-  @Test
-  fun `a frame rate of zero or less is refused with the rate it asked for`() {
-    val edit = composition(fixture.clip())
-
-    for (rate in listOf(0, -24)) {
-      message(edit, ExportSpec(frameRate = rate)) shouldBe
-        "The export asks for $rate fps, and a frame rate has to be positive. Leave it unset to keep the source's rate."
-    }
-  }
-
-  @Test
-  fun `a height of zero or less is refused the way every output height is`() {
-    val edit = composition(fixture.clip())
-
-    for (height in listOf(0, -720)) {
-      message(edit, ExportSpec(heightPx = height)) shouldBe outputHeightRefusal(height)?.message
-    }
   }
 
   @Test
@@ -203,22 +165,10 @@ class EditRefusalsTest {
   @Test
   fun `the first refusal wins when an edit breaks several rules`() {
     val edit =
-      Composition(listOf(Track(listOf(fixture.clip(exportable = false)), start = (-1).milliseconds)))
+      Composition(listOf(Track(listOf(fixture.clip(exportable = false)), looping = true)))
 
-    message(edit, ExportSpec(frameRate = 0)) shouldBe
-      "A track's start is negative, so it would begin before the composition does. A start is measured from the " +
-      "start of the composition and has to be zero or later."
-  }
-
-  @Test
-  fun `a clip speed outside the range is refused by name`() {
-    listOf(0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY, CLIP_SPEED_RANGE.endInclusive * 2).forEach { speed ->
-      val edit = composition(fixture.clip().withSpeed(speed))
-
-      val error = structuralRefusal(edit, ExportSpec(), fixture.infos(edit), Streams(true, false))
-
-      error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldContain "speed of $speed"
-    }
+    message(edit) shouldBe
+      "Every track loops, so the composition has nothing to bound it."
   }
 
   @Test

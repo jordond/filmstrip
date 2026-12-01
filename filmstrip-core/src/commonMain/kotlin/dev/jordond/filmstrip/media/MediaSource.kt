@@ -117,14 +117,19 @@ public sealed interface MediaSource {
    * on an [Image].
    *
    * @property color The colour as packed ARGB, as [dev.jordond.filmstrip.geometry.Fill.Solid] takes it.
-   * @property duration How long the colour is held.
+   * @property duration How long the colour is held. Longer than zero.
+   * @throws IllegalArgumentException when [duration] is zero or less.
    */
   @Poko
   @ExperimentalFilmstripApi
   public class Solid(
     public val color: Int,
     public val duration: Duration,
-  ) : MediaSource
+  ) : MediaSource {
+    init {
+      require(duration > Duration.ZERO) { "A solid has to be held for longer than zero, got $duration." }
+    }
+  }
 
   public companion object {
     /**

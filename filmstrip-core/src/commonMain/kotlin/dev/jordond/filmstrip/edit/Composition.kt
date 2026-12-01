@@ -125,19 +125,19 @@ public class Composition(
  * @property effects Effects applied to every clip on this track, after each clip's own.
  * @property audio What to do with this track's audio before it is mixed.
  * @property start Where in the composition this track begins. The track is silent before it, and the primary track
- * shows the composition's [Composition.fill] there. A negative start is refused with
- * [dev.jordond.filmstrip.FilmstripError.InvalidComposition] when the composition is planned.
+ * shows the composition's [Composition.fill] there. Zero or later.
  * @property looping Whether the track repeats until the longest non-looping track ends. The run of
  * clips is laid down again from the top as many times as it takes, and the last pass is cut where
  * it runs past the end. A composition needs at least one non-looping track to have a duration at
  * all.
  * @property fadeIn How long the audio takes to rise from silence, starting where the track does.
  * It multiplies [audio] rather than replacing it, so a fade over a level or an envelope reaches
- * what that asked for.
+ * what that asked for. Zero or longer.
  * @property fadeOut How long the audio takes to fall to silence before the track ends, which for a
- * [looping] track is where the composition ends.
+ * [looping] track is where the composition ends. Zero or longer.
  * @property audioEffects Audio effects run on every clip of this track, after each clip's own and before its level,
  * in the order given.
+ * @throws IllegalArgumentException when [start], [fadeIn] or [fadeOut] is negative.
  */
 @Poko
 public class Track(
@@ -151,6 +151,11 @@ public class Track(
   public val fadeOut: Duration = Duration.ZERO,
   public val audioEffects: List<AudioEffectSpec> = emptyList(),
 ) {
+  init {
+    require(start >= Duration.ZERO) { "A track starts at zero or later, got $start." }
+    requireFades(fadeIn, fadeOut)
+  }
+
   /**
    * How long this track runs, counting from the start of the composition.
    *
@@ -307,21 +312,22 @@ public val TrackContent.carriesVideo: Boolean
  *   included, since reaching it costs no accuracy.
  * @property fadeIn How long the audio takes to rise from silence, starting at the first kept
  *   sample. It multiplies [audio] rather than replacing it, so a fade over a level or an envelope
- *   reaches what that asked for. Measured on the composition timeline, so [speed] does not stretch it.
+ *   reaches what that asked for. Measured on the composition timeline, so [speed] does not stretch it. Zero or
+ *   longer.
  * @property fadeOut How long the audio takes to fall to silence before the last kept sample.
  *   Measured on the composition timeline back from the end of [trim], so retrimming the clip moves
- *   the fade with it and [speed] does not stretch it.
+ *   the fade with it and [speed] does not stretch it. Zero or longer.
  * @property speed How fast [trim] plays, where 2.0 runs it in half the time and 0.5 in twice the time, always keeping
  * the audio's pitch. [trim] stays in source time and everything else on this clip, the effects, overlays, fades and
- * envelopes, is in composition time. A speed outside [CLIP_SPEED_RANGE] is refused with
- * [dev.jordond.filmstrip.FilmstripError.InvalidComposition] when the composition is planned. A still shows the same
- * pixels at any speed, so its length ignores this.
+ * envelopes, is in composition time. Inside [CLIP_SPEED_RANGE]. A still shows the same pixels at any speed, so its
+ * length ignores this.
  * @property audioTrack Which of the source's audio tracks this clip plays, read off [MediaInfo.audioTracks], or null
  * for the one the container flags as the default, which is [MediaInfo.audio]. Every other audio track of the source is
  * left out, on a copy as well. An id the source does not carry is refused with
  * [dev.jordond.filmstrip.FilmstripError.InvalidComposition] when the composition is planned.
  * @property audioEffects Audio effects run on this clip's audio after its [speed] and before its level and fades, in
  * the order given.
+ * @throws IllegalArgumentException when [speed] is outside [CLIP_SPEED_RANGE], or [fadeIn] or [fadeOut] is negative.
  */
 @Poko
 public class Clip(
@@ -336,9 +342,16 @@ public class Clip(
   public val audioTrack: AudioTrackId? = null,
   public val audioEffects: List<AudioEffectSpec> = emptyList(),
 ) {
+  init {
+    require(isValidClipSpeed(speed)) {
+      "A clip's speed is from ${CLIP_SPEED_RANGE.start} to ${CLIP_SPEED_RANGE.endInclusive}, got $speed."
+    }
+    requireFades(fadeIn, fadeOut)
+  }
+
   /**
    * How long this clip runs on the composition timeline, or null while it is untrimmed or open-ended
-   * and the source has not been probed, or while [speed] is one the planner will refuse.
+   * and the source has not been probed.
    *
    * A still needs no probe, because its source already says how long it is held, so even an
    * open-ended trim over one resolves to the length a backend lays.
@@ -346,7 +359,7 @@ public class Clip(
   public val duration: Duration?
     get() =
       source.heldFor?.let { stillHold(it, trim) }
-        ?: trim?.duration?.takeIf { isValidClipSpeed(speed) }?.let { outputLengthOf(it, speed) }
+        ?: trim?.duration?.let { outputLengthOf(it, speed) }
 
   /**
    * A copy that reads from [source], keeping the trim and everything else as it was.
@@ -418,8 +431,7 @@ public class Clip(
  * Narrower than [AudioSpec]: a clip or a track can only scale its audio. Dropping the audio track,
  * or keeping audio while dropping video, is set on the composition. Levels multiply down the scopes
  * and are not capped, so a gain above `1f` boosts, and a [Mute] at any of them silences everything
- * below it. A negative or non-finite gain is refused with
- * [dev.jordond.filmstrip.FilmstripError.InvalidComposition] when the composition is planned.
+ * below it. A gain is finite and zero or more.
  *
  * The set is closed, so a `when` over it needs no `else`.
  */
@@ -439,12 +451,17 @@ public sealed interface AudioLevel {
    * Contribute at a scaled gain.
    *
    * @property gain The scale to apply, where `1f` is unchanged, `0f` matches [Mute] and anything
-   *   above `1f` boosts. Has to be finite and not negative.
+   *   above `1f` boosts. Finite and zero or more.
+   * @throws IllegalArgumentException when [gain] is negative or not finite.
    */
   @Poko
   public class Volume(
     public val gain: Float,
-  ) : AudioLevel
+  ) : AudioLevel {
+    init {
+      requireUsableGain(gain)
+    }
+  }
 
   /**
    * Contribute at a gain that moves over time.
@@ -470,17 +487,23 @@ public sealed interface AudioLevel {
 /**
  * One pinned gain in an [AudioLevel.Envelope].
  *
- * @property at How far this point sits from the edge named by [from].
+ * @property at How far this point sits from the edge named by [from]. Zero or later.
  * @property gain The scale here, where `1f` is unchanged, `0f` is silence and anything above `1f`
- *   boosts. Has to be finite and not negative.
+ *   boosts. Finite and zero or more.
  * @property from Which edge of the scope [at] is measured from.
+ * @throws IllegalArgumentException when [at] is negative, or [gain] is negative or not finite.
  */
 @Poko
 public class EnvelopePoint(
   public val at: Duration,
   public val gain: Float,
   public val from: EnvelopeAnchor = EnvelopeAnchor.Start,
-)
+) {
+  init {
+    require(at >= Duration.ZERO) { "An envelope point sits at zero or later from its edge, got $at." }
+    requireUsableGain(gain)
+  }
+}
 
 /**
  * Which edge of a clip or track an [EnvelopePoint] is measured from.
@@ -535,10 +558,29 @@ public sealed interface AudioSpec {
    * Keep the track at a scaled gain. Unlike a player's volume, this reaches the exported file.
    *
    * @property gain The scale to apply, where `1f` is unchanged, `0f` matches [Mute] and anything
-   *   above `1f` boosts. Has to be finite and not negative.
+   *   above `1f` boosts. Finite and zero or more.
+   * @throws IllegalArgumentException when [gain] is negative or not finite.
    */
   @Poko
   public class Volume(
     public val gain: Float,
-  ) : AudioSpec
+  ) : AudioSpec {
+    init {
+      requireUsableGain(gain)
+    }
+  }
+}
+
+// A gain scales audio, so any finite value from zero up. Nothing caps it, since levels multiply down the scopes.
+private fun requireUsableGain(gain: Float) {
+  require(gain.isFinite() && gain >= 0f) { "A gain is finite and zero or more, got $gain." }
+}
+
+private fun requireFades(
+  fadeIn: Duration,
+  fadeOut: Duration,
+) {
+  require(fadeIn >= Duration.ZERO && fadeOut >= Duration.ZERO) {
+    "A fade lasts zero or longer, got $fadeIn in and $fadeOut out."
+  }
 }

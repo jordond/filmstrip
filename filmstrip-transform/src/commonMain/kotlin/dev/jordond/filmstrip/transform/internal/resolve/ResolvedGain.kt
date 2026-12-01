@@ -295,38 +295,18 @@ internal fun fadeEnvelope(
 /**
  * Whether this level can be applied over a scope [length] long.
  *
- * Every gain it names has to pass [isUsableGain]. An envelope's points also have to sit inside
- * `[0, length]` once anchored, with times that do not run backwards. The planner refuses a
- * composition this returns false for, which is where a level read off disk rather than built by the
- * DSL is checked.
+ * Every gain is already usable, since a level checks its own when built. An envelope's points also have to sit inside
+ * `[0, length]` once anchored, with times that do not run backwards, which only the scope's length can say.
  */
 @InternalFilmstripApi
 public fun AudioLevel.isValidOver(length: Duration): Boolean =
   when (this) {
-    is AudioLevel.Inherit, is AudioLevel.Mute -> true
-    is AudioLevel.Volume -> isUsableGain(gain)
+    is AudioLevel.Inherit, is AudioLevel.Mute, is AudioLevel.Volume -> true
     is AudioLevel.Envelope -> isValidOver(length)
   }
 
-/**
- * Whether the composition's level can be applied, held to the same [isUsableGain] rule a clip's or
- * a track's is.
- */
-@InternalFilmstripApi
-public val AudioSpec.isValid: Boolean
-  get() = this !is AudioSpec.Volume || isUsableGain(gain)
-
-/**
- * Whether [gain] is a scale a level can apply, which is any finite value from zero up.
- *
- * Above one boosts the audio, and nothing caps it, since levels multiply down the scopes and a
- * track can lift what a clip lowered.
- */
-@InternalFilmstripApi
-public fun isUsableGain(gain: Float): Boolean = gain.isFinite() && gain >= 0f
-
 private fun AudioLevel.Envelope.isValidOver(length: Duration): Boolean {
-  if (points.any { !isUsableGain(it.gain) || it.at < Duration.ZERO || it.at > length }) return false
+  if (points.any { it.at > length }) return false
   val times = points.resolvedOver(length).map { it.first }
   return times == times.sorted()
 }
