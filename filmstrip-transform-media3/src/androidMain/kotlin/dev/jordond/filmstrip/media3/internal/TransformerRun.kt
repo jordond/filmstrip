@@ -87,9 +87,20 @@ internal class TransformerRun(
 
   private val encoders =
     EncoderColor(
-      encoderFactory(context, resolved.output.bitrate, keyFrameSecondsOf(resolved.output)),
+      encoderFactory(
+        context,
+        resolved.output.bitrate,
+        keyFrameSecondsOf(resolved.output),
+        resolved.output.audioBitrate,
+      ),
       { encoder ->
-        pinnedEncoderFactory(context, encoder, resolved.output.bitrate, keyFrameSecondsOf(resolved.output))
+        pinnedEncoderFactory(
+          context,
+          encoder,
+          resolved.output.bitrate,
+          keyFrameSecondsOf(resolved.output),
+          resolved.output.audioBitrate,
+        )
       },
       MeasuredEncoderColor.Device,
       frameRate = resolved.output.frameRate,

@@ -49,6 +49,7 @@ class AndroidPinnedEncoderFactoryTest {
             name,
             bitrate = null,
             keyFrameSeconds = null,
+            audioBitrate = null,
           ).createForVideoEncoding(format(mimeType), null)
         try {
           codec.name shouldBe name
@@ -68,6 +69,7 @@ class AndroidPinnedEncoderFactoryTest {
           UNLISTED,
           bitrate = null,
           keyFrameSeconds = null,
+          audioBitrate = null,
         ).createForVideoEncoding(format(MimeTypes.VIDEO_H264), null)
       }
 

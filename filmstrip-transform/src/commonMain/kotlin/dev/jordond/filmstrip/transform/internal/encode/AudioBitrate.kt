@@ -42,7 +42,8 @@ public fun resolveAudioBitrate(
  * AAC is held to 32 to 160 kbps a channel, which AudioToolbox, ffmpeg's encoder and MediaCodec all accept. Opus is
  * held to 6 to 255 kbps a channel, the range libopus documents.
  */
-internal fun audioBitrateRangeOf(
+@InternalFilmstripApi
+public fun audioBitrateRangeOf(
   codec: AudioCodec,
   channelCount: Int,
 ): LongRange? {
