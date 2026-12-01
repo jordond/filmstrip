@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effects.geometry.applyTo
 import dev.jordond.filmstrip.effects.geometry.crop
 import dev.jordond.filmstrip.effects.geometry.retainedRect
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
@@ -51,7 +52,7 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
             }
           },
           temporaryPath("odd-cut"),
-          ExportSpec(bitrate = COLOR_READ_BITRATE),
+          ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
         )
 
       val written = frameOf(path)
@@ -79,7 +80,7 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
                 fill(Fill.Solid(SLATE.toArgb()))
               },
               temporaryPath("canvas-frame"),
-              ExportSpec(bitrate = COLOR_READ_BITRATE),
+              ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
             )
           val first = (filmstrip.probe(MediaSource.of(fixture(order.first()))) as ProbeResult.Success).info.video!!
           val content = placementOf(first.displaySize, listOf(emptyList(), stages), plan.output.size).drawnRect

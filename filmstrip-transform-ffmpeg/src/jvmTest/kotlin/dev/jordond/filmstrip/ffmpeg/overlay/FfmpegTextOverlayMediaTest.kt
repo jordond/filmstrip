@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegExportEngine
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
@@ -219,7 +220,7 @@ class FfmpegTextOverlayMediaTest {
     val WINDOW = TimeRange.of(500.milliseconds, 1_500.milliseconds)
     val FADE: OverlayAnimation = fade(inDuration = 1.seconds)
     val SDR_SPEC = ExportSpec(heightPx = 480)
-    val HDR_SPEC = ExportSpec(heightPx = 480, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+    val HDR_SPEC = ExportSpec(heightPx = 480, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
 
     // A square inside the plate's padding, clear of every glyph.
     const val PROBE_AT = 4

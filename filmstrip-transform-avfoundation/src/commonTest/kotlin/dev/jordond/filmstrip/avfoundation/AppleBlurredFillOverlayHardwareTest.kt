@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
@@ -189,7 +190,7 @@ class AppleBlurredFillOverlayHardwareTest {
     const val PORTRAIT = "apple_export_portrait.mp4"
     val TIMEOUT = 2.seconds * 60
 
-    val SPEC = ExportSpec(heightPx = 180, bitrate = COLOR_READ_BITRATE)
+    val SPEC = ExportSpec(heightPx = 180, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     val CLIP = 1.seconds
     val MIDDLE = CLIP / 2
     const val CLIP_BADGE_SCALE = 0.5f

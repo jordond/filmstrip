@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -24,7 +25,7 @@ internal fun spec(): ExportSpec {
   val spec =
     ExportSpec(
       heightPx = 720,
-      bitrate = Bitrate.mbps(2),
+      videoRate = VideoRate.Fixed(Bitrate.mbps(2)),
       videoCodec = VideoCodec.H264,
       frameRate = FrameRate.of(30),
       hdr = HdrMode.ToneMapToSdr,
@@ -35,7 +36,7 @@ internal fun spec(): ExportSpec {
 
 internal fun quality(): ExportSpec {
   // region quality
-  val draft = ExportSpec(heightPx = 480, quality = VideoQuality.Low)
+  val draft = ExportSpec(heightPx = 480, videoRate = VideoRate.Quality(VideoQuality.Low))
   // endregion
   return draft
 }

@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
@@ -83,8 +84,7 @@ class ValueCopiesTest {
   private val exportSpec =
     ExportSpec(
       720,
-      Bitrate.mbps(3),
-      VideoQuality.Low,
+      VideoRate.Fixed(Bitrate.mbps(3)),
       VideoCodec.Hevc,
       AudioCodec.Aac,
       FrameRate.of(24),
@@ -285,8 +285,7 @@ class ValueCopiesTest {
       s.withHeightPx(null) to
         ExportSpec(
           null,
-          s.bitrate,
-          s.quality,
+          s.videoRate,
           s.videoCodec,
           s.audioCodec,
           s.frameRate,
@@ -294,23 +293,10 @@ class ValueCopiesTest {
           s.strict,
           s.keyFrameInterval,
         ),
-      s.withBitrate(null) to
+      s.withVideoRate(VideoRate.Quality(VideoQuality.Medium)) to
         ExportSpec(
           s.heightPx,
-          null,
-          s.quality,
-          s.videoCodec,
-          s.audioCodec,
-          s.frameRate,
-          s.hdr,
-          s.strict,
-          s.keyFrameInterval,
-        ),
-      s.withQuality(VideoQuality.Medium) to
-        ExportSpec(
-          s.heightPx,
-          s.bitrate,
-          VideoQuality.Medium,
+          VideoRate.Quality(VideoQuality.Medium),
           s.videoCodec,
           s.audioCodec,
           s.frameRate,
@@ -321,8 +307,7 @@ class ValueCopiesTest {
       s.withVideoCodec(VideoCodec.H264) to
         ExportSpec(
           s.heightPx,
-          s.bitrate,
-          s.quality,
+          s.videoRate,
           VideoCodec.H264,
           s.audioCodec,
           s.frameRate,
@@ -333,8 +318,7 @@ class ValueCopiesTest {
       s.withAudioCodec(AudioCodec.Auto) to
         ExportSpec(
           s.heightPx,
-          s.bitrate,
-          s.quality,
+          s.videoRate,
           s.videoCodec,
           AudioCodec.Auto,
           s.frameRate,
@@ -345,8 +329,7 @@ class ValueCopiesTest {
       s.withFrameRate(FrameRate.of(60)) to
         ExportSpec(
           s.heightPx,
-          s.bitrate,
-          s.quality,
+          s.videoRate,
           s.videoCodec,
           s.audioCodec,
           FrameRate.of(60),
@@ -357,8 +340,7 @@ class ValueCopiesTest {
       s.withHdr(HdrMode.ToneMapToSdr) to
         ExportSpec(
           s.heightPx,
-          s.bitrate,
-          s.quality,
+          s.videoRate,
           s.videoCodec,
           s.audioCodec,
           s.frameRate,
@@ -369,8 +351,7 @@ class ValueCopiesTest {
       s.withStrict(false) to
         ExportSpec(
           s.heightPx,
-          s.bitrate,
-          s.quality,
+          s.videoRate,
           s.videoCodec,
           s.audioCodec,
           s.frameRate,
@@ -379,14 +360,19 @@ class ValueCopiesTest {
           s.keyFrameInterval,
         ),
       s.withKeyFrameInterval(null) to
-        ExportSpec(s.heightPx, s.bitrate, s.quality, s.videoCodec, s.audioCodec, s.frameRate, s.hdr, s.strict, null),
+        ExportSpec(s.heightPx, s.videoRate, s.videoCodec, s.audioCodec, s.frameRate, s.hdr, s.strict, null),
     )
   }
 
   @Test
   fun presetsCopyLikeAnyOtherSpec() {
     ExportSpec.Upload.withHeightPx(720) shouldBe
-      ExportSpec(heightPx = 720, bitrate = Bitrate.mbps(4), videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
+      ExportSpec(
+        heightPx = 720,
+        videoRate = VideoRate.Fixed(Bitrate.mbps(4)),
+        videoCodec = VideoCodec.H264,
+        hdr = HdrMode.ToneMapToSdr,
+      )
     ExportSpec.Upload.heightPx shouldBe 1080
   }
 

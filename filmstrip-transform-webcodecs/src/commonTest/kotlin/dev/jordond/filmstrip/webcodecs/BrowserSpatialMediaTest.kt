@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.effects.spatial.GaussianBlur
 import dev.jordond.filmstrip.effects.spatial.Vignette
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
@@ -255,7 +256,8 @@ class BrowserSpatialMediaTest {
         tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(vignette))))),
         audio = AudioSpec.Remove,
       )
-    val spec = ExportSpec(bitrate = MEASURING_BITRATE, audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
+    val spec =
+      ExportSpec(videoRate = VideoRate.Fixed(MEASURING_BITRATE), audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
     val success = exportOf(composition, MediaSink.Uri(""), spec)
     val frame = decodeTenBitFrames(outputOf(success), transfer).firstOrNull().shouldNotBeNull()
 

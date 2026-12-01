@@ -125,9 +125,9 @@ public interface PlayerTransport {
    * to.
    *
    * A spec that moves the grade or the frame rate rebuilds the pipeline and keeps the transport, and the playhead lands
-   * on the new grid. One that leaves both alone rebuilds nothing. A spec its export refuses reaches the listeners as [PlaybackError.UnsupportedFormat]
-   * in the planner's words, and the frame on screen stays. That is a refused grade, and also a refused setting such as
-   * a height of zero or a bitrate named beside a quality.
+   * on the new grid. One that leaves both alone rebuilds nothing. A spec its export refuses reaches the listeners as
+   * [PlaybackError.UnsupportedFormat] in the planner's words, and the frame on screen stays. That is a refused grade,
+   * and also a refused setting such as a codec this engine cannot write.
    */
   public fun setExportSpec(spec: ExportSpec)
 }

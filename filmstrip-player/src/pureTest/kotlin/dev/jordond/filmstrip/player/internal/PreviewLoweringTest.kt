@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
@@ -109,7 +110,7 @@ class PreviewLoweringTest {
   fun `every lowering takes the grade of the export and a frame spec without its settings`() =
     runTest {
       val resolver = RecordingResolve(answer = ExportGrade.Settled(ResolvedHdr.ToneMap))
-      val export = ExportSpec(hdr = HdrMode.ToneMapToSdr, bitrate = Bitrate.mbps(8))
+      val export = ExportSpec(hdr = HdrMode.ToneMapToSdr, videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
 
       lowerAtHeight(EDIT, MID_HEIGHT, export, resolver.grade, resolve = resolver.resolve)
         .shouldBeInstanceOf<PlanResult.Ready<HeightLowering>>()

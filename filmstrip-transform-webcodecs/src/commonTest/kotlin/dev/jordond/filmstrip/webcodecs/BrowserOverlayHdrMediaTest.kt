@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
@@ -432,7 +433,7 @@ class BrowserOverlayHdrMediaTest {
 
     val SPEC =
       ExportSpec(
-        bitrate = MEASURING_BITRATE,
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
         audioCodec = AudioCodec.None,
         frameRate = FrameRate.of(FRAME_RATE),
         hdr = HdrMode.KeepHdr,

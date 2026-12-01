@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
@@ -137,7 +138,7 @@ class ExportPlannerTest {
 
   @Test
   fun `a bitrate target on an otherwise untouched clip transcodes`() {
-    val verdict = fixture.plan(composition(fixture.clip()), ExportSpec(bitrate = Bitrate.mbps(2)))
+    val verdict = fixture.plan(composition(fixture.clip()), ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(2))))
 
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Transcode
   }

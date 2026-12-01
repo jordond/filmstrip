@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
 import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
@@ -440,7 +441,7 @@ class AndroidSpriteSheetMediaTest {
 
     // The output the other exports make, at the bitrate a pixel read is measured at so the encode moves a flat cell
     // less.
-    val MEASURING = ExportSpec(heightPx = 240, bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
+    val MEASURING = ExportSpec(heightPx = 240, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
     const val SCALE = 0.25f
     const val MAX_SIDE = 4096
 

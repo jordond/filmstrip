@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.effects.geometry.rotate
 import dev.jordond.filmstrip.effects.overlay.imageOverlay
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.FlipAxis
 import dev.jordond.filmstrip.geometry.NormalizedRect
@@ -354,7 +355,7 @@ class AppleEffectHardwareTest {
   private companion object {
     const val SOURCE = "apple_export_a.mp4"
     val TIMEOUT = 2.seconds * 60
-    val SPEC = ExportSpec(heightPx = 180, bitrate = COLOR_READ_BITRATE)
+    val SPEC = ExportSpec(heightPx = 180, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
 
     const val QUARTER_TURN = 90
     const val HALF = 0.5f

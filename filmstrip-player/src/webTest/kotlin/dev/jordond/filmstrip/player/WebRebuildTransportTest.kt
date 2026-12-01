@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -136,7 +137,7 @@ class WebRebuildTransportTest {
     val planner = StubbedGradePlanner()
     held(webFixtureComposition(), planner) { engine, recorder, _ ->
       val loads = engine.platformLoads
-      val spec = ExportSpec(bitrate = Bitrate.mbps(8))
+      val spec = ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
 
       engine.setExportSpec(spec)
       awaitContract("the new spec to be planned") { planner.specs.last() == spec }

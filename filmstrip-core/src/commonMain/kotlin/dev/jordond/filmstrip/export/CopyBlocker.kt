@@ -80,8 +80,8 @@ public enum class CopyBlocker {
   HeightSet,
 
   /**
-   * [ExportSpec.bitrate] names a rate or [ExportSpec.quality] names a tier, which only an encoder can
-   * deliver.
+   * [ExportSpec.videoRate] is something other than [VideoRate.Auto], a fixed rate or a quality tier, which only an
+   * encoder can deliver.
    */
   BitrateSet,
 

@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
@@ -29,7 +30,7 @@ import kotlin.time.Duration.Companion.seconds
 internal object PlanFixtures {
   const val BROKEN = "the prober threw"
   val KEEP = ExportSpec(hdr = HdrMode.KeepHdr)
-  val BITRATE = ExportSpec(bitrate = Bitrate.mbps(8))
+  val BITRATE = ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
   val RATE = ExportSpec(frameRate = FrameRate.of(24))
   val CAPPED = PreviewQualityPolicy.CapHeight(360)
   val RECAPPED = PreviewQualityPolicy.CapHeight(480)

@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.effectsRevision
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
@@ -119,7 +120,7 @@ class FfmpegExportSpecMediaTest {
         }
 
         val settled = engine.platformLoads
-        engine.setExportSpec(ExportSpec(hdr = HdrMode.ToneMapToSdr, bitrate = Bitrate.mbps(8)))
+        engine.setExportSpec(ExportSpec(hdr = HdrMode.ToneMapToSdr, videoRate = VideoRate.Fixed(Bitrate.mbps(8))))
         engine.awaitQuiet()
         engine.platformLoads shouldBe settled
       }

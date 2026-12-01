@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
 import dev.jordond.filmstrip.ffmpeg.ffmpegExportEngine
 import dev.jordond.filmstrip.geometry.Size
@@ -128,7 +129,13 @@ private class ExportedFile(
 private suspend fun exportOf(composition: Composition): ExportedFile {
   val engine = ffmpegExportEngine(CONTRACT_COMPONENTS)
   val plan =
-    when (val verdict = engine.plan(composition, ExportSpec(bitrate = PREVIEW_PARITY_EXPORT_BITRATE))) {
+    when (
+      val verdict =
+        engine.plan(
+          composition,
+          ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE)),
+        )
+    ) {
       is Verdict.Capable -> verdict.plan
       is Verdict.Degraded -> verdict.plan
       is Verdict.Incapable -> fail("the export refused the fixture: ${verdict.reasons.first().message}")

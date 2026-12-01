@@ -10,14 +10,15 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration.Companion.seconds
 
 /**
  * The rows of the export menu, and the one place an [ExportSpec] is built from them.
  *
- * A spec that names both a bitrate and a quality tier is refused, so setting either one clears the other and the menu
- * never shows a value the export would not use.
+ * A spec picks its video bitrate one way, as a fixed rate or a quality tier, so setting either row clears the other and
+ * the menu never shows a value the export would not use.
  */
 @Stable
 public class ExportOptions {
@@ -52,8 +53,7 @@ public class ExportOptions {
   public fun spec(): ExportSpec =
     ExportSpec(
       heightPx = targetHeight,
-      bitrate = bitrateMbps?.let(Bitrate::mbps),
-      quality = quality,
+      videoRate = videoRate(),
       videoCodec = videoCodec,
       audioCodec = audioCodec,
       frameRate = frameRate,
@@ -73,8 +73,19 @@ public class ExportOptions {
     hdr = preset.hdr
     strict = preset.strict
     keyFrameSeconds = preset.keyFrameInterval?.inWholeSeconds?.toInt()
-    bitrateState = preset.bitrate?.let { (it.bitsPerSecond / BITS_PER_MBPS).toInt() }
-    qualityState = preset.quality
+    val rate = preset.videoRate
+    bitrateState = (rate as? VideoRate.Fixed)?.let { (it.bitrate.bitsPerSecond / BITS_PER_MBPS).toInt() }
+    qualityState = (rate as? VideoRate.Quality)?.tier
+  }
+
+  private fun videoRate(): VideoRate {
+    val mbps = bitrateMbps
+    val tier = quality
+    return when {
+      mbps != null -> VideoRate.Fixed(Bitrate.mbps(mbps))
+      tier != null -> VideoRate.Quality(tier)
+      else -> VideoRate.Auto
+    }
   }
 
   public companion object {

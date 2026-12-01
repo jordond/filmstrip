@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
@@ -280,7 +281,7 @@ class NoEncoderNegotiationTest {
   @Test
   fun `a required HDR grade with no HDR encoder is refused on the preview's read in the export's words`() {
     val edit = composition(clip(HdrTransfer.Pq))
-    val keep = ExportSpec(hdr = HdrMode.KeepHdr, bitrate = Bitrate.mbps(8))
+    val keep = ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
     val ask = Ask(keep, nothing, fixture.infos(edit))
 
     val refusal = planner().exportGradeOf(edit, ask).shouldBeInstanceOf<ExportGrade.Refused>().error

@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
@@ -84,8 +85,8 @@ class ExportGradeTest {
         ExportSpec(videoCodec = VideoCodec.H264),
         ExportSpec(audioCodec = AudioCodec.Aac),
         ExportSpec(heightPx = 720),
-        ExportSpec(bitrate = Bitrate.mbps(8)),
-        ExportSpec(quality = VideoQuality.High),
+        ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(8))),
+        ExportSpec(videoRate = VideoRate.Quality(VideoQuality.High)),
       )
     val edit = edit(fixture.clip(hdr = HdrTransfer.Pq))
 
@@ -159,7 +160,7 @@ class ExportGradeTest {
     val forced = edit(fixture.clip(hdr = HdrTransfer.Pq, effects = listOf(needsSdr)))
     val copyBlocked = edit(fixture.clip(hdr = HdrTransfer.Pq))
     val keep = ExportSpec(hdr = HdrMode.KeepHdr)
-    val keepNamed = ExportSpec(hdr = HdrMode.KeepHdr, bitrate = Bitrate.mbps(8))
+    val keepNamed = ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
 
     fun exportRefusal(
       edit: Composition,
@@ -178,23 +179,9 @@ class ExportGradeTest {
   }
 
   @Test
-  fun `a setting the export refuses is refused in the words of the export`() {
-    val source = edit(fixture.clip(hdr = HdrTransfer.Pq))
-    val noHeight = ExportSpec(bitrate = Bitrate(4_000_000), quality = VideoQuality.High)
-    val refusal =
-      fixture
-        .plan(source, noHeight, encodesHdr)
-        .shouldBeInstanceOf<Verdict.Incapable>()
-        .reasons
-        .single()
-
-    grade(source, noHeight, encodesHdr) shouldBe ExportGrade.Refused(refusal)
-  }
-
-  @Test
   fun `a strict spec the export refuses still previews the auto grade`() {
     val edit = edit(fixture.clip(hdr = HdrTransfer.Pq))
-    val strict = ExportSpec(bitrate = Bitrate.mbps(8), strict = true)
+    val strict = ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(8)), strict = true)
 
     fixture.plan(edit, strict, noHdrEncoder).shouldBeInstanceOf<Verdict.Incapable>()
     grade(edit, strict, noHdrEncoder) shouldBe ExportGrade.Settled(ResolvedHdr.ToneMap)

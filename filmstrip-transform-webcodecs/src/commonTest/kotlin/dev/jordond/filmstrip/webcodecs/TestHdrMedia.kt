@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
@@ -314,6 +315,7 @@ internal suspend fun hdrExportOf(
   composition: Composition,
   transfer: HdrTransfer,
 ): ExportStatus.Success {
-  val spec = ExportSpec(bitrate = MEASURING_BITRATE, audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
+  val spec =
+    ExportSpec(videoRate = VideoRate.Fixed(MEASURING_BITRATE), audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
   return withClue("the $transfer export") { exportOf(composition = composition, to = MediaSink.Uri(""), spec = spec) }
 }

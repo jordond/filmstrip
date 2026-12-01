@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.VideoRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -17,7 +18,7 @@ import kotlin.time.Duration.Companion.seconds
 class ExportOptionsTest {
   @Test
   fun `rows nobody touched ask for 1080p at 4 Mbps and leave the rest to filmstrip`() {
-    ExportOptions().spec() shouldBe ExportSpec(heightPx = 1080, bitrate = Bitrate.mbps(4))
+    ExportOptions().spec() shouldBe ExportSpec(heightPx = 1080, videoRate = VideoRate.Fixed(Bitrate.mbps(4)))
   }
 
   @Test
@@ -34,7 +35,7 @@ class ExportOptionsTest {
     val options = ExportOptions().apply { quality = VideoQuality.Medium }
 
     options.bitrateMbps.shouldBeNull()
-    options.spec() shouldBe ExportSpec(heightPx = 1080, quality = VideoQuality.Medium)
+    options.spec() shouldBe ExportSpec(heightPx = 1080, videoRate = VideoRate.Quality(VideoQuality.Medium))
   }
 
   @Test
@@ -46,7 +47,7 @@ class ExportOptionsTest {
       }
 
     options.quality.shouldBeNull()
-    options.spec() shouldBe ExportSpec(heightPx = 1080, bitrate = Bitrate.mbps(8))
+    options.spec() shouldBe ExportSpec(heightPx = 1080, videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
   }
 
   @Test
@@ -61,7 +62,7 @@ class ExportOptionsTest {
     options.spec() shouldBe
       ExportSpec(
         heightPx = 1080,
-        bitrate = Bitrate.mbps(4),
+        videoRate = VideoRate.Fixed(Bitrate.mbps(4)),
         videoCodec = VideoCodec.MatchSource,
         audioCodec = AudioCodec.Flac,
         keyFrameInterval = 2.seconds,

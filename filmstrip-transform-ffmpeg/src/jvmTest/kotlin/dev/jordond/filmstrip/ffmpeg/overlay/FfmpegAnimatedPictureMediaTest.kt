@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.effects.overlay.StoredSamples
 import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.picture.FfmpegPictureDecoder
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_BITRATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
@@ -143,7 +144,11 @@ class FfmpegAnimatedPictureMediaTest {
       val plan =
         fixture.plannedRun(
           composition,
-          ExportSpec(hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE, frameRate = FrameRate.of(30)),
+          ExportSpec(
+            hdr = HdrMode.KeepHdr,
+            videoRate = VideoRate.Fixed(COLOR_READ_BITRATE),
+            frameRate = FrameRate.of(30),
+          ),
         )
       val output = File(root, "pq.mp4")
       fixture.exported(plan, output)
@@ -358,7 +363,7 @@ class FfmpegAnimatedPictureMediaTest {
           clip(MediaSource.of(source.absolutePath))
           effects { add(spec) }
         },
-        ExportSpec(frameRate = FrameRate.of(SOURCE_RATE), bitrate = COLOR_READ_BITRATE),
+        ExportSpec(frameRate = FrameRate.of(SOURCE_RATE), videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
       )
     fixture.exported(plan, output)
     source.delete()

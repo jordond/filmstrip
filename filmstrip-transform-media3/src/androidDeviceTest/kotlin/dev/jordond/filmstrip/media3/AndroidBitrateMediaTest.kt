@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
@@ -59,7 +60,7 @@ class AndroidBitrateMediaTest {
     runTest(timeout = TIMEOUT) {
       val plan = probe.plan(fullHd(), ExportSpec.Upload)
       val planned = plan.output.bitrate.shouldNotBeNull()
-      planned shouldBe ExportSpec.Upload.bitrate
+      planned shouldBe Bitrate.mbps(4)
 
       assertNear(videoBitrateOf(probe.export(plan)), planned.bitsPerSecond)
     }
@@ -73,7 +74,7 @@ class AndroidBitrateMediaTest {
           .shouldBeInstanceOf<CapabilitiesResult.Success>()
           .capabilities
       val ceiling = capabilities.encoderFor(VideoCodec.H264)?.maxBitrate.shouldNotBeNull()
-      val spec = ExportSpec(bitrate = Bitrate.mbps(2000), videoCodec = VideoCodec.H264)
+      val spec = ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(2000)), videoCodec = VideoCodec.H264)
 
       val verdict = probe.filmstrip.plan(fullHd(), spec)
 

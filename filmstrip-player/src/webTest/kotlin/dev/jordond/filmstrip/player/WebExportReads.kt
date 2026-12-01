@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -57,7 +58,10 @@ internal suspend fun webExported(
   hdr: HdrMode = HdrMode.Auto,
 ): WebExport {
   val plan =
-    exportPlanOf(composition, ExportSpec(frameRate = frameRate, bitrate = PREVIEW_PARITY_EXPORT_BITRATE, hdr = hdr))
+    exportPlanOf(
+      composition,
+      ExportSpec(frameRate = frameRate, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE), hdr = hdr),
+    )
   val statuses = CONTRACT_FILMSTRIP.export(plan, MediaSink.Uri("")).toList()
   statuses.filterIsInstance<ExportStatus.Failure>().firstOrNull()?.let {
     fail("the export failed: ${it.error.message}")

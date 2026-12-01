@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestFrame
@@ -214,7 +215,7 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
     shown: ByteArray,
   ) {
     val slot = outputSlotOf(at, FrameRate.of(FIXTURE_RATE)).toInt()
-    val written = filterFrames.exportedFrame(composition, slot, ExportSpec(bitrate = HIGH_BITRATE))
+    val written = filterFrames.exportedFrame(composition, slot, ExportSpec(videoRate = VideoRate.Fixed(HIGH_BITRATE)))
 
     compareFrames(TestFrame(written, FIXTURE_FRAME), TestFrame(shown, FIXTURE_FRAME)).psnrDb shouldBeGreaterThanOrEqual
       ENCODER_LOSS_FLOOR_DB

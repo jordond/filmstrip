@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.MAX_STILL_FRAME
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.videoCodecOf
@@ -79,7 +80,11 @@ internal fun encodingOf(
     if (copies || !streams.keepVideo) {
       null
     } else {
-      spec.bitrate ?: resolveVideoBitrate(spec.quality ?: DEFAULT_QUALITY, video.codec, outputSize, frameRate)
+      when (val rate = spec.videoRate) {
+        is VideoRate.Fixed -> rate.bitrate
+        is VideoRate.Quality -> resolveVideoBitrate(rate.tier, video.codec, outputSize, frameRate)
+        else -> resolveVideoBitrate(DEFAULT_QUALITY, video.codec, outputSize, frameRate)
+      }
     }
   val maxBitrate = encoder?.maxBitrate?.takeIf { asked != null && asked.bitsPerSecond > it.bitsPerSecond }
 

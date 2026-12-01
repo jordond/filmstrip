@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
@@ -131,9 +132,14 @@ class AppleSpriteSheetHardwareTest {
       }
     val spec =
       if (transfer == null) {
-        ExportSpec(heightPx = 180, frameRate = FrameRate.of(RATE), bitrate = COLOR_READ_BITRATE)
+        ExportSpec(heightPx = 180, frameRate = FrameRate.of(RATE), videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
       } else {
-        ExportSpec(heightPx = 720, frameRate = FrameRate.of(RATE), hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+        ExportSpec(
+          heightPx = 720,
+          frameRate = FrameRate.of(RATE),
+          hdr = HdrMode.KeepHdr,
+          videoRate = VideoRate.Fixed(COLOR_READ_BITRATE),
+        )
       }
 
     val path = exported(composition, spec)

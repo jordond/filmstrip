@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.FrameRate
@@ -289,7 +290,7 @@ class AndroidEverySlotMediaTest {
   // writes the opening slots so coarse they read 168 to 198 from both their own sample and the one beside it. The band
   // counts the encode as noise, so a file it is read off is written at the rate the parity suites name.
   private fun gridSpec(frameRate: FrameRate) =
-    ExportSpec(heightPx = 240, frameRate = frameRate, bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
+    ExportSpec(heightPx = 240, frameRate = frameRate, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
 
   private fun Bitmap.band(): List<Triple<Int, Int, Int>> = FRAME_ACROSS.map { averageAt(it, MOVING_BAND) }
 

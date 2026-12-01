@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
@@ -79,7 +80,7 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
         exported(
           composition,
           temporaryPath("letterbox-preview"),
-          ExportSpec(heightPx = PREVIEW_HEIGHT, bitrate = COLOR_READ_BITRATE),
+          ExportSpec(heightPx = PREVIEW_HEIGHT, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
         )
       withClue("the preview has to be lowered smaller than the export for this to tell") {
         (previewPlan.output.size.height < exportPlan.output.size.height).shouldBeTrue()

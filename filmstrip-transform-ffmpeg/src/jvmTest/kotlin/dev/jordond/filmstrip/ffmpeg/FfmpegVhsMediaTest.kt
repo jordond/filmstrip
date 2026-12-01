@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.clearCanvasNodes
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.ffmpeg.support.BYTE
@@ -484,7 +485,7 @@ class FfmpegVhsMediaTest {
     const val LATE_IN_CLIP = 45
     const val IN_WINDOW_FROM_SEEK = 9
     const val LATE_IN_WINDOW = 18
-    val ENCODED = ExportSpec(bitrate = Bitrate.mbps(40))
+    val ENCODED = ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(40)))
 
     // The encoder's own error at this bitrate, a mean across the frame.
     const val ENCODER_CODES = 1.0

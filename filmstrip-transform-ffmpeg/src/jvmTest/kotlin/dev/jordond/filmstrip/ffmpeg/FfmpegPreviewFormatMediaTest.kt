@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.PREVIEW_PIXEL_FORMAT
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.writtenPixelFormat
 import dev.jordond.filmstrip.ffmpeg.support.BYTE
@@ -141,7 +142,7 @@ class FfmpegPreviewFormatMediaTest {
           assertShownAsWritten(
             frames.composition(listOf(hdr), effects),
             HDR_SLOTS,
-            ExportSpec(hdr = HdrMode.KeepHdr, bitrate = HIGH_BITRATE),
+            ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(HIGH_BITRATE)),
             HDR_FLOOR,
           )
         }
@@ -163,7 +164,7 @@ class FfmpegPreviewFormatMediaTest {
               assertShownAsWritten(
                 frames.composition(listOf(sped), effects),
                 slots,
-                ExportSpec(hdr = HdrMode.KeepHdr, bitrate = HIGH_BITRATE),
+                ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(HIGH_BITRATE)),
                 HDR_FLOOR,
               )
             }
@@ -195,7 +196,7 @@ class FfmpegPreviewFormatMediaTest {
   private suspend fun assertShownAsWritten(
     edit: Composition,
     slots: List<Int> = SLOTS,
-    spec: ExportSpec = ExportSpec(bitrate = HIGH_BITRATE),
+    spec: ExportSpec = ExportSpec(videoRate = VideoRate.Fixed(HIGH_BITRATE)),
     floor: EncoderLoss = SDR_FLOOR,
   ) {
     val size = frames.invocationOf(edit).output.size

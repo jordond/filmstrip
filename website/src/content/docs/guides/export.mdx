@@ -60,14 +60,14 @@ the two limits holds its shape is refused with `UnsupportedResolution`.
 
 ### Quality
 
-Leave `bitrate` unset and filmstrip picks one from a quality tier, the same number on every platform. The tiers are
-`VeryLow`, `Low`, `Medium`, `High` and `VeryHigh`. The rate scales with the frame's size and with the codec, so HEVC
-gets less than H.264 for the same look, and with the frame rate above 30 fps. A transcode that names neither runs at
-`High`.
+`videoRate` picks the video bitrate one of three ways. `VideoRate.Quality` takes a tier and filmstrip works out the
+rate, the same number on every platform. The tiers are `VeryLow`, `Low`, `Medium`, `High` and `VeryHigh`. The rate
+scales with the frame's size and with the codec, so HEVC gets less than H.264 for the same look, and with the frame
+rate above 30 fps. `VideoRate.Fixed` takes a bitrate as it is. `VideoRate.Auto`, the default, transcodes at `High`.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="quality" />
 
-Set `bitrate` or `quality`, not both, since a spec that names both is refused. Either one rules out a stream copy.
+`Quality` and `Fixed` rule out a stream copy, and `Auto` leaves one open.
 When an encoder publishes a ceiling, a rate above it is held there and reported as a `BitrateClamped` adjustment.
 The plan's `output.bitrate` is the rate the encoder is handed.
 

@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -81,7 +82,7 @@ internal fun copyBlockers(
     }
     if (spec.audioCodec != AudioCodec.Auto) add(CopyBlocker.AudioCodecNamed)
     if (heightPx != null) add(CopyBlocker.HeightSet)
-    if (spec.bitrate != null || spec.quality != null) add(CopyBlocker.BitrateSet)
+    if (spec.videoRate != VideoRate.Auto) add(CopyBlocker.BitrateSet)
     if (sourceSize != requestedSize) add(CopyBlocker.FrameResized)
     if (edit.effects.isNotEmpty()) add(CopyBlocker.CompositionHasEffects)
     if (edit.audioEffects.isNotEmpty()) add(CopyBlocker.CompositionHasAudioEffects)
