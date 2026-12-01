@@ -2862,6 +2862,23 @@ final class dev.jordond.filmstrip.media/AudioTrackInfo { // dev.jordond.filmstri
     final fun toString(): kotlin/String // dev.jordond.filmstrip.media/AudioTrackInfo.toString|toString(){}[0]
 }
 
+final class dev.jordond.filmstrip.media/FrameRate { // dev.jordond.filmstrip.media/FrameRate|null[0]
+    final val denominator // dev.jordond.filmstrip.media/FrameRate.denominator|{}denominator[0]
+        final fun <get-denominator>(): kotlin/Int // dev.jordond.filmstrip.media/FrameRate.denominator.<get-denominator>|<get-denominator>(){}[0]
+    final val numerator // dev.jordond.filmstrip.media/FrameRate.numerator|{}numerator[0]
+        final fun <get-numerator>(): kotlin/Int // dev.jordond.filmstrip.media/FrameRate.numerator.<get-numerator>|<get-numerator>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FrameRate.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FrameRate.hashCode|hashCode(){}[0]
+    final fun toDouble(): kotlin/Double // dev.jordond.filmstrip.media/FrameRate.toDouble|toDouble(){}[0]
+    final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FrameRate.toString|toString(){}[0]
+
+    final object Companion { // dev.jordond.filmstrip.media/FrameRate.Companion|null[0]
+        final fun ntsc(kotlin/Int): dev.jordond.filmstrip.media/FrameRate // dev.jordond.filmstrip.media/FrameRate.Companion.ntsc|ntsc(kotlin.Int){}[0]
+        final fun of(kotlin/Int, kotlin/Int = ...): dev.jordond.filmstrip.media/FrameRate // dev.jordond.filmstrip.media/FrameRate.Companion.of|of(kotlin.Int;kotlin.Int){}[0]
+    }
+}
+
 final class dev.jordond.filmstrip.media/MediaInfo { // dev.jordond.filmstrip.media/MediaInfo|null[0]
     constructor <init>(kotlin.time/Duration, dev.jordond.filmstrip.media/VideoTrackInfo?, kotlin.collections/List<dev.jordond.filmstrip.media/AudioTrackInfo>, kotlin/Boolean) // dev.jordond.filmstrip.media/MediaInfo.<init>|<init>(kotlin.time.Duration;dev.jordond.filmstrip.media.VideoTrackInfo?;kotlin.collections.List<dev.jordond.filmstrip.media.AudioTrackInfo>;kotlin.Boolean){}[0]
 

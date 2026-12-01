@@ -1722,6 +1722,22 @@ public final class dev/jordond/filmstrip/media/FramePlays$Times : dev/jordond/fi
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/jordond/filmstrip/media/FrameRate {
+	public static final field Companion Ldev/jordond/filmstrip/media/FrameRate$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDenominator ()I
+	public final fun getNumerator ()I
+	public fun hashCode ()I
+	public final fun toDouble ()D
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/FrameRate$Companion {
+	public final fun ntsc (I)Ldev/jordond/filmstrip/media/FrameRate;
+	public final fun of (II)Ldev/jordond/filmstrip/media/FrameRate;
+	public static synthetic fun of$default (Ldev/jordond/filmstrip/media/FrameRate$Companion;IIILjava/lang/Object;)Ldev/jordond/filmstrip/media/FrameRate;
+}
+
 public abstract interface class dev/jordond/filmstrip/media/FrameResult {
 }
 

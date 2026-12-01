@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.edit
 
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -111,6 +112,57 @@ class FrameGridTest {
       val halfSlot = (500_000 / rate).microseconds
       val landed = outputSlotTime(outputSlotOf(time, rate), rate)
       ((landed - time).absoluteValue <= halfSlot).shouldBeTrue()
+    }
+  }
+
+  @Test
+  fun `a whole rational rate gives the slots and times of its whole rate`() {
+    val rate = FrameRate.of(30)
+    listOf(0L, 1L, 29L, 30L, 1_000L, 1_000_000_000L)
+      .zip(
+        listOf(0L, 33_333L, 966_666L, 1_000_000L, 33_333_333L, 33_333_333_333_333L),
+      ).forEach { (slot, micros) ->
+        outputSlotTime(slot, rate) shouldBe micros.microseconds
+        outputSlotOf(micros.microseconds, rate) shouldBe slot
+      }
+    outputSlotOf(510.milliseconds, rate) shouldBe 15
+    outputSlotOf(520.milliseconds, rate) shouldBe 16
+  }
+
+  @Test
+  fun `an ntsc slot sits at its exact fraction of a second rounded down`() {
+    val rate = FrameRate.ntsc(30)
+    outputSlotTime(30_000, rate) shouldBe 1_001.seconds
+    outputSlotTime(500, rate) shouldBe (500L * 1_001 * 1_000_000 / 30_000).microseconds
+    outputSlotTime(1, rate) shouldBe 33_366.microseconds
+    outputSlotOf(1_001.seconds, rate) shouldBe 30_000
+    outputSlotsOf(TimeRange.of(Duration.ZERO, 1_001.seconds), rate) shouldBe (0L until 30_000L)
+  }
+
+  // A rate read off a nanosecond frame duration has parts large enough that the product of a slot,
+  // a million and the denominator no longer fits in a Long.
+  @Test
+  fun `every slot's own time lands back on that slot at a fractional rate`() {
+    listOf(
+      FrameRate.ntsc(24),
+      FrameRate.of(25, 2),
+      FrameRate.ntsc(30),
+      FrameRate.ntsc(60),
+      FrameRate.of(1_000_000_000, 33_366_667),
+    ).forEach { rate ->
+      (0L until 200L)
+        .plus(1_000_000L until 1_000_200L)
+        .plus(4_000_000_000_000L until 4_000_000_000_050L)
+        .forEach { slot -> outputSlotOf(outputSlotTime(slot, rate), rate) shouldBe slot }
+    }
+  }
+
+  @Test
+  fun `an infinite time at a fractional rate lands on a slot whose time still counts`() {
+    listOf(FrameRate.ntsc(30), FrameRate.of(1_000_000_000, 33_366_667), FrameRate.of(240)).forEach { rate ->
+      val last = outputSlotOf(Duration.INFINITE, rate)
+      (last > outputSlotOf(24.hours, rate)).shouldBeTrue()
+      (outputSlotTime(last, rate) > 24.hours).shouldBeTrue()
     }
   }
 
