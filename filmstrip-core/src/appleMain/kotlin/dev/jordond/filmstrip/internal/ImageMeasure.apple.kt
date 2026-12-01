@@ -81,6 +81,7 @@ private fun ImageSource.openImageSource(): CGImageSourceRef? =
     is ImageSource.Path -> NSURL.fileURLWithPath(path).openImageSource()
     is ImageSource.Uri -> NSURL.URLWithString(uri)?.openImageSource()
     is ImageSource.Bytes -> bytes.openImageSource()
+    is ImageSource.Unlisted -> unlisted()
   }
 
 @OptIn(ExperimentalForeignApi::class)

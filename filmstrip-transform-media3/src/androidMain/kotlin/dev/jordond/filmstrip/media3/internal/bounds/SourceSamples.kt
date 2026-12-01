@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.color.EBU_PRIMARIES
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.internal.AndroidScratch
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
 import kotlinx.coroutines.CancellationException
@@ -225,6 +226,9 @@ internal fun MediaExtractor.open(source: MediaSource): Boolean {
     is MediaSource.Image, is MediaSource.Solid -> {
       return false
     }
+    is MediaSource.Unlisted -> {
+      unlisted()
+    }
   }
   return true
 }
@@ -253,6 +257,9 @@ internal fun MediaExtractorCompat.open(source: MediaSource): Boolean {
     }
     is MediaSource.Image, is MediaSource.Solid -> {
       return false
+    }
+    is MediaSource.Unlisted -> {
+      unlisted()
     }
   }
   return true

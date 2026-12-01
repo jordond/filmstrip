@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.effectiveHeight
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
@@ -73,6 +74,7 @@ internal fun frameOf(
     is Fixed -> MeasuredFrame(frame.size)
     is Aspect -> autoFrameOf(edit, infos)?.let { frameAfter(Crop(frame.aspect, Fit.Contain), it) }
     OutputFrame.Auto -> autoFrameOf(edit, infos)
+    is OutputFrame.Unlisted -> unlisted()
   }
 
 private fun autoFrameOf(

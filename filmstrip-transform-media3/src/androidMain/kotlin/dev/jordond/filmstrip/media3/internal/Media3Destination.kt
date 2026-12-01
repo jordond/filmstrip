@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3.internal
 import android.content.Context
 import android.net.Uri
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.sinkParentRefusal
 import dev.jordond.filmstrip.media.writeContentUri
@@ -97,6 +98,9 @@ internal fun resolveDestination(
     }
     is MediaSink.Uri -> {
       context.forUri(sink.uri)
+    }
+    is MediaSink.Unlisted -> {
+      unlisted()
     }
   }
 

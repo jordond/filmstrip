@@ -284,6 +284,7 @@ internal fun MediaSource.redactedName(): String =
     is MediaSource.Bytes -> "bytes-${bytes.size}"
     is MediaSource.Image -> "image-${image.redactedName()}"
     is MediaSource.Solid -> "solid"
+    else -> "source"
   }
 
 @OptIn(InternalFilmstripApi::class)
@@ -292,6 +293,7 @@ internal fun ImageSource.redactedName(): String =
     is ImageSource.Path -> redactLocation(path)
     is ImageSource.Uri -> redactLocation(uri)
     is ImageSource.Bytes -> "bytes-${bytes.size}"
+    else -> "image"
   }
 
 private fun String.oneLine(): String = trim().replace("\n", " | ")

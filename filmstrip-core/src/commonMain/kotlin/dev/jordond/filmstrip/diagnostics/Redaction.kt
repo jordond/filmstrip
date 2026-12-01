@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.diagnostics
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 
@@ -94,6 +95,7 @@ private fun MediaSource.redactedName(): String =
     is MediaSource.Bytes -> "bytes-${bytes.size}"
     is MediaSource.Image -> "image-${image.redactedName()}"
     is MediaSource.Solid -> "solid"
+    is MediaSource.Unlisted -> unlisted()
   }
 
 private fun ImageSource.redactedName(): String =
@@ -101,6 +103,7 @@ private fun ImageSource.redactedName(): String =
     is ImageSource.Path -> redactLocation(path)
     is ImageSource.Uri -> redactLocation(uri)
     is ImageSource.Bytes -> "bytes-${bytes.size}"
+    is ImageSource.Unlisted -> unlisted()
   }
 
 internal const val MAX_CAUSES: Int = 8

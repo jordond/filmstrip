@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.color.PictureColor
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.animated.FrameSamples
@@ -77,6 +78,7 @@ internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): Held
       is ImageSource.Path -> NSURL.fileURLWithPath(path)
       is ImageSource.Uri -> NSURL.URLWithString(uri)
       is ImageSource.Bytes -> return HeldBytes(bytes)
+      is ImageSource.Unlisted -> unlisted()
     } ?: return HeldBytes(null)
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   if ((url.fileLength() ?: 0L) > ceiling) return tooLarge

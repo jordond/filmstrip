@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.avfoundation.internal.writer
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.sinkParentRefusal
@@ -76,6 +77,9 @@ internal fun resolveDestination(sink: MediaSink): DestinationResult =
     }
     is MediaSink.Uri -> {
       forUri(sink.uri)
+    }
+    is MediaSink.Unlisted -> {
+      unlisted()
     }
   }
 

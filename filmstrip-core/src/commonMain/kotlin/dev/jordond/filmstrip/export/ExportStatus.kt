@@ -12,6 +12,8 @@ import kotlin.time.Duration
  *
  * There is no cancelled arm. Cancel by cancelling the collecting scope, which cancels the export
  * and propagates a `CancellationException`.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface ExportStatus {
   /**
@@ -113,4 +115,11 @@ public sealed interface ExportStatus {
      */
     public val error: FilmstripError get() = reasons.first()
   }
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [ExportStatus]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : ExportStatus
 }

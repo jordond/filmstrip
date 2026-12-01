@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.internal.unlisted
 
 /**
  * A still image, either composited over video as a watermark or shown on the timeline in its own
@@ -10,6 +11,8 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  * A reference to an image rather than decoded pixels, so a composition holding one stays cheap to
  * copy and to compare. The backend decodes it when it renders. Construct one through the companion
  * factories, which are also what a Swift caller uses.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface ImageSource {
   /**
@@ -59,6 +62,13 @@ public sealed interface ImageSource {
      */
     public fun ofBytes(bytes: ByteArray): ImageSource = Bytes(bytes)
   }
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [ImageSource]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : ImageSource
 }
 
 /**
@@ -73,6 +83,7 @@ public fun ImageSource.describe(): String =
     is ImageSource.Path -> path
     is ImageSource.Uri -> if (uri.isLongDataUri()) "${uri.take(DATA_URI_HEAD)}... (${uri.length} characters)" else uri
     is ImageSource.Bytes -> "bytes[${bytes.size}]"
+    is ImageSource.Unlisted -> unlisted()
   }
 
 private fun String.isLongDataUri(): Boolean = length > DATA_URI_HEAD && startsWith("data:", ignoreCase = true)

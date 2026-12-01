@@ -66,6 +66,9 @@ internal actual class PlatformProber actual constructor() {
           is Cached.Written -> read(MediaSource.Path(cached.file.path))
         }
       }
+      is MediaSource.Unlisted -> {
+        unlisted()
+      }
     }
 
   /**
@@ -143,6 +146,9 @@ internal actual class PlatformProber actual constructor() {
         is MediaSource.Bytes, is MediaSource.Image, is MediaSource.Solid -> {
           return TrackRead.Skipped
         }
+        is MediaSource.Unlisted -> {
+          unlisted()
+        }
       }
       val tracks = extractor.readTracks()
       val first =
@@ -187,6 +193,9 @@ internal actual class PlatformProber actual constructor() {
         }
         is MediaSource.Bytes, is MediaSource.Image, is MediaSource.Solid -> {
           MovieHeaders.None
+        }
+        is MediaSource.Unlisted -> {
+          unlisted()
         }
       }
     } catch (unreadable: IOException) {

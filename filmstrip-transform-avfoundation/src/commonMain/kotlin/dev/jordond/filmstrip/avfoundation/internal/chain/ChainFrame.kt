@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effects.spatial.blurredOnSignal
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.geometry.CanvasPlacement
@@ -198,6 +199,7 @@ internal fun CIImage.fillImage(
   when (fill) {
     is Fill.Solid -> CIImage(color = fillCIColor(fill.color, transfer))
     is Fill.Blurred -> blurredCover(size, fill, transfer, colorSpace)
+    is Fill.Unlisted -> unlisted()
   }
 
 /**

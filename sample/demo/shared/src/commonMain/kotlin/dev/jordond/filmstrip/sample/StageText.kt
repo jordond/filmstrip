@@ -28,6 +28,7 @@ internal fun PlaybackError.stageSentence(): String =
     is PlaybackError.SourceUnreadable -> "The preview can't read this clip. $SEE_DIAGNOSTICS"
     is PlaybackError.Underlying -> "The preview stopped on a platform error. $SEE_DIAGNOSTICS"
     is PlaybackError.UnsupportedFormat -> "This device can't play this clip's format. $SEE_DIAGNOSTICS"
+    else -> "The preview stopped. $SEE_DIAGNOSTICS"
   }
 
 private const val SEE_DIAGNOSTICS = "Diagnostics has the details."

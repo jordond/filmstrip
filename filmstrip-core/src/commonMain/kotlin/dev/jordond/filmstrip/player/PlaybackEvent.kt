@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.drewhamilton.poko.Poko
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.Adjustment
 import kotlin.time.Duration
@@ -12,6 +13,8 @@ import kotlin.time.Duration
  * looping at the out point, auto-advance, analytics. Passive UI reads [PlayerState] instead.
  *
  * Delivered with no replay, so subscribe before issuing commands.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface PlaybackEvent {
   /**
@@ -118,6 +121,13 @@ public sealed interface PlaybackEvent {
     public val policy: PreviewQualityPolicy,
     public val message: String,
   ) : PlaybackEvent
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [PlaybackEvent]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : PlaybackEvent
 }
 
 /**

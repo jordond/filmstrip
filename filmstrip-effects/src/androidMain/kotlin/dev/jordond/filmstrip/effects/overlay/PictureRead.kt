@@ -9,6 +9,7 @@ import androidx.core.net.toUri
 import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.YcbcrCoding
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.PictureContainer
@@ -161,6 +162,9 @@ internal fun ImageSource.encoded(
           streamRead(ceiling) { context.contentResolver.openInputStream(parsed) }
         }
       }
+    }
+    is ImageSource.Unlisted -> {
+      unlisted()
     }
   }
 

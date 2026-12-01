@@ -1,9 +1,12 @@
 package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
+import dev.jordond.filmstrip.InternalFilmstripApi
 
 /**
  * Defines where a media file should be exported to.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface MediaSink {
   /**
@@ -52,4 +55,11 @@ public sealed interface MediaSink {
      */
     public fun temporary(): MediaSink = Temporary
   }
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [MediaSink]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : MediaSink
 }

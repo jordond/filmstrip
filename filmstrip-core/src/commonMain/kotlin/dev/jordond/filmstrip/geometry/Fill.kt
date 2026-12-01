@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.geometry
 
 import dev.drewhamilton.poko.Poko
+import dev.jordond.filmstrip.InternalFilmstripApi
 
 /**
  * What fills the frame where no clip's pixels land.
@@ -8,9 +9,7 @@ import dev.drewhamilton.poko.Poko
  * [Fit.Contain] can leave bars, a track that starts after the composition does leaves a gap before
  * it plays, and rounding can leave a frame a pixel short of an edge. This is what fills all three.
  *
- * More arms will arrive as filmstrip adds fill kinds, so a consumer must handle one it does not
- * recognise rather than assume the set is closed. filmstrip's own backends match every arm, so a
- * new one does not build until each of them lowers it.
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface Fill {
   /**
@@ -63,4 +62,11 @@ public sealed interface Fill {
      */
     public val Blur: Fill = Blurred()
   }
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [Fill]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : Fill
 }

@@ -31,6 +31,7 @@ import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import dev.jordond.filmstrip.internal.unlisted
 
 /**
  * What the Android export suites share: the engine an export runs through, the probe that reads the file
@@ -227,6 +228,7 @@ abstract class AndroidExportCase {
       is MediaSink.Path -> MediaSource.of(path)
       is MediaSink.Uri -> MediaSource.ofUri(uri)
       is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
+      is MediaSink.Unlisted -> unlisted()
     }
 
   internal infix fun Duration.shouldBeCloseTo(expected: Duration) =

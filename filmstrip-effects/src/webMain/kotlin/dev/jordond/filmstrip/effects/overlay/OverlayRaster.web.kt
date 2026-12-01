@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.OverlaySource
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.awaitCatching
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.FetchResponse
 import dev.jordond.filmstrip.media.ImageBitmap
 import dev.jordond.filmstrip.media.ImageSource
@@ -169,6 +170,7 @@ internal fun ImageSource.named(): String =
     is ImageSource.Path -> "the image at $path"
     is ImageSource.Uri -> "the image at ${describe()}"
     is ImageSource.Bytes -> "the ${bytes.size}-byte image"
+    is ImageSource.Unlisted -> unlisted()
   }
 
 // A path names a filesystem no browser has, and a URI is fetched for its bytes. The browser decodes the bytes
@@ -187,6 +189,7 @@ private suspend fun decode(
       is ImageSource.Path -> OverlayDecode.Undecodable
       is ImageSource.Uri -> fetchedPicture(source, ceiling, patience)
       is ImageSource.Bytes -> pictureOf(source.bytes, ceiling)
+      is ImageSource.Unlisted -> unlisted()
     }
   }.getOrDefault(OverlayDecode.Undecodable)
 

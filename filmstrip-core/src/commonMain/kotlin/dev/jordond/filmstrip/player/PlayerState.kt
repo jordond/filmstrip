@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.player.PlaybackError.Underlying.Companion.NO_PLATFORM_CODE
 import kotlin.time.Duration
 
@@ -118,6 +119,8 @@ public sealed interface PlaybackStatus {
  * Everything a player reports carries one of these, its status, its events, setting a composition and reading a frame
  * back alike. A preview planned or read through the lowering an export uses fails there with a [FilmstripError], which
  * the player maps onto the arm here that means the same thing to playback.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface PlaybackError {
   /**
@@ -193,5 +196,14 @@ public sealed interface PlaybackError {
        */
       public const val NO_PLATFORM_CODE: Int = FilmstripError.Underlying.NO_PLATFORM_CODE
     }
+  }
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [PlaybackError]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : PlaybackError {
+    override val message: String get() = unlisted()
   }
 }

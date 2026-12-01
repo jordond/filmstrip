@@ -100,6 +100,7 @@ internal suspend fun runPlan(
       is ExportStatus.Progress -> println("${(status.fraction * 100).toInt()}%")
       is ExportStatus.Success -> println("Wrote ${status.output}, ${status.info.duration}")
       is ExportStatus.Failure -> println("Failed: ${status.error.message}")
+      else -> println("Status: $status")
     }
   }
   // endregion

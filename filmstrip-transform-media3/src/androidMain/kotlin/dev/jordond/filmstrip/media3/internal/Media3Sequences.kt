@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
@@ -360,6 +361,9 @@ internal class Lowering(
       }
       is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
         null
+      }
+      is MediaSource.Unlisted -> {
+        unlisted()
       }
     }
 

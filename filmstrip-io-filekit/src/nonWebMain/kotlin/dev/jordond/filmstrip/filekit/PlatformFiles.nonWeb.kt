@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.filekit
 
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -21,6 +22,7 @@ public fun MediaSink.toPlatformFile(): PlatformFile =
     is MediaSink.Path -> platformFileAt(path)
     is MediaSink.Uri -> platformFileOf(uri)
     is MediaSink.Temporary -> error("A temporary sink has no location until the export resolves it.")
+    is MediaSink.Unlisted -> unlisted()
   }
 
 internal expect fun platformFileAt(path: String): PlatformFile

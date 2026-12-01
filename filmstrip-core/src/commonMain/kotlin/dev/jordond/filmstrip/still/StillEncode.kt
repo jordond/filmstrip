@@ -172,6 +172,9 @@ internal inline fun writeStillToFiles(
     is MediaSink.Uri -> {
       writeUri(to.uri)
     }
+    is MediaSink.Unlisted -> {
+      unlisted()
+    }
   }
 
 /**

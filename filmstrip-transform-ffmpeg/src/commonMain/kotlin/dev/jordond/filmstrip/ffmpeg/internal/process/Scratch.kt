@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg.internal.process
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.effect.Sidecar
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.filePathOf
@@ -39,6 +40,7 @@ internal class Scratch private constructor(
       is ImageSource.Path -> image.path
       is ImageSource.Uri -> filePathOf(image.uri) ?: image.uri
       is ImageSource.Bytes -> write(image.bytes, "png")
+      is ImageSource.Unlisted -> unlisted()
     }
 
   fun write(
@@ -108,6 +110,9 @@ internal class Scratch private constructor(
         }
         is MediaSink.Temporary -> {
           SinkResult.Ready(Path(SystemTemporaryDirectory, "filmstrip-export-${Random.nextToken()}.mp4").toString())
+        }
+        is MediaSink.Unlisted -> {
+          unlisted()
         }
       }
   }

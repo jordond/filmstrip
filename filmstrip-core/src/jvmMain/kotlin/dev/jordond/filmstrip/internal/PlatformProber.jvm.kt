@@ -32,5 +32,8 @@ internal actual class PlatformProber actual constructor() {
           ),
         )
       }
+      is MediaSource.Unlisted -> {
+        unlisted()
+      }
     }
 }

@@ -3,6 +3,7 @@
 package dev.jordond.filmstrip.webcodecs.internal.render
 
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.webcodecs.internal.BrowserExportFailure
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
@@ -108,6 +109,9 @@ private fun Fill.clearColor(transfer: HdrTransfer?): FloatArray =
     }
     is Fill.Blurred -> {
       floatArrayOf(0f, 0f, 0f)
+    }
+    is Fill.Unlisted -> {
+      unlisted()
     }
   }
 

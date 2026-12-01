@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.export.InertNotice
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.effectiveHeight
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
@@ -285,5 +286,8 @@ internal fun FilmstripError.toPlaybackError(): PlaybackError =
     is FilmstripError.OverlayBakeFailed,
     -> {
       PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, message)
+    }
+    is FilmstripError.Unlisted -> {
+      unlisted()
     }
   }

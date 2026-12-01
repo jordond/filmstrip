@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -361,6 +362,7 @@ internal class TransformerRun(
       is MediaSink.Path -> MediaSource.Path(path)
       is MediaSink.Uri -> MediaSource.Uri(uri)
       is MediaSink.Temporary -> MediaSource.Path(destination.path)
+      is MediaSink.Unlisted -> unlisted()
     }
 
   private fun MediaSink.describe(): String =
@@ -368,6 +370,7 @@ internal class TransformerRun(
       is MediaSink.Path -> path
       is MediaSink.Uri -> uri
       is MediaSink.Temporary -> destination.path
+      is MediaSink.Unlisted -> unlisted()
     }
 
   private sealed interface Outcome {

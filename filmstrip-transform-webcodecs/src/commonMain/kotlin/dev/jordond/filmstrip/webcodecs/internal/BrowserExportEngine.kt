@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.MediaInfo
@@ -291,6 +292,9 @@ public class BrowserExportEngine internal constructor(
         val name = "filmstrip-export-${Date.now().toLong()}.$extension"
         file.download(name)
         MediaSink.Path(name)
+      }
+      is MediaSink.Unlisted -> {
+        unlisted()
       }
     }
 

@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.EngineComponents
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.player.PlaybackError
 
 /**
@@ -150,6 +151,7 @@ private fun FilmstripError.armName(): String =
     is FilmstripError.TimedOut -> "TimedOut"
     is FilmstripError.OverlayBakeFailed -> "OverlayBakeFailed"
     is FilmstripError.Underlying -> "Underlying"
+    is FilmstripError.Unlisted -> unlisted()
   }
 
 private fun PlaybackError.armName(): String =
@@ -160,6 +162,7 @@ private fun PlaybackError.armName(): String =
     is PlaybackError.SourceNotExportable -> "SourceNotExportable"
     is PlaybackError.BackendMissing -> "BackendMissing"
     is PlaybackError.Underlying -> "Underlying"
+    is PlaybackError.Unlisted -> unlisted()
   }
 
 /**

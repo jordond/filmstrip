@@ -24,6 +24,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import dev.jordond.filmstrip.internal.unlisted
 
 /**
  * The HDR branch, against a ten-bit BT.2020 PQ clip on real hardware.
@@ -141,5 +142,6 @@ class AndroidHdrMediaTest {
       is MediaSink.Path -> MediaSource.of(path)
       is MediaSink.Uri -> MediaSource.ofUri(uri)
       is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
+      is MediaSink.Unlisted -> unlisted()
     }
 }

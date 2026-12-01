@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.webcodecs.internal
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.internal.awaitCatching
 import dev.jordond.filmstrip.internal.sampleTableOverrunOf
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.audioTrackIdOf
@@ -374,6 +375,9 @@ internal class SourceReader(
           // A still has no container for the demuxer to open.
           is MediaSource.Image, is MediaSource.Solid -> {
             null
+          }
+          is MediaSource.Unlisted -> {
+            unlisted()
           }
         }
       } catch (refused: Throwable) {

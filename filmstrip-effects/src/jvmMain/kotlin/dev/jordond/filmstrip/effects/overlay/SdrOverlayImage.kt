@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.pictureSrgbCodes
 import dev.jordond.filmstrip.effect.Degradation
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.filePathOf
@@ -284,6 +285,7 @@ private fun ImageSource.extensionOf(): String {
       is ImageSource.Path -> path
       is ImageSource.Uri -> filePathOf(uri).orEmpty()
       is ImageSource.Bytes -> ""
+      is ImageSource.Unlisted -> unlisted()
     }
   val extension = File(path).extension
   return if (extension.isNotEmpty() && extension.all(Char::isLetterOrDigit)) ".$extension" else ""
@@ -305,6 +307,7 @@ internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): Held
       is ImageSource.Path -> path
       is ImageSource.Uri -> filePathOf(uri)
       is ImageSource.Bytes -> return HeldBytes(bytes)
+      is ImageSource.Unlisted -> unlisted()
     }
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   return try {

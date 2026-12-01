@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.internal.AndroidScratch
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
@@ -31,6 +32,9 @@ internal fun MediaSource.toAndroidUri(): Uri =
     is MediaSource.Solid -> {
       throw Media3LoweringFailure("${describe()} has no file to open as a URI.")
     }
+    is MediaSource.Unlisted -> {
+      unlisted()
+    }
   }
 
 /**
@@ -55,6 +59,9 @@ internal fun ImageSource.toAndroidUri(format: String?): Uri =
               "and nothing that read it named the format to write it under.",
           )
       cached { context -> AndroidScratch.fileFor(context, bytes, extension) }
+    }
+    is ImageSource.Unlisted -> {
+      unlisted()
     }
   }
 

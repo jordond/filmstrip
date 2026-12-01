@@ -3,12 +3,15 @@ package dev.jordond.filmstrip.media
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.internal.unlisted
 import kotlin.time.Duration
 
 /**
  * Something to read media from.
  *
  * Construct one through the companion factories, which are also what a Swift caller uses.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface MediaSource {
   /**
@@ -160,6 +163,13 @@ public sealed interface MediaSource {
       duration: Duration,
     ): MediaSource = Solid(color, duration)
   }
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [MediaSource]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : MediaSource
 }
 
 /**
@@ -204,6 +214,7 @@ public fun MediaSource.describe(): String =
     is MediaSource.Bytes -> "bytes[${bytes.size}]"
     is MediaSource.Image -> image.describe()
     is MediaSource.Solid -> "solid #${color.toUInt().toString(HEX).padStart(ARGB_DIGITS, '0')} for $duration"
+    is MediaSource.Unlisted -> unlisted()
   }
 
 /**
@@ -219,6 +230,7 @@ public val MediaSource.heldFor: Duration?
       is MediaSource.Image -> duration
       is MediaSource.Solid -> duration
       is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> null
+      is MediaSource.Unlisted -> unlisted()
     }
 
 private const val HEX = 16

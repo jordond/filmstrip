@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.internal.process
 
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaBytesFile
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
@@ -34,4 +35,5 @@ internal fun readablePath(
     is MediaSource.Image -> null
     // A solid is drawn by a generated input and names no file at all.
     is MediaSource.Solid -> null
+    is MediaSource.Unlisted -> unlisted()
   }

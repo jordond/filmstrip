@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
 import dev.drewhamilton.poko.Poko
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.effects.filters.tape.TapeStock
+import dev.jordond.filmstrip.internal.unlisted
 import kotlin.time.Duration
 
 /**
@@ -9,6 +11,8 @@ import kotlin.time.Duration
  *
  * Each element sits in its [corner]. Elements sharing a corner stack in the order they are declared, the first one on
  * top.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface OsdElement {
   /**
@@ -123,6 +127,15 @@ public sealed interface OsdElement {
   public class Stamp(
     override val corner: OsdCorner = OsdCorner.BottomRight,
   ) : OsdElement
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [OsdElement]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : OsdElement {
+    override val corner: OsdCorner get() = unlisted()
+  }
 }
 
 /**

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
+import dev.jordond.filmstrip.internal.unlisted
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -52,6 +53,7 @@ internal fun osdStateAt(
           is OsdElement.Tape -> listOf(text(element.speed.label))
           is OsdElement.Label -> listOf(text(element.text))
           is OsdElement.Stamp -> listOf(stampRun(spec.recordedAt.plusSeconds(wholeSeconds)))
+          is OsdElement.Unlisted -> unlisted()
         }
       OsdLine(element.corner, runs)
     }

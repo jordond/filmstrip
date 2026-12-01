@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.FilmstripError.Underlying.Companion.NO_PLATFORM_COD
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.still.StillFormat
 import kotlin.time.Duration
 
@@ -19,8 +20,7 @@ import kotlin.time.Duration
  * carrying the error instead. Cancellation is not an arm: cancelling the collecting scope cancels
  * the export and propagates a `CancellationException`.
  *
- * This hierarchy is open: a backend filmstrip has not shipped yet will fail in ways this list does
- * not name, so arms arrive in minor versions and an exhaustive `when` over them will break.
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface FilmstripError {
   /**
@@ -318,5 +318,14 @@ public sealed interface FilmstripError {
        */
       public const val NO_PLATFORM_CODE: Int = 0
     }
+  }
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [FilmstripError]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : FilmstripError {
+    override val message: String get() = unlisted()
   }
 }

@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.still
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.awaitCatching
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.OffscreenCanvas
 import dev.jordond.filmstrip.media.PlatformImage
@@ -73,6 +74,9 @@ internal actual suspend fun writeStill(
       val name = temporaryStillName(format)
       downloadBlob(blob, name)
       StillWrite.Success(MediaSink.Path(name))
+    }
+    is MediaSink.Unlisted -> {
+      unlisted()
     }
   }
 }

@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.outputHeightRefusal
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -128,6 +129,9 @@ private fun frameRefusal(frame: OutputFrame): FilmstripError? =
     }
     OutputFrame.Auto -> {
       null
+    }
+    is OutputFrame.Unlisted -> {
+      unlisted()
     }
   }
 

@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
@@ -489,5 +490,8 @@ internal fun MediaSource.toNSURL(bytesRoot: String = AppleScratch.defaultRoot): 
     }
     is MediaSource.Solid -> {
       throw AvLoweringFailure("${describe()} has no file to open as an asset.")
+    }
+    is MediaSource.Unlisted -> {
+      unlisted()
     }
   }

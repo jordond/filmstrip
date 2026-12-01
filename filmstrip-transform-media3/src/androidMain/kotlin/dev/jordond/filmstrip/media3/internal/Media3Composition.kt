@@ -221,6 +221,7 @@ private fun Fill.flattenColor(): Int =
   when (this) {
     is Fill.Solid -> color
     is Fill.Blurred -> BLACK
+    is Fill.Unlisted -> unlisted()
   }
 
 private fun ResolvedTrack.trackTypes(

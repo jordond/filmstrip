@@ -86,6 +86,9 @@ private fun ImageSource.open(): Opened {
         is ImageSource.Bytes -> {
           ByteArrayInputStream(bytes)
         }
+        is ImageSource.Unlisted -> {
+          unlisted()
+        }
       }
     } catch (unreadable: IOException) {
       return Opened.Refused(unreadable.message ?: UNREADABLE)

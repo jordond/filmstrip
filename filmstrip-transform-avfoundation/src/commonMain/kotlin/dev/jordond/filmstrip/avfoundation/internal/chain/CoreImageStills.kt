@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.avfoundation.internal.chain
 
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -64,6 +65,7 @@ private fun MediaSource.key(
     is MediaSource.Image -> image.key()
     is MediaSource.Solid -> "solid:$color:$size:$transfer"
     is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> error(NOT_HELD)
+    is MediaSource.Unlisted -> unlisted()
   }
 
 /**
@@ -78,6 +80,7 @@ private fun ImageSource.key(): Any =
     is ImageSource.Path -> "path:$path"
     is ImageSource.Uri -> "uri:$uri"
     is ImageSource.Bytes -> bytes
+    is ImageSource.Unlisted -> unlisted()
   }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -96,6 +99,9 @@ private fun MediaSource.open(
     }
     is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
       error(NOT_HELD)
+    }
+    is MediaSource.Unlisted -> {
+      unlisted()
     }
   }
 
@@ -123,6 +129,9 @@ private fun ImageSource.open(): CIImage? =
           CIImage.imageWithData(NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong()))
         }
       }
+    }
+    is ImageSource.Unlisted -> {
+      unlisted()
     }
   }
 

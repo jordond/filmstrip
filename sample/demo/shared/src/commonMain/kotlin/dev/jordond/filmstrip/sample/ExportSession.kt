@@ -139,6 +139,7 @@ public class ExportSession internal constructor(
                     ),
                 )
               }
+              else -> {}
             }
           }
         } finally {
@@ -173,5 +174,6 @@ public class ExportSession internal constructor(
       is MediaSink.Path -> MediaSource.of(path)
       is MediaSink.Uri -> MediaSource.ofUri(uri)
       MediaSink.Temporary -> error("A resolved temporary sink reports a path or uri.")
+      else -> error("No source for $this.")
     }
 }

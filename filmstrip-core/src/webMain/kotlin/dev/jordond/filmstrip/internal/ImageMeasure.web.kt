@@ -105,6 +105,9 @@ private suspend fun ImageSource.asBlob(): Blob? =
           ?.await()
       }.getOrNull()
     }
+    is ImageSource.Unlisted -> {
+      unlisted()
+    }
   }
 
 /**

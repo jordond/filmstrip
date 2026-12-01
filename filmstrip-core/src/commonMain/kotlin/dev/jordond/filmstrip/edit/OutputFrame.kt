@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.edit
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
 
@@ -11,8 +12,7 @@ import dev.jordond.filmstrip.geometry.Size
  * Each clip lands in this frame by its own fit, and the composition's [Composition.fill] covers what it leaves.
  * Composition geometry effects then run on the frame, and `ExportSpec.heightPx` applies last.
  *
- * More arms will arrive as filmstrip learns other ways to set the frame, so a consumer must handle one it does not
- * recognise rather than assume the set is closed.
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
 public sealed interface OutputFrame {
   /**
@@ -48,4 +48,11 @@ public sealed interface OutputFrame {
   public class Fixed(
     public val size: Size,
   ) : OutputFrame
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [OutputFrame]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public class Unlisted private constructor() : OutputFrame
 }

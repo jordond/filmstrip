@@ -124,6 +124,9 @@ internal actual class PlatformProber internal constructor(
               return@withContext SourceRead.Failed(FilmstripError.SourceUnreadable(failure.source, failure.message))
             }
           }
+          is MediaSource.Unlisted -> {
+            unlisted()
+          }
         } ?: return@withContext SourceRead.Failed(
           FilmstripError.SourceUnreadable(source.describe(), "The source is not a valid URL."),
         )

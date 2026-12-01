@@ -85,6 +85,9 @@ private fun ImageSource.openImageStream(): ImageInputStream? =
       is ImageSource.Bytes -> {
         ImageIO.createImageInputStream(ByteArrayInputStream(bytes))
       }
+      is ImageSource.Unlisted -> {
+        unlisted()
+      }
     }
   } catch (unreadable: IOException) {
     null
