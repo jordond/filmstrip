@@ -88,7 +88,8 @@ public enum class PreviewFidelity {
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface OutputProperty {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface OutputProperty {
   /**
    * Crop, aspect, letterbox geometry, output frame size.
    */
@@ -143,13 +144,6 @@ public sealed interface OutputProperty {
    * Clicks or gaps at a clip boundary, which the export normalises away and the preview may not.
    */
   public data object AudioContinuity : OutputProperty
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [OutputProperty]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : OutputProperty
 
   public companion object {
     /**

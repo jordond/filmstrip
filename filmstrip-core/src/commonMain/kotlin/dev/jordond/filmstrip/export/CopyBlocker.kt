@@ -19,7 +19,8 @@ import dev.jordond.filmstrip.edit.Composition
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface CopyBlocker {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface CopyBlocker {
   /**
    * More than one track, whose audio has to be mixed.
    */
@@ -169,13 +170,6 @@ public sealed interface CopyBlocker {
    * The grade has to come down to SDR, which only a decode and re-encode can do.
    */
   public data object GradeMustToneMap : CopyBlocker
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [CopyBlocker]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : CopyBlocker
 
   public companion object {
     /**

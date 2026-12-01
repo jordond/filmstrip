@@ -311,7 +311,8 @@ public sealed interface FilmstripError {
      *
      * The set is open and grows in minor versions, so a `when` over it needs an `else`.
      */
-    public sealed interface Reason {
+    @SubclassOptInRequired(InternalFilmstripApi::class)
+    public interface Reason {
       /**
        * Nothing that draws the overlays was in composition when the bake was asked for.
        */
@@ -333,13 +334,6 @@ public sealed interface FilmstripError {
        * The baker failed for a reason of its own.
        */
       public data object Unknown : Reason
-
-      /**
-       * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [Reason]
-       * needs an `else`.
-       */
-      @InternalFilmstripApi
-      public data object Unlisted : Reason
 
       public companion object {
         /**

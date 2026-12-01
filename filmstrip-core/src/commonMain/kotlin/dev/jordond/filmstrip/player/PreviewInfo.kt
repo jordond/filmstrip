@@ -111,7 +111,8 @@ public enum class SeekAccuracy {
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface PlayerFeature {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface PlayerFeature {
   /**
    * Parameter changes redraw the paused frame at finger speed.
    *
@@ -144,13 +145,6 @@ public sealed interface PlayerFeature {
    * Monitor volume set through [VideoPlayer.setVolume] is audible.
    */
   public data object AudioMonitoring : PlayerFeature
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [PlayerFeature]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : PlayerFeature
 
   public companion object {
     /**

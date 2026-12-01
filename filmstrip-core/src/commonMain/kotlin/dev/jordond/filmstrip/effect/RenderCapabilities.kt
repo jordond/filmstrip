@@ -46,7 +46,8 @@ public class RenderCapabilities
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface RenderApi {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface RenderApi {
   /**
    * Android's Media3 effect pipeline.
    */
@@ -77,13 +78,6 @@ public sealed interface RenderApi {
    */
   public data object FilterGraph : RenderApi
 
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [RenderApi]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : RenderApi
-
   public companion object {
     /**
      * Every member, in declaration order.
@@ -100,7 +94,8 @@ public sealed interface RenderApi {
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface RenderFeature {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface RenderFeature {
   /**
    * Tone-mapping between HDR and SDR is available.
    */
@@ -125,13 +120,6 @@ public sealed interface RenderFeature {
    * Text can be rasterized into a frame.
    */
   public data object TextRendering : RenderFeature
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [RenderFeature]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : RenderFeature
 
   public companion object {
     /**

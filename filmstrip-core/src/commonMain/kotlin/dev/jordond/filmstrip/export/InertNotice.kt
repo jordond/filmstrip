@@ -34,7 +34,8 @@ public class InertNotice
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface InertReason {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface InertReason {
   /**
    * The effect leaves every pixel as it was, like a brightness of one, a crop to the aspect the frame already has,
    * a whole turn, or a fill no frame ever shows.
@@ -57,13 +58,6 @@ public sealed interface InertReason {
    * The audio effect leaves every sample as it was, as configured.
    */
   public data object NoChangeToAudio : InertReason
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [InertReason]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : InertReason
 
   public companion object {
     /**

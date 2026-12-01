@@ -112,7 +112,8 @@ public class Adjustment
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface AdjustmentKind {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface AdjustmentKind {
   /**
    * The requested codec was unavailable and a different one was chosen.
    */
@@ -187,13 +188,6 @@ public sealed interface AdjustmentKind {
    * back to reach it, and a cut copied from the file can only start on one of those key frames.
    */
   public data object KeyFrameIntervalClamped : AdjustmentKind
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [AdjustmentKind]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : AdjustmentKind
 
   public companion object {
     /**
@@ -352,7 +346,8 @@ public class PlannedEffect
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface ExportPath {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface ExportPath {
   /**
    * No re-encode at all. Near-instant, and the video is bit-for-bit the source.
    */
@@ -367,13 +362,6 @@ public sealed interface ExportPath {
    * A full decode, effect and re-encode pass.
    */
   public data object Transcode : ExportPath
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [ExportPath]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : ExportPath
 
   public companion object {
     /**

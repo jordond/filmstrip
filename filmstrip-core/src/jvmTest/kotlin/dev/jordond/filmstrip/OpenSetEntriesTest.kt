@@ -23,7 +23,6 @@ import dev.jordond.filmstrip.player.PlayerFeature
 import dev.jordond.filmstrip.still.StillFormat
 import dev.jordond.filmstrip.still.StillFormatArm
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -75,57 +74,53 @@ class OpenSetEntriesTest {
   }
 
   @Test
-  fun `render api entries list every member but the hidden arm`() {
-    check(RenderApi.entries, declared<RenderApi>(), RenderApi.Unlisted)
+  fun `render api entries list every member`() {
+    check(RenderApi.entries, declared<RenderApi>())
   }
 
   @Test
-  fun `render feature entries list every member but the hidden arm`() {
-    check(RenderFeature.entries, declared<RenderFeature>(), RenderFeature.Unlisted)
+  fun `render feature entries list every member`() {
+    check(RenderFeature.entries, declared<RenderFeature>())
   }
 
   @Test
-  fun `player feature entries list every member but the hidden arm`() {
-    check(PlayerFeature.entries, declared<PlayerFeature>(), PlayerFeature.Unlisted)
+  fun `player feature entries list every member`() {
+    check(PlayerFeature.entries, declared<PlayerFeature>())
   }
 
   @Test
-  fun `output property entries list every member but the hidden arm`() {
-    check(OutputProperty.entries, declared<OutputProperty>(), OutputProperty.Unlisted)
+  fun `output property entries list every member`() {
+    check(OutputProperty.entries, declared<OutputProperty>())
   }
 
   @Test
-  fun `degradation reason entries list every member but the hidden arm`() {
-    check(DegradationReason.entries, declared<DegradationReason>(), DegradationReason.Unlisted)
+  fun `degradation reason entries list every member`() {
+    check(DegradationReason.entries, declared<DegradationReason>())
   }
 
   @Test
-  fun `inert reason entries list every member but the hidden arm`() {
-    check(InertReason.entries, declared<InertReason>(), InertReason.Unlisted)
+  fun `inert reason entries list every member`() {
+    check(InertReason.entries, declared<InertReason>())
   }
 
   @Test
-  fun `adjustment kind entries list every member but the hidden arm`() {
-    check(AdjustmentKind.entries, declared<AdjustmentKind>(), AdjustmentKind.Unlisted)
+  fun `adjustment kind entries list every member`() {
+    check(AdjustmentKind.entries, declared<AdjustmentKind>())
   }
 
   @Test
-  fun `copy blocker entries list every member but the hidden arm`() {
-    check(CopyBlocker.entries, declared<CopyBlocker>(), CopyBlocker.Unlisted)
+  fun `copy blocker entries list every member`() {
+    check(CopyBlocker.entries, declared<CopyBlocker>())
   }
 
   @Test
-  fun `export path entries list every member but the hidden arm`() {
-    check(ExportPath.entries, declared<ExportPath>(), ExportPath.Unlisted)
+  fun `export path entries list every member`() {
+    check(ExportPath.entries, declared<ExportPath>())
   }
 
   @Test
-  fun `overlay bake reason entries list every member but the hidden arm`() {
-    check(
-      FilmstripError.OverlayBakeFailed.Reason.entries,
-      declared<FilmstripError.OverlayBakeFailed.Reason>(),
-      FilmstripError.OverlayBakeFailed.Reason.Unlisted,
-    )
+  fun `overlay bake reason entries list every member`() {
+    check(FilmstripError.OverlayBakeFailed.Reason.entries, declared<FilmstripError.OverlayBakeFailed.Reason>())
   }
 
   private fun check(
@@ -133,15 +128,6 @@ class OpenSetEntriesTest {
     declared: List<Any>,
   ) {
     entries shouldContainExactlyInAnyOrder declared
-  }
-
-  private fun check(
-    entries: List<Any>,
-    declared: List<Any>,
-    unlisted: Any,
-  ) {
-    entries shouldNotContain unlisted
-    entries shouldContainExactlyInAnyOrder declared - unlisted
   }
 
   private fun arms(

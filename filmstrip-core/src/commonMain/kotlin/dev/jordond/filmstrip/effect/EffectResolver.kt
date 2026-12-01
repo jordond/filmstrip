@@ -139,7 +139,8 @@ public class Degradation(
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface DegradationReason {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface DegradationReason {
   /**
    * Reduced numeric precision, such as fp16 where fp32 was asked for.
    */
@@ -175,13 +176,6 @@ public sealed interface DegradationReason {
    * stores it.
    */
   public data object AlphaDiscarded : DegradationReason
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [DegradationReason]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public data object Unlisted : DegradationReason
 
   public companion object {
     /**
