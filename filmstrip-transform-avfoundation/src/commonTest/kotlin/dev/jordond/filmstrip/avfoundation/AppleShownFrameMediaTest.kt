@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.interop.sampleTimesAround
+import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TICK
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.Composition
@@ -165,6 +166,29 @@ class AppleShownFrameMediaTest {
         nearestFrames(times, targets)
     }
 
+  // A 30 fps source at the two NTSC rates, at speed 1 and at twice its speed, checked on every slot through the middle.
+  // 30 fps into 30000/1001 drifts a thousandth of a frame a slot, so a slot past the middle reads a later frame than
+  // its index, and into 24000/1001 most slots sit between two frames.
+  @Test
+  fun `every slot at an NTSC rate shows the nearest frame of a whole rate source`() =
+    runTest(timeout = TIMEOUT) {
+      val written = TestScratch.directory + "filmstrip-apple-shown-whole.mov"
+      val times = (0 until FRAMES).map { 1.seconds * it / RATE }
+      withContext(Dispatchers.Default) {
+        writeOffGridClip(written, frameRate = FrameRate.of(RATE), frames = FRAMES, endsAt = 1.seconds * FRAMES / RATE)
+      }
+      val trim = TimeRange.of(Duration.ZERO, times[FRAMES - 2])
+
+      listOf(FrameRate.ntsc(RATE), FrameRate.ntsc(FILM_RATE)).forEach { rate ->
+        listOf(1.0, DOUBLED).forEach { speed ->
+          withClue("$rate at speed $speed") {
+            shownFrames(written, trim, speed, rate) shouldBe nearestFrames(times, targetsOf(trim, speed, rate))
+          }
+        }
+      }
+      remove(written)
+    }
+
   // Exports written at speed 1 and checks every slot shows its nearest frame, on the route asked for.
   private suspend fun shownAtSpeedOne(
     written: String,
@@ -239,9 +263,10 @@ class AppleShownFrameMediaTest {
   private fun targetsOf(
     trim: TimeRange,
     speed: Double,
+    rate: FrameRate = FrameRate.of(RATE),
   ): List<Duration> =
-    slotsOf(trim, speed).map {
-      sourceTimeOfSlot(trim.start, Duration.ZERO, speed, it, FrameRate.of(RATE), trim.start)
+    slotsOf(trim, speed, rate).map {
+      sourceTimeOfSlot(trim.start, Duration.ZERO, speed, it, rate, trim.start)
     }
 
   private fun slotsOf(
@@ -272,13 +297,34 @@ class AppleShownFrameMediaTest {
     written: String,
     trim: TimeRange,
     speed: Double,
+    rate: FrameRate = FrameRate.of(RATE),
   ): List<Int> {
     val composition = clipOf(written, trim, speed)
-    val output = TestScratch.directory + "filmstrip-apple-shown-$speed.mp4"
-    exported(composition, output)
-    val shown = slotsOf(trim, speed).map { frameIndexOf(frameOf(output, outputSlotTime(it, FrameRate.of(RATE)))) }
+    val output = TestScratch.directory + "filmstrip-apple-shown-$speed-${rate.numerator}-${rate.denominator}.mp4"
+    exported(composition, output, rate)
+    val slots = slotsOf(trim, speed, rate)
+    // A slot at a rate the timescale does not divide is written up to a tick after its own time, so each is read at
+    // the time its frame was written.
+    val written = assertOnTheGrid(output, slots.last + 1, rate)
+    val shown = slots.map { frameIndexOf(frameOf(output, written[it.toInt()])) }
     remove(output)
     return shown
+  }
+
+  // The file holds one frame on each of slots, each within a tick of its slot's time. Gives the times they sit at.
+  private fun assertOnTheGrid(
+    output: String,
+    slots: Long,
+    rate: FrameRate,
+  ): List<Duration> {
+    val times = sampleTimesOf(output)
+    withClue("the export at $rate wrote ${times.size} frames where the grid holds $slots: $times") {
+      times.size.toLong() shouldBe slots
+      times.forEachIndexed { index, time ->
+        ((time - outputSlotTime(index.toLong(), rate)).absoluteValue <= MEDIA_TICK).shouldBeTrue()
+      }
+    }
+    return times
   }
 
   private fun varyingTime(frame: Int): Duration =
@@ -289,12 +335,13 @@ class AppleShownFrameMediaTest {
   private suspend fun exported(
     composition: Composition,
     output: String,
+    rate: FrameRate = FrameRate.of(RATE),
   ) = withContext(Dispatchers.Default) {
     val statuses =
       filmstrip
         .export(
           composition,
-          ExportSpec(frameRate = FrameRate.of(RATE)),
+          ExportSpec(frameRate = rate),
           MediaSink.of(output),
         ).toList()
     when (val finished = statuses.last()) {
@@ -317,6 +364,7 @@ class AppleShownFrameMediaTest {
     const val NTSC_FRAME = 1_001L
     const val SLOWED = 0.7
     const val SPED_UP = 1.5
+    const val DOUBLED = 2.0
     val VARYING_GAPS = listOf(20.milliseconds, 50.milliseconds, 30.milliseconds)
   }
 }

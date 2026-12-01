@@ -267,6 +267,16 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     }
 
   /**
+   * A clip at 30000/1001 and a still held a second after it, exported at that rate. The still's frames are cut from
+   * the seed movie, so the seed has to be written on the NTSC grid too.
+   */
+  @Test
+  fun `writes every frame on its slot at an NTSC rate with a still held a second`() =
+    runTest(timeout = TIMEOUT) {
+      assertWritesEveryFrameOnItsSlot(FrameRate.ntsc(30), MEDIA_TICK, "ntsc-rate", still = 1.seconds)
+    }
+
+  /**
    * Exports a clip written at [frameRate] followed by a still, at that same rate, and asserts every frame lands within
    * [tolerance] of its own slot, one a slot, and that a thumbnail of the same lowering at each of the clip's slots
    * shows that slot's frame. The still's frames are cut from the seed for [frameRate], so the seed is held to the grid
@@ -276,6 +286,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     frameRate: FrameRate,
     tolerance: Duration,
     name: String,
+    still: Duration = STILL_RUN,
   ) {
     val written = TestScratch.directory + "filmstrip-apple-$name.mov"
     withContext(Dispatchers.Default) {
@@ -290,7 +301,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     val composition =
       compositionOf {
         clip(MediaSource.of(written))
-        image(ImageSource.of(photoFile()), STILL_RUN)
+        image(ImageSource.of(photoFile()), still)
       }
     val spec = ExportSpec(frameRate = frameRate)
     val resolved = resolved(composition, spec)
