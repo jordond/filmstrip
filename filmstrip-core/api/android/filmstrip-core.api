@@ -412,6 +412,18 @@ public final class dev/jordond/filmstrip/FilmstripError$UnsupportedStillFormat :
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/jordond/filmstrip/FilmstripError$VersionMismatch : dev/jordond/filmstrip/FilmstripError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtifact ()Ljava/lang/String;
+	public final fun getArtifactVersion ()Ljava/lang/String;
+	public fun getCode ()Ljava/lang/String;
+	public final fun getCoreVersion ()Ljava/lang/String;
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/jordond/filmstrip/FilmstripInitializer : androidx/startup/Initializer {
 	public fun <init> ()V
 	public synthetic fun create (Landroid/content/Context;)Ljava/lang/Object;
@@ -2021,6 +2033,18 @@ public final class dev/jordond/filmstrip/player/PlaybackError$UnsupportedFormat 
 	public fun <init> (Ljava/lang/String;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCode ()Ljava/lang/String;
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/player/PlaybackError$VersionMismatch : dev/jordond/filmstrip/player/PlaybackError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtifact ()Ljava/lang/String;
+	public final fun getArtifactVersion ()Ljava/lang/String;
+	public fun getCode ()Ljava/lang/String;
+	public final fun getCoreVersion ()Ljava/lang/String;
 	public fun getMessage ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3
 
+import dev.jordond.filmstrip.FilmstripBuild
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripRegistrar
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.media3.internal.Media3Prober
 import dev.jordond.filmstrip.media3.internal.deviceDrawsYuvTarget
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
+import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 
 /**
@@ -37,6 +39,10 @@ public fun FilmstripBuilder.media3Backend(): FilmstripBuilder = install(Media3Re
 
 internal class Media3Registrar : FilmstripRegistrar {
   override val id: RegistrarId = RegistrarId("filmstrip-transform-media3")
+
+  override fun version(): String = FilmstripBuild.COMPILED_VERSION
+
+  override fun transformVersion(): String = compiledTransformVersion()
 
   override fun register(builder: FilmstripBuilder) {
     builder

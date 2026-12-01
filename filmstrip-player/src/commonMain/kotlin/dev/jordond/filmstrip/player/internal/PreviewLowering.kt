@@ -244,10 +244,10 @@ private fun Verdict.plan(): ExportPlan? =
 /**
  * What a failed lowering, or a step that throws while the preview draws, means to a player.
  *
- * A source that cannot be read or exported, a missing backend, a missing Context and a missing toolchain each keep
- * their own meaning. A platform failure, a full disk, an unwritable scratch file, a backgrounded app, a read stopped at
- * its deadline and overlays that could not be baked read as [PlaybackError.Underlying], keeping the platform's code
- * where there is one. Everything else is a composition the planner refused or an effect that could not draw, which
+ * A source that cannot be read or exported, a missing backend, a version mismatch, a missing Context and a missing
+ * toolchain each keep their own meaning. A platform failure, a full disk, an unwritable scratch file, a backgrounded
+ * app, a read stopped at its deadline and overlays that could not be baked read as [PlaybackError.Underlying], keeping
+ * the platform's code where there is one. Everything else is a composition the planner refused or an effect that could not draw, which
  * reads as an unsupported format whichever it was.
  */
 internal fun FilmstripError.toPlaybackError(): PlaybackError =
@@ -260,6 +260,10 @@ internal fun FilmstripError.toPlaybackError(): PlaybackError =
     }
     is FilmstripError.BackendMissing -> {
       PlaybackError.BackendMissing(arm.artifact, message)
+    }
+    is FilmstripError.VersionMismatch -> {
+      val error = arm
+      PlaybackError.VersionMismatch(error.artifact, error.artifactVersion, error.coreVersion, message)
     }
     is FilmstripError.ContextMissing -> {
       PlaybackError.ContextMissing(message)

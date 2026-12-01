@@ -12,7 +12,7 @@ pureTests()
 // reference to the script object is one of the things the configuration cache cannot serialize.
 val generateVersionFile =
   tasks.register("generateVersionFile") {
-    description = "Create a object containing the version for diagnostics"
+    description = "Create the objects holding the version for diagnostics and the registrar version check"
     val version = providers.gradleProperty("VERSION_NAME")
     val output = layout.buildDirectory.dir("generated/version")
 
@@ -35,6 +35,20 @@ val generateVersionFile =
            * The published version, or `0.0.0-local` on a build that is not a release.
            */
           public val name: String = "$name"
+        }
+
+        /**
+         * The version of filmstrip as a constant, copied into every module that reads it when that module compiles.
+         *
+         * A registrar returns it so a builder can compare the version the registrar was built against with the core
+         * it runs on.
+         */
+        @InternalFilmstripApi
+        public object FilmstripBuild {
+          /**
+           * The published version, the same text as [FilmstripVersion.name] on the build that compiled the reader.
+           */
+          public const val COMPILED_VERSION: String = "$name"
         }
 
         """.trimIndent(),

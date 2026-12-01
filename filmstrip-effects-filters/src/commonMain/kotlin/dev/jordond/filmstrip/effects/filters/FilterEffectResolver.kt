@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters
 
+import dev.jordond.filmstrip.FilmstripBuild
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripRegistrar
 import dev.jordond.filmstrip.RegistrarId
@@ -35,6 +36,8 @@ public fun FilmstripBuilder.filters(): FilmstripBuilder = install(FiltersRegistr
 
 internal class FiltersRegistrar : FilmstripRegistrar {
   override val id: RegistrarId = RegistrarId("filmstrip-effects-filters")
+
+  override fun version(): String = FilmstripBuild.COMPILED_VERSION
 
   override fun register(builder: FilmstripBuilder) {
     builder.addEffectResolver(FilterEffectResolver()).addAudioEffectResolver(FilterAudioEffectResolver())

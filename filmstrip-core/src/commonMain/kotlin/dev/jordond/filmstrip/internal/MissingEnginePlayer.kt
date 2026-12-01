@@ -32,13 +32,12 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Duration
 
-// What preview() returns with no playback backend registered: it reports the missing artifact
-// through state, the same way every other playback failure reaches the UI.
+// What preview() returns with no playback backend registered, or on an instance holding a version mismatch: it reports
+// the error through state, the same way every other playback failure reaches the UI.
 internal class MissingEnginePlayer(
-  message: String,
+  private val error: PlaybackError,
 ) : VideoPlayer {
-  private val error =
-    PlaybackError.BackendMissing(artifact = PLAYER_ARTIFACT, message = message)
+  constructor(message: String) : this(PlaybackError.BackendMissing(artifact = PLAYER_ARTIFACT, message = message))
 
   private val _state =
     MutableStateFlow(PlayerState(PlaybackStatus.Error(error), false, false, false, null, shuttleRate = null))
