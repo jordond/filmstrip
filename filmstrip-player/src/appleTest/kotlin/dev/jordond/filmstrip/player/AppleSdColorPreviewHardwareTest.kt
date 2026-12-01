@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -26,7 +27,6 @@ import dev.jordond.filmstrip.player.internal.PreviewPlan
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -323,14 +323,14 @@ class AppleSdColorPreviewHardwareTest {
       buffer
     }
 
-  private suspend fun ThumbnailSource.thumbnailOf(request: ThumbnailRequest): ThumbnailResult.Success =
+  private suspend fun ThumbnailSource.thumbnailOf(request: ThumbnailRequest): FrameResult.Success =
     awaitStep("a thumbnail at ${request.position}") {
       suspendCancellableCoroutine { continuation ->
         val handle =
           requestThumbnail(request) { result ->
             when (result) {
-              is ThumbnailResult.Success -> continuation.resume(result)
-              is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+              is FrameResult.Success -> continuation.resume(result)
+              is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
             }
           }
         continuation.invokeOnCancellation { handle.cancel() }

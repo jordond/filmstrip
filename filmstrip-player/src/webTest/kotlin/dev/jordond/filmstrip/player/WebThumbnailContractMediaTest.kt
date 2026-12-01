@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -27,7 +28,6 @@ import dev.jordond.filmstrip.test.AuthoredColors
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.transform.internal.seekTolerance
 import io.kotest.assertions.withClue
@@ -161,7 +161,7 @@ class WebThumbnailContractMediaTest {
         ThumbnailRequest(composition, PROBE_POSITIONS.last(), FIXTURE_FRAME.height, REVISION, precise = true)
       val work = Job(scope.coroutineContext[Job])
       val source = BrowserThumbnailSource(scope = scope + work, planner = BrowserThumbnailPlanner(CONTRACT_COMPONENTS))
-      var delivered: ThumbnailResult? = null
+      var delivered: FrameResult? = null
 
       val handle = source.requestThumbnail(request) { delivered = it }
       val render = work.children.single()
@@ -249,14 +249,14 @@ class WebThumbnailContractMediaTest {
 /**
  * Asks for one thumbnail and suspends until it arrives, failing the test when it cannot be made.
  */
-private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   suspendCancellableCoroutine { continuation ->
     val handle: Cancellable =
       requestThumbnail(request) { result ->
         if (!continuation.isActive) return@requestThumbnail
         when (result) {
-          is ThumbnailResult.Success -> continuation.resume(result)
-          is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+          is FrameResult.Success -> continuation.resume(result)
+          is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
         }
       }
     continuation.invokeOnCancellation { handle.cancel() }
@@ -265,11 +265,11 @@ private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): T
 /**
  * How far the frame that came back sits from the time [asked] for, in either direction.
  */
-private fun ThumbnailResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
+private fun FrameResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
 
 /**
  * This thumbnail's pixels, in the form the comparison helpers take.
  */
-private fun ThumbnailResult.Success.frame(): TestFrame = image.toTestFrame()
+private fun FrameResult.Success.frame(): TestFrame = image.toTestFrame()
 
 private fun PlatformImage.toTestFrame(): TestFrame = TestFrame(toRgba8888(), Size(widthPx, heightPx))

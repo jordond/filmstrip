@@ -256,11 +256,11 @@ abstract fun interface dev.jordond.filmstrip.player/SetCompositionCallback { // 
 }
 
 abstract fun interface dev.jordond.filmstrip.thumbnail/ThumbnailBatchCallback { // dev.jordond.filmstrip.thumbnail/ThumbnailBatchCallback|null[0]
-    abstract fun onThumbnail(kotlin/Int, dev.jordond.filmstrip.thumbnail/ThumbnailResult) // dev.jordond.filmstrip.thumbnail/ThumbnailBatchCallback.onThumbnail|onThumbnail(kotlin.Int;dev.jordond.filmstrip.thumbnail.ThumbnailResult){}[0]
+    abstract fun onThumbnail(kotlin/Int, dev.jordond.filmstrip.media/FrameResult) // dev.jordond.filmstrip.thumbnail/ThumbnailBatchCallback.onThumbnail|onThumbnail(kotlin.Int;dev.jordond.filmstrip.media.FrameResult){}[0]
 }
 
 abstract fun interface dev.jordond.filmstrip.thumbnail/ThumbnailCallback { // dev.jordond.filmstrip.thumbnail/ThumbnailCallback|null[0]
-    abstract fun onThumbnail(dev.jordond.filmstrip.thumbnail/ThumbnailResult) // dev.jordond.filmstrip.thumbnail/ThumbnailCallback.onThumbnail|onThumbnail(dev.jordond.filmstrip.thumbnail.ThumbnailResult){}[0]
+    abstract fun onThumbnail(dev.jordond.filmstrip.media/FrameResult) // dev.jordond.filmstrip.thumbnail/ThumbnailCallback.onThumbnail|onThumbnail(dev.jordond.filmstrip.media.FrameResult){}[0]
 }
 
 abstract fun interface dev.jordond.filmstrip.thumbnail/ThumbnailSource { // dev.jordond.filmstrip.thumbnail/ThumbnailSource|null[0]
@@ -1535,8 +1535,6 @@ sealed interface dev.jordond.filmstrip.media/FrameResult { // dev.jordond.filmst
     }
 
     final class Success : dev.jordond.filmstrip.media/FrameResult { // dev.jordond.filmstrip.media/FrameResult.Success|null[0]
-        final val colorSpace // dev.jordond.filmstrip.media/FrameResult.Success.colorSpace|{}colorSpace[0]
-            final fun <get-colorSpace>(): dev.jordond.filmstrip.media/ColorSpace // dev.jordond.filmstrip.media/FrameResult.Success.colorSpace.<get-colorSpace>|<get-colorSpace>(){}[0]
         final val image // dev.jordond.filmstrip.media/FrameResult.Success.image|{}image[0]
             final fun <get-image>(): dev.jordond.filmstrip.media/PlatformImage // dev.jordond.filmstrip.media/FrameResult.Success.image.<get-image>|<get-image>(){}[0]
         final val presentationTime // dev.jordond.filmstrip.media/FrameResult.Success.presentationTime|{}presentationTime[0]
@@ -2174,30 +2172,6 @@ sealed interface dev.jordond.filmstrip.still/StillResult { // dev.jordond.filmst
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.still/StillResult.Success.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.still/StillResult.Success.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.still/StillResult.Success.toString|toString(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.thumbnail/ThumbnailResult { // dev.jordond.filmstrip.thumbnail/ThumbnailResult|null[0]
-    final class Failure : dev.jordond.filmstrip.thumbnail/ThumbnailResult { // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Failure|null[0]
-        constructor <init>(dev.jordond.filmstrip/FilmstripError) // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Failure.<init>|<init>(dev.jordond.filmstrip.FilmstripError){}[0]
-
-        final val error // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Failure.error|{}error[0]
-            final fun <get-error>(): dev.jordond.filmstrip/FilmstripError // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Failure.error.<get-error>|<get-error>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Failure.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Failure.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Failure.toString|toString(){}[0]
-    }
-
-    final class Success : dev.jordond.filmstrip.thumbnail/ThumbnailResult { // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Success|null[0]
-        final val image // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Success.image|{}image[0]
-            final fun <get-image>(): dev.jordond.filmstrip.media/PlatformImage // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Success.image.<get-image>|<get-image>(){}[0]
-        final val presentationTime // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Success.presentationTime|{}presentationTime[0]
-            final fun <get-presentationTime>(): kotlin.time/Duration // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Success.presentationTime.<get-presentationTime>|<get-presentationTime>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Success.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Success.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.thumbnail/ThumbnailResult.Success.toString|toString(){}[0]
     }
 }
 

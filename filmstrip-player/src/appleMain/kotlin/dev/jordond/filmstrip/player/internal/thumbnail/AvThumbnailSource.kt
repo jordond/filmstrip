@@ -6,11 +6,11 @@ import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -65,7 +65,7 @@ internal class AvThumbnailSource(
     val job =
       scope.launch {
         when (val plan = lowerThumbnail { planner.lower(request) }) {
-          is PlanResult.Refused -> delivery.deliver(ThumbnailResult.Failure(plan.error))
+          is PlanResult.Refused -> delivery.deliver(FrameResult.Failure(plan.error))
           is PlanResult.Ready -> generate(plan.plan, request.position, request.precise, delivery)
         }
       }
@@ -97,7 +97,7 @@ internal class AvThumbnailSource(
    * from the nearest sync sample. The video composition attached here renders on the output's own
    * frame grid and already lands on the frame covering [position] whatever the tolerances say, so
    * pinning them makes that a property of the request.
-   * Which frame came back is reported as [ThumbnailResult.Success.presentationTime] either way.
+   * Which frame came back is reported as [FrameResult.Success.presentationTime] either way.
    */
   private fun generate(
     av: AvComposition,
@@ -126,7 +126,7 @@ internal class AvThumbnailSource(
         } catch (
           @Suppress("TooGenericExceptionCaught") broken: Exception,
         ) {
-          ThumbnailResult.Failure(
+          FrameResult.Failure(
             FilmstripError.Underlying(
               null,
               broken.message ?: broken.toString(),
@@ -154,18 +154,18 @@ internal class AvThumbnailSource(
     actualTime: CValue<CMTime>,
     result: AVAssetImageGeneratorResult,
     error: NSError?,
-  ): ThumbnailResult {
+  ): FrameResult {
     if (result != AVAssetImageGeneratorSucceeded || image == null) {
-      return ThumbnailResult.Failure(
+      return FrameResult.Failure(
         FilmstripError.Underlying(
           platformCode = error?.code?.toInt() ?: null,
           message = error?.localizedDescription ?: NO_FRAME,
         ),
       )
     }
-    av.chainFailure()?.let { return ThumbnailResult.Failure(it) }
+    av.chainFailure()?.let { return FrameResult.Failure(it) }
 
-    return ThumbnailResult.Success(
+    return FrameResult.Success(
       image = PlatformImage(CGImageRetain(image)),
       presentationTime = actualTime.toDuration(),
     )
@@ -193,7 +193,7 @@ private class ThumbnailDelivery(
   /**
    * Hands the result to the callback, unless this request already settled.
    */
-  fun deliver(result: ThumbnailResult) {
+  fun deliver(result: FrameResult) {
     if (!settled.compareAndSet(OPEN, SETTLED)) return
     generator.value = null
     callback.onThumbnail(result)

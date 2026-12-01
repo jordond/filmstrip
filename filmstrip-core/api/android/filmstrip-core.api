@@ -2455,7 +2455,6 @@ public final class dev/jordond/filmstrip/media/FrameResult$Failure : dev/jordond
 
 public final class dev/jordond/filmstrip/media/FrameResult$Success : dev/jordond/filmstrip/media/FrameResult {
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getColorSpace ()Ldev/jordond/filmstrip/media/ColorSpace;
 	public final fun getImage ()Ldev/jordond/filmstrip/media/PlatformImage;
 	public final fun getPresentationTime-UwyO8pc ()J
 	public fun hashCode ()I
@@ -3349,11 +3348,11 @@ public final class dev/jordond/filmstrip/style/TextStyle$Companion {
 }
 
 public abstract interface class dev/jordond/filmstrip/thumbnail/ThumbnailBatchCallback {
-	public abstract fun onThumbnail (ILdev/jordond/filmstrip/thumbnail/ThumbnailResult;)V
+	public abstract fun onThumbnail (ILdev/jordond/filmstrip/media/FrameResult;)V
 }
 
 public abstract interface class dev/jordond/filmstrip/thumbnail/ThumbnailCallback {
-	public abstract fun onThumbnail (Ldev/jordond/filmstrip/thumbnail/ThumbnailResult;)V
+	public abstract fun onThumbnail (Ldev/jordond/filmstrip/media/FrameResult;)V
 }
 
 public final class dev/jordond/filmstrip/thumbnail/ThumbnailRequest {
@@ -3366,25 +3365,6 @@ public final class dev/jordond/filmstrip/thumbnail/ThumbnailRequest {
 	public final fun getHeightPx ()Ljava/lang/Integer;
 	public final fun getPosition-UwyO8pc ()J
 	public final fun getPrecise ()Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class dev/jordond/filmstrip/thumbnail/ThumbnailResult {
-}
-
-public final class dev/jordond/filmstrip/thumbnail/ThumbnailResult$Failure : dev/jordond/filmstrip/thumbnail/ThumbnailResult {
-	public fun <init> (Ldev/jordond/filmstrip/FilmstripError;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getError ()Ldev/jordond/filmstrip/FilmstripError;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/jordond/filmstrip/thumbnail/ThumbnailResult$Success : dev/jordond/filmstrip/thumbnail/ThumbnailResult {
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getImage ()Ldev/jordond/filmstrip/media/PlatformImage;
-	public final fun getPresentationTime-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

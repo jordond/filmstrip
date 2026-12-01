@@ -18,7 +18,6 @@ import dev.jordond.filmstrip.test.assertFramesDiffer
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.transform.internal.seekTolerance
 import io.kotest.assertions.withClue
@@ -136,7 +135,7 @@ class AndroidThumbnailContractMediaTest {
       handle.set(
         source(scope).requestThumbnails(requests) { index, result ->
           delivered += index
-          (result as? ThumbnailResult.Success)?.image?.close()
+          (result as? FrameResult.Success)?.image?.close()
           handle.get()?.cancel()
         },
       )
@@ -191,7 +190,7 @@ class AndroidThumbnailContractMediaTest {
       val composition = androidFixtureComposition(listOf(Brightness(DIM)))
       val request =
         ThumbnailRequest(composition, PROBE_POSITIONS.last(), FIXTURE_FRAME.height, REVISION, precise = true)
-      val delivered = AtomicReference<ThumbnailResult?>(null)
+      val delivered = AtomicReference<FrameResult?>(null)
 
       source(scope).requestThumbnail(request) { delivered.set(it) }.cancel()
       // Every delivery comes from the request's job, a child of this scope, so nothing can arrive once it has unwound.
@@ -227,7 +226,7 @@ class AndroidThumbnailContractMediaTest {
   private suspend fun assertRelaxedTilesMatch(
     scope: CoroutineScope,
     composition: Composition,
-    tiles: List<ThumbnailResult.Success>,
+    tiles: List<FrameResult.Success>,
     subject: String,
   ) {
     val references = source(scope)
@@ -492,18 +491,18 @@ class AndroidThumbnailContractMediaTest {
  * Asks for a whole run and suspends until every entry has arrived, failing the test on the first
  * one that could not be made.
  */
-private suspend fun ThumbnailSource.awaitThumbnails(requests: List<ThumbnailRequest>): List<ThumbnailResult.Success> =
+private suspend fun ThumbnailSource.awaitThumbnails(requests: List<ThumbnailRequest>): List<FrameResult.Success> =
   suspendCancellableCoroutine { continuation ->
-    val gathered = arrayOfNulls<ThumbnailResult.Success>(requests.size)
+    val gathered = arrayOfNulls<FrameResult.Success>(requests.size)
     var outstanding = requests.size
     val handle =
       requestThumbnails(requests) { index, result ->
         if (!continuation.isActive) return@requestThumbnails
         when (result) {
-          is ThumbnailResult.Success -> {
+          is FrameResult.Success -> {
             gathered[index] = result
           }
-          is ThumbnailResult.Failure -> {
+          is FrameResult.Failure -> {
             continuation.resume(fail("a run's thumbnail failed: ${result.error.message}"))
           }
         }
@@ -532,14 +531,14 @@ private fun FrameResult.readAndClose() {
 /**
  * Asks for one thumbnail and suspends until it arrives, failing the test when it cannot be made.
  */
-private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   suspendCancellableCoroutine { continuation ->
     val handle: Cancellable =
       requestThumbnail(request) { result ->
         if (!continuation.isActive) return@requestThumbnail
         when (result) {
-          is ThumbnailResult.Success -> continuation.resume(result)
-          is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+          is FrameResult.Success -> continuation.resume(result)
+          is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
         }
       }
     continuation.invokeOnCancellation { handle.cancel() }
@@ -548,11 +547,11 @@ private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): T
 /**
  * How far the frame that came back sits from the time [asked] for, in either direction.
  */
-private fun ThumbnailResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
+private fun FrameResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
 
 /**
  * This thumbnail's pixels, in the form the comparison helpers take.
  */
-private fun ThumbnailResult.Success.frame(): TestFrame = image.toTestFrame()
+private fun FrameResult.Success.frame(): TestFrame = image.toTestFrame()
 
 private fun PlatformImage.toTestFrame(): TestFrame = TestFrame(toRgba8888(), Size(widthPx, heightPx))

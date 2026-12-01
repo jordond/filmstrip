@@ -210,14 +210,12 @@ public final class dev/jordond/filmstrip/testing/FilmstripCall$Probe : dev/jordo
 }
 
 public final class dev/jordond/filmstrip/testing/FrameBuildersKt {
-	public static final fun testFrame-rnQQ1Ag (JIILdev/jordond/filmstrip/media/ColorSpace;)Ldev/jordond/filmstrip/media/FrameResult$Success;
-	public static synthetic fun testFrame-rnQQ1Ag$default (JIILdev/jordond/filmstrip/media/ColorSpace;ILjava/lang/Object;)Ldev/jordond/filmstrip/media/FrameResult$Success;
+	public static final fun testFrame-KLykuaI (JII)Ldev/jordond/filmstrip/media/FrameResult$Success;
+	public static synthetic fun testFrame-KLykuaI$default (JIIILjava/lang/Object;)Ldev/jordond/filmstrip/media/FrameResult$Success;
 	public static final fun testStill (Ldev/jordond/filmstrip/media/MediaSink;Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/still/StillFormat;)Ldev/jordond/filmstrip/still/StillResult$Success;
 	public static synthetic fun testStill$default (Ldev/jordond/filmstrip/media/MediaSink;Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/still/StillFormat;ILjava/lang/Object;)Ldev/jordond/filmstrip/still/StillResult$Success;
 	public static final fun testStillBytes ([BLdev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/still/StillFormat;)Ldev/jordond/filmstrip/still/StillBytes$Success;
 	public static synthetic fun testStillBytes$default ([BLdev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/still/StillFormat;ILjava/lang/Object;)Ldev/jordond/filmstrip/still/StillBytes$Success;
-	public static final fun testThumbnail-KLykuaI (JII)Ldev/jordond/filmstrip/thumbnail/ThumbnailResult$Success;
-	public static synthetic fun testThumbnail-KLykuaI$default (JIIILjava/lang/Object;)Ldev/jordond/filmstrip/thumbnail/ThumbnailResult$Success;
 }
 
 public final class dev/jordond/filmstrip/testing/FrameBuilders_androidKt {

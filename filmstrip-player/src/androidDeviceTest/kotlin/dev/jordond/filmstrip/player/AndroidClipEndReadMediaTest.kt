@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -23,7 +24,6 @@ import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.test.videoSampleTimesOf
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.transform.internal.seekTolerance
 import io.kotest.assertions.withClue
@@ -212,19 +212,19 @@ class AndroidClipEndReadMediaTest {
     }
   }
 
-  private fun ThumbnailResult.Success.drawn(): TestFrame =
+  private fun FrameResult.Success.drawn(): TestFrame =
     TestFrame(image.toRgba8888(), Size(image.widthPx, image.heightPx))
 
   private fun List<Duration>.isAscending(): Boolean = zipWithNext().all { (earlier, later) -> earlier < later }
 
-  private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+  private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
     suspendCancellableCoroutine { continuation ->
       val handle =
         requestThumbnail(request) { result ->
           if (!continuation.isActive) return@requestThumbnail
           when (result) {
-            is ThumbnailResult.Success -> continuation.resume(result)
-            is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+            is FrameResult.Success -> continuation.resume(result)
+            is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
           }
         }
       continuation.invokeOnCancellation { handle.cancel() }

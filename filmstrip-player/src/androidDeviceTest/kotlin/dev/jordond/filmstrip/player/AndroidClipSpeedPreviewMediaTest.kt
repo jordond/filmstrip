@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -22,7 +23,6 @@ import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
@@ -136,8 +136,8 @@ class AndroidClipSpeedPreviewMediaTest {
           requestThumbnail(request) { result ->
             if (!continuation.isActive) return@requestThumbnail
             when (result) {
-              is ThumbnailResult.Success -> continuation.resume(result)
-              is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+              is FrameResult.Success -> continuation.resume(result)
+              is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
             }
           }
         continuation.invokeOnCancellation { handle.cancel() }

@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.effectsRevision
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -25,7 +26,6 @@ import dev.jordond.filmstrip.player.internal.FfmpegPreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.PreviewPlan
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.transform.internal.hdr.Rgb
 import dev.jordond.filmstrip.transform.internal.hdr.toneMappedSdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
@@ -79,7 +79,7 @@ class FfmpegExportSpecMediaTest {
         suspendCancellableCoroutine { waiting ->
           val handle = source.requestThumbnail(request) { waiting.resume(it) }
           waiting.invokeOnCancellation { handle.cancel() }
-        }.shouldBeInstanceOf<ThumbnailResult.Success>()
+        }.shouldBeInstanceOf<FrameResult.Success>()
 
       val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
       withEngine(engine) { recorder ->

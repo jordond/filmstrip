@@ -9,6 +9,7 @@ import androidx.media3.inspector.frame.FrameExtractor
 import com.google.common.util.concurrent.ListenableFuture
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
@@ -17,7 +18,6 @@ import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailBatchCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -222,7 +222,7 @@ internal class Media3ThumbnailSource(
           }
         run.deliver(
           offset + at,
-          ThumbnailResult.Success(image = PlatformImage(drawn), presentationTime = request.position),
+          FrameResult.Success(image = PlatformImage(drawn), presentationTime = request.position),
         )
       }
     } finally {
@@ -286,12 +286,12 @@ internal class Media3ThumbnailSource(
     reader: CoroutineDispatcher,
     readback: Media3Readback,
     position: Duration,
-  ): ThumbnailResult {
-    var decoded: ThumbnailResult? = null
+  ): FrameResult {
+    var decoded: FrameResult? = null
     try {
       return withContext(reader) { frameAt(readback, position).also { decoded = it } }
     } catch (cancelled: CancellationException) {
-      (decoded as? ThumbnailResult.Success)?.image?.close()
+      (decoded as? FrameResult.Success)?.image?.close()
       throw cancelled
     }
   }
@@ -302,15 +302,15 @@ internal class Media3ThumbnailSource(
   private suspend fun FrameExtractor.frameAt(
     readback: Media3Readback,
     position: Duration,
-  ): ThumbnailResult =
+  ): FrameResult =
     try {
       val frame = getFrame(readback.span.positionIn(position).inWholeMilliseconds).awaitFrame()
       val owned =
         frame.bitmap.copy(frame.bitmap.config ?: Bitmap.Config.ARGB_8888, false)
-          ?: return ThumbnailResult.Failure(
+          ?: return FrameResult.Failure(
             FilmstripError.Underlying(null, NO_COPY),
           )
-      ThumbnailResult.Success(
+      FrameResult.Success(
         image = PlatformImage(owned),
         presentationTime = readback.compositionTimeOf(frame.presentationTimeMs),
       )
@@ -320,13 +320,13 @@ internal class Media3ThumbnailSource(
       // under a run that is still going, which is a frame this request did not get and the rest of
       // the batch still wants.
       currentCoroutineContext().ensureActive()
-      ThumbnailResult.Failure(
+      FrameResult.Failure(
         FilmstripError.Underlying(null, cancelled.message ?: CANCELLED),
       )
     } catch (
       @Suppress("TooGenericExceptionCaught") broken: Exception,
     ) {
-      ThumbnailResult.Failure(broken.asFailure())
+      FrameResult.Failure(broken.asFailure())
     }
 
   private companion object {

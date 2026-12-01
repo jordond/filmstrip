@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -15,7 +16,6 @@ import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.transform.internal.seekTolerance
 import io.kotest.assertions.withClue
@@ -179,7 +179,7 @@ class JvmThumbnailContractMediaTest {
       val composition = jvmFixtureComposition(listOf(Brightness(DIM)))
       val request =
         ThumbnailRequest(composition, PROBE_POSITIONS.last(), FIXTURE_FRAME.height, REVISION, precise = true)
-      val delivered = AtomicReference<ThumbnailResult?>(null)
+      val delivered = AtomicReference<FrameResult?>(null)
 
       val handle = source(request).requestThumbnail(request) { delivered.set(it) }
       awaitContract("the thumbnail pump to spawn") { (runningFramePumps() - baseline).isNotEmpty() }
@@ -213,14 +213,14 @@ class JvmThumbnailContractMediaTest {
 /**
  * Asks for one thumbnail and suspends until it arrives, failing the test when it cannot be made.
  */
-private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   suspendCancellableCoroutine { continuation ->
     val handle: Cancellable =
       requestThumbnail(request) { result ->
         if (!continuation.isActive) return@requestThumbnail
         when (result) {
-          is ThumbnailResult.Success -> continuation.resume(result)
-          is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+          is FrameResult.Success -> continuation.resume(result)
+          is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
         }
       }
     continuation.invokeOnCancellation { handle.cancel() }
@@ -240,11 +240,11 @@ private const val SD_BAR = "0x33CC80"
 // One encode of one frame moves a colour by a few codes on its own.
 private const val SD_CODES = 4.0
 
-private fun ThumbnailResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
+private fun FrameResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
 
 /**
  * This thumbnail's pixels, in the form the comparison helpers take.
  */
-private fun ThumbnailResult.Success.frame(): TestFrame = image.toTestFrame()
+private fun FrameResult.Success.frame(): TestFrame = image.toTestFrame()
 
 private fun PlatformImage.toTestFrame(): TestFrame = TestFrame(toRgba8888(), Size(widthPx, heightPx))

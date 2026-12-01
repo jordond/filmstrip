@@ -3,10 +3,10 @@ package dev.jordond.filmstrip.compose
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import java.awt.image.BufferedImage
 import kotlin.time.Duration
@@ -57,13 +57,13 @@ internal class FakeThumbnailSource : ThumbnailSource {
     pending = null
 
     if (failing) {
-      entry.callback.onThumbnail(ThumbnailResult.Failure(UNREADABLE))
+      entry.callback.onThumbnail(FrameResult.Failure(UNREADABLE))
       return
     }
 
     val image = PlatformImage(BufferedImage(FRAME_WIDTH, FRAME_HEIGHT, BufferedImage.TYPE_INT_ARGB))
     images += image
-    entry.callback.onThumbnail(ThumbnailResult.Success(image, entry.position))
+    entry.callback.onThumbnail(FrameResult.Success(image, entry.position))
   }
 
   private class Pending(

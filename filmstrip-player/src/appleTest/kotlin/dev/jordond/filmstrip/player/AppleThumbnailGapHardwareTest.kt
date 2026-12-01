@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -37,7 +38,6 @@ import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -422,15 +422,15 @@ private fun TestFrame.assertAuthored(
   }
 }
 
-private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   awaitStep("a thumbnail at ${request.position}") {
     suspendCancellableCoroutine { continuation ->
       val handle: Cancellable =
         requestThumbnail(request) { result ->
           if (!continuation.isActive) return@requestThumbnail
           when (result) {
-            is ThumbnailResult.Success -> continuation.resume(result)
-            is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+            is FrameResult.Success -> continuation.resume(result)
+            is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
           }
         }
       continuation.invokeOnCancellation { handle.cancel() }

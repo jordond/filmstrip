@@ -4,8 +4,8 @@ import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -39,11 +39,11 @@ class PlatformPlaybackAndroidTest {
   @Test
   fun `a thumbnail source built without a context fails every request with the missing install`() {
     val request = ThumbnailRequest(Composition(tracks = emptyList()), Duration.ZERO, 90, 1L, precise = false)
-    var result: ThumbnailResult? = null
+    var result: FrameResult? = null
 
     createThumbnailSource(request, components).shouldNotBeNull().requestThumbnail(request) { result = it }
 
-    val error = result.shouldBeInstanceOf<ThumbnailResult.Failure>().error
+    val error = result.shouldBeInstanceOf<FrameResult.Failure>().error
     error.shouldBeInstanceOf<FilmstripError.ContextMissing>().message shouldBe FilmstripContext.MISSING_CONTEXT
   }
 }

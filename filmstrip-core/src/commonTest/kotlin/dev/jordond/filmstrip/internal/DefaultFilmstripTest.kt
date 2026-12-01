@@ -34,7 +34,6 @@ import dev.jordond.filmstrip.player.PlayerEngineFactory
 import dev.jordond.filmstrip.player.PreviewFactory
 import dev.jordond.filmstrip.still.FrameRenderer
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
 import io.kotest.assertions.withClue
@@ -295,7 +294,7 @@ class DefaultFilmstripTest {
   private fun failingSource(asked: MutableList<ThumbnailRequest>): ThumbnailSource =
     ThumbnailSource { request, callback ->
       asked += request
-      callback.onThumbnail(ThumbnailResult.Failure(SOURCE_FAILURE))
+      callback.onThumbnail(FrameResult.Failure(SOURCE_FAILURE))
       Cancellable { }
     }
 

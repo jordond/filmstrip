@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -65,7 +66,7 @@ class SerialThumbnailRunTest {
 
     SerialThumbnailRun(source::requestThumbnail, runRequests) { index, result ->
       positions += runRequests[index].position
-      (result as ThumbnailResult.Failure).error.message shouldBe runRequests[index].position.toString()
+      (result as FrameResult.Failure).error.message shouldBe runRequests[index].position.toString()
     }
 
     positions shouldBe runRequests.map { it.position }
@@ -105,8 +106,8 @@ class SerialThumbnailRunTest {
   }
 }
 
-private fun failureFor(request: ThumbnailRequest): ThumbnailResult =
-  ThumbnailResult.Failure(
+private fun failureFor(request: ThumbnailRequest): FrameResult =
+  FrameResult.Failure(
     FilmstripError.InvalidComposition(CompositionProblem.NoTracks, request.position.toString(), null, null),
   )
 

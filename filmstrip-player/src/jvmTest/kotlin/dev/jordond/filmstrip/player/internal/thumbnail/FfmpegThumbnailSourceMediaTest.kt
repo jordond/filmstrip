@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.CLIP_LENGTH
 import dev.jordond.filmstrip.player.CONTRACT_COMPONENTS
@@ -26,7 +27,6 @@ import dev.jordond.filmstrip.player.internal.frameRate
 import dev.jordond.filmstrip.player.jvmFixtureClip
 import dev.jordond.filmstrip.player.jvmFixtureComposition
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -88,7 +88,7 @@ class FfmpegThumbnailSourceMediaTest {
 
       val result = render(request(unreadable()))
 
-      result.shouldBeInstanceOf<ThumbnailResult.Failure>()
+      result.shouldBeInstanceOf<FrameResult.Failure>()
     }
 
   // A resolver that throws rather than refusing still leaves the strip with an answer for the frame.
@@ -104,7 +104,7 @@ class FfmpegThumbnailSourceMediaTest {
 
       val result = render(request(graded), FfmpegThumbnailPlanner(throwing))
 
-      val error = result.shouldBeInstanceOf<ThumbnailResult.Failure>().error
+      val error = result.shouldBeInstanceOf<FrameResult.Failure>().error
       error.shouldBeInstanceOf<FilmstripError.Underlying>().message shouldBe "the resolver broke"
     }
 
@@ -115,7 +115,7 @@ class FfmpegThumbnailSourceMediaTest {
       val ready = planner.lower(request).shouldBeInstanceOf<PlanResult.Ready<HeightLowering>>().plan
       val expected = renderedFrame(ready, request)
 
-      val thumbnail = render(request).shouldBeInstanceOf<ThumbnailResult.Success>()
+      val thumbnail = render(request).shouldBeInstanceOf<FrameResult.Success>()
       try {
         val rate = ready.resolved.frameRate
         thumbnail.presentationTime shouldBe outputSlotTime(outputSlotOf(MID_GOP_POSITION, rate), rate)
@@ -150,7 +150,7 @@ class FfmpegThumbnailSourceMediaTest {
 
       val result = render(request(), scripted)
 
-      val error = result.shouldBeInstanceOf<ThumbnailResult.Failure>().error
+      val error = result.shouldBeInstanceOf<FrameResult.Failure>().error
       error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
       error shouldBe GONE
     }
@@ -159,7 +159,7 @@ class FfmpegThumbnailSourceMediaTest {
   fun `a request cancelled before it renders is never answered`() =
     runTest {
       val source = FfmpegThumbnailSource(backgroundScope, planner)
-      val answers = mutableListOf<ThumbnailResult>()
+      val answers = mutableListOf<FrameResult>()
 
       source.requestThumbnail(request(height = HALF_HEIGHT)) { answers += it }.cancel()
       runCurrent()
@@ -170,10 +170,10 @@ class FfmpegThumbnailSourceMediaTest {
   private suspend fun render(
     request: ThumbnailRequest,
     planner: FfmpegThumbnailPlanner = this.planner,
-  ): ThumbnailResult {
+  ): FrameResult {
     val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     try {
-      val answer = CompletableDeferred<ThumbnailResult>()
+      val answer = CompletableDeferred<FrameResult>()
       FfmpegThumbnailSource(scope, planner).requestThumbnail(request) { answer.complete(it) }
       return withTimeout(BUDGET) { answer.await() }
     } finally {
