@@ -3,6 +3,7 @@ package dev.jordond.filmstrip
 import dev.jordond.filmstrip.capability.OutputProperty
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.DegradationReason
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderFeature
@@ -24,6 +25,11 @@ import kotlin.test.Test
  * fails here.
  */
 class OpenSetEntriesTest {
+  @Test
+  fun `track content entries list every member but the hidden arm`() {
+    check(TrackContent.entries, declared<TrackContent>(), TrackContent.Unlisted)
+  }
+
   @Test
   fun `video codec entries list every member but the hidden arm`() {
     check(VideoCodec.entries, declared<VideoCodec>(), VideoCodec.Unlisted)

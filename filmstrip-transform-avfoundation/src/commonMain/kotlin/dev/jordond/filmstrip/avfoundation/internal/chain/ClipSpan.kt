@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.avfoundation.internal.copiedRunOf
 import dev.jordond.filmstrip.avfoundation.internal.copiedRuns
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.effect.Attributes
@@ -197,7 +198,7 @@ internal val ResolvedComposition.videoTrack: ResolvedTrack?
     if (audio == AudioSpec.AudioOnly) {
       null
     } else {
-      tracks.firstOrNull { it.content != TrackContent.Audio }
+      tracks.firstOrNull { it.content.carriesVideo }
     }
 
 /**

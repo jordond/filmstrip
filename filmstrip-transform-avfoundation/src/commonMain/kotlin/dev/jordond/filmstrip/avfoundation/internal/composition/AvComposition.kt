@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.avfoundation.internal.writer.pcmReaderFormat
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.carriesAudio
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
@@ -258,7 +259,7 @@ internal suspend fun ResolvedComposition.toAvComposition(
 
   val mixed =
     tracks.withIndex().mapNotNull { (index, track) ->
-      if (!keepAudio || track.content == TrackContent.Video) return@mapNotNull null
+      if (!keepAudio || !track.content.carriesAudio) return@mapNotNull null
       val media =
         composition.addMutableTrackWithMediaType(AVMediaTypeAudio, kCMPersistentTrackID_Invalid)
           ?: return@mapNotNull null

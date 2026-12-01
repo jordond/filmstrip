@@ -9,6 +9,8 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.carriesAudio
+import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
@@ -96,7 +98,7 @@ internal fun copyBlockers(
     if (track.effects.isNotEmpty()) add(CopyBlocker.TrackHasEffects)
     if (track.audioEffects.isNotEmpty()) add(CopyBlocker.TrackHasAudioEffects)
     if (track.start > Duration.ZERO) add(CopyBlocker.TrackStartsLate)
-    if (track.content != TrackContent.AudioAndVideo) add(CopyBlocker.TrackDropsAStream)
+    if (!(track.content.carriesAudio && track.content.carriesVideo)) add(CopyBlocker.TrackDropsAStream)
     if (track.altersGain) add(CopyBlocker.TrackGainChanged)
 
     val clip = track.clips.singleOrNull()

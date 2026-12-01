@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.transform.internal.negotiation
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
@@ -125,7 +126,7 @@ internal fun gradeOf(
 
 private fun Composition.laysSolid(): Boolean =
   tracks
-    .filter { it.content != TrackContent.Audio }
+    .filter { it.content.carriesVideo }
     .any { track -> track.clips.any { it.source is MediaSource.Solid } }
 
 private fun drawnSdrSources(
@@ -133,7 +134,7 @@ private fun drawnSdrSources(
   ask: Ask,
 ): List<MediaSource> =
   edit.tracks
-    .filter { it.content != TrackContent.Audio }
+    .filter { it.content.carriesVideo }
     .flatMap { it.clips }
     .map { it.source }
     .distinct()

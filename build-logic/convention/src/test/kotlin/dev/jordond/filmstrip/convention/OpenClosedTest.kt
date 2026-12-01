@@ -185,6 +185,23 @@ class OpenClosedTest {
   }
 
   @Test
+  fun `a TrackContent equality fails either way round, and a comment or string does not`() {
+    val source =
+      """
+      val a = track.content != TrackContent.Audio
+      val b = TrackContent.Video == content
+      // content == TrackContent.Audio
+      val c = "content == TrackContent.Audio"
+      val d = track.content.carriesVideo
+      """.trimIndent()
+    trackContentEqualities(source) shouldBe
+      listOf(
+        "1: compares a TrackContent by equality, read carriesAudio or carriesVideo",
+        "2: compares a TrackContent by equality, read carriesAudio or carriesVideo",
+      )
+  }
+
+  @Test
   fun `the task names the file and line of a wrong label`() {
     val project = Files.createTempDirectory("open-closed-project").toFile()
     project.resolve("settings.gradle").writeText("rootProject.name = 'stub'\n")
@@ -201,6 +218,9 @@ class OpenClosedTest {
       "$openDoc\npublic enum class Codec { H264 }\n",
     )
     project.resolve("src/commonMain/kotlin/Fine.kt").writeText(openSealed + "\n")
+    project.resolve("src/jvmMain/kotlin/Reads.kt").apply { parentFile.mkdirs() }.writeText(
+      "val a = 1\nval b = content == TrackContent.Audio\n",
+    )
     project.resolve("src/commonTest/kotlin/Ignored.kt").apply { parentFile.mkdirs() }.writeText(
       "public enum class Ignored { A }\n",
     )
@@ -215,6 +235,7 @@ class OpenClosedTest {
         .output
 
     output shouldContain "Codec.kt:7: Codec is an enum labelled open"
+    output shouldContain "Reads.kt:2: compares a TrackContent by equality"
     output shouldNotContain "Fine.kt"
     output shouldNotContain "Ignored.kt"
     project.deleteRecursively()

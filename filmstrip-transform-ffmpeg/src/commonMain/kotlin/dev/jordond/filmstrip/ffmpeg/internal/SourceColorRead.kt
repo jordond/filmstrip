@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg.internal
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
@@ -45,7 +46,7 @@ internal suspend fun FfmpegRuntime.sourceColorsOf(
   val reads = mutableMapOf<MediaSource, FfmpegRuntime.ColorRead>()
   val sources =
     composition.tracks
-      .filter { it.content != TrackContent.Audio }
+      .filter { it.content.carriesVideo }
       .flatMap { it.clips }
       .map { it.source }
       .distinct()

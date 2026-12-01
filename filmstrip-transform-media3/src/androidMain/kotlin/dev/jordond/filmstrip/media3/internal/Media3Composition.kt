@@ -11,6 +11,8 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.carriesAudio
+import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.internal.unlisted
@@ -93,8 +95,8 @@ internal fun ResolvedComposition.toMedia3(
           track.trackTypes(keepAudio, keepVideo).mapNotNull { lowering.exactSequence(track, setOf(it)) }
         } else {
           listOfNotNull(
-            if (keepVideo && track.content != TrackContent.Audio) lowering.gridSequence(track) else null,
-            if (keepAudio && track.content != TrackContent.Video) {
+            if (keepVideo && track.content.carriesVideo) lowering.gridSequence(track) else null,
+            if (keepAudio && track.content.carriesAudio) {
               lowering.exactSequence(track, setOf(C.TRACK_TYPE_AUDIO))
             } else {
               null
@@ -226,8 +228,8 @@ private fun ResolvedTrack.trackTypes(
   keepVideo: Boolean,
 ): Set<Int> =
   buildSet {
-    if (keepVideo && content != TrackContent.Audio) add(C.TRACK_TYPE_VIDEO)
-    if (keepAudio && content != TrackContent.Video) add(C.TRACK_TYPE_AUDIO)
+    if (keepVideo && content.carriesVideo) add(C.TRACK_TYPE_VIDEO)
+    if (keepAudio && content.carriesAudio) add(C.TRACK_TYPE_AUDIO)
   }
 
 private const val BLACK = 0xFF000000.toInt()

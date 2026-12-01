@@ -53,7 +53,7 @@ class CompositionReportTest {
 
     tracks shouldHaveSize 2
     val main = tracks[0].jsonObject
-    main.text("content") shouldBe TrackContent.AudioAndVideo.name
+    main.text("content") shouldBe TrackContent.AudioAndVideo.toString()
     main.long("startMs") shouldBe 0
     main.flag("looping") shouldBe false
     main.array("clips") shouldHaveSize 2
@@ -93,7 +93,7 @@ class CompositionReportTest {
 
     val music = reported().array("tracks")[1].jsonObject
 
-    music.text("content") shouldBe TrackContent.Audio.name
+    music.text("content") shouldBe TrackContent.Audio.toString()
     music.long("startMs") shouldBe 1500
     music.flag("looping") shouldBe true
     music.long("fadeInMs") shouldBe 500

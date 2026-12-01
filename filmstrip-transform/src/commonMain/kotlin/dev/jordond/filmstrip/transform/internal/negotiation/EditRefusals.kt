@@ -9,6 +9,8 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.carriesAudio
+import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.edit.isValidClipSpeed
 import dev.jordond.filmstrip.effect.EffectScope
 import dev.jordond.filmstrip.export.ExportSpec
@@ -57,9 +59,9 @@ internal fun structuralRefusal(
 ): FilmstripError? {
   val primary = edit.tracks.firstOrNull() ?: return invalid(NO_TRACKS)
 
-  if (edit.tracks.drop(1).any { it.content != TrackContent.Audio }) return invalid(SECOND_VIDEO_TRACK)
+  if (edit.tracks.drop(1).any { it.content.carriesVideo }) return invalid(SECOND_VIDEO_TRACK)
   if (primary.clips.isEmpty()) return invalid(PRIMARY_HAS_NO_CLIPS)
-  if (primary.content == TrackContent.Audio) return invalid(NO_PRIMARY_VIDEO)
+  if (!primary.content.carriesVideo) return invalid(NO_PRIMARY_VIDEO)
   if (edit.tracks.all { it.looping }) return invalid(EVERY_TRACK_LOOPS)
   if (edit.tracks.any { it.start < Duration.ZERO }) return invalid(TRACK_STARTS_EARLY)
   spec.frameRate?.let { if (it <= 0) return invalid(frameRateNotPositive(it)) }
@@ -155,7 +157,7 @@ internal const val NO_AUDIO_TO_WRITE =
 private fun Track.contributes(
   keepAudio: Boolean,
   keepVideo: Boolean,
-): Boolean = (keepVideo && content != TrackContent.Audio) || (keepAudio && content != TrackContent.Video)
+): Boolean = (keepVideo && content.carriesVideo) || (keepAudio && content.carriesAudio)
 
 private fun clipSpeedOutOfRange(clip: Clip): String =
   "Clip ${clip.source.describe()} asks for a speed of ${clip.speed}, and a clip's speed has to be from " +

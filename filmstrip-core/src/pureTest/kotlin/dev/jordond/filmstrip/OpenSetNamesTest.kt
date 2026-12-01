@@ -3,6 +3,7 @@ package dev.jordond.filmstrip
 import dev.jordond.filmstrip.capability.OutputProperty
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.DegradationReason
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderFeature
@@ -23,6 +24,11 @@ import kotlin.test.Test
  * names they had as enum entries.
  */
 class OpenSetNamesTest {
+  @Test
+  fun `track contents print their entry names`() {
+    TrackContent.entries.map { it.toString() } shouldBe listOf("Audio", "Video", "AudioAndVideo")
+  }
+
   @Test
   fun `video codecs print their entry names`() {
     VideoCodec.entries.map { it.toString() } shouldBe

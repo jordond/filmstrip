@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
@@ -110,7 +111,7 @@ public val ResolvedComposition.showsFill: Boolean
 private val ResolvedComposition.laysGaps: Boolean
   get() =
     tracks.any { track ->
-      track.start > Duration.ZERO || (track.content != TrackContent.Audio && track.clips.any { it.info.video == null })
+      track.start > Duration.ZERO || (track.content.carriesVideo && track.clips.any { it.info.video == null })
     }
 
 /**
@@ -120,7 +121,7 @@ private val ResolvedComposition.laysGaps: Boolean
  */
 @InternalFilmstripApi
 public val ResolvedComposition.anyClipLeavesBars: Boolean
-  get() = tracks.any { track -> track.content != TrackContent.Audio && track.clips.any { it.placement.leavesBars } }
+  get() = tracks.any { track -> track.content.carriesVideo && track.clips.any { it.placement.leavesBars } }
 
 /**
  * Whether any clip on a track that draws video carries transparent pixels, which the fill shows through.
@@ -132,7 +133,7 @@ public val ResolvedComposition.anyClipLeavesBars: Boolean
 public val ResolvedComposition.anyClipHasAlpha: Boolean
   get() =
     tracks.any { track ->
-      track.content != TrackContent.Audio &&
+      track.content.carriesVideo &&
         track.clips.any { it.info.video?.hasAlpha == true }
     }
 

@@ -35,7 +35,8 @@ private const val INTERNAL_MARKER = "@InternalFilmstripApi"
  *
  * Every public enum and sealed type outside `@InternalFilmstripApi` carries exactly one of [CLOSED_SENTENCE] and
  * [OPEN_SENTENCE] in its KDoc. An enum is always closed. An open sealed type declares a nested [UNLISTED_ARM] marked
- * `@InternalFilmstripApi`, and a closed one declares none.
+ * `@InternalFilmstripApi`, and a closed one declares none. No main source compares a `TrackContent` by equality, see
+ * [trackContentEqualities].
  */
 @CacheableTask
 abstract class OpenClosedTask : DefaultTask() {
@@ -51,7 +52,10 @@ abstract class OpenClosedTask : DefaultTask() {
     val violations =
       sources.asFileTree
         .matching { include("*Main/**/*.kt") }
-        .flatMap { file -> openClosedViolations(file.readText()).map { "${file.path}:$it" } }
+        .flatMap { file ->
+          val source = file.readText()
+          (openClosedViolations(source) + trackContentEqualities(source)).map { "${file.path}:$it" }
+        }
 
     if (violations.isNotEmpty()) {
       throw GradleException(
@@ -86,6 +90,23 @@ fun openClosedViolations(source: String): List<String> {
       open && arm != null && !arm.annotatedInternal -> listOf("$where declares $UNLISTED_ARM without $INTERNAL_MARKER")
       closed && arm != null -> listOf("$where is labelled closed and declares $UNLISTED_ARM")
       else -> emptyList()
+    }
+  }
+}
+
+/**
+ * Returns one `line: problem` entry for each place [source] compares a `TrackContent` member with `==` or `!=`.
+ *
+ * Comments and strings are skipped. A track's streams are read through `carriesAudio` and `carriesVideo`, which match
+ * every member, so a comparison here is a read a new kind would slip past.
+ */
+fun trackContentEqualities(source: String): List<String> {
+  val comparison = Regex("""(==|!=)\s*TrackContent\.\w+|TrackContent\.\w+\s*(==|!=)""")
+  return KotlinOutline.code(source).lines().mapIndexedNotNull { index, line ->
+    if (comparison.containsMatchIn(line)) {
+      "${index + 1}: compares a TrackContent by equality, read carriesAudio or carriesVideo"
+    } else {
+      null
     }
   }
 }
@@ -152,6 +173,11 @@ internal object KotlinOutline {
 
   private val header =
     Regex("""^\s*((?:@[\w.:]+(?:\([^)]*\))?\s+)*)((?:\w+\s+)*?)(class|interface|object)\b\s*(\w+)?""")
+
+  /**
+   * The source with comments and string contents blanked, line breaks kept.
+   */
+  fun code(source: String): String = blank(source).code
 
   fun parse(source: String): List<KotlinDeclaration> {
     val blanked = blank(source)

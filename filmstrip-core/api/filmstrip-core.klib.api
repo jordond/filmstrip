@@ -53,18 +53,6 @@ final enum class dev.jordond.filmstrip.edit/EnvelopeAnchor : kotlin/Enum<dev.jor
     final fun values(): kotlin/Array<dev.jordond.filmstrip.edit/EnvelopeAnchor> // dev.jordond.filmstrip.edit/EnvelopeAnchor.values|values#static(){}[0]
 }
 
-final enum class dev.jordond.filmstrip.edit/TrackContent : kotlin/Enum<dev.jordond.filmstrip.edit/TrackContent> { // dev.jordond.filmstrip.edit/TrackContent|null[0]
-    enum entry Audio // dev.jordond.filmstrip.edit/TrackContent.Audio|null[0]
-    enum entry AudioAndVideo // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo|null[0]
-    enum entry Video // dev.jordond.filmstrip.edit/TrackContent.Video|null[0]
-
-    final val entries // dev.jordond.filmstrip.edit/TrackContent.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.jordond.filmstrip.edit/TrackContent> // dev.jordond.filmstrip.edit/TrackContent.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): dev.jordond.filmstrip.edit/TrackContent // dev.jordond.filmstrip.edit/TrackContent.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<dev.jordond.filmstrip.edit/TrackContent> // dev.jordond.filmstrip.edit/TrackContent.values|values#static(){}[0]
-}
-
 final enum class dev.jordond.filmstrip.effect/EffectScope : kotlin/Enum<dev.jordond.filmstrip.effect/EffectScope> { // dev.jordond.filmstrip.effect/EffectScope|null[0]
     enum entry ClipOnly // dev.jordond.filmstrip.effect/EffectScope.ClipOnly|null[0]
     enum entry Everywhere // dev.jordond.filmstrip.effect/EffectScope.Everywhere|null[0]
@@ -722,6 +710,31 @@ sealed interface dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstr
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Auto.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Auto.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Auto.toString|toString(){}[0]
+    }
+}
+
+sealed interface dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent|null[0]
+    final object Audio : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.Audio|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.Audio.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.Audio.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.Audio.toString|toString(){}[0]
+    }
+
+    final object AudioAndVideo : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.edit/TrackContent.Companion|null[0]
+        final val entries // dev.jordond.filmstrip.edit/TrackContent.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.edit/TrackContent> // dev.jordond.filmstrip.edit/TrackContent.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final object Video : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.Video|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.Video.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.Video.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.Video.toString|toString(){}[0]
     }
 }
 

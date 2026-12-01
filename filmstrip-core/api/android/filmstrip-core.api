@@ -1030,13 +1030,33 @@ public final class dev/jordond/filmstrip/edit/TrackBuilder {
 	public final fun startAt-LRDsOJo (J)Ldev/jordond/filmstrip/edit/TrackBuilder;
 }
 
-public final class dev/jordond/filmstrip/edit/TrackContent : java/lang/Enum {
-	public static final field Audio Ldev/jordond/filmstrip/edit/TrackContent;
-	public static final field AudioAndVideo Ldev/jordond/filmstrip/edit/TrackContent;
-	public static final field Video Ldev/jordond/filmstrip/edit/TrackContent;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/edit/TrackContent;
-	public static fun values ()[Ldev/jordond/filmstrip/edit/TrackContent;
+public abstract interface class dev/jordond/filmstrip/edit/TrackContent {
+	public static final field Companion Ldev/jordond/filmstrip/edit/TrackContent$Companion;
+}
+
+public final class dev/jordond/filmstrip/edit/TrackContent$Audio : dev/jordond/filmstrip/edit/TrackContent {
+	public static final field INSTANCE Ldev/jordond/filmstrip/edit/TrackContent$Audio;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/edit/TrackContent$AudioAndVideo : dev/jordond/filmstrip/edit/TrackContent {
+	public static final field INSTANCE Ldev/jordond/filmstrip/edit/TrackContent$AudioAndVideo;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/edit/TrackContent$Companion {
+	public final fun getEntries ()Ljava/util/List;
+}
+
+public final class dev/jordond/filmstrip/edit/TrackContent$Video : dev/jordond/filmstrip/edit/TrackContent {
+	public static final field INSTANCE Ldev/jordond/filmstrip/edit/TrackContent$Video;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/jordond/filmstrip/effect/Attributes {
