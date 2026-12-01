@@ -139,7 +139,6 @@ public class ExportSession internal constructor(
                     ),
                 )
               }
-              else -> {}
             }
           }
         } finally {

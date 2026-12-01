@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.internal.unlisted
 import kotlin.time.Duration
 
 /**
@@ -121,7 +120,8 @@ public sealed interface PlaybackStatus {
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface PlaybackError {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface PlaybackError {
   /**
    * A human-readable description, safe to log and unsuitable for parsing.
    */
@@ -232,15 +232,5 @@ public sealed interface PlaybackError {
     override val message: String,
   ) : PlaybackError {
     override val code: String get() = "underlying"
-  }
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [PlaybackError]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public class Unlisted private constructor() : PlaybackError {
-    override val message: String get() = unlisted()
-    override val code: String get() = unlisted()
   }
 }

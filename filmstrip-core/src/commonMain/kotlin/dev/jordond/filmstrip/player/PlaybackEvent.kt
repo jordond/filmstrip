@@ -16,7 +16,8 @@ import kotlin.time.Duration
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface PlaybackEvent {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface PlaybackEvent {
   /**
    * Playback reached the end of the composition.
    *
@@ -121,13 +122,6 @@ public sealed interface PlaybackEvent {
     public val policy: PreviewQualityPolicy,
     public val message: String,
   ) : PlaybackEvent
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [PlaybackEvent]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public class Unlisted private constructor() : PlaybackEvent
 }
 
 /**

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.FilmstripErrorArm
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.capability.FidelityNote
 import dev.jordond.filmstrip.capability.ParityNote
@@ -11,7 +12,6 @@ import dev.jordond.filmstrip.export.InertNotice
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.effectiveHeight
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
@@ -252,45 +252,42 @@ private fun Verdict.plan(): ExportPlan? =
  * reads as an unsupported format whichever it was.
  */
 internal fun FilmstripError.toPlaybackError(): PlaybackError =
-  when (this) {
-    is FilmstripError.SourceUnreadable -> {
+  when (val arm = arm()) {
+    is FilmstripErrorArm.SourceUnreadable -> {
       PlaybackError.SourceUnreadable(message)
     }
-    is FilmstripError.SourceNotExportable -> {
+    is FilmstripErrorArm.SourceNotExportable -> {
       PlaybackError.SourceNotExportable(message)
     }
-    is FilmstripError.BackendMissing -> {
-      PlaybackError.BackendMissing(artifact, message)
+    is FilmstripErrorArm.BackendMissing -> {
+      PlaybackError.BackendMissing(arm.source.artifact, message)
     }
-    is FilmstripError.ContextMissing -> {
+    is FilmstripErrorArm.ContextMissing -> {
       PlaybackError.ContextMissing(message)
     }
-    is FilmstripError.ToolchainMissing -> {
-      PlaybackError.ToolchainMissing(tool, foundVersion, message)
+    is FilmstripErrorArm.ToolchainMissing -> {
+      PlaybackError.ToolchainMissing(arm.source.tool, arm.source.foundVersion, message)
     }
-    is FilmstripError.NoEncoder,
-    is FilmstripError.UnsupportedResolution,
-    is FilmstripError.DecoderRejectedInput,
-    is FilmstripError.InvalidComposition,
-    is FilmstripError.UnsupportedEffect,
-    is FilmstripError.UnpreviewableEffect,
-    is FilmstripError.PlatformEffectAsymmetry,
-    is FilmstripError.UnsupportedStillFormat,
+    is FilmstripErrorArm.NoEncoder,
+    is FilmstripErrorArm.UnsupportedResolution,
+    is FilmstripErrorArm.DecoderRejectedInput,
+    is FilmstripErrorArm.InvalidComposition,
+    is FilmstripErrorArm.UnsupportedEffect,
+    is FilmstripErrorArm.UnpreviewableEffect,
+    is FilmstripErrorArm.PlatformEffectAsymmetry,
+    is FilmstripErrorArm.UnsupportedStillFormat,
     -> {
       PlaybackError.UnsupportedFormat(message)
     }
-    is FilmstripError.Underlying -> {
-      PlaybackError.Underlying(platformCode, message)
+    is FilmstripErrorArm.Underlying -> {
+      PlaybackError.Underlying(arm.source.platformCode, message)
     }
-    is FilmstripError.InterruptedByBackgrounding,
-    is FilmstripError.InsufficientStorage,
-    is FilmstripError.SinkUnwritable,
-    is FilmstripError.TimedOut,
-    is FilmstripError.OverlayBakeFailed,
+    is FilmstripErrorArm.InterruptedByBackgrounding,
+    is FilmstripErrorArm.InsufficientStorage,
+    is FilmstripErrorArm.SinkUnwritable,
+    is FilmstripErrorArm.TimedOut,
+    is FilmstripErrorArm.OverlayBakeFailed,
     -> {
       PlaybackError.Underlying(null, message)
-    }
-    is FilmstripError.Unlisted -> {
-      unlisted()
     }
   }

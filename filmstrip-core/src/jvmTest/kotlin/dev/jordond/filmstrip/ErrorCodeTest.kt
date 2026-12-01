@@ -3,7 +3,6 @@ package dev.jordond.filmstrip
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.still.StillFormat
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -13,8 +12,9 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Pins the `code` of every error arm. The two `when`s name every arm, so a new one does not compile until its code is
- * written here, and the reflection checks fail when an arm is left out of the lists.
+ * Pins the `code` of every error arm. The `when` over [FilmstripErrorArm] names every arm, so a new one does not compile
+ * until its code is written here. [PlaybackError] has no view, so its codes are a table, and the reflection checks fail
+ * when a member is left out of the lists or the table.
  */
 class ErrorCodeTest {
   private val filmstripErrors: List<FilmstripError> =
@@ -64,8 +64,10 @@ class ErrorCodeTest {
 
   @Test
   fun `the lists hold one of every arm`() {
+    filmstripErrors.map { it.arm()::class.java } shouldContainExactlyInAnyOrder arms<FilmstripErrorArm>()
     filmstripErrors.map { it::class.java } shouldContainExactlyInAnyOrder arms<FilmstripError>()
     playbackErrors.map { it::class.java } shouldContainExactlyInAnyOrder arms<PlaybackError>()
+    playbackCodes.keys shouldContainExactlyInAnyOrder arms<PlaybackError>()
   }
 
   @Test
@@ -90,46 +92,44 @@ class ErrorCodeTest {
   }
 
   private fun pinned(error: FilmstripError): String =
-    when (error) {
-      is FilmstripError.NoEncoder -> "no_encoder"
-      is FilmstripError.UnsupportedResolution -> "unsupported_resolution"
-      is FilmstripError.DecoderRejectedInput -> "decoder_rejected_input"
-      is FilmstripError.SourceNotExportable -> "source_not_exportable"
-      is FilmstripError.InvalidComposition -> "invalid_composition"
-      is FilmstripError.UnsupportedEffect -> "unsupported_effect"
-      is FilmstripError.UnpreviewableEffect -> "unpreviewable_effect"
-      is FilmstripError.PlatformEffectAsymmetry -> "platform_effect_asymmetry"
-      is FilmstripError.InterruptedByBackgrounding -> "interrupted_by_backgrounding"
-      is FilmstripError.InsufficientStorage -> "insufficient_storage"
-      is FilmstripError.SourceUnreadable -> "source_unreadable"
-      is FilmstripError.SinkUnwritable -> "sink_unwritable"
-      is FilmstripError.UnsupportedStillFormat -> "unsupported_still_format"
-      is FilmstripError.BackendMissing -> "backend_missing"
-      is FilmstripError.ToolchainMissing -> "toolchain_missing"
-      is FilmstripError.TimedOut -> "timed_out"
-      is FilmstripError.OverlayBakeFailed -> "overlay_bake_failed"
-      is FilmstripError.ContextMissing -> "context_missing"
-      is FilmstripError.Underlying -> "underlying"
-      is FilmstripError.Unlisted -> unlisted()
+    when (error.arm()) {
+      is FilmstripErrorArm.NoEncoder -> "no_encoder"
+      is FilmstripErrorArm.UnsupportedResolution -> "unsupported_resolution"
+      is FilmstripErrorArm.DecoderRejectedInput -> "decoder_rejected_input"
+      is FilmstripErrorArm.SourceNotExportable -> "source_not_exportable"
+      is FilmstripErrorArm.InvalidComposition -> "invalid_composition"
+      is FilmstripErrorArm.UnsupportedEffect -> "unsupported_effect"
+      is FilmstripErrorArm.UnpreviewableEffect -> "unpreviewable_effect"
+      is FilmstripErrorArm.PlatformEffectAsymmetry -> "platform_effect_asymmetry"
+      is FilmstripErrorArm.InterruptedByBackgrounding -> "interrupted_by_backgrounding"
+      is FilmstripErrorArm.InsufficientStorage -> "insufficient_storage"
+      is FilmstripErrorArm.SourceUnreadable -> "source_unreadable"
+      is FilmstripErrorArm.SinkUnwritable -> "sink_unwritable"
+      is FilmstripErrorArm.UnsupportedStillFormat -> "unsupported_still_format"
+      is FilmstripErrorArm.BackendMissing -> "backend_missing"
+      is FilmstripErrorArm.ToolchainMissing -> "toolchain_missing"
+      is FilmstripErrorArm.TimedOut -> "timed_out"
+      is FilmstripErrorArm.OverlayBakeFailed -> "overlay_bake_failed"
+      is FilmstripErrorArm.ContextMissing -> "context_missing"
+      is FilmstripErrorArm.Underlying -> "underlying"
     }
 
-  private fun pinned(error: PlaybackError): String =
-    when (error) {
-      is PlaybackError.SourceUnreadable -> "source_unreadable"
-      is PlaybackError.UnsupportedFormat -> "unsupported_format"
-      is PlaybackError.DecoderUnavailable -> "decoder_unavailable"
-      is PlaybackError.SourceNotExportable -> "source_not_exportable"
-      is PlaybackError.BackendMissing -> "backend_missing"
-      is PlaybackError.ToolchainMissing -> "toolchain_missing"
-      is PlaybackError.ContextMissing -> "context_missing"
-      is PlaybackError.Underlying -> "underlying"
-      is PlaybackError.Unlisted -> unlisted()
-    }
+  private val playbackCodes: Map<Class<out PlaybackError>, String> =
+    mapOf(
+      PlaybackError.SourceUnreadable::class.java to "source_unreadable",
+      PlaybackError.UnsupportedFormat::class.java to "unsupported_format",
+      PlaybackError.DecoderUnavailable::class.java to "decoder_unavailable",
+      PlaybackError.SourceNotExportable::class.java to "source_not_exportable",
+      PlaybackError.BackendMissing::class.java to "backend_missing",
+      PlaybackError.ToolchainMissing::class.java to "toolchain_missing",
+      PlaybackError.ContextMissing::class.java to "context_missing",
+      PlaybackError.Underlying::class.java to "underlying",
+    )
+
+  private fun pinned(error: PlaybackError): String? = playbackCodes[error::class.java]
 
   private inline fun <reified T : Any> arms(): List<Class<*>> =
-    T::class.java.declaredClasses.filter {
-      T::class.java.isAssignableFrom(it) && it.simpleName != "Unlisted"
-    }
+    T::class.java.declaredClasses.filter { T::class.java.isAssignableFrom(it) }
 
   private companion object {
     const val M = "m"

@@ -55,7 +55,6 @@ class ExportScreen(
           is ExportStatus.Progress -> "${(status.fraction * 100).toInt()}%"
           is ExportStatus.Success -> "Done"
           is ExportStatus.Failure -> status.error.message
-          else -> "Working"
         }
     }
   }

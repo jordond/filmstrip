@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalObjCRefinement::class)
+
 package dev.jordond.filmstrip
 
 import dev.drewhamilton.poko.Poko
@@ -5,8 +7,9 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.still.StillFormat
+import kotlin.experimental.ExperimentalObjCRefinement
+import kotlin.native.HiddenFromObjC
 import kotlin.time.Duration
 
 /**
@@ -22,7 +25,15 @@ import kotlin.time.Duration
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface FilmstripError {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface FilmstripError {
+  /**
+   * Returns this member's arm of [FilmstripErrorArm], the view filmstrip's own modules switch on.
+   */
+  @InternalFilmstripApi
+  @HiddenFromObjC
+  public fun arm(): FilmstripErrorArm
+
   /**
    * A human-readable description, safe to log and unsuitable for parsing.
    */
@@ -47,6 +58,10 @@ public sealed interface FilmstripError {
     public val codec: VideoCodec,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.NoEncoder(this)
+
     override val code: String get() = "no_encoder"
   }
 
@@ -63,6 +78,10 @@ public sealed interface FilmstripError {
     public val max: Size,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.UnsupportedResolution(this)
+
     override val code: String get() = "unsupported_resolution"
   }
 
@@ -81,6 +100,10 @@ public sealed interface FilmstripError {
     public val codec: String,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.DecoderRejectedInput(this)
+
     override val code: String get() = "decoder_rejected_input"
   }
 
@@ -95,6 +118,10 @@ public sealed interface FilmstripError {
   public class SourceNotExportable(
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.SourceNotExportable(this)
+
     override val code: String get() = "source_not_exportable"
   }
 
@@ -116,6 +143,10 @@ public sealed interface FilmstripError {
     public val trackIndex: Int?,
     public val clipIndex: Int?,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.InvalidComposition(this)
+
     override val code: String get() = "invalid_composition"
   }
 
@@ -131,6 +162,10 @@ public sealed interface FilmstripError {
     public val specId: EffectId,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.UnsupportedEffect(this)
+
     override val code: String get() = "unsupported_effect"
   }
 
@@ -145,6 +180,10 @@ public sealed interface FilmstripError {
     public val specId: EffectId,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.UnpreviewableEffect(this)
+
     override val code: String get() = "unpreviewable_effect"
   }
 
@@ -162,6 +201,10 @@ public sealed interface FilmstripError {
     public val specId: EffectId,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.PlatformEffectAsymmetry(this)
+
     override val code: String get() = "platform_effect_asymmetry"
   }
 
@@ -176,6 +219,10 @@ public sealed interface FilmstripError {
   public class InterruptedByBackgrounding(
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.InterruptedByBackgrounding(this)
+
     override val code: String get() = "interrupted_by_backgrounding"
   }
 
@@ -190,6 +237,10 @@ public sealed interface FilmstripError {
     public val requiredBytes: Long?,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.InsufficientStorage(this)
+
     override val code: String get() = "insufficient_storage"
   }
 
@@ -204,6 +255,10 @@ public sealed interface FilmstripError {
     public val source: String,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.SourceUnreadable(this)
+
     override val code: String get() = "source_unreadable"
   }
 
@@ -218,6 +273,10 @@ public sealed interface FilmstripError {
     public val sink: String,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.SinkUnwritable(this)
+
     override val code: String get() = "sink_unwritable"
   }
 
@@ -236,6 +295,10 @@ public sealed interface FilmstripError {
     public val format: StillFormat,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.UnsupportedStillFormat(this)
+
     override val code: String get() = "unsupported_still_format"
   }
 
@@ -251,6 +314,10 @@ public sealed interface FilmstripError {
     public val artifact: String,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.BackendMissing(this)
+
     override val code: String get() = "backend_missing"
   }
 
@@ -272,6 +339,10 @@ public sealed interface FilmstripError {
     public val foundVersion: String?,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.ToolchainMissing(this)
+
     override val code: String get() = "toolchain_missing"
   }
 
@@ -290,6 +361,10 @@ public sealed interface FilmstripError {
     public val deadline: Duration,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.TimedOut(this)
+
     override val code: String get() = "timed_out"
   }
 
@@ -304,6 +379,10 @@ public sealed interface FilmstripError {
     public val reason: Reason,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.OverlayBakeFailed(this)
+
     override val code: String get() = "overlay_bake_failed"
 
     /**
@@ -353,6 +432,10 @@ public sealed interface FilmstripError {
   public class ContextMissing(
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.ContextMissing(this)
+
     override val code: String get() = "context_missing"
   }
 
@@ -367,18 +450,174 @@ public sealed interface FilmstripError {
     public val platformCode: Int?,
     override val message: String,
   ) : FilmstripError {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FilmstripErrorArm = FilmstripErrorArm.Underlying(this)
+
     override val code: String get() = "underlying"
   }
+}
 
+/**
+ * The sealed view of [FilmstripError] that filmstrip's own modules switch on, so a `when` over it lists every member.
+ *
+ * Each arm mirrors the member of [FilmstripError] with the same name and is reached through [FilmstripError.arm]. It
+ * shares no supertype with [FilmstripError], so a consumer's list of members still infers [FilmstripError].
+ */
+@InternalFilmstripApi
+@HiddenFromObjC
+public sealed interface FilmstripErrorArm {
   /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [FilmstripError]
-   * needs an `else`.
+   * The arm of [FilmstripError.NoEncoder].
    */
   @InternalFilmstripApi
-  public class Unlisted private constructor() : FilmstripError {
-    override val message: String get() = unlisted()
-    override val code: String get() = unlisted()
-  }
+  public class NoEncoder(
+    public val source: FilmstripError.NoEncoder,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.UnsupportedResolution].
+   */
+  @InternalFilmstripApi
+  public class UnsupportedResolution(
+    public val source: FilmstripError.UnsupportedResolution,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.DecoderRejectedInput].
+   */
+  @InternalFilmstripApi
+  public class DecoderRejectedInput(
+    public val source: FilmstripError.DecoderRejectedInput,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.SourceNotExportable].
+   */
+  @InternalFilmstripApi
+  public class SourceNotExportable(
+    public val source: FilmstripError.SourceNotExportable,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.InvalidComposition].
+   */
+  @InternalFilmstripApi
+  public class InvalidComposition(
+    public val source: FilmstripError.InvalidComposition,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.UnsupportedEffect].
+   */
+  @InternalFilmstripApi
+  public class UnsupportedEffect(
+    public val source: FilmstripError.UnsupportedEffect,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.UnpreviewableEffect].
+   */
+  @InternalFilmstripApi
+  public class UnpreviewableEffect(
+    public val source: FilmstripError.UnpreviewableEffect,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.PlatformEffectAsymmetry].
+   */
+  @InternalFilmstripApi
+  public class PlatformEffectAsymmetry(
+    public val source: FilmstripError.PlatformEffectAsymmetry,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.InterruptedByBackgrounding].
+   */
+  @InternalFilmstripApi
+  public class InterruptedByBackgrounding(
+    public val source: FilmstripError.InterruptedByBackgrounding,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.InsufficientStorage].
+   */
+  @InternalFilmstripApi
+  public class InsufficientStorage(
+    public val source: FilmstripError.InsufficientStorage,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.SourceUnreadable].
+   */
+  @InternalFilmstripApi
+  public class SourceUnreadable(
+    public val source: FilmstripError.SourceUnreadable,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.SinkUnwritable].
+   */
+  @InternalFilmstripApi
+  public class SinkUnwritable(
+    public val source: FilmstripError.SinkUnwritable,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.UnsupportedStillFormat].
+   */
+  @InternalFilmstripApi
+  public class UnsupportedStillFormat(
+    public val source: FilmstripError.UnsupportedStillFormat,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.BackendMissing].
+   */
+  @InternalFilmstripApi
+  public class BackendMissing(
+    public val source: FilmstripError.BackendMissing,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.ToolchainMissing].
+   */
+  @InternalFilmstripApi
+  public class ToolchainMissing(
+    public val source: FilmstripError.ToolchainMissing,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.TimedOut].
+   */
+  @InternalFilmstripApi
+  public class TimedOut(
+    public val source: FilmstripError.TimedOut,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.OverlayBakeFailed].
+   */
+  @InternalFilmstripApi
+  public class OverlayBakeFailed(
+    public val source: FilmstripError.OverlayBakeFailed,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.ContextMissing].
+   */
+  @InternalFilmstripApi
+  public class ContextMissing(
+    public val source: FilmstripError.ContextMissing,
+  ) : FilmstripErrorArm
+
+  /**
+   * The arm of [FilmstripError.Underlying].
+   */
+  @InternalFilmstripApi
+  public class Underlying(
+    public val source: FilmstripError.Underlying,
+  ) : FilmstripErrorArm
 }
 
 /**
@@ -386,7 +625,8 @@ public sealed interface FilmstripError {
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface CompositionProblem {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface CompositionProblem {
   /**
    * The composition has no tracks.
    */
@@ -483,11 +723,4 @@ public sealed interface CompositionProblem {
   public class StrictRefused(
     public val kind: AdjustmentKind,
   ) : CompositionProblem
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [CompositionProblem]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public class Unlisted private constructor() : CompositionProblem
 }
