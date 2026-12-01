@@ -69,6 +69,7 @@ internal fun Project.configureFilmstripJvmLibrary() {
 @OptIn(ExperimentalAbiValidation::class)
 private fun KotlinMultiplatformExtension.configureShared(project: Project) {
   explicitApi()
+  project.configureOpenClosedCheck()
   jvmToolchain(project.intVersion("jvmTarget"))
   applyDefaultHierarchyTemplate()
 
