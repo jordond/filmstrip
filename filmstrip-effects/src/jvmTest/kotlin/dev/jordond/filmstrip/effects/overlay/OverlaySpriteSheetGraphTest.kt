@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.effects.overlay
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effect.Attributes
-import dev.jordond.filmstrip.effect.AuxInput
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.FilterNode

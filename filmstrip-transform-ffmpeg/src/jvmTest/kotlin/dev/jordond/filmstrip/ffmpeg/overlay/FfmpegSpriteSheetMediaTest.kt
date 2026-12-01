@@ -22,7 +22,6 @@ import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.SheetReads
 import dev.jordond.filmstrip.ffmpeg.support.SheetReads.RGB
 import dev.jordond.filmstrip.ffmpeg.support.drawnRect
-import dev.jordond.filmstrip.ffmpeg.support.indexedClip
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.media.FramePlays
 import dev.jordond.filmstrip.media.FrameRate

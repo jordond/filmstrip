@@ -15,7 +15,6 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.MediaOutput
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.sample.exportRefusalOf
 import dev.jordond.filmstrip.sample.exportSink
 import dev.jordond.filmstrip.sample.releaseExport

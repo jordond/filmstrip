@@ -4,7 +4,6 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaOutput
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf

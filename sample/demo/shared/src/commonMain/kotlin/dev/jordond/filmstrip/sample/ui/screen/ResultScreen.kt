@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.filekit.compose.rememberShareLauncher
 import dev.jordond.filmstrip.media.MediaOutput
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.sample.ResultVideoPlayer
 import dev.jordond.filmstrip.sample.SampleAppState

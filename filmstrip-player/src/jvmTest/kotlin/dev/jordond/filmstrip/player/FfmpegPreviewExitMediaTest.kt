@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.contractTest

@@ -20,7 +20,6 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaOutput
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.ResolveResult

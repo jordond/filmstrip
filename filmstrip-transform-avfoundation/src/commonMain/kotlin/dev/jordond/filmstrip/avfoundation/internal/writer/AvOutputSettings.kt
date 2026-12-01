@@ -4,6 +4,8 @@ import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_FORMAT_KEY
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
+import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -17,6 +19,8 @@ import platform.AVFAudio.AVLinearPCMIsFloatKey
 import platform.AVFAudio.AVLinearPCMIsNonInterleavedKey
 import platform.AVFAudio.AVNumberOfChannelsKey
 import platform.AVFAudio.AVSampleRateKey
+import platform.AVFoundation.AVFileTypeMPEG4
+import platform.AVFoundation.AVFileTypeQuickTimeMovie
 import platform.AVFoundation.AVOutputSettingsAssistant
 import platform.AVFoundation.AVOutputSettingsPreset1280x720
 import platform.AVFoundation.AVOutputSettingsPreset1920x1080
@@ -255,3 +259,29 @@ private const val QHD_SIDE = 960
 private const val SD_SIDE = 640
 
 private const val HEVC_MAIN_10 = "HEVC_Main10_AutoLevel"
+
+/**
+ * Whether an export planned as a copy has to be refused rather than encoded instead.
+ *
+ * A copy is the only way a graded source reaches a device that cannot encode the grade, so falling
+ * back to an encode would ask VideoToolbox for what `capabilities()` said it has not got and write
+ * an SDR stream into a file tagged BT.2020. An SDR copy the writer cannot describe re-encodes to the
+ * same picture, so only a graded one is refused.
+ *
+ * @param canCopy Whether the writer could describe every track well enough to copy it.
+ */
+internal fun refusesFallbackEncode(
+  path: ExportPath,
+  canCopy: Boolean,
+  transfer: HdrTransfer?,
+): Boolean = path == ExportPath.Copy && !canCopy && transfer != null
+
+// The planner refuses WebM here, since AVAssetWriter has no file type for it.
+internal val Container.fileType: String?
+  get() =
+    when (this) {
+      Container.Mp4 -> AVFileTypeMPEG4
+      Container.Mov -> AVFileTypeQuickTimeMovie
+      Container.WebM -> error("AVAssetWriter writes no WebM.")
+      is Container.Unlisted -> unlisted()
+    }

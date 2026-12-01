@@ -18,7 +18,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * A [BasePlayerEngine] that lowers each edit it is handed into a preview plan against a [PreviewQualityPolicy].

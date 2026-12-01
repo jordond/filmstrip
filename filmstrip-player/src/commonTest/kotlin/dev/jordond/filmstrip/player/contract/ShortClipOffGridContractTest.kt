@@ -12,7 +12,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * The short clip cells that read every slot of a clip whose span opens between two slots, past its first slot or

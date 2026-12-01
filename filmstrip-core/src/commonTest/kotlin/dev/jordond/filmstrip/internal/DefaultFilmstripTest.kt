@@ -32,8 +32,6 @@ import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackStatus
-import dev.jordond.filmstrip.player.PlayerConfig
-import dev.jordond.filmstrip.player.PlayerEngineFactory
 import dev.jordond.filmstrip.player.PreviewFactory
 import dev.jordond.filmstrip.still.FrameRenderer
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest

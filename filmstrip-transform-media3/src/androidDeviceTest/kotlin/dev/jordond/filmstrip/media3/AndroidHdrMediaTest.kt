@@ -11,7 +11,6 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaOutput
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.toSourceOrNull
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP

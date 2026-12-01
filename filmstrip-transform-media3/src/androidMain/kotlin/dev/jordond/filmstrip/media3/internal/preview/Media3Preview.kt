@@ -33,7 +33,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Where one clip sits on the composition's timeline, and what its own chain draws.

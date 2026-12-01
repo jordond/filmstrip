@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.export
 
 import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition

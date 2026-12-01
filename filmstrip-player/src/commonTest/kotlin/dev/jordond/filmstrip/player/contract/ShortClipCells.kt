@@ -14,7 +14,6 @@ import kotlinx.coroutines.CancellationException
 import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * What a cell reads: the [edit], the source frame each slot should show, the speed the file's length is read at when

@@ -1,16 +1,10 @@
 package dev.jordond.filmstrip.ffmpeg
 
-import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.Sidecar
-import dev.jordond.filmstrip.export.AudioFormat
-import dev.jordond.filmstrip.export.Container
-import dev.jordond.filmstrip.export.OutputFormat
-import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSpec
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
@@ -24,13 +18,9 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewFrameBytes
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewLanding
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.writtenPixelFormat
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
-import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
-import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
-import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainInOrder
@@ -479,26 +469,7 @@ class PreviewInvocationTest {
 
     const val RGBA_BYTES_PER_PIXEL = 4
 
-    val OUTPUT =
-      OutputFormat(
-        size = Size(1280, 720),
-        videoCodec = VideoCodec.H264,
-        audioCodec = AudioCodec.Aac,
-        bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30)),
-        frameRate = FrameRate.of(30),
-        audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
-        keyFrameSpacing = null,
-        audioBitrate = null,
-        container = Container.Mp4,
-      )
-
-    val TOOLCHAIN =
-      Toolchain(
-        ffmpeg = "ffmpeg",
-        ffprobe = "ffprobe",
-        version = FfmpegVersion(banner = "ffmpeg version 9.0.1", major = 9, minor = 0),
-        filters = emptySet(),
-        encoders = setOf("libx264"),
-      )
+    val OUTPUT = PREVIEW_OUTPUT
+    val TOOLCHAIN = PREVIEW_TOOLCHAIN
   }
 }

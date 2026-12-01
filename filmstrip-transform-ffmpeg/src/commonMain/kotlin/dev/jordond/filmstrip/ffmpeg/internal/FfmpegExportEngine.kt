@@ -18,7 +18,6 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.failure.ffmpegExitFailure
@@ -53,7 +52,6 @@ import dev.jordond.filmstrip.transform.internal.EngineLowering
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.LoweredExport
 import dev.jordond.filmstrip.transform.internal.LoweringExportEngine
-import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.copy.CopyAsk
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
@@ -62,7 +60,6 @@ import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReadResult
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReads
-import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlinx.coroutines.Dispatchers
@@ -481,18 +478,6 @@ public class FfmpegExportEngine internal constructor(
 
   internal companion object {
     const val BACKEND = "ffmpeg"
-
-    /**
-     * What a run reports about its command, and why it draws a look's map with its own graph when it does.
-     */
-    fun invocationDetails(
-      command: List<String>,
-      fallback: String?,
-    ): Map<String, String> =
-      buildMap {
-        put(Detail.COMMAND, command.joinToString(" "))
-        fallback?.let { put(Detail.REASON, it) }
-      }
 
     private const val NO_TOOLCHAIN = "The sources were read before a toolchain was found."
 

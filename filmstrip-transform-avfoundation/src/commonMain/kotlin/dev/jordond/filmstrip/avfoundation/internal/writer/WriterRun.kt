@@ -10,14 +10,11 @@ import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TIMESCALE
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.platformFailure
-import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.FrameRate
-import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.transform.internal.heldTail
@@ -46,8 +43,6 @@ import platform.AVFoundation.AVAssetReaderTrackOutput
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetWriter
 import platform.AVFoundation.AVAssetWriterInput
-import platform.AVFoundation.AVFileTypeMPEG4
-import platform.AVFoundation.AVFileTypeQuickTimeMovie
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.mediaTimeScale
@@ -490,29 +485,3 @@ internal class WriterRun(
 }
 
 private fun String.parentDirectory(): String = substringBeforeLast('/', missingDelimiterValue = ".").ifEmpty { "/" }
-
-/**
- * Whether an export planned as a copy has to be refused rather than encoded instead.
- *
- * A copy is the only way a graded source reaches a device that cannot encode the grade, so falling
- * back to an encode would ask VideoToolbox for what `capabilities()` said it has not got and write
- * an SDR stream into a file tagged BT.2020. An SDR copy the writer cannot describe re-encodes to the
- * same picture, so only a graded one is refused.
- *
- * @param canCopy Whether the writer could describe every track well enough to copy it.
- */
-internal fun refusesFallbackEncode(
-  path: ExportPath,
-  canCopy: Boolean,
-  transfer: HdrTransfer?,
-): Boolean = path == ExportPath.Copy && !canCopy && transfer != null
-
-// The planner refuses WebM here, since AVAssetWriter has no file type for it.
-private val Container.fileType: String?
-  get() =
-    when (this) {
-      Container.Mp4 -> AVFileTypeMPEG4
-      Container.Mov -> AVFileTypeQuickTimeMovie
-      Container.WebM -> error("AVAssetWriter writes no WebM.")
-      is Container.Unlisted -> unlisted()
-    }

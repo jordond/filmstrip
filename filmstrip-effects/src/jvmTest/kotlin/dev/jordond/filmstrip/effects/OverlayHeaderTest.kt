@@ -8,7 +8,6 @@ import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
-import dev.jordond.filmstrip.effects.overlay.measureOverlay
 import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.unreadableImageFile
 import dev.jordond.filmstrip.geometry.Corner

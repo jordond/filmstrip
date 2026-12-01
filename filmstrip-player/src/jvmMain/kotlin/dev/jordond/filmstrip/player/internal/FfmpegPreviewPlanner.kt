@@ -19,7 +19,6 @@ import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Lowers an edit through the same ffmpeg engine an export of it runs on, and opens the pump on it.

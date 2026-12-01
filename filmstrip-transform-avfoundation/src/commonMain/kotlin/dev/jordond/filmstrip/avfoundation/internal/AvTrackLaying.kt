@@ -52,7 +52,6 @@ import platform.CoreMedia.CMTimeRangeFromTimeToTime
 import platform.CoreMedia.CMTimeRangeGetEnd
 import platform.CoreMedia.CMTimeRangeMake
 import platform.CoreMedia.CMTimeSubtract
-import platform.Foundation.NSURL
 import kotlin.time.Duration
 import platform.CoreMedia.kCMTimeRoundingMethod_RoundTowardZero as RoundTowardZero
 
