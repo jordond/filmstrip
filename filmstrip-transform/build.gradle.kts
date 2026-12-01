@@ -14,7 +14,7 @@ kotlin {
     }
 
     commonTest.dependencies {
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
       implementation(projects.filmstripEffectsFilters)
     }
   }

@@ -63,7 +63,7 @@ include(
   ":filmstrip-player",
   ":filmstrip-compose",
   ":filmstrip-compose-ui",
-  ":filmstrip-test",
+  ":filmstrip-test-fixtures",
   ":filmstrip-testing",
   ":filmstrip-io-filekit",
   ":filmstrip-io-filekit-compose",

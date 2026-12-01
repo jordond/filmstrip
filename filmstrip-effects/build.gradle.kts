@@ -16,7 +16,7 @@ kotlin {
     }
 
     commonTest.dependencies {
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
     }
 
     androidMain {
@@ -26,7 +26,7 @@ kotlin {
     }
 
     named("androidHostTest").dependencies {
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
     }
 
     // Tests that need ImageIO to write a HEVC image sequence, which the simulator does not. macOS runs them. An iPhone
@@ -38,7 +38,7 @@ kotlin {
     named("androidDeviceTest").dependencies {
       implementation(kotlin("test"))
       implementation(libs.androidx.test.runner)
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
       implementation(libs.kotest.assertions)
     }
   }

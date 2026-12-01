@@ -34,7 +34,7 @@ kotlin {
     commonTest {
       resources.srcDir(browserFixtures.directory)
       dependencies {
-        implementation(projects.filmstripTest)
+        implementation(projects.filmstripTestFixtures)
         implementation(projects.filmstripEffectsFilters)
       }
     }

@@ -67,7 +67,7 @@ private val LAYERS: Map<String, Layer> =
     ":filmstrip-io-filekit-compose" to Layer.IoCompose,
     ":filmstrip-io-kotlinx" to Layer.Io,
     ":filmstrip-io-okio" to Layer.Io,
-    ":filmstrip-test" to Layer.Fixtures,
+    ":filmstrip-test-fixtures" to Layer.Fixtures,
     ":filmstrip-testing" to Layer.Testing,
   )
 

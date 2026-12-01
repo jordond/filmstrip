@@ -24,7 +24,7 @@ kotlin {
 
     named("androidDeviceTest").dependencies {
       implementation(kotlin("test"))
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
       implementation(projects.filmstripEffectsFilters)
       implementation(libs.media3.inspector.frame)
       implementation(libs.media3.muxer)

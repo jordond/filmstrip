@@ -14,8 +14,8 @@ JDK 17 or newer, and macOS for the Apple targets.
 ## Module layering
 
 Layering is one ladder, `core -> effects -> transform -> backends -> player -> compose -> compose-ui`, and a module
-may depend on any rung below its own. `filmstrip` sits over the player. The io adapters and `filmstrip-test` branch
-off core instead: `core -> {io-filekit -> io-filekit-compose, io-okio, io-kotlinx, test}`. The build enforces it:
+may depend on any rung below its own. `filmstrip` sits over the player. The io adapters and `filmstrip-test-fixtures` branch
+off core instead: `core -> {io-filekit -> io-filekit-compose, io-okio, io-kotlinx, test-fixtures}`. The build enforces it:
 `check` runs a resolved-dependency guard on every module, plus an import guard where one is needed.
 
 Each backend lowers an edit for both export and preview. The player owns playback and drives that preview lowering
@@ -63,7 +63,7 @@ The clips the export and player suites read are not in the repository. Each modu
 anonymously, checks the digest, and caches the clip under `~/.gradle/filmstrip/test-media`, so one download serves
 every module, branch and worktree on the machine. A clip whose bytes do not match its row fails the build.
 
-The pictures the core, effects and io suites read are built in Kotlin by `filmstrip-test`, so they need nothing
+The pictures the core, effects and io suites read are built in Kotlin by `filmstrip-test-fixtures`, so they need nothing
 downloaded.
 
 ### Adding or changing a fixture

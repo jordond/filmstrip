@@ -21,7 +21,7 @@ kotlin {
     }
 
     jvmTest.dependencies {
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
       implementation(projects.filmstripEffectsFilters)
     }
   }

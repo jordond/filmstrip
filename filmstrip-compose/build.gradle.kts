@@ -60,7 +60,7 @@ kotlin {
       dependencies {
         implementation(kotlin("test"))
         implementation(libs.kotest.assertions)
-        implementation(projects.filmstripTest)
+        implementation(projects.filmstripTestFixtures)
         implementation(libs.androidx.test.runner)
         implementation(libs.androidx.activity.compose)
         implementation(libs.compose.ui.test)

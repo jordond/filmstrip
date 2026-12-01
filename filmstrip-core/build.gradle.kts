@@ -55,8 +55,8 @@ kotlin {
     // The primed audio file sits with the shared test fixtures, which depend on core, so core compiles its source in.
     // The animated pictures and the noisy PNGs sit there too, for the same reason.
     commonTest {
-      kotlin.srcDir("../filmstrip-test/src/primedAudio/kotlin")
-      kotlin.srcDir("../filmstrip-test/src/animatedPictures/kotlin")
+      kotlin.srcDir("../filmstrip-test-fixtures/src/primedAudio/kotlin")
+      kotlin.srcDir("../filmstrip-test-fixtures/src/animatedPictures/kotlin")
     }
 
     val imageProbeTest = create("imageProbeTest") { dependsOn(commonTest.get()) }
@@ -83,7 +83,7 @@ kotlin {
 
     named("androidDeviceTest") {
       kotlin.srcDir("src/commonTest/kotlin/dev/jordond/filmstrip/media/probe")
-      kotlin.srcDir("../filmstrip-test/src/primedAudio/kotlin")
+      kotlin.srcDir("../filmstrip-test-fixtures/src/primedAudio/kotlin")
       dependencies {
         implementation(kotlin("test"))
         implementation(libs.kotest.assertions)
