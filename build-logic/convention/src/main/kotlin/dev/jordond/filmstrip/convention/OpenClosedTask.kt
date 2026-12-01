@@ -24,18 +24,29 @@ const val CLOSED_SENTENCE: String = "The set is closed, so a `when` over it need
 const val OPEN_SENTENCE: String = "The set is open and grows in minor versions, so a `when` over it needs an `else`."
 
 /**
- * The name of the hidden arm an open sealed type declares.
+ * The suffix of the sealed view a dispatched open type declares beside it, as in `VideoCodecArm`.
  */
-const val UNLISTED_ARM: String = "Unlisted"
+const val VIEW_SUFFIX: String = "Arm"
 
-private const val INTERNAL_MARKER = "@InternalFilmstripApi"
+internal const val INTERNAL_MARKER = "@InternalFilmstripApi"
+
+private const val OBJC_MARKER = "@HiddenFromObjC"
+
+private val subclassMarker =
+  Regex("""@SubclassOptInRequired\(\s*(markerClass\s*=\s*)?InternalFilmstripApi::class\s*\)""")
 
 /**
- * Fails when a public enum or sealed type in a module's main sources says the wrong thing about whether it grows.
+ * Fails when a public enum, sealed type or labelled set in a module's main sources says the wrong thing about whether
+ * it grows, or has the wrong shape for what it says.
  *
  * Every public enum and sealed type outside `@InternalFilmstripApi` carries exactly one of [CLOSED_SENTENCE] and
- * [OPEN_SENTENCE] in its KDoc. An enum is always closed. An open sealed type declares a nested [UNLISTED_ARM] marked
- * `@InternalFilmstripApi`, and a closed one declares none. No main source compares a `TrackContent` by equality, see
+ * [OPEN_SENTENCE] in its KDoc. A closed set is an enum or a sealed type. An open set is a non-sealed interface marked
+ * `@SubclassOptInRequired(InternalFilmstripApi::class)`. When the library switches on it, it also has a sealed view
+ * named with [VIEW_SUFFIX] and marked `@InternalFilmstripApi`, with no supertype and one marked arm per nested member
+ * of the same name. The type declares an abstract `fun arm()` returning the view, and every member overrides it to
+ * return its own arm, all marked `@InternalFilmstripApi` and `@HiddenFromObjC`. A `when` that names a member of a
+ * viewed type must switch on `.arm()` instead, see [unviewedDispatches]. [viewSources] holds this module's and every library module's main sources, so a
+ * backend sees the views core declares. No main source compares a `TrackContent` by equality, see
  * [trackContentEqualities].
  */
 @CacheableTask
@@ -44,23 +55,33 @@ abstract class OpenClosedTask : DefaultTask() {
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val sources: ConfigurableFileCollection
 
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val viewSources: ConfigurableFileCollection
+
   @get:Input
   abstract val moduleName: Property<String>
 
   @TaskAction
   fun check() {
+    val views =
+      viewSources.asFileTree
+        .matching { include("**/*Main/**/*.kt") }
+        .flatMap { viewsIn(it.readText()) }
+        .associate { it.type to it.members }
     val violations =
       sources.asFileTree
         .matching { include("*Main/**/*.kt") }
         .flatMap { file ->
           val source = file.readText()
-          (openClosedViolations(source) + trackContentEqualities(source)).map { "${file.path}:$it" }
+          (openClosedViolations(source) + trackContentEqualities(source) + unviewedDispatches(source, views))
+            .map { "${file.path}:$it" }
         }
 
     if (violations.isNotEmpty()) {
       throw GradleException(
         buildString {
-          appendLine("Open or closed labels wrong in ${moduleName.get()} (${violations.size}):")
+          appendLine("Open or closed sets wrong in ${moduleName.get()} (${violations.size}):")
           violations.forEach { appendLine("  $it") }
         },
       )
@@ -69,30 +90,149 @@ abstract class OpenClosedTask : DefaultTask() {
 }
 
 /**
- * Returns one `line: problem` entry for each public enum or sealed type in [source] whose label or shape is wrong.
+ * Returns one `line: problem` entry for each public set in [source] whose label or shape is wrong.
  *
  * Lines are 1-based. A type marked `@InternalFilmstripApi`, nested in one that is, or declared inside a function is
- * skipped.
+ * skipped. A declaration named `Unlisted` fails wherever it is, and so does an extension named `arm`.
  */
 fun openClosedViolations(source: String): List<String> {
   val declarations = KotlinOutline.parse(source)
-  return declarations.filter { it.isCheckedSet() }.flatMap { set ->
-    val label = set.kdoc?.let(::normalizeKDoc).orEmpty()
-    val closed = label.contains(CLOSED_SENTENCE)
-    val open = label.contains(OPEN_SENTENCE)
-    val arm = declarations.firstOrNull { it.parent === set && it.name == UNLISTED_ARM }
-    val where = "${set.line}: ${set.name}"
-    when {
-      closed && open -> listOf("$where carries both the open and the closed sentence")
-      !closed && !open -> listOf("$where carries neither the open nor the closed sentence")
-      set.isEnum && open -> listOf("$where is an enum labelled open, make it a sealed interface with $UNLISTED_ARM")
-      open && arm == null -> listOf("$where is labelled open and declares no $UNLISTED_ARM")
-      open && arm != null && !arm.annotatedInternal -> listOf("$where declares $UNLISTED_ARM without $INTERNAL_MARKER")
-      closed && arm != null -> listOf("$where is labelled closed and declares $UNLISTED_ARM")
-      else -> emptyList()
+  val code = KotlinOutline.code(source)
+  val unlisted = declarations.filter { it.name == "Unlisted" }.map { "${it.line}: Unlisted is not an open set's shape" }
+  val extensions =
+    Regex("""\b(?:fun|val)\s+(\w+)\.arm\b""").findAll(code).map { match ->
+      val type = match.groupValues[1]
+      "${lineOf(code, match.range.first)}: $type.arm is an extension, declare an abstract fun arm() in $type"
+    }
+  return unlisted + extensions +
+    declarations.filter { it.isCandidate() }.flatMap { set ->
+      val label = set.kdoc?.let(::normalizeKDoc).orEmpty()
+      val closed = label.contains(CLOSED_SENTENCE)
+      val open = label.contains(OPEN_SENTENCE)
+      val where = "${set.line}: ${set.name}"
+      when {
+        !set.isEnum && !set.isSealed && !closed && !open -> {
+          emptyList()
+        }
+        closed && open -> {
+          listOf("$where carries both the open and the closed sentence")
+        }
+        !closed && !open -> {
+          listOf("$where carries neither the open nor the closed sentence")
+        }
+        closed && !set.isEnum && !set.isSealed -> {
+          listOf("$where is labelled closed and is neither an enum nor sealed")
+        }
+        closed -> {
+          emptyList()
+        }
+        set.isEnum -> {
+          listOf("$where is an enum labelled open, make it an interface")
+        }
+        set.isSealed -> {
+          listOf("$where is labelled open and sealed, make it a non-sealed interface")
+        }
+        !set.isInterface -> {
+          listOf("$where is labelled open and is not an interface")
+        }
+        set.annotations.none { subclassMarker.containsMatchIn(it) } -> {
+          listOf("$where is labelled open without @SubclassOptInRequired(InternalFilmstripApi::class)")
+        }
+        else -> {
+          viewViolations(set, declarations, code)
+        }
+      }
+    }
+}
+
+private fun viewViolations(
+  set: KotlinDeclaration,
+  declarations: List<KotlinDeclaration>,
+  code: String,
+): List<String> {
+  val viewName = set.name + VIEW_SUFFIX
+  val view = declarations.firstOrNull { it.parent === set.parent && it.name == viewName } ?: return emptyList()
+  val lines = code.lines()
+  val where = "${view.line}: $viewName"
+  val members = declarations.filter { it.parent === set && set.name in it.supertypes }
+  val arms = declarations.filter { it.parent === view }
+  return buildList {
+    if (!view.isSealed || !view.isInterface) add("$where is not a sealed interface")
+    if (!view.annotatedInternal) add("$where is not marked $INTERNAL_MARKER")
+    if (view.supertypes.isNotEmpty()) add("$where has a supertype, which leaks it into a consumer's inferred types")
+    val declared = armFunctions(lines, set, declarations).firstOrNull { !it.isOverride }
+    if (declared == null || !declared.isAbstract || declared.returns != viewName) {
+      add("${set.line}: ${set.name} declares no abstract fun arm(): $viewName")
+    }
+    declared?.let { addAll(markerViolations(it, "${set.name}.arm")) }
+    members.forEach { member ->
+      val at = "${member.line}: ${set.name}.${member.name}"
+      if (viewName in member.supertypes) add("$at implements $viewName, override arm() instead")
+      val override = armFunctions(lines, member, declarations).firstOrNull { it.isOverride }
+      if (override == null) {
+        add("$at does not override arm()")
+      } else {
+        addAll(markerViolations(override, "${set.name}.${member.name}.arm"))
+        val body = member.body?.let { lines.subList(it.first - 1, it.last).joinToString("\n") }.orEmpty()
+        if (!Regex("""\b$viewName\.${member.name}\b""").containsMatchIn(body)) {
+          add("$at does not return $viewName.${member.name} from arm()")
+        }
+      }
+      if (arms.none { it.name == member.name }) add("$at has no arm in $viewName")
+    }
+    arms.forEach { arm ->
+      val at = "${arm.line}: $viewName.${arm.name}"
+      if (!arm.annotatedInternal) add("$at is not marked $INTERNAL_MARKER")
+      if (members.none { it.name == arm.name }) add("$at has no member in ${set.name}")
     }
   }
 }
+
+private class ArmFunction(
+  val line: Int,
+  val annotations: String,
+  val isOverride: Boolean,
+  val isAbstract: Boolean,
+  val returns: String?,
+)
+
+/**
+ * The `fun arm()` declarations in [owner]'s own body, leaving out the bodies of the types nested in it.
+ */
+private fun armFunctions(
+  lines: List<String>,
+  owner: KotlinDeclaration,
+  declarations: List<KotlinDeclaration>,
+): List<ArmFunction> {
+  val body = owner.body ?: return emptyList()
+  val nested = declarations.filter { it.parent === owner }.map { it.line..(it.body?.last ?: it.line) }
+  val signature = Regex("""\b(override\s+)?fun\s+arm\(\)\s*(?::\s*(\w+))?\s*(=|\{)?""")
+  return body.filter { row -> nested.none { row in it } }.mapNotNull { row ->
+    val line = lines[row - 1]
+    val match = signature.find(line) ?: return@mapNotNull null
+    val above = (row - 2 downTo 0).map { lines[it].trim() }.takeWhile { it.startsWith("@") }
+    ArmFunction(
+      line = row,
+      annotations = (above + line.substring(0, match.range.first)).joinToString(" "),
+      isOverride = match.groups[1] != null,
+      isAbstract = match.groups[3] == null,
+      returns = match.groups[2]?.value,
+    )
+  }
+}
+
+private fun markerViolations(
+  function: ArmFunction,
+  name: String,
+): List<String> =
+  listOf(INTERNAL_MARKER, OBJC_MARKER)
+    .filter { it !in function.annotations }
+    .map { "${function.line}: $name() is not marked $it" }
+
+private fun lineOf(
+  code: String,
+  offset: Int,
+): Int = code.substring(0, offset).count { it == '\n' } + 1
 
 /**
  * Returns one `line: problem` entry for each place [source] compares a `TrackContent` member with `==` or `!=`.
@@ -111,9 +251,8 @@ fun trackContentEqualities(source: String): List<String> {
   }
 }
 
-private fun KotlinDeclaration.isCheckedSet(): Boolean =
-  (isEnum || isSealed) &&
-    !isLocal &&
+private fun KotlinDeclaration.isCandidate(): Boolean =
+  !isLocal &&
     !isActual &&
     generateSequence(this) { it.parent }.all { it.isPublic && !it.annotatedInternal }
 
@@ -126,223 +265,19 @@ private fun normalizeKDoc(kdoc: String): String =
     .replace(Regex("\\s+"), " ")
 
 /**
- * A class-like declaration [KotlinOutline] found, with what the open and closed check reads off it.
- */
-internal class KotlinDeclaration(
-  val name: String,
-  val line: Int,
-  val modifiers: Set<String>,
-  val annotatedInternal: Boolean,
-  val kdoc: String?,
-  val parent: KotlinDeclaration?,
-  val isLocal: Boolean,
-) {
-  val isEnum: Boolean get() = "enum" in modifiers
-  val isSealed: Boolean get() = "sealed" in modifiers
-  val isActual: Boolean get() = "actual" in modifiers
-  val isPublic: Boolean get() = "public" in modifiers
-}
-
-/**
- * Reads the class, interface and object declarations of a Kotlin file without a compiler.
- *
- * Comments and string contents are blanked first, so braces and keywords inside them count for nothing. A declaration's
- * parent is the declaration whose body it sits in, and one inside a function body is local.
- */
-internal object KotlinOutline {
-  private val modifierWords =
-    setOf(
-      "public",
-      "private",
-      "internal",
-      "protected",
-      "sealed",
-      "enum",
-      "data",
-      "value",
-      "abstract",
-      "open",
-      "inner",
-      "annotation",
-      "fun",
-      "expect",
-      "actual",
-      "companion",
-      "final",
-    )
-
-  private val header =
-    Regex("""^\s*((?:@[\w.:]+(?:\([^)]*\))?\s+)*)((?:\w+\s+)*?)(class|interface|object)\b\s*(\w+)?""")
-
-  /**
-   * The source with comments and string contents blanked, line breaks kept.
-   */
-  fun code(source: String): String = blank(source).code
-
-  fun parse(source: String): List<KotlinDeclaration> {
-    val blanked = blank(source)
-    val codeLines = blanked.code.lines()
-    val declarations = mutableListOf<KotlinDeclaration>()
-    val scopes = ArrayDeque<KotlinDeclaration?>()
-    var pending: KotlinDeclaration? = null
-    var parens = 0
-
-    codeLines.forEachIndexed { index, code ->
-      header.find(code)?.let { match ->
-        val words =
-          match.groupValues[2]
-            .trim()
-            .split(Regex("\\s+"))
-            .filter { it.isNotEmpty() }
-        if (words.all { it in modifierWords }) {
-          val sameLine = match.groupValues[1]
-          val enclosing = scopes.lastOrNull()
-          val local = scopes.isNotEmpty() && enclosing == null
-          val declaration =
-            KotlinDeclaration(
-              name = match.groupValues[4].ifEmpty { "Companion" },
-              line = index + 1,
-              modifiers = words.toSet(),
-              annotatedInternal =
-                INTERNAL_MARKER in sameLine || annotationsAbove(codeLines, index).any { INTERNAL_MARKER in it },
-              kdoc = kdocAbove(codeLines, blanked.kdocs, index),
-              parent = if (local) null else enclosing,
-              isLocal = local || generateSequence(enclosing) { it.parent }.any { it.isLocal },
-            )
-          declarations += declaration
-          pending = declaration
-        }
-      }
-      for (char in code) {
-        when (char) {
-          '(' -> {
-            parens++
-          }
-          ')' -> {
-            parens--
-          }
-          '{' -> {
-            if (parens == 0) {
-              scopes.addLast(pending)
-              pending = null
-            }
-          }
-          '}' -> {
-            if (parens == 0) scopes.removeLastOrNull()
-          }
-        }
-      }
-      val continues = code.trimEnd().let { it.endsWith(",") || it.endsWith(":") }
-      if (parens == 0 && pending != null && !continues && endsDeclaration(codeLines, index)) pending = null
-    }
-    return declarations
-  }
-
-  private fun endsDeclaration(
-    lines: List<String>,
-    index: Int,
-  ): Boolean {
-    val next = lines.drop(index + 1).firstOrNull { it.isNotBlank() }?.trim() ?: return true
-    return !(
-      next.startsWith("{") || next.startsWith(":") || next.startsWith(")") || next.startsWith("constructor") ||
-        next.startsWith("@") || next.startsWith("where") || next.startsWith(",") || next.startsWith("by ")
-    )
-  }
-
-  private fun annotationsAbove(
-    lines: List<String>,
-    index: Int,
-  ): List<String> = (index - 1 downTo 0).map { lines[it].trim() }.takeWhile { it.startsWith("@") }
-
-  private fun kdocAbove(
-    lines: List<String>,
-    kdocs: Map<Int, String>,
-    index: Int,
-  ): String? {
-    val above = index - 1 - annotationsAbove(lines, index).size
-    return kdocs[above]
-  }
-
-  private class Blanked(
-    val code: String,
-    val kdocs: Map<Int, String>,
-  )
-
-  /**
-   * Replaces comments and string contents with spaces, keeping line breaks, and collects each KDoc by its last line.
-   */
-  private fun blank(source: String): Blanked {
-    val out = StringBuilder(source.length)
-    val kdocs = mutableMapOf<Int, String>()
-    var line = 0
-    var i = 0
-
-    fun keep(char: Char) {
-      out.append(if (char == '\n') '\n' else ' ')
-      if (char == '\n') line++
-    }
-    while (i < source.length) {
-      val blockComment = source.startsWith("/*", i)
-      when {
-        source.startsWith("//", i) -> {
-          while (i < source.length && source[i] != '\n') keep(source[i++])
-        }
-        blockComment -> {
-          val start = i
-          var depth = 0
-          do {
-            when {
-              source.startsWith("/*", i) -> {
-                depth++
-                keep(source[i++])
-                keep(source[i++])
-              }
-              source.startsWith("*/", i) -> {
-                depth--
-                keep(source[i++])
-                keep(source[i++])
-              }
-              else -> {
-                keep(source[i++])
-              }
-            }
-          } while (depth > 0 && i < source.length)
-          if (source.startsWith("/**", start)) kdocs[line] = source.substring(start, i)
-        }
-        source.startsWith("\"\"\"", i) -> {
-          out.append("\"\"\"")
-          i += 3
-          while (i < source.length && !source.startsWith("\"\"\"", i)) keep(source[i++])
-          out.append("\"\"\"")
-          i += 3
-        }
-        source[i] == '"' || source[i] == '\'' -> {
-          val quote = source[i]
-          out.append(source[i++])
-          while (i < source.length && source[i] != quote && source[i] != '\n') {
-            if (source[i] == '\\') keep(source[i++])
-            if (i < source.length) keep(source[i++])
-          }
-          if (i < source.length && source[i] == quote) out.append(source[i++])
-        }
-        else -> {
-          if (source[i] == '\n') line++
-          out.append(source[i++])
-        }
-      }
-    }
-    return Blanked(out.toString(), kdocs)
-  }
-}
-
-/**
  * Registers `checkOpenClosed` over the main source sets of this project.
  */
 fun Project.configureOpenClosedCheck() {
   tasks.register<OpenClosedTask>("checkOpenClosed") {
     group = "verification"
-    description = "Verifies every public enum and sealed type in $path says whether it grows, in the shape it has."
+    description = "Verifies every public set in $path says whether it grows, in the shape it has."
     moduleName.set(path)
     sources.from(layout.projectDirectory.dir("src"))
+    viewSources.from(layout.projectDirectory.dir("src"))
+    viewSources.from(
+      rootProject.layout.projectDirectory.asFileTree.matching {
+        include("filmstrip*/src/*Main/**/*.kt")
+      },
+    )
   }
 }
