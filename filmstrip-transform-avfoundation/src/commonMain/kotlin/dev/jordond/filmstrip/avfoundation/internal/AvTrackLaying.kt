@@ -23,10 +23,8 @@ import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.transform.internal.copy.CopyRun
 import dev.jordond.filmstrip.transform.internal.heldTail
@@ -472,35 +470,3 @@ internal fun ResolvedComposition.tailHeldBy(track: ResolvedTrack): LongRange =
 private const val NO_STILL_SEED =
   "A still needs a segment of its own on the timeline, and AVFoundation would neither write nor " +
     "accept one, so the export would run short by however long the photo was to be held."
-
-/**
- * The URL AVFoundation opens this source through.
- */
-internal fun MediaSource.toNSURL(bytesRoot: String = AppleScratch.defaultRoot): NSURL =
-  when (this) {
-    is MediaSource.Path -> {
-      NSURL.fileURLWithPath(path)
-    }
-    is MediaSource.Uri -> {
-      NSURL.URLWithString(uri)
-        ?: throw AvLoweringFailure(FilmstripError.SourceUnreadable(uri, "$uri is not a URL AVFoundation can open."))
-    }
-    is MediaSource.Bytes -> {
-      AppleScratch.urlFor(this, bytesRoot)
-    }
-    is MediaSource.Image -> {
-      throw AvLoweringFailure(
-        FilmstripError.Underlying(
-          null,
-          "${image.describe()} is a still, which takes its slot from a generated segment and is " +
-            "drawn by the filter handler rather than opened as an asset.",
-        ),
-      )
-    }
-    is MediaSource.Solid -> {
-      throw AvLoweringFailure(FilmstripError.Underlying(null, "${describe()} has no file to open as an asset."))
-    }
-    is MediaSource.Unlisted -> {
-      unlisted()
-    }
-  }

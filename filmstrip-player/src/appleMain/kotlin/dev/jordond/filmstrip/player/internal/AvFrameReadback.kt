@@ -195,7 +195,7 @@ internal class AvFrameReadback(
     if (result != AVAssetImageGeneratorSucceeded || image == null) {
       val reason = error?.localizedDescription ?: "the generator returned no frame"
       return ReadbackResult.Failure(
-        PlaybackError.Underlying(error?.code?.toInt() ?: null, reason),
+        PlaybackError.Underlying(error?.code?.toInt(), reason),
       )
     }
 

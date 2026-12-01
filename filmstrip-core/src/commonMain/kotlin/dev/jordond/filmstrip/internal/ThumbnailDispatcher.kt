@@ -20,8 +20,6 @@ import kotlin.time.Duration
 internal class ThumbnailDispatcher(
   private val components: ComponentRegistry,
 ) {
-  suspend fun frame(request: ThumbnailRequest): FrameResult = request(request)
-
   fun frames(
     composition: Composition,
     at: List<Duration>,
@@ -99,7 +97,7 @@ internal class ThumbnailDispatcher(
       }
     }
 
-  private suspend fun request(request: ThumbnailRequest): FrameResult {
+  suspend fun frame(request: ThumbnailRequest): FrameResult {
     val source =
       components.thumbnailSourceFactories.firstNotNullOfOrNull { it.create(request, components) }
         ?: return FrameResult.Failure(missing())

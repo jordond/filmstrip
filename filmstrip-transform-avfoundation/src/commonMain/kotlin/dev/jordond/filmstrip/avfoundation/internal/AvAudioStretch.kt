@@ -486,7 +486,7 @@ internal fun refused(
   code: Int?,
 ): FilmstripError =
   FilmstripError.Underlying(
-    code ?: null,
+    code,
     "AVAudioEngine could not stretch the audio of $source to its speed.",
   )
 
