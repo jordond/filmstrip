@@ -39,6 +39,11 @@ filters.
 
 Anything you register in the block sits in front of those, so your own resolvers and factories are asked first.
 
+Every artifact checks it was built for the same filmstrip version as `filmstrip-core`. One that was not is left out,
+and the instance answers every call with `FilmstripError.VersionMismatch`, and a preview with
+`PlaybackError.VersionMismatch`, naming each artifact and its version. See
+[One version](/start/installation/#one-version).
+
 A `FilmstripBuilder` can build more than once. Each `build()` runs the builder's registrations again, so every instance
 holds components of its own and the options as they stood when it was built. An option set afterwards reaches only the
 instances built after it.

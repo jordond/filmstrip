@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.Flow
  * or `filmstrip-transform-ffmpeg`. [preview] and effect-applied frames need `filmstrip-player`, and effects need
  * `filmstrip-effects`. Each registers itself when it is a dependency, and `dev.jordond.filmstrip:filmstrip` brings the
  * engine and the player together. A missing one is reported as [FilmstripError.BackendMissing] naming the artifact
- * rather than as a crash.
+ * rather than as a crash, and one built for another filmstrip version as [FilmstripError.VersionMismatch].
  */
 @Stable
 public interface Filmstrip :

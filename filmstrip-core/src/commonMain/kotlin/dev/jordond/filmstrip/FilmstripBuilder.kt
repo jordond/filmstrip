@@ -249,13 +249,13 @@ public class FilmstripBuilder private constructor(
     return null
   }
 
-  private companion object {
-    const val GROUP = "dev.jordond.filmstrip"
-  }
-
   // Recorded on a caller's builder for every build to run, and run at once on the builder a build made.
   private fun step(action: FilmstripBuilder.() -> Unit): FilmstripBuilder =
     apply {
       if (steps == null) action() else steps.add(action)
     }
+
+  private companion object {
+    const val GROUP = "dev.jordond.filmstrip"
+  }
 }

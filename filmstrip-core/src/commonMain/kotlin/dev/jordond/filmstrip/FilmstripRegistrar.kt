@@ -54,8 +54,8 @@ public interface FilmstripRegistrar {
   /**
    * The version of `filmstrip-transform` this artifact was compiled against, or null when it does not use it.
    *
-   * A backend or the player returns what `filmstrip-transform` reports for its own build, so a builder can tell a
-   * transform from another release apart from the registrar that loaded it.
+   * A backend or the player returns what `filmstrip-transform` reports for its own build, so a builder can tell when
+   * the transform on the classpath comes from another release than the registrar.
    *
    * @return The transform's compiled version, or null.
    */

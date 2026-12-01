@@ -1325,6 +1325,25 @@ sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.fil
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.UnsupportedFormat.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.UnsupportedFormat.toString|toString(){}[0]
     }
+
+    final class VersionMismatch : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch|null[0]
+        constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+        final val artifact // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.artifact|{}artifact[0]
+            final fun <get-artifact>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.artifact.<get-artifact>|<get-artifact>(){}[0]
+        final val artifactVersion // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.artifactVersion|{}artifactVersion[0]
+            final fun <get-artifactVersion>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.artifactVersion.<get-artifactVersion>|<get-artifactVersion>(){}[0]
+        final val code // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.code.<get-code>|<get-code>(){}[0]
+        final val coreVersion // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.coreVersion|{}coreVersion[0]
+            final fun <get-coreVersion>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.coreVersion.<get-coreVersion>|<get-coreVersion>(){}[0]
+        final val message // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.message|{}message[0]
+            final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.message.<get-message>|<get-message>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.VersionMismatch.toString|toString(){}[0]
+    }
 }
 
 sealed interface dev.jordond.filmstrip.player/PlaybackEvent { // dev.jordond.filmstrip.player/PlaybackEvent|null[0]
@@ -2042,6 +2061,25 @@ sealed interface dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip/FilmstripError.UnsupportedStillFormat.toString|toString(){}[0]
+    }
+
+    final class VersionMismatch : dev.jordond.filmstrip/FilmstripError { // dev.jordond.filmstrip/FilmstripError.VersionMismatch|null[0]
+        constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String) // dev.jordond.filmstrip/FilmstripError.VersionMismatch.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+        final val artifact // dev.jordond.filmstrip/FilmstripError.VersionMismatch.artifact|{}artifact[0]
+            final fun <get-artifact>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.VersionMismatch.artifact.<get-artifact>|<get-artifact>(){}[0]
+        final val artifactVersion // dev.jordond.filmstrip/FilmstripError.VersionMismatch.artifactVersion|{}artifactVersion[0]
+            final fun <get-artifactVersion>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.VersionMismatch.artifactVersion.<get-artifactVersion>|<get-artifactVersion>(){}[0]
+        final val code // dev.jordond.filmstrip/FilmstripError.VersionMismatch.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.VersionMismatch.code.<get-code>|<get-code>(){}[0]
+        final val coreVersion // dev.jordond.filmstrip/FilmstripError.VersionMismatch.coreVersion|{}coreVersion[0]
+            final fun <get-coreVersion>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.VersionMismatch.coreVersion.<get-coreVersion>|<get-coreVersion>(){}[0]
+        final val message // dev.jordond.filmstrip/FilmstripError.VersionMismatch.message|{}message[0]
+            final fun <get-message>(): kotlin/String // dev.jordond.filmstrip/FilmstripError.VersionMismatch.message.<get-message>|<get-message>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/FilmstripError.VersionMismatch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/FilmstripError.VersionMismatch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/FilmstripError.VersionMismatch.toString|toString(){}[0]
     }
 }
 
