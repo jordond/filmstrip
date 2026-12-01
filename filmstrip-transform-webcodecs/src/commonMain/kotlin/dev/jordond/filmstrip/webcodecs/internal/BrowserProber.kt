@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.internal.undecodableSource
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.CodecKind
+import dev.jordond.filmstrip.media.CodecKindArm
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
@@ -187,9 +188,20 @@ internal class BrowserProber(
     val pixelAspect = getPixelAspectRatio().await().toFloat()
     val space = getColorSpace().await()
     val bitDepth =
-      when (trackCodec.kind) {
-        CodecKind.Hevc -> hevcBitDepth(getCodecParameterString().await()?.asString())
-        else -> null
+      when (trackCodec.kind.arm()) {
+        CodecKindArm.Hevc -> hevcBitDepth(getCodecParameterString().await()?.asString())
+        CodecKindArm.H264,
+        CodecKindArm.Vp8,
+        CodecKindArm.Vp9,
+        CodecKindArm.Av1,
+        CodecKindArm.Aac,
+        CodecKindArm.Opus,
+        CodecKindArm.Vorbis,
+        CodecKindArm.Flac,
+        CodecKindArm.Mp3,
+        CodecKindArm.Pcm,
+        CodecKindArm.Other,
+        -> null
       }
     return VideoTrackInfo(
       codedSize = coded,

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.AudioCodecArm
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.LiveInput
@@ -432,10 +433,16 @@ private fun Invocation.audioArguments(): List<String> =
     val format = output.audioFormat ?: return@buildList
     add("-c:a")
     add(
-      when (output.audioCodec) {
-        AudioCodec.Alac -> "alac"
-        AudioCodec.Aac -> "aac"
-        else -> error("The plan named no encoder for ${output.audioCodec}.")
+      when (output.audioCodec.arm()) {
+        AudioCodecArm.Alac -> "alac"
+        AudioCodecArm.Aac -> "aac"
+        AudioCodecArm.Auto,
+        AudioCodecArm.Opus,
+        AudioCodecArm.Mp3,
+        AudioCodecArm.Flac,
+        AudioCodecArm.Vorbis,
+        AudioCodecArm.None,
+        -> error("The plan named no encoder for ${output.audioCodec}.")
       },
     )
     add("-b:a")

@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.still
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.filePathOf
@@ -27,21 +26,18 @@ internal actual suspend fun PlatformImage.encode(
   withContext(Dispatchers.IO) {
     val source = asBufferedImage() ?: return@withContext StillBytes.Failure(closedFrame())
 
-    when (spec.format) {
-      StillFormat.Png -> {
+    when (spec.format.arm()) {
+      StillFormatArm.Png -> {
         pngBytes(source.prepared(spec.format, size))?.let { StillBytes.Success(it, size, spec.format) }
           ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_PNG_WRITER))
       }
-      StillFormat.Jpeg -> {
+      StillFormatArm.Jpeg -> {
         jpegBytes(source.prepared(spec.format, size), spec.qualityFraction.toFloat())
           ?.let { StillBytes.Success(it, size, spec.format) }
           ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_JPEG_WRITER))
       }
-      StillFormat.Webp -> {
+      StillFormatArm.Webp -> {
         StillBytes.Failure(unsupportedStillFormat(spec.format, TARGET))
-      }
-      StillFormat.Unlisted -> {
-        unlisted()
       }
     }
   }

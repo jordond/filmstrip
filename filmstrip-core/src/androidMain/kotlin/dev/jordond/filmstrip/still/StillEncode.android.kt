@@ -6,7 +6,6 @@ import android.os.Build
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.writeContentUri
@@ -67,18 +66,15 @@ internal fun compressFormatOf(
   format: StillFormat,
   sdkInt: Int,
 ): Bitmap.CompressFormat =
-  when (format) {
-    StillFormat.Png -> {
+  when (format.arm()) {
+    StillFormatArm.Png -> {
       Bitmap.CompressFormat.PNG
     }
-    StillFormat.Jpeg -> {
+    StillFormatArm.Jpeg -> {
       Bitmap.CompressFormat.JPEG
     }
-    StillFormat.Webp -> {
+    StillFormatArm.Webp -> {
       if (sdkInt >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-    }
-    StillFormat.Unlisted -> {
-      unlisted()
     }
   }
 

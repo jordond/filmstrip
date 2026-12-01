@@ -60,11 +60,10 @@ internal val StillSpec.qualityFraction: Double
  */
 internal val StillFormat.mimeType: String
   get() =
-    when (this) {
-      StillFormat.Png -> "image/png"
-      StillFormat.Jpeg -> "image/jpeg"
-      StillFormat.Webp -> "image/webp"
-      StillFormat.Unlisted -> unlisted()
+    when (arm()) {
+      StillFormatArm.Png -> "image/png"
+      StillFormatArm.Jpeg -> "image/jpeg"
+      StillFormatArm.Webp -> "image/webp"
     }
 
 /**
@@ -72,11 +71,10 @@ internal val StillFormat.mimeType: String
  */
 internal val StillFormat.fileExtension: String
   get() =
-    when (this) {
-      StillFormat.Png -> "png"
-      StillFormat.Jpeg -> "jpg"
-      StillFormat.Webp -> "webp"
-      StillFormat.Unlisted -> unlisted()
+    when (arm()) {
+      StillFormatArm.Png -> "png"
+      StillFormatArm.Jpeg -> "jpg"
+      StillFormatArm.Webp -> "webp"
     }
 
 /**

@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.color.Icc
 import dev.jordond.filmstrip.color.YcbcrCoding
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
+import dev.jordond.filmstrip.media.CodecKindArm
 import dev.jordond.filmstrip.picture.EmbeddedColor
 import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.picture.PictureOrientation
@@ -281,10 +282,20 @@ private class HeifPrimary(
     codec: CodecKind,
     file: ByteView,
   ): CodestreamSignal? =
-    when (codec) {
-      CodecKind.Hevc -> firstSps(file)?.signal
-      CodecKind.Av1 -> sequenceHeader(file)?.signal
-      else -> null
+    when (codec.arm()) {
+      CodecKindArm.Hevc -> firstSps(file)?.signal
+      CodecKindArm.Av1 -> sequenceHeader(file)?.signal
+      CodecKindArm.H264,
+      CodecKindArm.Vp8,
+      CodecKindArm.Vp9,
+      CodecKindArm.Aac,
+      CodecKindArm.Opus,
+      CodecKindArm.Vorbis,
+      CodecKindArm.Flac,
+      CodecKindArm.Mp3,
+      CodecKindArm.Pcm,
+      CodecKindArm.Other,
+      -> null
     }
 
   // The codec the item's infe names, hvc1 and hev1 for HEVC and av01 for AV1. An item of any other type that is derived

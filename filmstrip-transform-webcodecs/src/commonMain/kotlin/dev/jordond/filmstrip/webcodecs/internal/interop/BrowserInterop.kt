@@ -3,9 +3,10 @@
 package dev.jordond.filmstrip.webcodecs.internal.interop
 
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.AudioCodecArm
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.codec.VideoCodecArm
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.internal.unlisted
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.JsArray
@@ -185,39 +186,33 @@ internal fun webCodecString(
   size: Size,
   hdr: Boolean = false,
 ): String =
-  when (codec) {
-    VideoCodec.H264, VideoCodec.Hevc -> {
+  when (codec.arm()) {
+    VideoCodecArm.H264, VideoCodecArm.Hevc -> {
       // Neither has a browser encoder for its 10-bit profile, so the HDR ladder never picks one and
       // an 8-bit string here can never end up carrying a grade.
       check(!hdr) { "$codec has no browser encoder for a 10-bit profile" }
-      when (codec) {
-        VideoCodec.H264 -> {
-          when {
-            size.height > HEIGHT_1080 -> "avc1.420033"
-            size.height > HEIGHT_720 -> "avc1.420028"
-            else -> "avc1.42001F"
-          }
+      if (codec == VideoCodec.H264) {
+        when {
+          size.height > HEIGHT_1080 -> "avc1.420033"
+          size.height > HEIGHT_720 -> "avc1.420028"
+          else -> "avc1.42001F"
         }
-        else -> {
-          when {
-            size.height > HEIGHT_1080 -> "hvc1.1.6.L153.B0"
-            size.height > HEIGHT_720 -> "hvc1.1.6.L120.B0"
-            else -> "hvc1.1.6.L93.B0"
-          }
+      } else {
+        when {
+          size.height > HEIGHT_1080 -> "hvc1.1.6.L153.B0"
+          size.height > HEIGHT_720 -> "hvc1.1.6.L120.B0"
+          else -> "hvc1.1.6.L93.B0"
         }
       }
     }
-    VideoCodec.Vp9 -> {
+    VideoCodecArm.Vp9 -> {
       if (hdr) HDR_VP9_CODEC else "vp09.00.10.08"
     }
-    VideoCodec.Auto, VideoCodec.MatchSource -> {
+    VideoCodecArm.Auto, VideoCodecArm.MatchSource -> {
       error("$codec is resolved by the planner before this is called")
     }
-    VideoCodec.Vp8, VideoCodec.Av1 -> {
+    VideoCodecArm.Vp8, VideoCodecArm.Av1 -> {
       error("$codec is never the ladder's encode pick, only ever copied across")
-    }
-    VideoCodec.Unlisted -> {
-      unlisted()
     }
   }
 
@@ -225,23 +220,28 @@ internal fun webCodecString(
  * The codec key mediabunny's encoder takes for [webCodecString]'s codec.
  */
 internal fun muxCodecKey(codec: VideoCodec): String =
-  when (codec) {
-    VideoCodec.H264 -> "avc"
-    VideoCodec.Hevc -> "hevc"
-    VideoCodec.Vp9 -> "vp9"
-    VideoCodec.Auto, VideoCodec.MatchSource -> error("$codec is resolved by the planner before this is called")
-    VideoCodec.Vp8, VideoCodec.Av1 -> error("$codec is never the ladder's encode pick, only ever copied across")
-    VideoCodec.Unlisted -> unlisted()
+  when (codec.arm()) {
+    VideoCodecArm.H264 -> "avc"
+    VideoCodecArm.Hevc -> "hevc"
+    VideoCodecArm.Vp9 -> "vp9"
+    VideoCodecArm.Auto, VideoCodecArm.MatchSource -> error("$codec is resolved by the planner before this is called")
+    VideoCodecArm.Vp8, VideoCodecArm.Av1 -> error("$codec is never the ladder's encode pick, only ever copied across")
   }
 
 /**
  * The codec key mediabunny's audio encoder takes for [codec].
  */
 internal fun muxAudioCodecKey(codec: AudioCodec): String =
-  when (codec) {
-    AudioCodec.Aac -> "aac"
-    AudioCodec.Opus -> "opus"
-    else -> error("$codec has no browser audio encoder")
+  when (codec.arm()) {
+    AudioCodecArm.Aac -> "aac"
+    AudioCodecArm.Opus -> "opus"
+    AudioCodecArm.Auto,
+    AudioCodecArm.Alac,
+    AudioCodecArm.Mp3,
+    AudioCodecArm.Flac,
+    AudioCodecArm.Vorbis,
+    AudioCodecArm.None,
+    -> error("$codec has no browser audio encoder")
   }
 
 /**

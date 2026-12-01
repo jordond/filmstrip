@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.internal.unlisted
 
 /**
  * The extension a buffer whose container nothing could name is written under.
@@ -35,13 +34,12 @@ public fun containerExtensionOf(
   bytes: ByteArray,
   hint: FormatHint? = null,
 ): String =
-  when (hint) {
-    FormatHint.Mp4 -> EXTENSION_MP4
-    FormatHint.Mov -> EXTENSION_MOV
-    FormatHint.M4a -> EXTENSION_M4A
-    FormatHint.ThreeGp -> EXTENSION_3GP
+  when (hint?.arm()) {
+    FormatHintArm.Mp4 -> EXTENSION_MP4
+    FormatHintArm.Mov -> EXTENSION_MOV
+    FormatHintArm.M4a -> EXTENSION_M4A
+    FormatHintArm.ThreeGp -> EXTENSION_3GP
     null -> extensionFromFtyp(bytes) ?: extensionFromMagic(bytes) ?: NEUTRAL_CONTAINER_EXTENSION
-    FormatHint.Unlisted -> unlisted()
   }
 
 /**

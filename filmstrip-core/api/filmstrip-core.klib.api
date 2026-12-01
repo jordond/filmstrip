@@ -283,6 +283,135 @@ abstract interface dev.jordond.filmstrip.audio/AudioEffectSpec { // dev.jordond.
         open fun <get-isInert>(): kotlin/Boolean // dev.jordond.filmstrip.audio/AudioEffectSpec.isInert.<get-isInert>|<get-isInert>(){}[0]
 }
 
+abstract interface dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec|null[0]
+    final object Aac : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Aac|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Aac.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Aac.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Aac.toString|toString(){}[0]
+    }
+
+    final object Alac : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Alac|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Alac.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Alac.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Alac.toString|toString(){}[0]
+    }
+
+    final object Auto : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Auto|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Auto.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Auto.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Auto.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.codec/AudioCodec.Companion|null[0]
+        final val entries // dev.jordond.filmstrip.codec/AudioCodec.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.codec/AudioCodec> // dev.jordond.filmstrip.codec/AudioCodec.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final object Flac : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Flac|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Flac.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Flac.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Flac.toString|toString(){}[0]
+    }
+
+    final object Mp3 : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Mp3|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Mp3.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Mp3.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Mp3.toString|toString(){}[0]
+    }
+
+    final object None : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.None|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.None.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.None.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.None.toString|toString(){}[0]
+    }
+
+    final object Opus : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Opus|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Opus.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Opus.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Opus.toString|toString(){}[0]
+    }
+
+    final object Vorbis : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Vorbis|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Vorbis.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Vorbis.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Vorbis.toString|toString(){}[0]
+    }
+}
+
+abstract interface dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec|null[0]
+    final object Auto : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Auto|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Auto.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Auto.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Auto.toString|toString(){}[0]
+    }
+
+    final object Av1 : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Av1|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Av1.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Av1.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Av1.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.codec/VideoCodec.Companion|null[0]
+        final val entries // dev.jordond.filmstrip.codec/VideoCodec.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.codec/VideoCodec> // dev.jordond.filmstrip.codec/VideoCodec.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final object H264 : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.H264|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.H264.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.H264.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.H264.toString|toString(){}[0]
+    }
+
+    final object Hevc : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Hevc|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Hevc.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Hevc.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Hevc.toString|toString(){}[0]
+    }
+
+    final object MatchSource : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.MatchSource|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.MatchSource.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.MatchSource.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.MatchSource.toString|toString(){}[0]
+    }
+
+    final object Vp8 : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Vp8|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Vp8.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Vp8.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Vp8.toString|toString(){}[0]
+    }
+
+    final object Vp9 : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Vp9|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Vp9.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Vp9.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Vp9.toString|toString(){}[0]
+    }
+}
+
+abstract interface dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent|null[0]
+    final object Audio : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.Audio|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.Audio.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.Audio.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.Audio.toString|toString(){}[0]
+    }
+
+    final object AudioAndVideo : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.edit/TrackContent.Companion|null[0]
+        final val entries // dev.jordond.filmstrip.edit/TrackContent.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.edit/TrackContent> // dev.jordond.filmstrip.edit/TrackContent.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final object Video : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.Video|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.Video.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.Video.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.Video.toString|toString(){}[0]
+    }
+}
+
 abstract interface dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effect/EffectSpec|null[0]
     abstract val id // dev.jordond.filmstrip.effect/EffectSpec.id|{}id[0]
         abstract fun <get-id>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effect/EffectSpec.id.<get-id>|<get-id>(){}[0]
@@ -298,6 +427,147 @@ abstract interface dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.film
         open fun <get-scope>(): dev.jordond.filmstrip.effect/EffectScope // dev.jordond.filmstrip.effect/EffectSpec.scope.<get-scope>|<get-scope>(){}[0]
     open val stage // dev.jordond.filmstrip.effect/EffectSpec.stage|{}stage[0]
         open fun <get-stage>(): dev.jordond.filmstrip.effect/EffectStage // dev.jordond.filmstrip.effect/EffectSpec.stage.<get-stage>|<get-stage>(){}[0]
+}
+
+abstract interface dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind|null[0]
+    final object Aac : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Aac|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Aac.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Aac.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Aac.toString|toString(){}[0]
+    }
+
+    final object Av1 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Av1|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Av1.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Av1.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Av1.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.media/CodecKind.Companion|null[0]
+        final val entries // dev.jordond.filmstrip.media/CodecKind.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.media/CodecKind> // dev.jordond.filmstrip.media/CodecKind.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final object Flac : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Flac|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Flac.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Flac.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Flac.toString|toString(){}[0]
+    }
+
+    final object H264 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.H264|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.H264.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.H264.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.H264.toString|toString(){}[0]
+    }
+
+    final object Hevc : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Hevc|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Hevc.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Hevc.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Hevc.toString|toString(){}[0]
+    }
+
+    final object Mp3 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Mp3|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Mp3.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Mp3.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Mp3.toString|toString(){}[0]
+    }
+
+    final object Opus : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Opus|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Opus.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Opus.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Opus.toString|toString(){}[0]
+    }
+
+    final object Other : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Other|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Other.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Other.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Other.toString|toString(){}[0]
+    }
+
+    final object Pcm : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Pcm|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Pcm.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Pcm.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Pcm.toString|toString(){}[0]
+    }
+
+    final object Vorbis : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Vorbis|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Vorbis.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Vorbis.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Vorbis.toString|toString(){}[0]
+    }
+
+    final object Vp8 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Vp8|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Vp8.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Vp8.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Vp8.toString|toString(){}[0]
+    }
+
+    final object Vp9 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Vp9|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Vp9.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Vp9.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Vp9.toString|toString(){}[0]
+    }
+}
+
+abstract interface dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace|null[0]
+    final object Bt2020 : dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace.Bt2020|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ColorSpace.Bt2020.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ColorSpace.Bt2020.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ColorSpace.Bt2020.toString|toString(){}[0]
+    }
+
+    final object Bt601 : dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace.Bt601|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ColorSpace.Bt601.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ColorSpace.Bt601.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ColorSpace.Bt601.toString|toString(){}[0]
+    }
+
+    final object Bt709 : dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace.Bt709|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ColorSpace.Bt709.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ColorSpace.Bt709.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ColorSpace.Bt709.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.media/ColorSpace.Companion|null[0]
+        final val entries // dev.jordond.filmstrip.media/ColorSpace.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.media/ColorSpace> // dev.jordond.filmstrip.media/ColorSpace.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final object Unknown : dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace.Unknown|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ColorSpace.Unknown.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ColorSpace.Unknown.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ColorSpace.Unknown.toString|toString(){}[0]
+    }
+}
+
+abstract interface dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint|null[0]
+    final object Companion { // dev.jordond.filmstrip.media/FormatHint.Companion|null[0]
+        final val entries // dev.jordond.filmstrip.media/FormatHint.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.media/FormatHint> // dev.jordond.filmstrip.media/FormatHint.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final object M4a : dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint.M4a|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.M4a.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.M4a.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.M4a.toString|toString(){}[0]
+    }
+
+    final object Mov : dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint.Mov|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.Mov.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.Mov.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.Mov.toString|toString(){}[0]
+    }
+
+    final object Mp4 : dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint.Mp4|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.Mp4.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.Mp4.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.Mp4.toString|toString(){}[0]
+    }
+
+    final object ThreeGp : dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint.ThreeGp|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.ThreeGp.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.ThreeGp.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.ThreeGp.toString|toString(){}[0]
+    }
 }
 
 abstract interface dev.jordond.filmstrip.player/EngineListener { // dev.jordond.filmstrip.player/EngineListener|null[0]
@@ -369,6 +639,31 @@ abstract interface dev.jordond.filmstrip.player/VideoPlayer : dev.jordond.filmst
 abstract interface dev.jordond.filmstrip.still/FrameRenderer { // dev.jordond.filmstrip.still/FrameRenderer|null[0]
     abstract fun frames(dev.jordond.filmstrip.edit/Composition, kotlin.collections/List<kotlin.time/Duration>, kotlin/Int? = ..., dev.jordond.filmstrip.export/ExportSpec = ...): kotlinx.coroutines.flow/Flow<dev.jordond.filmstrip.media/FrameResult> // dev.jordond.filmstrip.still/FrameRenderer.frames|frames(dev.jordond.filmstrip.edit.Composition;kotlin.collections.List<kotlin.time.Duration>;kotlin.Int?;dev.jordond.filmstrip.export.ExportSpec){}[0]
     abstract suspend fun frame(dev.jordond.filmstrip.edit/Composition, kotlin.time/Duration, kotlin/Int? = ..., dev.jordond.filmstrip.export/ExportSpec = ...): dev.jordond.filmstrip.media/FrameResult // dev.jordond.filmstrip.still/FrameRenderer.frame|frame(dev.jordond.filmstrip.edit.Composition;kotlin.time.Duration;kotlin.Int?;dev.jordond.filmstrip.export.ExportSpec){}[0]
+}
+
+abstract interface dev.jordond.filmstrip.still/StillFormat { // dev.jordond.filmstrip.still/StillFormat|null[0]
+    final object Companion { // dev.jordond.filmstrip.still/StillFormat.Companion|null[0]
+        final val entries // dev.jordond.filmstrip.still/StillFormat.Companion.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.still/StillFormat> // dev.jordond.filmstrip.still/StillFormat.Companion.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final object Jpeg : dev.jordond.filmstrip.still/StillFormat { // dev.jordond.filmstrip.still/StillFormat.Jpeg|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.still/StillFormat.Jpeg.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.still/StillFormat.Jpeg.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.still/StillFormat.Jpeg.toString|toString(){}[0]
+    }
+
+    final object Png : dev.jordond.filmstrip.still/StillFormat { // dev.jordond.filmstrip.still/StillFormat.Png|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.still/StillFormat.Png.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.still/StillFormat.Png.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.still/StillFormat.Png.toString|toString(){}[0]
+    }
+
+    final object Webp : dev.jordond.filmstrip.still/StillFormat { // dev.jordond.filmstrip.still/StillFormat.Webp|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.still/StillFormat.Webp.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.still/StillFormat.Webp.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.still/StillFormat.Webp.toString|toString(){}[0]
+    }
 }
 
 abstract interface dev.jordond.filmstrip/Filmstrip : dev.jordond.filmstrip.player/PreviewFactory, dev.jordond.filmstrip.still/FrameRenderer { // dev.jordond.filmstrip/Filmstrip|null[0]
@@ -506,110 +801,6 @@ sealed interface dev.jordond.filmstrip.capability/OutputProperty { // dev.jordon
     }
 }
 
-sealed interface dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec|null[0]
-    final object Aac : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Aac|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Aac.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Aac.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Aac.toString|toString(){}[0]
-    }
-
-    final object Alac : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Alac|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Alac.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Alac.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Alac.toString|toString(){}[0]
-    }
-
-    final object Auto : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Auto|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Auto.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Auto.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Auto.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.codec/AudioCodec.Companion|null[0]
-        final val entries // dev.jordond.filmstrip.codec/AudioCodec.Companion.entries|{}entries[0]
-            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.codec/AudioCodec> // dev.jordond.filmstrip.codec/AudioCodec.Companion.entries.<get-entries>|<get-entries>(){}[0]
-    }
-
-    final object Flac : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Flac|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Flac.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Flac.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Flac.toString|toString(){}[0]
-    }
-
-    final object Mp3 : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Mp3|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Mp3.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Mp3.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Mp3.toString|toString(){}[0]
-    }
-
-    final object None : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.None|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.None.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.None.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.None.toString|toString(){}[0]
-    }
-
-    final object Opus : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Opus|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Opus.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Opus.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Opus.toString|toString(){}[0]
-    }
-
-    final object Vorbis : dev.jordond.filmstrip.codec/AudioCodec { // dev.jordond.filmstrip.codec/AudioCodec.Vorbis|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/AudioCodec.Vorbis.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/AudioCodec.Vorbis.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/AudioCodec.Vorbis.toString|toString(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec|null[0]
-    final object Auto : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Auto|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Auto.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Auto.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Auto.toString|toString(){}[0]
-    }
-
-    final object Av1 : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Av1|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Av1.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Av1.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Av1.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.codec/VideoCodec.Companion|null[0]
-        final val entries // dev.jordond.filmstrip.codec/VideoCodec.Companion.entries|{}entries[0]
-            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.codec/VideoCodec> // dev.jordond.filmstrip.codec/VideoCodec.Companion.entries.<get-entries>|<get-entries>(){}[0]
-    }
-
-    final object H264 : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.H264|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.H264.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.H264.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.H264.toString|toString(){}[0]
-    }
-
-    final object Hevc : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Hevc|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Hevc.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Hevc.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Hevc.toString|toString(){}[0]
-    }
-
-    final object MatchSource : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.MatchSource|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.MatchSource.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.MatchSource.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.MatchSource.toString|toString(){}[0]
-    }
-
-    final object Vp8 : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Vp8|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Vp8.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Vp8.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Vp8.toString|toString(){}[0]
-    }
-
-    final object Vp9 : dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.filmstrip.codec/VideoCodec.Vp9|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.codec/VideoCodec.Vp9.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.codec/VideoCodec.Vp9.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.codec/VideoCodec.Vp9.toString|toString(){}[0]
-    }
-}
-
 sealed interface dev.jordond.filmstrip.edit/AudioLevel { // dev.jordond.filmstrip.edit/AudioLevel|null[0]
     final class Envelope : dev.jordond.filmstrip.edit/AudioLevel { // dev.jordond.filmstrip.edit/AudioLevel.Envelope|null[0]
         constructor <init>(kotlin.collections/List<dev.jordond.filmstrip.edit/EnvelopePoint>) // dev.jordond.filmstrip.edit/AudioLevel.Envelope.<init>|<init>(kotlin.collections.List<dev.jordond.filmstrip.edit.EnvelopePoint>){}[0]
@@ -710,31 +901,6 @@ sealed interface dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstr
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Auto.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Auto.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Auto.toString|toString(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent|null[0]
-    final object Audio : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.Audio|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.Audio.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.Audio.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.Audio.toString|toString(){}[0]
-    }
-
-    final object AudioAndVideo : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.AudioAndVideo.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.edit/TrackContent.Companion|null[0]
-        final val entries // dev.jordond.filmstrip.edit/TrackContent.Companion.entries|{}entries[0]
-            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.edit/TrackContent> // dev.jordond.filmstrip.edit/TrackContent.Companion.entries.<get-entries>|<get-entries>(){}[0]
-    }
-
-    final object Video : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.Video|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.Video.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TrackContent.Video.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TrackContent.Video.toString|toString(){}[0]
     }
 }
 
@@ -1354,147 +1520,6 @@ sealed interface dev.jordond.filmstrip.geometry/Fill { // dev.jordond.filmstrip.
             final fun <get-Blur>(): dev.jordond.filmstrip.geometry/Fill // dev.jordond.filmstrip.geometry/Fill.Companion.Blur.<get-Blur>|<get-Blur>(){}[0]
         final val White // dev.jordond.filmstrip.geometry/Fill.Companion.White|{}White[0]
             final fun <get-White>(): dev.jordond.filmstrip.geometry/Fill // dev.jordond.filmstrip.geometry/Fill.Companion.White.<get-White>|<get-White>(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind|null[0]
-    final object Aac : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Aac|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Aac.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Aac.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Aac.toString|toString(){}[0]
-    }
-
-    final object Av1 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Av1|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Av1.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Av1.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Av1.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.media/CodecKind.Companion|null[0]
-        final val entries // dev.jordond.filmstrip.media/CodecKind.Companion.entries|{}entries[0]
-            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.media/CodecKind> // dev.jordond.filmstrip.media/CodecKind.Companion.entries.<get-entries>|<get-entries>(){}[0]
-    }
-
-    final object Flac : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Flac|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Flac.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Flac.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Flac.toString|toString(){}[0]
-    }
-
-    final object H264 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.H264|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.H264.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.H264.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.H264.toString|toString(){}[0]
-    }
-
-    final object Hevc : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Hevc|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Hevc.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Hevc.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Hevc.toString|toString(){}[0]
-    }
-
-    final object Mp3 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Mp3|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Mp3.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Mp3.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Mp3.toString|toString(){}[0]
-    }
-
-    final object Opus : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Opus|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Opus.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Opus.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Opus.toString|toString(){}[0]
-    }
-
-    final object Other : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Other|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Other.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Other.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Other.toString|toString(){}[0]
-    }
-
-    final object Pcm : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Pcm|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Pcm.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Pcm.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Pcm.toString|toString(){}[0]
-    }
-
-    final object Vorbis : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Vorbis|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Vorbis.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Vorbis.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Vorbis.toString|toString(){}[0]
-    }
-
-    final object Vp8 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Vp8|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Vp8.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Vp8.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Vp8.toString|toString(){}[0]
-    }
-
-    final object Vp9 : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Vp9|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Vp9.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/CodecKind.Vp9.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/CodecKind.Vp9.toString|toString(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace|null[0]
-    final object Bt2020 : dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace.Bt2020|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ColorSpace.Bt2020.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ColorSpace.Bt2020.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ColorSpace.Bt2020.toString|toString(){}[0]
-    }
-
-    final object Bt601 : dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace.Bt601|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ColorSpace.Bt601.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ColorSpace.Bt601.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ColorSpace.Bt601.toString|toString(){}[0]
-    }
-
-    final object Bt709 : dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace.Bt709|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ColorSpace.Bt709.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ColorSpace.Bt709.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ColorSpace.Bt709.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.media/ColorSpace.Companion|null[0]
-        final val entries // dev.jordond.filmstrip.media/ColorSpace.Companion.entries|{}entries[0]
-            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.media/ColorSpace> // dev.jordond.filmstrip.media/ColorSpace.Companion.entries.<get-entries>|<get-entries>(){}[0]
-    }
-
-    final object Unknown : dev.jordond.filmstrip.media/ColorSpace { // dev.jordond.filmstrip.media/ColorSpace.Unknown|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ColorSpace.Unknown.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ColorSpace.Unknown.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ColorSpace.Unknown.toString|toString(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint|null[0]
-    final object Companion { // dev.jordond.filmstrip.media/FormatHint.Companion|null[0]
-        final val entries // dev.jordond.filmstrip.media/FormatHint.Companion.entries|{}entries[0]
-            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.media/FormatHint> // dev.jordond.filmstrip.media/FormatHint.Companion.entries.<get-entries>|<get-entries>(){}[0]
-    }
-
-    final object M4a : dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint.M4a|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.M4a.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.M4a.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.M4a.toString|toString(){}[0]
-    }
-
-    final object Mov : dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint.Mov|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.Mov.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.Mov.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.Mov.toString|toString(){}[0]
-    }
-
-    final object Mp4 : dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint.Mp4|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.Mp4.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.Mp4.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.Mp4.toString|toString(){}[0]
-    }
-
-    final object ThreeGp : dev.jordond.filmstrip.media/FormatHint { // dev.jordond.filmstrip.media/FormatHint.ThreeGp|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.ThreeGp.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.ThreeGp.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.ThreeGp.toString|toString(){}[0]
     }
 }
 
@@ -2121,31 +2146,6 @@ sealed interface dev.jordond.filmstrip.still/StillBytes { // dev.jordond.filmstr
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.still/StillBytes.Success.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.still/StillBytes.Success.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.still/StillBytes.Success.toString|toString(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.still/StillFormat { // dev.jordond.filmstrip.still/StillFormat|null[0]
-    final object Companion { // dev.jordond.filmstrip.still/StillFormat.Companion|null[0]
-        final val entries // dev.jordond.filmstrip.still/StillFormat.Companion.entries|{}entries[0]
-            final fun <get-entries>(): kotlin.collections/List<dev.jordond.filmstrip.still/StillFormat> // dev.jordond.filmstrip.still/StillFormat.Companion.entries.<get-entries>|<get-entries>(){}[0]
-    }
-
-    final object Jpeg : dev.jordond.filmstrip.still/StillFormat { // dev.jordond.filmstrip.still/StillFormat.Jpeg|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.still/StillFormat.Jpeg.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.still/StillFormat.Jpeg.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.still/StillFormat.Jpeg.toString|toString(){}[0]
-    }
-
-    final object Png : dev.jordond.filmstrip.still/StillFormat { // dev.jordond.filmstrip.still/StillFormat.Png|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.still/StillFormat.Png.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.still/StillFormat.Png.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.still/StillFormat.Png.toString|toString(){}[0]
-    }
-
-    final object Webp : dev.jordond.filmstrip.still/StillFormat { // dev.jordond.filmstrip.still/StillFormat.Webp|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.still/StillFormat.Webp.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.still/StillFormat.Webp.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.still/StillFormat.Webp.toString|toString(){}[0]
     }
 }
 

@@ -10,7 +10,9 @@ import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.AudioCodecArm
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.codec.VideoCodecArm
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.carriesAudio
@@ -148,23 +150,20 @@ internal fun ResolvedComposition.toMedia3(
  * The output video MIME type, which is always one media3 will encode.
  */
 internal fun VideoCodec.toMimeType(): String =
-  when (this) {
-    VideoCodec.H264 -> {
+  when (arm()) {
+    VideoCodecArm.H264 -> {
       MimeTypes.VIDEO_H264
     }
-    VideoCodec.Hevc -> {
+    VideoCodecArm.Hevc -> {
       MimeTypes.VIDEO_H265
     }
     // The planner resolves Auto and MatchSource against the device's real encoder list before a plan exists, and
     // media3's ladder never offers Vp9, Vp8 or Av1, so none of them should reach here. They error,
     // so a ladder change that forgets this function fails loudly.
-    VideoCodec.Auto, VideoCodec.MatchSource, VideoCodec.Vp9, VideoCodec.Vp8, VideoCodec.Av1 -> {
+    VideoCodecArm.Auto, VideoCodecArm.MatchSource, VideoCodecArm.Vp9, VideoCodecArm.Vp8, VideoCodecArm.Av1 -> {
       error(
         "media3 has no encoder for $this.",
       )
-    }
-    VideoCodec.Unlisted -> {
-      unlisted()
     }
   }
 
@@ -172,16 +171,15 @@ internal fun VideoCodec.toMimeType(): String =
  * The output audio MIME type, or null when the output carries no audio track.
  */
 internal fun AudioCodec.toMimeType(): String? =
-  when (this) {
-    AudioCodec.None -> null
+  when (arm()) {
+    AudioCodecArm.None -> null
     // Android's only muxer-supported audio encoder in the AAC family, and the only one an export
     // resolves to on this platform.
-    AudioCodec.Aac -> MimeTypes.AUDIO_AAC
+    AudioCodecArm.Aac -> MimeTypes.AUDIO_AAC
     // These error, so a resolver change that starts picking one for an export fails loudly. A graded
     // plan can carry any of them, but it writes no file and never asks for a MIME type.
-    AudioCodec.Auto, AudioCodec.Alac, AudioCodec.Opus -> error("media3 has no encoder for $this.")
-    AudioCodec.Mp3, AudioCodec.Flac, AudioCodec.Vorbis -> error("media3 has no encoder for $this.")
-    AudioCodec.Unlisted -> unlisted()
+    AudioCodecArm.Auto, AudioCodecArm.Alac, AudioCodecArm.Opus -> error("media3 has no encoder for $this.")
+    AudioCodecArm.Mp3, AudioCodecArm.Flac, AudioCodecArm.Vorbis -> error("media3 has no encoder for $this.")
   }
 
 /**

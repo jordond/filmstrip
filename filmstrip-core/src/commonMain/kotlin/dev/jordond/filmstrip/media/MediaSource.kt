@@ -1,9 +1,13 @@
+@file:OptIn(ExperimentalObjCRefinement::class)
+
 package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.internal.unlisted
+import kotlin.experimental.ExperimentalObjCRefinement
+import kotlin.native.HiddenFromObjC
 import kotlin.time.Duration
 
 /**
@@ -184,21 +188,38 @@ public sealed interface MediaSource {
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface FormatHint {
-  public data object Mp4 : FormatHint
-
-  public data object Mov : FormatHint
-
-  public data object M4a : FormatHint
-
-  public data object ThreeGp : FormatHint
-
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface FormatHint {
   /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [FormatHint]
-   * needs an `else`.
+   * Returns this member's arm of [FormatHintArm], the view filmstrip's own modules switch on.
    */
   @InternalFilmstripApi
-  public data object Unlisted : FormatHint
+  @HiddenFromObjC
+  public fun arm(): FormatHintArm
+
+  public data object Mp4 : FormatHint {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FormatHintArm = FormatHintArm.Mp4
+  }
+
+  public data object Mov : FormatHint {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FormatHintArm = FormatHintArm.Mov
+  }
+
+  public data object M4a : FormatHint {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FormatHintArm = FormatHintArm.M4a
+  }
+
+  public data object ThreeGp : FormatHint {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FormatHintArm = FormatHintArm.ThreeGp
+  }
 
   public companion object {
     /**
@@ -206,6 +227,40 @@ public sealed interface FormatHint {
      */
     public val entries: List<FormatHint> = listOf(Mp4, Mov, M4a, ThreeGp)
   }
+}
+
+/**
+ * The sealed view of [FormatHint] that filmstrip's own modules switch on, so a `when` over it lists every member.
+ *
+ * Each arm mirrors the member of [FormatHint] with the same name and is reached through [FormatHint.arm]. It shares no
+ * supertype with [FormatHint], so a consumer's list of members still infers [FormatHint].
+ */
+@InternalFilmstripApi
+@HiddenFromObjC
+public sealed interface FormatHintArm {
+  /**
+   * The arm of [FormatHint.Mp4].
+   */
+  @InternalFilmstripApi
+  public data object Mp4 : FormatHintArm
+
+  /**
+   * The arm of [FormatHint.Mov].
+   */
+  @InternalFilmstripApi
+  public data object Mov : FormatHintArm
+
+  /**
+   * The arm of [FormatHint.M4a].
+   */
+  @InternalFilmstripApi
+  public data object M4a : FormatHintArm
+
+  /**
+   * The arm of [FormatHint.ThreeGp].
+   */
+  @InternalFilmstripApi
+  public data object ThreeGp : FormatHintArm
 }
 
 /**

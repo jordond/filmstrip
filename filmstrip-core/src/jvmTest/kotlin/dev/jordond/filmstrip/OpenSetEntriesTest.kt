@@ -2,8 +2,11 @@ package dev.jordond.filmstrip
 
 import dev.jordond.filmstrip.capability.OutputProperty
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.AudioCodecArm
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.codec.VideoCodecArm
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.TrackContentArm
 import dev.jordond.filmstrip.effect.DegradationReason
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderFeature
@@ -12,52 +15,63 @@ import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.InertReason
 import dev.jordond.filmstrip.media.CodecKind
+import dev.jordond.filmstrip.media.CodecKindArm
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FormatHint
+import dev.jordond.filmstrip.media.FormatHintArm
 import dev.jordond.filmstrip.player.PlayerFeature
 import dev.jordond.filmstrip.still.StillFormat
+import dev.jordond.filmstrip.still.StillFormatArm
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 /**
  * Holds each open object set's `entries` to the objects it declares, so a member added without its `entries` line
- * fails here.
+ * fails here. Where the set has a view, each member's `arm()` is the view's object of the same name and the arms
+ * cover the view.
  */
 class OpenSetEntriesTest {
   @Test
-  fun `track content entries list every member but the hidden arm`() {
-    check(TrackContent.entries, declared<TrackContent>(), TrackContent.Unlisted)
+  fun `track content entries list every member, each with its own arm`() {
+    check(TrackContent.entries, declared<TrackContent>())
+    arms(TrackContent.entries, TrackContent.entries.map { it.arm() }, declared<TrackContentArm>())
   }
 
   @Test
-  fun `video codec entries list every member but the hidden arm`() {
-    check(VideoCodec.entries, declared<VideoCodec>(), VideoCodec.Unlisted)
+  fun `video codec entries list every member, each with its own arm`() {
+    check(VideoCodec.entries, declared<VideoCodec>())
+    arms(VideoCodec.entries, VideoCodec.entries.map { it.arm() }, declared<VideoCodecArm>())
   }
 
   @Test
-  fun `audio codec entries list every member but the hidden arm`() {
-    check(AudioCodec.entries, declared<AudioCodec>(), AudioCodec.Unlisted)
+  fun `audio codec entries list every member, each with its own arm`() {
+    check(AudioCodec.entries, declared<AudioCodec>())
+    arms(AudioCodec.entries, AudioCodec.entries.map { it.arm() }, declared<AudioCodecArm>())
   }
 
   @Test
-  fun `codec kind entries list every member but the hidden arm`() {
-    check(CodecKind.entries, declared<CodecKind>(), CodecKind.Unlisted)
+  fun `codec kind entries list every member, each with its own arm`() {
+    check(CodecKind.entries, declared<CodecKind>())
+    arms(CodecKind.entries, CodecKind.entries.map { it.arm() }, declared<CodecKindArm>())
   }
 
   @Test
-  fun `colour space entries list every member but the hidden arm`() {
-    check(ColorSpace.entries, declared<ColorSpace>(), ColorSpace.Unlisted)
+  fun `colour space entries list every member`() {
+    check(ColorSpace.entries, declared<ColorSpace>())
   }
 
   @Test
-  fun `format hint entries list every member but the hidden arm`() {
-    check(FormatHint.entries, declared<FormatHint>(), FormatHint.Unlisted)
+  fun `format hint entries list every member, each with its own arm`() {
+    check(FormatHint.entries, declared<FormatHint>())
+    arms(FormatHint.entries, FormatHint.entries.map { it.arm() }, declared<FormatHintArm>())
   }
 
   @Test
-  fun `still format entries list every member but the hidden arm`() {
-    check(StillFormat.entries, declared<StillFormat>(), StillFormat.Unlisted)
+  fun `still format entries list every member, each with its own arm`() {
+    check(StillFormat.entries, declared<StillFormat>())
+    arms(StillFormat.entries, StillFormat.entries.map { it.arm() }, declared<StillFormatArm>())
   }
 
   @Test
@@ -117,10 +131,26 @@ class OpenSetEntriesTest {
   private fun check(
     entries: List<Any>,
     declared: List<Any>,
+  ) {
+    entries shouldContainExactlyInAnyOrder declared
+  }
+
+  private fun check(
+    entries: List<Any>,
+    declared: List<Any>,
     unlisted: Any,
   ) {
     entries shouldNotContain unlisted
     entries shouldContainExactlyInAnyOrder declared - unlisted
+  }
+
+  private fun arms(
+    entries: List<Any>,
+    arms: List<Any>,
+    declared: List<Any>,
+  ) {
+    arms shouldContainExactlyInAnyOrder declared
+    arms.map { it::class.simpleName } shouldBe entries.map { it::class.simpleName }
   }
 
   private inline fun <reified T : Any> declared(): List<Any> =
