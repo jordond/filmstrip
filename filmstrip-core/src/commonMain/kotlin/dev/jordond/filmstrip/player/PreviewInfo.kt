@@ -107,40 +107,57 @@ public enum class SeekAccuracy {
  *
  * Query it through [PlayerFeatures.supports] rather than assuming a platform floor. A UI that
  * assumes a feature is always there appears frozen where it is missing, instead of degrading.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class PlayerFeature {
+public sealed interface PlayerFeature {
   /**
    * Parameter changes redraw the paused frame at finger speed.
    *
    * False means a change made while paused becomes visible on the next decoded frame, so a host can
    * degrade gracefully and show a crop box outline without live pixel feedback.
    */
-  LiveParameterRedraw,
+  public data object LiveParameterRedraw : PlayerFeature
 
   /**
    * The preview can display HDR without tone-mapping.
    */
-  HdrPreview,
+  public data object HdrPreview : PlayerFeature
 
   /**
    * Stepping by whole frames is supported.
    */
-  FrameStepping,
+  public data object FrameStepping : PlayerFeature
 
   /**
    * The transport can run a picture search at a signed rate. See [PlayerTransport.beginShuttle].
    */
-  Shuttle,
+  public data object Shuttle : PlayerFeature
 
   /**
    * Rendered preview frames can be read back. See [PreviewFrameReadback].
    */
-  FrameReadback,
+  public data object FrameReadback : PlayerFeature
 
   /**
    * Monitor volume set through [VideoPlayer.setVolume] is audible.
    */
-  AudioMonitoring,
+  public data object AudioMonitoring : PlayerFeature
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [PlayerFeature]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : PlayerFeature
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<PlayerFeature> =
+      listOf(LiveParameterRedraw, HdrPreview, FrameStepping, Shuttle, FrameReadback, AudioMonitoring)
+  }
 }
 
 /**

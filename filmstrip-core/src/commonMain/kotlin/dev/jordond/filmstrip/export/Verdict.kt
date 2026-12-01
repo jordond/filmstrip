@@ -110,27 +110,29 @@ public class Adjustment
  * Not every kind needs to reach the user. [HdrToneMapped] and [EffectDropped] change how the output looks next to the
  * preview the user just watched, [AudioDropped] takes away audio the composition has, and [ColorSpaceChanged] can
  * change it on a color-managed player, so surface those.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class AdjustmentKind {
+public sealed interface AdjustmentKind {
   /**
    * The requested codec was unavailable and a different one was chosen.
    */
-  CodecFallback,
+  public data object CodecFallback : AdjustmentKind
 
   /**
    * Above the encoder's maximum, or odd dimensions rounded to even.
    */
-  ResolutionClamped,
+  public data object ResolutionClamped : AdjustmentKind
 
   /**
    * Above the encoder's bitrate ceiling.
    */
-  BitrateClamped,
+  public data object BitrateClamped : AdjustmentKind
 
   /**
    * Above what the encoder accepts, or above the source's own rate.
    */
-  FrameRateClamped,
+  public data object FrameRateClamped : AdjustmentKind
 
   /**
    * A grade could not be kept, so it was brought down to SDR.
@@ -139,12 +141,12 @@ public enum class AdjustmentKind {
    * grade describes the output. Asking for [HdrMode.ToneMapToSdr] reports nothing here, since that
    * got what it asked for.
    */
-  HdrToneMapped,
+  public data object HdrToneMapped : AdjustmentKind
 
   /**
    * A resolver returned a degraded realisation of an effect.
    */
-  EffectApproximated,
+  public data object EffectApproximated : AdjustmentKind
 
   /**
    * An effect was removed because this device cannot run it.
@@ -152,7 +154,7 @@ public enum class AdjustmentKind {
    * Only carried by [Verdict.Incapable.withoutUnsupported], and by the [ExportStatus.Success] of an
    * export that ran its plan.
    */
-  EffectDropped,
+  public data object EffectDropped : AdjustmentKind
 
   /**
    * The composition has audio to hear and the output is written without it.
@@ -162,12 +164,12 @@ public enum class AdjustmentKind {
    * or with every clip at [dev.jordond.filmstrip.edit.AudioLevel.Mute], reports nothing here, and neither does a spec
    * asking for [AudioCodec.None].
    */
-  AudioDropped,
+  public data object AudioDropped : AdjustmentKind
 
   /**
    * A hardware path was unavailable and a slower one was substituted.
    */
-  SoftwareFallback,
+  public data object SoftwareFallback : AdjustmentKind
 
   /**
    * The file records a different color space than was asked for, because the encoder was measured converting into
@@ -176,7 +178,7 @@ public enum class AdjustmentKind {
    * The colors decode as authored through the recorded matrix. A color-managed player can still show them a shade
    * apart where the recorded primaries differ from the requested ones.
    */
-  ColorSpaceChanged,
+  public data object ColorSpaceChanged : AdjustmentKind
 
   /**
    * Key frames a player can start decoding from sit further apart than [ExportSpec.keyFrameInterval] asked, because
@@ -185,7 +187,34 @@ public enum class AdjustmentKind {
    * Every frame still decodes and plays. A seek lands on the frame asked for, though a player may decode from further
    * back to reach it, and a cut copied from the file can only start on one of those key frames.
    */
-  KeyFrameIntervalClamped,
+  public data object KeyFrameIntervalClamped : AdjustmentKind
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [AdjustmentKind]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : AdjustmentKind
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<AdjustmentKind> =
+      listOf(
+        CodecFallback,
+        ResolutionClamped,
+        BitrateClamped,
+        FrameRateClamped,
+        HdrToneMapped,
+        EffectApproximated,
+        EffectDropped,
+        AudioDropped,
+        SoftwareFallback,
+        ColorSpaceChanged,
+        KeyFrameIntervalClamped,
+      )
+  }
 }
 
 /**
@@ -197,157 +226,203 @@ public enum class AdjustmentKind {
  *
  * None of these is an [Adjustment]: the caller asked for an output and got exactly that output, so
  * nothing was changed behind their back and [ExportSpec.strict] has nothing to refuse.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class CopyBlocker {
+public sealed interface CopyBlocker {
   /**
    * More than one track, whose audio has to be mixed.
    */
-  MultipleTracks,
+  public data object MultipleTracks : CopyBlocker
 
   /**
    * More than one clip, which has to be joined.
    */
-  MultipleClips,
+  public data object MultipleClips : CopyBlocker
 
   /**
    * Composition-level effects, which have to be rendered.
    */
-  CompositionHasEffects,
+  public data object CompositionHasEffects : CopyBlocker
 
   /**
    * Track-level effects, which have to be rendered.
    */
-  TrackHasEffects,
+  public data object TrackHasEffects : CopyBlocker
 
   /**
    * Clip-level effects, which have to be rendered.
    */
-  ClipHasEffects,
+  public data object ClipHasEffects : CopyBlocker
 
   /**
    * Audio effects on the composition, which have to run on decoded samples.
    */
-  CompositionHasAudioEffects,
+  public data object CompositionHasAudioEffects : CopyBlocker
 
   /**
    * Audio effects on the track, which have to run on decoded samples.
    */
-  TrackHasAudioEffects,
+  public data object TrackHasAudioEffects : CopyBlocker
 
   /**
    * Audio effects on the clip, which have to run on decoded samples.
    */
-  ClipHasAudioEffects,
+  public data object ClipHasAudioEffects : CopyBlocker
 
   /**
    * [ExportSpec.frameRate] names a rate, which only an encoder can deliver.
    */
-  FrameRateSet,
+  public data object FrameRateSet : CopyBlocker
 
   /**
    * [ExportSpec.videoCodec] names a codec rather than leaving it to the source's own. Neither
    * [VideoCodec.Auto] nor [VideoCodec.MatchSource] blocks a copy.
    */
-  VideoCodecNamed,
+  public data object VideoCodecNamed : CopyBlocker
 
   /**
    * [ExportSpec.audioCodec] names a codec rather than leaving it to the source's own.
    */
-  AudioCodecNamed,
+  public data object AudioCodecNamed : CopyBlocker
 
   /**
    * [ExportSpec.heightPx] names a height below the source's own, which only an encoder can deliver.
    * A height at or above it keeps the source's frame and blocks nothing.
    */
-  HeightSet,
+  public data object HeightSet : CopyBlocker
 
   /**
    * [ExportSpec.bitrate] names a rate or [ExportSpec.quality] names a tier, which only an encoder can
    * deliver.
    */
-  BitrateSet,
+  public data object BitrateSet : CopyBlocker
 
   /**
    * Geometry moves the frame away from the source's, whether from a target height or an effect.
    */
-  FrameResized,
+  public data object FrameResized : CopyBlocker
 
   /**
    * [Composition.audio] leaves a stream the source carries out of the file, the way
    * [dev.jordond.filmstrip.edit.AudioSpec.Remove] and [dev.jordond.filmstrip.edit.AudioSpec.AudioOnly] do.
    */
-  AudioSpecChanged,
+  public data object AudioSpecChanged : CopyBlocker
 
   /**
    * The track is held off until after the composition starts, so the output opens on a gap.
    */
-  TrackStartsLate,
+  public data object TrackStartsLate : CopyBlocker
 
   /**
    * The track contributes only audio or only video, so a stream the source carries is dropped.
    */
-  TrackDropsAStream,
+  public data object TrackDropsAStream : CopyBlocker
 
   /**
    * The clip's audio level is not unity, so the samples have to be scaled.
    */
-  ClipGainChanged,
+  public data object ClipGainChanged : CopyBlocker
 
   /**
    * The track's audio level is not unity, so the samples have to be scaled.
    */
-  TrackGainChanged,
+  public data object TrackGainChanged : CopyBlocker
 
   /**
    * The composition's audio level is not unity, so the samples have to be scaled. That is
    * [dev.jordond.filmstrip.edit.AudioSpec.Mute], or a volume other than one.
    */
-  CompositionGainChanged,
+  public data object CompositionGainChanged : CopyBlocker
 
   /**
    * The clip's speed is not one, so its frames have to be retimed and its audio stretched.
    */
-  ClipSpeedChanged,
+  public data object ClipSpeedChanged : CopyBlocker
 
   /**
    * The clip is trimmed and no sync sample sits within [Clip.snapWithin] of the cut, so reaching it
    * means decoding.
    */
-  TrimNotOnSyncSample,
+  public data object TrimNotOnSyncSample : CopyBlocker
 
   /**
    * The clip ends before its source does and the source's video packets carry no presentation times, the way an AVI
    * with B-frames lists them, so a copy has no frame it knows to stop on. Running the clip to the source's end keeps
    * the copy.
    */
-  SourceUntimed,
+  public data object SourceUntimed : CopyBlocker
 
   /**
    * The muxer will not take this source's streams without re-encoding them.
    */
-  MuxerRefusesSource,
+  public data object MuxerRefusesSource : CopyBlocker
 
   /**
    * The source's pixels are not square and the backend cannot copy such a source as it is. On Android, media3's
    * Transformer re-encodes it to square pixels or writes it across unchecked, so a copy never runs there.
    */
-  NonSquarePixels,
+  public data object NonSquarePixels : CopyBlocker
 
   /**
    * The source's codecs have no [VideoCodec] or [AudioCodec] member to name them by, so a copy
    * could not report what it wrote.
    */
-  SourceCodecUnnameable,
+  public data object SourceCodecUnnameable : CopyBlocker
 
   /**
    * This backend has no stream copy at all.
    */
-  BackendCannotCopy,
+  public data object BackendCannotCopy : CopyBlocker
 
   /**
    * The grade has to come down to SDR, which only a decode and re-encode can do.
    */
-  GradeMustToneMap,
+  public data object GradeMustToneMap : CopyBlocker
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [CopyBlocker]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : CopyBlocker
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<CopyBlocker> =
+      listOf(
+        MultipleTracks,
+        MultipleClips,
+        CompositionHasEffects,
+        TrackHasEffects,
+        ClipHasEffects,
+        CompositionHasAudioEffects,
+        TrackHasAudioEffects,
+        ClipHasAudioEffects,
+        FrameRateSet,
+        VideoCodecNamed,
+        AudioCodecNamed,
+        HeightSet,
+        BitrateSet,
+        FrameResized,
+        AudioSpecChanged,
+        TrackStartsLate,
+        TrackDropsAStream,
+        ClipGainChanged,
+        TrackGainChanged,
+        CompositionGainChanged,
+        ClipSpeedChanged,
+        TrimNotOnSyncSample,
+        SourceUntimed,
+        MuxerRefusesSource,
+        NonSquarePixels,
+        SourceCodecUnnameable,
+        BackendCannotCopy,
+        GradeMustToneMap,
+      )
+  }
 }
 
 /**
@@ -483,20 +558,36 @@ public class PlannedEffect
 
 /**
  * Which path an export will take.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class ExportPath {
+public sealed interface ExportPath {
   /**
    * No re-encode at all. Near-instant, and the video is bit-for-bit the source.
    */
-  Copy,
+  public data object Copy : ExportPath
 
   /**
    * Re-encode only what the trim requires, and stream-copy the rest.
    */
-  TrimOptimized,
+  public data object TrimOptimized : ExportPath
 
   /**
    * A full decode, effect and re-encode pass.
    */
-  Transcode,
+  public data object Transcode : ExportPath
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [ExportPath]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : ExportPath
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<ExportPath> = listOf(Copy, TrimOptimized, Transcode)
+  }
 }

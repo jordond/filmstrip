@@ -85,62 +85,91 @@ public enum class PreviewFidelity {
 /**
  * An observable characteristic of the output, which the preview may or may not carry information
  * about.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class OutputProperty {
+public sealed interface OutputProperty {
   /**
    * Crop, aspect, letterbox geometry, output frame size.
    */
-  Framing,
+  public data object Framing : OutputProperty
 
   /**
    * Trim points, clip boundaries, total duration.
    */
-  Timing,
+  public data object Timing : OutputProperty
 
   /**
    * Where overlays land, at what scale and rotation.
    */
-  OverlayPlacement,
+  public data object OverlayPlacement : OutputProperty
 
   /**
    * Line breaks, metrics, measured extent.
    */
-  TextLayout,
+  public data object TextLayout : OutputProperty
 
   /**
    * Grade, range and matrix handling.
    */
-  Color,
+  public data object Color : OutputProperty
 
   /**
    * Resampling detail on downscale.
    */
-  Sharpness,
+  public data object Sharpness : OutputProperty
 
   /**
    * Glyph edges on a downscaled overlay texture.
    */
-  TextAntialiasing,
+  public data object TextAntialiasing : OutputProperty
 
   /**
    * Quantisation, banding, blocking, group-of-pictures structure.
    */
-  EncoderArtifacts,
+  public data object EncoderArtifacts : OutputProperty
 
   /**
    * How HDR looks, which depends on the display rather than on the file.
    */
-  HdrAppearance,
+  public data object HdrAppearance : OutputProperty
 
   /**
    * Whether frames arrive on time. A dropped preview frame is not an exported one.
    */
-  Smoothness,
+  public data object Smoothness : OutputProperty
 
   /**
    * Clicks or gaps at a clip boundary, which the export normalises away and the preview may not.
    */
-  AudioContinuity,
+  public data object AudioContinuity : OutputProperty
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [OutputProperty]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : OutputProperty
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<OutputProperty> =
+      listOf(
+        Framing,
+        Timing,
+        OverlayPlacement,
+        TextLayout,
+        Color,
+        Sharpness,
+        TextAntialiasing,
+        EncoderArtifacts,
+        HdrAppearance,
+        Smoothness,
+        AudioContinuity,
+      )
+  }
 }
 
 /**

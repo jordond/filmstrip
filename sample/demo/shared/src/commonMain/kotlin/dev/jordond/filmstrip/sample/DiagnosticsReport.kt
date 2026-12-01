@@ -248,7 +248,7 @@ private fun ExportSpec.summary(): String =
   ).joinToString(", ")
 
 private fun ExportPlan.summary(): String {
-  val blocked = if (copyBlockedBy.isEmpty()) "" else ", no copy because ${copyBlockedBy.joinToString { it.name }}"
+  val blocked = if (copyBlockedBy.isEmpty()) "" else ", no copy because ${copyBlockedBy.joinToString { it.toString() }}"
   return "Plan: $path, ${output.size.width}x${output.size.height} ${output.videoCodec}, " +
     "${effectOrder.size} effects, parity $parity$blocked"
 }

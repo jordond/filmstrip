@@ -204,9 +204,9 @@ private fun PlanSummary(
     )
     output.bitrate?.let { MenuStat("Bitrate", it.toString()) }
     MenuStat("Frame rate", "${output.frameRate} fps")
-    MenuStat("Path", plan.path.name.lowercase())
+    MenuStat("Path", plan.path.toString().lowercase())
     if (plan.copyBlockedBy.isNotEmpty()) {
-      MenuStat("No copy because", plan.copyBlockedBy.joinToString { it.name })
+      MenuStat("No copy because", plan.copyBlockedBy.joinToString { it.toString() })
     }
     if (plan.inertNotices.isNotEmpty()) {
       MenuStat("Left out, renders nothing", plan.inertNotices.joinToString { it.subject })
@@ -374,7 +374,7 @@ internal fun Adjustments(adjustments: List<Adjustment>) {
     adjustments.forEach { adjustment ->
       Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-          "${adjustment.kind.name.lowercase()}: ${adjustment.requested} to ${adjustment.resolved}",
+          "${adjustment.kind.toString().lowercase()}: ${adjustment.requested} to ${adjustment.resolved}",
           style = MaterialTheme.typography.labelMedium,
           color = Tokens.amber,
         )

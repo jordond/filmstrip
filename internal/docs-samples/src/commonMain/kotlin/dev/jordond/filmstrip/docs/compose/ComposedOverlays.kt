@@ -209,8 +209,8 @@ internal fun whyTheBakeFailed(verdict: Verdict.Incapable): String? {
     when (bake?.reason) {
       Reason.LeftComposition -> "The screen changed. Export again."
       Reason.NotInComposition, Reason.NotDrawn -> "Open the editor to export."
-      Reason.Unknown -> bake.message
       null -> null
+      else -> bake?.message
     }
   // endregion
   return advice

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.effect
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 
 /**
@@ -135,41 +136,66 @@ public class Degradation(
 
 /**
  * Why a resolution is [EffectResolution.Degraded] rather than exact.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class DegradationReason {
+public sealed interface DegradationReason {
   /**
    * Reduced numeric precision, such as fp16 where fp32 was asked for.
    */
-  PrecisionReduced,
+  public data object PrecisionReduced : DegradationReason
 
   /**
    * A different algorithm with the same intent, such as a separable blur for a true Gaussian.
    */
-  ApproximateAlgorithm,
+  public data object ApproximateAlgorithm : DegradationReason
 
   /**
    * Clamped to the platform's maximum texture size.
    */
-  ResolutionClamped,
+  public data object ResolutionClamped : DegradationReason
 
   /**
    * Converted between color spaces, including HDR tone-mapped to SDR.
    */
-  ColorSpaceConverted,
+  public data object ColorSpaceConverted : DegradationReason
 
   /**
    * No GPU path was available and a CPU implementation was substituted.
    */
-  SoftwareFallback,
+  public data object SoftwareFallback : DegradationReason
 
   /**
    * A cheaper kernel was chosen to hold the preview's frame budget. Preview only.
    */
-  RealtimeApproximation,
+  public data object RealtimeApproximation : DegradationReason
 
   /**
    * The alpha a picture's file carries was not read, so the picture draws opaque. The color still lands as the file
    * stores it.
    */
-  AlphaDiscarded,
+  public data object AlphaDiscarded : DegradationReason
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [DegradationReason]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : DegradationReason
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<DegradationReason> =
+      listOf(
+        PrecisionReduced,
+        ApproximateAlgorithm,
+        ResolutionClamped,
+        ColorSpaceConverted,
+        SoftwareFallback,
+        RealtimeApproximation,
+        AlphaDiscarded,
+      )
+  }
 }

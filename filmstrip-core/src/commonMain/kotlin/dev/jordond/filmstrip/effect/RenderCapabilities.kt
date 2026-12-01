@@ -41,40 +41,55 @@ public class RenderCapabilities
 /**
  * Which rendering API is behind the effect pipeline.
  *
- * This enum is open: filmstrip gains rendering APIs, so entries arrive in minor versions. Every
- * resolver gates on the one it was written for and declines the rest, which is what keeps a new
- * entry from silently routing effects into a resolver that cannot render them.
+ * Every resolver gates on the one it was written for and declines the rest, which is what keeps a new
+ * member from silently routing effects into a resolver that cannot render them.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class RenderApi {
+public sealed interface RenderApi {
   /**
    * Android's Media3 effect pipeline.
    */
-  OpenGlEs,
+  public data object OpenGlEs : RenderApi
 
   /**
    * Apple, with a Metal-backed context.
    */
-  Metal,
+  public data object Metal : RenderApi
 
   /**
    * Apple, with a CPU or unspecified Core Image context.
    */
-  CoreImage,
+  public data object CoreImage : RenderApi
 
   /**
    * No GPU path available.
    */
-  Software,
+  public data object Software : RenderApi
 
   /**
    * A browser, with a WebGL 2 context on an `OffscreenCanvas`.
    */
-  WebGl,
+  public data object WebGl : RenderApi
 
   /**
    * A declarative filter graph, run by an external toolchain rather than in this process.
    */
-  FilterGraph,
+  public data object FilterGraph : RenderApi
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [RenderApi]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : RenderApi
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<RenderApi> = listOf(OpenGlEs, Metal, CoreImage, Software, WebGl, FilterGraph)
+  }
 }
 
 /**
@@ -82,30 +97,47 @@ public enum class RenderApi {
  *
  * Ask [RenderCapabilities.has] for the ones a resolver needs. A resolver that does not recognize a
  * flag never asks for it, so new ones can be added without breaking it.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class RenderFeature {
+public sealed interface RenderFeature {
   /**
    * Tone-mapping between HDR and SDR is available.
    */
-  HdrToneMapping,
+  public data object HdrToneMapping : RenderFeature
 
   /**
    * YUV frames can be sampled directly.
    */
-  YuvSampling,
+  public data object YuvSampling : RenderFeature
 
   /**
    * Decoder output can be sampled directly as an external texture.
    */
-  ExternalTexture,
+  public data object ExternalTexture : RenderFeature
 
   /**
    * An effect may render in more than one pass.
    */
-  MultipassRender,
+  public data object MultipassRender : RenderFeature
 
   /**
    * Text can be rasterized into a frame.
    */
-  TextRendering,
+  public data object TextRendering : RenderFeature
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [RenderFeature]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : RenderFeature
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<RenderFeature> =
+      listOf(HdrToneMapping, YuvSampling, ExternalTexture, MultipassRender, TextRendering)
+  }
 }

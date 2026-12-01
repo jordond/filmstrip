@@ -31,28 +31,44 @@ public class InertNotice
  *
  * More members may arrive as filmstrip learns to spot more of these, so a consumer must handle one it does not
  * recognise.
+ *
+ * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public enum class InertReason {
+public sealed interface InertReason {
   /**
    * The effect leaves every pixel as it was, like a brightness of one, a crop to the aspect the frame already has,
    * a whole turn, or a fill no frame ever shows.
    */
-  NoChangeToFrame,
+  public data object NoChangeToFrame : InertReason
 
   /**
    * The overlay is never drawn, because its opacity is zero, its text is empty or its window falls outside the run it
    * is drawn over.
    */
-  NeverVisible,
+  public data object NeverVisible : InertReason
 
   /**
    * The fade or audio effect has no audio to apply to, because the output keeps no audio, the composition is muted,
    * or the track or clip carries none.
    */
-  NoStreamToApplyTo,
+  public data object NoStreamToApplyTo : InertReason
 
   /**
    * The audio effect leaves every sample as it was, as configured.
    */
-  NoChangeToAudio,
+  public data object NoChangeToAudio : InertReason
+
+  /**
+   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [InertReason]
+   * needs an `else`.
+   */
+  @InternalFilmstripApi
+  public data object Unlisted : InertReason
+
+  public companion object {
+    /**
+     * Every member, in declaration order.
+     */
+    public val entries: List<InertReason> = listOf(NoChangeToFrame, NeverVisible, NoStreamToApplyTo, NoChangeToAudio)
+  }
 }

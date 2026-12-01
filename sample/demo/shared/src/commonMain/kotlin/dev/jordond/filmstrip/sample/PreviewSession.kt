@@ -391,7 +391,7 @@ private fun PlaybackEvent.detail(): Map<String, String> =
     }
     is PlaybackEvent.EffectsDegraded -> {
       adjustments
-        .groupBy({ it.kind.name }, { it.message })
+        .groupBy({ it.kind.toString() }, { it.message })
         .mapValues { (_, messages) -> messages.joinToString(" | ") }
     }
     is PlaybackEvent.QualityDegraded -> {

@@ -258,29 +258,45 @@ public sealed interface FilmstripError {
   ) : FilmstripError {
     /**
      * Why a bake could not run.
+     *
+     * The set is open and grows in minor versions, so a `when` over it needs an `else`.
      */
-    public enum class Reason {
+    public sealed interface Reason {
       /**
        * Nothing that draws the overlays was in composition when the bake was asked for.
        */
-      NotInComposition,
+      public data object NotInComposition : Reason
 
       /**
        * What draws the overlays left composition before the bake finished, as it does when the screen is closed or
        * rebuilt. A bake asked for again once it is back can succeed.
        */
-      LeftComposition,
+      public data object LeftComposition : Reason
 
       /**
        * What draws the overlays was in composition and was not drawn in time, as when it is off screen or sized to
        * nothing.
        */
-      NotDrawn,
+      public data object NotDrawn : Reason
 
       /**
        * The baker failed for a reason of its own.
        */
-      Unknown,
+      public data object Unknown : Reason
+
+      /**
+       * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [Reason]
+       * needs an `else`.
+       */
+      @InternalFilmstripApi
+      public data object Unlisted : Reason
+
+      public companion object {
+        /**
+         * Every member, in declaration order.
+         */
+        public val entries: List<Reason> = listOf(NotInComposition, LeftComposition, NotDrawn, Unknown)
+      }
     }
   }
 
