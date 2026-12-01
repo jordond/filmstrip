@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.loopedReadsOf
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedAsk
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.relInOf
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.probe.passPacketCap
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
@@ -79,7 +80,7 @@ class PassPacketReadTest {
 
   private suspend fun passRead(toolchain: Toolchain): PassRead =
     runtime
-      .passRead(toolchain, source().path, start, Duration.ZERO, relInOf(OPENING), OPENING, END)
+      .passRead(toolchain, source().path, start, Duration.ZERO, relInOf(OPENING), OPENING, END, PassStream.Picture)
       .shouldBeInstanceOf<ProbeAnswer.Answered<*>>()
       .value
       .shouldBeInstanceOf<PassRead>()

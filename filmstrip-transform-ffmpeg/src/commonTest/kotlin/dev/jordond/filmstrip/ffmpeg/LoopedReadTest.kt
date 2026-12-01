@@ -9,8 +9,11 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedReadOf
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.passArguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.passStrideOf
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.relInOf
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.soundRelInOf
+import dev.jordond.filmstrip.ffmpeg.internal.probe.AudioStart
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.ffmpeg.internal.probe.ProvenEntry
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
@@ -142,6 +145,34 @@ class LoopedReadTest {
     relInOf(4.seconds) shouldBe 4.seconds
     relInOf(999.milliseconds) shouldBe Duration.ZERO
     relInOf(Duration.ZERO) shouldBe Duration.ZERO
+  }
+
+  @Test
+  fun `a sound's passes are cut with the audio filters on the same clock as the picture's`() {
+    val sound = PassStream.Sound(index = 1)
+    val read = loopedReadOf(PATH, listOf(true, true, true), LENGTH, SEEKING, sound)
+    val picture = loopedReadOf(PATH, listOf(true, true, true), LENGTH, SEEKING)
+
+    read.stream shouldBe sound
+    read.entries.size shouldBe 3
+    val window = read.passWindow(1).shouldNotBeNull()
+    window.shift shouldBe picture.passWindow(1)!!.shift
+    window.nodes().map { it.name } shouldBe listOf("atrim", "asetpts")
+    window
+      .nodes()
+      .last()
+      .arguments
+      .single()
+      .value shouldBe "round(PTS-(${listSeconds(window.shift)})/TB)"
+    picture.passWindow(1)!!.nodes().map { it.name } shouldBe listOf("trim", "setpts")
+  }
+
+  // A millisecond clock names a packet's first sample to within 44 samples at 44.1 kHz, a 90 kHz one exactly.
+  @Test
+  fun `a sound seeks like the picture only when its clock counts every sample`() {
+    soundRelInOf(AudioStart(1, Duration.ZERO, countsEverySample = true), 40_370.milliseconds) shouldBe 40.seconds
+    soundRelInOf(AudioStart(1, Duration.ZERO, countsEverySample = true), 999.milliseconds) shouldBe Duration.ZERO
+    soundRelInOf(AudioStart(1, Duration.ZERO, countsEverySample = false), 40_370.milliseconds) shouldBe null
   }
 
   @Test

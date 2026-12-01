@@ -9,7 +9,6 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
-import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
@@ -25,7 +24,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeEmpty
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.toList
@@ -38,10 +36,16 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
 /**
- * A looping clip's picture, read once a pass off a list, against the same passes laid as separate clips of the same
- * source on a plain track. Every frame and every sample the two exports hold has to match.
+ * A looping clip, its picture and its sound each read once a pass off a list, against the same passes laid as separate
+ * clips of the same source on a plain track. Every frame the two exports hold has to match, and every sample of a
+ * sound the decoder reads the same way on every pass.
+ *
+ * One decoder reads every pass of a list. An AAC sound coded with noise substitution draws its noise bands from that
+ * decoder's running generator, and a pass opening on the first packet of a TS or Matroska file starts with the last
+ * frame of the pass before it, so the fixtures, all such sounds, are compared by their picture only. A tone coded
+ * without noise substitution is compared sample for sample.
  */
-class FfmpegLoopingPictureMediaTest {
+class FfmpegLoopingReadMediaTest {
   private val fixture = FfmpegExportFixture()
   private val draw = FilterFrames()
 
@@ -72,6 +76,16 @@ class FfmpegLoopingPictureMediaTest {
       assertIdentical(fixture.long, WINDOW, speed = 0.5)
     }
 
+  @Test
+  fun `a looping tone exports what its passes do as separate clips sample for sample`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val tone = tone()
+      assertIdentical(tone, samples = true)
+      assertIdentical(tone, WINDOW, samples = true)
+      assertIdentical(tone, WINDOW, speed = 2.0, samples = true)
+    }
+
   // A transport stream counts its start from the streams an input reads, and its list counts from the file's.
   @Test
   fun `a looping transport stream exports what its passes do as separate clips`() =
@@ -89,14 +103,14 @@ class FfmpegLoopingPictureMediaTest {
       assertIdentical(matroska)
     }
 
-  // The sound of a transport stream that starts after its picture sits at zero on an input reading only the sound,
-  // so the looping clip's sound is moved back to where it sits beside the picture.
+  // A transport stream whose sound starts after its picture counts the sound's list on the picture's clock, so every
+  // pass of the sound lands where a plain track has it. The window opens inside the file, clear of its first packet.
   @Test
   fun `a looping transport stream whose sound starts late keeps its sound where a plain track has it`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val late = File.createTempFile("late-audio", ".ts").apply { deleteOnExit() }
-      val clip = fixture.landscape.absolutePath
+      val clip = tone().absolutePath
       run(
         hostFfmpeg,
         "-y",
@@ -121,9 +135,7 @@ class FfmpegLoopingPictureMediaTest {
         late.path,
       )
 
-      val lowered = assertIdentical(late)
-
-      lowered.filterGraph shouldContain "asetpts=expr=round(PTS+"
+      assertIdentical(late, WINDOW, samples = true)
     }
 
   // The preview lowers through the same graph, so it reads the list too and draws what the plain track draws on every
@@ -152,13 +164,11 @@ class FfmpegLoopingPictureMediaTest {
    * A looping edit of one clip, and the same passes written out as separate clips.
    *
    * @property laid The passes the planner laid for [looped].
-   * @property lowered What [looped] lowers to.
    */
   private class Edits(
     val looped: Composition,
     val plain: Composition,
     val laid: List<ResolvedClip>,
-    val lowered: Invocation,
     val frameRate: Int,
   )
 
@@ -191,32 +201,65 @@ class FfmpegLoopingPictureMediaTest {
       (laid.last().end < laid.first().end).shouldBeTrue()
     }
     val lowered = lowering.graph.shouldNotBeNull()
-    withClue("the looping clip reads its picture off a list") {
-      lowered.inputs.count { it.source is InputSource.OfPasses } shouldBe 1
+    withClue("the looping clip reads its picture and its sound off a list each") {
+      lowered.inputs.count { it.source is InputSource.OfPasses } shouldBe 2
     }
     val passes = laid.map { Clip(source, trim = TimeRange.of(it.start, it.end), speed = it.speed) }
     val plain = Composition(listOf(Track(passes), bedTrack))
-    return Edits(looped, plain, laid, lowered, negotiated.output.frameRate)
+    return Edits(looped, plain, laid, negotiated.output.frameRate)
   }
 
   private suspend fun assertIdentical(
     file: File,
     trim: TimeRange? = null,
     speed: Double = 1.0,
-  ): Invocation {
+    samples: Boolean = false,
+  ) {
     val edits = editsOf(file, trim, speed)
     val looped = exported(edits.looped)
     val plain = exported(edits.plain)
 
-    withClue("${file.name} at $speed, every frame's time and checksum") {
+    withClue("${file.name} over $trim at $speed, every frame's time and checksum") {
       decoded(looped, "0:v", "framemd5") shouldBe decoded(plain, "0:v", "framemd5")
     }
-    withClue("${file.name} at $speed, every sample") {
-      decoded(looped, "0:a", "md5") shouldBe decoded(plain, "0:a", "md5")
+    if (samples) {
+      withClue("${file.name} over $trim at $speed, every sample") {
+        decoded(looped, "0:a", "md5") shouldBe decoded(plain, "0:a", "md5")
+      }
     }
     looped.delete()
     plain.delete()
-    return edits.lowered
+  }
+
+  // A picture whose key frames fall off WINDOW's opening and a sine coded with no noise substitution, so a decoder
+  // reads every pass of it the same way.
+  private fun tone(): File {
+    val tone = File.createTempFile("loop-tone", ".mp4").apply { deleteOnExit() }
+    val seconds = TONE_LENGTH.toString()
+    run(
+      hostFfmpeg,
+      "-y",
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc2=size=320x240:rate=30:d=$seconds",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=330:sample_rate=48000:d=$seconds",
+      "-c:v",
+      "libx264",
+      "-g",
+      "48",
+      "-c:a",
+      "aac",
+      "-aac_pns",
+      "0",
+      tone.path,
+    )
+    return tone
   }
 
   private suspend fun exported(composition: Composition): File {
@@ -254,5 +297,6 @@ class FfmpegLoopingPictureMediaTest {
     val WINDOW = TimeRange.of(4_500.milliseconds, 6_200.milliseconds)
     const val PASSES_TIMES_TWO = 5
     const val LATE_BY = "0.3"
+    const val TONE_LENGTH = 8
   }
 }

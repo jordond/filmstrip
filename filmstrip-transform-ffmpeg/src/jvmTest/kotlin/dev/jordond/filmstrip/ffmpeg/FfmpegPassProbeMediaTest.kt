@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
@@ -52,6 +53,31 @@ class FfmpegPassProbeMediaTest {
       runtime.passProbeSpawns shouldBe 1
     }
 
+  // The sound's listing is its own, so the picture's window over the same file spawns once more.
+  @Test
+  fun `a sound in an mp4 lands and is cut just past its last packet under the end`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val runtime = FfmpegRuntime.unshared(FfmpegConfig())
+      val toolchain = runtime.toolchainOrFail()
+      val start = runtime.startOf(toolchain, fixture.long.path)
+      val effective = start.effectiveStart(readsVideo = true, audioOrdinal = 0)
+      val sound = PassStream.Sound(start.audio.first().index)
+
+      val read = runtime.passOf(toolchain, fixture.long.path, start, effective, REL_IN, stream = sound)
+
+      read.inpoint shouldBe effective + REL_IN
+      read.origin shouldBe REL_IN
+      read.pictureEnd shouldBe null
+      val outpoint = read.outpoint.shouldNotBeNull()
+      outpoint shouldBeGreaterThan effective + END - AUDIO_FRAME
+      outpoint shouldBeLessThan effective + END
+      runtime.passProbeSpawns shouldBe 1
+
+      runtime.passOf(toolchain, fixture.long.path, start, effective, REL_IN)
+      runtime.passProbeSpawns shouldBe 2
+    }
+
   @Test
   fun `a transport stream's seek does not land and its pass opens at the file's start`() =
     runTest(timeout = TIMEOUT) {
@@ -87,8 +113,9 @@ class FfmpegPassProbeMediaTest {
     effective: Duration,
     relIn: Duration,
     end: Duration = END,
+    stream: PassStream = PassStream.Picture,
   ): PassRead =
-    passRead(toolchain, path, start, effective, relIn, relIn + OPENING_PAST, end)
+    passRead(toolchain, path, start, effective, relIn, relIn + OPENING_PAST, end, stream)
       .shouldBeInstanceOf<ProbeAnswer.Answered<PassRead>>()
       .value
 
@@ -101,5 +128,8 @@ class FfmpegPassProbeMediaTest {
 
     // The outpoint is a decode time, which sits a few frames under the time the same packet shows at.
     val DECODE_LEAD = 200.milliseconds
+
+    // The longest an AAC frame runs, at 1024 samples and the lowest rate a fixture uses.
+    val AUDIO_FRAME = 50.milliseconds
   }
 }

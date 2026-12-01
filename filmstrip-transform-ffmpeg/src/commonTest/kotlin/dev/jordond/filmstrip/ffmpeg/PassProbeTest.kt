@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg
 import dev.jordond.filmstrip.ffmpeg.internal.probe.MAX_REORDER
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PASS_PROBE_MARGIN
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.ffmpeg.internal.probe.ProvenEntry
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parsePassPackets
 import dev.jordond.filmstrip.ffmpeg.internal.probe.passProbeArguments
@@ -149,6 +150,46 @@ class PassProbeTest {
   }
 
   @Test
+  fun `a sound lands on its first packet at or before the opening`() {
+    val text = listing(video(0, 0, key = true), audio(500), audio(520))
+
+    proven(text, opening = 500.milliseconds, stream = SOUND).landed shouldBe true
+    proven(text, opening = 510.milliseconds, stream = SOUND).landed shouldBe true
+    proven(text, opening = 499.milliseconds, stream = SOUND).landed shouldBe false
+  }
+
+  // A picture packet read after the sound's last one is cut, which costs nothing since only the sound is read.
+  @Test
+  fun `a later sound packet at or past the end proves the last one and the outpoint sits just past it`() {
+    val text = listing(audio(0), video(0, 0, key = true), audio(980), video(990, 990), audio(1_000), audio(1_020))
+    val entry = proven(text, end = 1.seconds, stream = SOUND)
+
+    entry.outpoint shouldBe 980.milliseconds + 1.microseconds
+    entry.pictureEnd shouldBe null
+  }
+
+  @Test
+  fun `a sound with no packet at or past the end proves no outpoint`() {
+    proven(listing(audio(0), audio(980)), end = 1.seconds, stream = SOUND).outpoint shouldBe null
+  }
+
+  @Test
+  fun `a listing with no packet of the sound's stream proves nothing`() {
+    val entry = proven(listing(video(0, 0, key = true), audio(0)), stream = PassStream.Sound(index = 2))
+
+    entry.landed shouldBe false
+    entry.outpoint shouldBe null
+  }
+
+  @Test
+  fun `a picture listing ignores the sound`() {
+    val text = listing(audio(0), video(40, 40, key = true), video(80, 80), audio(2_000))
+
+    proven(text, opening = 20.milliseconds).landed shouldBe false
+    proven(text, opening = 40.milliseconds).landed shouldBe true
+  }
+
+  @Test
   fun `a seeking entry counts from its inpoint and a whole one from the format's start`() {
     val seeking = PassListing.seeking(EFFECTIVE, REL_IN)
     val whole = PassListing.whole(FORMAT, EFFECTIVE)
@@ -187,12 +228,14 @@ class PassProbeTest {
     val FORMAT = 1_445_333.microseconds
     val EFFECTIVE = 1_466_667.microseconds
     val REL_IN = 4.seconds
+    val SOUND = PassStream.Sound(index = 1)
 
     fun proven(
       text: String,
       opening: Duration = Duration.ZERO,
       end: Duration = 1.seconds,
-    ): ProvenEntry = provenEntry(parsePassPackets(text), opening, end)
+      stream: PassStream = PassStream.Picture,
+    ): ProvenEntry = provenEntry(parsePassPackets(text), opening, end, stream)
 
     fun listing(vararg lines: String): String = lines.joinToString("\n")
 

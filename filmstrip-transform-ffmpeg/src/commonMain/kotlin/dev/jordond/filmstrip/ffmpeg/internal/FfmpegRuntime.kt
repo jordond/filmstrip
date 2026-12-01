@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.PROBE_ARGUMENTS
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassPacket
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.ffmpeg.internal.probe.ProvenEntry
 import dev.jordond.filmstrip.ffmpeg.internal.probe.SYNC_SAMPLE_WINDOW
 import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
@@ -301,47 +302,52 @@ internal class FfmpegRuntime private constructor(
     }
 
   /**
-   * What one pass of a looped read of [path] takes, proven from the packets a one entry concat list hands out.
+   * What one pass of a looped read of [stream] from [path] takes, proven from the packets a one entry concat list
+   * hands out.
    *
-   * The entry first seeks to [relIn] past [effectiveStart]. When the picture that seek lands on is not a key frame at
-   * or before [opening] the entry opens at the file's start instead, and the packets are listed once more from there
-   * for the outpoint. A listing that fails, or prints more than [passPacketCap] packets, proves nothing, so the pass
-   * opens at the file's start and reads to its end.
+   * The entry first seeks to [relIn] past [effectiveStart]. When the packet of [stream] that seek lands on is not a key
+   * frame at or before [opening] the entry opens at the file's start instead, and the packets are listed once more from
+   * there for the outpoint. A listing that fails, or prints more than [passPacketCap] packets, proves nothing, so the
+   * pass opens at the file's start and reads to its end.
    *
-   * The latest [MAX_PASS_READS] answers are held by path, the file's [FileStamp] and every time given here, and a
-   * failed listing is not held. A listing still running at the [deadline] of the span it reads is
+   * The latest [MAX_PASS_READS] answers are held by path, the file's [FileStamp], the stream and every time given
+   * here, and a failed listing is not held. A listing still running at the [deadline] of the span it reads is
    * [ProbeAnswer.Expired].
    *
    * @param start The starts [sourceStart] read for [path].
    * @param effectiveStart The file timestamp the read's source time counts from.
-   * @param relIn How far into the source the entry seeks, at or before [opening].
-   * @param opening The source time of the first picture the pass shows.
-   * @param end The source time the pass shows no picture at or past.
+   * @param relIn How far into the source the entry seeks, at or before [opening], or null to open at the file's start
+   * without trying a seek.
+   * @param opening The source time of the first picture or sample the pass keeps.
+   * @param end The source time the pass keeps nothing at or past.
    */
   suspend fun passRead(
     toolchain: Toolchain,
     path: String,
     start: SourceStart,
     effectiveStart: Duration,
-    relIn: Duration,
+    relIn: Duration?,
     opening: Duration,
     end: Duration,
+    stream: PassStream,
   ): ProbeAnswer<PassRead> =
     passLock.withLock {
-      val key = PassKey(path, stampOf(path), start.format, effectiveStart, relIn, opening, end)
+      val key = PassKey(path, stampOf(path), start.format, effectiveStart, relIn, opening, end, stream)
       passReads.remove(key)?.let {
         passReads[key] = it
         return@withLock ProbeAnswer.Answered(it)
       }
-      val seeking = PassListing.seeking(effectiveStart, relIn)
+      if (relIn != null) {
+        val seeking = PassListing.seeking(effectiveStart, relIn)
+        val landed =
+          when (val listed = listPass(toolchain, path, seeking, opening, end, stream)) {
+            is ProbeAnswer.Expired -> return@withLock listed
+            is ProbeAnswer.Answered -> listed.value?.takeIf { it.landed }
+          }
+        if (landed != null) return@withLock ProbeAnswer.Answered(seeking.read(landed).also { hold(key, it) })
+      }
       val whole = PassListing.whole(start.format, effectiveStart)
-      val landed =
-        when (val listed = listPass(toolchain, path, seeking, opening, end)) {
-          is ProbeAnswer.Expired -> return@withLock listed
-          is ProbeAnswer.Answered -> listed.value?.takeIf { it.landed }
-        }
-      if (landed != null) return@withLock ProbeAnswer.Answered(seeking.read(landed).also { hold(key, it) })
-      when (val listed = listPass(toolchain, path, whole, opening, end)) {
+      when (val listed = listPass(toolchain, path, whole, opening, end, stream)) {
         is ProbeAnswer.Expired -> {
           listed
         }
@@ -391,9 +397,10 @@ internal class FfmpegRuntime private constructor(
     val stamp: FileStamp?,
     val formatStart: Duration,
     val effectiveStart: Duration,
-    val relIn: Duration,
+    val relIn: Duration?,
     val opening: Duration,
     val end: Duration,
+    val stream: PassStream,
   )
 
   private fun hold(
@@ -412,6 +419,7 @@ internal class FfmpegRuntime private constructor(
     listing: PassListing,
     opening: Duration,
     end: Duration,
+    stream: PassStream,
   ): ProbeAnswer<ProvenEntry?> {
     passProbeSpawns++
     val listedEnd = listing.listed(end)
@@ -448,7 +456,7 @@ internal class FfmpegRuntime private constructor(
       } ?: return ProbeAnswer.Answered(null)
     if (code == TIMED_OUT) return expired(PASS_PACKET_READ, timeout)
     if (code != 0) return ProbeAnswer.Answered(null)
-    return ProbeAnswer.Answered(provenEntry(packets, listing.listed(opening), listedEnd))
+    return ProbeAnswer.Answered(provenEntry(packets, listing.listed(opening), listedEnd, stream))
   }
 
   private class PacketWindow(

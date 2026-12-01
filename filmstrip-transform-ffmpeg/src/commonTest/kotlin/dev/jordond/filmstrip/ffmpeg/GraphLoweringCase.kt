@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedAsks
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedReadOf
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Fill
@@ -116,17 +117,21 @@ abstract class GraphLoweringCase {
   }
 
   /**
-   * The read every looping clip of [negotiated] lowers with: [read] laid once a pass, the way the engine lays what
-   * it proved.
+   * The read every looping clip of [negotiated] lowers with: [read] laid once a pass for its picture and [soundRead]
+   * for its sound, the way the engine lays what it proved.
    */
   internal fun loopedSourcesFor(
     negotiated: ResolvedComposition,
     read: PassRead = WHOLE_PASS,
-    audioShift: Duration = Duration.ZERO,
+    soundRead: PassRead = read,
   ): Map<Int, LoopedSource> =
     negotiated.loopedAsks().associate { ask ->
-      val laid = loopedReadOf("/clips/source.mp4", ask.laysPicture, ask.sourceLength, read)
-      ask.sourceIndex to LoopedSource(laid, audioShift)
+      val laid = loopedReadOf(LOOPED_PATH, ask.laysPicture, ask.sourceLength, read)
+      val sound =
+        ask.sound?.let {
+          loopedReadOf(LOOPED_PATH, it.readsSound, ask.sourceLength, soundRead, PassStream.Sound(it.ordinal + 1))
+        }
+      ask.sourceIndex to LoopedSource(laid, sound)
     }
 
   /**
@@ -194,10 +199,10 @@ abstract class GraphLoweringCase {
   internal fun loopingInvocationFor(
     tracks: List<ResolvedTrack>,
     read: PassRead,
-    audioShift: Duration = Duration.ZERO,
+    soundRead: PassRead = read,
   ): Invocation {
     val negotiated = loopingCompositionFor(tracks)
-    val reads = loopedSourcesFor(negotiated, read, audioShift)
+    val reads = loopedSourcesFor(negotiated, read, soundRead)
     return GraphLowering(negotiated, hdrPixelFormat = null, loopedReads = reads).build()
   }
 
@@ -378,6 +383,7 @@ abstract class GraphLoweringCase {
     // A source long enough to hold a window clear of both its ends, and a window that sits there.
     val SOURCE_LENGTH = 12.seconds
     internal val WHOLE_PASS: PassRead = PassListing.whole(Duration.ZERO, Duration.ZERO).read(null)
+    const val LOOPED_PATH = "/clips/source.mp4"
     val TRIM_START = 4_500.milliseconds
     val TRIM_END = 7_250.milliseconds
 

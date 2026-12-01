@@ -9,10 +9,12 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.formatSeconds
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.listSeconds
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedAsks
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewArguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.readWindow
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.relInOf
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
+import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.ffmpeg.internal.probe.ProvenEntry
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.passesCovering
@@ -27,7 +29,6 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
@@ -37,9 +38,9 @@ import kotlin.time.DurationUnit
  */
 class GraphSlotLoweringTest : GraphLoweringCase() {
   // A looping track names the same clip once per pass, and one decoder per pass would mean opening the same file
-  // five times for a run of two. The picture is read once a pass off one list, the sound off a plain input beside it.
+  // five times for a run of two. The picture is read once a pass off one list, and the sound off a list of its own.
   @Test
-  fun `a looping track opens each clip's picture on one list and its sound on a plain input`() {
+  fun `a looping track opens each clip's picture and its sound on a list of their own`() {
     val laid = loopingTrack()
     val invocation = loopingInvocationFor(laid)
 
@@ -53,7 +54,14 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
         .source
         .shouldBeInstanceOf<InputSource.OfPasses>()
         .read.entries.size shouldBe passes
-      invocation.inputs[sound].source.shouldBeInstanceOf<InputSource.OfPath>()
+      invocation.inputs[sound]
+        .source
+        .shouldBeInstanceOf<InputSource.OfPasses>()
+        .read
+        .run {
+          stream shouldBe PassStream.Sound(1)
+          entries.size shouldBe passes
+        }
       // Anchored on the pad, since "split=n" is a substring of "asplit=n" and either assertion
       // alone would then be carried by the other node.
       invocation.filterGraph shouldContain "[$picture:v]split=$passes"
@@ -72,13 +80,13 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
   }
 
   // Every pass cuts its own stride of the list, counts its frames back to source time, and then reads them the way
-  // a clip laid once does, the cut last pass included. The sound still windows the branch it was split onto.
+  // a clip laid once does, the cut last pass included. The sound cuts its own list by the windows proven for it.
   @Test
   fun `every laid pass opens on its own window of the list and reads it in source time`() {
     val laid = loopingTrack()
 
-    listOf(WHOLE_PASS, SEEKING_PASS).forEach { proven ->
-      val invocation = loopingInvocationFor(listOf(laid), proven)
+    listOf(WHOLE_PASS to SEEKING_PASS, SEEKING_PASS to WHOLE_PASS).forEach { (proven, soundProven) ->
+      val invocation = loopingInvocationFor(listOf(laid), proven, soundProven)
       val graph = invocation.filterGraph
       val passes = mutableMapOf<Int, Int>()
       laid.clips.forEach { clip ->
@@ -101,7 +109,20 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
         graph shouldContain
           "[v${picture}p$pass]trim=start=$opens:end=$closes,setpts=expr=round(PTS-($shift)/TB)[v${picture}w$pass]"
         graph shouldContain "[v${picture}w$pass]trim=start=$start:end=$end"
-        graph shouldContain "[a${picture + 1}p$pass]atrim=start=$start:end=$end"
+        val sound = picture + 1
+        val heard =
+          invocation.inputs[sound]
+            .source
+            .shouldBeInstanceOf<InputSource.OfPasses>()
+            .read
+        heard.origin shouldBe soundProven.origin
+        val soundShift = listSeconds(heard.stride * pass - heard.origin)
+        val soundOpens = listSeconds(heard.stride * pass)
+        val soundCloses = listSeconds(heard.stride * (pass + 1))
+        graph shouldContain
+          "[a${sound}p$pass]atrim=start=$soundOpens:end=$soundCloses," +
+          "asetpts=expr=round(PTS-($soundShift)/TB)[a${sound}w$pass]"
+        graph shouldContain "[a${sound}w$pass]atrim=start=$start:end=$end"
       }
       graph shouldContain "]concat=n=${laid.clips.size}:v=1:a=0"
     }
@@ -166,19 +187,16 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
     invocation.filterGraph shouldContain "[0:v]split=${passes.size}["
   }
 
-  // A transport stream's sound sits later on an input reading only the sound than on one reading the picture too,
-  // so it is moved back ahead of the split. A source with nothing to move is read as it is.
+  // -start_at_zero would take each list's pre-roll off its clock and move every pass off the window cut from it.
   @Test
-  fun `a looping clip's sound is moved by what its source says and not otherwise`() {
-    val laid = loopingTrack()
+  fun `a looping clip's preview opens both its lists on their own clock`() {
+    val invocation = loopingInvocationFor(loopingTrack())
+    val paths = invocation.inputs.map { LOOPED_PATH }
 
-    val moved = loopingInvocationFor(listOf(laid), WHOLE_PASS, audioShift = LATE_AUDIO).filterGraph
-    val plain = loopingInvocationFor(laid).filterGraph
+    val previewed = invocation.previewArguments(TOOLCHAIN, FfmpegConfig(), paths, emptyList(), Duration.ZERO)
 
-    moved shouldContain "[1:a:0]asetpts=expr=round(PTS+${listSeconds(LATE_AUDIO)}/TB)[a1s]"
-    moved shouldContain "[a1s]asplit="
-    plain shouldNotContain "asetpts=expr=round("
-    plain shouldContain "[1:a:0]asplit="
+    previewed shouldNotContain "-start_at_zero"
+    previewed.count { it == "concat" } shouldBe invocation.inputs.size
   }
 
   // A clip's frames are cut to the slots its span covers on the output grid, and its last frame is
@@ -248,7 +266,7 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
 
   // A looping pass the run cuts to under half a slot lays no picture, so it has no entry on the list and no window,
   // and the split its passes read their pictures from has one outlet fewer than the one they read their sound from.
-  // An outlet nothing reads is a graph ffmpeg refuses to run.
+  // An outlet nothing reads is a graph ffmpeg refuses to run. The short pass still plays its own window of the sound.
   @Test
   fun `lays a looping clip's picture only on the passes that lay one`() {
     val passes =
@@ -272,6 +290,13 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
     graph shouldContain "[0:v]split=$pictured["
     graph shouldContain "[1:a:0]asplit=${passes.size}["
     graph shouldContain "concat=n=$pictured:v=1:a=0"
+    val heard =
+      invocation.inputs[1]
+        .source
+        .shouldBeInstanceOf<InputSource.OfPasses>()
+        .read
+    heard.entries.size shouldBe passes.size
+    graph shouldContain "[a1w${passes.lastIndex}]atrim="
   }
 
   // The gap ahead of a late track is the slots its start covers, the count the browser encodes and
@@ -295,7 +320,6 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
 
   private companion object {
     const val LOOP_RATE = 30
-    val LATE_AUDIO = 279.milliseconds
 
     // An entry that seeks a second into its source and stops two seconds on.
     val SEEKING_PASS: PassRead =

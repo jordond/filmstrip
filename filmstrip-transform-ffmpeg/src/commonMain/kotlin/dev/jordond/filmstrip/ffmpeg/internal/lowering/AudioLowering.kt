@@ -241,7 +241,10 @@ internal class AudioLowering(
   }
 }
 
-private val ResolvedClip.hasAudio: Boolean get() = audioTrack != null
+/**
+ * Whether the clip plays sound read from its source, rather than silence laid for its length.
+ */
+internal val ResolvedClip.hasAudio: Boolean get() = audioTrack != null
 
 /**
  * The atempo stages that multiply out to [speed], each inside what one atempo filter takes.

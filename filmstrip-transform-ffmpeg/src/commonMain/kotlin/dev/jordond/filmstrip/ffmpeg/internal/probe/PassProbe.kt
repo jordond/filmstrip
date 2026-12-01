@@ -182,38 +182,65 @@ internal fun parsePassPacket(line: String): PassPacket? {
 }
 
 /**
- * What [packets] prove about an entry whose pass shows the pictures from [opening] up to [end], all on the list's
- * clock.
+ * The stream a pass listing proves an entry for.
+ */
+internal sealed interface PassStream {
+  /**
+   * The file's first video stream, the one a looping clip's picture is read from.
+   */
+  data object Picture : PassStream
+
+  /**
+   * An audio stream a looping clip's sound is read from.
+   *
+   * @property index The stream's index in the file, which the listing names its packets by.
+   */
+  data class Sound(
+    val index: Int,
+  ) : PassStream
+}
+
+/**
+ * What [packets] prove about an entry whose pass reads [stream] from [opening] up to [end], all on the list's clock.
  *
- * The outpoint is a microsecond past the highest decode time of any stream read up to the last picture packet under
+ * The entry lands when the stream's first packet is a key frame showing at or before [opening]. Every audio packet is
+ * one.
+ *
+ * The outpoint is a microsecond past the highest decode time of any stream read up to the stream's last packet under
  * [end], because the list stops an entry at the first packet of any stream at or past its outpoint. That packet is
- * known to be the last when a later picture packet decodes at or past [end], or for a stream that names no decode
- * times when [MAX_REORDER] picture packets follow it.
+ * known to be the last when a later packet of the stream decodes at or past [end], or for a stream that names no
+ * decode times when [MAX_REORDER] packets of it follow.
  *
  * A file whose picture stops short of [end] hands its last frame's end to the graph as the end of the stream, where a
  * list hands over the next entry's first frame. The picture's end is the latest any picture packet shows until, read
  * when no picture packet in the listing shows at or past [end]. A picture that stops for longer than
- * [PASS_PROBE_MARGIN] and comes back reads as ended.
+ * [PASS_PROBE_MARGIN] and comes back reads as ended. A sound proves no such end.
  */
 internal fun provenEntry(
   packets: List<PassPacket>,
   opening: Duration,
   end: Duration,
+  stream: PassStream,
 ): ProvenEntry {
-  val stream = packets.filter { it.isVideo }.minOfOrNull { it.stream } ?: return ProvenEntry(false, null)
-  val video = packets.withIndex().filter { it.value.isVideo && it.value.stream == stream }
-  val first = video.first().value
+  val index =
+    when (stream) {
+      PassStream.Picture -> packets.filter { it.isVideo }.minOfOrNull { it.stream }
+      is PassStream.Sound -> stream.index.takeIf { index -> packets.any { !it.isVideo && it.stream == index } }
+    } ?: return ProvenEntry(false, null)
+  val read = packets.withIndex().filter { it.value.stream == index }
+  val first = read.first().value
   val firstShows = first.pts
   val landed = first.isKey && firstShows != null && firstShows <= opening
   val outpoint =
-    lastUnder(video, end)?.let { last ->
+    lastUnder(read, end)?.let { last ->
       packets
         .take(last + 1)
         .mapNotNull { it.dts }
         .maxOrNull()
         ?.plus(1.microseconds)
     }
-  return ProvenEntry(landed, outpoint, pictureEndUnder(video.map { it.value }, end))
+  val pictureEnd = if (stream == PassStream.Picture) pictureEndUnder(read.map { it.value }, end) else null
+  return ProvenEntry(landed, outpoint, pictureEnd)
 }
 
 // When the last picture packet stops showing, or null when one shows at or past the end or names no time or length.
@@ -227,21 +254,21 @@ private fun pictureEndUnder(
   return last.duration?.let { shows.max() + it }
 }
 
-// The place in the listing of the last picture packet showing under the end, or null when nothing proves it last.
+// The place in the listing of the stream's last packet showing under the end, or null when nothing proves it last.
 private fun lastUnder(
-  video: List<IndexedValue<PassPacket>>,
+  read: List<IndexedValue<PassPacket>>,
   end: Duration,
 ): Int? {
-  val shows = video.map { it.value.pts ?: return null }
-  val proof = video.indexOfFirst { packet -> packet.value.dts?.let { it >= end } == true }
+  val shows = read.map { it.value.pts ?: return null }
+  val proof = read.indexOfFirst { packet -> packet.value.dts?.let { it >= end } == true }
   val reach =
     when {
       proof >= 0 -> proof
-      video.none { it.value.dts != null } -> shows.size - MAX_REORDER
+      read.none { it.value.dts != null } -> shows.size - MAX_REORDER
       else -> return null
     }
   val last = shows.indexOfLast { it < end }
-  return video.getOrNull(last)?.index?.takeIf { last < reach }
+  return read.getOrNull(last)?.index?.takeIf { last < reach }
 }
 
 private const val TYPE_FIELD = 0

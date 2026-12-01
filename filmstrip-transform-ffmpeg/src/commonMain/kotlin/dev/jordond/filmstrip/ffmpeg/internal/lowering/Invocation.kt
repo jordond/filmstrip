@@ -68,7 +68,7 @@ internal sealed interface InputSource {
   ) : InputSource
 
   /**
-   * A file's picture read once for every pass of a looping clip, off a concat list written beside the graph.
+   * A file's picture or sound read once for every pass of a looping clip, off a concat list written beside the graph.
    *
    * @property path The file the list names.
    * @property description The caller's own name for the source, as on [OfPath].
