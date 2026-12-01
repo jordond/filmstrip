@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.transform.internal
 
 import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -13,6 +14,7 @@ import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldBeNull
@@ -249,6 +251,82 @@ class BitratePlanTest {
     plan.path shouldBe ExportPath.Copy
     plan.output.videoCodec shouldBe VideoCodec.Hevc
   }
+
+  @Test
+  fun `a transcode with no audio bitrate takes the shared one`() {
+    val spec = ExportSpec(videoRate = VideoRate.Quality(VideoQuality.Low), frameRate = FrameRate.of(24))
+
+    val output = transcodeWithAudio(spec).output
+
+    output.audioBitrate shouldBe resolveAudioBitrate(spec, AudioCodec.Aac, output.audioFormat.shouldNotBeNull(), null)
+  }
+
+  @Test
+  fun `an asked audio bitrate goes to the encoder as it is`() {
+    val spec = ExportSpec(audioBitrate = Bitrate.kbps(96), frameRate = FrameRate.of(24))
+
+    transcodeWithAudio(spec).output.audioBitrate shouldBe Bitrate.kbps(96)
+  }
+
+  @Test
+  fun `an audio bitrate past the codec's range is held to it and reported`() {
+    val spec = ExportSpec(audioBitrate = Bitrate.kbps(500), frameRate = FrameRate.of(24))
+
+    val verdict = fixture.plan(composition(fixture.clip(audioRate = 48_000)), spec)
+
+    val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
+    degraded.plan.output.audioBitrate shouldBe Bitrate.kbps(320)
+    val adjustment = degraded.adjustments.single()
+    adjustment.kind shouldBe AdjustmentKind.BitrateClamped
+    adjustment.requested shouldBe "500 kbps"
+    adjustment.resolved shouldBe "320 kbps"
+  }
+
+  @Test
+  fun `strict refuses an audio bitrate past the codec's range`() {
+    val spec = ExportSpec(audioBitrate = Bitrate.kbps(500), frameRate = FrameRate.of(24), strict = true)
+
+    val verdict = fixture.plan(composition(fixture.clip(audioRate = 48_000)), spec)
+
+    val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
+    error.shouldBeRefusedFor(CompositionProblem.StrictRefused(AdjustmentKind.BitrateClamped))
+  }
+
+  @Test
+  fun `an audio bitrate blocks a copy`() {
+    val plan = fixture.plan(composition(fixture.clip(audioRate = 48_000)), ExportSpec(audioBitrate = Bitrate.kbps(96)))
+
+    plan.shouldBeInstanceOf<Verdict.Capable>().plan.copyBlockedBy shouldBe listOf(CopyBlocker.BitrateSet)
+  }
+
+  @Test
+  fun `a copy has no audio bitrate of its own`() {
+    val plan = fixture.plan(composition(fixture.clip(audioRate = 48_000))).shouldBeInstanceOf<Verdict.Capable>().plan
+
+    plan.path shouldBe ExportPath.Copy
+    plan.output.audioBitrate.shouldBeNull()
+  }
+
+  @Test
+  fun `match source keeps the source's audio bitrate`() {
+    val spec = ExportSpec(videoCodec = VideoCodec.MatchSource, frameRate = FrameRate.of(24))
+
+    transcodeWithAudio(spec, sourceBitrate = Bitrate.kbps(128)).output.audioBitrate shouldBe Bitrate.kbps(128)
+  }
+
+  @Test
+  fun `an export with no audio has no audio bitrate`() {
+    transcode(ExportSpec(frameRate = FrameRate.of(24))).output.audioBitrate.shouldBeNull()
+  }
+
+  private fun transcodeWithAudio(
+    spec: ExportSpec,
+    sourceBitrate: Bitrate? = null,
+  ) = fixture
+    .plan(composition(fixture.clip(audioRate = 48_000, audioBitrate = sourceBitrate)), spec)
+    .shouldBeInstanceOf<Verdict.Capable>()
+    .plan
+    .also { it.path shouldBe ExportPath.Transcode }
 
   // A named frame rate blocks the copy, so each of these runs through an encoder.
   private fun transcode(

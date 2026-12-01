@@ -446,8 +446,10 @@ private fun Invocation.audioArguments(): List<String> =
         -> error("The plan named no encoder for ${output.audioCodec}.")
       },
     )
-    add("-b:a")
-    add(AUDIO_BITRATE)
+    output.audioBitrate?.let { bitrate ->
+      add("-b:a")
+      add(bitrate.bitsPerSecond.toString())
+    }
     add("-ar")
     add(format.sampleRate.toString())
     add("-ac")
@@ -471,4 +473,3 @@ private const val MICRO_DIGITS = 6
 private const val MAXRATE_NUMERATOR = 3L
 private const val MAXRATE_DENOMINATOR = 2L
 private const val BUFSIZE_FACTOR = 2L
-private const val AUDIO_BITRATE = "192k"

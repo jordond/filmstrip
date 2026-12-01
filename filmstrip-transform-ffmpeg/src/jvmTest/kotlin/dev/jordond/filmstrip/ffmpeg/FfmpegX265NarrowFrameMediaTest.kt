@@ -148,6 +148,7 @@ class FfmpegX265NarrowFrameMediaTest {
           frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       videoEncoder = "libx265",
       duration = 1.seconds,

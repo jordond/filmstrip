@@ -433,6 +433,7 @@ class PreviewLoweringTest {
             frameRate = FrameRate.of(30),
             audioFormat = null,
             keyFrameSpacing = null,
+            audioBitrate = null,
           ),
         layoutSize = NATURAL,
         fill = Fill.Black,

@@ -487,6 +487,7 @@ class PreviewInvocationTest {
         frameRate = FrameRate.of(30),
         audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
         keyFrameSpacing = null,
+        audioBitrate = null,
       )
 
     val TOOLCHAIN =

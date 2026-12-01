@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
@@ -449,7 +450,7 @@ class EncoderChoiceTest {
       )
 
     format shouldBe
-      OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, FrameRate.of(30), AudioFormat(37_800, 2), null)
+      OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, FrameRate.of(30), AudioFormat(37_800, 2), null, null)
   }
 
   @Test
@@ -481,10 +482,13 @@ class EncoderChoiceTest {
         tracks,
       )
 
+    val mono = AudioFormat(44_100, 1)
+    val audioBitrate = resolveAudioBitrate(ask.spec, AudioCodec.Aac, mono, null)
     encoded shouldBe
-      OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(25), AudioFormat(44_100, 1), null)
+      OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(25), mono, null, audioBitrate)
     silent.audioCodec shouldBe AudioCodec.None
     silent.audioFormat.shouldBeNull()
+    silent.audioBitrate.shouldBeNull()
   }
 
   private fun tracksOf(vararg clips: Clip): List<ResolvedTrack> = fixture.resolve(composition(*clips)).tracks

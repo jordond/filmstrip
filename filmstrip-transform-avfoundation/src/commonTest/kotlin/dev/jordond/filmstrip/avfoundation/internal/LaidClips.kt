@@ -110,6 +110,7 @@ internal fun laidPlan(
         frameRate = frameRate,
         audioFormat = null,
         keyFrameSpacing = null,
+        audioBitrate = null,
       ),
     layoutSize = output,
     fill = Fill.Black,

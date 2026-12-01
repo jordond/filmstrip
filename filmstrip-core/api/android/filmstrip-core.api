@@ -1323,9 +1323,10 @@ public final class dev/jordond/filmstrip/export/ExportPlan {
 public final class dev/jordond/filmstrip/export/ExportSpec {
 	public static final field Companion Ldev/jordond/filmstrip/export/ExportSpec$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/Integer;Ldev/jordond/filmstrip/export/VideoRate;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/export/HdrMode;ZLkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/Integer;Ldev/jordond/filmstrip/export/VideoRate;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/export/HdrMode;ZLkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ldev/jordond/filmstrip/export/VideoRate;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/codec/Bitrate;Ldev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/export/HdrMode;ZLkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ldev/jordond/filmstrip/export/VideoRate;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/codec/Bitrate;Ldev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/export/HdrMode;ZLkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudioBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;
 	public final fun getAudioCodec ()Ldev/jordond/filmstrip/codec/AudioCodec;
 	public final fun getFrameRate ()Ldev/jordond/filmstrip/media/FrameRate;
 	public final fun getHdr ()Ldev/jordond/filmstrip/export/HdrMode;
@@ -1336,6 +1337,7 @@ public final class dev/jordond/filmstrip/export/ExportSpec {
 	public final fun getVideoRate ()Ldev/jordond/filmstrip/export/VideoRate;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun withAudioBitrate-TI80gRc (Ldev/jordond/filmstrip/codec/Bitrate;)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withAudioCodec (Ldev/jordond/filmstrip/codec/AudioCodec;)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withFrameRate (Ldev/jordond/filmstrip/media/FrameRate;)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withHdr (Ldev/jordond/filmstrip/export/HdrMode;)Ldev/jordond/filmstrip/export/ExportSpec;
@@ -1432,6 +1434,7 @@ public final class dev/jordond/filmstrip/export/InertReason : java/lang/Enum {
 
 public final class dev/jordond/filmstrip/export/OutputFormat {
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudioBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;
 	public final fun getAudioCodec ()Ldev/jordond/filmstrip/codec/AudioCodec;
 	public final fun getAudioFormat ()Ldev/jordond/filmstrip/export/AudioFormat;
 	public final fun getBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;

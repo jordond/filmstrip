@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -58,6 +59,21 @@ class InvocationTest {
   @Test
   fun `a plan with an unencodable audio codec is refused rather than encoded as aac`() {
     assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.Opus) }
+  }
+
+  @Test
+  fun `encodes audio at the plan's audio bitrate`() {
+    val stereo = AudioFormat(sampleRate = 48_000, channelCount = 2)
+    for (asked in listOf(Bitrate.kbps(96), Bitrate.kbps(256))) {
+      val planned = resolveAudioBitrate(ExportSpec(audioBitrate = asked), AudioCodec.Aac, stereo, null)
+
+      audioArgumentsFor(AudioCodec.Aac, planned).after("-b:a") shouldBe planned?.bitsPerSecond.toString()
+    }
+  }
+
+  @Test
+  fun `hands alac no audio bitrate`() {
+    audioArgumentsFor(AudioCodec.Alac).shouldNotContain("-b:a")
   }
 
   // -preset belongs to x264 and x265. VideoToolbox warns that the AVOption went unused and encodes
@@ -275,6 +291,7 @@ class InvocationTest {
             frameRate = FrameRate.of(30),
             audioFormat = null,
             keyFrameSpacing = null,
+            audioBitrate = null,
           ),
         videoEncoder = "libx264",
         duration = 2.seconds,
@@ -343,6 +360,7 @@ class InvocationTest {
           frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       videoEncoder = null,
       duration = 2.seconds,
@@ -350,7 +368,10 @@ class InvocationTest {
       copyAudioTrack = audioTrack,
     ).arguments(TOOLCHAIN, FfmpegConfig(), listOf("/fixtures/a.mp4"), emptyList(), "/out.mp4")
 
-  private fun audioArgumentsFor(codec: AudioCodec): List<String> =
+  private fun audioArgumentsFor(
+    codec: AudioCodec,
+    audioBitrate: Bitrate? = null,
+  ): List<String> =
     Invocation(
       inputs = listOf(InputSpec(InputSource.OfPath("/fixtures/a.mp4"))),
       filterGraph = "[0:a]anull[a]",
@@ -365,6 +386,7 @@ class InvocationTest {
           frameRate = FrameRate.of(30),
           audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
           keyFrameSpacing = null,
+          audioBitrate = audioBitrate,
         ),
       videoEncoder = null,
       duration = 2.seconds,
@@ -392,6 +414,7 @@ class InvocationTest {
           frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = keyFrameSpacing,
+          audioBitrate = null,
         ),
       videoEncoder = encoder,
       duration = 2.seconds,

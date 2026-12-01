@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.edit
 
+import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
@@ -118,6 +119,17 @@ class ScalarDomainTest {
     }
     assertFailsWith<IllegalArgumentException> { ExportSpec(keyFrameInterval = Duration.ZERO) }
     assertFailsWith<IllegalArgumentException> { ExportSpec(keyFrameInterval = (-1).seconds) }
+  }
+
+  @Test
+  fun `an export spec's audio bitrate is positive`() {
+    ExportSpec(audioBitrate = Bitrate(1)).audioBitrate shouldBe Bitrate(1)
+    ExportSpec().withAudioBitrate(null).audioBitrate shouldBe null
+
+    listOf(0L, -1L).forEach { bad ->
+      assertFailsWith<IllegalArgumentException> { ExportSpec(audioBitrate = Bitrate(bad)) }
+      assertFailsWith<IllegalArgumentException> { ExportSpec().withAudioBitrate(Bitrate(bad)) }
+    }
   }
 
   @Test

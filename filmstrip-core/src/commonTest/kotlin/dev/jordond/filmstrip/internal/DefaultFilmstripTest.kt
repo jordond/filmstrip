@@ -317,7 +317,17 @@ class DefaultFilmstripTest {
     ): ExportPlan =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(30), null, null),
+        output =
+          OutputFormat(
+            Size(1280, 720),
+            VideoCodec.H264,
+            AudioCodec.Aac,
+            null,
+            FrameRate.of(30),
+            null,
+            null,
+            null,
+          ),
         effectOrder = emptyList(),
         inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),

@@ -172,6 +172,7 @@ abstract class Media3FrameGridCase {
           frameRate = frameRate,
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       layoutSize = FRAME,
       fill = Fill.Black,

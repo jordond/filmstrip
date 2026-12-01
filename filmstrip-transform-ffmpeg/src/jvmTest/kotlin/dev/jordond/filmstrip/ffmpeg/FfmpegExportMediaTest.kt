@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
@@ -21,6 +22,7 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.ENCODE_DEADLINE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.ffprobe
+import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.hostFfprobe
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
@@ -28,6 +30,7 @@ import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -287,6 +290,61 @@ class FfmpegExportMediaTest {
       output.delete()
     }
 
+  // Two asks far apart, so an encoder left on its own rate lands outside the tolerance of one of them. The source is
+  // pink noise, since ffmpeg's AAC encoder spends no more than a simple tone needs and lands under a high ask.
+  @Test
+  fun `writes an AAC stream near the audio bitrate the plan settled on`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val source = noiseClip()
+
+      for (asked in listOf(Bitrate.kbps(96), Bitrate.kbps(256))) {
+        val output = File.createTempFile("filmstrip-audio-bitrate", ".mp4").also { it.delete() }
+        val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+        val plan = fixture.plannedRun(composition, ExportSpec(audioCodec = AudioCodec.Aac, audioBitrate = asked))
+        val format = plan.output.audioFormat.shouldNotBeNull()
+        val planned = plan.output.audioBitrate.shouldNotBeNull()
+        planned shouldBe resolveAudioBitrate(plan.spec, AudioCodec.Aac, format, null)
+
+        fixture.exported(plan, output)
+        val measured = probeField(output.absolutePath, "bit_rate", streams = "a").toLong()
+
+        withClue("measured $measured bps against a planned ${planned.bitsPerSecond}") {
+          measured.toDouble() shouldBe (planned.bitsPerSecond.toDouble() plusOrMinus planned.bitsPerSecond * TOLERANCE)
+        }
+        output.delete()
+      }
+      source.delete()
+    }
+
+  private fun noiseClip(): File {
+    val clip = File.createTempFile("filmstrip-noise", ".mp4").also { it.delete() }
+    ProcessBuilder(
+      hostFfmpeg,
+      "-y",
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=gray:s=320x240:r=30:d=4",
+      "-f",
+      "lavfi",
+      "-i",
+      "anoisesrc=d=4:c=pink:r=48000",
+      "-ac",
+      "2",
+      "-c:v",
+      "libx264",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "320k",
+      clip.path,
+    ).inheritIO().start().waitFor() shouldBe 0
+    return clip
+  }
+
   @Test
   fun `streams progress while the encode runs`() =
     runTest(timeout = TIMEOUT) {
@@ -405,11 +463,13 @@ class FfmpegExportMediaTest {
   private fun probeField(
     path: String,
     field: String,
-  ): String = probeEntries(path, "stream=$field")
+    streams: String = "v",
+  ): String = probeEntries(path, "stream=$field", streams)
 
   private fun probeEntries(
     path: String,
     entries: String,
+    streams: String = "v",
   ): String {
     val process =
       ProcessBuilder(
@@ -417,7 +477,7 @@ class FfmpegExportMediaTest {
         "-v",
         "error",
         "-select_streams",
-        "v",
+        streams,
         "-show_entries",
         entries,
         "-of",

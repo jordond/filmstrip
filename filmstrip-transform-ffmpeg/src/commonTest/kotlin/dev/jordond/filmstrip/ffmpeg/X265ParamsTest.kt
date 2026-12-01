@@ -178,6 +178,7 @@ class X265ParamsTest {
           frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       videoEncoder = encoder,
       duration = 2.seconds,

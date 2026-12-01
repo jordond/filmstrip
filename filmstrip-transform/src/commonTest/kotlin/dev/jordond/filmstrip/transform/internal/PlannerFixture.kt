@@ -166,6 +166,7 @@ internal class PlannerFixture {
     bitrate: Bitrate? = Bitrate.mbps(12),
     hasAlpha: Boolean = false,
     audioEffects: List<AudioEffectSpec> = emptyList(),
+    audioBitrate: Bitrate? = null,
   ): Clip {
     val source = MediaSource.of("/fixtures/clip-${registry.size}.mp4")
     registry[source] =
@@ -188,7 +189,15 @@ internal class PlannerFixture {
         audioTracks =
           listOfNotNull(
             audioRate?.let {
-              AudioTrackInfo(AudioTrackId(1), trackCodecOf("mp4a"), it, 2, null, language = null, isDefault = true)
+              AudioTrackInfo(
+                AudioTrackId(1),
+                trackCodecOf("mp4a"),
+                it,
+                2,
+                audioBitrate,
+                language = null,
+                isDefault = true,
+              )
             },
           ),
         isExportable = exportable,

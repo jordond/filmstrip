@@ -11,8 +11,10 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.effects.color.Sepia
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
@@ -62,6 +64,7 @@ class ConcessionsTest {
         grade = gradeOf(sourceIsHdr = true, hdr = ResolvedHdr.ToneMap),
         encoding = encodingOf(Size(1920, 1080), video = video, frameRate = FrameRate.of(60)),
         audio = audio,
+        output = OUTPUT,
         degraded = degraded.degraded,
         dropped = setOf(EffectIds.BRIGHTNESS),
       ).map { it.adjustment.kind }
@@ -207,9 +210,23 @@ class ConcessionsTest {
     encoding: Encoding = encodingOf(SIZE),
     lowered: List<LoweredEffect> = emptyList(),
     dropped: Set<EffectId> = emptySet(),
-  ): List<Concession> = concessionsOf(spec, framing, grade, encoding, aac, lowered.flatMap { it.degraded }, dropped)
+  ): List<Concession> =
+    concessionsOf(
+      spec,
+      framing,
+      grade,
+      encoding,
+      aac,
+      OUTPUT,
+      lowered.flatMap {
+        it.degraded
+      },
+      dropped,
+    )
 
   private companion object {
     val SIZE = Size(1920, 1080)
+    val OUTPUT =
+      OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, FrameRate.of(30), AudioFormat(48_000, 2), null, null)
   }
 }

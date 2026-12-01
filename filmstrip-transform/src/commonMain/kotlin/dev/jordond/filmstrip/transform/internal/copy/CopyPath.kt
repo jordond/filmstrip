@@ -82,7 +82,7 @@ internal fun copyBlockers(
     }
     if (spec.audioCodec != AudioCodec.Auto) add(CopyBlocker.AudioCodecNamed)
     if (heightPx != null) add(CopyBlocker.HeightSet)
-    if (spec.videoRate != VideoRate.Auto) add(CopyBlocker.BitrateSet)
+    if (spec.videoRate != VideoRate.Auto || spec.audioBitrate != null) add(CopyBlocker.BitrateSet)
     if (sourceSize != requestedSize) add(CopyBlocker.FrameResized)
     if (edit.effects.isNotEmpty()) add(CopyBlocker.CompositionHasEffects)
     if (edit.audioEffects.isNotEmpty()) add(CopyBlocker.CompositionHasAudioEffects)

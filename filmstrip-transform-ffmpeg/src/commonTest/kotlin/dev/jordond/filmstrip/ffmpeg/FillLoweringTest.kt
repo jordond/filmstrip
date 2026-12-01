@@ -241,6 +241,7 @@ class FillLoweringTest {
           frameRate = FrameRate.of(25),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       layoutSize = size,
       fill = fill,

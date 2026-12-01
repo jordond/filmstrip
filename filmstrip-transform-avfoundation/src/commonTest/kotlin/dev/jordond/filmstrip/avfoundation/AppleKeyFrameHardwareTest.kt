@@ -64,7 +64,16 @@ class AppleKeyFrameHardwareTest {
   fun `the writer asks for the plan's key frame spacing`() {
     val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), FrameRate.of(25))
     val output =
-      OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, Bitrate.mbps(2), FrameRate.of(25), null, spacing)
+      OutputFormat(
+        Size(1280, 720),
+        VideoCodec.H264,
+        AudioCodec.None,
+        Bitrate.mbps(2),
+        FrameRate.of(25),
+        null,
+        spacing,
+        null,
+      )
 
     val settings = videoWriterSettings(output, encodesHdr = false, transfer = null, sourceFormat = null)
     val compression = (settings[AVVideoCompressionPropertiesKey] as? Map<*, *>).shouldNotBeNull()

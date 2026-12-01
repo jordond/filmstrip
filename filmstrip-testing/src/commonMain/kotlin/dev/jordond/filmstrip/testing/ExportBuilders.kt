@@ -91,6 +91,7 @@ public fun testExportPlan(
  * @param frameRate Frames per second.
  * @param audioFormat The written audio's rate and channels, or null when no audio is written.
  * @param keyFrameSpacing Frames between key frames, or null when the encoder picks.
+ * @param audioBitrate The audio bitrate, or null on a copy or for a codec that takes none.
  * @return The format.
  */
 public fun testOutputFormat(
@@ -101,7 +102,9 @@ public fun testOutputFormat(
   frameRate: FrameRate = FrameRate.of(30),
   audioFormat: AudioFormat? = testAudioFormat(),
   keyFrameSpacing: Int? = null,
-): OutputFormat = OutputFormat(size, videoCodec, audioCodec, bitrate, frameRate, audioFormat, keyFrameSpacing)
+  audioBitrate: Bitrate? = Bitrate.kbps(192),
+): OutputFormat =
+  OutputFormat(size, videoCodec, audioCodec, bitrate, frameRate, audioFormat, keyFrameSpacing, audioBitrate)
 
 /**
  * Makes the verdict of a device that runs [plan] as asked.

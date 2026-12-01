@@ -269,6 +269,7 @@ class Media3PreviewMediaTest {
           frameRate = frameRate,
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       layoutSize = output,
       fill = fill,

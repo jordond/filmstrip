@@ -132,6 +132,7 @@ class OutputDriftTest {
           frameRate = FrameRate.of(30),
           audioFormat = audioFormat,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       effectOrder = emptyList(),
       estimate = ExportEstimate(null, null, null, isCopy = false),

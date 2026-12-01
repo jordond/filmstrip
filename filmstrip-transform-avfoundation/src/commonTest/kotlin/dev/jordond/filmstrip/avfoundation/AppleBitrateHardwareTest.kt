@@ -59,6 +59,7 @@ class AppleBitrateHardwareTest {
         FrameRate.of(60),
         null,
         keyFrameSpacing = null,
+        audioBitrate = null,
       )
 
     val settings = videoWriterSettings(output, encodesHdr = false, transfer = null, sourceFormat = null)

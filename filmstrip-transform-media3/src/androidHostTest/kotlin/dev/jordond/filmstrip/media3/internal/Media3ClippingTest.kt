@@ -192,6 +192,7 @@ class Media3ClippingTest {
           frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       layoutSize = Size(640, 360),
       fill = Fill.Black,

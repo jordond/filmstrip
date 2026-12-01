@@ -25,7 +25,6 @@ public sealed interface Verdict {
    * A verdict with a plan to export, either [Capable] or [Degraded].
    *
    *
-   *
    * @property plan What will run.
    */
   public sealed interface Runnable : Verdict {
@@ -257,6 +256,8 @@ public class ExportPlan
  * @property keyFrameSpacing How many frames apart the encoder is asked to place key frames, resolved from
  * [ExportSpec.keyFrameInterval] and [frameRate]. Null on a copy, which keeps the source's own key frames, and on an
  * audio-only export, which writes no video.
+ * @property audioBitrate The audio bitrate the encoder is handed. Null on a copy, which writes the source's own, on an
+ * export with no audio, and for a codec that takes no bitrate, such as ALAC.
  */
 @Poko
 public class OutputFormat
@@ -269,6 +270,7 @@ public class OutputFormat
     public val frameRate: FrameRate,
     public val audioFormat: AudioFormat?,
     public val keyFrameSpacing: Int?,
+    public val audioBitrate: Bitrate?,
   ) {
     init {
       require(keyFrameSpacing == null || keyFrameSpacing > 0) {

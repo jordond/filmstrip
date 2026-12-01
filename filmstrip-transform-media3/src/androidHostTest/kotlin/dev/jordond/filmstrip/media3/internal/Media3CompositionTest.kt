@@ -326,6 +326,7 @@ class Media3CompositionTest {
           frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       layoutSize = Size(320, 180),
       fill = fill,

@@ -25,6 +25,8 @@ import kotlin.time.Duration
  * the only choice that leaves a stream copy open.
  * @property videoCodec The codec to encode video with.
  * @property audioCodec The codec to encode audio with.
+ * @property audioBitrate The audio bitrate to encode at, held to the range the codec takes, or null to let filmstrip pick
+ * one from the channel count and the video tier. Setting one blocks a stream copy. Positive when set.
  * @property frameRate Output frame rate, or null to keep the source's.
  * @property hdr What to do about high dynamic range.
  * @property strict Fail rather than accept a fallback. False by default: fall back, and report every adjustment. Set it
@@ -37,7 +39,7 @@ import kotlin.time.Duration
  * interval makes seeking in the written file cheaper and the file larger. It rounds to a whole number of frames, and
  * [OutputFormat.keyFrameSpacing] says how many. A stream copy keeps the source's own key frames, so the interval
  * neither applies to one nor blocks it. Positive when set.
- * @throws IllegalArgumentException when [heightPx] or [keyFrameInterval] is set to zero or less.
+ * @throws IllegalArgumentException when [heightPx], [audioBitrate] or [keyFrameInterval] is set to zero or less.
  */
 @Poko
 public class ExportSpec(
@@ -45,6 +47,7 @@ public class ExportSpec(
   public val videoRate: VideoRate = VideoRate.Auto,
   public val videoCodec: VideoCodec = VideoCodec.Auto,
   public val audioCodec: AudioCodec = AudioCodec.Auto,
+  public val audioBitrate: Bitrate? = null,
   public val frameRate: FrameRate? = null,
   public val hdr: HdrMode = HdrMode.Auto,
   public val strict: Boolean = false,
@@ -52,6 +55,9 @@ public class ExportSpec(
 ) {
   init {
     require(heightPx == null || heightPx > 0) { "An export height has to be positive or null, got $heightPx." }
+    require(audioBitrate == null || audioBitrate.bitsPerSecond > 0) {
+      "An audio bitrate has to be positive or null, got $audioBitrate."
+    }
     require(keyFrameInterval == null || keyFrameInterval > Duration.ZERO) {
       "A key frame interval has to be positive or null, got $keyFrameInterval."
     }
@@ -78,6 +84,11 @@ public class ExportSpec(
   public fun withAudioCodec(audioCodec: AudioCodec): ExportSpec = copy(audioCodec = audioCodec)
 
   /**
+   * A copy that encodes audio at [audioBitrate], or at a rate filmstrip picks when null.
+   */
+  public fun withAudioBitrate(audioBitrate: Bitrate?): ExportSpec = copy(audioBitrate = audioBitrate)
+
+  /**
    * A copy at a different frame rate, or the source's own when null.
    */
   public fun withFrameRate(frameRate: FrameRate?): ExportSpec = copy(frameRate = frameRate)
@@ -102,11 +113,13 @@ public class ExportSpec(
     videoRate: VideoRate = this.videoRate,
     videoCodec: VideoCodec = this.videoCodec,
     audioCodec: AudioCodec = this.audioCodec,
+    audioBitrate: Bitrate? = this.audioBitrate,
     frameRate: FrameRate? = this.frameRate,
     hdr: HdrMode = this.hdr,
     strict: Boolean = this.strict,
     keyFrameInterval: Duration? = this.keyFrameInterval,
-  ): ExportSpec = ExportSpec(heightPx, videoRate, videoCodec, audioCodec, frameRate, hdr, strict, keyFrameInterval)
+  ): ExportSpec =
+    ExportSpec(heightPx, videoRate, videoCodec, audioCodec, audioBitrate, frameRate, hdr, strict, keyFrameInterval)
 
   public companion object {
     /**

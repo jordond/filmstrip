@@ -43,7 +43,7 @@ class VideoEncoderSettingsTest {
     for ((interval, rate) in listOf(1.seconds to 30, 500.milliseconds to 25, 400.milliseconds to 24)) {
       val frames = keyFrameIntervalOf(ExportSpec(keyFrameInterval = interval), FrameRate.of(rate))
       val output =
-        OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, null, FrameRate.of(rate), null, frames)
+        OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, null, FrameRate.of(rate), null, frames, null)
 
       val seconds = keyFrameSecondsOf(output).shouldNotBeNull()
 
@@ -63,6 +63,7 @@ class VideoEncoderSettingsTest {
         FrameRate.of(30),
         null,
         keyFrameSpacing = null,
+        audioBitrate = null,
       ),
     ).shouldBeNull()
   }

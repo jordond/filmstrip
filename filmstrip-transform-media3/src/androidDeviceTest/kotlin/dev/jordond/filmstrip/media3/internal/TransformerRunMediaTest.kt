@@ -199,6 +199,7 @@ class TransformerRunMediaTest {
           frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
         ),
       layoutSize = SIZE,
       fill = Fill.Black,

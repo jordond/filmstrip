@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.media.clipAudioTrackOf
 import dev.jordond.filmstrip.media.videoCodecOf
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
@@ -206,17 +207,21 @@ internal fun outputFormatOf(
       frameRate = encoding.target.frameRate,
       audioFormat = sourceAudio?.let { AudioFormat(sampleRate = it.sampleRate, channelCount = it.channelCount) },
       keyFrameSpacing = null,
+      audioBitrate = null,
     )
   }
   val audioEncoder = ask.device.audio.firstOrNull { it.codec == audio.codec }
+  val audioFormat = if (audio.codec == AudioCodec.None) null else audioFormat(tracks, audioEncoder)
+  val sourceAudio = tracks.flatMap { it.clips }.firstNotNullOfOrNull { it.audioTrack?.track }
   return OutputFormat(
     size = encoding.outputSize,
     videoCodec = encoding.video.codec,
     audioCodec = audio.codec,
     bitrate = encoding.bitrate,
     frameRate = encoding.target.frameRate,
-    audioFormat = if (audio.codec == AudioCodec.None) null else audioFormat(tracks, audioEncoder),
+    audioFormat = audioFormat,
     keyFrameSpacing = encoding.keyFrameSpacing,
+    audioBitrate = audioFormat?.let { resolveAudioBitrate(ask.spec, audio.codec, it, sourceAudio?.bitrate) },
   )
 }
 

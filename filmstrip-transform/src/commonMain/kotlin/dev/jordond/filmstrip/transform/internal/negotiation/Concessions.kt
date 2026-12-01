@@ -3,12 +3,15 @@ package dev.jordond.filmstrip.transform.internal.negotiation
 import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.transform.internal.encode.audioBitrateRangeOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 
 /**
@@ -23,6 +26,7 @@ internal fun concessionsOf(
   grade: Grade,
   encoding: Encoding,
   audio: CodecChoice<AudioCodec>,
+  output: OutputFormat,
   degraded: List<Pair<EffectId, String>>,
   dropped: Set<EffectId>,
 ): List<Concession> =
@@ -31,6 +35,7 @@ internal fun concessionsOf(
     audio.fallback?.let(::add)
     resolutionClamp(framing, encoding)?.let(::add)
     encoding.bitrateClamp?.let(::add)
+    audioBitrateClamp(spec, output)?.let(::add)
     val frameRate = encoding.target.frameRate
     val requestedRate = spec.frameRate
     if (requestedRate != null && requestedRate != frameRate) {
@@ -130,3 +135,25 @@ private const val TONE_MAPPED_MIXED =
     "they are tone-mapped to SDR together."
 
 private const val DROPPED = "cannot run on this device and is not in this plan."
+
+/**
+ * The concession made when the audio bitrate the spec asks for sits outside the range the output's codec takes.
+ */
+private fun audioBitrateClamp(
+  spec: ExportSpec,
+  output: OutputFormat,
+): Concession? {
+  val asked = spec.audioBitrate ?: return null
+  val resolved = output.audioBitrate ?: return null
+  if (asked == resolved) return null
+  val channels = checkNotNull(output.audioFormat).channelCount
+  val range = checkNotNull(audioBitrateRangeOf(output.audioCodec, channels))
+  return concession(
+    kind = AdjustmentKind.BitrateClamped,
+    requested = "$asked",
+    resolved = "$resolved",
+    message =
+      "${output.audioCodec} takes ${Bitrate(range.first)} to ${Bitrate(range.last)} for $channels channels, " +
+        "so the audio bitrate is held at $resolved.",
+  )
+}
