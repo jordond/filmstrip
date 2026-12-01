@@ -16,6 +16,26 @@ filmstrip-compose = { module = "${versions.group}:filmstrip-compose", version.re
 filmstrip-compose-ui = { module = "${versions.group}:filmstrip-compose-ui", version.ref = "filmstrip" }
 filmstrip-effects-filters = { module = "${versions.group}:filmstrip-effects-filters", version.ref = "filmstrip" }`
 
+export const testCatalog = `filmstrip-testing = { module = "${versions.group}:filmstrip-testing", version.ref = "filmstrip" }`
+
+export const testBuild = `kotlin {
+  sourceSets {
+    commonTest.dependencies {
+      implementation(libs.filmstrip.testing)
+    }
+  }
+}`
+
+export const bom = `kotlin {
+  sourceSets {
+    commonMain.dependencies {
+      implementation(project.dependencies.platform("${versions.group}:filmstrip-bom:${versions.library}"))
+      implementation("${versions.group}:filmstrip-player")
+      implementation("${versions.group}:filmstrip-compose")
+    }
+  }
+}`
+
 export const build = `kotlin {
   sourceSets {
     commonMain.dependencies {
@@ -47,11 +67,17 @@ target.
     {versions.minSdk}. The application context comes from App Startup. `filmstrip-core` carries the manifest entry and
     it merges into your app, so there's nothing else to wire up unless your app turns App Startup off. Then see
     [Android context](/guides/setup/#android-context).
+
+    Without the bundle, `filmstrip-player` previews and exports on its own, and `filmstrip-transform-media3` alone
+    exports with no preview.
   </TabItem>
   <TabItem label="iOS">
     iOS {MIN_IOS} or later, and macOS {MIN_MACOS} or later for the macOS target. Export runs on AVFoundation and
     VideoToolbox, and the player on AVPlayer. Link the Kotlin framework the way you already do, filmstrip adds no
     CocoaPods or Swift packages.
+
+    Without the bundle, `filmstrip-player` previews and exports on its own, and `filmstrip-transform-avfoundation`
+    alone exports with no preview.
   </TabItem>
   <TabItem label="Desktop (JVM)">
     The JVM backend runs the `ffmpeg` and `ffprobe` already on the machine, version {versions.ffmpeg} or later.
@@ -60,6 +86,9 @@ target.
 
     To ship an app that needs nothing installed, add `filmstrip-transform-ffmpeg-bundled`, which carries its own
     ffmpeg. See [Bundle ffmpeg](/guides/setup/#bundle-ffmpeg).
+
+    Without the bundle, `filmstrip-player` previews and exports on its own, and `filmstrip-transform-ffmpeg` alone
+    exports with no preview.
   </TabItem>
   <TabItem label="Web">
     The browser backend runs on WebCodecs for both `wasmJs` and `js`. It's tested on {TESTED_BROWSERS}.
@@ -67,31 +96,58 @@ target.
     It reads and writes containers with the [mediabunny](https://mediabunny.dev) npm package, version
     {versions.mediabunny}. `filmstrip-transform-webcodecs` declares it, so Gradle adds it to the `package.json` it
     generates for both targets and webpack bundles it. There's nothing to install by hand.
+
+    Without the bundle, `filmstrip-player` previews and exports on its own, and `filmstrip-transform-webcodecs` alone
+    exports with no preview.
   </TabItem>
 </Tabs>
+
+## Tests
+
+`filmstrip-testing` has a fake `VideoPlayer`, a fake `Filmstrip` and builders for what they return. It brings core and
+`kotlinx-coroutines-test` and no backend, so add it to `commonTest` only. See [Testing](/guides/testing/).
+
+<Code code={testCatalog} lang="toml" title="gradle/libs.versions.toml" />
+
+<Code code={testBuild} lang="kotlin" title="build.gradle.kts" />
+
+## One version
+
+Every filmstrip artifact shares one version. Each one points at `filmstrip-bom`, so when two artifacts ask for
+different versions Gradle lifts all of them to the highest. If a build forces a mix anyway, with `strictly` or an
+excluded BOM, the artifacts from the other version are not registered and every call answers with
+`VersionMismatch`, naming each one.
+
+You never need the BOM for that. Import it to leave the version off every other line.
+
+<Code code={bom} lang="kotlin" title="build.gradle.kts" />
+
+The BOM lists each artifact by its root name, such as `filmstrip-core`. A Gradle build reaches the per-target
+artifacts through it. A Maven build does not apply a BOM a dependency imports, so there only `VersionMismatch` holds
+the versions together.
 
 ## Modules
 
 Pick single artifacts instead of the bundle when you want less on the classpath.
 
-| Artifact | What's in it |
-| --- | --- |
-| `filmstrip` | The bundle: core, effects, player, and the right backend for each target. Not Compose. |
-| `filmstrip-bom` | A BOM that pins every filmstrip artifact to one version. |
-| `filmstrip-core` | Model, `MediaSource`/`MediaSink`, `probe()`, `ThumbnailSource`, the `VideoPlayer` API and `PlayerEngine` SPI, and the effect SPI. No runtime, no effect catalogue. |
-| `filmstrip-effects` | The built-in effect catalogue. GL effects on Android, Core Image on Apple, ffmpeg filter graphs on the JVM, and WebGL2 passes in the browser. |
-| `filmstrip-effects-filters` | Opt-in [filters](/guides/filters/) like VHS, on every target. Not in the bundle. |
-| `filmstrip-transform` | The export planner, shared by every backend. Add a backend artifact alongside it to actually export. |
-| `filmstrip-transform-media3` | The Media3 backend, Android. |
-| `filmstrip-transform-avfoundation` | The AVFoundation backend, iOS and macOS. |
-| `filmstrip-transform-webcodecs` | The WebCodecs backend, browser. |
-| `filmstrip-transform-ffmpeg` | The ffmpeg backend, JVM. Runs an `ffmpeg` and `ffprobe` already on the machine. |
-| `filmstrip-transform-ffmpeg-bundled` | Opt-in [ffmpeg and ffprobe](/guides/setup/#bundle-ffmpeg) for the JVM backend to run, so the machine needs none. Not in the bundle. |
-| `filmstrip-player` | Preview playback over each target's backend. |
-| `filmstrip-compose` | Compose Multiplatform bindings: player state, the frame strip's cache, and bare surfaces. |
-| `filmstrip-compose-ui` | The drawn timeline: scrolling strip, ruler, playhead, trim handles, scrub gestures. Foundation only, no Material. |
-| `filmstrip-testing` | [Fakes for your tests](/guides/testing/): a `VideoPlayer` on a test clock, a scripted `Filmstrip` and builders. No backend. |
-| `filmstrip-io-filekit` | FileKit bindings: a picked `PlatformFile` as a source or sink, and an export result back as one. |
-| `filmstrip-io-filekit-compose` | FileKit dialog launchers that hand back a `MediaSource`, `ImageSource` or `MediaSink`. |
-| `filmstrip-io-okio` | Okio bindings: `Path`, `BufferedSource` and `ByteString` as sources, `Path` as a sink. |
-| `filmstrip-io-kotlinx` | kotlinx-io bindings: `Path` and `Source` as sources, `Path` as a sink. |
+| Artifact | What's in it | Depends on | Add it when |
+| --- | --- | --- | --- |
+| `filmstrip` | The bundle. Not Compose. | core, effects, transform, player and the target's backend | An app previews and exports. Everything below is for a smaller classpath. |
+| `filmstrip-bom` | Constrains the other 18 to one version. | nothing | You want to leave versions off the other lines. Alignment works without it. |
+| `filmstrip-core` | Model, `MediaSource`/`MediaSink`, `probe()`, `ThumbnailSource`, the `VideoPlayer` API and `PlayerEngine` SPI, and the effect SPI. No runtime, no effect catalogue. | kotlinx-coroutines, and media3-common on Android | You write against the API and pick the rest yourself. |
+| `filmstrip-effects` | The built-in effect catalogue. GL effects on Android, Core Image on Apple, ffmpeg filter graphs on the JVM, and WebGL2 passes in the browser. | core | You use the built-in effects without the bundle. |
+| `filmstrip-effects-filters` | Opt-in [filters](/guides/filters/) like VHS, on every target. Not in the bundle. | core, effects | You want the filters. |
+| `filmstrip-transform` | The export planner, shared by every backend. | core, effects | Never on its own. Every backend brings it. |
+| `filmstrip-transform-media3` | The Media3 backend, Android. | transform | Android export with no preview. |
+| `filmstrip-transform-avfoundation` | The AVFoundation backend, iOS and macOS. | transform | Apple export with no preview. |
+| `filmstrip-transform-webcodecs` | The WebCodecs backend, browser. | transform | Browser export with no preview. |
+| `filmstrip-transform-ffmpeg` | The ffmpeg backend, JVM. Runs an `ffmpeg` and `ffprobe` already on the machine. | transform | JVM export with no preview. |
+| `filmstrip-transform-ffmpeg-bundled` | Opt-in [ffmpeg and ffprobe](/guides/setup/#bundle-ffmpeg) for the JVM backend to run, so the machine needs none. Not in the bundle. | transform-ffmpeg | A desktop app has to run with nothing installed. |
+| `filmstrip-player` | Preview playback over each target's backend. | transform and the target's backend | You preview and export without the bundle. |
+| `filmstrip-compose` | Compose Multiplatform bindings: player state, the frame strip's cache, and bare surfaces. | player, Compose runtime and ui | A Compose app shows a preview. |
+| `filmstrip-compose-ui` | The drawn timeline: scrolling strip, ruler, playhead, trim handles, scrub gestures. Foundation only, no Material. | compose, Compose foundation | You want the timeline drawn for you. |
+| `filmstrip-testing` | [Fakes for your tests](/guides/testing/): a `VideoPlayer` on a test clock, a scripted `Filmstrip` and builders. No backend. | core, kotlinx-coroutines-test | In `commonTest`, for tests of code that sits on filmstrip. |
+| `filmstrip-io-filekit` | FileKit bindings: a picked `PlatformFile` as a source or sink, and an export result back as one. | core, filekit-core | Your app already picks files with FileKit. |
+| `filmstrip-io-filekit-compose` | Dialog launchers over `filekit-dialogs-compose` that hand back a `MediaSource`, `ImageSource` or `MediaSink`. | io-filekit, filekit-dialogs-compose | A Compose app opens FileKit's pickers. |
+| `filmstrip-io-okio` | Okio bindings: `Path`, `BufferedSource` and `ByteString` as sources, `Path` as a sink. | core, okio | Your app reads files with Okio. |
+| `filmstrip-io-kotlinx` | kotlinx-io bindings: `Path` and `Source` as sources, `Path` as a sink. | core, kotlinx-io | Your app reads files with kotlinx-io. |
