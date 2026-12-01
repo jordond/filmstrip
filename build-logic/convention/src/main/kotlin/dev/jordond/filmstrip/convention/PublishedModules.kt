@@ -60,13 +60,26 @@ internal fun publishedDrift(
 ): Drift = Drift(missing = published - documented, extra = documented - published)
 
 /**
- * Fails when a docs table lists an artifact filmstrip does not publish, or misses one it does.
+ * Compares the BOM's [constrained] names against the [published] ones.
+ *
+ * Every published artifact but the BOM itself must be constrained, and nothing else.
+ */
+internal fun bomDrift(
+  published: Set<String>,
+  constrained: Set<String>,
+): Drift = publishedDrift(published - BOM_PATH.removePrefix(":"), constrained)
+
+/**
+ * Fails when a docs table or the BOM lists an artifact filmstrip does not publish, or misses one it does.
  *
  * The published set is every project that applies the Maven publish plugin.
  */
 abstract class CheckPublishedModulesTask : DefaultTask() {
   @get:Input
   abstract val published: SetProperty<String>
+
+  @get:Input
+  abstract val constrained: SetProperty<String>
 
   @get:InputFiles
   @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -84,12 +97,16 @@ abstract class CheckPublishedModulesTask : DefaultTask() {
         val drift = publishedDrift(names, documentedArtifacts(file.readText()))
         drift.missing.sorted().map { "$path: missing $it" } +
           drift.extra.sorted().map { "$path: lists unpublished $it" }
-      }
+      } +
+        bomDrift(names, constrained.get()).let { drift ->
+          drift.missing.sorted().map { "filmstrip-bom: no constraint on $it" } +
+            drift.extra.sorted().map { "filmstrip-bom: constrains unpublished $it" }
+        }
 
     if (problems.isNotEmpty()) {
       throw GradleException(
         buildString {
-          appendLine("Module tables out of step with the ${names.size} published artifacts:")
+          appendLine("Module lists out of step with the ${names.size} published artifacts:")
           problems.forEach { appendLine("  - $it") }
         },
       )
@@ -98,24 +115,41 @@ abstract class CheckPublishedModulesTask : DefaultTask() {
 }
 
 /**
- * Registers `checkPublishedModules` on the root, run by `check`.
+ * Registers `checkPublishedModules` on the root, run by `check`, and gives `filmstrip-bom` its constraints.
  *
  * The published set is collected from every subproject that applies the Maven publish plugin, so no list of names is
- * kept by hand.
+ * kept by hand. Each one but the BOM becomes an `api` constraint on the BOM.
  */
 fun Project.configurePublishedModulesCheck() {
   val names = sortedSetOf<String>()
+  val bom = project(BOM_PATH)
   subprojects {
-    val module = name
-    pluginManager.withPlugin(PUBLISH_PLUGIN) { names += module }
+    val module = this
+    pluginManager.withPlugin(PUBLISH_PLUGIN) {
+      names += module.name
+      if (module != bom) {
+        bom.pluginManager.withPlugin("java-platform") {
+          bom.dependencies.constraints.add("api", bom.dependencies.project(mapOf("path" to module.path)))
+        }
+      }
+    }
   }
 
   val task =
     tasks.register<CheckPublishedModulesTask>("checkPublishedModules") {
       group = "verification"
-      description = "Verifies the docs module tables list exactly the published artifacts."
+      description = "Verifies the docs module tables and the BOM list exactly the published artifacts."
       rootDirectory.set(layout.projectDirectory)
       published.set(provider { names.toSet() })
+      constrained.set(
+        provider {
+          bom.configurations
+            .getByName("api")
+            .dependencyConstraints
+            .map { it.name }
+            .toSet()
+        },
+      )
       tables.from(PUBLISHED_MODULE_TABLES.map { file(it) })
     }
   pluginManager.withPlugin("base") { tasks.named("check") { dependsOn(task) } }

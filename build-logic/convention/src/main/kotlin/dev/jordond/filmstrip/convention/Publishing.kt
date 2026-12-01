@@ -13,9 +13,15 @@ import org.gradle.kotlin.dsl.configure
  * overrides with `ORG_GRADLE_PROJECT_VERSION_NAME`.
  *
  * A release is signed. The local version in `gradle.properties` is not, so `publishToMavenLocal` needs no key.
+ *
+ * A multiplatform module also takes `:filmstrip-bom` as a platform in `commonMain`, so its metadata asks for the
+ * BOM at its own version and Gradle lifts every filmstrip artifact on a classpath to the highest one asked for.
  */
 internal fun Project.configurePublishing(license: (MavenPomLicenseSpec.() -> Unit)? = null) {
   val repo = "https://github.com/jordond/filmstrip"
+  pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+    dependencies.add("commonMainApi", dependencies.platform(project(BOM_PATH)))
+  }
   extensions.configure<MavenPublishBaseExtension> {
     coordinates(groupId = version("group"), artifactId = name)
     publishToMavenCentral(automaticRelease = true)
@@ -57,3 +63,5 @@ internal fun Project.configurePublishing(license: (MavenPomLicenseSpec.() -> Uni
 }
 
 private const val LOCAL_VERSION = "0.0.0-local"
+
+internal const val BOM_PATH = ":filmstrip-bom"

@@ -45,6 +45,12 @@ internal enum class Layer(
 }
 
 /**
+ * Published projects that hold no code, so they sit on no layer and any module may depend on them. The BOM is one,
+ * since every published module takes it as a platform.
+ */
+private val UNLAYERED: Set<String> = setOf(":filmstrip-bom")
+
+/**
  * The layer every module sits on, one line each. [configureArchitectureGuards] fails on a `:filmstrip` project that
  * is missing. Sample and internal projects are not layered.
  */
@@ -265,9 +271,9 @@ private val CHECKED_SUFFIXES =
 fun Project.configureArchitectureGuards() {
   require(this == rootProject) { "configureArchitectureGuards() must be applied to the root project" }
 
-  val unlayered = subprojects.map { it.path }.filter { it.startsWith(":filmstrip") && it !in LAYERS }
-  require(unlayered.isEmpty()) {
-    "Missing from LAYERS in build-logic Layering.kt: ${unlayered.sorted().joinToString()}"
+  val missing = subprojects.map { it.path }.filter { it.startsWith(":filmstrip") && it !in LAYERS && it !in UNLAYERED }
+  require(missing.isEmpty()) {
+    "Missing from LAYERS in build-logic Layering.kt: ${missing.sorted().joinToString()}"
   }
 
   LAYERS.forEach { (path, module) ->
@@ -295,6 +301,7 @@ fun Project.configureArchitectureGuards() {
         moduleName.set(path)
         layer.set(module.name)
         layers.set(LAYERS.mapValues { it.value.name })
+        unlayered.set(UNLAYERED)
         allowedLayers.set(module.mayDependOn.map(Layer::name))
         allowedTestLayers.set((module.mayDependOn + module.mayTestWith + Layer.Fixtures).map(Layer::name))
         forbiddenExternals.set(FORBIDDEN_EXTERNALS[module].orEmpty())

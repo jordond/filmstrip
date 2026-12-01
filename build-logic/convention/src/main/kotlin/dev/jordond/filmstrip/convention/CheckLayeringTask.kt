@@ -31,6 +31,12 @@ abstract class CheckLayeringTask : DefaultTask() {
   abstract val layers: MapProperty<String, String>
 
   /**
+   * Projects any module may reach because they hold no code, keyed by project path.
+   */
+  @get:Input
+  abstract val unlayered: SetProperty<String>
+
+  /**
    * Layer names reachable from a main configuration.
    */
   @get:Input
@@ -117,7 +123,7 @@ abstract class CheckLayeringTask : DefaultTask() {
 
     return ids.mapNotNull { id ->
       when {
-        id == self -> {
+        id == self || id in unlayered.get() -> {
           null
         }
         id.startsWith(":") -> {

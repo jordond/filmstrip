@@ -51,6 +51,30 @@ class PublishedModulesTest {
     documentedArtifacts("| `filmstrip-core`      | ✓ | ✗ |") shouldContainExactly setOf("filmstrip-core")
   }
 
+  @Test
+  fun `the BOM constraining every other published name has no drift`() {
+    bomDrift(published + "filmstrip-bom", published).isEmpty shouldBe true
+  }
+
+  @Test
+  fun `a published name the BOM does not constrain is reported missing`() {
+    val drift = bomDrift(published + "filmstrip-bom", published - "filmstrip-core")
+
+    drift.missing shouldContainExactly setOf("filmstrip-core")
+  }
+
+  @Test
+  fun `a constraint on an unpublished name is reported extra`() {
+    val drift = bomDrift(published + "filmstrip-bom", published + "filmstrip-test-fixtures")
+
+    drift.extra shouldContainExactly setOf("filmstrip-test-fixtures")
+  }
+
+  @Test
+  fun `the BOM is not expected to constrain itself`() {
+    bomDrift(published + "filmstrip-bom", published).missing.shouldBeEmpty()
+  }
+
   private fun table(names: Set<String>): String =
     buildString {
       appendLine("| Artifact | What |")

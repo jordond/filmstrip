@@ -77,6 +77,7 @@ Pick single artifacts instead of the bundle when you want less on the classpath.
 | Artifact | What's in it |
 | --- | --- |
 | `filmstrip` | The bundle: core, effects, player, and the right backend for each target. Not Compose. |
+| `filmstrip-bom` | A BOM that pins every filmstrip artifact to one version. |
 | `filmstrip-core` | Model, `MediaSource`/`MediaSink`, `probe()`, `ThumbnailSource`, the `VideoPlayer` API and `PlayerEngine` SPI, and the effect SPI. No runtime, no effect catalogue. |
 | `filmstrip-effects` | The built-in effect catalogue. GL effects on Android, Core Image on Apple, ffmpeg filter graphs on the JVM, and WebGL2 passes in the browser. |
 | `filmstrip-effects-filters` | Opt-in [filters](/guides/filters/) like VHS, on every target. Not in the bundle. |
