@@ -94,6 +94,25 @@ class SeekLandingTest {
     stepped shouldBe video.frameStepLanding(Duration.ZERO, STEPS)
   }
 
+  // A slot at 30000/1001 is no whole number of nanoseconds, so a landing or a step that went through a whole rate or a
+  // summed period would drift off the grid somewhere through the middle.
+  @Test
+  fun `seeks and frame steps at an NTSC rate land on the slot the grid picks through the middle`() {
+    val ntsc = FrameRate.ntsc(VIDEO_RATE)
+    val video = composition(ntsc, LENGTH)
+    val last = outputSlotOf(LENGTH, ntsc) - 1
+
+    for (slot in 0..last) {
+      val at = outputSlotTime(slot, ntsc)
+      val third = (outputSlotTime(slot + 1, ntsc) - at) / 3
+      video.seekLandingOf(at + third) shouldBe at
+      video.seekLandingOf(at - third) shouldBe if (slot == 0L) Duration.ZERO else at
+      if (slot < last) video.frameStepLanding(at + third, 1) shouldBe outputSlotTime(slot + 1, ntsc)
+    }
+    val stepped = (1..last).fold(Duration.ZERO) { at, _ -> video.frameStepLanding(at, 1).shouldNotBeNull() }
+    stepped shouldBe outputSlotTime(last, ntsc)
+  }
+
   private companion object {
     const val RATE = 25
     const val FILM_RATE = 24

@@ -2,9 +2,11 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionDiff
+import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SetCompositionRequest
@@ -19,6 +21,8 @@ import dev.jordond.filmstrip.player.internal.PlanFixtures.OTHER_EDIT
 import dev.jordond.filmstrip.player.internal.PlanFixtures.PARAMETERS_EDIT
 import dev.jordond.filmstrip.player.internal.PlanFixtures.PLAN
 import dev.jordond.filmstrip.player.internal.PlanFixtures.PLAN_LENGTH
+import dev.jordond.filmstrip.player.internal.PlanFixtures.RATE
+import dev.jordond.filmstrip.player.internal.PlanFixtures.RATE_PLAN
 import dev.jordond.filmstrip.player.internal.PlanFixtures.RECAPPED
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -28,6 +32,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlannedPlayerEngineTest {
@@ -341,6 +346,22 @@ class PlannedPlayerEngineTest {
     planner.specs shouldBe listOf(ExportSpec(), BITRATE)
   }
 
+  // 1.03 s lands on slot 31 at 30 fps and on slot 25 at 24 fps, so a seek reads which grid is standing.
+  @Test
+  fun `a spec that moves only the rate rebuilds and seeks land on the new grid`() {
+    load(EDIT)
+    engine.landingAt(BETWEEN_GRIDS) shouldBe outputSlotTime(31, FrameRate.of(30))
+
+    planner.answer = { PlanResult.Ready(RATE_PLAN) }
+    engine.setExportSpec(RATE)
+    scope.runCurrent()
+
+    planner.specs shouldBe listOf(ExportSpec(), RATE)
+    engine.changes shouldBe listOf(CompositionDiff.Structural, CompositionDiff.Structural)
+    engine.planOf() shouldBe RATE_PLAN
+    engine.landingAt(BETWEEN_GRIDS) shouldBe outputSlotTime(25, FrameRate.of(24))
+  }
+
   @Test
   fun `the spec already in place plans nothing`() {
     load(EDIT)
@@ -471,5 +492,9 @@ class PlannedPlayerEngineTest {
     engine.setComposition(SetCompositionRequest(composition)) { results += it }
     scope.runCurrent()
     return results
+  }
+
+  private companion object {
+    val BETWEEN_GRIDS = 1_030.milliseconds
   }
 }

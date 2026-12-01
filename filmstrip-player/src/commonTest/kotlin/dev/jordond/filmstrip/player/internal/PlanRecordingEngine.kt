@@ -41,6 +41,10 @@ internal class PlanRecordingEngine(
 
   fun planOf(): PreviewPlan? = plan
 
+  fun landingAt(target: Duration): Duration = landingOf(target)
+
+  fun redrawInterval(): Duration? = heldRedrawInterval()
+
   fun policyOf(): PreviewQualityPolicy = policy
 
   // Whether this backend can draw a held frame again, which a real one says for itself.

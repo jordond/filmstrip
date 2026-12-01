@@ -30,12 +30,16 @@ internal object PlanFixtures {
   const val BROKEN = "the prober threw"
   val KEEP = ExportSpec(hdr = HdrMode.KeepHdr)
   val BITRATE = ExportSpec(bitrate = Bitrate.mbps(8))
+  val RATE = ExportSpec(frameRate = FrameRate.of(24))
   val CAPPED = PreviewQualityPolicy.CapHeight(360)
   val RECAPPED = PreviewQualityPolicy.CapHeight(480)
   val PLAN_LENGTH: Duration = 3.seconds
   val FRAME = Size(1280, 720)
 
-  fun resolvedAt(hdr: ResolvedHdr): ResolvedComposition =
+  fun resolvedAt(
+    hdr: ResolvedHdr,
+    frameRate: FrameRate = FrameRate.of(30),
+  ): ResolvedComposition =
     ResolvedComposition(
       tracks = emptyList(),
       compositionEffects = emptyList(),
@@ -45,7 +49,7 @@ internal object PlanFixtures {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = FrameRate.of(30),
+          frameRate = frameRate,
           audioFormat = null,
           keyFrameSpacing = null,
         ),
@@ -82,6 +86,15 @@ internal object PlanFixtures {
       resolved = resolvedAt(ResolvedHdr.Keep),
       info = PLAN.info,
       spec = ExportSpec(),
+      layoutSize = null,
+    )
+
+  // The same plan on a 24 fps grid.
+  val RATE_PLAN =
+    PreviewPlan(
+      resolved = resolvedAt(ResolvedHdr.ToneMap, FrameRate.of(24)),
+      info = PLAN.info,
+      spec = RATE,
       layoutSize = null,
     )
 }
