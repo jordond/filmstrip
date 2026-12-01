@@ -4,11 +4,18 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.AudioEncoderCapability
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.capability.FidelityNote
+import dev.jordond.filmstrip.capability.OutputProperty
+import dev.jordond.filmstrip.capability.ParityNote
+import dev.jordond.filmstrip.capability.PreviewFidelity
 import dev.jordond.filmstrip.capability.VideoEncoderCapability
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
@@ -17,11 +24,15 @@ import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.InertNotice
+import dev.jordond.filmstrip.export.InertReason
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.PlannedEffect
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaSink
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -49,7 +60,7 @@ public fun testExportPlan(
   path: ExportPath = ExportPath.Transcode,
   output: OutputFormat = testOutputFormat(),
   effectOrder: List<PlannedEffect> = emptyList(),
-  estimate: ExportEstimate = ExportEstimate(null, null, null, isCopy = path == ExportPath.Copy),
+  estimate: ExportEstimate = testExportEstimate(isCopy = path == ExportPath.Copy),
   parity: EffectParity = EffectParity.Exact,
   duration: Duration = 10.seconds,
   copyBlockedBy: List<CopyBlocker> = emptyList(),
@@ -66,6 +77,7 @@ public fun testExportPlan(
     inertNotices = inertNotices,
     composition = composition,
     spec = spec,
+    droppedEffects = emptyList(),
   )
 
 /**
@@ -86,7 +98,7 @@ public fun testOutputFormat(
   audioCodec: AudioCodec = AudioCodec.Aac,
   bitrate: Bitrate? = Bitrate.mbps(8),
   frameRate: Int = 30,
-  audioFormat: AudioFormat? = AudioFormat(sampleRate = 48_000, channelCount = 2),
+  audioFormat: AudioFormat? = testAudioFormat(),
   keyFrameSpacing: Int? = null,
 ): OutputFormat = OutputFormat(size, videoCodec, audioCodec, bitrate, frameRate, audioFormat, keyFrameSpacing)
 
@@ -158,7 +170,7 @@ public fun testAdjustment(
 public fun testDeviceCapabilities(
   video: List<VideoEncoderCapability> = listOf(testVideoEncoder()),
   audio: List<AudioEncoderCapability> =
-    listOf(AudioEncoderCapability(AudioCodec.Aac, sampleRates = listOf(44_100, 48_000), maxChannelCount = 2)),
+    listOf(testAudioEncoder()),
   supportsHdrEncoding: Boolean = false,
   concurrentSessionBudget: Int? = null,
 ): DeviceCapabilities = DeviceCapabilities(video, audio, supportsHdrEncoding, concurrentSessionBudget)
@@ -196,3 +208,131 @@ public fun testVideoEncoder(
     isHardwareAccelerated = isHardwareAccelerated,
     sizeAlignment = sizeAlignment,
   )
+
+/**
+ * Makes an [ExportStatus.Progress] for an export halfway through a ten second edit.
+ *
+ * @param fraction Completion in `0f..1f`.
+ * @param position Media time processed so far, or null when the backend cannot report it.
+ * @param estimatedRemaining Wall-clock estimate of the time left, or null when there is none yet.
+ * @return The status.
+ */
+public fun testExportProgress(
+  fraction: Float = 0.5f,
+  position: Duration? = 5.seconds,
+  estimatedRemaining: Duration? = null,
+): ExportStatus.Progress = ExportStatus.Progress(fraction, position, estimatedRemaining)
+
+/**
+ * Makes an [ExportStatus.Success] for an export that wrote the default media to the default sink.
+ *
+ * @param output Where the file was written.
+ * @param info What the written file turned out to be.
+ * @param adjustments What filmstrip changed to make the export possible.
+ * @return The status.
+ */
+public fun testExportSuccess(
+  output: MediaSink = testMediaSink(),
+  info: MediaInfo = testMediaInfo(),
+  adjustments: List<Adjustment> = emptyList(),
+): ExportStatus.Success = ExportStatus.Success(output, info, adjustments)
+
+/**
+ * Makes an [ExportEstimate] that knows nothing but whether the export is a copy.
+ *
+ * @param outputSizeBytesMin The smallest the output is expected to be, or null when it cannot be told.
+ * @param outputSizeBytesMax The largest the output is expected to be, or null when it cannot be told.
+ * @param approximateDuration Roughly how long the export takes in wall-clock time, or null when it cannot be told.
+ * @param isCopy Whether nothing is re-encoded.
+ * @return The estimate.
+ */
+public fun testExportEstimate(
+  outputSizeBytesMin: Long? = null,
+  outputSizeBytesMax: Long? = null,
+  approximateDuration: Duration? = null,
+  isCopy: Boolean = false,
+): ExportEstimate = ExportEstimate(outputSizeBytesMin, outputSizeBytesMax, approximateDuration, isCopy)
+
+/**
+ * Makes a [PlannedEffect] for [spec] that runs in the colour stage and previews exactly.
+ *
+ * @param spec The effect that was asked for.
+ * @param stage The stage of the pipeline it runs in.
+ * @param parity How closely the preview matches the export.
+ * @param note What the divergence is, or null when [parity] is exact.
+ * @return The planned effect.
+ */
+public fun testPlannedEffect(
+  spec: EffectSpec,
+  stage: EffectStage = EffectStage.Color,
+  parity: EffectParity = EffectParity.Exact,
+  note: ParityNote? = null,
+): PlannedEffect = PlannedEffect(spec, stage, parity, note)
+
+/**
+ * Makes an [InertNotice] for an effect that leaves every frame as it was.
+ *
+ * @param subject What was left out, an effect id or `fill`, `fadeIn` or `fadeOut`.
+ * @param reason Why it renders nothing.
+ * @param message A description naming where in the edit it sits.
+ * @return The notice.
+ */
+public fun testInertNotice(
+  subject: String = "brightness",
+  reason: InertReason = InertReason.NoChangeToFrame,
+  message: String = "brightness on clip 0 of track 0 leaves every frame as it was.",
+): InertNotice = InertNotice(subject, reason, message)
+
+/**
+ * Makes a 48 kHz stereo [AudioFormat].
+ *
+ * @param sampleRate Samples per second.
+ * @param channelCount How many audio channels.
+ * @return The format.
+ */
+public fun testAudioFormat(
+  sampleRate: Int = 48_000,
+  channelCount: Int = 2,
+): AudioFormat = AudioFormat(sampleRate, channelCount)
+
+/**
+ * Makes a [FidelityNote] saying the preview frames the output only roughly.
+ *
+ * @param property The characteristic of the output the note is about.
+ * @param fidelity How much the preview says about it.
+ * @param message Why, for a person to read.
+ * @return The note.
+ */
+public fun testFidelityNote(
+  property: OutputProperty = OutputProperty.Framing,
+  fidelity: PreviewFidelity = PreviewFidelity.Approximate,
+  message: String = "The preview frames the output at its own size.",
+): FidelityNote = FidelityNote(property, fidelity, message)
+
+/**
+ * Makes a [ParityNote] saying an effect previews only roughly.
+ *
+ * @param specId The id of the effect the note is about.
+ * @param parity The effect's parity.
+ * @param message What the divergence is, for a person to read.
+ * @return The note.
+ */
+public fun testParityNote(
+  specId: EffectId = EffectId("brightness"),
+  parity: EffectParity = EffectParity.Approximate,
+  message: String = "The preview rounds the effect differently.",
+): ParityNote = ParityNote(specId, parity, message)
+
+/**
+ * Makes an AAC encoder that takes 44.1 and 48 kHz in stereo.
+ *
+ * @param codec The codec the encoder writes.
+ * @param sampleRates The sample rates it accepts, in hertz.
+ * @param maxChannelCount The most channels it accepts.
+ * @return The encoder.
+ */
+public fun testAudioEncoder(
+  codec: AudioCodec = AudioCodec.Aac,
+  sampleRates: List<Int> = listOf(44_100, 48_000),
+  maxChannelCount: Int = 2,
+): AudioEncoderCapability = AudioEncoderCapability(codec, sampleRates, maxChannelCount)

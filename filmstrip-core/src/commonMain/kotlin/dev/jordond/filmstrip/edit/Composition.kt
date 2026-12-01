@@ -63,41 +63,47 @@ public class Composition(
    */
   public fun withClips(clips: List<Clip>): Composition {
     val primary = tracks.firstOrNull()?.withClips(clips) ?: Track(clips)
-    return Composition(listOf(primary) + tracks.drop(1), effects, audio, fill, audioEffects, frame)
+    return copy(tracks = listOf(primary) + tracks.drop(1))
   }
 
   /**
    * A copy with different tracks.
    */
-  public fun withTracks(tracks: List<Track>): Composition =
-    Composition(tracks, effects, audio, fill, audioEffects, frame)
+  public fun withTracks(tracks: List<Track>): Composition = copy(tracks = tracks)
 
   /**
    * A copy with different composition-level effects.
    */
-  public fun withEffects(effects: List<EffectSpec>): Composition =
-    Composition(tracks, effects, audio, fill, audioEffects, frame)
+  public fun withEffects(effects: List<EffectSpec>): Composition = copy(effects = effects)
 
   /**
    * A copy with a different audio treatment.
    */
-  public fun withAudio(audio: AudioSpec): Composition = Composition(tracks, effects, audio, fill, audioEffects, frame)
+  public fun withAudio(audio: AudioSpec): Composition = copy(audio = audio)
 
   /**
    * A copy with a different fill.
    */
-  public fun withFill(fill: Fill): Composition = Composition(tracks, effects, audio, fill, audioEffects, frame)
+  public fun withFill(fill: Fill): Composition = copy(fill = fill)
 
   /**
    * A copy with different audio effects on the finished mix.
    */
-  public fun withAudioEffects(audioEffects: List<AudioEffectSpec>): Composition =
-    Composition(tracks, effects, audio, fill, audioEffects, frame)
+  public fun withAudioEffects(audioEffects: List<AudioEffectSpec>): Composition = copy(audioEffects = audioEffects)
 
   /**
    * A copy whose clips land in [frame].
    */
-  public fun withFrame(frame: OutputFrame): Composition = Composition(tracks, effects, audio, fill, audioEffects, frame)
+  public fun withFrame(frame: OutputFrame): Composition = copy(frame = frame)
+
+  private fun copy(
+    tracks: List<Track> = this.tracks,
+    effects: List<EffectSpec> = this.effects,
+    audio: AudioSpec = this.audio,
+    fill: Fill = this.fill,
+    audioEffects: List<AudioEffectSpec> = this.audioEffects,
+    frame: OutputFrame = this.frame,
+  ): Composition = Composition(tracks, effects, audio, fill, audioEffects, frame)
 }
 
 /**
@@ -155,56 +161,59 @@ public class Track(
   /**
    * A copy with different clips.
    */
-  public fun withClips(clips: List<Clip>): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withClips(clips: List<Clip>): Track = copy(clips = clips)
 
   /**
    * A copy that contributes different streams.
    */
-  public fun withContent(content: TrackContent): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withContent(content: TrackContent): Track = copy(content = content)
 
   /**
    * A copy with different track-level effects.
    */
-  public fun withEffects(effects: List<EffectSpec>): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withEffects(effects: List<EffectSpec>): Track = copy(effects = effects)
 
   /**
    * A copy at a different audio level.
    */
-  public fun withAudio(audio: AudioLevel): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withAudio(audio: AudioLevel): Track = copy(audio = audio)
 
   /**
    * A copy that begins at a different point in the composition.
    */
-  public fun withStart(start: Duration): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withStart(start: Duration): Track = copy(start = start)
 
   /**
    * A copy that loops, or plays its clips once.
    */
-  public fun withLooping(looping: Boolean): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withLooping(looping: Boolean): Track = copy(looping = looping)
 
   /**
    * A copy whose audio rises from silence over [fadeIn].
    */
-  public fun withFadeIn(fadeIn: Duration): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withFadeIn(fadeIn: Duration): Track = copy(fadeIn = fadeIn)
 
   /**
    * A copy whose audio falls to silence over [fadeOut].
    */
-  public fun withFadeOut(fadeOut: Duration): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withFadeOut(fadeOut: Duration): Track = copy(fadeOut = fadeOut)
 
   /**
    * A copy with different track-level audio effects.
    */
-  public fun withAudioEffects(audioEffects: List<AudioEffectSpec>): Track =
-    Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+  public fun withAudioEffects(audioEffects: List<AudioEffectSpec>): Track = copy(audioEffects = audioEffects)
+
+  private fun copy(
+    clips: List<Clip> = this.clips,
+    content: TrackContent = this.content,
+    effects: List<EffectSpec> = this.effects,
+    audio: AudioLevel = this.audio,
+    start: Duration = this.start,
+    looping: Boolean = this.looping,
+    fadeIn: Duration = this.fadeIn,
+    fadeOut: Duration = this.fadeOut,
+    audioEffects: List<AudioEffectSpec> = this.audioEffects,
+  ): Track = Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
 }
 
 /**
@@ -290,58 +299,67 @@ public class Clip(
         ?: trim?.duration?.takeIf { isValidClipSpeed(speed) }?.let { outputLengthOf(it, speed) }
 
   /**
+   * A copy that reads from [source], keeping the trim and everything else as it was.
+   */
+  public fun withSource(source: MediaSource): Clip = copy(source = source)
+
+  /**
    * A copy trimmed to [trim], or untrimmed when null.
    */
-  public fun withTrim(trim: TimeRange?): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withTrim(trim: TimeRange?): Clip = copy(trim = trim)
 
   /**
    * A copy with different clip-level effects.
    */
-  public fun withEffects(effects: List<EffectSpec>): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withEffects(effects: List<EffectSpec>): Clip = copy(effects = effects)
 
   /**
    * A copy at a different audio level.
    */
-  public fun withAudio(audio: AudioLevel): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withAudio(audio: AudioLevel): Clip = copy(audio = audio)
 
   /**
    * A copy that lets the cut move back up to [snapWithin] to reach a sync sample.
    */
-  public fun withSnapWithin(snapWithin: Duration): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withSnapWithin(snapWithin: Duration): Clip = copy(snapWithin = snapWithin)
 
   /**
    * A copy whose audio rises from silence over [fadeIn].
    */
-  public fun withFadeIn(fadeIn: Duration): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withFadeIn(fadeIn: Duration): Clip = copy(fadeIn = fadeIn)
 
   /**
    * A copy whose audio falls to silence over [fadeOut].
    */
-  public fun withFadeOut(fadeOut: Duration): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withFadeOut(fadeOut: Duration): Clip = copy(fadeOut = fadeOut)
 
   /**
    * A copy that plays its trim at [speed].
    */
-  public fun withSpeed(speed: Double): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withSpeed(speed: Double): Clip = copy(speed = speed)
 
   /**
    * A copy that plays the source's audio track [audioTrack], or its default track when null.
    */
-  public fun withAudioTrack(audioTrack: AudioTrackId?): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withAudioTrack(audioTrack: AudioTrackId?): Clip = copy(audioTrack = audioTrack)
 
   /**
    * A copy with different clip-level audio effects.
    */
-  public fun withAudioEffects(audioEffects: List<AudioEffectSpec>): Clip =
-    Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+  public fun withAudioEffects(audioEffects: List<AudioEffectSpec>): Clip = copy(audioEffects = audioEffects)
+
+  private fun copy(
+    source: MediaSource = this.source,
+    trim: TimeRange? = this.trim,
+    effects: List<EffectSpec> = this.effects,
+    audio: AudioLevel = this.audio,
+    snapWithin: Duration = this.snapWithin,
+    fadeIn: Duration = this.fadeIn,
+    fadeOut: Duration = this.fadeOut,
+    speed: Double = this.speed,
+    audioTrack: AudioTrackId? = this.audioTrack,
+    audioEffects: List<AudioEffectSpec> = this.audioEffects,
+  ): Clip = Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
 }
 
 /**

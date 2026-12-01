@@ -441,6 +441,7 @@ class BasePlayerEngineTest {
         parity = EffectParity.Exact,
         parityNotes = emptyList(),
         fidelity = emptyList(),
+        inertNotices = emptyList(),
       )
   }
 }

@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.effects.filters.WHOLE_SPAN
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8
 import dev.jordond.filmstrip.effects.filters.internal.requireGles3
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import io.kotest.matchers.shouldBe
@@ -103,7 +104,18 @@ class TapePictureEffectLimitsTest {
 
   private fun attributesOf(span: TimeRange): Attributes {
     val size = Size(WIDTH, HEIGHT)
-    return Attributes(size, size, size, ColorSpace.Bt709, null, 30f, span)
+    return Attributes(
+      size,
+      size,
+      size,
+      ColorSpace.Bt709,
+      null,
+      30f,
+      span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
+    )
   }
 
   @Test

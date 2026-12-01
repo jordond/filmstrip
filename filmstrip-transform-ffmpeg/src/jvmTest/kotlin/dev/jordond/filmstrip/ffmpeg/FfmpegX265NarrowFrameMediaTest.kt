@@ -146,6 +146,7 @@ class FfmpegX265NarrowFrameMediaTest {
           bitrate = COLOR_READ_BITRATE,
           frameRate = 30,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       videoEncoder = "libx265",
       duration = 1.seconds,

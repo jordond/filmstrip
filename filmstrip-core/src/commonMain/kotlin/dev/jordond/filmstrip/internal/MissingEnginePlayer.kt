@@ -41,7 +41,7 @@ internal class MissingEnginePlayer(
     PlaybackError.BackendMissing(artifact = PLAYER_ARTIFACT, message = message)
 
   private val _state =
-    MutableStateFlow(PlayerState(PlaybackStatus.Error(error), false, false, false, null))
+    MutableStateFlow(PlayerState(PlaybackStatus.Error(error), false, false, false, null, shuttleRate = null))
   private val _previewInfo = MutableStateFlow(EMPTY_PREVIEW_INFO)
   private val _events = MutableSharedFlow<PlaybackEvent>(replay = 0, extraBufferCapacity = 1)
 
@@ -135,6 +135,7 @@ internal class MissingEnginePlayer(
         parity = EffectParity.Exact,
         parityNotes = emptyList(),
         fidelity = emptyList(),
+        inertNotices = emptyList(),
       )
   }
 }

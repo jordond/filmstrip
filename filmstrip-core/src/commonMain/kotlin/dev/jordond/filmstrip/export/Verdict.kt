@@ -34,22 +34,28 @@ public sealed interface Verdict {
   /**
    * The edit runs, but not exactly as declared.
    *
+   * Only filmstrip builds one. A test makes its own with `testDegradedVerdict` from `filmstrip-testing`.
+   *
    * @property plan What will run, after every fallback.
    * @property adjustments What filmstrip changed to get there. Never empty.
    * @throws IllegalArgumentException when [adjustments] is empty.
    */
   @Poko
-  public class Degraded(
-    public val plan: ExportPlan,
-    public val adjustments: List<Adjustment>,
-  ) : Verdict {
-    init {
-      require(adjustments.isNotEmpty()) { "A degraded verdict needs at least one adjustment." }
+  public class Degraded
+    @InternalFilmstripApi
+    constructor(
+      public val plan: ExportPlan,
+      public val adjustments: List<Adjustment>,
+    ) : Verdict {
+      init {
+        require(adjustments.isNotEmpty()) { "A degraded verdict needs at least one adjustment." }
+      }
     }
-  }
 
   /**
    * The edit cannot run on this device. There is no plan.
+   *
+   * Only filmstrip builds one. A test makes its own with `testIncapableVerdict` from `filmstrip-testing`.
    *
    * @property reasons Why it cannot run.
    * @property withoutUnsupported What would run with the impossible effects removed, or null when
@@ -57,14 +63,18 @@ public sealed interface Verdict {
    *   [AdjustmentKind.EffectDropped], alongside anything else the smaller edit changed.
    */
   @Poko
-  public class Incapable(
-    public val reasons: List<FilmstripError>,
-    public val withoutUnsupported: Degraded?,
-  ) : Verdict
+  public class Incapable
+    @InternalFilmstripApi
+    constructor(
+      public val reasons: List<FilmstripError>,
+      public val withoutUnsupported: Degraded?,
+    ) : Verdict
 }
 
 /**
  * One thing filmstrip changed to make the export possible. Ordered as applied.
+ *
+ * Only filmstrip builds one. A test makes its own with `testAdjustment` from `filmstrip-testing`.
  *
  * @property kind What sort of change this is.
  * @property requested What was asked for, human-readable.
@@ -72,12 +82,14 @@ public sealed interface Verdict {
  * @property message A human-readable description of the change.
  */
 @Poko
-public class Adjustment(
-  public val kind: AdjustmentKind,
-  public val requested: String,
-  public val resolved: String,
-  public val message: String,
-)
+public class Adjustment
+  @InternalFilmstripApi
+  constructor(
+    public val kind: AdjustmentKind,
+    public val requested: String,
+    public val resolved: String,
+    public val message: String,
+  )
 
 /**
  * What kind of change an [Adjustment] describes.
@@ -331,6 +343,8 @@ public enum class CopyBlocker {
  * Obtainable only from [Verdict.Capable], [Verdict.Degraded], or the
  * [Verdict.Incapable.withoutUnsupported] fallback of an edit carrying effects this device cannot run.
  *
+ * Only filmstrip builds one. A test makes its own with `testExportPlan` from `filmstrip-testing`.
+ *
  * @property path Whether the export copies streams, re-encodes only what the trim needs, or
  *   transcodes in full.
  * @property output The resolved output format, after every fallback.
@@ -368,10 +382,10 @@ public class ExportPlan
     public val parity: EffectParity,
     public val duration: Duration,
     public val copyBlockedBy: List<CopyBlocker>,
-    public val inertNotices: List<InertNotice> = emptyList(),
+    public val inertNotices: List<InertNotice>,
     @property:InternalFilmstripApi public val composition: Composition,
     @property:InternalFilmstripApi public val spec: ExportSpec,
-    internal val droppedEffects: List<Adjustment> = emptyList(),
+    internal val droppedEffects: List<Adjustment>,
   ) {
     override fun toString(): String =
       "ExportPlan(path=$path, output=$output, duration=$duration, effects=${effectOrder.size}, parity=$parity)"
@@ -379,6 +393,8 @@ public class ExportPlan
 
 /**
  * The output format an [ExportPlan] resolved to.
+ *
+ * Only filmstrip builds one. A test makes its own with `testOutputFormat` from `filmstrip-testing`.
  *
  * @property size The output frame size, in pixels.
  * @property videoCodec The codec the video is encoded with.
@@ -394,22 +410,24 @@ public class ExportPlan
  * audio-only export, which writes no video.
  */
 @Poko
-public class OutputFormat(
-  public val size: Size,
-  public val videoCodec: VideoCodec,
-  public val audioCodec: AudioCodec,
-  public val bitrate: Bitrate?,
-  public val frameRate: Int,
-  public val audioFormat: AudioFormat?,
-  public val keyFrameSpacing: Int? = null,
-) {
-  init {
-    require(frameRate > 0) { "An output frame rate must be above zero, got $frameRate." }
-    require(keyFrameSpacing == null || keyFrameSpacing > 0) {
-      "Key frames must be at least one frame apart, got $keyFrameSpacing."
+public class OutputFormat
+  @InternalFilmstripApi
+  constructor(
+    public val size: Size,
+    public val videoCodec: VideoCodec,
+    public val audioCodec: AudioCodec,
+    public val bitrate: Bitrate?,
+    public val frameRate: Int,
+    public val audioFormat: AudioFormat?,
+    public val keyFrameSpacing: Int?,
+  ) {
+    init {
+      require(frameRate > 0) { "An output frame rate must be above zero, got $frameRate." }
+      require(keyFrameSpacing == null || keyFrameSpacing > 0) {
+        "Key frames must be at least one frame apart, got $keyFrameSpacing."
+      }
     }
   }
-}
 
 /**
  * The sample rate and channel count the whole composition is normalised to.
@@ -417,17 +435,23 @@ public class OutputFormat(
  * Decided once, at plan time. A composition whose channel counts cannot be mixed is refused then
  * rather than part way through an export.
  *
+ * Only filmstrip builds one. A test makes its own with `testAudioFormat` from `filmstrip-testing`.
+ *
  * @property sampleRate Samples per second.
  * @property channelCount How many audio channels.
  */
 @Poko
-public class AudioFormat(
-  public val sampleRate: Int,
-  public val channelCount: Int,
-)
+public class AudioFormat
+  @InternalFilmstripApi
+  constructor(
+    public val sampleRate: Int,
+    public val channelCount: Int,
+  )
 
 /**
  * One effect, resolved: where it runs and how faithfully the preview will show it.
+ *
+ * Only filmstrip builds one. A test makes its own with `testPlannedEffect` from `filmstrip-testing`.
  *
  * @property spec The effect that was asked for.
  * @property stage The stage of the pipeline it runs in.
@@ -435,12 +459,14 @@ public class AudioFormat(
  * @property note What the divergence is, or null when [parity] is [EffectParity.Exact].
  */
 @Poko
-public class PlannedEffect(
-  public val spec: EffectSpec,
-  public val stage: EffectStage,
-  public val parity: EffectParity,
-  public val note: ParityNote?,
-)
+public class PlannedEffect
+  @InternalFilmstripApi
+  constructor(
+    public val spec: EffectSpec,
+    public val stage: EffectStage,
+    public val parity: EffectParity,
+    public val note: ParityNote?,
+  )
 
 /**
  * Which path an export will take.
@@ -461,22 +487,3 @@ public enum class ExportPath {
    */
   Transcode,
 }
-
-/**
- * What an export is expected to cost.
- *
- * @property outputSizeBytesMin The smallest the output is expected to be, or null when it cannot
- *   be estimated, as with a variable bitrate or an unmeasured source.
- * @property outputSizeBytesMax The largest the output is expected to be, or null when it cannot be
- *   estimated.
- * @property approximateDuration Roughly how long the export will take in wall-clock time, or null
- *   when it cannot be estimated.
- * @property isCopy True when nothing is re-encoded.
- */
-@Poko
-public class ExportEstimate(
-  public val outputSizeBytesMin: Long?,
-  public val outputSizeBytesMax: Long?,
-  public val approximateDuration: Duration?,
-  public val isCopy: Boolean,
-)

@@ -417,6 +417,9 @@ class AndroidSpriteSheetMediaTest {
       hdrTransfer = hdrTransfer,
       frameRate = null,
       span = span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = inputSize,
     )
 
   private class Exported(
@@ -480,6 +483,9 @@ class AndroidSpriteSheetMediaTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = TimeRange.of(Duration.ZERO, 2.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = Size(320, 180),
       )
   }
 }

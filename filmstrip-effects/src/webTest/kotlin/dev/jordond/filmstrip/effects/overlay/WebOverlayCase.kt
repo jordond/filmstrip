@@ -81,6 +81,9 @@ abstract class WebOverlayCase {
         hdrTransfer = hdrTransfer,
         frameRate = 30f,
         span = SPAN,
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
   }
 }

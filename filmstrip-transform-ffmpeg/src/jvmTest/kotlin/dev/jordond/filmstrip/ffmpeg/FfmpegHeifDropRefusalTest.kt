@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.overlay.OverlayPictureRead
 import dev.jordond.filmstrip.ffmpeg.internal.picture.FfmpegPictureDecoder
 import dev.jordond.filmstrip.ffmpeg.support.taggedHeif
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -75,6 +76,9 @@ class FfmpegHeifDropRefusalTest {
           hdrTransfer = transfer,
           frameRate = 30f,
           span = TimeRange.of(Duration.ZERO, 2.seconds),
+          opaque = NormalizedRect.Full,
+          previewClock = null,
+          storedSize = FRAME,
         )
 
       val unsupported =

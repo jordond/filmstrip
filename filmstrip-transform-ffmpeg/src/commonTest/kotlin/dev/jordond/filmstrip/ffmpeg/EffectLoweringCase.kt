@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -111,6 +112,9 @@ abstract class EffectLoweringCase {
       hdrTransfer = hdrTransfer,
       frameRate = frameRate,
       span = span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = inputSize,
     )
 
   internal fun capabilities(

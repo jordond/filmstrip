@@ -111,7 +111,7 @@ internal class ScrubbingEngine : PlayerEngine {
   }
 
   private companion object {
-    val READY = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH)
+    val READY = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH, shuttleRate = null)
   }
 }
 

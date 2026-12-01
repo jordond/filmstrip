@@ -145,6 +145,8 @@ internal fun ResolvedClip.spanning(
         // run media3 measures against.
         span = span,
         previewClock = previewClock,
+        opaque = NormalizedRect.Full,
+        storedSize = video?.displaySize ?: outputSize,
       ),
     effects = effects,
     still = source.takeIf { it.heldFor != null },

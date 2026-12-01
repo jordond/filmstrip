@@ -274,6 +274,9 @@ class AndroidAnimatedPictureMediaTest {
       hdrTransfer = hdrTransfer,
       frameRate = null,
       span = span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = inputSize,
     )
 
   private companion object {
@@ -309,6 +312,9 @@ class AndroidAnimatedPictureMediaTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = TimeRange.of(Duration.ZERO, 2_000.milliseconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = Size(320, 180),
       )
   }
 }

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.thumbnail
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.PlatformImage
@@ -71,15 +72,19 @@ public sealed interface ThumbnailResult {
   /**
    * A frame was produced. The caller owns [image] and must close it.
    *
+   * Only filmstrip builds one. A test makes its own with `testThumbnail` from `filmstrip-testing`.
+   *
    * @property image The rendered frame.
    * @property presentationTime The composition time actually rendered, which may differ from
    *   the requested position.
    */
   @Poko
-  public class Success(
-    public val image: PlatformImage,
-    public val presentationTime: Duration,
-  ) : ThumbnailResult
+  public class Success
+    @InternalFilmstripApi
+    constructor(
+      public val image: PlatformImage,
+      public val presentationTime: Duration,
+    ) : ThumbnailResult
 
   /**
    * No frame was produced.

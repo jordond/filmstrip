@@ -45,6 +45,7 @@ kotlin {
       implementation(kotlin("test"))
       implementation(libs.kotest.assertions)
       implementation(libs.kotlinx.coroutines.test)
+      implementation(projects.filmstripTesting)
     }
 
     wasmJsMain.dependencies {

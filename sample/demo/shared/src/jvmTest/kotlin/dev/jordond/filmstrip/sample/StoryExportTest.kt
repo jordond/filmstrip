@@ -5,25 +5,22 @@ import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
-import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportEngine
-import dev.jordond.filmstrip.export.ExportEstimate
-import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.testing.testExportPlan
+import dev.jordond.filmstrip.testing.testOutputFormat
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -124,16 +121,11 @@ class StoryExportTest {
       composition: Composition,
       spec: ExportSpec,
     ): ExportPlan =
-      ExportPlan(
-        path = ExportPath.Transcode,
-        output = OutputFormat(OUTPUT, VideoCodec.H264, AudioCodec.Aac, null, 30, null),
-        effectOrder = emptyList(),
-        estimate = ExportEstimate(null, null, null, isCopy = false),
-        parity = EffectParity.Exact,
-        duration = 4.seconds,
-        copyBlockedBy = emptyList(),
+      testExportPlan(
         composition = composition,
         spec = spec,
+        output = testOutputFormat(size = OUTPUT, bitrate = null, audioFormat = null),
+        duration = 4.seconds,
       )
   }
 }

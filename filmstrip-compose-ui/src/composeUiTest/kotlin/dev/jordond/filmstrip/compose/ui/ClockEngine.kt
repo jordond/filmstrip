@@ -40,7 +40,7 @@ internal class ClockEngine(
 ) : PlayerEngine {
   private var listeners: List<EngineListener> = emptyList()
 
-  private val ready = PlayerState(PlaybackStatus.Ready, false, false, false, length)
+  private val ready = PlayerState(PlaybackStatus.Ready, false, false, false, length, shuttleRate = null)
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.compose-ui-clock-test")
 

@@ -34,6 +34,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
@@ -183,6 +184,9 @@ class BrowserFlipbookPlanTest {
           hdrTransfer = null,
           frameRate = null,
           span = ATTRIBUTES.span,
+          opaque = NormalizedRect.Full,
+          previewClock = null,
+          storedSize = OUTPUT_FRAME,
         )
 
       val refused =
@@ -301,6 +305,9 @@ class BrowserFlipbookPlanTest {
           hdrTransfer = null,
           frameRate = null,
           span = ATTRIBUTES.span,
+          opaque = NormalizedRect.Full,
+          previewClock = null,
+          storedSize = OUTPUT_FRAME,
         )
 
       preparedResolver(overlay)

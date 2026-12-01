@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.ImageSource
@@ -81,6 +82,9 @@ private val ATTRIBUTES =
     hdrTransfer = null,
     frameRate = 30f,
     span = TimeRange.of(0.seconds, 1.seconds),
+    opaque = NormalizedRect.Full,
+    previewClock = null,
+    storedSize = FRAME,
   )
 
 private val CAPABILITIES =

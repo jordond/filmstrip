@@ -33,7 +33,7 @@ public class PlayerState
     public val isStalled: Boolean,
     public val isSeeking: Boolean,
     public val duration: Duration?,
-    public val shuttleRate: Float? = null,
+    public val shuttleRate: Float?,
   ) {
     /**
      * Strictly playing: ready, wanted, and not stalled.
@@ -63,7 +63,7 @@ public class PlayerState
       /**
        * Idle, not wanted, not stalled, not seeking, no duration, no shuttle.
        */
-      public val Initial: PlayerState = PlayerState(PlaybackStatus.Idle, false, false, false, null)
+      public val Initial: PlayerState = PlayerState(PlaybackStatus.Idle, false, false, false, null, shuttleRate = null)
     }
   }
 

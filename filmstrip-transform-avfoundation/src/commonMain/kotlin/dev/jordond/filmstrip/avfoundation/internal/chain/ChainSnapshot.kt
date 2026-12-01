@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.avfoundation.internal.chain
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.export.OutputFormat
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -54,5 +55,7 @@ internal class ChainSnapshot(
       frameRate = output.frameRate.toFloat(),
       span = compositionSpan,
       previewClock = resolved.previewClock,
+      opaque = NormalizedRect.Full,
+      storedSize = output.size,
     )
 }

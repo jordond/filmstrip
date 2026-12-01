@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.effects.MEDIA3_HDR_PEAK_NITS
 import dev.jordond.filmstrip.effects.StepShaderProgram
 import dev.jordond.filmstrip.effects.color.HdrColorMatrixUniforms
 import dev.jordond.filmstrip.effects.media3SignalUniforms
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -123,6 +124,9 @@ class SpatialGlEffectHostTest {
       hdrTransfer = transfer,
       frameRate = 30f,
       span = TimeRange.of(Duration.ZERO, 1.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = Size(WIDTH, HEIGHT),
     )
 
   private companion object {

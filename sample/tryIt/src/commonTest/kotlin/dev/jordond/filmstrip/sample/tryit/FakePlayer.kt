@@ -73,14 +73,14 @@ internal class FakePlayer(
 
   private fun setPlayWhenReady(wanted: Boolean) {
     val now = playerState.value
-    playerState.value = PlayerState(now.status, wanted, now.isStalled, now.isSeeking, now.duration)
+    playerState.value = PlayerState(now.status, wanted, now.isStalled, now.isSeeking, now.duration, shuttleRate = null)
   }
 
   fun show(
     status: PlaybackStatus,
     duration: Duration? = null,
   ) {
-    playerState.value = PlayerState(status, true, false, false, duration)
+    playerState.value = PlayerState(status, true, false, false, duration, shuttleRate = null)
   }
 }
 

@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FilterGraphBuilder
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -188,6 +189,9 @@ internal object HdrRender {
       hdrTransfer = transfer,
       frameRate = RATE,
       span = TimeRange.of(Duration.ZERO, length),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FIXTURE_SIZE,
     )
 }
 

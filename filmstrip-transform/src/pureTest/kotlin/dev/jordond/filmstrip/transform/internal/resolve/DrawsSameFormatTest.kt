@@ -87,6 +87,7 @@ class DrawsSameFormatTest {
           bitrate = bitrate,
           frameRate = frameRate,
           audioFormat = output.audioFormat,
+          keyFrameSpacing = null,
         ),
     )
 

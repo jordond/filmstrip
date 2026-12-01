@@ -204,6 +204,7 @@ internal fun outputFormatOf(
       bitrate = null,
       frameRate = encoding.target.frameRate,
       audioFormat = sourceAudio?.let { AudioFormat(sampleRate = it.sampleRate, channelCount = it.channelCount) },
+      keyFrameSpacing = null,
     )
   }
   val audioEncoder = ask.device.audio.firstOrNull { it.codec == audio.codec }

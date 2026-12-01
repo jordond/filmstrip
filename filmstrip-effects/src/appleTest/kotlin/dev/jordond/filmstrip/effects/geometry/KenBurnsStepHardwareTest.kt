@@ -198,6 +198,9 @@ class KenBurnsStepHardwareTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = SPAN,
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
 
     val CAPABILITIES =

@@ -101,6 +101,7 @@ internal fun resolvedTrack(
         bitrate = null,
         frameRate = frameRate,
         audioFormat = null,
+        keyFrameSpacing = null,
       ),
     layoutSize = FRAME_SIZE,
     fill = Fill.Black,

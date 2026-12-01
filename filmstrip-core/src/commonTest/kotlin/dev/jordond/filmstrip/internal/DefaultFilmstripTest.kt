@@ -357,8 +357,9 @@ class DefaultFilmstripTest {
     ): ExportPlan =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null),
+        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null, null),
         effectOrder = emptyList(),
+        inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),
         parity = EffectParity.Exact,
         duration = 4.seconds,

@@ -46,6 +46,7 @@ internal object PlanFixtures {
           bitrate = null,
           frameRate = 30,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = FRAME,
       fill = Fill.Solid(),
@@ -69,7 +70,7 @@ internal object PlanFixtures {
   val PLAN =
     PreviewPlan(
       resolved = resolvedAt(ResolvedHdr.ToneMap),
-      info = PreviewInfo(FRAME, 1f, EffectParity.Exact, emptyList(), emptyList()),
+      info = PreviewInfo(FRAME, 1f, EffectParity.Exact, emptyList(), emptyList(), inertNotices = emptyList()),
       spec = ExportSpec(),
       layoutSize = null,
     )

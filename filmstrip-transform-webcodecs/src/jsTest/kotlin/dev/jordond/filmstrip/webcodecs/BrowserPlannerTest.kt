@@ -334,6 +334,9 @@ class BrowserPlannerTest : BrowserPlannerCase() {
       hdrTransfer = transfer,
       frameRate = 30f,
       span = TimeRange.of(Duration.ZERO, 1.minutes),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = Size(1920, 1080),
     )
 
   // A pass this backend did not write owns the name of that uniform as much as this one does, and

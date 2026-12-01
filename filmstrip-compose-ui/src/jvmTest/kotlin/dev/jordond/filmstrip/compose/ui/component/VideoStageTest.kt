@@ -299,6 +299,7 @@ private class StageEngine(
       parity = EffectParity.Exact,
       parityNotes = emptyList(),
       fidelity = emptyList(),
+      inertNotices = emptyList(),
     )
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.compose-ui-stage-test")
@@ -356,7 +357,7 @@ private class StageEngine(
   override fun dispose(): Unit = Unit
 
   private companion object {
-    val READY = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH)
+    val READY = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH, shuttleRate = null)
   }
 }
 

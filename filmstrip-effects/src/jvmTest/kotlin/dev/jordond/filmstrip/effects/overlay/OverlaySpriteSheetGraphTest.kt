@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effect.StillRepeat
 import dev.jordond.filmstrip.effects.FRAME
 import dev.jordond.filmstrip.effects.attributes
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
@@ -306,6 +307,9 @@ class OverlaySpriteSheetGraphTest {
       hdrTransfer = null,
       frameRate = frameRate,
       span = span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
   }
 

@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.ffmpeg.support.HdrRender.CAPABILITIES
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.ImageSource
@@ -121,6 +122,9 @@ class FfmpegOverlaySizeMediaTest {
       hdrTransfer = null,
       frameRate = RATE,
       span = TimeRange.of(Duration.ZERO, 2.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   private fun jpegOf(size: Size): ByteArray {

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.export
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSink
 import kotlin.time.Duration
@@ -46,20 +47,26 @@ public sealed interface ExportStatus {
   /**
    * How far along the export is.
    *
+   * Only filmstrip builds one. A test makes its own with `testExportProgress` from `filmstrip-testing`.
+   *
    * @property fraction Completion in `0f..1f`. Monotonic: it never goes backwards.
    * @property position Media time processed so far, or null when the backend cannot report it.
    * @property estimatedRemaining Wall-clock estimate of the time left, or null before there is
    *   enough data for one.
    */
   @Poko
-  public class Progress(
-    public val fraction: Float,
-    public val position: Duration?,
-    public val estimatedRemaining: Duration?,
-  ) : ExportStatus
+  public class Progress
+    @InternalFilmstripApi
+    constructor(
+      public val fraction: Float,
+      public val position: Duration?,
+      public val estimatedRemaining: Duration?,
+    ) : ExportStatus
 
   /**
    * The export finished and wrote [output].
+   *
+   * Only filmstrip builds one. A test makes its own with `testExportSuccess` from `filmstrip-testing`.
    *
    * @property output Where the file is. A [MediaSink.Temporary] request is resolved to a real path here.
    * @property info What the written file turned out to be.
@@ -67,12 +74,14 @@ public sealed interface ExportStatus {
    * plan could not see, as [ExportSpec.strict] describes.
    */
   @Poko
-  public class Success(
-    public val output: MediaSink,
-    public val info: MediaInfo,
-    public val adjustments: List<Adjustment>,
-  ) : ExportStatus,
-    Finished
+  public class Success
+    @InternalFilmstripApi
+    constructor(
+      public val output: MediaSink,
+      public val info: MediaInfo,
+      public val adjustments: List<Adjustment>,
+    ) : ExportStatus,
+      Finished
 
   /**
    * The export failed.

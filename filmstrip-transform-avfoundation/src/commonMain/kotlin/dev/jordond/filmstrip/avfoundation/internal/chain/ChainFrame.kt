@@ -336,6 +336,8 @@ internal fun FrameInfo.measuring(
       frameRate = attributes.frameRate,
       span = attributes.span,
       previewClock = attributes.previewClock,
+      opaque = NormalizedRect.Full,
+      storedSize = input,
     )
   return FrameInfo(measured, compositionTime)
 }

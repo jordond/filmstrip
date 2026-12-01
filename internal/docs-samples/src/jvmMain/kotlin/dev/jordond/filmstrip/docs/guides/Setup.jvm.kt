@@ -1,17 +1,20 @@
 package dev.jordond.filmstrip.docs.guides
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.bundled.ffmpegBundled
-import dev.jordond.filmstrip.ffmpeg.ffmpeg
+import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
 
 internal fun setupFfmpeg(): Filmstrip {
   // region setup-ffmpeg
   val filmstrip =
     Filmstrip {
-      ffmpeg {
-        executablePath = "/opt/homebrew/bin/ffmpeg"
-        probePath = "/opt/homebrew/bin/ffprobe"
-      }
+      ffmpegBackend(
+        FfmpegConfig(
+          executablePath = "/opt/homebrew/bin/ffmpeg",
+          probePath = "/opt/homebrew/bin/ffprobe",
+        ),
+      )
     }
   // endregion
   return filmstrip

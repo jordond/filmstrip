@@ -173,6 +173,7 @@ public sealed interface BlockDamage {
   /**
    * The block shows the pixel row just above itself down its whole height.
    */
+  @InternalFilmstripApi
   public data object Smear : BlockDamage
 
   /**
@@ -181,6 +182,7 @@ public sealed interface BlockDamage {
    * @property dx Blocks to the right, negative to the left.
    * @property dy Blocks down, negative up.
    */
+  @InternalFilmstripApi
   public data class Displace(
     public val dx: Int,
     public val dy: Int,

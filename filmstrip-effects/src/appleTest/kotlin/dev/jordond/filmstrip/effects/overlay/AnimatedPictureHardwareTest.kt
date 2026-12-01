@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.effects.overlay.OverlayFixtures.at
 import dev.jordond.filmstrip.effects.renderingContext
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -295,7 +296,19 @@ class AnimatedPictureHardwareTest {
   @Test
   fun `a flipbook with no output frame rate is refused by name`() {
     val bytes = AnimatedApngs.bytes(COUNTER_CANVAS, AnimatedPictures.counterOps())
-    val unset = Attributes(FRAME, FRAME, FRAME, ColorSpace.Bt709, null, null, SPAN)
+    val unset =
+      Attributes(
+        FRAME,
+        FRAME,
+        FRAME,
+        ColorSpace.Bt709,
+        null,
+        null,
+        SPAN,
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
+      )
 
     resolve(overlayOf(bytes, COUNTER_CANVAS), unset).shouldBeInstanceOf<EffectResolution.Unsupported>().message shouldBe
       ANIMATED_NO_GRID

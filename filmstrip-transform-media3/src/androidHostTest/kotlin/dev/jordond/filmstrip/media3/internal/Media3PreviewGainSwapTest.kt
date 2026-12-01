@@ -234,6 +234,7 @@ class Media3PreviewGainSwapTest {
           bitrate = null,
           frameRate = 30,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = size,
       fill = Fill.Black,

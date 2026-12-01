@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.color.createCodeSpace
 import dev.jordond.filmstrip.effects.renderingContext
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -391,6 +392,9 @@ class SpatialCoreImageHardwareTest {
     hdrTransfer = transfer,
     frameRate = 30f,
     span = TimeRange.of(Duration.ZERO, 4.seconds),
+    opaque = NormalizedRect.Full,
+    previewClock = null,
+    storedSize = size,
   )
 
   // Premultiplied red and alpha, rows from the top.

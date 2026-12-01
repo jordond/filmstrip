@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.test
 
+import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.audio.AudioKernel
 import dev.jordond.filmstrip.effect.EffectId
@@ -18,8 +19,9 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * @property amplitude The peak of the tone, on the -1 to 1 scale.
  */
-public data class TimelineBursts(
-  val amplitude: Float,
+@Poko
+public class TimelineBursts(
+  public val amplitude: Float,
 ) : AudioEffectSpec {
   override val id: EffectId get() = ID
 

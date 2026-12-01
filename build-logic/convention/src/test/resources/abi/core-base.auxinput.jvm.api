@@ -1,0 +1,11 @@
+public final class dev/jordond/filmstrip/effect/AuxInput {
+	public fun <init> (Ldev/jordond/filmstrip/media/ImageSource;Ljava/util/List;Ldev/jordond/filmstrip/effect/AuxTimeline;Ldev/jordond/filmstrip/effect/StillRepeat;)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/media/ImageSource;Ljava/util/List;Ldev/jordond/filmstrip/effect/AuxTimeline;Ldev/jordond/filmstrip/effect/StillRepeat;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChain ()Ljava/util/List;
+	public final fun getImage ()Ldev/jordond/filmstrip/media/ImageSource;
+	public final fun getRepeat ()Ldev/jordond/filmstrip/effect/StillRepeat;
+	public final fun getTimeline ()Ldev/jordond/filmstrip/effect/AuxTimeline;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}

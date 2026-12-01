@@ -435,7 +435,7 @@ class EncoderChoiceTest {
         fixture.resolve(edit).tracks,
       )
 
-    format shouldBe OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, 30, AudioFormat(37_800, 2))
+    format shouldBe OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, 30, AudioFormat(37_800, 2), null)
   }
 
   @Test
@@ -467,7 +467,7 @@ class EncoderChoiceTest {
         tracks,
       )
 
-    encoded shouldBe OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, 25, AudioFormat(44_100, 1))
+    encoded shouldBe OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, 25, AudioFormat(44_100, 1), null)
     silent.audioCodec shouldBe AudioCodec.None
     silent.audioFormat.shouldBeNull()
   }

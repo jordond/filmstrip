@@ -141,6 +141,7 @@ class CoreImageChainFailureTest {
           bitrate = null,
           frameRate = FRAME_RATE,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,

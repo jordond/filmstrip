@@ -20,6 +20,17 @@ class FrameBuildersTest {
     pixels.chunked(4).distinct() shouldBe listOf(listOf<Byte>(0, 0, 0, -1))
     frame.image.close()
   }
+
+  @Test
+  fun `a thumbnail is a picture of the size asked for at its time`() {
+    if (!hostMakesImages) return
+    val thumbnail = testThumbnail(presentationTime = 3.seconds, widthPx = 6, heightPx = 4)
+
+    thumbnail.presentationTime shouldBe 3.seconds
+    thumbnail.image.widthPx shouldBe 6
+    thumbnail.image.heightPx shouldBe 4
+    thumbnail.image.close()
+  }
 }
 
 /**

@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -141,6 +142,9 @@ abstract class CoreImageColorCase {
       hdrTransfer = transfer,
       frameRate = 30f,
       span = SPAN,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME_SIZE,
     )
 
   internal companion object {
@@ -157,6 +161,9 @@ abstract class CoreImageColorCase {
           hdrTransfer = null,
           frameRate = 30f,
           span = SPAN,
+          opaque = NormalizedRect.Full,
+          previewClock = null,
+          storedSize = FRAME_SIZE,
         ),
         Duration.ZERO,
       )

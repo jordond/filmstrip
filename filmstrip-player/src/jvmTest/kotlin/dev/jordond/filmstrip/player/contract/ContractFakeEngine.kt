@@ -311,6 +311,7 @@ internal class ContractFakeEngine(
         parity = EffectParity.Exact,
         parityNotes = emptyList(),
         fidelity = emptyList(),
+        inertNotices = emptyList(),
       )
   }
 }

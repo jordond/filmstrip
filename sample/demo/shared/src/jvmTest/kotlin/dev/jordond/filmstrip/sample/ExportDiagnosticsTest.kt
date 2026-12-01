@@ -4,15 +4,11 @@ import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
-import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportEngine
-import dev.jordond.filmstrip.export.ExportEstimate
-import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -20,6 +16,9 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.testing.testAdjustment
+import dev.jordond.filmstrip.testing.testExportPlan
+import dev.jordond.filmstrip.testing.testOutputFormat
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +35,7 @@ import kotlin.time.Duration.Companion.seconds
 class ExportDiagnosticsTest {
   @Test
   fun `an adjusted export logs what was asked for and what it became`() {
-    val adjustment = Adjustment(AdjustmentKind.CodecFallback, "hevc", "h264", "No HEVC encoder.")
+    val adjustment = testAdjustment(AdjustmentKind.CodecFallback, "hevc", "h264", "No HEVC encoder.")
     val state =
       SampleAppState(
         filmstrip = Filmstrip { autoRegister(false).addExportEngineFactory { AdjustingEngine(listOf(adjustment)) } },
@@ -55,8 +54,8 @@ class ExportDiagnosticsTest {
   fun `two adjustments of one kind both reach the log`() {
     val adjustments =
       listOf(
-        Adjustment(AdjustmentKind.CodecFallback, "hevc", "h264", "No HEVC encoder."),
-        Adjustment(AdjustmentKind.CodecFallback, "opus", "aac", "No Opus encoder."),
+        testAdjustment(AdjustmentKind.CodecFallback, "hevc", "h264", "No HEVC encoder."),
+        testAdjustment(AdjustmentKind.CodecFallback, "opus", "aac", "No Opus encoder."),
       )
     val state =
       SampleAppState(
@@ -73,16 +72,9 @@ class ExportDiagnosticsTest {
   }
 
   private fun plan(): ExportPlan =
-    ExportPlan(
-      path = ExportPath.Transcode,
-      output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null),
-      effectOrder = emptyList(),
-      estimate = ExportEstimate(null, null, null, isCopy = false),
-      parity = EffectParity.Exact,
+    testExportPlan(
+      output = testOutputFormat(size = Size(1280, 720), bitrate = null, audioFormat = null),
       duration = 4.seconds,
-      copyBlockedBy = emptyList(),
-      composition = Composition(tracks = emptyList()),
-      spec = ExportSpec(),
     )
 
   private class AdjustingEngine(

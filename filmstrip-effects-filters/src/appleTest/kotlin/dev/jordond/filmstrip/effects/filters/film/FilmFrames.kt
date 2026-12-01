@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.effects.filters.film
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effects.color.createCodeSpace
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import kotlinx.cinterop.BetaInteropApi
@@ -43,6 +44,9 @@ internal fun filmAttributes(
   hdrTransfer = null,
   frameRate = 30f,
   span = TimeRange(0.seconds, 4.seconds),
+  opaque = NormalizedRect.Full,
+  previewClock = null,
+  storedSize = Size(width, height),
 )
 
 // The bounds read default to the whole frame, and a tile reads a part of it from its bottom left corner.

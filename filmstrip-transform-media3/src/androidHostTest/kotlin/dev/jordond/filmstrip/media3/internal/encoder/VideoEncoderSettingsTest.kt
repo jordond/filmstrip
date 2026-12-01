@@ -52,6 +52,8 @@ class VideoEncoderSettingsTest {
 
   @Test
   fun `a plan with no key frame spacing asks for none`() {
-    keyFrameSecondsOf(OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, null, 30, null)).shouldBeNull()
+    keyFrameSecondsOf(
+      OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, null, 30, null, keyFrameSpacing = null),
+    ).shouldBeNull()
   }
 }

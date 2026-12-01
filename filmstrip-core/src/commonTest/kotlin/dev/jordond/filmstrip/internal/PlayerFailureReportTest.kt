@@ -106,7 +106,7 @@ class PlayerFailureReportTest {
   }
 
   private fun push(status: PlaybackStatus) {
-    engine.push { onStateChanged(PlayerState(status, false, false, false, Duration.ZERO)) }
+    engine.push { onStateChanged(PlayerState(status, false, false, false, Duration.ZERO, shuttleRate = null)) }
   }
 
   private companion object {

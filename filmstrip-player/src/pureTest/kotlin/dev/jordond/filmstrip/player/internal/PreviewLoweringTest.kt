@@ -414,6 +414,7 @@ class PreviewLoweringTest {
             bitrate = null,
             frameRate = 30,
             audioFormat = null,
+            keyFrameSpacing = null,
           ),
         layoutSize = NATURAL,
         fill = Fill.Black,

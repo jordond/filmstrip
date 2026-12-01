@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.effects.overlay.OverlayFixtures.pixels
 import dev.jordond.filmstrip.effects.renderingContext
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
@@ -330,9 +331,32 @@ class SpriteSheetHardwareTest {
   ): CoreImageEffect = resolution(spec, attributes).shouldBeInstanceOf<EffectResolution.Resolved>().effect.step
 
   private fun hdrAttributes(transfer: HdrTransfer) =
-    Attributes(FRAME, FRAME, FRAME, ColorSpace.Bt2020, transfer, RATE.toFloat(), SPAN)
+    Attributes(
+      FRAME,
+      FRAME,
+      FRAME,
+      ColorSpace.Bt2020,
+      transfer,
+      RATE.toFloat(),
+      SPAN,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
+    )
 
-  private fun attributesAt(frameRate: Float?) = Attributes(FRAME, FRAME, FRAME, ColorSpace.Bt709, null, frameRate, SPAN)
+  private fun attributesAt(frameRate: Float?) =
+    Attributes(
+      FRAME,
+      FRAME,
+      FRAME,
+      ColorSpace.Bt709,
+      null,
+      frameRate,
+      SPAN,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
+    )
 
   private fun background(): CIImage = CIImage(color = CIColor.blackColor).imageByCroppingToRect(FRAME_RECT)
 

@@ -50,6 +50,64 @@ public class ExportSpec(
   public val strict: Boolean = false,
   public val keyFrameInterval: Duration? = null,
 ) {
+  /**
+   * A copy at most [heightPx] tall, or at the composition's own height when null.
+   */
+  public fun withHeightPx(heightPx: Int?): ExportSpec = copy(heightPx = heightPx)
+
+  /**
+   * A copy aiming for [bitrate], or letting filmstrip pick one from the quality tier when null.
+   */
+  public fun withBitrate(bitrate: Bitrate?): ExportSpec = copy(bitrate = bitrate)
+
+  /**
+   * A copy at a different quality tier, or the default tier when null.
+   */
+  public fun withQuality(quality: VideoQuality?): ExportSpec = copy(quality = quality)
+
+  /**
+   * A copy that encodes video with [videoCodec].
+   */
+  public fun withVideoCodec(videoCodec: VideoCodec): ExportSpec = copy(videoCodec = videoCodec)
+
+  /**
+   * A copy that encodes audio with [audioCodec].
+   */
+  public fun withAudioCodec(audioCodec: AudioCodec): ExportSpec = copy(audioCodec = audioCodec)
+
+  /**
+   * A copy at a different frame rate, or the source's own when null.
+   */
+  public fun withFrameRate(frameRate: Int?): ExportSpec = copy(frameRate = frameRate)
+
+  /**
+   * A copy that handles high dynamic range with [hdr].
+   */
+  public fun withHdr(hdr: HdrMode): ExportSpec = copy(hdr = hdr)
+
+  /**
+   * A copy that fails rather than falls back when [strict] is true.
+   */
+  public fun withStrict(strict: Boolean): ExportSpec = copy(strict = strict)
+
+  /**
+   * A copy with a different longest gap between key frames, or one second when null.
+   */
+  public fun withKeyFrameInterval(keyFrameInterval: Duration?): ExportSpec = copy(keyFrameInterval = keyFrameInterval)
+
+  private fun copy(
+    heightPx: Int? = this.heightPx,
+    bitrate: Bitrate? = this.bitrate,
+    quality: VideoQuality? = this.quality,
+    videoCodec: VideoCodec = this.videoCodec,
+    audioCodec: AudioCodec = this.audioCodec,
+    frameRate: Int? = this.frameRate,
+    hdr: HdrMode = this.hdr,
+    strict: Boolean = this.strict,
+    keyFrameInterval: Duration? = this.keyFrameInterval,
+  ): ExportSpec =
+    ExportSpec(heightPx, bitrate, quality, videoCodec, audioCodec, frameRate, hdr, strict, keyFrameInterval)
+
   public companion object {
     /**
      * A preset for sharing online. It asks for at most 1080p at 4 Mbps in H.264, tone mapped to SDR. Audio codec and

@@ -57,8 +57,9 @@ class EngineVideoPlayerTest {
   fun whatTheEnginePushesReachesStateAndPreviewInfo() {
     val engine = FakePlayerEngine()
     val player = EngineVideoPlayer(engine, FIRST, ComponentRegistry.Builder().build())
-    val ready = PlayerState(PlaybackStatus.Ready, true, false, false, 4.seconds)
-    val info = PreviewInfo(Size(1280, 720), 0.5f, EffectParity.Exact, emptyList(), emptyList())
+    val ready = PlayerState(PlaybackStatus.Ready, true, false, false, 4.seconds, shuttleRate = null)
+    val info =
+      PreviewInfo(Size(1280, 720), 0.5f, EffectParity.Exact, emptyList(), emptyList(), inertNotices = emptyList())
 
     player.state.value shouldBe PlayerState.Initial
 
@@ -91,7 +92,11 @@ class EngineVideoPlayerTest {
       backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
         player.readbackPositions(33.milliseconds).collect { reads += it }
       }
-      engine.push { onStateChanged(PlayerState(PlaybackStatus.Ready, false, false, false, 4.seconds)) }
+      engine.push {
+        onStateChanged(
+          PlayerState(PlaybackStatus.Ready, false, false, false, 4.seconds, shuttleRate = null),
+        )
+      }
       reads shouldBe listOf(Duration.ZERO)
 
       engine.push { onFrameRedrawn() }
@@ -109,7 +114,11 @@ class EngineVideoPlayerTest {
       backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
         player.readbackPositions(33.milliseconds).collect { reads += it }
       }
-      engine.push { onStateChanged(PlayerState(PlaybackStatus.Ready, false, false, false, 4.seconds)) }
+      engine.push {
+        onStateChanged(
+          PlayerState(PlaybackStatus.Ready, false, false, false, 4.seconds, shuttleRate = null),
+        )
+      }
       reads shouldBe listOf(Duration.ZERO)
 
       engine.push { onEvent(PlaybackEvent.FirstFrameRendered) }
@@ -213,7 +222,7 @@ class EngineVideoPlayerTest {
     val engine = FakePlayerEngine()
     val player = EngineVideoPlayer(engine, FIRST, ComponentRegistry.Builder().build())
     val heard = mutableListOf<PlayerState>()
-    val ready = PlayerState(PlaybackStatus.Ready, false, false, false, 4.seconds)
+    val ready = PlayerState(PlaybackStatus.Ready, false, false, false, 4.seconds, shuttleRate = null)
 
     player.addStateListener { heard += it }
     engine.push { onPosition(1.seconds) }

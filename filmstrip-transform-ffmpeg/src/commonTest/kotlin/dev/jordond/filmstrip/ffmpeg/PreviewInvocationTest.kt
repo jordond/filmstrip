@@ -485,6 +485,7 @@ class PreviewInvocationTest {
         bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30),
         frameRate = 30,
         audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
+        keyFrameSpacing = null,
       )
 
     val TOOLCHAIN =

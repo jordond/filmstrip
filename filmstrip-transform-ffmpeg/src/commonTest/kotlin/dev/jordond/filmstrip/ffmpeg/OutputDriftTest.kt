@@ -131,6 +131,7 @@ class OutputDriftTest {
           bitrate = null,
           frameRate = 30,
           audioFormat = audioFormat,
+          keyFrameSpacing = null,
         ),
       effectOrder = emptyList(),
       estimate = ExportEstimate(null, null, null, isCopy = false),
@@ -143,6 +144,8 @@ class OutputDriftTest {
           audio(audio)
         },
       spec = ExportSpec(),
+      droppedEffects = emptyList(),
+      inertNotices = emptyList(),
     )
 
   private fun written(

@@ -19,6 +19,27 @@ public class StillSpec(
   public val format: StillFormat = StillFormat.Jpeg,
   public val quality: Int = DEFAULT_QUALITY,
   public val heightPx: Int? = null,
-)
+) {
+  /**
+   * A copy encoded as [format].
+   */
+  public fun withFormat(format: StillFormat): StillSpec = copy(format = format)
+
+  /**
+   * A copy that keeps [quality] of a lossy image, from 0 to 100.
+   */
+  public fun withQuality(quality: Int): StillSpec = copy(quality = quality)
+
+  /**
+   * A copy encoded [heightPx] tall, or at the frame's own height when null.
+   */
+  public fun withHeightPx(heightPx: Int?): StillSpec = copy(heightPx = heightPx)
+
+  private fun copy(
+    format: StillFormat = this.format,
+    quality: Int = this.quality,
+    heightPx: Int? = this.heightPx,
+  ): StillSpec = StillSpec(format, quality, heightPx)
+}
 
 private const val DEFAULT_QUALITY = 90

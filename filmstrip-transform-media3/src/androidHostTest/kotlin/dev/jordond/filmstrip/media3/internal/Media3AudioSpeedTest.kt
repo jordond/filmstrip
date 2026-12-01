@@ -216,6 +216,7 @@ class Media3AudioSpeedTest {
           bitrate = null,
           frameRate = 30,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = Size(640, 360),
       fill = Fill.Black,

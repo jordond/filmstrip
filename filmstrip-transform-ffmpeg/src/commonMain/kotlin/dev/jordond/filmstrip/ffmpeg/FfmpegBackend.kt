@@ -17,28 +17,11 @@ import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.failure.FFMPEG_BACKEND
 
 /**
- * Sets how the ffmpeg backend finds its binaries and what it passes them.
- *
- * The backend registers itself when `filmstrip-transform-ffmpeg` is a dependency and reads this config when the
- * instance first needs ffmpeg, so this call can go anywhere in the block. A later call replaces an earlier one.
- *
- * ```kotlin
- * val filmstrip = Filmstrip {
- *   ffmpeg { executablePath = "/opt/ffmpeg/bin/ffmpeg" }
- * }
- * ```
- *
- * @param block Sets the config's fields.
- * @return This builder.
- */
-public fun FilmstripBuilder.ffmpeg(block: FfmpegConfig.Builder.() -> Unit): FilmstripBuilder =
-  option(FFMPEG_CONFIG, FfmpegConfig.Builder().apply(block).build())
-
-/**
  * Registers the ffmpeg backend, so `probe`, `plan`, `export` and `capabilities` work on the desktop.
  *
  * The backend registers itself when its artifact is a dependency, so a builder only calls this with discovery turned
- * off. It runs the config [ffmpeg] set, or the default one. A second call on the same builder does nothing.
+ * off. It runs the config the last `ffmpegBackend(config)` set, or the default one. A second call on the same builder
+does nothing.
  *
  * This artifact links no ffmpeg and carries none. It drives an `ffmpeg` and an `ffprobe` as separate programs over
  * an argument list and a pipe. They are the ones already on the machine, unless `filmstrip-transform-ffmpeg-bundled`
@@ -54,7 +37,16 @@ public fun FilmstripBuilder.ffmpeg(block: FfmpegConfig.Builder.() -> Unit): Film
 public fun FilmstripBuilder.ffmpegBackend(): FilmstripBuilder = install(FfmpegRegistrar())
 
 /**
- * Sets [config] the way [ffmpeg] does, then registers the ffmpeg backend.
+ * Sets how the ffmpeg backend finds its binaries and what it passes them, then registers the backend.
+ *
+ * The backend reads [config] when the instance first needs ffmpeg, so this call can go anywhere in the block, with
+ * discovery on or off. A later call replaces an earlier config and registers no second backend.
+ *
+ * ```kotlin
+ * val filmstrip = Filmstrip {
+ *   ffmpegBackend(FfmpegConfig(executablePath = "/opt/ffmpeg/bin/ffmpeg"))
+ * }
+ * ```
  *
  * @param config How to find ffmpeg and what to pass it.
  * @return This builder.
