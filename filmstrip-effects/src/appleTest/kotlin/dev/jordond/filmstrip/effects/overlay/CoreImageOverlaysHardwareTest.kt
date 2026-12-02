@@ -17,13 +17,6 @@ import platform.CoreImage.CIColor
 import platform.CoreImage.CIImage
 import kotlin.test.Test
 
-/**
- * The overlay placement arithmetic, on the cases that tell a Y flip from its absence.
- *
- * A symmetric placement lands in the same spot under either Y direction and proves nothing, so
- * every case here is asymmetric. Two opposite corners, unequal margins on the two axes, and an
- * overlay whose own aspect differs from the frame's.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CoreImageOverlaysHardwareTest {
   @Test
@@ -33,18 +26,14 @@ class CoreImageOverlaysHardwareTest {
     val placement = ImageOverlay(image = NO_IMAGE, corner = Corner.BottomEnd).placedOn(frame, raster)
 
     placement.transformOnto(frame, raster).useContents {
-      // Scaled from the raster's own pixels to the drawn size.
       a shouldBe (placement.size.width.toDouble() / raster.width plusOrMinus TOLERANCE)
       d shouldBe (placement.size.height.toDouble() / raster.height plusOrMinus TOLERANCE)
       tx shouldBe (leftOf(placement, frame) plusOrMinus TOLERANCE)
       ty shouldBe (flippedBottomOf(placement, frame) plusOrMinus TOLERANCE)
-      // The margin is a fraction of the shorter side, so the right and bottom insets match on a wide frame.
       ty shouldBe (frame.width - tx - placement.size.width plusOrMinus TOLERANCE)
     }
   }
 
-  // The overlay's own anchor flips against the overlay's height, not the frame's. Getting that
-  // wrong moves a top-start badge by its own height, which a bottom-end one does not show.
   @Test
   fun `puts a top-start watermark the same distance from the top`() {
     val frame = Size(1920, 1080)
@@ -54,7 +43,6 @@ class CoreImageOverlaysHardwareTest {
     placement.transformOnto(frame, raster).useContents {
       tx shouldBe (leftOf(placement, frame) plusOrMinus TOLERANCE)
       ty shouldBe (flippedBottomOf(placement, frame) plusOrMinus TOLERANCE)
-      // The top edge sits as far down from the frame's top as the left edge sits in from its side.
       frame.height - (ty + placement.size.height) shouldBe (tx plusOrMinus TOLERANCE)
     }
   }
@@ -73,8 +61,6 @@ class CoreImageOverlaysHardwareTest {
     startTransform.second shouldBe (frame.height - endTransform.second - end.size.height plusOrMinus TOLERANCE)
   }
 
-  // TextOverlay carries no margin. The same point is taken in the block and in the frame, so a bottom
-  // centre anchor puts the block's bottom edge on the frame's.
   @Test
   fun `sits a bottom-centre text block on the frame's bottom edge`() {
     val frame = Size(1280, 720)
@@ -96,9 +82,6 @@ class CoreImageOverlaysHardwareTest {
     image.withAlpha(1.5f) shouldBeSameInstanceAs image
   }
 
-  // The color matrix unpremultiplies and premultiplies around the alpha row, so a half alpha overlay
-  // reads half its alpha in the premultiplied buffer and keeps its own color once divided back out.
-  // Scaling the color rows as well would read a quarter of the color here.
   @Test
   fun `scales only the alpha and keeps the color`() {
     val pixel = centreOf(solid(RED).withAlpha(HALF).imageByCompositingOverImage(clear()))
@@ -112,8 +95,6 @@ class CoreImageOverlaysHardwareTest {
     centreOf(solid(RED).withAlpha(-0.5f).imageByCompositingOverImage(clear()))[ALPHA] shouldBe 0f
   }
 
-  // White at half opacity over black lands halfway between the two codes on SDR, and halfway between
-  // the two lights on HDR, which reads well above halfway once carried back into codes.
   @Test
   fun `blends an sdr frame on its codes and an hdr frame in light`() {
     val sdr = overlayCentreOf(composite(transfer = null))[0]
@@ -123,7 +104,6 @@ class CoreImageOverlaysHardwareTest {
     withClue("the hdr blend read $hdr against the sdr blend's $sdr") { (hdr > sdr + LIGHT_GAP) shouldBe true }
   }
 
-  // The far corner from the badge, well clear of the soft edge an upscaled raster carries past its own.
   @Test
   fun `leaves the frame outside the placed overlay as it was`() {
     val corner = pixelAt(composite(transfer = null), FRAME.width - 1f, FRAME.height - 1f)
@@ -132,7 +112,6 @@ class CoreImageOverlaysHardwareTest {
     corner[ALPHA] shouldBe 1f
   }
 
-  // A top-start badge, a fifth of the frame wide.
   private fun composite(transfer: HdrTransfer?): CIImage =
     solid(WHITE, RASTER).compositedOnto(solid(BLACK), badge(), FRAME, HALF, transfer, ColorSpace.Bt709)
 
@@ -144,13 +123,11 @@ class CoreImageOverlaysHardwareTest {
     return pixelAt(image, (rect.left + rect.width / 2) * FRAME.width, (rect.top + rect.height / 2) * FRAME.height)
   }
 
-  // The overlay's left edge in pixels, as the shared placement puts it from the frame's top-left.
   private fun leftOf(
     placement: OverlayPlacement,
     frame: Size,
   ): Double = placement.rectOn(frame).left.toDouble() * frame.width
 
-  // The overlay's bottom edge in Core Image's bottom-up pixels, flipped from the shared placement's top edge.
   private fun flippedBottomOf(
     placement: OverlayPlacement,
     frame: Size,
@@ -158,7 +135,6 @@ class CoreImageOverlaysHardwareTest {
 
   private fun centreOf(image: CIImage): FloatArray = pixelAt(image, FRAME.width / 2f, FRAME.height / 2f)
 
-  // The pixel at x and y from the frame's top-left, four floats in the frame's own codes.
   private fun pixelAt(
     image: CIImage,
     x: Float,
@@ -169,7 +145,6 @@ class CoreImageOverlaysHardwareTest {
     return pixels.copyOfRange(offset, offset + OverlayFixtures.CHANNELS)
   }
 
-  // Pure red as the frame's own codes read it, which is what an unpremultiplied red channel comes back as.
   private fun redCode(): Float = centreOf(solid(RED))[RED_CHANNEL]
 
   private fun solid(
@@ -189,10 +164,8 @@ class CoreImageOverlaysHardwareTest {
     const val RED_CHANNEL = 0
     const val ALPHA = 3
 
-    // A code value or two of a half float working format.
     const val CODE_DRIFT = 2.0 / 255.0
 
-    // How far above the code blend a blend in linear light lands for white over black at half.
     const val LIGHT_GAP = 0.1f
     val WHITE: CIColor = CIColor.colorWithRed(1.0, green = 1.0, blue = 1.0)
     val BLACK: CIColor = CIColor.colorWithRed(0.0, green = 0.0, blue = 0.0)

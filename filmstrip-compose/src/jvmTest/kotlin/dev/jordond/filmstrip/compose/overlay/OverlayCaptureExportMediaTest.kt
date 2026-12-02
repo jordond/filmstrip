@@ -44,10 +44,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An element a stage recorded, planned with its overlays and exported through ffmpeg, lands on the pixels its bounds
- * name.
- */
 @OptIn(ExperimentalTestApi::class, InternalFilmstripApi::class)
 class OverlayCaptureExportMediaTest {
   @Test
@@ -115,7 +111,6 @@ class OverlayCaptureExportMediaTest {
     return overlays
   }
 
-  // The bake waits on the stage's next draw, which only a pumped test clock gives it.
   private suspend fun <T> ComposeUiTest.whileTheStageDraws(work: Deferred<T>): T {
     while (!work.isCompleted) {
       mainClock.advanceTimeByFrame()
@@ -202,14 +197,11 @@ class OverlayCaptureExportMediaTest {
         frame(OutputFrame.Fixed(OUTPUT))
       }
 
-    // 200 by 60 dp at the layout density of 3.
     val PLATE_PX = IntSize(600, 180)
     const val RGB = 3
     const val PATCH = 2
     const val CORNER_INSET = 6
 
-    // How far a channel may read off its colour after a 4:2:0 encode. The plate and the solid sit about 100 codes
-    // apart on red and blue.
     const val DRIFT = 12
   }
 }

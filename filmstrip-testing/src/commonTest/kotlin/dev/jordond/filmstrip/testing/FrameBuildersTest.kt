@@ -20,7 +20,4 @@ class FrameBuildersTest {
   }
 }
 
-/**
- * Whether this host has a real picture type. False on the Android host, whose framework is a stub.
- */
 internal expect val hostMakesImages: Boolean

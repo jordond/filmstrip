@@ -77,8 +77,6 @@ class CropConstraintTest {
 
   @Test
   fun `Free translates the Body without resizing, and stops it at the frame edge`() {
-    // A rect dragged 0.5 right and 0.1 down from a mid-range position, which would run its right
-    // edge past the frame.
     val proposed = NormalizedRect(0.8f, 0.4f, 1.1f, 0.6f)
 
     val result = MIN.constrain(proposed, CropHandle.Body)
@@ -92,8 +90,6 @@ class CropConstraintTest {
   fun `FixedAspect sizes a corner drag from the width and keeps the ratio`() {
     val constraint = CropConstraint.FixedAspect(ratio = 2f, minWidth = 0.1f)
 
-    // The drag also moved bottom to 0.9, which the ratio overrides: the corner drag is sized by
-    // the horizontal component alone.
     val proposed = NormalizedRect(0.2f, 0.2f, 0.8f, 0.9f)
 
     constraint.constrain(proposed, CropHandle.BottomRight) shouldBeCloseTo NormalizedRect(0.2f, 0.2f, 0.8f, 0.5f)
@@ -103,8 +99,6 @@ class CropConstraintTest {
   fun `FixedAspect holds the opposite edge fixed and grows the other axis around its centre`() {
     val constraint = CropConstraint.FixedAspect(ratio = 2f, minWidth = 0.1f)
 
-    // Only the right edge is dragged. Left must stay exactly where it was, and the vertical axis
-    // must grow symmetrically around its original centre (0.4) to keep the ratio.
     val proposed = NormalizedRect(0.2f, 0.3f, 0.9f, 0.5f)
 
     val result = constraint.constrain(proposed, CropHandle.Right)
@@ -118,7 +112,6 @@ class CropConstraintTest {
   fun `FixedAspect stops a shrink at the smallest rectangle the ratio and minimum allow`() {
     val constraint = CropConstraint.FixedAspect(ratio = 2f, minWidth = 0.1f)
 
-    // Already at the minimum: width 0.1, height 0.05, ratio 2. A further shrink must not move it.
     val atMinimum = NormalizedRect(0.4f, 0.3f, 0.5f, 0.35f)
     val proposed = NormalizedRect(0.4f, 0.3f, 0.42f, 0.35f)
 
@@ -129,7 +122,6 @@ class CropConstraintTest {
   fun `FixedAspect never lets a corner drag leave the frame`() {
     val constraint = CropConstraint.FixedAspect(ratio = 2f, minWidth = 0.1f)
 
-    // TopLeft dragged far past both edges of the frame, anchored at (0.5, 0.5).
     val proposed = NormalizedRect(-0.5f, -0.5f, 0.5f, 0.5f)
 
     constraint.constrain(proposed, CropHandle.TopLeft) shouldBeCloseTo NormalizedRect(0f, 0.25f, 0.5f, 0.5f)
@@ -148,8 +140,6 @@ class CropConstraintTest {
 
   @Test
   fun `lockedTo divides the picture ratio by the frame's own aspect`() {
-    // 4:3 held on a 16:9 frame. Both readings agree at 1:1 on a square frame, so the ratio tested
-    // here is neither the picture's nor the frame's.
     val constraint = CropConstraint.lockedTo(AspectRatio.Classic, frameAspect = 16f / 9f)
 
     constraint.shouldBeInstanceOf<CropConstraint.FixedAspect>().ratio shouldBeCloseTo 0.75f
@@ -181,8 +171,6 @@ class CropConstraintTest {
   private companion object {
     val MIN = CropConstraint.Free(minWidth = 0.1f, minHeight = 0.1f)
 
-    // Every expected value here is hand-computed independently of the code under test, and a
-    // handful of subtractions land a float a bit off a literal that names the same number.
     const val EPSILON = 0.0001f
 
     infix fun Float.shouldBeCloseTo(expected: Float) {

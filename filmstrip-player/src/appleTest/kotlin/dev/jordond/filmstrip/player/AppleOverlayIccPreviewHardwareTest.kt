@@ -36,13 +36,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Color described overlay pictures in a preview frame read, drawn over the fill inside a gap.
- *
- * Two ICC tagged pictures and a `cICP` one are each held to [pictureSrgbCodes] of their texel, read through the
- * description core reads out of the picture's bytes, the codes an SDR export draws it at. The preview so reads a
- * described picture through the same raster the export does.
- */
 class AppleOverlayIccPreviewHardwareTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -91,16 +84,12 @@ class AppleOverlayIccPreviewHardwareTest {
     corner: Corner,
   ): ImageOverlay = ImageOverlay(ImageSource.ofBytes(picture.png), corner, BADGE_MARGIN, BADGE_SCALE)
 
-  /**
-   * A badge picture's name, its PNG painted [texel] all over and that texel.
-   */
   private class Badge(
     val name: String,
     val png: ByteArray,
     val texel: Int,
   )
 
-  // The fixture clip waits GAP_LENGTH on its track, so the video opens on a gap only the fill covers.
   private fun compositionOf(badges: List<ImageOverlay>): Composition =
     Composition(
       tracks =
@@ -117,13 +106,10 @@ class AppleOverlayIccPreviewHardwareTest {
   private companion object {
     val GAP_LENGTH = 1.seconds
 
-    // Inside the gap and on the fixture's 30fps grid, rather than at either end of the gap.
     val IN_GAP = 400.milliseconds
 
     val BADGE = Size(64, 64)
 
-    // Linear sRGB moves a mid grey far from its stored codes, Display P3 orange clips at the edge of BT.709, and the
-    // cICP picture is Display P3 with no ICC profile at all.
     val PICTURES =
       listOf(IccPictures.LINEAR_SRGB, IccPictures.DISPLAY_P3).map { Badge(it.name, it.pngOf(BADGE), it.texel) } +
         ColorPictures.CICP_DISPLAY_P3.let { Badge(it.name, it.pngOf(BADGE), it.texel) }

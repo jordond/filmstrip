@@ -27,10 +27,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads a source through a stand-in ffprobe that never finishes, under a deadline far shorter than the real one, so
- * every short read is shown to stop its child and refuse naming the deadline rather than hang.
- */
 class ProbeDeadlineReadTest {
   private val directory = Files.createTempDirectory("filmstrip-deadline").toFile()
   private val pidFile = File(directory, "ffprobe.pid")
@@ -114,7 +110,6 @@ class ProbeDeadlineReadTest {
       childIsGone()
     }
 
-  // The stand-in ffprobe writes its process id and then becomes the sleep, so the id is the child the runner spawned.
   private fun childIsGone() {
     val pid = pidFile.readText().trim().toLong()
     ProcessHandle.of(pid).map { it.isAlive }.orElse(false) shouldBe false
@@ -122,7 +117,6 @@ class ProbeDeadlineReadTest {
 
   private fun hangingProbe(): File = script("ffprobe", "echo $$ > '${pidFile.path}'\nexec sleep 30")
 
-  // Answers the toolchain lookup at once, so only the source read runs into the deadline.
   private fun ffmpeg(): File =
     script(
       "ffmpeg",
@@ -153,8 +147,6 @@ class ProbeDeadlineReadTest {
     val GRACE = 200.milliseconds
     val CUT = 5.seconds
 
-    // Past the deadline and the stop's grace, and well short of the stand-in's sleep, so a read that never stops
-    // fails here rather than hanging the suite.
     val TEST_TIMEOUT = 20.seconds
   }
 }

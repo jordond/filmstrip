@@ -20,10 +20,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What a [NightVision] leaves clean in a real export. How close each pixel lands is read off the shader's own output
- * in the filters module.
- */
 class AndroidNightVisionMediaTest {
   private val probe = Media3ExportProbe { filters() }
 
@@ -79,7 +75,6 @@ class AndroidNightVisionMediaTest {
     const val SWATCH_FX = 0.15f
     const val SWATCH_FY = 0.2f
 
-    // What an encoder moves a flat read by.
     const val ENCODER_CODES = 5.0
   }
 }

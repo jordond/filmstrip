@@ -42,10 +42,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the ten-bit frames ffmpeg draws for a [GaussianBlur] on a kept PQ grade, against [blurPlane] run on the SDR
- * signal, and checks a contained picture keeps its bars exactly the fill.
- */
 class FfmpegSpatialPqMediaTest {
   private val draw = FilterFrames()
 
@@ -97,8 +93,6 @@ class FfmpegSpatialPqMediaTest {
       }
     }
 
-  // The grade's picture blurs by the shared plan on the sdr signal up to its edge, with the bars counting for nothing,
-  // and every bar sample reads the code the fill lands on with no blur at all.
   @Test
   fun `a kept PQ composition blur keeps a contained picture to its edge and the bars exactly the fill`() =
     runBlocking<Unit> {
@@ -149,9 +143,6 @@ class FfmpegSpatialPqMediaTest {
       }
     }
 
-  // A clip with non-square pixels reaches the fragment as it is stored, half the width it shows at, and is blurred and
-  // vignetted there with no resampling before the backend widens it.
-
   private fun contain(): Crop = Crop(CONTAINED, fit = Fit.Contain)
 
   private fun codeOfNits(nits: Double): Int = (TEN_BIT_BLACK + TEN_BIT_RANGE * pqSignalFromNits(nits)).roundToInt()
@@ -163,18 +154,13 @@ class FfmpegSpatialPqMediaTest {
     const val HEIGHT = 216
     const val SIGMA = 0.05f
 
-    // The same on a kept grade in ten-bit codes, about one eight bit code, with the tables each way. Measured at 4 on
-    // 8.0.1.
     const val KEPT_BLUR_CODES = 5.0
 
-    // An 8 by 9 canvas over the clip is 192 by 216, and its picture fills the width at 108 rows tall, so a bar of 54
-    // rows runs above and below it.
     val CONTAINED = AspectRatio(8, 9)
     const val CONTAINED_WIDTH = 192
     const val BAR_ROWS = 54
     const val SLATE = 0xFF2F4F6F.toInt()
 
-    // Below reference white, so neither side reaches the ceiling the tables clamp at.
     const val LIGHT_NITS = 150.0
     const val DIM_NITS = 8.0
     const val TEN_BIT_BLACK = 64.0

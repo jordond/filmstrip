@@ -9,9 +9,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Writes this source's bytes to the cache, or says why they could not be written.
- */
 internal suspend fun MediaSource.Bytes.cached(): Cached =
   withContext(Dispatchers.IO) {
     val context =
@@ -27,9 +24,6 @@ internal suspend fun MediaSource.Bytes.cached(): Cached =
     }
   }
 
-/**
- * Where an in-memory source landed, or why it did not land anywhere.
- */
 internal sealed interface Cached {
   class Written(
     val file: File,

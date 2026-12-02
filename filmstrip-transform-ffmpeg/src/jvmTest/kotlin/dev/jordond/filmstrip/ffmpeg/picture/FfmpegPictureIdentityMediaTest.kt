@@ -39,17 +39,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * AVIF and HEIC stills coded with the identity matrix, whose luma, blue difference and red difference planes hold
- * green, blue and red, decoded by this ffmpeg.
- *
- * The decoder takes an identity picture's planes as they are and turns them into RGB through core's evaluator, rather
- * than leaving the matrix to ffmpeg's decoders and swscale. Each still is held at its middle against [landedRgb], which
- * a BT.601 decode would miss, on BT.709 with sRGB, unspecified, Display P3 and BT.2020 with PQ, at full and limited
- * range, flat and tiled, and at ten and twelve bits for AVIF and ten for HEIC within [IDENTITY_DRIFT]. An identity
- * `nclx` on subsampled samples, which AV1 and HEVC cannot code, is not drawn with core's reason, and so is an identity
- * AVIF whose `av1C` does not say its layout and depth.
- */
 class FfmpegPictureIdentityMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -112,7 +101,6 @@ class FfmpegPictureIdentityMediaTest {
     }
   }
 
-  // The grid goes through the complex graph, merge and stretch included.
   @Test
   fun `a tiled identity HEIC decodes with the grid's nclx`() {
     if (!fixture.available()) return
@@ -207,8 +195,6 @@ class FfmpegPictureIdentityMediaTest {
     }
   }
 
-  // [bytes] decoded and held at its middle against where core's coding of it puts [ycbcr], after checking a BT.601
-  // decode, the one swscale falls back to, would land it elsewhere.
   private fun assertLanded(
     name: String,
     bytes: ByteArray,
@@ -229,8 +215,6 @@ class FfmpegPictureIdentityMediaTest {
     withClue(name) { read shouldBe expected.toList() }
   }
 
-  // [bytes], deeper than eight bits, decoded and held at its middle within IDENTITY_DRIFT of where core's coding of it
-  // puts [ycbcr], after checking a BT.601 decode would land it further off than PICTURE_DRIFT.
   private fun assertWideLanded(
     name: String,
     bytes: ByteArray,
@@ -280,8 +264,6 @@ class FfmpegPictureIdentityMediaTest {
     const val BT2020 = 9
     const val PQ = 16
 
-    // Identity on primaries and transfers other than BT.709 with sRGB, and on
-    // BT.709 with sRGB at limited range, which AV1 cannot state, so the codestream stays silent.
     val NCLX_IDENTITIES =
       listOf(
         CicpTag(BT2020, PQ, IDENTITY_MATRIX, true),
@@ -291,32 +273,18 @@ class FfmpegPictureIdentityMediaTest {
         CicpTag(1, 13, IDENTITY_MATRIX, false),
       )
 
-    // A ten-bit code at sixteen bits. A BT.601 decode moves these texels by twenty codes or more.
     const val WIDE_PER_CODE = 257.0
 
-    // The ten-bit codestream comes from ffmpeg 6.1.1 with libaom, on Ubuntu 24.04:
-    //   ffmpeg -f lavfi -i "color=black:s=8x8,format=yuv444p10le,geq=lum=600:cb=300:cr=900" -frames:v 1 \
-    //     -color_range pc -c:v libaom-av1 -aom-params lossless=1 -still-picture 1 -f obu ten.obu
-    // without the leading temporal delimiter. Its sequence header is profile 1 at ten bits with full range and no
-    // color description, and decoding it back gives 600, 300 and 900 at every sample.
     val TEN_BIT_YCBCR = listOf(600, 300, 900)
     val TEN_BIT_CODESTREAM = hex("0a053808bf6e903214100000000ff88ee1f7cb9ac19a970152a7393a20")
 
-    // The av1C for it: marker and version, profile 1 at level 0, then high_bitdepth with 4:4:4 samples.
     val TEN_BIT_AV1C = hex("0000000c" + "61763143" + "81204000")
 
-    // The twelve-bit codestream comes from the same ffmpeg and libaom:
-    //   ffmpeg -f lavfi -i "color=black:s=8x8,format=yuv444p12le,geq=lum=2000:cb=1100:cr=3000" -frames:v 1 \
-    //     -color_range tv -c:v libaom-av1 -aom-params lossless=1 -still-picture 1 -f obu twelve.obu
-    // without the leading temporal delimiter. Its sequence header is profile 2 at twelve bits with 4:4:4 samples,
-    // limited range and no color description, and decoding it back gives 2000, 1100 and 3000 at every sample.
     val TWELVE_BIT_YCBCR = listOf(2000, 1100, 3000)
     val TWELVE_BIT_CODESTREAM = hex("0a055808bf6f023214100000000ffa401aa831ea32d4b37ca7b2e5602c")
 
-    // The av1C for it: marker and version, profile 2 at level 0, then high_bitdepth and twelve_bit with 4:4:4 samples.
     val TWELVE_BIT_AV1C = hex("0000000c" + "61763143" + "81406000")
 
-    // An av1C cut off after its marker and profile byte, so the byte holding the depth is missing.
     val SHORT_AV1C = hex("0000000a" + "61763143" + "8120")
 
     fun hex(text: String): ByteArray = text.chunked(2).map { it.toInt(16).toByte() }.toByteArray()

@@ -30,16 +30,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A ProRes 4444 clip with a half transparent picture exported over a solid and a blurred fill, read against
- * [blendOverFill].
- *
- * The picture fills the frame, so the fill is reached only through the picture's own alpha. The source and the clear
- * fill are read off exports of the same picture at full and no alpha, so the codes carry the encoder's own rounding.
- *
- * The `appleHardwareTest` source set is shared by `macosArm64Test` and `iosArm64Test`. The simulator has no ProRes
- * decoder, which AppleSimulatorDecoderHardwareTest holds on that target.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSourceAlphaHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }

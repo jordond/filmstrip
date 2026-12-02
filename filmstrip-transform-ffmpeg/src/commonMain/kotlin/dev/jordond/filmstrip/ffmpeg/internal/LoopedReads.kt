@@ -14,13 +14,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 
-/**
- * The lists every looping clip of a plan reads its picture and sound off, or why one of them could not be proven.
- */
 internal sealed interface LoopedReads {
-  /**
-   * @property bySourceIndex Each looping clip's read, by its source index on the primary track.
-   */
   class Read(
     val bySourceIndex: Map<Int, LoopedSource>,
   ) : LoopedReads
@@ -30,18 +24,6 @@ internal sealed interface LoopedReads {
   ) : LoopedReads
 }
 
-/**
- * Proves what each of [asks] reads through [FfmpegRuntime.sourceStart] and [FfmpegRuntime.passRead].
- *
- * The picture's source time counts from the start of an input reading the clip's picture and its sound, which is where
- * a clip laid once counts from. The sound's counts from there too, and is proven over the sound's own packets for a
- * list of its own. A source [pathOf] finds no path for is left out, since the lowering refuses it before its read is
- * looked at. A source whose starts cannot be read, or whose path holds a line break a list cannot name,
- * refuses the edit as [FilmstripError.SourceUnreadable], and a read stopped at its deadline as
- * [FilmstripError.TimedOut].
- *
- * @param pathOf The path ffprobe reads a source from, or null when it has none.
- */
 internal suspend fun FfmpegRuntime.loopedReadsOf(
   toolchain: Toolchain,
   asks: List<LoopedAsk>,
@@ -109,8 +91,5 @@ internal suspend fun FfmpegRuntime.loopedReadsOf(
 
 private const val NO_SOURCE_START = "ffprobe could not read where the file's timestamps begin."
 
-/**
- * Why a looping clip whose file has a line break in its path is refused.
- */
 internal const val UNLISTABLE_PATH: String =
   "A looping clip's picture is read off an ffmpeg concat list, which cannot name a path holding a line break."

@@ -8,12 +8,7 @@ import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * How a shared placement rounds to the whole pixels ffmpeg and media3 both draw.
- */
 class WholePixelsTest {
-  // Four by five into 1366 by 768 puts both sides between whole pixels, 375.8 and 990.2 across, so each edge lands on
-  // the pixel edge nearest it. This pins the pixels ffmpeg's scale and pad and media3's placement pass both draw.
   @Test
   fun `rounds each edge to the nearest whole pixel edge`() {
     val rect = placeIn(PORTRAIT, ODD_FRAME, Fit.Contain)

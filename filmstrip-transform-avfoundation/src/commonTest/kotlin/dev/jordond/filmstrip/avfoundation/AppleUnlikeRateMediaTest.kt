@@ -26,20 +26,14 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How many frames an AVFoundation export of a source at another rate writes, and when each is presented, read off the
- * written file.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleUnlikeRateMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
-  // 25 fps into 30 shows one source frame on two slots in every six.
   @Test
   fun `a 25 fps source exported at 30 writes one frame on every output slot`() =
     runTest(timeout = TIMEOUT) { assertOnTheGrid(sourceRate = 25, name = "pal") }
 
-  // 60 fps into 30 drops every other source frame.
   @Test
   fun `a 60 fps source exported at 30 writes one frame on every output slot`() =
     runTest(timeout = TIMEOUT) { assertOnTheGrid(sourceRate = 60, name = "high") }

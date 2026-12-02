@@ -11,14 +11,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Reads the chain with the light leaks on against [FilmSignal.pixelAt].
- *
- * The input ramps across and down under a bright patch, in codes half floats hold exactly, so the screen is read on
- * dark codes and bright ones. Every place a test reads comes from [FilmLeak.leakAt], and each test first checks that
- * the leak is lit or dark there, so a seed that draws its spots somewhere else fails the test rather than passing it
- * on nothing. Each tick is one where both spots are part way through their run.
- */
 class FilmLeakShaderProgramMediaTest {
   private val gl = FilmGlContext()
 
@@ -123,7 +115,6 @@ class FilmLeakShaderProgramMediaTest {
     assertPixel(frame, inside, WIDTH, HEIGHT, wantedAt(inside, film, tick, WIDTH, HEIGHT, null), TOLERANCE)
   }
 
-  // Reads a grid, the leak's brightest place and a place it leaves dark when there is one.
   private fun assertLeakMatches(
     frame: FloatArray,
     film: Film,
@@ -202,7 +193,6 @@ class FilmLeakShaderProgramMediaTest {
     }
   }
 
-  // The frame reads bottom up, the way GL hands it back.
   private fun indexOf(
     place: Pair<Int, Int>,
     width: Int,
@@ -226,7 +216,6 @@ class FilmLeakShaderProgramMediaTest {
         film.leak.toDouble(),
       ).max()
 
-  // Every fourth pixel each way, with the frame's last row and column.
   private fun placesOf(
     width: Int,
     height: Int,
@@ -250,8 +239,6 @@ class FilmLeakShaderProgramMediaTest {
     height: Int,
   ): Pair<Int, Int>? = placesOf(width, height).firstOrNull { lightAt(it, film, tick, width, height) == 0.0 }
 
-  // The first tick from START_TICK on where both spots are part way through their run and the leak leaves some of the
-  // frame dark.
   private fun midRunTick(
     film: Film,
     width: Int,
@@ -262,8 +249,6 @@ class FilmLeakShaderProgramMediaTest {
         unlit(film, tick, width, height) != null
     } ?: error("no tick in $SEARCH_TICKS from $START_TICK holds both spots mid run over a frame with a dark place")
 
-  // A bright patch in the upper left over a ramp across and down, every code a multiple of 1/1024 from a quarter up so
-  // half floats hold it exactly.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -295,7 +280,6 @@ class FilmLeakShaderProgramMediaTest {
     const val PLACE_STEP = 4
     const val BAR_ROWS = 60
 
-    // A time inside the tick, clear of its opening.
     const val INTO_TICK = 0.01
     const val QUARTER = 256.0
     const val RAMP = 400.0
@@ -305,7 +289,6 @@ class FilmLeakShaderProgramMediaTest {
     const val LIT = 0.1
     const val TOLERANCE = 1e-4
 
-    // The halation and the last step each round to half float, 2^-11 from a half to one.
     const val CHAIN_TOLERANCE = 1e-3
     val MID_ENVELOPE = 0.2..0.8
     val PATCH = floatArrayOf(0.875f, 0.8125f, 0.75f)

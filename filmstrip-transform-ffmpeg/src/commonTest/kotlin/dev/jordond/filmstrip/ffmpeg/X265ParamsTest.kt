@@ -21,12 +21,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one `-x265-params` option an encode ends on, from filmstrip's own keys and a caller's extra arguments.
- */
 class X265ParamsTest {
-  // x265 does not read the container-level color tags back out of its own bitstream, so HDR10 has
-  // to be spelled again in its own params. hevc_videotoolbox has no such gap, so it stays untouched.
   @Test
   fun `repeats HDR10 signalling in x265-params only for libx265`() {
     argumentsFor(VideoCodec.Hevc, "libx265", HdrTransfer.Pq).after("-x265-params") shouldBe
@@ -34,7 +29,6 @@ class X265ParamsTest {
     argumentsFor(VideoCodec.Hevc, "hevc_videotoolbox", HdrTransfer.Pq).shouldNotContain("-x265-params")
   }
 
-  // libx265 4.1 aborts on these widths with cutree on, so the literals pin that encoder's own limit.
   @Test
   fun `turns cutree off for libx265 across the widths it crashes on`() {
     listOf(34, 42, 48).forEach { width ->
@@ -90,7 +84,6 @@ class X265ParamsTest {
     }
   }
 
-  // A specifier naming some other stream is the caller's own, so it stays where it was put.
   @Test
   fun `a caller's x265-params on any other specifier stay in the tail`() {
     val extra = listOf("-x265-params:v:1", "crf=18")
@@ -101,7 +94,6 @@ class X265ParamsTest {
     arguments.takeLast(3) shouldBe extra + "/out.mp4"
   }
 
-  // 40 is the middle of the widths libx265 4.1 crashes on, so the literal pins that encoder's own limit.
   @Test
   fun `a caller's cutree on a width libx265 crashes on still ends on cutree off`() {
     val arguments =

@@ -56,14 +56,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Still image overlays on a kept HDR grade, read back across the whole of an export rather than on its first frame.
- *
- * A still overlay's picture is read once and held under every frame the blend runs on, so each one is read on the
- * first, the middle and the last output frame it covers. A windowed one is read either side of its window as well. The
- * HDR fixtures are contained in a portrait frame, so a composition overlay sits over the flat top letterbox bar. Every
- * expected code comes from [authoredHdrNits], [hdrSourceOver], [signalFromNits] and [tenBitCodesFromSignal].
- */
 class FfmpegOverlayHdrHoldMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -83,11 +75,6 @@ class FfmpegOverlayHdrHoldMediaTest {
   fun `a windowed overlay on a kept HLG grade is drawn inside its window and nowhere else`() =
     runTest(timeout = TIMEOUT) { assertWindowed(HdrTransfer.Hlg) }
 
-  // Two clips, a translucent composition overlay over an opaque one on the bar, and an opaque overlay on the second
-  // clip alone. The clip's overlay is drawn on the clip's own frame, which the portrait crop then contains, so its
-  // probe is carried through the same contain. What sits under it is the fixture's picture, which an opaque texel
-  // replaces outright. The first clip is read against the same export without the clip's overlay, which is what the
-  // picture there lands on, once that picture is shown to sit far enough from the overlay to tell the two apart.
   private suspend fun assertHeld(transfer: HdrTransfer) {
     val onClip = overlay(MID_GREEN)
     val onBar = listOf(overlay(MID_GREY), overlay(WHITE, HALF))
@@ -123,8 +110,6 @@ class FfmpegOverlayHdrHoldMediaTest {
     listOf(exported, bare).forEach { it.file.delete() }
   }
 
-  // A translucent overlay shown for a window, over an opaque one that is always drawn, so both sides of each edge land
-  // on the rule. Which frames the window covers comes off the shared sampler.
   private suspend fun assertWindowed(transfer: HdrTransfer) {
     val windowed =
       ImageOverlay(
@@ -184,7 +169,6 @@ class FfmpegOverlayHdrHoldMediaTest {
     opacity: Float = 1f,
   ): ImageOverlay = ImageOverlay(ImageSource.ofBytes(pngOf(color, OVERLAY_SIZE)), Corner.TopStart, opacity = opacity)
 
-  // The centre of a composition overlay in the top corner, which sits inside the top letterbox bar.
   private fun barProbe(plan: ExportPlan): Pair<Int, Int> {
     val size = plan.output.size
     val rect = drawnRect(overlay(WHITE), size, TimeRange.of(Duration.ZERO, plan.duration), Duration.ZERO)
@@ -193,7 +177,6 @@ class FfmpegOverlayHdrHoldMediaTest {
     return centreOf(rect, size)
   }
 
-  // The centre of a clip overlay drawn on the fixture's own frame, carried onto the output through the contain.
   private fun clipProbe(
     spec: ImageOverlay,
     plan: ExportPlan,
@@ -247,12 +230,9 @@ class FfmpegOverlayHdrHoldMediaTest {
   }
 
   private companion object {
-    // The HDR fixtures' frame and length.
     val FIXTURE_SIZE = Size(1280, 720)
     val CLIP_LENGTH = 2.seconds
 
-    // Clear of both ends of one fixture, and off the output grid, so a window read against the wrong clock lands off
-    // its edges.
     val WINDOW = TimeRange.of(510.milliseconds, 1_490.milliseconds)
   }
 }

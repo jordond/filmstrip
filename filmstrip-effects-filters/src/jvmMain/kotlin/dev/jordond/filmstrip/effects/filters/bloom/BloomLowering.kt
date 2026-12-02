@@ -12,18 +12,6 @@ import dev.jordond.filmstrip.effects.filters.internal.RGB_FORMAT
 import dev.jordond.filmstrip.effects.filters.internal.WIDE_FORMAT
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * The filter graph that draws a [Bloom] on ffmpeg, every figure read from [BloomSignal].
- *
- * The fragment opens by converting whatever it is handed to 8 bit limited range BT.709 4:2:0, keeping any alpha, and
- * on to `gbrap`, since the bloom works on red, green and blue. [GlowGraph.light] blurs [BloomSignal.response] of the
- * frame by [GlowField.blurPlan]'s kernel, and [GlowGraph.screened] screens that light at the bloom's gain over the
- * frame on sixteen bit planes, which is [BloomSignal.bloomed]. The frame rounds once to a code before it goes back to
- * `yuva420p` with its alpha as it read, opaque if it had none.
- *
- * Going through `gbrap` and back rounds twice, which is ffmpeg's own limit, and a test pins how close it lands. The
- * bloom reads no clock, so it has no live input and a windowed preview draws the same frame.
- */
 internal fun bloomFragment(
   bloom: Bloom,
   frame: Size,
@@ -50,13 +38,7 @@ internal fun bloomFragment(
   )
 }
 
-/**
- * Writes [BloomSignal]'s functions as ffmpeg expressions.
- */
 internal object BloomExpressions {
-  /**
-   * The `geq` that draws [BloomSignal.response] in each plane, from a frame already boxed to the blur's size.
-   */
   fun response(params: BloomParams): FilterNode {
     val luma = "($KR*r(X,Y)+${1.0 - KR - KB}*g(X,Y)+$KB*b(X,Y))/$FULL_SCALE"
     val t = "clip(($luma-${params.threshold})/${params.kneeEnd - params.threshold},0,1)"

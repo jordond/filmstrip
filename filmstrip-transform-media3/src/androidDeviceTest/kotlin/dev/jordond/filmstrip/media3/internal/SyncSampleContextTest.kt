@@ -21,11 +21,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The sync sample a plan snaps a path's trim to, read with and without an installed context.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a method name.
- */
 class SyncSampleContextTest {
   private val probe = Media3ExportProbe()
   private val driver =
@@ -95,5 +90,4 @@ private fun MediaFormat.isVideo(): Boolean = getString(MediaFormat.KEY_MIME)?.st
 
 private const val CLIP_LONG = "android_export_long.mp4"
 
-// Half a second past one of the clip's once a second key frames, so the answer is one read off the container.
 private val CUT = 4_500.milliseconds

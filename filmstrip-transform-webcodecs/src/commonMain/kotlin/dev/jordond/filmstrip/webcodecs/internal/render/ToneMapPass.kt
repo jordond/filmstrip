@@ -8,17 +8,6 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.WebGl2
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
-/**
- * The stage that brings an HDR clip down to SDR on a tone mapped export, run on each frame before the composite.
- *
- * The frame's ten-bit planes are uploaded and run through the shared tone curve of the clip's own transfer into an
- * eight-bit texture, which the SDR composite then samples the way it samples an uploaded SDR frame. A clip of another
- * transfer gets a program of its own, built the first time one is drawn, so PQ, HLG and SDR clips each decode by their
- * own transfer in one export.
- *
- * Each frame puts the composite program back once it is done, along with the output viewport, so the compositor's own
- * draws find the state they left.
- */
 internal class ToneMapPass(
   private val outputWidth: Int,
   private val outputHeight: Int,
@@ -31,13 +20,6 @@ internal class ToneMapPass(
   private var targetWidth = outputWidth
   private var targetHeight = outputHeight
 
-  /**
-   * Uploads the frame's planes and tone maps them from [transfer] into the SDR signal.
-   *
-   * The rows arrive top-down and the shader flips them, so the texture comes out +Y-up like an uploaded SDR frame.
-   *
-   * @return The texture the frame was tone mapped into.
-   */
   suspend fun toneMap(
     gl: WebGl2,
     frame: VideoSample,
@@ -46,7 +28,6 @@ internal class ToneMapPass(
   ): JsAny {
     val width = frame.codedWidth
     val height = frame.codedHeight
-    // The allocation binds on the active unit, so it runs before the planes take theirs.
     if (width != targetWidth || height != targetHeight) {
       gl.activeTexture(GL_TEXTURE0)
       allocate(gl, target, width, height, hdr = false)
@@ -66,9 +47,6 @@ internal class ToneMapPass(
     return target
   }
 
-  /**
-   * Deletes every program, texture and framebuffer this pass holds.
-   */
   fun release(gl: WebGl2) {
     planes.release(gl)
     programs.values.forEach { gl.deleteProgram(it) }
@@ -77,10 +55,6 @@ internal class ToneMapPass(
   }
 }
 
-/**
- * A tone map stage for a [width] by [height] output, drawing its quad from [buffer]. The target starts at the output's
- * size and follows the decoded frame from there.
- */
 internal fun buildToneMapPass(
   gl: WebGl2,
   width: Int,

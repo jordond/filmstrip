@@ -17,13 +17,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Reads the bloom chain's own output, with no encoder in the way, against [BloomSignal].
- *
- * The input is a bright patch over a midtone in codes half floats hold exactly, drawn into a 32 bit float target. The
- * patch's luma sits part way up the default knee, and the midtone's part way up [Bloom.Dreamy]'s, so each response is
- * read off its ramp. A device with no float color target skips, since 8 bits cannot read the signal this closely.
- */
 class BloomShaderProgramMediaTest {
   private val gl = FilmGlContext()
 
@@ -184,7 +177,6 @@ class BloomShaderProgramMediaTest {
     listOf(0, height / 8, height / 3, height / 2 + height / 16, height - 2).forEach { y ->
       columns.forEach { x ->
         val wanted = expected(x, y, codesAt(x, y, width, height))
-        // The frame reads bottom up, the way GL hands it back.
         val at = ((height - 1 - y) * width + x) * CHANNELS
         wanted.forEachIndexed { channel, value ->
           withClue("row $y column $x channel $channel of a ${width}x$height frame") {
@@ -202,7 +194,6 @@ class BloomShaderProgramMediaTest {
     height: Int,
   ) = x < width / 2 && y < height / 2
 
-  // A bright patch in the upper left over a midtone.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -245,10 +236,8 @@ class BloomShaderProgramMediaTest {
     const val SHEER = 0.5
     const val SECONDS = 25.0
 
-    // The three glow steps round to half float, 2^-11 from a half to one, under a gain of up to BLOOM_GAIN.
     const val TOLERANCE = 5e-4
 
-    // Half a code on each of the three glow steps under the default gain.
     const val EIGHT_BIT_TOLERANCE = 1.5 / 255.0
     val PATCH = doubleArrayOf(0.875, 0.8125, 0.75)
     val GROUND = doubleArrayOf(0.375, 0.5, 0.25)

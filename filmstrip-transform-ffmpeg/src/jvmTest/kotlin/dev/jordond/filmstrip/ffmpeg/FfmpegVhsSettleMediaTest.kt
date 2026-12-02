@@ -40,11 +40,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads a [Vhs] that settles over a clip that opens two seconds into the composition, on ffmpeg's live planes and on
- * its drawn graph, against [TapePictureSignal] at the level each frame has: on the frame the settle starts at, in the
- * middle of it, on the frame it ends on, and after it.
- */
 class FfmpegVhsSettleMediaTest {
   private val draw = FilterFrames()
 
@@ -102,8 +97,6 @@ class FfmpegVhsSettleMediaTest {
       assertSameFrame(ramped, draw.formPlanes(atEnd, END_SLOT + 1, live = false), END_SLOT - 2 * FILTER_RATE)
     }
 
-  // A step in the middle of a flat picture blurs as wide as the sigma the frame's level gives, so a blur at another
-  // level than the frame's reads off the signal where the step is.
   @Test
   fun `a step in a flat picture blurs at the sigma of the level the frame has`() =
     runBlocking<Unit> {
@@ -144,8 +137,6 @@ class FfmpegVhsSettleMediaTest {
       }
     }
 
-  // A clip with bars beside its picture reads exactly beside the picture's edges, and reads exactly everywhere once
-  // an earlier look has softened those bars.
   @Test
   fun `a settling look beside a clear bar is the constant look at its ends`() =
     runBlocking<Unit> {
@@ -160,8 +151,6 @@ class FfmpegVhsSettleMediaTest {
         val first = draw.formPlanes(make(Vhs(intensity = START)), 1, live = false)
         val last = draw.formPlanes(make(Vhs(intensity = END)), END_AT + 1, live = false)
 
-        // The middle of the settle is the constant look at the level it has there, to the taps against `gblur`, and a
-        // look 0.3 of the level away is further, with a look before it as well as without.
         val level = RAMP_FROM_START.levelAt(tickOf(MID_AT))
         val at: suspend (Double) -> ByteArray = { strength ->
           draw.formPlanes(make(Vhs(intensity = strength.toFloat())), MID_AT + 1, live = false)
@@ -180,7 +169,6 @@ class FfmpegVhsSettleMediaTest {
       }
     }
 
-  // A preview only seeks a single clip's timeline, so the settle is the clip's own and the seek lands half way through.
   @Test
   fun `a preview opened inside the settle draws the frames an export draws there`() =
     runBlocking<Unit> {
@@ -200,7 +188,6 @@ class FfmpegVhsSettleMediaTest {
       }
     }
 
-  // The mean gap in codes between frame [slot] of the two runs of frames, over the whole of it.
   private fun meanGap(
     a: ByteArray,
     b: ByteArray,
@@ -228,7 +215,6 @@ class FfmpegVhsSettleMediaTest {
     }
   }
 
-  // The luma and the chroma of every sample read against the signal at the level of the frame's tick.
   private fun assertReadsSignal(
     frame: Yuv420Frame,
     slot: Int,
@@ -252,7 +238,6 @@ class FfmpegVhsSettleMediaTest {
     }
   }
 
-  // The picture of the clip the step is read on, as the straight R'G'B' of its codes.
   private fun stepAt(at: Double): DoubleArray {
     val y = ((if (at < 0.5) STEP_LOW else STEP_HIGH) - VHS_LUMA_BLACK) / VHS_LUMA_SPAN
     val r = y + 2.0 * (1.0 - VHS_KR) * (FLAT_CR - VHS_CHROMA_ZERO) / VHS_CHROMA_SPAN
@@ -275,8 +260,6 @@ class FfmpegVhsSettleMediaTest {
     const val END = 0.35f
     val SETTLE = TapeSettle(START, 1.seconds, Easing.Linear)
 
-    // The look's slot opens two seconds in and its settle runs one second, so it starts on slot 60, is half through
-    // on slot 75 and ends on slot 90.
     const val FIRST_SLOT = 2 * FILTER_RATE
     const val END_SLOT = 3 * FILTER_RATE
     const val AFTER_SLOT = END_SLOT + 5
@@ -286,7 +269,6 @@ class FfmpegVhsSettleMediaTest {
     val READ_SLOTS = listOf(FIRST_SLOT, FIRST_SLOT + 1, 67, 75, 83, END_SLOT - 1, END_SLOT, AFTER_SLOT)
     val SETTLING = Vhs(intensity = END, tracking = Tracking.Events(), settle = SETTLE)
 
-    // The same look on a scope that opens with the composition, which settles over the first second.
     val SETTLING_FROM_START = Vhs(intensity = END, settle = SETTLE)
     const val END_AT = FILTER_RATE
     const val MID_AT = FILTER_RATE / 2
@@ -301,8 +283,6 @@ class FfmpegVhsSettleMediaTest {
     const val STEP_HIGH = 192
     const val STEP_REACH = 16
 
-    // ffmpeg's own limit on a step, which is widest on the gblur ends of the settle, where the sigma is under a pixel.
-    // Measured at 9.7 there and 7.0 inside the settle, against the 42.6 codes a blur at the wrong level is off by.
     const val STEP_LUMA_CODES = 12.0
     const val STEP_SENSITIVE_CODES = 3 * STEP_LUMA_CODES
     const val FLAT_CB = 112

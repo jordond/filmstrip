@@ -6,20 +6,6 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 
-/**
- * The later slot of a held sample a preview that rests on one frame is pinned to, so whatever replays that frame draws
- * it on the slot the playhead reports.
- *
- * Everything here is read and written on the player's thread, the one owner of the pin, so no pause can be wiped by a
- * play or a seek asked for before it.
- *
- * @param player The player standing now.
- * @param frameRate The frame rate of the composition loaded now, or null before one is.
- * @param firstSlotOf The slot a sample shown on a slot is written on.
- * @param pinSlot Tells the preview which later slot of a held sample it rests on, or null for none.
- * @param drawn The slot time of the frame last handed to the surface, or null when none has been since the last seek.
- * Read whether the player plays or not.
- */
 internal class Media3HeldPin(
   private val player: () -> Player?,
   private val frameRate: () -> FrameRate?,
@@ -110,16 +96,6 @@ internal class Media3HeldPin(
   }
 }
 
-/**
- * The slot a player sent to [target] is pinned to, or null where it holds no pin there.
- *
- * media3 reads [target] from [media], the slot its sample is written on, so [target] is a later slot of a held sample
- * where the two differ. A playing player draws every slot of a held sample itself, so only one that rests on the frame
- * it lands on is pinned. A paused player does, and so does one a scrub under way stops there.
- *
- * @param playWanted Whether the player was told to play.
- * @param scrubbing Whether a scrub or a shuttle is under way.
- */
 internal fun heldSlotOf(
   target: Duration,
   media: Duration,

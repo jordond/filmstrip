@@ -30,16 +30,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where an audio effect's kernel runs in a media3 preview, read off [TimelineBursts] in what `CompositionPlayer` hands
- * its audio sink.
- *
- * An export of the same edits is read the same way in the media3 backend's own device tests, so a burst heard on the
- * timeline here is heard where the export writes it.
- */
 class AndroidPreviewAudioEffectMediaTest {
-  // The second clip opens between two bursts, trimmed from past the source's start, so a kernel counting from the
-  // clip or from the source would put its burst somewhere else.
   @Test
   fun aPreviewLaysATrackEffectsBurstsOnTheTimelineAcrossTrimmedClips() =
     runTest(timeout = TIMEOUT) {
@@ -58,8 +49,6 @@ class AndroidPreviewAudioEffectMediaTest {
       heard.shouldHearBursts(LOUD)
     }
 
-  // The picture track lays no audio, so nothing but the silence the lowering lays under the timeline carries the
-  // composition's effect.
   @Test
   fun aPreviewRunsACompositionEffectOverAnEditWithNoAudioTrack() =
     runTest(timeout = TIMEOUT) {
@@ -108,7 +97,6 @@ class AndroidPreviewAudioEffectMediaTest {
   private suspend fun heard(plan: Media3PreviewPlan): HeardAudio =
     withContext(Dispatchers.IO) { playedThrough(plan.resolved.toMedia3Preview(plan.bounds).composition) }
 
-  // The tone's level over [length] of what was heard from [from].
   private fun HeardAudio.toneOver(
     from: Duration,
     length: Duration,
@@ -121,8 +109,6 @@ class AndroidPreviewAudioEffectMediaTest {
       sampleRate = sampleRate,
     )
 
-  // Read over the middle of each burst and of the silence after it. media3's limit: a preview opens a trimmed clip on
-  // the first access unit at or after its trim start, so what is heard can sit that far ahead of the timeline.
   private fun HeardAudio.shouldHearBursts(level: Float) {
     (0..2).forEach { index ->
       val opens = TimelineBursts.burstStart(index)

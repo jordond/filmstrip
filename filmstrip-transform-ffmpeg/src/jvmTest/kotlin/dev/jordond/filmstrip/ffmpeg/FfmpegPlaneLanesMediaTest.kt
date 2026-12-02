@@ -19,13 +19,6 @@ import java.nio.ByteOrder
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Plane lanes as the graph builder writes them, run through the ffmpeg on PATH.
- *
- * A frame holding every sixteen bit code on each plane, each plane walking the codes in its own order, goes in as
- * sixteen bit samples and comes out as planar float. Every float has to land on its sample exactly, for Y'CbCr carried
- * as is and for RGB put back in the planar float order, whatever range the frame was tagged with on the way in.
- */
 class FfmpegPlaneLanesMediaTest {
   @Test
   fun `carries each Y'CbCr plane to float on its sample`() {
@@ -43,7 +36,6 @@ class FfmpegPlaneLanesMediaTest {
     }
   }
 
-  // gbrpf32le stores green, blue and red in that order, and the lanes put each channel in its slot by name.
   @Test
   fun `carries each RGB channel of a picture to float on its sample`() {
     val rgb = gridSamples(planes = 3)
@@ -87,15 +79,11 @@ class FfmpegPlaneLanesMediaTest {
     withClue(log) { ranges shouldBe listOf("tv") }
   }
 
-  // Every sixteen bit code once on each plane, the rest of the grid frame padded with the last. Each plane steps
-  // through the codes by a different odd stride, so a pixel pairs codes from all over the range and no plane copies
-  // another.
   private fun gridSamples(planes: Int): List<IntArray> =
     STRIDES.take(planes).mapIndexed { plane, stride ->
       IntArray(CODES) { pixel -> (pixel * stride + plane * OFFSET) % CODES }
     }
 
-  // The pixels whose float, scaled back to sixteen bits, rounds to anything but the sample that went in.
   private fun misses(
     floats: List<FloatArray>,
     expected: List<IntArray>,
@@ -109,7 +97,6 @@ class FfmpegPlaneLanesMediaTest {
         }
       }.take(HdrGrid.MISSES_SHOWN)
 
-  // The first CODES floats of each of [planes] planes of a planar float frame of the grid's size.
   private fun floats(
     bytes: ByteArray,
     planes: Int,
@@ -124,7 +111,6 @@ class FfmpegPlaneLanesMediaTest {
     const val OFFSET = 101
     val STRIDES = listOf(1, 389, 743, 1021)
 
-    // Untagged, and the two tags a filter before the lanes can leave on the frame.
     val TAGS =
       listOf(
         emptyList(),

@@ -7,18 +7,6 @@ import dev.jordond.filmstrip.effects.color.HdrColorMatrixUniforms
 import dev.jordond.filmstrip.effects.color.IDENTITY_GRADE_LIGHT_GLSL
 import dev.jordond.filmstrip.geometry.Size
 
-// The GLSL ES 3.00 fragment sources a blur and a vignette draw with on the GPU backends, and the order they run in.
-//
-// Every figure a frame or a control changes is a uniform a step hands back, so the shaders hold no number of their
-// own. Each reads at the vUv varying, and every texture it reads clamps at its edge.
-//
-// Both run on encoded codes. A backend holding the light of a kept grade passes the figures that move it to the SDR
-// signal it encodes to, and the steps move it there on the way in, clamp at the grade's ceiling and take it back on the
-// way out. A backend holding codes passes null. A backend holding light other than the light its grade reads passes
-// the GLSL that carries it there and back, the way displayLightGradeGlsl does.
-//
-// Both read and write straight color. The blur weighs each pixel by its alpha and divides by the blurred alpha, so a
-// picture keeps its level beside pixels with none, and every pixel keeps the alpha it came with.
 internal object SpatialShader {
   const val INPUT: String = "input"
 
@@ -234,7 +222,6 @@ private const val OOTF_GAMMA = "uOotfGamma"
 private const val CEILING = "uCeiling"
 private const val ORIGINAL = "uOriginal"
 
-// Codes are already the signal, so they go through with every power at one and clamp at white.
 private fun signalFigures(domain: HdrColorMatrixUniforms?): Map<String, FloatArray> =
   mapOf(
     WHITE to floatArrayOf(domain?.white ?: 1f),
@@ -243,7 +230,6 @@ private fun signalFigures(domain: HdrColorMatrixUniforms?): Map<String, FloatArr
     CEILING to floatArrayOf(domain?.ceiling ?: 1f),
   )
 
-// Moves a channel between the light a backend holds and the SDR signal, the way HDR_COLOR_MATRIX_GLSL does.
 private fun signalSource(gradeLight: String): String =
   """
   $gradeLight
@@ -266,7 +252,6 @@ private const val STEP_UPWARD = "blurUpward"
 private const val STEP_UP = "blurUp"
 private const val STEP_VIGNETTE = "vignette"
 
-// Boxes the frame down with SpatialBlur.BOX_DOWN_GLSL, each texel read as signal premultiplied by alpha.
 private fun downFragment(signalGlsl: String): String =
   """
   #version 300 es
@@ -312,9 +297,6 @@ private val BLUR_FRAGMENT =
   }
   """.trimIndent()
 
-// Scales the blurred frame back up, divides the signal by the blurred alpha so the picture keeps its level beside what
-// has none, and takes it back to the light the frame held with the alpha the frame came with. That alpha is fetched
-// from the texel under the pixel, unfiltered, so a pixel with none keeps exactly none.
 private fun upFragment(signalGlsl: String): String =
   """
   #version 300 es
@@ -335,7 +317,6 @@ private fun upFragment(signalGlsl: String): String =
   }
   """.trimIndent()
 
-// vignetteGain, multiplied into the signal of the straight color.
 private fun vignetteFragment(signalGlsl: String): String =
   """
   #version 300 es

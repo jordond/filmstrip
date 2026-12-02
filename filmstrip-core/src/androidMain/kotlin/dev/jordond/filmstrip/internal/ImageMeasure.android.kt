@@ -18,11 +18,6 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
 
-/**
- * `inJustDecodeBounds` reads the header and allocates no pixels, and `ExifInterface` reads the
- * orientation a phone camera writes rather than baking into the pixels. Both read from the head of
- * a stream, so the source is opened twice rather than buffered whole.
- */
 internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
   withContext(Dispatchers.IO) {
     val bounds =
@@ -75,8 +70,6 @@ private fun InputStream.readOrientation(): Int =
   try {
     ExifInterface(this).getAttributeInt(ExifInterface.TAG_ORIENTATION, EXIF_ORIENTATION_NORMAL)
   } catch (unreadable: IOException) {
-    // A format that carries no EXIF block reads as stored the way it is shown, which is what a PNG
-    // and a WebP always are.
     EXIF_ORIENTATION_NORMAL
   }
 
@@ -98,17 +91,12 @@ private fun ImageSource.open(): Opened {
     } catch (unreadable: IOException) {
       return Opened.Refused(unreadable.message ?: UNREADABLE)
     } catch (denied: SecurityException) {
-      // A content:// URI the app has not been granted, which is a source it cannot read rather than
-      // a crash.
       return Opened.Refused(denied.message ?: READ_DENIED)
     }
 
   return if (stream == null) Opened.Refused(UNREADABLE) else Opened.Stream(stream)
 }
 
-/**
- * The stream an image source opened to, or what stopped it opening.
- */
 private sealed interface Opened {
   class Stream(
     val stream: InputStream,
@@ -123,12 +111,6 @@ private sealed interface Opened {
 
 private const val READ_DENIED = "Reading the image was denied."
 
-/**
- * What `inJustDecodeBounds` filled in.
- *
- * @property size The stored pixel bounds.
- * @property mimeType What the decoder made of the header, such as `image/jpeg`.
- */
 private class ImageBounds(
   val size: Size,
   val mimeType: String,

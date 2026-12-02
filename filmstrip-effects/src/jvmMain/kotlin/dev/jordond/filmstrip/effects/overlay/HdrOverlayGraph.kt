@@ -26,22 +26,6 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 
-// On an HDR grade the overlay is blended in linear display light, which overlay cannot do, so the
-// merge is maskedmerge on planar float RGB and runs on the part of the frame the overlay reaches.
-// The picture already carried onto the grade's signal is read twice, once for its color and
-// once for its alpha, at sixteen bits so no ten-bit code is lost on the way. Each branch is laid
-// onto the region by its own cut, which expressions of the branch's own time move where the overlay
-// is animated.
-//
-// A branch nothing changes from frame to frame is read once rather than looped, and maskedmerge
-// holds its one frame under every frame of the region. That keeps the picture's decode to light
-// off the frame loop for a still overlay or one that only fades, and the alpha's too when no
-// window gates it and no fade drives it.
-//
-// A branch whose size moves is brought to its sixteen-bit RGBA ahead of its scale, since a converter
-// after it is configured at the first frame's size and pins every frame to it. A fade runs on the
-// mask alone, ahead of a size that moves and after one that holds, since geq reads the frame size
-// it was configured at.
 internal fun PlacedPicture.gradedOverlay(
   attributes: Attributes,
   drawnRange: TimeRange,
@@ -68,7 +52,6 @@ internal fun PlacedPicture.gradedOverlay(
   val fading = opacity.any { it.name == "geq" }
   val gate = listOfNotNull(windowGate(drawnRange, attributes.span, rate))
 
-  // The picture's branch carries its color alone, and the mask's carries the opacity and the gate as well.
   fun branch(
     mask: Boolean,
     moving: Boolean,
@@ -94,7 +77,6 @@ internal fun PlacedPicture.gradedOverlay(
     )
   }
 
-  // A flipbook's cell moves the picture and the mask both, and each has to be repeated for the frames it cuts.
   val moves = window.moves || flipbook != null
   val picture = branch(mask = false, moving = moves)
   val mask = branch(mask = true, moving = moves || fading || gate.isNotEmpty())
@@ -102,37 +84,17 @@ internal fun PlacedPicture.gradedOverlay(
   return hdrOverlayFragment(graded.transfer, layout, picture, mask)
 }
 
-/**
- * Where an overlay's picture is cut from its canvas on an HDR grade, and the size it is drawn at, frame by frame.
- *
- * @property x Where the window's left edge sits on the canvas.
- * @property y Where the window's top edge sits on the canvas.
- * @property width The picture's drawn width.
- * @property height The picture's drawn height.
- */
 internal class HdrWindow(
   val x: FrameRuns,
   val y: FrameRuns,
   val width: FrameRuns,
   val height: FrameRuns,
 ) {
-  /**
-   * Whether the picture's size moves.
-   */
   val sized: Boolean get() = !width.held || !height.held
 
-  /**
-   * Whether the picture's size or the window it is cut through moves.
-   */
   val moves: Boolean get() = sized || !x.held || !y.held
 }
 
-/**
- * The nodes that pad an overlay's picture onto [HdrOverlayLayout.canvas] and cut out the [window] it is drawn through.
- *
- * A window that moves is cut by expressions of the branch's own time at [rate], and a picture whose size moves re-reads
- * the padding on every frame.
- */
 internal fun HdrOverlayLayout.windowNodes(
   window: HdrWindow,
   rate: FrameRate?,
@@ -158,27 +120,6 @@ internal fun HdrOverlayLayout.windowNodes(
     }
   }
 
-/**
- * An overlay's fragment on an HDR grade, blended in linear display light on [layout]'s region.
- *
- * The region is cut out of the frame, decoded from [transfer]'s signal to display light on planar float RGB, and
- * merged with [picture] by [mask], both decoded the same way. The merge is `a·overlay + (1 - a)·background` per
- * channel, the rule every backend lands an overlay texel on. The region's own alpha comes along on a fourth plane, and
- * its color is premultiplied by it for the merge and divided back out after, so the picture lands over a bar the frame
- * left empty in its own color and the alpha there becomes the picture's. The result is encoded back onto the signal and
- * into the grade's own YUV with its alpha, so the region goes back onto the frame and the fill still shows through
- * wherever the picture is clear.
- *
- * The grade's Y'CbCr goes to R'G'B' on the way in through [GRADE_WITH_ALPHA_TO_FLOAT] and [signalFromGrade], and back
- * on the way out through [shiftedSignalToGrade], so the matrix runs on the tables and mixer rows of [HdrGradeTables]
- * and no `format` step applies one. Each signal is decoded to light on [HdrGradeTables.lightCurve], with HLG's
- * luminance gain multiplied in after it, and the blend's light is encoded back in geq.
- *
- * [picture] and [mask] arrive as the same picture on the grade's signal, cut to the region's size. The color is read
- * from the first, with its alpha set opaque, and the alpha, with any opacity already folded in, from the second onto
- * all four planes. Both go to float one plane at a time too, so every sixteen-bit sample is read as it is, and the
- * picture is decoded to light the way the region is.
- */
 internal fun hdrOverlayFragment(
   transfer: HdrTransfer,
   layout: HdrOverlayLayout,
@@ -201,8 +142,6 @@ internal fun hdrOverlayFragment(
         y = region.y.toString(),
       ),
     chain = GRADE_WITH_ALPHA_TO_FLOAT + tables.signalFromGrade() + light + PREMULTIPLIED,
-    // colorchannelmixer and lutrgb take whatever format the filter after them asks for. So each branch is pinned to its
-    // sixteen-bit RGBA right before its lanes, and the mask's colorchannelmixer runs where the alpha it reads still is.
     auxInputs =
       listOf(
         AuxInput(picture.image, picture.chain + OPAQUE_TO_FLOAT + light, picture.timeline, picture.repeat),
@@ -214,18 +153,13 @@ internal fun hdrOverlayFragment(
   )
 }
 
-// The picture branch carried the same way with its alpha set opaque, so the merge lays the alpha the mask holds.
 private val OPAQUE_TO_FLOAT =
   listOf(FilterNode("format", "pix_fmts" to HDR_RGBA), FilterNode("lutrgb", "a" to "maxval")) +
     RGBA_TO_FLOAT.last()
 
-// The region's light weighed by its alpha for the merge, and the pixel the encode reads with it divided back out where
-// there is any. Both run in geq, since ffmpeg 9's premultiply and unpremultiply tag the frame's alpha mode, and
-// maskedmerge then converts the overlay's straight branches to match, squaring the mask and dropping to sixteen bits.
 private val PREMULTIPLIED = geq(PIXEL.map { "$it*alpha(X,Y)" }).keepingAlpha()
 private val STRAIGHT = PIXEL.map { "if(gt(alpha(X,Y),0),$it/alpha(X,Y),$it)" }
 
 private const val TRANSPARENT = "black@0"
 
-// Sixteen-bit RGBA, the depth an overlay carried onto a grade's signal is read at, and the planar form geq reads it in.
 private val HDR_PLANES = OpacityPlanes("gbrap16le", HDR_RGBA)

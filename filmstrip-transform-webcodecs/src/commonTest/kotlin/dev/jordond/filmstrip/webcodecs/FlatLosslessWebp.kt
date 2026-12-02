@@ -2,12 +2,6 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * A lossless WebP of [size] holding one color, [argb], at every texel.
- *
- * It is a VP8L image whose five prefix codes each hold one symbol, so no texel stores a bit. The color is whatever the
- * codes name, so a straight alpha is stored as written.
- */
 internal fun flatLosslessWebp(
   size: Size,
   argb: Int,

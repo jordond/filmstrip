@@ -4,11 +4,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The raster representatives of [ColorPictures], checked for a still on every path a backend's raster tests read.
- *
- * Each path is a description of the still a backend must meet, and the test names every path no representative takes.
- */
 class ColorPictureRepresentativesTest {
   @Test
   fun rasterRepresentativesCoverEveryStillPath() {

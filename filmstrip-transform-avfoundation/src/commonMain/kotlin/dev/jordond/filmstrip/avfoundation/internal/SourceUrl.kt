@@ -7,9 +7,6 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import platform.Foundation.NSURL
 
-/**
- * The URL AVFoundation opens this source through.
- */
 internal fun MediaSource.toNSURL(bytesRoot: String = AppleScratch.defaultRoot): NSURL =
   when (val arm = this) {
     is MediaSource.Path -> {

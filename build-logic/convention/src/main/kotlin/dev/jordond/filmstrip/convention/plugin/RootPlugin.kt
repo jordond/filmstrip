@@ -23,8 +23,6 @@ class RootPlugin : Plugin<Project> {
     target.configurePublishedModulesCheck()
     target.configureYarnResolutions()
 
-    // Registered by the Compose plugin, which the sample modules apply directly rather than
-    // through a convention of their own.
     target.allprojects {
       configureComposeUiTestCheck()
       configureTestLanes()

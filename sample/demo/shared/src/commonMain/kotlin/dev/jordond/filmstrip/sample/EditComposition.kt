@@ -72,13 +72,6 @@ import dev.jordond.filmstrip.style.TextStyle
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The output frame's aspect after every geometry effect, so the preview can letterbox to the
- * shape the file will actually have.
- *
- * @param cropped Whether the rectangle crop and the output frame are folded in. False reports the frame before
- *   them, which is what a crop overlay measures itself against.
- */
 internal fun EditState.outputAspect(
   sourceAspect: Float,
   cropped: Boolean = true,
@@ -106,15 +99,6 @@ internal fun EditState.outputAspect(
   }
 }
 
-/**
- * Builds the value that `plan`, `export` and `preview` all take, over every clip of [sequence].
- *
- * @param cropped Whether to apply the rectangle crop and the output frame. False keeps the whole
- *   frame, which is what a crop overlay renders against, since the rectangle it authors addresses
- *   the uncropped frame.
- * @param unpanned The clip whose pan is left out, or null to keep them all. The rectangles of a pan are dragged
- *   over that clip's still frame.
- */
 internal fun EditState.composition(
   sequence: Sequence,
   cropped: Boolean = true,
@@ -126,12 +110,6 @@ internal fun EditState.composition(
     tracks = sequence.tracks.mapNotNull { it.track() },
   )
 
-/**
- * The edit over [clip] alone, whole, untrimmed and at the pace it was shot.
- *
- * Built for a timeline strip that lays one clip's source out end to end and draws the trim window over it
- * rather than following it, so a time on the strip is a time in the source whatever speed the clip plays at.
- */
 internal fun EditState.clipComposition(clip: ClipEdit): Composition =
   composition(listOf(clip.clip(trimmed = false).withSpeed(1.0)), cropped = true)
 

@@ -27,14 +27,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The window a copy's video packets are read over, and how the packets read there decide whether it stays a copy.
- */
 class CopyPacketPlanTest {
   private val fixture = PlannerFixture()
 
-  // The window opens on the sync sample the cut moved back to, not on the cut, so a read from the trim misses the
-  // packets the copy opens with.
   @Test
   fun `a copy ending before its source reads the window it opens and closes on`() {
     val trimmed = fixture.clip(trim = TimeRange.of(1_000.milliseconds, 3_000.milliseconds), snapWithin = 1.seconds)
@@ -89,7 +84,6 @@ class CopyPacketPlanTest {
     verdict.plan.copyBlockedBy.shouldBeEmpty()
   }
 
-  // The count is settled once, on the plan, so no backend counts the packets again.
   @Test
   fun `a copy carries the count its packets give`() {
     val composition = composition(fixture.clip(trim = TimeRange.of(1_000.milliseconds, 3_000.milliseconds)))
@@ -102,7 +96,6 @@ class CopyPacketPlanTest {
     resolved.copyPrefix.shouldNotBeNull().count shouldBe expected.count
   }
 
-  // Every packet is timed and all of them sit past the copy's end, so the count would be zero.
   @Test
   fun `a copy no packet lands on the grid of is refused by name`() {
     val trimmed = fixture.clip(trim = TimeRange.of(1_000.milliseconds, 3_000.milliseconds))
@@ -129,7 +122,6 @@ class CopyPacketPlanTest {
       .shouldBeNull()
   }
 
-  // The effect blocks the copy, so only the plan that leaves it out can copy, and that plan reads the same window.
   @Test
   fun `an edit with an effect this device cannot run names the window its fallback copies`() {
     val composition =
@@ -169,7 +161,6 @@ class CopyPacketPlanTest {
     fallback.plan.path shouldBe ExportPath.Copy
   }
 
-  // A resolver is called once per pipeline, so naming the window asks none of them and negotiating asks each once.
   @Test
   fun `naming a copy's window lowers no effect`() {
     val fake = FakeResolver()

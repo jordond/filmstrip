@@ -5,9 +5,6 @@ import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.TestIccProfiles
 import dev.jordond.filmstrip.picture.bytes.ascii
 
-// Builders for the color descriptions besides ICC that PNG and HEIF carry, and for the stored channel counts each
-// container records.
-
 internal fun cicpChunk(
   primaries: Int,
   transfer: Int,
@@ -25,12 +22,8 @@ internal fun chrmChunk(values: IntArray): ByteArray =
 
 internal fun iccpChunk(profile: ByteArray): ByteArray = iccp(storedZlib(profile))
 
-/**
- * [chunk] with the last byte of its CRC changed, so a reader that checks it skips the chunk.
- */
 internal fun badCrc(chunk: ByteArray): ByteArray = chunk.copyOf().also { it[it.lastIndex] = (it.last() + 1).toByte() }
 
-// White, red, green and blue, x then y, times 100000 as cHRM stores them.
 internal val REC709_CHRM = intArrayOf(31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000)
 internal val P3_CHRM = intArrayOf(31270, 32900, 68000, 32000, 26500, 69000, 15000, 6000)
 internal val BT2020_CHRM = intArrayOf(31270, 32900, 70800, 29200, 17000, 79700, 13100, 4600)
@@ -61,10 +54,6 @@ internal fun av1c(monochrome: Boolean): ByteArray =
 internal fun hvcc(chromaFormat: Int): ByteArray =
   box("hvcC", ByteArray(23).also { it[16] = (0xFC or chromaFormat).toByte() })
 
-/**
- * A HEIF whose primary item 1 holds [primary] properties, derived from tile 2 holding [tile] properties when that is
- * set, after [fileType] and with [itemInfo] in its `meta` when that is set.
- */
 internal fun heifItems(
   primary: List<ByteArray>,
   tile: List<ByteArray>? = null,
@@ -77,13 +66,6 @@ internal fun heifItems(
   return heif(properties, ipma(items), tiles = tile?.let { listOf(2) }, fileType = fileType, itemInfo = itemInfo)
 }
 
-/**
- * A TIFF with one directory of [entries], each a tag, a field type and a value held in the entry, and a profile tag
- * pointing at [profile] after the directory when it is set.
- *
- * Classic little endian unless [little] or [big] say otherwise. A SHORT value sits left justified in its entry's value
- * field, at the field's start in either byte order, and BigTIFF's value field starts 12 bytes into a 20 byte entry.
- */
 internal fun tiffWith(
   profile: ByteArray?,
   vararg entries: Triple<Int, Int, Int>,
@@ -132,15 +114,8 @@ internal fun extraSamples() = Triple(338, 3, 2)
 
 internal fun photometric(value: Int) = Triple(262, 3, value)
 
-/**
- * A description reduced to something equality reads, a profile's bytes as a list and any other description as it is.
- */
 internal fun PictureColor?.summary(): Any? = if (this is Icc) profile.toList() else this
 
-/**
- * Containers carrying `cICP`, `sRGB`, `gAMA`, `cHRM`, `nclx`, `pixi`, `av1C`, `hvcC`, frame headers and samples per
- * pixel, one or more of each, for tests that cut or corrupt them.
- */
 internal val EMBEDDED_COLOR_CONTAINERS: List<ByteArray> by lazy {
   val p3 = TestIccProfiles.displayP3
   listOf(

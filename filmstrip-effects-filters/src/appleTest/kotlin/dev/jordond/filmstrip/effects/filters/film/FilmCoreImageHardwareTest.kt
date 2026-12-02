@@ -15,12 +15,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernels' own output, with no encoder in the way, against [FilmSignal].
- *
- * A frame goes in and comes out in the codes of the BT.709 buffer, the way the chain hands it over and takes it back.
- * Rows of a render come back from the top.
- */
 @OptIn(ExperimentalForeignApi::class)
 class FilmCoreImageHardwareTest {
   @Test
@@ -158,7 +152,6 @@ class FilmCoreImageHardwareTest {
     }
   }
 
-  // The blur's limit reaches the frame through the gain, on top of the float reads' own rounding.
   private fun chainTolerance(params: FilmParams): Double = BLUR_CODES * params.halationGain / FULL + TOLERANCE
 
   private fun assertFrameMatches(
@@ -187,7 +180,6 @@ class FilmCoreImageHardwareTest {
     height: Int,
   ) = FilmSignal.halationGlow(width, height) { x, y -> codesAt(x, y, width, height) }
 
-  // A bright patch in the upper left, which sits on the middle of the response's ramp, over a midtone.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -254,7 +246,6 @@ class FilmCoreImageHardwareTest {
     const val CANVAS_LEFT = 128
     const val CANVAS_RIGHT = 384
 
-    // Core Image's Gaussian is Core Image's own limit. It lands about one code off the plan's kernel on a patch.
     const val BLUR_CODES = 2.0
     val WHITE = floatArrayOf(1f, 1f, 1f, 1f)
     val CLEAR_BLACK = floatArrayOf(0f, 0f, 0f, 0f)

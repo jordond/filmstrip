@@ -33,12 +33,6 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A rotation that is not a quarter turn, drawn by ffmpeg onto the frame the planner sized for it.
- *
- * Every expected pixel is the source's own, read at the point a counter-clockwise turn about the centre carries there,
- * so a turn the wrong way, about the wrong point or onto the wrong frame reads another part of the picture.
- */
 class FfmpegRotateMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -84,7 +78,6 @@ class FfmpegRotateMediaTest {
     val inner = innerPoint(source, turn).shouldNotBeNull()
     assertReadsSource(output, source, turn, inner, "a point toward the corner")
 
-    // The top left corner of the frame lies outside the turned picture, so nothing of the source reaches it.
     val corner = Point(PROBE.toDouble(), PROBE.toDouble())
     withClue("the corner maps to ${turn.sourceOf(corner)}, which has to fall outside $sourceSize") {
       turn.inside(corner, margin = 0) shouldBe false
@@ -96,9 +89,6 @@ class FfmpegRotateMediaTest {
     output.delete()
   }
 
-  // The first point of a grid over the frame's lower right quarter, nearest the corner first, that the turn carries
-  // inside the source and whose source pixels are flat around it, so the resampling a turn does cannot move what it
-  // reads.
   private fun innerPoint(
     source: File,
     turn: Turn,
@@ -184,8 +174,6 @@ class FfmpegRotateMediaTest {
     val y: Double,
   )
 
-  // A counter-clockwise turn about the centre, on a frame whose y axis points down. A point the turn carries to
-  // (u', v') from the frame's centre came from (u' cos - v' sin, u' sin + v' cos) from the source's.
   private class Turn(
     degrees: Int,
     val source: Size,

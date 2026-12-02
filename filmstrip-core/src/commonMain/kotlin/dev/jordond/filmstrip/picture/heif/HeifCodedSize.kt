@@ -67,8 +67,6 @@ private fun ByteView.codedSizeRefusal(): String? {
   return null
 }
 
-// The size the data of [item] holds, read as heifCodedSizeRefusal says for an item of [type], or null when it gives
-// none.
 private fun ByteView.codedSize(
   item: Long,
   type: Int?,

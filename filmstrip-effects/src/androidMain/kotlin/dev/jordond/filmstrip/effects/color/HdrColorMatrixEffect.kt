@@ -52,10 +52,6 @@ public class HdrColorMatrixEffect(
     useHdr: Boolean,
   ): GlShaderProgram = HdrColorMatrixShaderProgram(useHdr) { this }
 
-  // Compared by value because media3 compares the whole effect list against the one the last input
-  // stream was configured with, in DefaultVideoFrameProcessor.configure, and rebuilds every shader
-  // program when they differ. Identity equality there would rebuild this pass at every clip
-  // boundary.
   override fun equals(other: Any?): Boolean =
     this === other || (other is HdrColorMatrixEffect && matrix == other.matrix && transfer == other.transfer)
 
@@ -149,10 +145,6 @@ private val VERTEX_SHADER =
   }
   """.trimIndent()
 
-// Every figure comes in as a uniform. On the light arm the texture holds light past one, so nothing
-// clamps until the matrix has run, and then only at the format's own ceiling. The signal arm is what
-// a graph media3 tone-mapped to BT.709 gets: the sample is already the encoded signal the matrix is
-// written for, so it runs there and clamps at white.
 private val FRAGMENT_SHADER =
   """
   #version 300 es

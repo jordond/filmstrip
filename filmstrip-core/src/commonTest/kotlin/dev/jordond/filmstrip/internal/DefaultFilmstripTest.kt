@@ -190,8 +190,6 @@ class DefaultFilmstripTest {
       engine.calls shouldBe listOf("export")
     }
 
-  // Two instances, because the encoder sessions the lock protects are shared by every instance in
-  // the process rather than by one.
   @Test
   fun aSecondExportDoesNotStartUntilTheFirstHasFinished() =
     runTest {
@@ -212,8 +210,6 @@ class DefaultFilmstripTest {
       heard shouldBe listOf("first started", "first finished", "second started", "second finished")
     }
 
-  // The engine runs the plan with the dropped effects already gone, so only the plan knows they
-  // were ever there.
   @Test
   fun aPlanWithDroppedEffectsReportsThemWhenItSucceeds() =
     runTest {
@@ -235,7 +231,6 @@ class DefaultFilmstripTest {
     filmstrip.parityOf(EffectId("blur")) shouldBe EffectParity.Approximate
   }
 
-  // One frame is a poster and has to be exact, a strip is a run where a sync sample will do.
   @Test
   fun asAFrameRendererAFrameIsPreciseAtTheOutputHeightAndAStripIsNot() =
     runTest {
@@ -345,10 +340,6 @@ class DefaultFilmstripTest {
   }
 }
 
-/**
- * An engine that answers every plan with [verdict] and every run with the same three statuses, recording what it was
- * asked in order.
- */
 private class FakeExportEngine(
   private val verdict: Verdict,
   private val parity: EffectParity? = null,
@@ -394,9 +385,6 @@ private class FakeExportEngine(
   }
 }
 
-/**
- * An engine whose run starts at once and finishes only when [gate] opens, or straight away without one.
- */
 private class GatedExportEngine(
   private val gate: CompletableDeferred<Unit>?,
 ) : ExportEngine by SucceedingExportEngine(emptyList()) {
@@ -415,9 +403,6 @@ private class GatedExportEngine(
     }
 }
 
-/**
- * An engine whose every run succeeds, reporting [adjustments] as what it changed.
- */
 private class SucceedingExportEngine(
   private val adjustments: List<Adjustment>,
 ) : ExportEngine {

@@ -8,9 +8,6 @@ import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertSame
 
-/**
- * Building against an explicit context, for an app that runs without App Startup.
- */
 class AllBackendsAndroidTest {
   @Test
   fun `building with a context retains its application context`() {

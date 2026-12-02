@@ -289,7 +289,6 @@ class FakeVideoPlayerTest {
     return events
   }
 
-  // The playhead is published on the player's position tick, so a reading trails the clock by less than one.
   private fun FakeVideoPlayer.shouldBeWithinATickOf(expected: Duration) {
     withClue("the playhead against $expected") {
       currentPosition() shouldBeLessThanOrEqualTo expected
@@ -303,7 +302,6 @@ class FakeVideoPlayerTest {
     val TICK = 20.milliseconds
     const val RATE = 30
 
-    // Between two slots of a 30 fps grid.
     val OFF_GRID = 1_010.milliseconds
   }
 }

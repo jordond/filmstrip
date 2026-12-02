@@ -11,8 +11,6 @@ internal const val CLIP_HEIGHT = 240
 
 internal val IS_MAC: Boolean = System.getProperty("os.name").startsWith("Mac")
 
-// Writes one second of moving test pattern and a tone into [directory] with the carried ffmpeg itself, through the
-// encoders every build of it has, so the tests need no fixture another ffmpeg made.
 internal suspend fun bundledClip(directory: File): File {
   val ffmpeg =
     BundledBinaries.Default

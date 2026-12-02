@@ -16,11 +16,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * One export per path the wasm bindings cross on the way to a file: a video frame through the
- * compositor and encoder, audio through the mixer and encoder, and compressed packets straight into
- * the muxer.
- */
 class WasmExportCanaryMediaTest {
   @Test
   fun aGradedFrameCrossesTheCompositorAndEncoder() =

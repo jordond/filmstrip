@@ -10,11 +10,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Builds a stub module with js and wasmJs browser targets, wires its browser tests through [configureBrowserTests], and
- * reads back the Karma config directory each test task was given and what was written there. The project and TestKit
- * directories are deleted after.
- */
 class KarmaConfigTest {
   private val project = Files.createTempDirectory("karma-project").toFile()
 

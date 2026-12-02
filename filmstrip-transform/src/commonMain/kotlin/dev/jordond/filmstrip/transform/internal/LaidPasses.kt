@@ -3,11 +3,6 @@ package dev.jordond.filmstrip.transform.internal
 import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.time.Duration
 
-// The repeat schedule, derived once. The planner lays every pass from here and hands the backends a
-// finished list, so no backend works out for itself how many times a track repeats or where the run
-// stops. Four backends each counting their own passes is how one bed ends up four lengths long on
-// one engine and one length long on another.
-
 /**
  * The most passes one track may lay. A guard the planner holds every track to, not a limit any backend publishes.
  *
@@ -70,7 +65,6 @@ public fun passesCovering(
   fill: Duration,
 ): List<LaidPass> {
   val run = lengths.fold(Duration.ZERO, Duration::plus)
-  // A run of no length would never reach the fill, so the walk below would never end.
   if (run <= Duration.ZERO || fill <= Duration.ZERO) return emptyList()
 
   val passes = mutableListOf<LaidPass>()

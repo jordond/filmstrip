@@ -45,10 +45,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the ffmpeg backend reads an overlay picture's stored samples, the picture an SDR grade's graph opens for it, and
- * the per-texel reads the HDR mapping runs on.
- */
 class StoredPictureTest {
   @Test
   fun `an eight bit picture is read off its raster as the codes it stores`() {
@@ -207,7 +203,6 @@ class StoredPictureTest {
     storedPicture(image, undrawn).shouldBeInstanceOf<StoredRead.Undrawn>().reason shouldBe REASON
   }
 
-  // Only a JPEG XL keeps its color where the container reader cannot see it, and bytes out of reach have no container.
   @Test
   fun `a decode's own color is taken for a JPEG XL alone and refused where no container can be read`() {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(TEXELS), LINEAR_COLOR))
@@ -231,7 +226,6 @@ class StoredPictureTest {
     }
   }
 
-  // The PNG of its codes is laid out already, so the graph turns it no further.
   @Test
   fun `a tagged turned picture reaches the graph as a PNG of its codes laid out as it is shown`() {
     for (orientation in listOf(
@@ -250,7 +244,6 @@ class StoredPictureTest {
     }
   }
 
-  // An sRGB profile lands every texel where an untagged read does, so there is nothing for a PNG of the codes to fix.
   @Test
   fun `a picture tagged sRGB reaches the graph as it is and keeps its turn`() {
     val png =
@@ -374,7 +367,6 @@ class StoredPictureTest {
     }
   }
 
-  // One byte past the ceiling, sparse, so a read that did not stop at the file's length would cost a whole gigabyte.
   @Test
   fun `a file past the picture ceiling is refused by name without being read`() {
     val file = File.createTempFile("huge", ".png")
@@ -455,7 +447,6 @@ class StoredPictureTest {
     decoder: OverlayPictureDecoder,
   ) = storedPicture(image, decoder).shouldBeInstanceOf<StoredRead.Read>().picture
 
-  // A CMYK color space, which only the color model's type is read off.
   private object Cmyk : ColorSpace(ColorSpace.TYPE_CMYK, 4) {
     private fun readResolve(): Any = Cmyk
 

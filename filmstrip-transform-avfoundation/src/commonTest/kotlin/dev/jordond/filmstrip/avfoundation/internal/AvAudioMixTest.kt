@@ -29,9 +29,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The audio mix written from each placement's gain curve, read back off the ramps AVFoundation holds.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AvAudioMixTest {
   private val composition = AVMutableComposition()
@@ -43,8 +40,6 @@ class AvAudioMixTest {
     mixed.toAudioMix().shouldBeNull()
   }
 
-  // One quiet clip anywhere writes a mix, and every track carries parameters of its own so the
-  // full volume one is held at full volume rather than left to a default.
   @Test
   fun `one quiet clip writes parameters for every track by its own id`() {
     val loud = audioTrack()
@@ -77,8 +72,6 @@ class AvAudioMixTest {
     ramp.rangeLength shouldBe 1_500.milliseconds
   }
 
-  // The curve is measured from the clip's own start, so each segment moves onto the timeline by
-  // where the placement opens.
   @Test
   fun `a ramping clip writes each segment shifted to where it was placed`() {
     val media = audioTrack()
@@ -102,7 +95,6 @@ class AvAudioMixTest {
     falling.rangeStart shouldBe 1_400.milliseconds
   }
 
-  // AVFoundation has no ramp across no time, so the step is a level set at the instant it lands on.
   @Test
   fun `a zero length segment is a step at the instant it lands on`() {
     val media = audioTrack()

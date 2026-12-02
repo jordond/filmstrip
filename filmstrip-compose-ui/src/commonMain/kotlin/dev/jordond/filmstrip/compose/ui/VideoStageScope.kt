@@ -40,9 +40,6 @@ public interface VideoStageScope : BoxScope {
   public val overlays: ComposedOverlayState
 }
 
-/**
- * The scope a stage hands its content, delegating the box part to the stage's own box.
- */
 internal class VideoStageContent(
   boxScope: BoxScope,
   override val frame: CropFrame,

@@ -12,10 +12,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Lands PQ and HLG pictures described by CICP code points, checking each against core's own transfer functions at
- * signals in the middle of the range, and checks that sixteen-bit samples land where their eight-bit codes do.
- */
 class PictureColorHdrTest {
   @Test
   fun `a pq picture keeps the absolute light of each channel's signal on HDR`() {
@@ -127,7 +123,6 @@ class PictureColorHdrTest {
     val wantedGrey = srgbCode(hlgNitsFromSignal(half)[0] / HDR_REFERENCE_WHITE_NITS)
     for (channel in 0 until 3) withClue("grey channel $channel") { channelOf(grey, channel) shouldBe wantedGrey }
 
-    // The opto-optical transfer reads the color's luminance, which BT.709 primaries weigh with their own figures.
     val signals = quantized(0.5, 0.42, 0.61)
     val scene = DoubleArray(3) { sceneFromHlgSignal(signals[it]) }
     val luminance = 0.2126 * scene[0] + 0.7152 * scene[1] + 0.0722 * scene[2]
@@ -180,8 +175,6 @@ class PictureColorHdrTest {
 
   @Test
   fun `a large sixteen bit picture lands every texel where it lands alone`() {
-    // Few red and green pairs over many blues, so slots evict colors that share a high key but not a low one. The
-    // picture holds more texels than the cache, so it reads its curves from tables where a lone texel evaluates them.
     val random = Random(20261009)
     val highs = listOf(65535 to 65535, 0 to 0, 40000 to 12345, random.nextInt(65536) to random.nextInt(65536))
     val lows = IntArray(1000) { random.nextInt(65536) }
@@ -221,7 +214,6 @@ class PictureColorHdrTest {
 
   @Test
   fun `an untagged sixteen bit sample reads its level rounded to a float on every platform`() {
-    // Kotlin/JS divides at double precision, so the wanted levels are stored in a FloatArray the way the JVM rounds.
     val levels = floatArrayOf(0x1234 / 65535f, 0x8000 / 65535f, 0xBEEF / 65535f)
     val wanted = authoredHdrNits(levels[0], levels[1], levels[2])
     val nits = pictureLight(null, shortArrayOf(0x1234, 0x8000.toShort(), 0xBEEF.toShort(), -1))
@@ -245,7 +237,6 @@ class PictureColorHdrTest {
     untagged.single() shouldBe color(0x80, 0x7F, 0x00)
   }
 
-  // Each signal moved onto the nearest sixteen-bit sample, so the expected light reads the sample the picture stores.
   private fun quantized(vararg signals: Double): DoubleArray =
     DoubleArray(signals.size) { (signals[it] * 65535).roundToInt() / 65535.0 }
 

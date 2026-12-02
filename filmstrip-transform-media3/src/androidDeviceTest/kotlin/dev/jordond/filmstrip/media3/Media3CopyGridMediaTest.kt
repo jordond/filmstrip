@@ -40,13 +40,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How many frames a copy that ends before its source does writes, against the count the shared prefix gives over the
- * source's own packets, and where its audio ends.
- *
- * The long fixture reorders two B-frames behind each reference, so a grid can end on a whole reorder group or inside
- * one, and only the second writes references presented past it.
- */
 class Media3CopyGridMediaTest {
   private val probe = Media3ExportProbe()
   private val engine =
@@ -76,9 +69,6 @@ class Media3CopyGridMediaTest {
       }
     }
 
-  // The audio rides in a sequence of its own, clipped at the window's end rather than the grid's. Copied audio ends on
-  // a whole access unit, and which side of the window's end that unit lands on is media3's own call, so the bound is
-  // one unit.
   @Test
   fun aCopysAudioEndsWithinOneAccessUnitOfTheTrimEnd() =
     runTest(timeout = TIMEOUT) {
@@ -92,8 +82,6 @@ class Media3CopyGridMediaTest {
       }
     }
 
-  // Two sequences are only a copy when media3 transmuxes both, so every sample the file holds is the source's own, byte
-  // for byte and in the source's decode order.
   @Test
   fun aCopyWritesTheSourcesOwnSamples() =
     runTest(timeout = TIMEOUT) {
@@ -108,8 +96,6 @@ class Media3CopyGridMediaTest {
       }
     }
 
-  // An AAC track opens on a priming unit presented before zero, so the copy keeps the source's own offset between its
-  // first audio and first video sample rather than lining the two up.
   @Test
   fun aCopysAudioOpensAsFarFromItsVideoAsTheSourcesDoes() =
     runTest(timeout = TIMEOUT) {
@@ -121,8 +107,6 @@ class Media3CopyGridMediaTest {
       }
     }
 
-  // A snapped cut opens on a sync sample past the source's start, where the audio access unit it opens on straddles the
-  // cut rather than sitting on it, so the copy's lead matches the source's at that cut to within one unit.
   @Test
   fun aSnappedCopysAudioOpensAsFarFromItsVideoAsTheSourcesDoesAtTheCut() =
     runTest(timeout = TIMEOUT) {
@@ -138,8 +122,6 @@ class Media3CopyGridMediaTest {
       }
     }
 
-  // A window of a frame or two leaves a track with too few samples for a muxer to time its last one from, so each
-  // track's end is read against the plan's grid and the units the copy holds.
   @Test
   fun aCopyOfAFrameOrTwoEndsItsTracksWhereItsSamplesDo() =
     runTest(timeout = TIMEOUT) {
@@ -147,7 +129,6 @@ class Media3CopyGridMediaTest {
       val wroteAudio = mutableSetOf<Boolean>()
       SHORT_ENDS.forEach { end ->
         val written = copiedWindow(end)
-        // media3 copies the units that end inside the window, and the source's first heard unit opens on zero.
         val units = (end / unit).toInt()
         wroteAudio += units > 0
 
@@ -171,7 +152,6 @@ class Media3CopyGridMediaTest {
       }
     }
 
-  // How far before the first video sample the first audio sample is presented.
   private fun Map<String, List<Sample>>.audioLead(): Duration =
     getValue(VIDEO).minOf { it.time } - getValue(AUDIO).minOf { it.time }
 
@@ -224,21 +204,6 @@ class Media3CopyGridMediaTest {
     ).also { file.delete() }
   }
 
-  /**
-   * What a copy wrote, read off the container, against what the plan's grid holds.
-   *
-   * @property start Where in the source the copy opens, after any snap.
-   * @property slots How many slots the plan's grid holds.
-   * @property prefix How many packets the shared prefix gives over the source's packets.
-   * @property packets How many video samples the file holds.
-   * @property gridEnd Where the plan's grid ends.
-   * @property video How long the video track runs.
-   * @property audio How long the audio track runs, or null when the file holds none.
-   * @property duration How long the finished export reports the file runs.
-   * @property adjusted The kind of every adjustment the finished export reports.
-   * @property slotsCovered The slot each written frame is presented on, in presentation order.
-   * @property samples Every sample the file holds by track kind, in decode order.
-   */
   private data class CopiedWindow(
     val start: Duration,
     val slots: Int,
@@ -259,18 +224,11 @@ class Media3CopyGridMediaTest {
         samples.entries.joinToString { (kind, it) -> "$kind${it.size}" } + ")"
   }
 
-  /**
-   * One sample as the container stores it.
-   *
-   * @property time When the sample is presented.
-   * @property digest A SHA-256 of the sample's encoded bytes, so two samples compare by content.
-   */
   private data class Sample(
     val time: Duration,
     val digest: String,
   )
 
-  // The source's video samples in the order the container stores them, which is decode order.
   private fun packetsInDecodeOrder(file: File): List<CopyPacket> {
     val extractor = MediaExtractorCompat()
     try {
@@ -292,7 +250,6 @@ class Media3CopyGridMediaTest {
     }
   }
 
-  // Every sample of the first track of this kind in the file, in the order the container stores them.
   private fun samplesInDecodeOrder(
     file: File,
     kind: String,
@@ -302,7 +259,6 @@ class Media3CopyGridMediaTest {
       extractor.setDataSource(Uri.fromFile(file), 0L)
       extractor.selectTrack(extractor.trackOf(kind))
       val buffer = ByteBuffer.allocate(SAMPLE_BUFFER_BYTES)
-      // A sample time can sit before zero, so the read stops when the extractor runs out rather than on a time.
       return buildList {
         do {
           val size = extractor.readSampleData(buffer, 0)
@@ -341,30 +297,20 @@ class Media3CopyGridMediaTest {
     const val VIDEO = "video/"
     const val AUDIO = "audio/"
 
-    // How many samples one AAC access unit carries, a constant of the codec.
     const val AAC_FRAME_SAMPLES = 1_024
 
-    // Comfortably more than one encoded sample of the fixture.
     const val SAMPLE_BUFFER_BYTES = 4 * 1024 * 1024
 
-    // Thirty slots close on a whole reorder group, and thirty one close with the frame on the last of them decoding
-    // behind two references presented past it.
     val WHOLE_GROUP_END = 1_010.milliseconds
     val SPLIT_GROUP_END = 1_040.milliseconds
 
-    // From under one audio access unit, where the copy holds only priming, to two slots, where its last frame decodes
-    // behind references presented past the grid. The two in the middle sit on one slot with one unit to hear.
     val SHORT_ENDS = listOf(21.milliseconds, 22.milliseconds, 40.milliseconds, 67.milliseconds)
 
-    // The coarsest a container records a track's length to, since a movie's own timescale can be 10 kHz.
     val CONTAINER_TICK = 1.milliseconds
 
-    // Half a second past one of CLIP_LONG's once a second sync samples, so the cut snaps back to it, and ending before
-    // the source does.
     val SNAPPED_START = 4_500.milliseconds
     val SNAPPED_END = 7_250.milliseconds
 
-    // Comfortably past the half second SNAPPED_START leaves to reach a sync sample.
     val SNAP_WITHIN = 1.seconds
   }
 }

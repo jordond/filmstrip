@@ -13,10 +13,6 @@ import dev.jordond.filmstrip.sample.ui.Key
 import dev.jordond.filmstrip.sample.ui.KeyStyle
 import dev.jordond.filmstrip.still.StillFormat
 
-/**
- * The two things the editor does with the preview apart from playing it: capping how tall it renders, and saving the
- * frame under the playhead as a picture.
- */
 @Composable
 internal fun PreviewSections(state: SampleAppState) {
   ToolSection("Preview quality") {

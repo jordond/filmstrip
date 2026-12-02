@@ -72,8 +72,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-// The browser planner, with fabricated probes. The lowering is pure, so none of these need
-// mediabunny or a browser beyond what the runner already is.
 class BrowserPlannerTest : BrowserPlannerCase() {
   @Test
   fun audioEffectsReachTheRenderAtBothScopes() {
@@ -142,8 +140,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     verdict.reasons.any { it.message.contains("rotation") } shouldBe true
   }
 
-  // This backend draws its output by decoding a video track. A still is refused at plan time
-  // rather than left to fail once an export or a preview actually tries to open it.
   @Test
   fun stillIsRefusedAtPlanTime() {
     val still = MediaSource.Image(ImageSource.of("/photos/one.png"), 3_000.milliseconds)
@@ -154,8 +150,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     reason.message shouldBe stillUnsupportedMessage("browser")
   }
 
-  // The scan is over every track's clips, not just the primary one, so a still parked on a
-  // secondary audio track is caught the same way as a still leading the timeline.
   @Test
   fun stillOnASecondaryTrackIsRefusedAtPlanTime() {
     val still = MediaSource.Image(ImageSource.of("/photos/one.png"), 3_000.milliseconds)
@@ -185,8 +179,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     verdict.adjustments.any { it.kind == AdjustmentKind.ResolutionClamped } shouldBe true
   }
 
-  // Every export here is a real decode-draw-encode pass, so a portrait clip is encoded at its own
-  // portrait size rather than turned into a landscape encode the container has to correct.
   @Test
   fun portraitOutputKeepsItsPortraitSize() {
     val clip = Clip(source("a"))
@@ -216,7 +208,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     verdict.plan.output.size shouldBe frameAfter(pan, info().video.shouldNotBeNull().displaySize)
   }
 
-  // A turn off the quarter turns is outside what a rotation takes, and the browser refuses it rather than guess.
   @Test
   fun unsupportedEffectRefusesWithFallback() {
     val composition = compositionOf(listOf(Clip(source("a"))), effects = listOf(Rotate(45)))
@@ -242,7 +233,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
 
   @Test
   fun supportedEffectsAreExact() {
-    // A crop to the aspect the source already has keeps every pixel and is left out of the plan, so this one cuts.
     val effects: List<EffectSpec> =
       listOf(Crop(AspectRatio(4, 3), Fit.Crop), Flip(FlipAxis.Horizontal), Brightness(0.5f))
     val verdict = lower(compositionOf(listOf(Clip(source("a"))), effects = effects)).verdict
@@ -256,9 +246,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     }
   }
 
-  // The planner folds a run of color effects per stage and the pass clamps between the two, the
-  // way ffmpeg writes the clip's stage into a frame before the composition's filters run. The two
-  // matrices therefore reach the shader as two rather than as their product.
   @Test
   fun clipAndCompositionColorStayTwoMatrices() {
     val clip = Clip(source("a"), effects = listOf(Sepia(1f)))
@@ -275,8 +262,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     )
   }
 
-  // The uniform holds single precision and the fold on this side runs in whatever the host has, so
-  // the two agree to a tolerance rather than bit for bit.
   private fun assertMatrix(
     expected: FloatArray,
     lowered: FloatArray,
@@ -290,8 +275,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     }
   }
 
-  // The pass carries the matrix as authored either way. The compositor is what knows which domain
-  // the frame is in, and it wraps the same entries in the shared HDR arm when it keeps a grade.
   @Test
   fun colorLowersTheSameWayOnAKeptGradeAsOnAnSdrFrame() {
     val resolver = BuiltInEffectResolver()
@@ -340,9 +323,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
       storedSize = Size(1920, 1080),
     )
 
-  // A pass this backend did not write owns the name of that uniform as much as this one does, and
-  // spelling it as something other than a mat4 is a lowering the fold leaves alone rather than an
-  // exception out of plan().
   @Test
   fun foreignColorUniformThatIsNotAMat4IsLeftOutOfTheFold() {
     val foreign = BrowserPlanner(listOf(ForeignPassResolver(), BuiltInEffectResolver()))
@@ -366,9 +346,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     }
   }
 
-  // Composition geometry resolves against the frame clip geometry leaves behind, not the frame it
-  // produces. A composition-level Crop measuring its own output against itself would see no aspect
-  // mismatch to crop away.
   @Test
   fun compositionCropChangesTheTextureMatrix() {
     val effects: List<EffectSpec> = listOf(Crop(AspectRatio.Square, Fit.Crop))
@@ -395,8 +372,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     lower(composition).verdict.shouldBeInstanceOf<Verdict.Incapable>()
   }
 
-  // Opus codes at 48 kHz only, so a 44.1 kHz source is resampled up to it. Opus is asked for so the AAC source is
-  // encoded rather than copied.
   @Test
   fun opusPlansFortyEightKilohertzFromAFortyFourOneSource() {
     val spec = ExportSpec(audioCodec = AudioCodec.Opus)
@@ -440,8 +415,6 @@ class BrowserPlannerTest : BrowserPlannerCase() {
         EffectIds.COLOR_MATRIX,
       )
 
-    // Stands in for a third-party pass that spells a uniform of the same name its own way. The fold has
-    // to read past it rather than take it for a mat4.
     class ForeignPassResolver : EffectResolver {
       override fun resolve(
         spec: EffectSpec,

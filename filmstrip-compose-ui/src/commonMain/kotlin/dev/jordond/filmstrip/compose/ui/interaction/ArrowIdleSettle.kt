@@ -7,15 +7,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Settles an [ArrowScrubGesture] a short idle period after its last repeat.
- *
- * A `KeyUp` alone is not enough to end a burst: it can be missed when focus moves away mid-press, and some hosts
- * never deliver one at all. This is the fallback that ends the gesture anyway, leaving a scrub relaxed a little
- * longer rather than leaving it relaxed forever.
- *
- * Like [ArrowScrubGesture], the countdown is a plain timer apart from the key handler that drives it.
- */
 internal class ArrowIdleSettle(
   private val scope: CoroutineScope,
   private val gesture: ArrowScrubGesture,
@@ -23,9 +14,6 @@ internal class ArrowIdleSettle(
 ) {
   private var job: Job? = null
 
-  /**
-   * Restarts the idle countdown, called on every repeat.
-   */
   fun ping() {
     job?.cancel()
     job =
@@ -35,18 +23,12 @@ internal class ArrowIdleSettle(
       }
   }
 
-  /**
-   * Drops the countdown without settling, called once a `KeyUp` settles the gesture itself.
-   */
   fun cancel() {
     job?.cancel()
     job = null
   }
 
   internal companion object {
-    // Comfortably above a real keyboard's repeat interval, roughly 33 to 40 milliseconds, with
-    // enough margin that a burst never settles between two of its own repeats. The fallback only
-    // matters once a KeyUp is missed, so settling a little late there costs nothing a user notices.
     val IDLE_TIMEOUT = 200.milliseconds
   }
 }

@@ -30,9 +30,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * The fragment [filterGraphOverlay] builds for an overlay on an SDR grade, and the nodes that lay a turned picture out.
- */
 class OverlayGraphTest {
   @Test
   fun `a still overlay is scaled to its share of the frame and merged at the corner placedOn puts it`() {
@@ -54,7 +51,6 @@ class OverlayGraphTest {
     }
   }
 
-  // An odd frame width, where a scale of w and -1 and the shared placement round the height and the far edge apart.
   @Test
   fun `a still on an odd frame lands where the shared placement puts it`() {
     val frame = Size(ODD_WIDTH, FRAME.height)
@@ -78,7 +74,6 @@ class OverlayGraphTest {
     }
   }
 
-  // The margin is a share of the shorter side, so a portrait frame measures it off its width.
   @Test
   fun `the margin is measured off the shorter side of the frame the overlay is drawn on`() {
     val portrait = Size(FRAME.height, FRAME.width)
@@ -107,8 +102,6 @@ class OverlayGraphTest {
     withClue("${opaque.chain}") { opaque.chain.none { it.name == "colorchannelmixer" } shouldBe true }
   }
 
-  // Each bound sits half a frame ahead of the first frame at or after it, so a frame on either side of the bound reads
-  // the right side of it however the division rounds.
   @Test
   fun `a window gates the branch half a frame ahead of the first frame at or after each bound`() {
     val spec = ImageOverlay(PICTURE, Corner.TopStart, visibleDuring = TimeRange.of(WINDOW_START, WINDOW_END))
@@ -143,7 +136,6 @@ class OverlayGraphTest {
     withClue("a branch with no rate to repeat its still at was given a timeline") { image.timeline.shouldBeNull() }
   }
 
-  // A slide only moves the merge, so the branch is drawn the way a still one is and only x and y read the clock.
   @Test
   fun `a slide is placed by expressions of the merged frame's time and writes no sidecar`() {
     val spec = ImageOverlay(PICTURE, Corner.BottomEnd, animation = slideIn(OverlayOffset(0f, SLIDE), 1.seconds))
@@ -169,8 +161,6 @@ class OverlayGraphTest {
     merge.arguments.last() shouldBe FilterArgument("eval", "frame")
   }
 
-  // geq reads the size it was configured at, so a fade runs ahead of a size that moves. The converter ffmpeg puts ahead
-  // of the merge would pin the size too, unless a scale of the branch's own size re-reads it every frame.
   @Test
   fun `a fade that grows runs its opacity ahead of the scale and carries each size past the merge`() {
     val growing =
@@ -192,7 +182,6 @@ class OverlayGraphTest {
     chain.last() shouldBe FilterNode("scale", "w" to "iw", "h" to "ih", "eval" to "frame")
   }
 
-  // A size that holds is scaled first, so geq runs on the drawn size rather than the picture's own.
   @Test
   fun `a fade that holds its size runs its opacity after the scale`() {
     val spec = ImageOverlay(PICTURE, Corner.TopStart, animation = fade(inDuration = 1.seconds))
@@ -205,7 +194,6 @@ class OverlayGraphTest {
     }
   }
 
-  // The fade settles at the authored half, which the mixer holds from there, so geq only runs while the ramp moves.
   @Test
   fun `a fade runs geq only on the frames its opacity moves and a mixer holds where it settles`() {
     val spec = ImageOverlay(PICTURE, Corner.TopStart, opacity = HALF, animation = fade(inDuration = 1.seconds))
@@ -239,7 +227,6 @@ class OverlayGraphTest {
     }
   }
 
-  // Each node is run here the way ffmpeg moves texels, so the nodes are held to the layout core gives every backend.
   @Test
   fun `the orientation nodes lay a picture out the way core orients its samples`() {
     val stored = OrientedPictures.samples()
@@ -301,7 +288,6 @@ class OverlayGraphTest {
     )
   }
 
-  // The texels ffmpeg's hflip, vflip and transpose leave of a picture of size, with the size they leave.
   private fun IntArray.through(
     node: FilterNode,
     size: Size,
@@ -322,8 +308,6 @@ class OverlayGraphTest {
       "transpose" -> {
         val dir = node.arguments.single().value
         val turned = Size(height, width)
-        // transpose reads row x and column y of its input for column x and row y of its output. Its clock forms
-        // read the input's rows from the bottom, and its cclock forms write the output's rows from the bottom.
         val fromBottom = dir == "clock" || dir == "clock_flip"
         val toBottom = dir == "cclock" || dir == "clock_flip"
         turned to
@@ -353,7 +337,6 @@ class OverlayGraphTest {
     val SPAN_LENGTH = 2.seconds
     val SDR_SPAN = TimeRange.of(Duration.ZERO, SPAN_LENGTH)
 
-    // Off the frame grid, so each bound lands between two frames.
     val WINDOW_START = 510.milliseconds
     val WINDOW_END = 1490.milliseconds
   }

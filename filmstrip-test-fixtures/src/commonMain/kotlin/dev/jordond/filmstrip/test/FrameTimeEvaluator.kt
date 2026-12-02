@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.test
 
 import kotlin.math.floor
 
-// A recursive descent over the expression, one character at a time, holding the ten variables st and ld reach.
 private class FrameTimeEvaluator(
   private val text: String,
   private val t: Double,
@@ -138,14 +137,6 @@ private class FrameTimeEvaluator(
   }
 }
 
-/**
- * What [expression] evaluates to on a frame whose own time is [t] seconds, read the way libavutil's eval reads it.
- *
- * It reads numbers, `t` and `T`, `+`, `-`, `*`, `/`, `;`, parentheses, and the functions `st`, `ld`, `if`, `lt`,
- * `round` and `floor`. `round` rounds half away from zero, as C's `round` does, and `;` evaluates both sides and
- * answers the right one. Anything else fails, so an expression reaching for more than this fails the test that reads
- * it.
- */
 public fun evaluateFrameTime(
   expression: String,
   t: Double,

@@ -47,9 +47,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the desktop strip lowers a request and what it hands back, against the real toolchain.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FfmpegThumbnailSourceMediaTest {
   private val planner = FfmpegThumbnailPlanner(CONTRACT_COMPONENTS)
@@ -91,7 +88,6 @@ class FfmpegThumbnailSourceMediaTest {
       result.shouldBeInstanceOf<FrameResult.Failure>()
     }
 
-  // A resolver that throws rather than refusing still leaves the strip with an answer for the frame.
   @Test
   fun `a lowering that throws is answered as a failure`(): Unit =
     runBlocking {
@@ -133,7 +129,6 @@ class FfmpegThumbnailSourceMediaTest {
       }
     }
 
-  // The source went between the lowering and the process, so only the exit can say which one it was.
   @Test
   fun `a process that fails on a missing source fails the thumbnail with the source the stream names`(): Unit =
     runBlocking {
@@ -181,7 +176,6 @@ class FfmpegThumbnailSourceMediaTest {
     }
   }
 
-  // The frame a pump of the same lowering reads at the request's position, straight off the process.
   private suspend fun renderedFrame(
     ready: HeightLowering,
     request: ThumbnailRequest,
@@ -212,7 +206,6 @@ class FfmpegThumbnailSourceMediaTest {
     )
 
   private companion object {
-    // Half the fixture's height, which is in the middle of the range a cap applies to.
     val HALF_HEIGHT = FIXTURE_FRAME.height / 2
 
     const val REVISION = 1L
@@ -221,7 +214,6 @@ class FfmpegThumbnailSourceMediaTest {
     const val OPAQUE = 0xFF.toByte()
     val BUDGET = 60.seconds
 
-    // What ffmpeg exits with on an input it could not open.
     const val FAILED = 1
 
     const val NO_SUCH_FILE = "scripted.mp4: No such file or directory"

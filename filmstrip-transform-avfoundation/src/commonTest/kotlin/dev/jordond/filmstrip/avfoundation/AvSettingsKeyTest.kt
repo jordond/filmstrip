@@ -19,14 +19,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import kotlin.test.Test
 
-/**
- * Every dictionary this backend hands to AVFoundation is keyed by strings.
- *
- * The AVFoundation constants are `NSString` and reach a Kotlin map as one. The CoreVideo and
- * VideoToolbox ones are `CFStringRef`, which is a pointer, and a map holding one bridges into a
- * dictionary AVFoundation reads as carrying nothing it recognises. macOS ignores such a dictionary
- * and iOS fails the whole write, so this is a difference no host test would otherwise catch.
- */
 class AvSettingsKeyTest {
   @Test
   fun `the video reader settings are keyed by strings`() {

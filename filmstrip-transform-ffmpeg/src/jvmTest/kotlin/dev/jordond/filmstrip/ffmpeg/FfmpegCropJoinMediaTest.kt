@@ -17,12 +17,6 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 
-/**
- * Clips of different sizes cut to one aspect and joined, in every order, read back from the written file.
- *
- * Each clip is placed in the output frame on its own, and a clip whose cut is a hair off the aspect lands a pixel in
- * from one edge. concat refuses the graph when any clip reaches it at another size.
- */
 class FfmpegCropJoinMediaTest : OddCropMediaCase() {
   @Test
   fun `every order of a wide, a tall and a square clip cut at clip scope joins at the planned size`() =
@@ -36,7 +30,6 @@ class FfmpegCropJoinMediaTest : OddCropMediaCase() {
       assertEveryOrderJoins(clipScope = false)
     }
 
-  // Crop-join found the width of a Contain frame off the aspect by up to a pixel and a half on these first clips.
   @Test
   fun `a contain crop at the first clip's height writes the frame the shared function gives and no stray edge`() =
     runTest(timeout = TIMEOUT) {

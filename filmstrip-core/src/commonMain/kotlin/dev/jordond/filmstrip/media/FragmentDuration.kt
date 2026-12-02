@@ -6,19 +6,6 @@ import dev.jordond.filmstrip.picture.bytes.malformed
 import dev.jordond.filmstrip.picture.topLevelBox
 import kotlin.time.Duration
 
-/**
- * How long a fragmented MP4 whose `moov` children run from [start] to [end] plays for, read off its fragments.
- *
- * Each track's media runs to the end of its last fragment. That is the `tfdt` of its last `traf` plus the sample
- * durations its `trun` boxes give, or for a `traf` with no `tfdt` the end of the one before it plus those durations,
- * starting from the samples the `moov` itself holds. A sample's duration comes from its `trun` entry, else the `tfhd`
- * default, else the track's `trex` default. The track then plays for that less the media time its edit list opens on,
- * plus any empty edit ahead of it. The file plays for its longest track.
- *
- * Every top level box header is read, and of each `moof` only the `tfhd` and `tfdt` of every `traf` and the `trun`
- * boxes of the last `traf` per track that carries a `tfdt`. Null when no track has a fragment or samples, when a
- * track header has no timescale, and when any track's ticks, edits or sample counts would run past [MAX_MOVIE_LENGTH].
- */
 internal suspend fun PictureWalk.fragmentedDuration(
   start: Long,
   end: Long,
@@ -41,20 +28,17 @@ internal suspend fun PictureWalk.fragmentedDuration(
     ?.takeIf { it <= MAX_MOVIE_LENGTH }
 }
 
-// What one track of a fragmented file says about its timing, with how far its fragments have reached so far.
 private class FragmentTrack(
   val timescale: Long,
   val editStart: Long,
   val emptyEdit: Duration,
   var defaultDuration: Long = 0,
 ) {
-  // The most media ticks a track may reach before the walk stops trusting the file.
   val limit: Long = MAX_MOVIE_LENGTH.inWholeSeconds * timescale
 
   var reached: Long = 0
   var hasMedia: Boolean = false
 
-  // The last traf read with a tfdt, whose truns are summed only once a later traf needs it or the walk ends.
   var pendingBase: Long? = null
   var pendingStart: Long = 0
   var pendingEnd: Long = 0
@@ -62,7 +46,6 @@ private class FragmentTrack(
 
   fun presented(): Duration? = if (hasMedia) lengthOf(maxOf(0L, reached - editStart), timescale) + emptyEdit else null
 
-  // Moves the track on to ticks, failing the walk past its limit.
   fun reach(ticks: Long) {
     if (ticks < 0 || ticks > limit) malformed()
     reached = ticks
@@ -152,7 +135,6 @@ private suspend fun PictureWalk.fragmentTrack(
   return trackId to track
 }
 
-// The media time the first edit that shows media opens on, and how many movie ticks of empty edits come before it.
 internal suspend fun PictureWalk.editOpening(
   start: Long,
   end: Long,
@@ -213,7 +195,6 @@ private suspend fun PictureWalk.fragment(
   owner.hasMedia = true
 }
 
-// Sums the truns of a track's pending traf onto its base, leaving the track with nothing pending.
 private suspend fun PictureWalk.settle(track: FragmentTrack) {
   val base = track.pendingBase ?: return
   if (base > track.limit) malformed()

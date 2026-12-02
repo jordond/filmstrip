@@ -16,13 +16,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The URI media3 opens each kind of source through, with in-memory sources found in or written to the cache.
- *
- * On a device because every answer is Android's own `Uri`, which the host stubs do not answer.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a method name.
- */
 class SourceUrisTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -42,7 +35,6 @@ class SourceUrisTest {
     ImageSource.ofUri(CONTENT).toAndroidUri(format = null).toString() shouldBe CONTENT
   }
 
-  // The probe wrote the bytes under a name taken from them, so lowering finds that file rather than writing another.
   @Test
   fun inMemoryVideoOpensFromTheFileTheCacheKeepsForIt() {
     val source = MediaSource.Bytes(BYTES)

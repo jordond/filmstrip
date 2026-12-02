@@ -45,13 +45,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * A [Glitch] drawn through the real browser compositor, read against [GlitchSignal].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Glitch], so what the fixture's encoder and the decoder did to it is
- * in the expected value as well. The seed is the first whose burst is rising at the read, found through the signal.
- */
 class BrowserGlitchMediaTest {
   @Test
   fun aCompositionGlitchLandsOnTheSignalMidAttack() =
@@ -222,7 +215,6 @@ class BrowserGlitchMediaTest {
     audio = AudioSpec.Remove,
   )
 
-  // Grey teeth rising and falling across the width, steep enough that a split or a slide reads codes off.
   private suspend fun teethClip(): MediaSource.Bytes =
     MediaSource.Bytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
@@ -232,7 +224,6 @@ class BrowserGlitchMediaTest {
       },
     )
 
-  // Teeth across the width in red and down the height in green, so a block read from another row or column shows.
   private suspend fun gridClip(): MediaSource.Bytes =
     MediaSource.Bytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
@@ -255,10 +246,6 @@ class BrowserGlitchMediaTest {
       scale = SWATCH_SCALE,
     )
 
-  // Holds the frame to the signal across rows top to bottom and columns edge to edge, in eight bit codes, with the
-  // picture bilinear over its columns and held at its edges the way the sampler reads it, each column read where
-  // GlitchBlocks sends it. Red and blue swapped, a burst's rows left still or its blocks left whole would have to read
-  // well past the tolerance somewhere, so the reads can tell.
   private fun assertLands(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -316,8 +303,6 @@ private const val RGB = 3
 private const val WIDTH = 320
 private const val HEIGHT = 240
 
-// A fifth of the height puts every smaller pixel on one source texel. A half lands between four, where the frame with
-// and without the glitch can round a tie a code apart, and the picture would no longer be what the pass reads.
 private const val SMALL_HEIGHT = 48
 private const val ROW_STEP = 7
 private const val COLUMN_STEP = 3
@@ -329,7 +314,6 @@ private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_R
 private val TICK: Int = GlitchSignal.tickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private val MID_PARAMS = GlitchParams.at(MID.toDouble())
 
-// The first seed whose burst at the read is still rising, and the first with no burst there.
 private val BURSTING: Glitch =
   Glitch(
     MID,
@@ -351,7 +335,6 @@ private val QUIET: Glitch =
   )
 private const val SEED_SEARCH = 100_000
 
-// The first seed whose burst at the read is rising and breaks both a smeared and a displaced block on the frame.
 private val BLOCKED: Glitch =
   (1..SEED_SEARCH).asSequence().map { Glitch(MID, blocks = 1f, seed = it) }.first { glitch ->
     val params = GlitchParams.of(glitch)
@@ -360,7 +343,6 @@ private val BLOCKED: Glitch =
     now > 0.0 && next > now && damageOnFrame(glitch, params, now).containsAll(listOf(true, false))
   }
 
-// Whether each broken block inside the frame smears, true, or moves, false.
 private fun damageOnFrame(
   glitch: Glitch,
   params: GlitchParams,
@@ -392,8 +374,6 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A read and the picture it is held against each round to one eight bit code.
 private const val SIGNAL_CODES = 1.0
 
-// The mean of three rounded channels on a flat area.
 private const val FLAT_CODES = 1.5

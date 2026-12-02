@@ -36,11 +36,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Holds every twelve-bit AVIF and HEIC under each matrix [AppleStillSamples.twelveBit] covers, at both ranges, restated
- * the way [AppleStillSamples.decoderMatrix] lands it, to the sixteen-bit bitmap ImageIO decodes it to, or to ImageIO
- * handing out none of its samples. Also holds the twelve-bit model to failing where its decode is unmeasured.
- */
 class AppleTwelveBitStillsTest {
   @Test
   fun aTwelveBitDecodeOnAnIphoneIsUnmeasured() {
@@ -68,8 +63,6 @@ class AppleTwelveBitStillsTest {
     }
   }
 
-  // A mid code of SMPTE 240M and BT.2020 constant luminance is read apart from the matrix the nclx names, so a model
-  // reading that matrix, or BT.709 for both, fails here. FCC's mid code rounds to BT.601's, so it is left out.
   @Test
   fun aTwelveBitStillUnderAnUnreadMatrixLandsThroughTheNearestReadableMatrix() {
     val (y, cb, cr) = AvifColorPictures.TWELVE_BIT_YCBCR
@@ -110,8 +103,6 @@ class AppleTwelveBitStillsTest {
     }
   }
 
-  // The bitmap ImageIO hands back for every twelve-bit still, restated the way the model lands it, is sixteen bits a
-  // sample and lands within rounding of its model, or is withheld where the model hands back nothing.
   @Test
   fun everyTwelveBitStillDecodesAtSixteenBitsWithinRoundingOfItsModel() {
     val misses =
@@ -136,9 +127,6 @@ class AppleTwelveBitStillsTest {
     withClue("Model misses on ${osBuild()}:\n" + misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
   }
 
-  /**
-   * A twelve-bit still, its bytes and whether it is a HEIC.
-   */
   private class TwelveBitStill(
     val name: String,
     val bytes: ByteArray,
@@ -164,10 +152,6 @@ class AppleTwelveBitStillsTest {
     return if (near) null else "$name decoded to $codes, where its models are ${models.map { it.toList() }}"
   }
 
-  /**
-   * The sixteen-bit red, green and blue ImageIO decodes [bytes] to at their centre, copied out of its own bitmap, or
-   * null when ImageIO hands out none of the samples it decoded.
-   */
   @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
   private fun imageIoDeepCentre(bytes: ByteArray): List<Int>? {
     val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }

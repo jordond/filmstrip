@@ -138,7 +138,6 @@ class HeldRedrawEngineTest {
   }
 
   private companion object {
-    // A whole number of milliseconds, since a delay is counted in them.
     val FRAME: Duration = 40.milliseconds
   }
 }

@@ -14,17 +14,12 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Rewrites the sequence headers of hand-built AVIFs to state their `nclx`, comparing each result byte for byte with
- * the file built from scratch around the rewritten headers, so every box size, item location and `obu_size` is checked.
- */
 class AvifRewriteTest {
   private val bt709Full = Cicp(1, 13, 1, true)
   private val silent = SequenceShape()
 
   private fun signalOf(nclx: Cicp) = CodestreamSignal(nclx.primaries, nclx.transfer, nclx.matrix, nclx.fullRange)
 
-  // An AVIF laid out like a TestHeic, whose av1C carries configObus and whose coded items hold inBand then a frame.
   private fun avif(
     inBand: ByteArray = silent.obu(),
     configObus: ByteArray = ByteArray(0),
@@ -52,7 +47,6 @@ class AvifRewriteTest {
       coded = inBand + STAND_IN_FRAME,
     )
 
-  // The av1C marker and version, then profile 0 at level 13 with 4:2:0 samples, or profile 1 with 4:4:4 ones.
   private fun av1cFields(
     mono: Boolean,
     unsubsampled: Boolean,
@@ -306,7 +300,6 @@ class AvifRewriteTest {
     }
   }
 
-  // The result is the file itself, or keeps its boxes and item data and states its nclx in every sequence header.
   private fun shouldBeIntact(
     file: ByteArray,
     result: ByteArray,

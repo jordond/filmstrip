@@ -13,10 +13,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Writes the orientation tag core reads as 1 in every container that keeps it in an Exif block, and checks that nothing
- * else in the file moves.
- */
 class PictureOrientationTagTest {
   @Test
   fun everyTaggedContainerReadsAsNormalWithOnlyTheTagAndItsCrcWritten() {

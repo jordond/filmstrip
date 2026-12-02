@@ -23,9 +23,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlin.test.Test
 import kotlin.test.fail
 
-/**
- * The media3 readback taken apart from the engine, over a graph lowered the way the engine lowers it.
- */
 class Media3FrameReadbackMediaTest {
   @Test
   fun nothingLoadedIsRefusedStraightAway() =

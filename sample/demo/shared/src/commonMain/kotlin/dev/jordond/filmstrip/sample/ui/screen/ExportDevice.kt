@@ -41,9 +41,6 @@ import dev.jordond.filmstrip.sample.ui.formatBytes
 import dev.jordond.filmstrip.sample.ui.timecode
 import dev.jordond.filmstrip.sample.ui.Verdict as VerdictWord
 
-/**
- * The `THIS DEVICE` column of a wide setup menu: the verdict and its facts, the run, and the keys that move things on.
- */
 @Composable
 internal fun WideDeviceColumn(
   state: SampleAppState,
@@ -73,9 +70,6 @@ internal fun WideDeviceColumn(
   }
 }
 
-/**
- * The strip under a phone's setup rows, the verdict in a line with the keys under it, or the run while one is going.
- */
 @Composable
 internal fun PhoneDeviceStrip(
   state: SampleAppState,
@@ -118,9 +112,6 @@ internal fun PhoneDeviceStrip(
   }
 }
 
-/**
- * The verdict's facts on a phone, inline at the end of the scrolling rows since they are too long for the strip.
- */
 @Composable
 internal fun DeviceDetailsBlock(
   state: SampleAppState,
@@ -229,9 +220,6 @@ private fun MenuStat(
   StatRow(label, value, valueColor = Tokens.vcrHeader)
 }
 
-/**
- * What the run is up to: `REC` blinking on its LED, how far along, 16 cells and the timecode reached.
- */
 @Composable
 private fun RunProgress(state: SampleAppState) {
   val progress = state.exports.exportProgress
@@ -290,10 +278,6 @@ private fun ProgressCells(fraction: Float) {
   }
 }
 
-/**
- * The keys that move the run on: ask the device, export, export without what it refused, or cancel. A verdict on show
- * keeps a second key to ask again.
- */
 @Composable
 private fun RunKey(
   state: SampleAppState,
@@ -365,9 +349,6 @@ private fun ExportPlan.oneLine(): String {
   return listOfNotNull(size, output.videoCodec.toString(), run).joinToString(" · ")
 }
 
-/**
- * What the device or the encoder changed, each line naming the setting, on an amber frame.
- */
 @Composable
 internal fun Adjustments(adjustments: List<Adjustment>) {
   AdjustedFrame {
@@ -388,9 +369,6 @@ internal fun Adjustments(adjustments: List<Adjustment>) {
   }
 }
 
-/**
- * The amber frame anything adjusted sits in.
- */
 @Composable
 internal fun AdjustedFrame(content: @Composable () -> Unit) {
   Column(
@@ -405,9 +383,6 @@ internal fun AdjustedFrame(content: @Composable () -> Unit) {
   }
 }
 
-/**
- * One error, its kind in the red and its message below, on a red frame.
- */
 @Composable
 internal fun ErrorLine(error: FilmstripError) {
   Column(

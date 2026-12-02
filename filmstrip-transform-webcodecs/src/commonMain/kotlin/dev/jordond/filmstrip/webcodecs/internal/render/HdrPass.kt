@@ -15,21 +15,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.JsArray
 
-/**
- * Everything a kept grade adds: the integer planes a decoded frame is uploaded into, the
- * float textures it composites through, the pack pass that writes the encoder's bytes, and the
- * layout and color tag those bytes are handed over with.
- *
- * Each pass it runs puts the composite program it is handed back once it is done, along with the output viewport, so
- * the compositor's own draws find the state they left.
- *
- * @property outputWidth The output's width, which the pack pass writes and every pass hands the viewport back at.
- * @property outputHeight The same, for height.
- * @property linearWidth The size [linearTexture] is currently allocated at, which follows the
- *   decoded frame rather than the output. A clip of another size reallocates it.
- * @property packed The pack pass's read-back target, reused across frames. mediabunny copies the
- *   bytes when it takes the sample, so a frame in flight never sees the next one's.
- */
 internal class HdrPass(
   val outputWidth: Int,
   val outputHeight: Int,
@@ -49,10 +34,6 @@ internal class HdrPass(
   val layout: JsArray<JsAny>,
   val colorSpace: JsAny,
 ) {
-  /**
-   * Resizes the linear source to match the frame being decoded. Every clip of the same size after
-   * the first costs nothing.
-   */
   fun resize(
     gl: WebGl2,
     width: Int,
@@ -66,20 +47,11 @@ internal class HdrPass(
     linearHeight = height
   }
 
-  /**
-   * Uploads the frame's ten-bit planes and decodes them to linear display light.
-   *
-   * The rows arrive top-down, so the flip the SDR upload asks the driver for is done in the shader
-   * instead and the linear texture comes out +Y-up like every other texture here.
-   *
-   * @return The linear texture the frame was decoded into.
-   */
   suspend fun unpack(
     gl: WebGl2,
     frame: VideoSample,
     composite: JsAny,
   ): JsAny {
-    // The resize binds on unit zero, so it runs before the planes take that unit.
     resize(gl, frame.codedWidth, frame.codedHeight)
     planes.upload(gl, frame)
     gl.useProgram(unpackProgram)
@@ -94,14 +66,6 @@ internal class HdrPass(
     return linearTexture
   }
 
-  /**
-   * Fills [linearTexture] with one texel of [solid], at the light a fill of its color lands on and its own opacity, in
-   * place of a decoded frame.
-   *
-   * The texel is written by a clear, so [clearColor], the fill the compositor clears to, is put back afterwards.
-   *
-   * @return The linear texture holding the texel.
-   */
   fun solid(
     gl: WebGl2,
     solid: MediaSource.Solid,
@@ -121,12 +85,6 @@ internal class HdrPass(
     return linearTexture
   }
 
-  /**
-   * Runs the pack pass and reads its bytes back. The read is synchronous and stalls the pipeline
-   * behind it, which is where a ten-bit frame spends most of its time.
-   *
-   * @return [packed], holding the frame's bytes.
-   */
   fun pack(
     gl: WebGl2,
     composite: JsAny,
@@ -145,17 +103,11 @@ internal class HdrPass(
     return packed
   }
 
-  /**
-   * Runs the pack pass and spreads its planes out through [interleavedTenBitCodes], three codes a pixel.
-   */
   fun codes(
     gl: WebGl2,
     composite: JsAny,
   ): ShortArray = interleavedTenBitCodes(pack(gl, composite).toByteArray(), outputWidth, outputHeight)
 
-  /**
-   * Draws the composited light onto the canvas through the present pass.
-   */
   fun present(
     gl: WebGl2,
     composite: JsAny,
@@ -170,9 +122,6 @@ internal class HdrPass(
     gl.useProgram(composite)
   }
 
-  /**
-   * Deletes every program, texture and framebuffer this pass holds.
-   */
   fun release(gl: WebGl2) {
     planes.release(gl)
     gl.deleteProgram(unpackProgram)
@@ -187,12 +136,6 @@ internal class HdrPass(
   }
 }
 
-/**
- * The programs, textures and buffers a kept grade needs: the three plane textures and the
- * program that decodes them, the float source and output framebuffers everything composites
- * through, the pack pass that writes the encoder's bytes, and the present pass a preview reads
- * the canvas through.
- */
 internal fun buildHdrPass(
   gl: WebGl2,
   width: Int,
@@ -263,9 +206,6 @@ internal fun buildHdrPass(
   )
 }
 
-// Each row of the packed framebuffer is one row of one plane, so the stride is the same on all three. A chroma row
-// fills half of its stride, which the layout says outright rather than the planes being interleaved, since a frame's
-// plane ranges may not overlap.
 private class PackPlanes(
   width: Int,
   height: Int,
@@ -284,13 +224,6 @@ private fun planeLayout(
     .put("stride", stride)
     .build()
 
-/**
- * Spreads the pack pass's [packed] bytes out to luma, Cb and Cr codes for every pixel of a [width] by [height] frame,
- * row major, three codes a pixel.
- *
- * The pack holds chroma at half resolution in both directions, so each pixel takes the Cb and Cr of the block it sits
- * in. Where neighbouring blocks differ, a pixel on the edge between them reads only its own block.
- */
 internal fun interleavedTenBitCodes(
   packed: ByteArray,
   width: Int,

@@ -28,13 +28,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * What the preview draws after an edit is changed, against what an export of that same edit writes.
- *
- * Every case here loads one edit, then replaces it with another, and compares the frame the live
- * graph produces against the export's. A backend that swapped parameters into a graph that could no
- * longer draw them shows up as a frame that no longer matches, which no single-load test sees.
- */
 class AndroidGeometrySwapMediaTest {
   @Test
   fun aRotationAppliedToALoadedEditDrawsWhatAnExportOfItWould() =
@@ -68,7 +61,6 @@ class AndroidGeometrySwapMediaTest {
       rebuilds = true,
     )
 
-  // A square canvas around a landscape clip, so the fill shows above and below it.
   @Test
   fun aFillChangedUnderALetterboxDrawsWhatAnExportOfItWould() =
     followingEdit(
@@ -78,7 +70,6 @@ class AndroidGeometrySwapMediaTest {
       leavesBars = true,
     )
 
-  // The quarter turn sets the output frame itself, so the clip covers it and the fill is never seen.
   @Test
   fun aFillChangedWhereTheClipCoversTheFrameDrawsWhatAnExportOfItWould() =
     followingEdit(
@@ -96,13 +87,6 @@ class AndroidGeometrySwapMediaTest {
       rebuilds = false,
     )
 
-  /**
-   * A parameter changed and read back, over and over, the way a slider does.
-   *
-   * Every readback has to show the value that was just set. Reading a frame, changing a parameter
-   * and reading again is back to back, so nothing the previous read left open has time to go away
-   * on its own, and a stale answer reads as a slider that stopped responding.
-   */
   @Test
   fun everyParameterChangeReadsBackTheValueThatWasSet() =
     contractTest(timeout = BUDGET) { scope ->
@@ -134,15 +118,10 @@ class AndroidGeometrySwapMediaTest {
           previous = frame
         }
 
-        // Every change after the first rode the live swap, so none of this cost a fresh graph.
         engine.platformLoads shouldBe 1
       }
     }
 
-  /**
-   * A rotated edit against an export of it, which is where the two pipelines could disagree about
-   * the frame a quarter turn produces.
-   */
   @Test
   fun aRotatedEditDrawsWhatAnExportOfItWould() =
     contractTest(timeout = BUDGET) { scope ->
@@ -187,23 +166,10 @@ class AndroidGeometrySwapMediaTest {
         awaitContract("the second preview info") { recorder.previewInfo.size >= 2 }
         val turned = recorder.previewInfo.last().outputSize
 
-        // A quarter turn swaps the frame. A surface sized from a stale one letterboxes the picture
-        // into the shape the edit used to have.
         turned shouldBe Size(upright.height, upright.width)
       }
     }
 
-  /**
-   * Loads [first], draws it, replaces it with [second], and compares against a preview that only
-   * ever loaded [second].
-   *
-   * Both sides are previews, so the encoder is out of the comparison and the two frames have to be
-   * the same graph's output twice. A change the standing graph took but could not honour is the
-   * only thing that separates them.
-   *
-   * When [leavesBars] is given, the shared placement of the fixture under [second] has to agree, so a
-   * case about the fill is about a fill that is really seen, or really covered.
-   */
   private fun followingEdit(
     first: Composition,
     second: Composition,
@@ -218,8 +184,6 @@ class AndroidGeometrySwapMediaTest {
       placementOf(FIXTURE_FRAME, listOf(second.effects), fresh.size).leavesBars shouldBe leavesBars
     }
 
-    // Which path the change took, so a swap that quietly became a rebuild, or a rebuild that
-    // quietly became a swap, fails here rather than only where the pixels happen to notice.
     changed.platformLoads shouldBe if (rebuilds) 2 else 1
     changed.size shouldBe fresh.size
     assertFramesSimilar(
@@ -227,8 +191,6 @@ class AndroidGeometrySwapMediaTest {
       actual = changed.asTestFrame(),
       minPsnrDb = MIN_PSNR_DB,
       minSsim = TWO_PREVIEW_MIN_SSIM,
-      // Whether the frame is still the one the first edit drew separates a change that never
-      // reached the graph from a change that reached it and came out wrong.
       message =
         "the preview after the edit changed is not the preview a fresh load of it draws. " +
           "Against the first edit's own frame it scores ${describe(before.frame, changed.frame)}. " +
@@ -237,9 +199,6 @@ class AndroidGeometrySwapMediaTest {
     )
   }
 
-  /**
-   * How close [changed] is to [before], where the two are the same size.
-   */
   private fun describe(
     before: ReadbackFrame,
     changed: ReadbackFrame,
@@ -250,9 +209,6 @@ class AndroidGeometrySwapMediaTest {
       compareFrames(before.asTestFrame(), changed.asTestFrame()).toString()
     }
 
-  /**
-   * Loads [first], draws it, then loads [second] where there is one, and reads a frame back.
-   */
   private suspend fun readbackAfter(
     scope: CoroutineScope,
     first: Composition,
@@ -278,8 +234,6 @@ class AndroidGeometrySwapMediaTest {
         awaitContract("the second edit to be presentable") { recorder.lastState.hasComposition }
       }
       frame = engine.readback.awaitFrame(PROBE)
-      // A second read of the same thing, so a first answer that was stale can be told from a
-      // parameter that never reached the graph at all.
       again = engine.readback.awaitFrame(PROBE)
     }
     return Drawn(
@@ -289,9 +243,6 @@ class AndroidGeometrySwapMediaTest {
     )
   }
 
-  /**
-   * One frame the preview drew, and how many graphs it cost to get there.
-   */
   private class Drawn(
     val frame: ReadbackFrame,
     val again: ReadbackFrame,
@@ -313,8 +264,6 @@ class AndroidGeometrySwapMediaTest {
     const val THREE_QUARTERS = 270
     val LETTERBOXED = listOf(Crop(AspectRatio.Square, Fit.Contain), Rotate(QUARTER))
 
-    // Alternating, so each step has to differ from the one before it rather than only from the
-    // first. Far enough apart that no rounding could account for the difference.
     val LEVELS = listOf(0.4f, 1.4f, 0.4f, 1.4f, 0.4f, 1.4f)
 
     const val DIM = 0.4f
@@ -322,15 +271,10 @@ class AndroidGeometrySwapMediaTest {
     val RED = 0xFFFF0000.toInt()
     val BLUE = 0xFF0000FF.toInt()
 
-    // Two previews of the same graph, so anything but decoder noise is a real difference. An edit
-    // the standing graph mishandled scores far below this, not just under it.
     const val MIN_PSNR_DB = 45.0
 
-    // The PSNR AndroidPixelContractMediaTest measured, for the one case that compares against an export
-    // the preview never encoded. Its SSIM floor is ENCODED_MIN_SSIM.
     const val EXPORT_MIN_PSNR_DB = 40.0
 
-    // Six cases, each with an export in it.
     val BUDGET = 5.minutes
   }
 }

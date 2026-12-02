@@ -17,12 +17,6 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlin.test.Test
 
-/**
- * What a [TextureViewTarget] does with the view's texture and the surface it owns over it.
- *
- * No player stands behind the target here, since media3's player cannot be loaded on a host JVM. What reaches the
- * player is the device suite's to check.
- */
 class TextureViewTargetTest {
   private val texture = mockk<SurfaceTexture>(relaxed = true)
   private val surface = mockk<Surface>(relaxed = true)

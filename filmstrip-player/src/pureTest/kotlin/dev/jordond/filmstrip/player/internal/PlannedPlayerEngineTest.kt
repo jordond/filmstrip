@@ -346,7 +346,6 @@ class PlannedPlayerEngineTest {
     planner.specs shouldBe listOf(ExportSpec(), BITRATE)
   }
 
-  // 1.03 s lands on slot 31 at 30 fps and on slot 25 at 24 fps, so a seek reads which grid is standing.
   @Test
   fun `a spec that moves only the rate rebuilds and seeks land on the new grid`() {
     load(EDIT)

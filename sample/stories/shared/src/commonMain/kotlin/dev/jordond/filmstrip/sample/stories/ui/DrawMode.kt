@@ -28,12 +28,6 @@ import dev.jordond.filmstrip.sample.stories.StoryBrush
 import dev.jordond.filmstrip.sample.stories.StoryDrawingContent
 import dev.jordond.filmstrip.sample.stories.StoryEditor
 
-/**
- * The story's drawing over the picture, with the stroke under the finger on top of it.
- *
- * It is one element the size of the frame that takes no touch, and the stage's bake carries it as it is drawn. A
- * story with nothing drawn has no such element.
- */
 @Composable
 internal fun VideoStageScope.StoryDrawing(editor: StoryEditor) {
   val strokes = editor.story.strokes + listOfNotNull(editor.pendingStroke)
@@ -45,10 +39,6 @@ internal fun VideoStageScope.StoryDrawing(editor: StoryEditor) {
   ) { StoryDrawingContent(strokes) }
 }
 
-/**
- * Takes every touch on the stage while draw mode is open and turns it into a stroke, its points fractions of the
- * picture.
- */
 @Composable
 internal fun VideoStageScope.DrawInput(editor: StoryEditor) {
   val picture by rememberUpdatedState(frame.contentRect)
@@ -68,10 +58,6 @@ internal fun VideoStageScope.DrawInput(editor: StoryEditor) {
   )
 }
 
-/**
- * Draw mode's controls: the brushes with Undo and Done along the top, the width slider on the left edge and the
- * colours along the bottom.
- */
 @Composable
 internal fun DrawModeControls(
   editor: StoryEditor,

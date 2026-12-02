@@ -6,9 +6,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The walk a backend takes up [FLOOR_LADDER] to learn the smallest frame an encoder opens at.
- */
 class FloorLadderTest {
   @Test
   fun `the ladder climbs in squares`() {

@@ -24,9 +24,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The extra tracks of the edit checked against what the library's track builder writes.
- */
 class TrackEditTest {
   @Test
   fun `a looping audio track starting late at half volume builds the track the library writes`() {

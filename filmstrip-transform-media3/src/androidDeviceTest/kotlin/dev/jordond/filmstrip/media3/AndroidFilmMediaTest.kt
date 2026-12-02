@@ -40,18 +40,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Where a [Film] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * Every read here is of the glow or the leak, whose figures are large enough to survive an encoder, and is held against
- * the signal worked over what the picture reads with no [Film]. A flat clip is read off its decoded source, so only the
- * film's own encode moves it. The glow on a flat clip is also read off the chain's own output through [RenderedFrames],
- * which holds it to [RENDER_CODES] before the encoder and to [WRITTEN_COLOUR_CODES] after. How close each pixel lands
- * to the signal, grain included, is read off the shader's own output in the filters module.
- *
- * A tone mapped HDR source cannot run on the emulator, which has no ten-bit HEVC decoder. That test says so and skips
- * there, and runs on a device that has one.
- */
 class AndroidFilmMediaTest {
   private val probe = Media3ExportProbe { filters() }
   private val rendered = RenderedFrames(probe.context)
@@ -179,7 +167,6 @@ class AndroidFilmMediaTest {
       assertBarClean(Fill.Solid(BAR_FILL), Fill.Solid(BAR_FILL))
     }
 
-  // A blurred fill turns a canvas's bars black, so the same crop over a black fill is what they should read.
   @Test
   fun aClipFilmLeavesABlurredFillsCanvasBarsBlack() =
     runTest(timeout = TIMEOUT) {
@@ -255,8 +242,6 @@ class AndroidFilmMediaTest {
     return read
   }
 
-  // Reads the first frame where the leak is brightest clear of the frame's edge, against the signal over what the
-  // decoded source reads there.
   private suspend fun assertLeaksOnTheSignal(
     edit: Composition,
     source: File,
@@ -298,9 +283,6 @@ class AndroidFilmMediaTest {
     }
   }
 
-  // Reads a bar under a clip Film against the same crop over [plainFill] with no Film. A glow left in the bar is read
-  // just off the bright picture and before the encoder, which rings into the blocks beside that edge. The file is
-  // read at the bar's middle, clear of them.
   private suspend fun assertBarClean(
     fill: Fill,
     plainFill: Fill,
@@ -318,7 +300,6 @@ class AndroidFilmMediaTest {
     val plain = probe.writtenBy(probe.finish(probe.plan(bare, spec)))
     val rect = placementOf(SOURCE, listOf(listOf(crop)), plan.output.size).drawnRect
 
-    // One sigma off the picture, where a glow left in the bar is at its widest clear of the picture's own edge.
     val blur = FilmSignal.halationBlurPlan(plan.output.size.width)
     val fx = rect.right + (blur.sigmaPx * blur.factor / plan.output.size.width).toFloat()
     val drawn = rendered.frameAt(filmed, spec).rgbAt(fx, 0.5f)
@@ -383,7 +364,6 @@ class AndroidFilmMediaTest {
     val TONE_ONLY = Film(grain = 0f, halation = 0f, breath = 1f, fade = 1f)
     const val TONE_READ = 0.5f
 
-    // Where a leak is read, clear of the frame's edge and the blocks an encoder rings into there.
     val LEAK_READS = listOf(0.2f, 0.35f, 0.5f, 0.65f, 0.8f)
     val SOURCE = Size(640, 360)
     val WIDE_CANVAS = AspectRatio(3, 1)
@@ -393,19 +373,16 @@ class AndroidFilmMediaTest {
     const val SMALL_HEIGHT = 240
     const val HEVC_MAIN_10 = 2
 
-    // Sits on the response's ramp, so the glow neither vanishes nor clamps.
     const val MID_RESPONSE = 0.8
     const val BRIGHT = FilmSignal.HALATION_FULL_LUMA
     const val DARK = 0.2
 
-    // The swatch is on the response's ramp too, and the clip under it gives no light of its own.
     const val SWATCH_COLOR = 0xFFCCCCCC.toInt()
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f
     const val SWATCH_FX = 0.15f
     const val SWATCH_FY = 0.2f
 
-    // The same bar written twice, with nothing drawn in it either time.
     const val BAR_CODES = 2.0
   }
 }

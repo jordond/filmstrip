@@ -17,7 +17,6 @@ class OverlayCanvasTest {
       for (frame in FRAMES) {
         withClue("$frame on $canvas") {
           val width = canvas.widthPx()
-          // The height a frame's size gave before the aspect form existed, which neither form may move.
           val height = (width.toFloat() * frame.height / frame.width).roundToInt()
           val expected = Constraints(maxWidth = width, maxHeight = height)
 

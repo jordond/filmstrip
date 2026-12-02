@@ -33,14 +33,7 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Which clip the browser plan draws on each slot of the output frame grid.
- *
- * Covers looping passes, late and off grid starts, clips under half a slot and the hold under longer audio.
- */
 class BrowserPlannerSlotTest : BrowserPlannerCase() {
-  // AudioSpec.AudioOnly writes a file with an audio track and nothing else. The plan has to say so
-  // here, or the pipeline opens a video encoder and draws frames the caller never asked for.
   @Test
   fun audioOnlyPlansNothingToDraw() {
     val clip = Clip(source("a"))
@@ -79,8 +72,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.audioFormat.shouldNotBeNull().sampleRate shouldBe 48_000
   }
 
-  // The mixer renders in windows, so a long timeline costs a window at a time and there is nothing
-  // left for the planner to refuse it over.
   @Test
   fun aLongMixIsPlannedRatherThanRefused() {
     val lowering = mixExport()
@@ -93,18 +84,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
       .sampleRate shouldBe 48_000
   }
 
-  /**
-   * A looping video primary under a longer audio-only track, which is case 3 of the looping suite
-   * every backend runs.
-   *
-   * The render draws the passes the planner laid rather than repeating one clip of its own, so what
-   * is drawn has to be the laid list: the same count, the same slots, and a last pass cut where the
-   * composition ends. There is no encoder here to write the picture, so the passes are pinned on
-   * the render instead of read back out of a file.
-   *
-   * At twenty five frames a second a pass is thirty seven and a half slots, so every other boundary
-   * falls between two slots and each pass has to open on the slot the grid puts it on.
-   */
   @Test
   fun aLoopingPrimaryDrawsEveryPassThePlannerLaid() {
     val bed = Clip(source("bed"), trim = LoopingCases.VIDEO_TRIM)
@@ -147,8 +126,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.duration shouldBe LoopingCases.UNDERLAY_RUN
     render.frameRate shouldBe FrameRate.of(GRID_RATE)
 
-    // The schedule by name first, so a wrong pass count or an uncut last pass fails before any
-    // geometry is compared.
     val track = render.audioTracks.first()
     val laid = track.clips
     val expected =
@@ -157,8 +134,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
       }
     laid.map { Triple(it.sourceIndex, it.span.start, it.span.endExclusive) } shouldBe expected
 
-    // And the drawn clips against the laid ones rather than against those numbers again, since a
-    // render working the repeat out for itself is what this pins.
     render.clips.size shouldBe laid.size
     var opens = render.leadFrames
     laid.forEachIndexed { index, pass ->
@@ -172,19 +147,13 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     }
     render.leadFrames + render.clips.sumOf { it.frames } shouldBe
       outputSlotOf(checkNotNull(laid.last().span.endExclusive), FrameRate.of(GRID_RATE))
-    // The loop runs the primary to the composition's end, so nothing is left for a held frame to cover.
     render.clips.forEachIndexed { index, drawn -> withClue("pass $index") { drawn.heldFrames shouldBe 0L } }
 
-    // The track underneath does not loop, so it lays its one clip once across the whole run and
-    // nothing about the primary's repeat reaches it.
     val beneath = render.audioTracks[1].clips.single()
     beneath.span.start shouldBe Duration.ZERO
     beneath.span.endExclusive shouldBe LoopingCases.UNDERLAY_RUN
   }
 
-  // A primary that starts late draws every pass on the slot the grid puts it on, and the slots in
-  // front of the first one belong to the render. The start sits off the frame grid, so the gap rounds
-  // to its nearest slot and the first clip opens on the slot straight after the last gap frame.
   @Test
   fun aPrimaryThatStartsLateLeadsWithTheGapAndDrawsWhereItWasLaid() {
     val first = Clip(source("a"))
@@ -203,23 +172,16 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
 
     render.leadFrames shouldBe outputSlotOf(LATE_START, render.frameRate)
     render.estimatedFrames shouldBe render.leadFrames + render.clips.sumOf { it.frames }
-    // No gap slot reaches the first clip, so the timestamps the pipeline writes keep climbing
-    // across the seam.
     render.clips.first().firstSlot shouldBe render.leadFrames
   }
 
-  // The gap is the slot the shared grid puts the start on, which is what ffmpeg's tpad pads the same
-  // start with. The rule itself is pinned where the grid is derived, so this reads the count against
-  // the function rather than a copy of its answers.
   @Test
   fun aLateStartRoundsToTheNearestSlot() {
     listOf(
       510.milliseconds to 30,
       520.milliseconds to 30,
       250.milliseconds to 30,
-      // Exactly half of a forty millisecond slot.
       20.milliseconds to 25,
-      // Under half a slot.
       10.milliseconds to 30,
     ).forEach { (start, frameRate) ->
       withClue("a start of $start at $frameRate fps") {
@@ -241,7 +203,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     return render.leadFrames
   }
 
-  // A primary with no gap leads with nothing, and its first clip opens the composition.
   @Test
   fun aPrimaryThatStartsWithTheCompositionHasNoLead() {
     val render = lower(compositionOf(listOf(Clip(source("a"))))).graph.shouldNotBeNull()
@@ -251,9 +212,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.estimatedFrames shouldBe render.clips.single().frames
   }
 
-  // A clip trimmed a quarter of a slot past a whole one covers the slots its span does and no more,
-  // so the next clip opens on the slot straight after its last and the render runs to where the grid
-  // puts the track's end.
   @Test
   fun anOffGridClipEndsOnTheSlotTheNextOneOpensOn() {
     val first = Clip(source("a"), trim = TimeRange(Duration.ZERO, OFF_GRID_LENGTH))
@@ -267,8 +225,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.estimatedFrames shouldBe outputSlotOf(checkNotNull(laid.last().span.endExclusive), FrameRate.of(GRID_RATE))
   }
 
-  // Exactly half a slot in. The gap takes the slot the grid rounds the start onto, and the first clip
-  // opens on the slot straight after it rather than half way through it.
   @Test
   fun aStartHalfASlotInOpensTheFirstClipOnTheSlotAfterTheGap() {
     val composition =
@@ -283,8 +239,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.clips.first().firstSlot shouldBe render.leadFrames
   }
 
-  // Ten milliseconds from a whole second never reaches the point half way to the next slot, so the
-  // clip covers no slot of its own, draws nothing, and the clips either side of it meet.
   @Test
   fun aClipUnderHalfASlotBetweenTwoOthersDrawsNothing() {
     val composition =
@@ -306,9 +260,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.clips[2].firstSlot shouldBe render.clips[0].firstSlot + render.clips[0].frames
   }
 
-  // A bed that outlasts the primary sets the composition's length, and the render holds the primary's last clip over
-  // every slot past it. The last clip still draws only the slots its own span covers, and the tail opens on the slot
-  // straight after them.
   @Test
   fun aBedThatOutlastsThePrimaryHoldsItsLastClipOverTheTail() {
     val primary =
@@ -332,7 +283,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.estimatedFrames shouldBe resolved.videoSlots
   }
 
-  // Nothing outlasts the primary here, so no clip holds and the render walks the slots the grid gives the composition.
   @Test
   fun aPrimaryNothingOutlastsHoldsNoFrames() {
     val composition =
@@ -348,8 +298,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.estimatedFrames shouldBe resolved.videoSlots
   }
 
-  // A last clip too short to cover a slot draws nothing, so the frame held over the tail is the one the clip before it
-  // closes on, and the hold sits on that clip instead.
   @Test
   fun aLastClipThatCoversNoSlotLeavesTheHoldOnTheClipBeforeIt() {
     val lowering =
@@ -368,12 +316,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.estimatedFrames shouldBe resolved.videoSlots
   }
 
-  /**
-   * Lowers [primary] at [GRID_RATE] over a bed of [BED_SOURCE] on an audio track of its own.
-   *
-   * The bed's source carries no audio, so nothing is mixed and the bed does no more than set how long the composition
-   * runs.
-   */
   private fun lowerUnderABed(primary: List<Clip>): LoweredExport<BrowserRender> {
     val bed = Clip(source("bed"))
     val composition =
@@ -388,22 +330,16 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
   private fun gridSpec(): ExportSpec =
     ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, frameRate = FrameRate.of(GRID_RATE))
 
-  // The render carries its times as WebCodecs microseconds, so a laid clip is compared in those.
   private fun micros(duration: Duration): Double = duration.inWholeMicroseconds.toDouble()
 
   private companion object {
-    // Fifteen slots and three tenths of another at the fabricated sources' thirty frames a second.
     val LATE_START = 510.milliseconds
 
-    // A slot runs forty milliseconds at twenty five frames a second, so a start of twenty is exactly
-    // half of one, a clip of 1.010 seconds ends a quarter of the way into one, and ten milliseconds is
-    // a quarter of one.
     const val GRID_RATE = 25
     val HALF_SLOT_START = 20.milliseconds
     val OFF_GRID_LENGTH = 1_010.milliseconds
     val UNDER_HALF_SLOT = 10.milliseconds
 
-    // Longer than any primary the tail cases lay over it.
     val BED_SOURCE = 5_000.milliseconds
   }
 }

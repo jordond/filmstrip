@@ -12,9 +12,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import kotlin.test.Test
 
-/**
- * What a [NightVision] declares to the planner, the range it holds, and what its shader carries from the signal.
- */
 class NightVisionTest {
   @Test
   fun declaresItsPlaceBeneathOverlaysAndThatItNeedsSdr() {
@@ -69,7 +66,6 @@ class NightVisionTest {
     uniforms.getValue("uIntensity")[0] shouldBe 0.5f
   }
 
-  // media3 only registers a uniform the fragment holds, and setting any other fails the first frame.
   @Test
   fun theUniformsAreTheOnesTheFragmentDeclares() {
     val declared =

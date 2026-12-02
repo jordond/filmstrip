@@ -17,16 +17,7 @@ import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The iOS simulator's own decoder answers, as measured on it.
- *
- * What a ProRes 4444 clip's alpha draws as is held on macOS and an iPhone by AppleSourceAlphaHardwareTest.
- */
 class AppleSimulatorDecoderHardwareTest {
-  /**
-   * On the simulator a ProRes 4444 source is refused at probe with `DecoderRejectedInput`, because the simulator has no
-   * ProRes decoder, and a plan of it is refused with the same error before any export starts.
-   */
   @Test
   fun `the simulator refuses a prores 4444 clip at probe and at plan`() =
     runTest(timeout = TIMEOUT) {

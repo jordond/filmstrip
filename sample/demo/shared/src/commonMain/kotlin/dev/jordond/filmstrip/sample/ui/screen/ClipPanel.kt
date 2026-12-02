@@ -44,10 +44,6 @@ import dev.jordond.filmstrip.sample.ui.formatPercent
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-/**
- * Every knob that belongs to the selected clip alone: its trim and snap, its speed, its fades, its pan, its level
- * and which of the file's audio tracks it plays. A picture or a colour has how long it is held instead of a trim.
- */
 @Composable
 internal fun ClipPanel(state: SampleAppState) {
   val clip = state.sequence.selectedClip ?: return
@@ -273,12 +269,6 @@ private fun LevelSection(
   }
 }
 
-/**
- * The envelope's points, one block each, with the two ready-made shapes above them.
- *
- * A point reads its time from the start of the clip or back from its end, which is what lets a shape hold onto
- * the end of a clip whose length changes.
- */
 @Composable
 private fun EnvelopeEditor(
   state: SampleAppState,

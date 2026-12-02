@@ -8,15 +8,6 @@ import dev.jordond.filmstrip.picture.bytes.MalformedPicture
 import dev.jordond.filmstrip.picture.bytes.deferring
 import dev.jordond.filmstrip.picture.bytes.malformed
 
-// Reads the video signal an HEVC sequence parameter set carries in its video usability information, following the
-// syntax of ITU-T H.265 section 7.3.2.2.1 and Annex E.2.1.
-
-/**
- * The [SpsLayout] of the first sequence parameter set an `hvcC` box holds, its payload running from [start] to the end
- * of [hvcC], or null when the box holds none or the first one does not parse.
- *
- * The arrays are read only as far as the first sequence parameter set, so a broken array after it does not hide it.
- */
 internal fun hvccSpsLayout(
   hvcC: ByteView,
   start: Int,
@@ -30,13 +21,6 @@ private fun firstSps(
   return null
 }
 
-/**
- * Walks the parameter set arrays of an `hvcC` whose payload starts at [start], in the order they are stored. Calls
- * [visit] with each NAL unit's array type and the positions its bytes run from and up to, after its two byte length.
- *
- * A unit or array header that runs past the end of the view throws [MalformedPicture], after every unit before it has
- * been visited.
- */
 internal inline fun ByteView.hvccUnits(
   start: Int,
   visit: (type: Int, unit: Int, end: Int) -> Unit,
@@ -54,31 +38,8 @@ internal inline fun ByteView.hvccUnits(
   }
 }
 
-/**
- * The video signal [nal], a whole sequence parameter set NAL unit with its two byte header, carries, or null when it
- * is not a base layer sequence parameter set or does not parse as far as its color description.
- *
- * Every field before the video usability information is read, and each count, size, depth, offset and index among
- * them is checked against the range H.265 gives it, so a unit that is cut short or breaks the syntax gives null
- * instead of a signal read from the wrong bits. Limits that only a level sets, like the largest picture size, are not
- * checked. A unit without video usability information, or whose information carries no video signal type, gives a
- * signal of all nulls.
- */
 internal fun spsSignal(nal: ByteArray): CodestreamSignal? = spsLayout(unescape(nal))?.signal
 
-/**
- * Where the video signal sits in a sequence parameter set's RBSP, as bit positions counted from its first header bit.
- *
- * @property signal The video signal [spsSignal] reads.
- * @property vuiFlag The position of `vui_parameters_present_flag`.
- * @property signalType The position of `video_signal_type_present_flag`, or -1 without video usability information.
- * @property signalTypeEnd The position just past the video signal type and its color description, [signalType] plus
- * one when the type is absent, or -1 without video usability information.
- * @property videoFormat The `video_format` the video signal type carries, or null without one.
- * @property chromaFormat The unit's own `chroma_format_idc`, numbered as [ChromaFormat] is.
- * @property bitDepth The unit's own luma bit depth, 8 to 16.
- * @property size The width and height a decoder outputs, the luma size the unit states less its conformance window.
- */
 internal class SpsLayout(
   val signal: CodestreamSignal,
   val chromaFormat: Int,
@@ -90,10 +51,6 @@ internal class SpsLayout(
   val videoFormat: Int? = null,
 )
 
-/**
- * The [SpsLayout] of [rbsp], a whole sequence parameter set NAL unit with its emulation prevention bytes dropped, or
- * null when it does not parse as far as [spsSignal] reads.
- */
 internal fun spsLayout(rbsp: ByteArray): SpsLayout? = deferring { RbspReader(rbsp).sequenceParameterSet() }
 
 private fun RbspReader.sequenceParameterSet(): SpsLayout {
@@ -127,7 +84,6 @@ private fun RbspReader.sequenceParameterSet(): SpsLayout {
   return SpsLayout(NO_SIGNAL, chromaFormat, lumaDepth, size, vuiFlag)
 }
 
-// The area the window leaves, which keeps at least one sample in each direction, its offsets counted in chroma samples.
 private fun RbspReader.conformanceWindow(
   width: Int,
   height: Int,
@@ -142,7 +98,6 @@ private fun RbspReader.conformanceWindow(
   return Size((width - sides).toInt(), (height - ends).toInt())
 }
 
-// Gives the last sps_max_dec_pic_buffering_minus1 read, which bounds the size of every short-term set.
 private fun RbspReader.subLayerOrdering(count: Int): Int {
   var buffering = 0
   var reorder = 0
@@ -154,7 +109,6 @@ private fun RbspReader.subLayerOrdering(count: Int): Int {
   return buffering
 }
 
-// Gives the log2 minimum coding block size and the log2 coding tree block size.
 private fun RbspReader.blockSizes(): Pair<Int, Int> {
   val minCb = ue(MAX_CTB_LOG2 - 3) + 3
   val ctb = minCb + ue(MAX_CTB_LOG2 - minCb)
@@ -203,7 +157,6 @@ private fun RbspReader.scalingListData() {
   }
 }
 
-// Each set's negative and positive picture order count deltas, kept since a later set may be predicted from it.
 private fun RbspReader.shortTermRefPicSets(
   count: Int,
   maxBuffering: Int,
@@ -234,7 +187,6 @@ private fun RbspReader.explicitSet(maxBuffering: Int): Pair<IntArray, IntArray> 
   return negative to positive
 }
 
-// A set predicted from the one before it, derived as H.265 equations 7-61 and 7-62 lay out.
 private fun RbspReader.predictedSet(
   reference: Pair<IntArray, IntArray>,
   maxBuffering: Int,
@@ -278,10 +230,6 @@ private fun RbspReader.videoSignal(
   return SpsLayout(signal, chromaFormat, bitDepth, size, vuiFlag, signalType, at, videoFormat)
 }
 
-/**
- * The RBSP [nal] carries. Every emulation prevention byte, a 3 that follows two zero bytes, is dropped and every other
- * byte is kept in order.
- */
 internal fun unescape(nal: ByteArray): ByteArray {
   val out = ByteArray(nal.size)
   var size = 0
@@ -297,7 +245,6 @@ internal fun unescape(nal: ByteArray): ByteArray {
   return out.copyOf(size)
 }
 
-// Reads an RBSP bit by bit, throwing MalformedPicture on a read past its end or a value past what its field allows.
 private class RbspReader(
   private val bytes: ByteArray,
 ) {
@@ -330,7 +277,6 @@ private class RbspReader(
     return value.toInt()
   }
 
-  // An exp-Golomb code of up to 32 bits, so any value up to 2^32 - 2.
   fun ueLong(): Long {
     var zeros = 0
     while (bits(1) == 0) {
@@ -353,7 +299,6 @@ private class RbspReader(
 
 private val NO_SIGNAL = CodestreamSignal(null, null, null, null)
 
-// The hvcC fields ahead of its parameter set arrays, the array count being the last of them.
 internal const val HVCC_ARRAYS = 23
 internal const val NAL_TYPE_MASK = 0x3F
 internal const val SPS_NAL = 33
@@ -361,7 +306,6 @@ internal const val SPS_NAL = 33
 private const val MAX_SUB_LAYERS = 8
 private const val MAX_SUB_LAYERS_MINUS1 = 6
 
-// Profile space, tier, profile, 32 compatibility flags, 4 source flags and 44 constraint and reserved bits.
 private const val GENERAL_PROFILE_BITS = 88
 private const val LEVEL_BITS = 8
 

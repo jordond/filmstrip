@@ -8,20 +8,6 @@ import java.nio.ByteBuffer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * Holds a clip's audio to exactly [length], cutting what runs past it and padding with silence what falls short.
- *
- * It sits after the clip's speed change, whose output length is an estimate. Each flush starts the count again from
- * where it opens the item, so a seek into the middle of a clip is held to what is left of the length past that point.
- * A stream that ends before its first frame since a flush has no audio to fall short and ends with nothing written.
- * media3 ends a stream that way to reconfigure its item, and reads nothing it writes until the item queues a frame.
- *
- * @param length How long the item's audio runs.
- * @param reportsLength Whether media3 lays the item after this one by [length]. An item media3 changes the speed of
- * refuses any processor that reports a length of its own, so the pin on one passes the length it is given through.
- * media3 asks the same question to place the processors after this one on a flush, and the start of the item stays
- * the start of the item, so those count from where the item opens.
- */
 internal class AudioLengthPin(
   private val length: Duration,
   private val reportsLength: Boolean,
@@ -75,7 +61,6 @@ internal class AudioLengthPin(
     ended = true
   }
 
-  // media3 hands each processor the offset in its own input, which past the speed change is the clip's output time.
   override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
     ended = false
     started = false

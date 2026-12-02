@@ -25,14 +25,6 @@ import dev.jordond.filmstrip.transform.internal.geometry.OpaqueTracker
 import dev.jordond.filmstrip.transform.internal.geometry.frameAfter
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 
-/**
- * The frame, rate and grade every effect in one negotiation is lowered against.
- *
- * @property outputSize The frame the whole composition lands on, which every normalized parameter
- *   is measured against.
- * @property hdrTransfer The transfer the encoder is handed, or null when the output is SDR.
- * @property previewClock The clock of the preview being lowered for, or null when there is none.
- */
 internal class LoweringTarget(
   val outputSize: Size,
   val capabilities: RenderCapabilities,
@@ -41,39 +33,14 @@ internal class LoweringTarget(
   val previewClock: PreviewClock? = null,
 )
 
-/**
- * Lowers a chain of effect stages onto platform effects through the resolver chain.
- *
- * Runs of color effects fold into one matrix first, except around an effect a resolver registered
- * ahead of the built-in catalogue claims for itself. [unclaimedMessage] names the resolver an
- * effect nobody claimed would have needed.
- */
 internal class StageLowering(
   private val resolvers: List<EffectResolver>,
   private val unclaimedMessage: (EffectId) -> String,
 ) {
-  // Where the built-in catalogue sits, or -1 when it was never registered.
   private val catalogue: Int = resolvers.indexOfFirst { it is BuiltInEffectResolver }
 
-  // The resolvers registered ahead of the catalogue. Folding a run of color effects rewrites it
-  // into one ColorMatrix, which the catalogue claims, so a resolver that outranks the catalogue for
-  // one of the effects the caller wrote is asked for that effect and the run folds around it.
-  // Without this its lowering would disappear into the fold with nothing reported.
-  //
-  // Empty with no catalogue registered: there is no claim to outrank then, and the run folds the
-  // way it does for every backend.
   private val overriding: List<EffectResolver> = if (catalogue < 0) emptyList() else resolvers.take(catalogue)
 
-  /**
-   * Folds, orders and lowers [stages] in canonical order, one entry per effect that reached a
-   * resolver.
-   *
-   * [inputSize] and [layoutSize] are chained through every geometry effect in turn, so an effect
-   * late in the chain is measured against the frame an export would hand it. [storedSize] is the
-   * clip's frame as its pixels are stored, and gives way to the chained size once an effect changes it
-   * or an effect at a stage [takesSquarePixels] names is reached. [sourceHasAlpha] says the clip's own pixels may be
-   * clear, so no effect is told where its frame is opaque.
-   */
   fun lowerStages(
     stages: List<List<EffectSpec>>,
     inputSize: Size,
@@ -86,8 +53,6 @@ internal class StageLowering(
     var measured = MeasuredFrame(inputSize)
     var layout = MeasuredFrame(layoutSize)
     var stored = storedSize
-    // A kept grade is written in BT.2020, so a resolver reading the color space off an HDR export
-    // sees the one the encoder is handed rather than the SDR default.
     val colorSpace = if (target.hdrTransfer != null) ColorSpace.Bt2020 else ColorSpace.Bt709
     val attributesAt = { frame: Size, laidOut: Size, held: Size, opaque: NormalizedRect? ->
       Attributes(
@@ -145,14 +110,6 @@ internal class StageLowering(
     }
   }
 
-  /**
-   * The effects an [overriding] resolver claims out of the runs the fold would otherwise swallow,
-   * keyed by their place in [ordered], with the resolution it gave.
-   *
-   * Only an effect inside a run of two or more is asked about, since a run of one folds to the
-   * effect the caller wrote and reaches its resolver unchanged. The resolution is kept, so no
-   * resolver is asked for the same effect twice.
-   */
   private fun overriddenColor(
     ordered: List<EffectSpec>,
     inputSize: Size,
@@ -189,24 +146,18 @@ internal class StageLowering(
   }
 }
 
-// A stage that takes square pixels is handed the frame squared, so the stored frame is the frame itself from there.
 private fun storedAt(
   spec: EffectSpec,
   size: Size,
   stored: Size,
 ): Size = if (spec.stage.takesSquarePixels) size else stored
 
-// An effect that changes the frame's size writes the size it was asked for, so the stored frame is that size after it.
 private fun storedAfter(
   size: Size,
   after: Size,
   stored: Size,
 ): Size = if (after == size) stored else after
 
-/**
- * The chain a backend lowers: every run of color effects folded, except around the effects an
- * overriding resolver claimed, with the resolutions those already gave keyed by their place here.
- */
 private fun foldedChain(
   ordered: List<EffectSpec>,
   overridden: Map<Int, EffectResolution>,
@@ -233,20 +184,8 @@ private class FoldedChain(
   val resolutions: Map<Int, EffectResolution>,
 )
 
-// What a backend calls the effect it was handed. A folded run stands for several authored effects,
-// and naming the one the fold made up puts an id in a message that the caller never wrote.
 private fun List<EffectSpec>.authoredIds(): EffectId = EffectId(map { it.id }.joinToString(", "))
 
-/**
- * One effect, after the resolver chain has been asked.
- *
- * @property sources The effects the caller wrote that [spec] stands for, which is [spec] alone
- *   unless a run of color effects folded into it.
- * @property unsupported Why the effect cannot be realised here, or null when it can or its resolution failed.
- * @property failed The error the effect's resolution failed with, or null when it did not fail.
- * @property degraded Each authored id paired with each thing given up, in the order the resolver gave the causes,
- * when a resolver realised the effect but not exactly as declared.
- */
 internal class LoweredEffect(
   val spec: EffectSpec,
   val sources: List<EffectSpec>,
@@ -258,8 +197,6 @@ internal class LoweredEffect(
   val degraded: List<Pair<EffectId, String>> =
     sources.flatMap { source -> degradedMessages.map { source.id to it } }
 
-  // Sources come from the canonically ordered list, so a fused run never spans stages and every
-  // source names the same one.
   val resolvedEffect: ResolvedEffect? =
     effect?.let { ResolvedEffect(sources.authoredIds(), it, sources.first().stage) }
 }

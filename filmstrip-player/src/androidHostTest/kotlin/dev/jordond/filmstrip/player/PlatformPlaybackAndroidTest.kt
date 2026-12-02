@@ -13,9 +13,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What the Android backend hands back when nothing installed a Context.
- */
 class PlatformPlaybackAndroidTest {
   private val components = ComponentRegistry.Builder().build()
 

@@ -54,10 +54,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the AVFoundation composition suites share: the resolved compositions they lower, and the readers that
- * turn a lowered track into segments and volume ramps.
- */
 @OptIn(ExperimentalForeignApi::class)
 abstract class AvCompositionCase {
   internal fun imageClip(duration: Duration): ResolvedClip =
@@ -78,10 +74,6 @@ abstract class AvCompositionCase {
     duration: Duration,
   ): AvComposition = resolvedComposition(clips, duration).toAvComposition()
 
-  /**
-   * Two one second clips with a 10 ms one between them, at [GRID_RATE], so the middle one covers no slot. It reads its
-   * own size, so a span built from it is told apart from one built from either neighbour.
-   */
   internal fun sliverBetweenTwoClips(): ResolvedComposition {
     val first = fixture("apple_export_a.mp4")
     val second = fixture("apple_export_b.mp4")
@@ -99,11 +91,6 @@ abstract class AvCompositionCase {
     )
   }
 
-  /**
-   * These clips carrying the spans a planner would have derived for them, laid end to end from
-   * [from]. The lowering reads the span rather than working an offset out again, so a fixture has
-   * to hold the same slots a plan would.
-   */
   internal fun laidFrom(
     from: Duration,
     clips: List<ResolvedClip>,
@@ -208,9 +195,6 @@ abstract class AvCompositionCase {
 
   internal suspend fun threeClips(): AvComposition = threeClipsResolved().toAvComposition()
 
-  /**
-   * Three clips laid end to end at [FRAME_RATE], the last one held at [trailingGain].
-   */
   internal fun threeClipsResolved(trailingGain: Float = 1f): ResolvedComposition {
     val first = fixture("apple_export_a.mp4")
     val second = fixture("apple_export_b.mp4")
@@ -315,53 +299,33 @@ abstract class AvCompositionCase {
     val OUTPUT = Size(320, 180)
     val PHOTO = 2.seconds
 
-    // Never opened. The lowering only asks whether the clip is a still, not what the still holds.
     val PHOTO_IMAGE = ImageSource.of("/filmstrip/does-not-exist.png")
     val PROBE_STEP = 37.milliseconds
     val PAN_FROM = NormalizedRect(0f, 0f, 0.5f, 0.5f)
 
-    // The fixtures' own rate, which every case here encodes at unless it says otherwise.
     const val FRAME_RATE = 30
 
-    // A slot of 40 ms, so a boundary a few milliseconds off a whole slot is plainly off the grid.
     const val GRID_RATE = 25
 
-    // A clip that opens on a whole second and whose end lands on the same slot at GRID_RATE, so it covers none.
     val SLIVER = 10.milliseconds
 
-    // How long an untrimmed clip of a two second fixture runs when its audio outlasts its picture.
     val OUTLASTING = 2_030.milliseconds
 
-    /**
-     * Where [time] lands on the output frame grid at [frameRate].
-     */
     fun gridTime(
       time: Duration,
       frameRate: FrameRate,
     ): Duration = outputSlotTime(outputSlotOf(time, frameRate), frameRate)
 
-    /**
-     * When frame [slot] falls at [frameRate], exactly rather than rounded to a whole microsecond.
-     */
     fun frameTimeOf(
       slot: Long,
       frameRate: FrameRate,
     ): Duration = (slot.toDouble() * frameRate.denominator / frameRate.numerator).seconds
 
-    /**
-     * This time as AVFoundation reads it back, once it has been rounded onto the backend's timescale.
-     */
     @OptIn(ExperimentalForeignApi::class)
     fun Duration.asLaid(): Duration = toCMTime().toDuration()
 
-    /**
-     * Where this span ends, which every span the planner lays carries.
-     */
     fun TimeRange.end(): Duration = checkNotNull(endExclusive) { "a laid span carries an end" }
 
-    /**
-     * Where each segment of this composition's one [mediaType] track sits on the timeline, in order.
-     */
     @OptIn(ExperimentalForeignApi::class)
     fun AvComposition.segmentsOf(mediaType: String?): List<TrackSegment> {
       val track = composition.tracksWithMediaType(mediaType).single() as AVAssetTrack
@@ -378,9 +342,6 @@ abstract class AvCompositionCase {
       }
     }
 
-    /**
-     * One segment of a composition track, read back as the timeline range it fills and the source range it plays.
-     */
     class TrackSegment(
       val start: Duration,
       val end: Duration,
@@ -389,15 +350,9 @@ abstract class AvCompositionCase {
       val empty: Boolean,
     )
 
-    /**
-     * The one track's input parameters, when this composition carries exactly one.
-     */
     fun AvComposition.soleAudioParameters(): AVAudioMixInputParameters? =
       audioMix?.inputParameters?.filterIsInstance<AVAudioMixInputParameters>()?.singleOrNull()
 
-    /**
-     * The volume ramp AVFoundation holds at [time] for this track, or null where none was written.
-     */
     @OptIn(ExperimentalForeignApi::class)
     fun AVAudioMixInputParameters.rampAt(time: Duration): VolumeRamp? =
       memScoped {

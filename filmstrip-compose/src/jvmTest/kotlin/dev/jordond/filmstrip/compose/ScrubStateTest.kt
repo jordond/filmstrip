@@ -99,8 +99,6 @@ class ScrubStateTest {
       target = "second"
       runtime.settle()
 
-      // A lambda rebuilt on every recomposition must not rebuild the state under a gesture, and
-      // the gesture in flight must still reach the lambda the last composition passed.
       scrub shouldBe state
       state.onScrubTo(2.seconds)
       seeks shouldBe listOf("first", "second")

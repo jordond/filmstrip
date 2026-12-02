@@ -8,11 +8,6 @@ import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The straight sample tolerance against model stores built here. A sixteen-bit store rounds the premultiplied color to
- * a whole sample and an eight-bit store rounds it to a whole eight-bit code. Each is read back by dividing by the alpha
- * it stored. The signal bound is checked against the signal of every sample the sample bound holds.
- */
 class StraightSamplesTest {
   @Test
   fun aSixteenBitStoreIsOneSampleOverTheAlpha() {
@@ -115,7 +110,6 @@ class StraightSamplesTest {
     authored: FloatArray,
   ): Float = signal.indices.maxOf { abs(signal[it] - authored[it]) }
 
-  // Premultiplied and rounded at sixteen bits, then divided back out and rounded to a whole sample.
   private fun sixteenBitRead(
     straight: Int,
     alpha: Int,
@@ -125,7 +119,6 @@ class StraightSamplesTest {
     return (stored.toDouble() * MAX_SAMPLE / wideAlpha).roundToLong().toFloat()
   }
 
-  // Premultiplied and rounded at eight bits, then divided back out and widened to sixteen.
   private fun eightBitRead(
     code: Int,
     alpha: Int,
@@ -138,10 +131,8 @@ class StraightSamplesTest {
     const val MAX_CODE = 255
     const val MAX_SAMPLE = 65535
 
-    // Color equal to alpha, and color apart from it at a low alpha, both away from the ends of the range.
     val MIDDLE_POINTS = listOf(0x80 to 0x80, 0xC8 to 0x40)
 
-    // Every eight-bit code's sample, and samples between codes across the whole range.
     val STRAIGHTS = (0..MAX_CODE).map(::sampleOfCode) + (1..MAX_SAMPLE step 997)
   }
 }

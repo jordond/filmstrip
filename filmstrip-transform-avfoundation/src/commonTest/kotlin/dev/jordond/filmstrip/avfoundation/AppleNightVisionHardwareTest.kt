@@ -31,10 +31,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * What a [NightVision] leaves clean in a real Apple export. How close each pixel lands is read off the kernel's own
- * output in the filters module.
- */
 class AppleNightVisionHardwareTest {
   private val filmstrip =
     Filmstrip {

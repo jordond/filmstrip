@@ -17,13 +17,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Where the browser paints bars for a contained clip, which has to be exactly where the shared test says the clip
- * leaves them.
- */
 class BrowserFillEdgeMediaTest {
-  // Against a 64 by 36 frame, a 384 by 218 clip falls 0.59 of a pixel short and a 384 by 220 one 1.16 pixels, so the
-  // two sit either side of the line. The fixtures stay small since their encoder is pinned to level 3.1.
   @Test
   fun barsLandWhereTheSharedTestPutsThem() =
     runTest {

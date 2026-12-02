@@ -6,53 +6,22 @@ import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Sprite sheets for testing a flipbook, built in Kotlin and written as PNG with no binary in the tree.
- *
- * Every sheet is a grid of [COLUMNS] by [ROWS] cells, each [CELL] in size, so a whole sheet is [SHEET]. A cell is a
- * flat color from [colorOf] with its index written as eight squares, black for a clear bit and white for a set one,
- * most significant bit first. The outermost ring of texels of every cell is [RING], a color no cell's interior holds,
- * so a texel that bled in from a neighbouring cell shows up. [indexOf] reads the index back out of a cell's texels.
- */
 public object SpriteSheets {
-  /**
-   * The number of cells in a row.
-   */
   public const val COLUMNS: Int = 4
 
-  /**
-   * The number of rows of cells.
-   */
   public const val ROWS: Int = 3
 
-  /**
-   * The size of one cell, in texels.
-   */
   public val CELL: Size = Size(32, 16)
 
-  /**
-   * The size of a whole sheet, in texels.
-   */
   public val SHEET: Size = Size(CELL.width * COLUMNS, CELL.height * ROWS)
 
-  /**
-   * The packed ARGB color of the ring of texels around every cell.
-   */
   public const val RING: Int = 0xFFFF00FF.toInt()
 
-  /**
-   * A sheet whose width [COLUMNS] does not divide, painted one flat color.
-   */
   public val UNDIVISIBLE: Size = Size(SHEET.width + 2, SHEET.height)
 
   private val UNEVEN_PATTERN: List<Duration> =
     listOf(100.milliseconds, 30.milliseconds, 250.milliseconds, 40.milliseconds, 70.milliseconds)
 
-  /**
-   * One duration per cell of a full sheet, a repeating 100, 30, 250, 40 and 70 ms.
-   *
-   * It is the list every backend's uneven test builds its sheet with.
-   */
   public val UNEVEN: List<Duration> = List(COLUMNS * ROWS) { UNEVEN_PATTERN[it % UNEVEN_PATTERN.size] }
 
   private val COLORS: List<Int> =
@@ -83,14 +52,8 @@ public object SpriteSheets {
   private const val SIXTEEN_BITS: Byte = 16
   private const val RGBA: Byte = 6
 
-  /**
-   * The packed ARGB color the interior of cell [index] is painted, outside the squares that write the index.
-   */
   public fun colorOf(index: Int): Int = COLORS[index]
 
-  /**
-   * The texels of cell [index] as packed ARGB, row by row.
-   */
   public fun cellPixels(index: Int): IntArray {
     val texels = IntArray(CELL.width * CELL.height) { colorOf(index) }
     for (row in 0 until CELL.height) {
@@ -111,13 +74,6 @@ public object SpriteSheets {
     return texels
   }
 
-  /**
-   * The texels of a whole sheet as packed ARGB, row by row.
-   *
-   * Cells `0 until frames` are painted and the rest are transparent.
-   *
-   * @throws IllegalArgumentException when [frames] is outside `1..12`.
-   */
   public fun pixels(frames: Int = COLUMNS * ROWS): IntArray {
     require(frames in 1..COLUMNS * ROWS) { "A sheet holds 1 to ${COLUMNS * ROWS} frames, not $frames." }
     val texels = IntArray(SHEET.width * SHEET.height)
@@ -132,26 +88,11 @@ public object SpriteSheets {
     return texels
   }
 
-  /**
-   * The index written in a cell's texels, read off the middle of each of its eight squares.
-   *
-   * @param cell The texels of one cell as packed ARGB, row by row, [CELL] in size.
-   * @throws IllegalArgumentException when [cell] is not [CELL] in size or a square holds neither black nor white.
-   */
   public fun indexOf(cell: IntArray): Int {
     requireCell(cell)
     return CounterCells.indexOf(cell)
   }
 
-  /**
-   * How many texels on the outermost ring of [cell] are not [RING], which is how many texels bled in from beside it.
-   *
-   * It reads a cell cut out at its own size and cannot see a bilinear bleed. A neighbouring cell's outermost texel is
-   * also [RING], so a texel that bleeds in from one texel away is the color it replaces. Use [flatPng] and
-   * [foreignTexels] to look for bleed in a cell drawn at any scale.
-   *
-   * @param cell The texels of one cell as packed ARGB, row by row, [CELL] in size.
-   */
   public fun bledTexels(cell: IntArray): Int {
     requireCell(cell)
     var bled = 0
@@ -164,23 +105,10 @@ public object SpriteSheets {
     return bled
   }
 
-  /**
-   * An eight-bit RGBA PNG of a sheet holding [frames] frames.
-   *
-   * @throws IllegalArgumentException when [frames] is outside `1..12`.
-   */
   public fun png(frames: Int = COLUMNS * ROWS): ByteArray = rgbaPng(SHEET, pixels(frames), EIGHT_BITS)
 
-  /**
-   * A sixteen-bit RGBA PNG of a full sheet, each eight-bit sample widened to 16 bits.
-   */
   public fun sixteenBitPng(): ByteArray = rgbaPng(SHEET, pixels(), SIXTEEN_BITS)
 
-  /**
-   * A full sheet stored turned a quarter turn and tagged with Exif orientation 6, so it is shown as [SHEET].
-   *
-   * The stored picture is [SHEET]'s height wide and its width high.
-   */
   public fun orientedPng(): ByteArray {
     val shown = pixels()
     val stored = Size(SHEET.height, SHEET.width)
@@ -193,11 +121,6 @@ public object SpriteSheets {
     return OrientedPictures.taggedPng(rgbaPng(stored, texels, EIGHT_BITS), ORIENTATION_CLOCKWISE)
   }
 
-  /**
-   * The texels of a full sheet whose every cell is its [colorOf] color out to its edges, with no ring and no squares.
-   *
-   * A texel drawn from beside a cell is then a color the cell does not hold, whichever way the cell is scaled.
-   */
   public fun flatPixels(): IntArray {
     val texels = IntArray(SHEET.width * SHEET.height)
     for (y in 0 until SHEET.height) {
@@ -208,19 +131,8 @@ public object SpriteSheets {
     return texels
   }
 
-  /**
-   * An eight-bit RGBA PNG of [flatPixels], untagged so its codes are the colors [colorOf] gives.
-   */
   public fun flatPng(): ByteArray = rgbaPng(SHEET, flatPixels(), EIGHT_BITS)
 
-  /**
-   * How many drawn texels are not cell [index]'s flat color at some coverage over black, which is how many hold a
-   * color that bled in from beside it.
-   *
-   * @param frame The drawn texels as packed ARGB, whose alpha is ignored. A texel of no color is skipped, since it is
-   * not covered by the cell.
-   * @param tolerance How far a channel may sit from the color at its coverage, in codes.
-   */
   public fun foreignTexels(
     frame: IntArray,
     index: Int,
@@ -239,9 +151,6 @@ public object SpriteSheets {
     return foreign
   }
 
-  /**
-   * A PNG of [UNDIVISIBLE] painted one flat color.
-   */
   public fun undivisiblePng(): ByteArray = OverlayPixels.pngOf(UNDIVISIBLE, COLORS[0])
 
   private const val ORIENTATION_CLOCKWISE = 6

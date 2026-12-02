@@ -97,19 +97,11 @@ public fun heifPrimaryIsTiled(bytes: ByteArray): Boolean {
   return picture.container() == PictureContainer.Heif && deferring { heifTiled(picture) } == true
 }
 
-/**
- * Every color description a container carries, in its order of precedence, and how many color channels it stores,
- * or null when that count is unknown.
- */
 internal class EmbeddedColor(
   val descriptions: List<PictureColor>,
   val channels: Int?,
 )
 
-/**
- * The first of [descriptions] that fits [channels] and is not unspecified CICP code points, or null when none does or
- * the one that fits is sRGB itself or CICP code points that are not supported.
- */
 internal fun chooseColor(
   descriptions: List<PictureColor>,
   channels: Int?,
@@ -120,9 +112,6 @@ internal fun chooseColor(
 
 internal fun iccDescription(profile: ByteArray?): Icc? = profile?.takeIf { it.isNotEmpty() }?.let { Icc(it) }
 
-/**
- * Reads the color descriptions out of [bytes], or returns null for any other format and a malformed container.
- */
 internal fun embeddedColor(bytes: ByteArray): EmbeddedColor? {
   val picture = ByteView(bytes, bytes.size)
   return try {
@@ -192,7 +181,6 @@ public fun jpegWithoutProfile(bytes: ByteArray): ByteArray {
       if (jpeg.isProfileSegment(marker, dataStart, end)) cuts += start until end
     }
   } catch (_: MalformedPicture) {
-    // The segments walked so far are cut and the rest is kept.
   }
   if (cuts.isEmpty()) return bytes
   val kept = ByteArray(bytes.size - cuts.sumOf { it.last - it.first + 1 })
@@ -207,11 +195,6 @@ public fun jpegWithoutProfile(bytes: ByteArray): ByteArray {
   return kept
 }
 
-/**
- * Hands [visit] each marker segment ahead of the first scan, with its marker, where its marker's 0xFF sits, where its
- * data starts and where it ends. Fill bytes ahead of a marker are skipped, and a segment that runs past the end or
- * cannot hold its own length throws [MalformedPicture].
- */
 internal inline fun walkJpeg(
   jpeg: ByteView,
   visit: (marker: Int, start: Int, dataStart: Int, end: Int) -> Unit,
@@ -232,10 +215,6 @@ internal inline fun walkJpeg(
   }
 }
 
-/**
- * Whether the segment of [marker] whose data runs from [dataStart] to [end] is an `APP2` segment carrying part of an
- * ICC profile, its signature followed by its sequence number and the segment count.
- */
 internal fun ByteView.isProfileSegment(
   marker: Int,
   dataStart: Int,
@@ -330,7 +309,6 @@ private const val APP2 = 0xE2
 private const val SOF0 = 0xC0
 private const val SOF15 = 0xCF
 
-// Markers in the frame range that start no frame: DHT, JPG and DAC.
 private val NOT_FRAMES = setOf(0xC4, 0xC8, 0xCC)
 private const val MAX_JPEG_SEGMENTS = 255
 private const val RST0 = 0xD0

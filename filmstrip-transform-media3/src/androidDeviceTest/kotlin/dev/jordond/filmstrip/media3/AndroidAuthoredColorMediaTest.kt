@@ -39,21 +39,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Authored colors, checked for landing in an SDR export as their own codes.
- *
- * A fill color, an overlay image's pixels and a text plate's color are each written with no color
- * management, so a channel authored at 128 reads back at 128. The colors and the tolerance come from
- * [dev.jordond.filmstrip.test.AuthoredColors], whose tolerance sits under half the distance between an
- * authored code and where color matching it in either direction would write it, so a backend doing
- * that match fails here.
- *
- * Each reading is the YCbCr the encoder wrote, turned into RGB through the matrix and range the file records, so an
- * encoder that converts through another matrix than the file records fails here. An export that reports the file was
- * tagged BT.601 for its encoder is checked against the tag the file carries, and an HEVC export is read the same way.
- *
- * Skipped when the fixtures are absent, as in [AndroidExportMediaTest].
- */
 class AndroidAuthoredColorMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -107,7 +92,6 @@ class AndroidAuthoredColorMediaTest {
       val source = probe.fixture()
 
       COLORS.forEach { argb ->
-        // The glyphs share the plate's color, so anywhere inside the plate reads the authored color.
         val caption =
           TextOverlay(
             text = "HELLO",
@@ -116,15 +100,10 @@ class AndroidAuthoredColorMediaTest {
           )
         val written = written(plain(source, caption))
 
-        // Text is placed by the same point in the block and the frame, so a centred block's middle
-        // sits on the anchor whatever size the platform rasterised it at.
         written.assertReads(argb, caption.anchor.x, caption.anchor.y, "the text plate")
       }
     }
 
-  // The codes the export of [composition] at [spec] wrote. The matrix and range a retag reports have to be the ones the
-  // file records, so a BT.601 retag records matrix 5, and an export reporting none has to record BT.709 at limited
-  // range.
   private suspend fun written(
     composition: Composition,
     spec: ExportSpec = Media3ExportProbe.SPEC,
@@ -163,7 +142,6 @@ class AndroidAuthoredColorMediaTest {
     }
   }
 
-  // Halfway down the bar a square crop of the landscape clip leaves above the picture. Read once the fixture is copied.
   private val barMiddle by lazy {
     val clip = probe.frame(File(probe.context.cacheDir, CLIP))
     (1f - clip.height.toFloat() / clip.width) / 4f
@@ -200,7 +178,6 @@ class AndroidAuthoredColorMediaTest {
     const val SWATCH_SCALE = 0.3f
     const val FONT_SIZE = 0.18f
 
-    // The H.273 matrix COLOR_STANDARD_BT601_PAL reads through, the standard a BT.601 retag writes.
     const val BT601_PAL_MATRIX = 5
     val UNTAGGED = "${ColorSpace.Bt709} at limited range"
   }

@@ -13,10 +13,6 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Drops the `irot` and `imir` of hand-built HEICs whose primary item has auxiliary items, checking that only alpha
- * items are dropped from, the same ones [heifAlpha] reads, and that the `iref` is read safely.
- */
 class HeifAuxiliaryDropTest {
   private val irot = box("irot", byteArrayOf(1))
   private val imir = box("imir", byteArrayOf(0))
@@ -150,7 +146,6 @@ class HeifAuxiliaryDropTest {
     heifAlpha(ended).shouldNotBeNull()
   }
 
-  // Where the payload of the first box of type starts, past its size and type.
   private fun indexOf(
     bytes: ByteArray,
     type: String,

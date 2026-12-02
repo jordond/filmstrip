@@ -143,7 +143,6 @@ public sealed interface AudioSpec {
   }
 }
 
-// A gain scales audio, so any finite value from zero up. Nothing caps it, since levels multiply down the scopes.
 private fun requireUsableGain(gain: Float) {
   require(gain.isFinite() && gain >= 0f) { "A gain is finite and zero or more, got $gain." }
 }

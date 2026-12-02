@@ -41,13 +41,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a `SurfaceView` shows once its surface changes under a preview that is not playing.
- *
- * media3 draws the frame it had queued behind the one on screen onto any output it is handed, which on a paused
- * preview is the slot after the one the playhead reports. Each test pauses inside the panned clip, where two
- * neighbouring slots are a different picture, and holds the view against the export of the slot it was paused on.
- */
 class AndroidPausedSurfaceMediaTest {
   private val context = contractContext()
 
@@ -66,9 +59,6 @@ class AndroidPausedSurfaceMediaTest {
       rig.shouldShowTheHeldSlot(seeks)
     }
 
-  /**
-   * A buffer pinned to another size reaches media3 through the holder it follows, with no surface lost before it.
-   */
   @Test
   fun aBufferPinnedToAnotherSizeUnderAPausedPlayerShowsTheSlotItHeld() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -83,9 +73,6 @@ class AndroidPausedSurfaceMediaTest {
       rig.shouldShowTheHeldSlot(seeks)
     }
 
-  /**
-   * A seek asked for as the surface goes is still owed its frame, and is answered once by the surface that comes back.
-   */
   @Test
   fun aSeekInFlightAsTheSurfaceGoesLandsOnceOnTheSurfaceThatComesBack() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -105,15 +92,6 @@ class AndroidPausedSurfaceMediaTest {
       withClue("the one seek was reported more than once") { rig.seeksCompleted shouldBe seeks + 1 }
     }
 
-  /**
-   * A preview that ran to its end shows its last slot, and holds it with nothing queued behind it for a new surface to
-   * be given.
-   *
-   * An emulator slowed by its host drops the frames late at the end of the play, so the end is drawn by a seek of its
-   * own. Each read is retried until it shows the last slot, since a loaded emulator can take a while to draw it. A
-   * preview that played its last frames out again ends on that slot too, so the end is held to having been reported
-   * once and never left.
-   */
   @Test
   fun aSurfaceHiddenAndShownUnderAPreviewThatRanToItsEndShowsTheLastSlot() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -169,10 +147,6 @@ class AndroidPausedSurfaceMediaTest {
     return comparison.psnrDb >= MIN_PSNR_DB && comparison.ssim >= MIN_SSIM
   }
 
-  /**
-   * The fixture stores a frame past the panned clip's end ahead of the last ones shown before it, and a seek onto one
-   * of those still draws it.
-   */
   @Test
   fun aSeekToTheSlotsBeforeAClipsEndShowsThem() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -251,9 +225,6 @@ class AndroidPausedSurfaceMediaTest {
     val engine: Media3PlayerEngine
       get() = withClue("no engine") { engineFor(player.nativePlayer as CompositionPlayer).shouldNotBeNull() }
 
-    /**
-     * Attaches the surface, draws once, and leaves the preview paused on the frame at [at].
-     */
     suspend fun showPausedAt(at: Duration) {
       player.attachPreviewSurface(view)
       awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }
@@ -271,64 +242,42 @@ class AndroidPausedSurfaceMediaTest {
   private companion object {
     val TIMEOUT: Duration = 5.minutes
 
-    // Past the 250 ms an emulator takes to composite what the player drew.
     val SETTLE: Duration = 700.milliseconds
 
-    // A slot inside the panned clip, where the frames either side are a different picture.
     val PANNED_SLOT: Duration =
       outputSlotTime(
         outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FrameRate.of(FIXTURE_FRAME_RATE)) + 1,
         FrameRate.of(FIXTURE_FRAME_RATE),
       )
 
-    // Another slot of the panned clip, a few frames on.
     val LATER_SLOT: Duration = PANNED_SLOT + FIXTURE_FRAME_STEP * LATER_FRAMES
     const val LATER_FRAMES = 6
 
-    // How far back from the last slot the seeks near a clip's end land, each with a slot after it to differ from.
     val SLOTS_BEFORE_LAST = listOf(2, 1)
 
-    // How far before the end a preview is started from to run out.
     val RUN_IN: Duration = 400.milliseconds
 
     val WIDE = Size(960, 540)
     const val HALVED = 2
 
-    // The floors a surface read holds against the export at the slot it showed.
     const val MIN_PSNR_DB = 32.0
     const val MIN_SSIM = 0.975
   }
 }
 
-// How long a surface handed back is given to draw the slot it holds, on an emulator slowed by the runner.
 internal val DRAW_BUDGET: Duration = 10.seconds
 
-// How often a surface with nothing drawn on it is read again.
 private val DRAW_POLL: Duration = 100.milliseconds
 
-/**
- * Waits for the view's surface to hold a picture, for up to [DRAW_BUDGET].
- *
- * @return whether anything was drawn on it in that time.
- */
 internal suspend fun SurfaceView.awaitDrawn(size: Size): Boolean =
   withTimeoutOrNull(DRAW_BUDGET) {
     while (copyPixelsIfDrawn(size) == null) delay(DRAW_POLL)
     true
   } ?: false
 
-/**
- * Copies what the view's surface shows, scaled to [size].
- */
 internal suspend fun SurfaceView.copyPixels(size: Size): TestFrame =
   copyPixelsIfDrawn(size) ?: fail("PixelCopy off the surface answered ${PixelCopy.ERROR_SOURCE_NO_DATA}")
 
-/**
- * Copies what the view's surface shows, scaled to [size], or null when nothing has been drawn on it yet.
- *
- * A surface handed back to the view has no buffer until the player draws on it, which a loaded emulator can take a
- * while to do.
- */
 internal suspend fun SurfaceView.copyPixelsIfDrawn(size: Size): TestFrame? {
   val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
   val status =

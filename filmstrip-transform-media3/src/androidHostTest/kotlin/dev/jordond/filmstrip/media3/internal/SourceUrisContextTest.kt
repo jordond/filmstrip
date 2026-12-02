@@ -10,9 +10,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * What lowering an in-memory source fails with when nothing installed a Context.
- */
 class SourceUrisContextTest {
   @BeforeTest
   fun forgetTheContext() {

@@ -3,9 +3,6 @@ package dev.jordond.filmstrip.color
 import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.math.pow
 
-// The sRGB transfer function an authored color is written in. Every caller that turns an authored
-// code into light, or light back into a code, reads the curve from here.
-
 /**
  * Decodes an sRGB encoded channel into linear light, both in the range zero to one.
  *

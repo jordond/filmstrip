@@ -5,18 +5,6 @@ import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.media.ImageSource
 
-/**
- * Lowers [spec] onto a filter graph fragment that draws its text as a picture over the frames it merges onto.
- *
- * The text is drawn by [rasterizeText] against [Attributes.layoutSize], so a preview breaks its lines where the export
- * does, and placed by [TextOverlay.placedOn] at the size [drawnTextSize] gives it on the frame entering the effect. On
- * an SDR grade the graph opens the raster as a sixteen-bit PNG and reads it at eight bits, the depth the output stores.
- * On an HDR grade the raster goes through [hdrOverlayRaster] and is blended in linear display light. Either way it is
- * drawn by [lowered], the same lowering an [ImageOverlay] takes. An animation that cannot be driven at all is refused
- * before the text is drawn.
- *
- * @return The fragment, or [EffectResolution.Unsupported] when the text or its animation cannot be drawn here.
- */
 internal fun filterGraphText(
   spec: TextOverlay,
   capabilities: RenderCapabilities,
@@ -39,7 +27,6 @@ internal fun filterGraphText(
   }
 }
 
-// The raster's sixteen-bit samples as the unsigned values a PNG writer takes.
 private fun StoredPicture.wideSamples(): IntArray {
   val rgba = (samples as StoredSamples.Rgba16).rgba
   return IntArray(rgba.size) { rgba[it].toInt() and SAMPLE_MASK }

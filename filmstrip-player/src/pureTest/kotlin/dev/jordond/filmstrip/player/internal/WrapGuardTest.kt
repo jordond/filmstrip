@@ -65,7 +65,6 @@ class WrapGuardTest {
     guard.seekLanded(middle) shouldBe middle.firstSlot
   }
 
-  // The narrowed range starts in the middle of the old one, so the redirect cannot pass by landing on either end.
   @Test
   fun `a range narrowed to the middle of the old one redirects to its own first slot`() {
     val guard = WrapGuard()

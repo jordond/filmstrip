@@ -10,10 +10,6 @@ import platform.Foundation.NSURL
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Which arm an Apple URL lands on. A file URL carries a path and a remote one does not, and that is
- * the whole of the mapping.
- */
 class PlatformFilesAppleTest {
   private val path = "/tmp/filmstrip/clip.mp4"
   private val fileUrl = NSURL.fileURLWithPath(path)

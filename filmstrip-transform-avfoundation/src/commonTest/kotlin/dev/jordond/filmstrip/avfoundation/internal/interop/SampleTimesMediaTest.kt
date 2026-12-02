@@ -29,9 +29,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reading a track's sample times off its sample table, and the tick each is read from on a composition track.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SampleTimesMediaTest {
   @Test
@@ -54,8 +51,6 @@ class SampleTimesMediaTest {
       samples.lastTickOf(tenth) shouldBe MEDIA_TIMESCALE / FIXTURE_RATE * 11L - 1
     }
 
-  // 29.97 fps lands every frame but the first between two ticks, so each is read from the tick after it and a read
-  // one tick earlier still shows the frame before.
   @Test
   fun `reads a frame between two ticks from the tick after it`() =
     runTest {
@@ -82,7 +77,6 @@ class SampleTimesMediaTest {
       NSFileManager.defaultManager.removeItemAtPath(path, error = null)
     }
 
-  // Samples 1 to 3 are read from one tick, where AVFoundation shows sample 3.
   @Test
   fun `shows the last of the samples read from one tick in place of the others`() {
     val samples =
@@ -96,7 +90,6 @@ class SampleTimesMediaTest {
     (0..4).map(samples::shownOf) shouldBe listOf(0, 3, 3, 3, 4)
   }
 
-  // The window and the second read either side of it hold dozens of the fixture's frames, far more than the cap.
   @Test
   fun `refuses a scan holding more samples than its cap`() =
     runTest {

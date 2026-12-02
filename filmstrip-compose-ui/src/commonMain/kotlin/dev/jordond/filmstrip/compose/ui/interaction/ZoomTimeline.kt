@@ -28,9 +28,6 @@ public fun Modifier.zoomTimeline(
   pointerInput(state, enabled) {
     if (!enabled) return@pointerInput
 
-    // zoomIn and zoomOut are suspend, and the gesture loop below runs on the restricted scope
-    // detectTransformGestures-style detectors use, which can only await its own pointer events.
-    // They are launched here, so the loop keeps reading the gesture while a step's scroll settles.
     coroutineScope {
       val gesture =
         ZoomGesture(
@@ -40,10 +37,6 @@ public fun Modifier.zoomTimeline(
 
       awaitEachGesture {
         do {
-          // Read on the Initial pass, which reaches this modifier before the strip's own LazyRow
-          // sees the event. Consuming here, only once a second pointer is down, is what stops a
-          // one finger drag from ever reaching the row as a drag: this loop leaves it alone, and
-          // the row gets it untouched.
           val event = awaitPointerEvent(PointerEventPass.Initial)
           val pressed = event.changes.count { it.pressed }
 

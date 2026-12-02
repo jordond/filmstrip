@@ -1,45 +1,27 @@
 package dev.jordond.filmstrip.effects.filters.internal
 
-/**
- * Writes [FilterNoise.hash24] for one seed as an ffmpeg expression, working through registers 0 and 1.
- *
- * The state after the pass and the tick holds for a whole frame, so an expression that hashes every pixel can work
- * [state] out once a row and run only [hashFrom] per pixel.
- */
 internal class HashExpression(
   seed: Int,
 ) {
   private val seedBits = seed and HASH_MASK
 
-  /**
-   * [FilterNoise.hash24] of [pass], [tick] and [cell], leaving it in register 0.
-   */
   fun hash(
     pass: Int,
     tick: String,
     cell: String,
   ): String = hash("$pass", tick, cell)
 
-  /**
-   * [FilterNoise.hash24] of a pass the expression [pass] works out, [tick] and [cell], leaving it in register 0.
-   */
   fun hash(
     pass: String,
     tick: String,
     cell: String,
   ): String = "${absorbed(pass, tick)};${finished(cell)}"
 
-  /**
-   * The state after [pass] and [tick], as the value of the expression, for [hashFrom].
-   */
   fun state(
     pass: Int,
     tick: String,
   ): String = "${absorbed("$pass", tick)};ld(0)"
 
-  /**
-   * The hash of [cell] from a [state] held in [state], leaving it in register 0.
-   */
   fun hashFrom(
     state: String,
     cell: String,

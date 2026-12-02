@@ -20,20 +20,6 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
-/**
- * Fetches the fixtures a module's tests read, and refuses any whose bytes are not the published
- * ones.
- *
- * Downloads land in a digest-keyed cache outside the project, so a clip is fetched once per machine
- * however many modules read it and whatever branch or worktree is checked out.
- *
- * Several tasks, in one build or in separate builds, can fetch the same clip at once. Each writes to
- * a file of its own and renames it into place, so the cache only ever holds whole, verified clips. A
- * clip already cached with the right digest is used as is, even when this task's own fetch failed.
- *
- * No ffmpeg is involved. A runner that only reads fixtures needs none installed, which is the whole
- * reason the clips are published rather than rolled per run.
- */
 abstract class DownloadTestMediaTask : DefaultTask() {
   @get:InputFile
   @get:PathSensitive(PathSensitivity.NONE)
@@ -45,16 +31,9 @@ abstract class DownloadTestMediaTask : DefaultTask() {
   @get:Internal
   abstract val cacheDirectory: DirectoryProperty
 
-  /**
-   * Where the objects are served from, without the key.
-   */
   @get:Internal
   abstract val baseUrl: Property<String>
 
-  /**
-   * How long to wait before the second attempt at a fetch, in milliseconds. Each attempt after that waits twice as long
-   * as the one before.
-   */
   @get:Internal
   abstract val retryBackoffMillis: Property<Long>
 
@@ -95,8 +74,6 @@ abstract class DownloadTestMediaTask : DefaultTask() {
     target.replaceWith { partial ->
       downloadWithRetry(entry.fileName, url, partial)
 
-      // Hashing what arrived is what makes a replaced object a build failure rather than a test
-      // failure somewhere else entirely.
       val digest = TestMediaManifest.digestOf(partial.toFile())
       if (digest != entry.sha256) {
         throw GradleException(
@@ -107,10 +84,6 @@ abstract class DownloadTestMediaTask : DefaultTask() {
     }
   }
 
-  /**
-   * Copies [url] into [partial], trying again after a short wait when the network fails or the server answers 5xx or
-   * 429. Any other 4xx fails at once, as does the last failed attempt.
-   */
   private fun downloadWithRetry(
     fileName: String,
     url: String,
@@ -177,12 +150,6 @@ abstract class DownloadTestMediaTask : DefaultTask() {
 
 private fun File.holds(entry: TestMediaEntry): Boolean = isFile && TestMediaManifest.digestOf(this) == entry.sha256
 
-/**
- * Has [write] fill a new file beside this one, then renames it over this one.
- *
- * The new file's name is unique to the call, so a concurrent writer never truncates or moves it. The
- * rename swaps the file in one step, so a reader sees either the old file or the whole new one.
- */
 private fun File.replaceWith(write: (Path) -> Unit) {
   val partial = toPath().resolveSibling("$name.${UUID.randomUUID()}.part")
   try {

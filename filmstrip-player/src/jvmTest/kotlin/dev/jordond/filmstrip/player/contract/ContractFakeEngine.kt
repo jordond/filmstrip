@@ -43,14 +43,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A backend with no platform under it, shaped the way a real one is.
- *
- * Unlike the fake in `BasePlayerEngineTest`, this one classifies a composition change, counts what
- * a platform load would have cost, completes a seek on its own timer and plays one output slot per
- * frame in real time. That is what makes it a subject the contract suite can run against rather than
- * a puppet a test drives step by step.
- */
 internal class ContractFakeEngine(
   parent: CoroutineScope,
   private val seekLatency: Duration = SEEK_LATENCY,
@@ -59,12 +51,6 @@ internal class ContractFakeEngine(
   var platformLoads: Int = 0
     private set
 
-  /**
-   * What the fake's pretend graph measured once the clips were laid down.
-   *
-   * Walked off the tracks rather than read back off [Composition.duration], so the cross check
-   * in the suite compares two answers instead of one answer with itself.
-   */
   var platformDuration: Duration? = null
     private set
 
@@ -151,11 +137,6 @@ internal class ContractFakeEngine(
     }
   }
 
-  /**
-   * Where a seek to [target] lands, which is the output slot it rounds to at [FAKE_FRAME_RATE].
-   *
-   * Clamped to the slots the laid down clips cover, so a seek past the end lands on the last one.
-   */
   override fun landingOf(target: Duration): Duration {
     val last = (outputSlotOf(platformDuration ?: Duration.ZERO, FrameRate.of(FAKE_FRAME_RATE)) - 1).coerceAtLeast(0)
     return outputSlotTime(
@@ -202,12 +183,6 @@ internal class ContractFakeEngine(
 
   override fun setExportSpec(spec: ExportSpec): Unit = Unit
 
-  /**
-   * Moves the playhead on one output slot at [FAKE_FRAME_RATE].
-   *
-   * Past the last slot of the loop range it wraps to the range's first, which is also what happens at the end of a
-   * composition that ends inside the range. Past the composition's last slot with no range to wrap it ends.
-   */
   private fun advance() {
     val length = platformDuration ?: return
     val next = outputSlotOf(playhead, FrameRate.of(FAKE_FRAME_RATE)) + 1
@@ -243,12 +218,6 @@ internal class ContractFakeEngine(
     setStatus(PlaybackStatus.Ready)
   }
 
-  /**
-   * Suspends until every seek and transport the fake launched has finished, going round again for one launched while
-   * it waits.
-   *
-   * Never returns while the transport runs.
-   */
   suspend fun awaitQuiet() {
     val launched = checkNotNull(scope.coroutineContext[Job])
     do {
@@ -257,24 +226,11 @@ internal class ContractFakeEngine(
     } while (running.isNotEmpty())
   }
 
-  /**
-   * Takes playback away the way a system callback would.
-   *
-   * Every occasion looks the same to a backend with no platform under it, so which one was staged
-   * is not carried in. What the suite asserts is the single external change that follows.
-   */
   fun raise() {
     reportExternalPlayWhenReady(false)
     onPause()
   }
 
-  /**
-   * Lays the clips end to end the way a platform graph would, and answers how long the result runs.
-   *
-   * Each track is walked from its own start, and the longest non-looping one wins, which is what a
-   * graph that inserted the spans would report. A clip with no trim contributes the length the fake
-   * would have probed for it.
-   */
   private fun layDown(composition: Composition): Duration {
     if (composition.tracks.isEmpty()) return Duration.ZERO
     return composition.tracks
@@ -293,21 +249,15 @@ internal class ContractFakeEngine(
   }
 
   private companion object {
-    // What a frame reads with no effect on it and with one, so a parameter edit moves the pixels a surface reads.
     const val LIT_CHANNEL: Byte = 100
     const val DARK_CHANNEL: Byte = 20
 
-    // Long enough that a burst of seeks is genuinely outstanding when the next one arrives, and
-    // short enough that a suite of them finishes in a moment.
     val SEEK_LATENCY = 5.milliseconds
 
     val FRAME = 1.seconds / FAKE_FRAME_RATE
 
-    // What the fake would have probed for a composition whose clips are untrimmed.
     val UNTRIMMED_DURATION = 30.seconds
 
-    // A frame the fake pretends to render at, so a suite reading what the preview delivers has a
-    // real size to look at rather than a zero one every backend would pass.
     val PREVIEW_INFO =
       PreviewInfo(
         outputSize = Size(1280, 720),
@@ -320,27 +270,11 @@ internal class ContractFakeEngine(
   }
 }
 
-/**
- * The output frame rate [ContractFakeEngine] pretends to present at.
- *
- * Every seek into the fake lands on this grid, the way a real backend lands on the one its lowered composition carries.
- */
 internal const val FAKE_FRAME_RATE: Int = 30
 
-/**
- * The one composition [ContractFakeEngine] refuses to load.
- *
- * The fake reads no bytes, so nothing about a source can stop it the way it stops a real backend.
- */
 internal val FAKE_UNREADABLE: Composition =
   Composition(tracks = listOf(Track(listOf(Clip(MediaSource.of("unreadable.mp4"))))))
 
-/**
- * The fake wired up as a contract subject.
- *
- * @param scope The dispatcher the fake is confined to.
- * @param refuses Asked on each load whether to refuse it, whatever it holds.
- */
 internal class FakeEngineUnderTest(
   scope: CoroutineScope,
   refuses: () -> Boolean = { false },

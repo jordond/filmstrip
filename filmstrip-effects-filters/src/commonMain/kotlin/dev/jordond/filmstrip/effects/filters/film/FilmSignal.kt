@@ -12,7 +12,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-// Strengths at 1, and the shapes that stay fixed at every strength.
 private const val GRAIN_STRENGTH = 0.07
 private const val HALATION_GAIN = 0.35
 internal const val HALATION_LOW = 0.7
@@ -22,47 +21,33 @@ internal const val HALATION_TINT_RED = 1.0
 internal const val HALATION_TINT_GREEN = 0.25
 internal const val HALATION_TINT_BLUE = 0.08
 
-// The grain's clock. A frame's time reads on whole microseconds, the clock ffmpeg holds a live plane's stamp against,
-// and a tick opens on the whole microsecond nearest its exact time. The margin holds that reading against double
-// rounding.
 internal const val GRAIN_TICK_RATE = 24.0
 internal const val GRAIN_TICK_MARGIN = 1e-9
 internal const val GRAIN_CLOCK_BASE = 1_000_000.0
 internal const val GRAIN_CLOCK_ROUNDING = 0.5
 
-// The grain's raster is 1920 by 1080 cells. Its fit on a frame, and how a pixel lands in a cell, stays in integers. A
-// cell's edge is frame pixels over GRAIN_CELL_SCALE, which is 1080 * 1920 / 120, with 120 taken out of the raster's
-// two sides so the product holds in 32 bits at any frame size.
 internal const val GRAIN_CELLS_ACROSS = 1920
 internal const val GRAIN_CELLS_DOWN = 1080
 internal const val GRAIN_CELL_SCALE = 17_280
 internal const val GRAIN_FIT_X = 9
 internal const val GRAIN_FIT_Y = 16
 
-// One random stream for each of the two draws a grain value sums.
 internal const val PASS_GRAIN_FIRST = 1
 internal const val PASS_GRAIN_SECOND = 2
 internal const val GRAIN_SEED = Film.DEFAULT_SEED
 
-// grainWeight's shape, a parabola that peaks in the midtones over a floor that keeps grain in the shadows and
-// highlights.
 internal const val GRAIN_WEIGHT_FLOOR = 0.25
 internal const val GRAIN_WEIGHT_PEAK = 4.0
 
-// The gate's weave. A knot every WEAVE_KNOT_TICKS ticks holds a random offset, and the ticks between ease from one to
-// the next. The reach is the largest offset at a weave of 1, as a fraction of the frame, twice as far up and down.
 internal const val WEAVE_KNOT_TICKS = 6
 internal const val WEAVE_REACH_X = 0.0015
 internal const val WEAVE_REACH_Y = 0.003
 internal const val PASS_WEAVE_X = 3
 internal const val PASS_WEAVE_Y = 4
 
-// The flicker's largest change of gain at a flicker of 1.
 internal const val FLICKER_DEPTH = 0.08
 internal const val PASS_FLICKER = 5
 
-// Dust lands on a coarse raster of DUST_CELL by DUST_CELL grain cells, at most one speck in each, DUST_PER_FRAME specks
-// a frame on average at a dust of 1. A speck is a disc around its dust cell's centre, its radius in grain cells.
 internal const val DUST_CELL = 8
 internal const val DUST_CELLS_ACROSS = GRAIN_CELLS_ACROSS / DUST_CELL
 internal const val DUST_CELLS = DUST_CELLS_ACROSS * (GRAIN_CELLS_DOWN / DUST_CELL)
@@ -74,8 +59,6 @@ internal const val PASS_DUST = 6
 internal const val PASS_DUST_SIZE = 7
 internal const val PASS_DUST_TONE = 8
 
-// A scratch lives inside a run of SCRATCH_RUN_TICKS ticks, for a hashed life of SCRATCH_LIFE_MIN to SCRATCH_LIFE_MAX
-// ticks. Its place is a fraction of the frame's width that drifts by up to SCRATCH_DRIFT a tick.
 internal const val SCRATCH_RUN_TICKS = 48
 internal const val SCRATCH_LIFE_MIN = 12
 internal const val SCRATCH_LIFE_MAX = 36
@@ -89,8 +72,6 @@ internal const val PASS_SCRATCH_START = 11
 internal const val PASS_SCRATCH_PLACE = 12
 internal const val PASS_SCRATCH_DRIFT = 13
 
-// The gate at a gate of 1, as fractions of the frame's height: how far its edge sits in from the frame's, its corner
-// radius, and how far either side of its edge the falloff reaches.
 internal const val GATE_INSET = 0.03
 internal const val GATE_RADIUS = 0.08
 internal const val GATE_SOFTNESS = 0.01

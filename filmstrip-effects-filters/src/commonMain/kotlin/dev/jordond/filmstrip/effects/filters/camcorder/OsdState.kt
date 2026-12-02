@@ -6,8 +6,6 @@ import kotlin.math.max
 import kotlin.math.roundToLong
 import kotlin.time.Duration
 
-// What a camcorder display shows at one moment, line by line. It changes at most on a blink edge, a second or a
-// counted frame, so a backend caches its raster by this and only redraws on a change.
 internal data class OsdState(
   val lines: List<OsdLine>,
 )
@@ -17,18 +15,14 @@ internal data class OsdLine(
   val runs: List<OsdRun>,
 )
 
-// A stretch of text in one colour, with a black edge around its dots when [edge] is set. A run with no colour keeps
-// its space but draws nothing, which is how a blink hides.
 internal data class OsdRun(
   val text: String,
   val colour: Int,
   val edge: Boolean = true,
 )
 
-// The square wave a blink follows, on for the first half of each period.
 internal fun blinkOn(time: Duration): Boolean = time.inWholeMicroseconds.coerceAtLeast(0) / BLINK_HALF_MICROS % 2 == 0L
 
-// How long each half of a blink lasts at OsdParams.BLINK_RATE, in microseconds.
 internal val BLINK_HALF_MICROS: Long = (MICROS_PER_SECOND / (2 * OsdParams.BLINK_RATE)).roundToLong()
 
 internal fun osdStateAt(
@@ -72,7 +66,6 @@ internal fun dateText(
   }
 }
 
-// A date as a digital camera stamps it, the year's last two digits behind an apostrophe and nothing padded.
 internal fun stampText(at: RecordedAt): String = "'${twoDigits(at.year % CENTURY)} ${at.month} ${at.day}"
 
 internal fun clockText(
@@ -102,11 +95,9 @@ internal fun counterText(
   return "$clock:${frameWithinSecond(total, frameRate).toString().padStart(frameDigits(frameRate), '0')}"
 }
 
-// The digits a frame count pads to at [frameRate], enough for the last frame of a second so the count keeps one width.
 internal fun frameDigits(frameRate: Double): Int =
   max(MIN_FRAME_DIGITS, (ceil(frameRate).toLong() - 1).toString().length)
 
-// A counter as its clock and, when it counts frames, the frame count as a run of its own after the last colon.
 private fun counterRuns(
   counter: OsdElement.Counter,
   micros: Long,
@@ -118,8 +109,6 @@ private fun counterRuns(
   return listOf(text(shown.substring(0, split)), text(shown.substring(split)))
 }
 
-// [state] with the frame count of every counter in [spec] that shows one kept in place but hidden. A hidden count reads
-// zeros, which every digit matches the width of, so the state only changes when something shown does.
 internal fun framesHidden(
   spec: Camcorder,
   state: OsdState,
@@ -136,7 +125,6 @@ internal fun framesHidden(
     },
   )
 
-// [state] with every run hidden but the frame counts on [frameLines], each kept in place.
 internal fun framesOnly(
   state: OsdState,
   frameLines: List<Int>,
@@ -148,7 +136,6 @@ internal fun framesOnly(
     },
   )
 
-// [state] with the frame counts on [frameLines] hidden in place and every other run as it was.
 internal fun framesCleared(
   state: OsdState,
   frameLines: List<Int>,
@@ -169,8 +156,6 @@ internal fun framesCleared(
     )
   }
 
-// The frame a time falls in within its second, counted at [frameRate]. A frame's timestamp rounded to the microsecond
-// can land a hair before the frame starts, so the count allows a sliver of a frame.
 internal fun frameWithinSecond(
   micros: Long,
   frameRate: Double,
@@ -180,7 +165,6 @@ internal fun frameWithinSecond(
   return floor(fraction * frameRate + FRAME_MARGIN).toLong().coerceAtMost(last)
 }
 
-// The bars a battery icon shows, its level rounded up to thirds.
 internal fun batteryBars(level: Float): Int =
   ceil(level * OsdFont.BATTERY_BARS - LEVEL_MARGIN).toInt().coerceIn(0, OsdFont.BATTERY_BARS)
 

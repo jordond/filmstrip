@@ -8,17 +8,6 @@ import dev.jordond.filmstrip.picture.bytes.fourcc
 import dev.jordond.filmstrip.picture.bytes.malformed
 import dev.jordond.filmstrip.picture.walkPicture
 
-/**
- * Where the furthest reaching last sample of any track of an MP4 or QuickTime file of [size] bytes ends, as a byte
- * offset into the file, read off each track's sample table.
- *
- * A track's last sample sits at the end of its last chunk, so the walk reads the last chunk offset from `stco` or
- * `co64`, the samples that chunk holds from the last `stsc` entry and their sizes from the tail of `stsz` or `stz2`.
- * A track with no samples, and one whose `dref` points at another file, are skipped.
- *
- * Null for any other container, a file whose tracks are all skipped, such as a fragmented one, and a truncated or
- * malformed `moov`.
- */
 internal suspend fun lastSampleEndOf(
   size: Long,
   read: ByteRangeRead,
@@ -45,8 +34,6 @@ private suspend fun PictureWalk.lastSampleEnd(
   return furthest
 }
 
-// Where the last sample of the track whose `minf` runs from start to end ends, or null when the track holds no samples
-// or keeps them in another file.
 private suspend fun PictureWalk.mediaLastSampleEnd(
   start: Long,
   end: Long,
@@ -100,7 +87,6 @@ private suspend fun PictureWalk.mediaLastSampleEnd(
   return lastChunk + lastChunkBytes
 }
 
-// How many bytes the last count samples an `stsz` or `stz2` lists take up, or null when it lists none.
 private suspend fun PictureWalk.lastSamplesSize(
   type: Int,
   start: Long,
@@ -147,7 +133,6 @@ private inline fun sumOf(
   return total
 }
 
-// Whether any entry of the `dref` under the `dinf` between start and end leaves its flag for media in this file clear.
 private suspend fun PictureWalk.referencesOtherFile(
   start: Long,
   end: Long,
@@ -173,6 +158,5 @@ private val DREF = fourcc("dref")
 
 private const val SELF_CONTAINED = 1L
 
-// A `dref` opens on its version, flags and entry count, and every `stsc` entry is three 32-bit fields.
 private const val DREF_HEADER = 8L
 private const val STSC_ENTRY = 12L

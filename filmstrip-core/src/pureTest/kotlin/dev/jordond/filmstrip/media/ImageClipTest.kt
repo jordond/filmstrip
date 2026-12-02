@@ -9,10 +9,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The image arm on the model: what it makes a clip's duration, and what the builders write when an
- * edit names a photo.
- */
 class ImageClipTest {
   @Test
   fun anImageSourceHoldingTheSameStillAndTheSameLengthIsEqual() {
@@ -23,7 +19,6 @@ class ImageClipTest {
     b.hashCode() shouldBe a.hashCode()
   }
 
-  // Sources key the probe cache, so two lengths of the same photo have to stay two entries.
   @Test
   fun twoLengthsOfTheSameStillAreTwoSources() {
     val short = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 2.seconds)
@@ -50,7 +45,6 @@ class ImageClipTest {
     clip.duration shouldBe 2.seconds
   }
 
-  // What the planner lays for the same clip, so a ruler drawn off this and the exported file agree.
   @Test
   fun anOpenEndedTrimOnAnImageClipRunsToTheEndOfWhatItHolds() {
     val clip =
@@ -80,8 +74,6 @@ class ImageClipTest {
     clip.duration.shouldBeNull()
   }
 
-  // An all-image edit folds its length up from the clips, so a slideshow reports its runtime with
-  // nothing probed at all.
   @Test
   fun anAllImageCompositionKnowsHowLongItRunsBeforeAnythingIsProbed() {
     val edit =

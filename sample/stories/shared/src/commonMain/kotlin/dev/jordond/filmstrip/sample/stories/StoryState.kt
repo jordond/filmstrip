@@ -6,21 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 
-/**
- * Everything of a story that undo steps back through.
- */
 internal data class StorySnapshot(
   val elements: List<StoryElement> = emptyList(),
   val strokes: List<StoryStroke> = emptyList(),
   val look: StoryLook = StoryLook.Original,
 )
 
-/**
- * The story being edited: its elements in draw order, the drawing, the look, the selection and the undo history.
- *
- * Every edit goes through here, so each one is an undo step. A gesture is one step however many moves it reports, and
- * so is a run of wheel or key steps on one element.
- */
 @Stable
 internal class StoryState {
   private var snapshot by mutableStateOf(StorySnapshot())
@@ -30,9 +21,6 @@ internal class StoryState {
   private var stepping: Pair<String, Int>? = null
   private var nextId = 0
 
-  /**
-   * The elements from the bottom of the stack to the top.
-   */
   val elements: List<StoryElement> get() = snapshot.elements
 
   val strokes: List<StoryStroke> get() = snapshot.strokes
@@ -49,12 +37,6 @@ internal class StoryState {
 
   val canRedo: Boolean get() = redone.isNotEmpty()
 
-  /**
-   * Adds an element showing [content] at [transform], the centre of the frame unless one is given, on top and
-   * selected.
-   *
-   * @return The new element's id.
-   */
   fun add(
     content: StoryContent,
     transform: OverlayTransform = OverlayTransform(),
@@ -65,20 +47,12 @@ internal class StoryState {
     return id
   }
 
-  /**
-   * Selects the element [id] and brings it to the top, or clears the selection when [id] is null. Reordering is not
-   * an undo step.
-   */
   fun select(id: Int?) {
     selectedId = id
     val picked = elements.firstOrNull { it.id == id } ?: return
     if (elements.last() != picked) snapshot = snapshot.copy(elements = elements - picked + picked)
   }
 
-  /**
-   * Opens or closes a gesture. Every [transform] between the two is one undo step, and a gesture that changed
-   * nothing leaves none. A gesture closing with [discard] removes that element as part of the same step.
-   */
   fun gesture(
     active: Boolean,
     discard: Int? = null,
@@ -97,9 +71,6 @@ internal class StoryState {
     if (undone.lastOrNull() == snapshot) undone = undone.dropLast(1)
   }
 
-  /**
-   * Moves the element [id] to [transform]. Outside a gesture, a run of these on the same element is one undo step.
-   */
   fun transform(
     id: Int,
     transform: OverlayTransform,
@@ -111,10 +82,6 @@ internal class StoryState {
     }
   }
 
-  /**
-   * Sets when the element [id] shows. A run of these on the same element is one undo step, so a handle dragged along
-   * the timing bar undoes in one go.
-   */
   fun window(
     id: Int,
     timed: Boolean,
@@ -124,9 +91,6 @@ internal class StoryState {
     step(TIMING to id) { it.copy(timed = timed, startSeconds = startSeconds, endSeconds = endSeconds) }
   }
 
-  /**
-   * Replaces the element [id] with what [change] makes of it.
-   */
   fun update(
     id: Int,
     change: (StoryElement) -> StoryElement,

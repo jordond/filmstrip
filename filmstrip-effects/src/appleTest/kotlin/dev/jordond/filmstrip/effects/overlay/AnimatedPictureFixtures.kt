@@ -5,7 +5,6 @@ import kotlin.time.TimeSource
 
 internal fun avis(): ByteArray = byteArrayOf(0, 0, 0, 16) + "ftypavis".encodeToByteArray() + ByteArray(4)
 
-// The file with the Display P3 primaries and a 2.2 gamma written ahead of its first frame, so it reads as tagged.
 internal fun withDisplayP3(png: ByteArray): ByteArray {
   val gamma = chunk("gAMA", be32(GAMMA))
   val primaries =
@@ -52,7 +51,6 @@ private const val GREEN_Y = 69000
 private const val BLUE_X = 15000
 private const val BLUE_Y = 6000
 
-// The median milliseconds one float image takes to make, from codes whose floats were let go before each run.
 internal fun median(
   pixels: OverlayPixels,
   convert: (OverlayPixels) -> CIImage,

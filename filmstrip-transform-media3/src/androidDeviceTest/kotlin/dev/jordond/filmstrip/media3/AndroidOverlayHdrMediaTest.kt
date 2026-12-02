@@ -46,24 +46,6 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Overlays on an export that keeps its HDR grade, on real media3.
- *
- * `OverlayShaderProgram` sorts overlays into HDR families by type, and checks `TextOverlay` before
- * `BitmapOverlay` because the first extends the second. `RasterOverlay` extends `TextOverlay` to
- * land on the one branch that takes a plain SDR bitmap onto an HDR frame. A plain `BitmapOverlay`
- * there is read as UltraHDR, which wants API 34, wants a gainmap on the bitmap and spends two
- * sampler slots. Nothing in media3 documents that sorting, so these tests are what says it still
- * holds after a bump.
- *
- * The pixel arm is the same difference measurement [AndroidOverlayMediaTest] makes, because
- * `MediaMetadataRetriever` tone-maps an HDR frame on the way out without saying how, and only a
- * region compared against the same region of the same frame of a plain export survives that.
- *
- * The levels each overlay cell lands on are read by [AndroidOverlayHdrLevelTest].
- *
- * Skipped when the fixtures are absent, or on a device that writes no HDR, as in [AndroidHdrMediaTest].
- */
 class AndroidOverlayHdrMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -85,8 +67,6 @@ class AndroidOverlayHdrMediaTest {
       }
     }
 
-  // HLG holds scene light where PQ holds display light, and media3 carries the two through
-  // different working spaces, so the transfer the overlay is blended into is a separate answer.
   @Test
   fun aWatermarkLandsOnAKeptHlgGrade() =
     runTest(timeout = TIMEOUT) {
@@ -123,8 +103,6 @@ class AndroidOverlayHdrMediaTest {
       }
     }
 
-  // Both overlay kinds resolve to the same RasterOverlay, so this is the check that gathering two of
-  // them into one OverlayEffect still lands both once the frame is ten-bit.
   @Test
   fun aWatermarkAndTextShareOnePassOnAKeptGrade() =
     runTest(timeout = TIMEOUT) {
@@ -155,8 +133,6 @@ class AndroidOverlayHdrMediaTest {
       withClue("an overlay on a kept grade wrote an SDR file") { (video.hdrTransfer != null) shouldBe true }
     }
 
-  // The texels are mapped onto the grade's own light before media3 reads them, so on PQ nothing is left
-  // to report.
   @Test
   fun anOverlayOnAKeptPqGradeIsNotReportedAsApproximated() =
     runTest(timeout = TIMEOUT) {
@@ -171,8 +147,6 @@ class AndroidOverlayHdrMediaTest {
       }
     }
 
-  // What an overlay reports keys on the grade being written, so a device that could write HDR says
-  // nothing about an SDR export.
   @Test
   fun anOverlayOnAnSdrExportFromAnHdrCapableDeviceIsNotReportedAsApproximated() =
     runTest(timeout = TIMEOUT) {
@@ -187,8 +161,6 @@ class AndroidOverlayHdrMediaTest {
       }
     }
 
-  // media3 blends an HLG frame in scene light, which a mapping of the texels cannot move, so the plan
-  // has to say so rather than degrade silently.
   @Test
   fun anOverlayOnAKeptHlgGradeIsReportedAsBlendingInSceneLight() =
     runTest(timeout = TIMEOUT) {
@@ -225,28 +197,12 @@ class AndroidOverlayHdrMediaTest {
   ): File = probe.export(Composition(listOf(Track(listOf(Clip(source)))), effects), SPEC)
 }
 
-/**
- * The ten-bit codes media3 writes for every cell of [HdrOverlayCells] over one fill on one kept grade.
- *
- * A run covers one fill of [HdrOverlayCells.CELLS] on one transfer, PQ or HLG, and exports every cell over that fill.
- * Each reading is held to [HdrOverlayCells.Cell.codes], where an overlay texel lands on [authoredHdrNits] of its color
- * and blends in display light, so an opaque one lands where a fill of that color does. On HLG the blend cells read
- * media3's scene light blend instead. A blend that misses is reported next to where the cell's signal blend and sRGB
- * blend land, so the failure says which wrong blend ran.
- *
- * Skipped when the fixtures are absent, or on a device that writes no HDR, as in [AndroidHdrMediaTest].
- */
 @RunWith(Parameterized::class)
 class AndroidOverlayHdrLevelTest(
   private val grade: Grade,
 ) {
   private val probe = Media3ExportProbe()
 
-  /**
-   * One kept grade the level test exports, cut from [clip] with [transfer] and letterboxed over [fill].
-   *
-   * Its string form names the run, as the transfer and the fill's packed sRGB in hex.
-   */
   data class Grade(
     val clip: String,
     val transfer: HdrTransfer,
@@ -255,8 +211,6 @@ class AndroidOverlayHdrLevelTest(
     override fun toString(): String = "$transfer over ${fill.hex()}"
   }
 
-  // Each overlay sits in the bar a square crop leaves, over the fill, so the background is a known
-  // light rather than a picture. The plain export says the overlay's patch is in the bar at all.
   @Test
   fun everyOverlayCellLandsOnItsPqOrHlgLevel() =
     runTest(timeout = TIMEOUT) {
@@ -277,8 +231,6 @@ class AndroidOverlayHdrLevelTest(
       withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
     }
 
-  // A throw on one cell's export or frame read is that cell's miss, so the cells already read still report. That
-  // includes the AssertionError Media3ExportProbe throws for a failed export, status or plan.
   private suspend fun missOf(
     source: MediaSource,
     cell: HdrOverlayCells.Cell,
@@ -315,10 +267,6 @@ class AndroidOverlayHdrLevelTest(
     e: Throwable,
   ): String = "$what: threw $e at ${e.stackTrace.firstOrNull()}"
 
-  // media3 1.11.1's limit, pinned: a partly covered texel on HLG blends in the scene light media3 holds
-  // the frame in, not in display light, and the plan reports it as Degraded. Green over grey sits 1 to 2
-  // codes from display light, so it cannot tell the limit from a fix, white over grey 6 to 7 and the
-  // black cells 18 to 48. HdrOverlayCellsTest pins that the black cells read clear of display light.
   private fun expectedOf(
     cell: HdrOverlayCells.Cell,
     what: String,
@@ -355,16 +303,7 @@ class AndroidOverlayHdrLevelTest(
     fill = Fill.Solid(grade.fill),
   )
 
-  /**
-   * Holds [grades], which yields one [Grade] for each fill of [HdrOverlayCells.CELLS] on a kept PQ grade and one on a
-   * kept HLG grade.
-   */
   companion object {
-    /**
-     * Every fill of [HdrOverlayCells.CELLS] on a kept PQ grade and on a kept HLG grade.
-     *
-     * @return One [Grade] per fill and transfer.
-     */
     @JvmStatic
     @Parameterized.Parameters(name = "{0}")
     fun grades(): List<Grade> {
@@ -374,7 +313,6 @@ class AndroidOverlayHdrLevelTest(
       }
     }
 
-    // Small enough that, inset from the top corner, it fits inside the bar a square crop leaves.
     private const val BAR_MARGIN = 0.02f
     private const val BAR_SCALE = 0.12f
   }
@@ -382,12 +320,8 @@ class AndroidOverlayHdrLevelTest(
 
 private val SPEC = ExportSpec(heightPx = 360, hdr = HdrMode.KeepHdr)
 
-// The encoder's noise on a flat patch, in ten-bit codes. At most HdrOverlayCells.MAX_BLEND_TOLERANCE, so a wrong
-// blend reads outside it on every blend cell.
 internal const val PATCH_NOISE = 2
 
-// The size a level is read at. Measured on a Galaxy Z Fold7's hardware HEVC encoder over every cell on PQ and HLG:
-// the first frame lands within 1 code at 720 rows and up to 4 off at 360, where the patch is 22 pixels wide.
 internal val HDR_LEVEL_SPEC = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr)
 
 private fun Int.hex(): String = toUInt().toString(16)

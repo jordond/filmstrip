@@ -6,12 +6,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The matrix [ColorMatrixEffect] hands media3 on each draw.
- *
- * media3 multiplies a pixel's `(r, g, b, 1)` by the column-major matrix it is handed, so the pixel the effect writes
- * for a color inside the frame's range is the one [transform] gives.
- */
 class Media3ColorHostTest {
   @Test
   fun everyDrawIsHandedTheSameColumnsWhateverTheTimeOrTheSignal() {
@@ -39,7 +33,6 @@ class Media3ColorHostTest {
   }
 
   private companion object {
-    // Every entry off its identity value, a bias on each row, and nothing that carries these pixels out of range.
     val MIX =
       ColorMatrix(
         rr = 0.7f,

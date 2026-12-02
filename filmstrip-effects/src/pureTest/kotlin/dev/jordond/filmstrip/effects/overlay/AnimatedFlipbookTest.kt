@@ -277,6 +277,5 @@ class AnimatedFlipbookTest {
 
   private fun AnimatedPictures.Op.withDelay(millis: Int) = AnimatedPictures.Op(x, y, tile, disposal, blend, millis)
 
-  // An `ftyp` box whose major brand is `avis`.
   private fun avis(): ByteArray = byteArrayOf(0, 0, 0, 16) + "ftypavis".encodeToByteArray() + ByteArray(4)
 }

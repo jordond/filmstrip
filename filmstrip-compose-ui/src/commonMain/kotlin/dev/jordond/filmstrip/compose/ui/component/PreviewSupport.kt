@@ -19,27 +19,15 @@ import dev.jordond.filmstrip.media.MediaSource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How much source time every preview here draws.
- */
 internal val PreviewDuration: Duration = 30.seconds
 
-/**
- * What every preview lays out against, scaled so the whole of [PreviewDuration] fits the surface.
- */
 internal val PreviewScale: TimelineScale = TimelineScale(PreviewDuration, pixelsPerSecond = 10f)
 
-/**
- * A one clip composition over a path no preview ever opens, so every frame stays a placeholder.
- */
 internal fun previewComposition(): Composition =
   Composition(
     tracks = listOf(Track(listOf(Clip(MediaSource.of("preview.mp4"), TimeRange.of(Duration.ZERO, PreviewDuration))))),
   )
 
-/**
- * A dark ground the neutral palette reads against, as wide as [PreviewScale] is long.
- */
 @Composable
 internal fun PreviewSurface(
   height: Dp = FilmstripTimelineDefaults.StripHeight,

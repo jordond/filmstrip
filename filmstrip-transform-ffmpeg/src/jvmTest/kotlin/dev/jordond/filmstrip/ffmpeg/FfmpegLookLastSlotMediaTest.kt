@@ -21,15 +21,6 @@ import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
 
-/**
- * Reads the last slot of an SD clip carrying a [Film] on its live grain plane, whose `lut2` ends with the clip's last
- * frame.
- *
- * Each source frame is one flat grey a step above the one before it, so the luma a slot reads says which frame it was.
- * One source keeps Matroska's millisecond timebase and one carries a timebase of a whole source frame, coarser than a
- * slot at 30 and 60 fps. The clip's tail is also run on its own behind a `lut2` whose frames sit on that coarse
- * timebase, since the composition's graph moves them onto a finer one before the tail reads them.
- */
 class FfmpegLookLastSlotMediaTest {
   private val draw = FilterFrames()
 

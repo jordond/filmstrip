@@ -34,9 +34,6 @@ import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every track and clip of the edit as the report writes them.
- */
 class CompositionReportTest {
   private val state =
     SampleAppState(

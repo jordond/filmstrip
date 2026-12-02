@@ -22,19 +22,12 @@ import platform.Foundation.NSUUID
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * The clip speed contract on AVFoundation, where the preview and the export lower through one `toAvComposition`. Frames
- * are read where the encoder takes them, and a written file comes from the whole export, audio pre-stretch included.
- */
 class AppleClipSpeedParityHardwareTest : ClipSpeedParityContractTest(AppleClipParity) {
   init {
     pumpMainRunLoopDuringContracts()
   }
 }
 
-/**
- * AVFoundation's side of the suites that hold a clip's preview to its export.
- */
 internal object AppleClipParity : ClipParityBackend {
   private val written = mutableMapOf<Composition, String>()
 
@@ -54,9 +47,6 @@ internal object AppleClipParity : ClipParityBackend {
 
   override suspend fun exportedSource(composition: Composition): MediaSource = MediaSource.of(writtenPath(composition))
 
-  /**
-   * The path [composition] exports to at the rate its sources resolve, written once per composition.
-   */
   suspend fun writtenPath(composition: Composition): String =
     written.getOrPut(composition) { export(composition, ExportSpec()) }
 
@@ -65,9 +55,6 @@ internal object AppleClipParity : ClipParityBackend {
     position: Duration,
   ): TestFrame = appleFixtureExportFrame(composition, position)
 
-  /**
-   * Writes [composition] through a real export at [spec] and hands back its path.
-   */
   suspend fun export(
     composition: Composition,
     spec: ExportSpec,

@@ -46,19 +46,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Sprite sheets drawn by media3, checked against the pixels that were written.
- *
- * Every expected cell is the one the shared [FrameTimeline] puts on the slot, never a number worked out here. media3
- * hands an overlay truncated timestamps, so a floor of the time would read cells the export never shows, and reading
- * every written frame is what says the slot snap reached the overlay.
- *
- * The flat sheet has no ring and no squares, so a texel that came from beside a cell is a color the cell does not hold.
- * The export is yuv420p, whose shared chroma moves a flat cell a few codes, so the bleed is counted within a tolerance
- * that the same sheet drawn on whole pixels measures.
- *
- * Skipped when the fixtures are absent, as in [AndroidExportMediaTest].
- */
 class AndroidSpriteSheetMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -74,8 +61,6 @@ class AndroidSpriteSheetMediaTest {
       }
     }
 
-  // The durations are uneven and the clip outlasts one pass of them, so frames are read in the middle of a cycle and
-  // across the wrap into the second one.
   @Test
   fun everyFrameShowsTheCellTheTimelineNamesForUnevenDurations() =
     runTest(timeout = TIMEOUT) {
@@ -102,7 +87,6 @@ class AndroidSpriteSheetMediaTest {
       seen.last() shouldBe SpriteSheets.COLUMNS * SpriteSheets.ROWS - 1
     }
 
-  // A sheet of one frame is one fixed cell and is drawn through the plain bitmap path.
   @Test
   fun aSheetOfOneFrameDrawsItsCellOnEveryFrame() =
     runTest(timeout = TIMEOUT) {
@@ -149,8 +133,6 @@ class AndroidSpriteSheetMediaTest {
     refused.message shouldContain "frame rate"
   }
 
-  // The sheet runs through a kept PQ grade, where the squares are read as signal rather than as sRGB. Frames are read
-  // in the middle of the run, not only at its ends.
   @Test
   fun aSheetOnAKeptPqGradeShowsTheCellTheTimelineNamesMidRun() =
     runTest(timeout = TIMEOUT) {
@@ -161,10 +143,6 @@ class AndroidSpriteSheetMediaTest {
       everyFrameShowsItsCell(spec, clip = HDR_CLIP, light = HDR_LIGHT, dark = HDR_DARK, every = HDR_EVERY)
     }
 
-  // The cells are flat colors out to their edges, so a texel drawn from beside a cell is a color the cell does not
-  // hold. The sheet is drawn 9.5 times as wide as it is stored and between whole pixels, which spreads a bilinear read
-  // of the cell beside it over several pixels in from the edge. Cell 5 has a neighbour on all four sides, 1, 4 and 9 on
-  // three.
   @Test
   fun aCellDrawnBetweenWholePixelsHoldsNoColorFromTheCellsBesideIt() =
     runTest(timeout = TIMEOUT) {
@@ -176,9 +154,6 @@ class AndroidSpriteSheetMediaTest {
       }
     }
 
-  // The same sheet drawn ten times as wide at a whole pixel offset has every texel of a cell on whole pixels, so what
-  // it holds off its own color is the encode alone. The offset is within a twentieth of a pixel of the one above, since
-  // where a cell's edge falls in the encoder's blocks changes how far the encode rings off it.
   @Test
   fun aSheetDrawnOnWholePixelsIsCleanWithinTheTolerance() =
     runTest(timeout = TIMEOUT) {
@@ -189,9 +164,6 @@ class AndroidSpriteSheetMediaTest {
       }
     }
 
-  // The tolerance is no wider than what a read of the cell beside it would show. At this scale a bilinear read puts
-  // about a quarter of the neighbouring cell into the pixel two in from an edge, so a fifth is the least the test
-  // promises to see.
   @Test
   fun aTexelAFifthOfTheWayToANeighbouringCellReadsAsForeign() {
     for (cell in BLEED_CELLS) {
@@ -221,10 +193,6 @@ class AndroidSpriteSheetMediaTest {
     shift: Int,
   ): Int = ((((own shr shift and BYTE) * 4 + (other shr shift and BYTE)) / 5) and BYTE) shl shift
 
-  /**
-   * Exports [spec] over [clip], reads the written frames [every] one and checks each shows the cell [FrameTimeline]
-   * puts on its slot, and answers the cell of each frame read.
-   */
   private suspend fun everyFrameShowsItsCell(
     spec: ImageOverlay,
     clip: String = Media3ExportProbe.CLIP,
@@ -252,9 +220,6 @@ class AndroidSpriteSheetMediaTest {
     return seen
   }
 
-  /**
-   * The drawn region of a flat sheet's cell on frames from the middle of each of [BLEED_CELLS]' runs, with that cell.
-   */
   private suspend fun flatRegions(
     width: Int,
     margin: Float,
@@ -283,7 +248,6 @@ class AndroidSpriteSheetMediaTest {
     tolerance: Int,
   ): Int = regions.sumOf { SpriteSheets.foreignTexels(it.texels, it.cell, tolerance) }
 
-  // The fewest codes of tolerance at which [regions] read clean, or null when none up to a quarter of the range does.
   private fun cleanFrom(regions: List<Region>): Int? = (0..64).firstOrNull { foreignIn(regions, it) == 0 }
 
   private suspend fun export(
@@ -324,7 +288,6 @@ class AndroidSpriteSheetMediaTest {
       sheet = sheet,
     )
 
-  // The sheet's own timeline, built the way the sheet builds it, since the sheet keeps its timeline to itself.
   private fun expectedFrame(
     spec: ImageOverlay,
     exported: Exported,
@@ -346,10 +309,6 @@ class AndroidSpriteSheetMediaTest {
     frame: Size,
   ): NormalizedRect = spec.placedOn(frame, SpriteSheets.CELL).rectOn(frame)
 
-  // The index the squares of the cell drawn in [rect] write, read at the middle of each texel and snapped to black or
-  // white. The chroma of a yuv420p frame is shared by two pixels, so a square takes some color from the cell around it
-  // and is told apart by its brightness, a texel whose three channels average above [light] being white and one under
-  // [dark] black.
   private fun indexIn(
     frame: Bitmap,
     rect: NormalizedRect,
@@ -376,7 +335,6 @@ class AndroidSpriteSheetMediaTest {
     return runCatching { SpriteSheets.indexOf(texels) }.getOrNull()
   }
 
-  // The first texel of each square the index is written in, as the frame holds it.
   private fun squaresIn(
     frame: Bitmap,
     rect: NormalizedRect,
@@ -387,8 +345,6 @@ class AndroidSpriteSheetMediaTest {
       frame.getPixel(x.toInt(), y.toInt()).toUInt().toString(16)
     }
 
-  // The pixels inside [rect], two pixels in from every edge. The edge rounds to a pixel and the chroma of a yuv420p
-  // frame is shared by two, so a pixel nearer than that holds some of the video beside the cell.
   private fun Bitmap.regionIn(rect: NormalizedRect): IntArray {
     val left = (rect.left * width).roundToInt() + EDGE
     val top = (rect.top * height).roundToInt() + EDGE
@@ -439,28 +395,21 @@ class AndroidSpriteSheetMediaTest {
   private companion object {
     val CLIP_LENGTH = 2.seconds
 
-    // The output the other exports make, at the bitrate a pixel read is measured at so the encode moves a flat cell
-    // less.
     val MEASURING = ExportSpec(heightPx = 240, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
     const val SCALE = 0.25f
     const val MAX_SIDE = 4096
 
-    // The widths a flat sheet is drawn at, in pixels. A cell is 32 texels, so 304 is 9.5 pixels a texel and 320 is 10.
     const val BETWEEN_WIDTH = 304
     const val WHOLE_WIDTH = 320
     const val BETWEEN_MARGIN = 0.1873f
     const val WHOLE_MARGIN = 0.1875f
 
-    // What a white and a black square read on an sRGB frame and on a PQ frame, whose white is a signal of about 0.58.
     const val SDR_LIGHT = 160
     const val SDR_DARK = 96
     const val HDR_LIGHT = 90
     const val HDR_DARK = 40
     const val HDR_EVERY = 3
 
-    // A little over the codes the whole pixel sheet needs to read clean at the measuring bitrate, which is 9 on API 30
-    // and 7 on API 36. Cells drawn between pixels need the same, 9 and 6. It is less than the fifth of a neighbour the
-    // test after them says it still sees.
     const val TOLERANCE = 12
     val BLEED_CELLS = listOf(5, 9, 1, 4)
 

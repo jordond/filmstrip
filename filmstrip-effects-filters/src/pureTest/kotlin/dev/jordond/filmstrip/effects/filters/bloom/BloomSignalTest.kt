@@ -8,9 +8,6 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The figures [BloomSignal] hands every lowering.
- */
 class BloomSignalTest {
   @Test
   fun `sigmaOf runs from its floor to its ceiling and half way between at a half spread`() {
@@ -103,7 +100,6 @@ class BloomSignalTest {
     val params = BloomParams.at(0.5, 0.4, 0.5)
     val plan = BloomSignal.blurPlan(0.5, FRAME_WIDTH)
     val height = plan.heightOf(FRAME_HEIGHT)
-    // One blurred pixel per frame pixel is a frame the plan never boxes, so the glow's field is the response itself.
     val glow = BloomSignal.glow(plan.width, height, params) { x, y -> codesAt(x, y, plan.width, height) }
 
     val expected =
@@ -124,7 +120,6 @@ class BloomSignalTest {
     expected[0].max() shouldBeGreaterThan 0.5
   }
 
-  // A ramp across with a different slope a channel, so the response runs through its knee and keeps a colour.
   private fun codesAt(
     x: Int,
     y: Int,

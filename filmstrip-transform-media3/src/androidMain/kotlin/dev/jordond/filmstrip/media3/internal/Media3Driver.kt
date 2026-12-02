@@ -39,18 +39,11 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * The Android export driver, on media3's Transformer.
- *
- * What the encoders can do is read once per process in [encoderCapabilities], what runs is built in
- * [toMedia3], and driving media3 is [TransformerRun].
- */
 internal class Media3Driver(
   private val prober: MediaProber,
   private val components: EngineComponents,
   private val drawsYuvTarget: () -> Boolean? = ::deviceDrawsYuvTarget,
 ) : ExportDriver {
-  // One answer for this driver, known or not, so what it reports it can do and what it refuses to do never disagree.
   private val yuvTarget: Boolean? by lazy(drawsYuvTarget)
 
   override suspend fun capabilities(): DeviceCapabilities =
@@ -78,8 +71,6 @@ internal class Media3Driver(
     source: MediaSource,
     cut: Duration,
   ): Duration? {
-    // A still or a solid carries no container, and so no sync sample of its own to read. Checked ahead of the
-    // dispatcher switch below, so asking about one costs nothing.
     if (source.heldFor != null) return null
 
     return withContext(Dispatchers.IO) {
@@ -96,13 +87,10 @@ internal class Media3Driver(
         val opening = sampleTime.microseconds
         opening.takeIf { it <= cut }
       } catch (unreadable: IOException) {
-        // Thrown when a source handed over as bytes could not be written to the cache.
         null
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (unopened: RuntimeException) {
-        // setDataSource and seekTo both throw a bare RuntimeException for a container or a track
-        // the extractor cannot make sense of.
         null
       } finally {
         extractor.release()
@@ -135,9 +123,6 @@ internal class Media3Driver(
       emitAll(run)
     }
 
-  /**
-   * Settles everything that can fail before media3 is started, so the run itself has one shape.
-   */
   private fun prepare(
     resolved: ResolvedComposition,
     bounds: Media3ClipReads,
@@ -176,6 +161,4 @@ internal class Media3Driver(
   }
 }
 
-// encoderCapabilities walks the platform's codec list and reads the published limits off every encoder on it, and
-// what those encoders report belongs to the device rather than to whichever driver asked.
 private val processEncoders = ProcessProbe { encoderCapabilities() }

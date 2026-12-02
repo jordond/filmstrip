@@ -54,16 +54,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The pump, against a real ffmpeg and real clips.
- *
- * The first test is the parity claim on this backend at the level a caller reaches it: one edit,
- * two entry points, one filter graph on both command lines. [PreviewInvocationTest] pins the same
- * claim one layer down, where a second graph builder written "just for preview" would show up.
- *
- * Nothing here skips. The fixtures are a task dependency of `jvmTest` and the jvm lanes carry
- * ffmpeg, so a missing one is a broken build rather than a reason to report green.
- */
 class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
   @Test
   fun `the preview and the export run the same filter graph`() =
@@ -85,10 +75,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
         "${graphOf(DiagnosticEvent.INVOCATION)};[vout]format=pix_fmts=$written[vshown]"
     }
 
-  // A copy runs no graph to cut it, and its input bound still takes in the source frame on the slot a trim's end rounds
-  // down past. The pump hands over one frame for each slot the export writes from where it opened and none past them,
-  // opened at the head and at a scrub inside the clip. One trim ends a third of the way into a frame period and one
-  // three fifths of the way in, so one end rounds down and the other up.
   @Test
   fun `a trimmed copy pumps only the slots the export writes`() =
     runTest(timeout = TIMEOUT) {
@@ -111,9 +97,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // A clip overlay is placed on the clip's own frame, so on a portrait clip contained in a landscape frame the half
-  // pushed off the clip's edge must not land in the bar beside it, and the clip stays where the fit put it. These are
-  // the points the export's own test reads, so the preview and the export are held to the same picture.
   @Test
   fun `a clip overlay pushed off a letterboxed clip is cut at the clip's edge`() =
     runTest(timeout = TIMEOUT) {
@@ -170,8 +153,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // A concat has branches the seek would move out from under it, so the only correct answer left is
-  // to open at the head and let the caller read forward.
   @Test
   fun `a composition an input seek cannot window opens at the head`() =
     runTest(timeout = TIMEOUT) {
@@ -183,8 +164,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // A pump that never ends is a coroutine that never returns and a process nobody closes, so the
-  // last frame has to be followed by an end rather than by a wait.
   @Test
   fun `a preview run to the end of the composition ends rather than hanging`() =
     runTest(timeout = TIMEOUT) {
@@ -198,8 +177,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // The child is spawned by filmstrip and reaped by filmstrip. A preview that outlives its stream
-  // holds a decoder open and keeps writing into a pipe nobody reads.
   @Test
   fun `closing a stream leaves no process behind`() =
     runTest(timeout = TIMEOUT) {
@@ -213,7 +190,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
       (handle.isPresent && handle.get().isAlive) shouldBe false
     }
 
-  // The fixture's opening up to [end], with nothing else on the edit, which a stream copy covers.
   private fun copied(end: Duration): Composition {
     withClue("the fixture ${landscape.absolutePath} was not downloaded") { landscape.isFile.shouldBeTrue() }
     return Composition(
@@ -249,7 +225,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
     }
   }
 
-  // The portrait fixture contained in a landscape frame over a [BAR_FILL] fill, with [clipOverlay] on its only clip.
   private fun letterboxed(clipOverlay: ImageOverlay? = null): Composition {
     withClue("the fixture ${portrait.absolutePath} was not downloaded") { portrait.isFile.shouldBeTrue() }
     return compositionOf {
@@ -261,8 +236,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
     }
   }
 
-  // The mean color of a probe square centred on a point given as a fraction of [picture], which is itself a fraction
-  // of this RGBA frame of [size].
   private fun ByteArray.readAt(
     size: Size,
     picture: NormalizedRect,
@@ -282,8 +255,6 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
     return Triple(sums[0] / count, sums[1] / count, sums[2] / count)
   }
 
-  // Read out of the command line each path actually spawned, rather than out of the lowering both
-  // share, so a second graph builder written for the preview would fail this.
   private fun graphOf(name: String): String {
     val command =
       synchronized(commands) { commands.lastOrNull { it.name == name } }
@@ -295,13 +266,9 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
   }
 
   private companion object {
-    // Trims ending three tenths and three fifths of the way into a frame period, well inside the fixture, so the
-    // first one's end rounds down to its slot and the second one's rounds up.
     val ROUNDS_DOWN_TRIM = 1_010.milliseconds
     val ROUNDS_UP_TRIM = 1_020.milliseconds
 
-    // Twice the default, so the half left on the clip and the half pushed into the bar each hold a probe square with
-    // room to spare once the clip is scaled down into the frame.
     const val CLIP_OVERLAY_SCALE = 0.4f
 
     const val RGB = 3

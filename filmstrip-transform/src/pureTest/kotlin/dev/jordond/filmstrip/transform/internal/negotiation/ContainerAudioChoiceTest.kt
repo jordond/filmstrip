@@ -16,9 +16,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * How the audio codec follows what the export's container carries.
- */
 class ContainerAudioChoiceTest {
   private val fixture = PlannerFixture()
 
@@ -46,7 +43,6 @@ class ContainerAudioChoiceTest {
       .adjustment.kind shouldBe AdjustmentKind.AudioDropped
   }
 
-  // The webm file a VP9 export writes takes Opus only, and this device encodes AAC alone.
   @Test
   fun `a container that drops the audio is named with the video codec that chose it`() {
     val vp9 = listOf(VideoCodec.Vp9)

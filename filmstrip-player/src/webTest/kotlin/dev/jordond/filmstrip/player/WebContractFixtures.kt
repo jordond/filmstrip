@@ -20,23 +20,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A page cannot read a file off disk and this module has no muxer of its own, so the clip every web
- * contract suite plays is carried in the source as bytes.
- *
- * Color bars with a white block sliding across them: detail enough for a similarity metric to mean
- * something, and different enough frame to frame that a preview drawing the wrong instant does not
- * match the export of the right one. It carries a tone as well, because the engine's clock branches
- * on whether a composition has audio and a silent fixture would only ever reach one branch.
- */
 private val FIXTURE_CLIP: ByteArray by lazy { Base64.decode(FIXTURE_BASE64.filterNot(Char::isWhitespace)) }
 
-/**
- * One trimmed clip of the fixture, with [effects] over the whole composition.
- *
- * @param audio Whether the fixture's tone survives into the composition, which is what decides
- *   which clock the engine runs on.
- */
 internal fun webFixtureComposition(
   effects: List<EffectSpec> = emptyList(),
   audio: AudioSpec = AudioSpec.Remove,
@@ -47,63 +32,31 @@ internal fun webFixtureComposition(
     audio = audio,
   )
 
-/**
- * The fixture composition with its clip trimmed to [length], which is a structural change from the untrimmed one.
- */
 internal fun webFixtureTrimmed(length: Duration): Composition {
   val base = webFixtureComposition()
   return base.withClips(base.clips.map { it.withTrim(TimeRange.of(Duration.ZERO, length)) })
 }
 
-/**
- * The components a host that registered the WebCodecs backend would hand a preview.
- *
- * Both sides of the pixel contract lower through this one registry, so a difference between them is
- * a difference in how the graph is built rather than in what was registered.
- */
 internal val CONTRACT_FILMSTRIP: Filmstrip = Filmstrip { webCodecsBackend() }
 
 internal val CONTRACT_COMPONENTS: ComponentRegistry = CONTRACT_FILMSTRIP.components
 
-/**
- * Long enough to play through and seek inside, and a whole number of frames at the fixture's rate.
- */
 internal val CLIP_LENGTH: Duration = 1500.milliseconds
 
-/**
- * The frame the fixture decodes at, which is the frame an export of it writes.
- */
 internal val FIXTURE_FRAME: Size = Size(128, 96)
 
-/**
- * Composition times the pixel suite compares at, each landing exactly on the fixture's 30fps grid.
- */
 internal val PROBE_POSITIONS: List<Duration> = listOf(300.milliseconds, 900.milliseconds)
 
-/**
- * How similar in structure a frame the preview drew has to be to the same frame read back out of
- * the export, for the browser the suite is running in.
- *
- * The export is one H.264 round trip further on than the preview. Chrome 151 and 152 move a flat
- * color by a level or two on that round trip, and the fixture scores 0.980 on both at 300ms, so
- * Chrome 152 and older get the lower floor. Chrome 153 scores 0.990 and keeps the strict one, as
- * does a user agent this cannot read a Chrome version out of.
- *
- * @param userAgent The browser's user agent string.
- * @return the lowest SSIM a preview frame and its exported twin may score.
- */
 internal fun encodedMinSsim(userAgent: String = navigator.userAgent): Double {
   val major = CHROME_VERSION.find(userAgent)?.let { it.groupValues[1].toIntOrNull() }
   return if (major != null && major <= LAST_SHIFTING_CHROME) SHIFTING_MIN_SSIM else ENCODED_MIN_SSIM
 }
 
-// The Chrome 151 and 152 round trip shift, and the last version measured with it.
 private const val LAST_SHIFTING_CHROME = 152
 private const val SHIFTING_MIN_SSIM = 0.975
 
 private const val ENCODED_MIN_SSIM = 0.985
 
-// Headless Chrome reports itself as HeadlessChrome, which this matches as well.
 private val CHROME_VERSION = Regex("""Chrome/(\d+)""")
 
 private external interface Navigator : JsAny {
@@ -112,28 +65,12 @@ private external interface Navigator : JsAny {
 
 private external val navigator: Navigator
 
-/**
- * The frame rate the fixture was encoded at, which is the output frame rate a composition of it plays at.
- */
 internal const val FIXTURE_FRAME_RATE: Int = 30
 
-/**
- * How long one frame of the fixture runs for, at [FIXTURE_FRAME_RATE].
- */
 internal val FIXTURE_FRAME_STEP: Duration = 1.seconds / FIXTURE_FRAME_RATE
 
-/**
- * How far apart the fixture's sync samples sit, which is the keyframe interval it was encoded at.
- */
 internal val FIXTURE_SYNC_INTERVAL: Duration = 500.milliseconds
 
-/**
- * A composition time well inside a group of pictures rather than near either end of one, and still
- * exactly on the fixture's frame grid.
- *
- * What tells a decode to the requested frame apart from a snap to the nearest sync sample. A
- * position at either end agrees under both, which is what a probe on the grid's edges would miss.
- */
 internal val MID_GOP_POSITION: Duration = 700.milliseconds
 
 private const val FIXTURE_BASE64 =

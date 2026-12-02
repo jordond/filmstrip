@@ -37,9 +37,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Solid colours exported by AVFoundation, read back from the first frame in the codes the file holds.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSolidHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -77,7 +74,6 @@ class AppleSolidHardwareTest {
       remove(output)
     }
 
-  // A translucent solid on the primary track is composited over the fill, the same as a translucent still.
   @Test
   fun `a translucent solid shows the fill through it`() =
     runTest(timeout = TIMEOUT) {
@@ -128,7 +124,6 @@ class AppleSolidHardwareTest {
   @Test
   fun `translucent solids on a PQ grade blend over a blurred cover in light`() =
     runTest(timeout = TIMEOUT) {
-      // Dimmed all the way, the cover is black, so each solid lands where it does over a black fill.
       val cells = HdrOverlayCells.BLENDS.filter { it.background == HdrOverlayCells.BLACK }
       val misses = missesOf(HdrTransfer.Pq, cells, Fill.Blurred(dim = 1f))
       withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
@@ -142,7 +137,6 @@ class AppleSolidHardwareTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // Each blend cell is a solid of its color with its opacity as the alpha, one second each ahead of the HDR fixture.
   private suspend fun missesOf(
     transfer: HdrTransfer,
     cells: List<HdrOverlayCells.Cell>,

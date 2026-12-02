@@ -30,24 +30,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the Apple overlay export suites share: the compositions they export, and the readers that pick a
- * colour out of an exported frame.
- */
 @OptIn(ExperimentalForeignApi::class)
 abstract class AppleOverlayExportCase {
   internal val filmstrip = Filmstrip { avFoundationBackend() }
 
-  // The fill lands in the buffer as its own codes, so this is how the probe reads it back.
   internal val tealDrawn = TEAL.asBufferCodes().inProbeCodes()
 
-  /**
-   * Exports [portrait] letterboxed into a landscape frame over a solid fill, with the overlays given.
-   *
-   * [overlay] goes on the composition and [clipOverlay] on the clip. The clip opens at [start], which
-   * leaves a gap before it when that is past zero. With [cropped] false no crop runs, so the output
-   * keeps the clip's own shape and has no bars.
-   */
   internal suspend fun letterboxed(
     portrait: String,
     name: String,
@@ -81,9 +69,6 @@ abstract class AppleOverlayExportCase {
     return Letterbox(output, size, source.width.toFloat() / source.height * size.height / size.width)
   }
 
-  /**
-   * A letterboxed export, where [picture] is the share of the output's width the clip covers.
-   */
   internal class Letterbox(
     val path: String,
     val size: Size,
@@ -136,11 +121,8 @@ abstract class AppleOverlayExportCase {
     const val QUARTER = 0.25f
     const val CLIP_BADGE_SCALE = 0.5f
 
-    // The fill the letterbox cases paint.
     val TEAL = Triple(0x11, 0xC2, 0xAA)
 
-    // A four by two opaque red PNG. Not square, so a watermark's height following the image's own
-    // aspect is exercised.
     val RED_PNG =
       (
         "89504e470d0a1a0a0000000d4948445200000004000000020806000000" +
@@ -157,5 +139,4 @@ abstract class AppleOverlayExportCase {
   }
 }
 
-// The color the overlay export tests draw their badges in.
 internal val RED = Triple(0xFF, 0x00, 0x00)

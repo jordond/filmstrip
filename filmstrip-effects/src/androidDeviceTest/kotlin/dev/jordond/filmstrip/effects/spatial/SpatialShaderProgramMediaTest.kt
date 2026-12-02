@@ -25,12 +25,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Reads a blur's and a vignette's own output, with no encoder in the way, against the shared function each lowers.
- *
- * The input is drawn from half float codes into a 32 bit float target, so a read resolves the steps to well under one
- * 8 bit code. A device with no float color target skips, since 8 bits cannot read that finely.
- */
 class SpatialShaderProgramMediaTest {
   private var display = EGL14.EGL_NO_DISPLAY
   private var context = EGL14.EGL_NO_CONTEXT
@@ -112,7 +106,6 @@ class SpatialShaderProgramMediaTest {
     abs(onSceneLight - onTheSignal) shouldBeGreaterThan FLOORED_HLG_BLUR_TOLERANCE * 2
   }
 
-  // Draws a value three quarters of the way up a half float step. A GPU that rounds to nearest reads the step above.
   private fun halfFloatTargetRoundsDown(): Boolean {
     val target = IntArray(1)
     val framebuffer = IntArray(1)
@@ -156,13 +149,11 @@ class SpatialShaderProgramMediaTest {
     return bytes.asFloatBuffer().get(0) < 1.0 + HALF_FLOAT_STEP_ABOVE_ONE / 2
   }
 
-  // A composition's presentation letterboxes a contained picture, and media3 clears the bars to no alpha.
   @Test
   fun aBlurBesideLetterboxBarsKeepsThePictureToItsEdgeAndTheBarsEmpty() {
     assertContained { _, y -> y in BAR_SIDE until HEIGHT - BAR_SIDE }
   }
 
-  // A clip's contain crop pillarboxes its picture the same way, before the clip's own effects run.
   @Test
   fun aBlurBesidePillarboxBarsKeepsThePictureToItsEdgeAndTheBarsEmpty() {
     assertContained { x, _ -> x in BAR_SIDE until WIDTH - BAR_SIDE }
@@ -205,8 +196,6 @@ class SpatialShaderProgramMediaTest {
     assertBlurred(frame, width, height, red) { _, _ -> true }
   }
 
-  // Every pixel inside the picture sits within the half float rounding of the shared blur, with the pixels outside it
-  // counting for nothing, and the reference moves the frame far enough that a sharp read would fail.
   private fun assertBlurred(
     frame: FloatArray,
     width: Int,
@@ -233,8 +222,6 @@ class SpatialShaderProgramMediaTest {
     }
   }
 
-  // The picture keeps the alpha it came with and blurs only by itself, and a bar keeps no alpha at all, so the fill
-  // painted under it later shows exactly its own color.
   private fun assertContained(inside: (Int, Int) -> Boolean) {
     val red = { x: Int, y: Int ->
       if (!inside(x, y)) {
@@ -297,7 +284,6 @@ class SpatialShaderProgramMediaTest {
       vignette.softness.toDouble(),
     )
 
-  // Rows run from the top of the picture, and a GL texture and its read back both start at the bottom.
   private fun FloatArray.red(
     x: Int,
     y: Int,
@@ -392,15 +378,12 @@ class SpatialShaderProgramMediaTest {
   }
 
   private companion object {
-    // At a sigma of 0.05 the plan boxes this down by 3 and the half size by 2, and both land on whole pixels.
     const val WIDTH = 384
     const val HEIGHT = 216
 
-    // At a sigma of 0.05 the plan boxes this down by 3, which leaves part of a box over.
     const val UNEVEN_WIDTH = 394
     const val BLUR_SIGMA = 0.05f
 
-    // How far a bar reaches in from each side, wide enough that the blur's reach across the edge stays in it.
     const val BAR_SIDE = 40
     const val HLG_LIGHT_SCENE = 0.6
     const val CHANNELS = 4
@@ -409,18 +392,12 @@ class SpatialShaderProgramMediaTest {
     const val GREY = 0.75
     const val HLG_SCENE = 0.25f
 
-    // Half float holds the input to 2^-11 and each target between the steps rounds once more.
     const val TOLERANCE = 1e-3
 
-    // The blurred steps sit in half float targets, which round each of the three at 2^-11 below one.
     const val BLUR_TOLERANCE = 2e-3
 
-    // A kept HLG grade's signal runs past one, where half float steps by 2^-10.
     const val HALF_FLOAT_STEP_ABOVE_ONE = 1.0 / 1024
 
-    // A GPU's own limit: one that rounds a half float target down, as an Adreno 830 does, can drop a whole step at each
-    // of the three targets where one rounding to nearest drops half. Measured 2.74e-3 at the worst column on a Galaxy
-    // Z Fold7.
     const val FLOORED_HLG_BLUR_TOLERANCE = 3 * HALF_FLOAT_STEP_ABOVE_ONE
 
     const val CONSTANT_VERTEX = """#version 300 es
@@ -438,11 +415,8 @@ class SpatialShaderProgramMediaTest {
       }
     """
 
-    // A blur of a 0.625 edge at a sigma of 0.05 of the width moves the columns beside it by far more than this.
     const val SHARP_SPREAD = 0.1
 
-    // The centre, a point part way down the ramp, one near the radius on the diagonal and one near a corner, as
-    // fractions of the frame.
     val VIGNETTE_POINTS = listOf(0.5 to 0.5, 0.15 to 0.5, 0.2 to 0.2, 0.03 to 0.05)
 
     val CONFIG =
@@ -458,9 +432,6 @@ class SpatialShaderProgramMediaTest {
   }
 }
 
-// Gives the 2D texture bound now one level of float storage. The level comes from glTexImage2D, which tells the
-// emulator's GL encoder the texture holds floats. The encoder never sets the type it keeps for a glTexStorage2D
-// texture, and it refuses a float read with an invalid operation whenever that unset memory holds an integer type.
 private fun allocateFloatTarget(
   internalFormat: Int,
   width: Int,

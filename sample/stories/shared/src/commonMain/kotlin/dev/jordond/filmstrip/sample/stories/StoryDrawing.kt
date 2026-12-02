@@ -18,19 +18,8 @@ import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.geometry.Anchor
 
-/**
- * What a stroke is drawn with. The eraser clears what is under it, strokes drawn before it only.
- */
 internal enum class StoryBrush { Pen, Marker, Glow, Eraser }
 
-/**
- * One stroke of the drawing.
- *
- * @property points The path, each point a fraction of the frame, so a stroke lands the same on any stage size.
- * @property brush What the stroke is drawn with.
- * @property color The stroke's colour as ARGB. An eraser ignores it.
- * @property widthDp How wide the stroke is, in dp of the overlay canvas.
- */
 internal data class StoryStroke(
   val points: List<Anchor>,
   val brush: StoryBrush = StoryBrush.Pen,
@@ -42,13 +31,6 @@ internal data class StoryStroke(
   }
 }
 
-/**
- * Draws [strokes] over the whole frame, in the order they were made.
- *
- * It fills the canvas it is laid out on, so placed with [DRAWING_TRANSFORM] it covers the frame exactly, on the stage
- * and in the bake alike. The strokes are drawn into a layer of their own, so an eraser clears the strokes under it
- * and never the picture.
- */
 @Composable
 internal fun StoryDrawingContent(strokes: List<StoryStroke>) {
   Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
@@ -56,9 +38,6 @@ internal fun StoryDrawingContent(strokes: List<StoryStroke>) {
   }
 }
 
-/**
- * Where the drawing sits, centred and at the canvas's own size, which is the whole frame.
- */
 internal val DRAWING_TRANSFORM: OverlayTransform = OverlayTransform()
 
 private fun DrawScope.drawStroke(stroke: StoryStroke) {

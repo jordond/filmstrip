@@ -37,7 +37,6 @@ class YcbcrCodesTest {
   }
 
   private companion object {
-    // Mid saturation, neither a primary nor a grey.
     val FILL = intArrayOf(0xC000, 0x7000, 0x5000)
   }
 }

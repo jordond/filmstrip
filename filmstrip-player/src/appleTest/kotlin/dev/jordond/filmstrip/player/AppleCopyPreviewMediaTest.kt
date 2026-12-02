@@ -56,22 +56,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The frames a preview of a copy that ends before its source does shows, against the count the plan settled for the
- * export.
- *
- * The long fixture reorders two B-frames behind each reference, so one window ends on a whole reorder group and the
- * other inside one. A preview that laid the clip's whole span would show a frame past the grid the export never
- * writes on the first. On the second the export also writes references presented past the clip's end, which the
- * preview leaves out so it ends where the clip does.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleCopyPreviewMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
   }
 
-  // The frames a decoding read hands back are the ones the preview shows, one for each slot of the grid.
   @Test
   fun `a copy's preview shows the frames its export writes on the grid`() =
     contractTest(timeout = TIMEOUT) {
@@ -88,8 +78,6 @@ class AppleCopyPreviewMediaTest {
       }
     }
 
-  // The window ending inside a reorder group writes references presented past the clip's end. The preview stops on
-  // that end and holds the last frame on the grid up to it.
   @Test
   fun `a copy's preview ends where its clip does`() =
     contractTest(timeout = TIMEOUT) {
@@ -108,7 +96,6 @@ class AppleCopyPreviewMediaTest {
       }
     }
 
-  // The window's audio runs past the last frame the copy writes, and the picture holds that frame over the rest.
   @Test
   fun `a copy's preview holds its last frame under the audio`() =
     contractTest(timeout = TIMEOUT) {
@@ -150,7 +137,6 @@ class AppleCopyPreviewMediaTest {
     composition.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack
       ?: fail("the preview laid no video track")
 
-  // Decoded, so a sample the composition reads only to decode another is left out, the way a player leaves it out.
   private fun shownFramesOf(composition: AVComposition): List<Duration> {
     val output =
       AVAssetReaderTrackOutput(
@@ -182,7 +168,6 @@ class AppleCopyPreviewMediaTest {
     }
   }
 
-  // The pixels a seek to [at] shows, read with no tolerance either side the way a scrub is.
   @Suppress("DEPRECATION")
   private fun shownAt(
     composition: AVComposition,
@@ -211,8 +196,6 @@ class AppleCopyPreviewMediaTest {
 
     val TIMEOUT = 2.seconds * 60
 
-    // Thirty slots close on a whole reorder group, and thirty one close with the frame on the last of them decoding
-    // behind two references presented past it.
     val WHOLE_GROUP_END = 1_010.milliseconds
     val SPLIT_GROUP_END = 1_040.milliseconds
   }

@@ -26,18 +26,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * How an overlay picture is prepared for Android's decoder and where the decoder lands it.
- *
- * Every AVIF and HEIC with an `nclx` reaches the decoder with a codestream and an `nclx` that state the nearest matrix
- * the decoder reads of the picture's own reading, the box's range, no transfer, and the primaries the decoder pairs
- * with the matrix. One without an `nclx` reaches it stating its codestream's own range and transfer beside that matrix
- * and those primaries. Each lands as the codestream it reaches the decoder with says on that API level. A picture core
- * refuses reaches it as it is. [DecoderLimitHostTest] covers what a picture landed short of its file reports.
- *
- * A sprite sheet is drawn from one texture per cell, so the texture side is checked on the cell and the bytes the
- * cells, the sheet and the textures hold are counted once against the picture ceiling.
- */
 class Media3OverlayResolutionHostTest {
   @Test
   fun everyHeicWithAnNclxReachesTheDecoderStatingWhatItsDecoderReads() {
@@ -283,9 +271,6 @@ class Media3OverlayResolutionHostTest {
     }
   }
 
-  // A codestream and nclx already stating what the restate gives come back stating the same, and the picture lands as
-  // they state, whether or not the decoder input counts as restated. Where the decoder lands full range at limited,
-  // the restate states limited range instead.
   @Test
   fun aPictureAlreadyStatingTheRestateLandsAsItStates() {
     val hidden = avifRecording(BT601, true).withColorDescriptionsHidden(keepNclxPrimaries = true)
@@ -335,11 +320,8 @@ class Media3OverlayResolutionHostTest {
     }
   }
 
-  // How the decoder on [sdk] lands [this] once it is prepared for it, as read does.
   private fun ByteArray.conversion(sdk: Int): DecoderConversion? = forAndroidDecoder(sdk).conversion
 
-  // How the decoder on [sdk] lands an eight-bit picture recording [matrix] beside BT.709 primaries and the sRGB
-  // transfer at [fullRange].
   private fun conversion(
     matrix: Int,
     fullRange: Boolean,
@@ -347,7 +329,6 @@ class Media3OverlayResolutionHostTest {
     avif: Boolean,
   ): DecoderConversion = decoderConversionOf(reading(matrix), fullRange, sdk, avif, tenBit = false).shouldNotBeNull()
 
-  // The matrix core finds nearest to [file]'s own reading among those its decoder on [sdk] reads at its range.
   private fun nearestFor(
     file: ByteArray,
     sdk: Int,
@@ -360,9 +341,6 @@ class Media3OverlayResolutionHostTest {
       .matrix
   }
 
-  // The codestream [file] reaches the decoder on [sdk] with. The reading core gives the picture is restated to the
-  // nearest matrix Android's decoder reads, beside the primaries the decoder pairs with that, at the picture's own
-  // range. One with an nclx states no transfer, and one without states its codestream's own.
   private fun handedOver(
     file: ByteArray,
     sdk: Int,
@@ -377,10 +355,8 @@ class Media3OverlayResolutionHostTest {
     return CodestreamSignal(restated.primaries, transfer, restated.matrix, restated.fullRange ?: fullRange)
   }
 
-  // This picture with a moov box after everything else, which core's rewrite leaves alone.
   private fun ByteArray.withMoov(): ByteArray = this + byteArrayOf(0, 0, 0, BOX_HEADER) + "moov".encodeToByteArray()
 
-  // [avif] branded as an image sequence, with a moov box after everything else as a sequence carries.
   private fun avifSequence(avif: ByteArray): ByteArray =
     avif.copyOf().also { "avis".encodeToByteArray().copyInto(it, BRAND) }.withMoov()
 
@@ -403,7 +379,6 @@ class Media3OverlayResolutionHostTest {
     }
   }
 
-  // The longest side of a cell is its width here, so the height is checked on its own with a cell that is taller.
   @Test
   fun aCellTallerThanItIsWideIsMeasuredOnItsHeight() {
     val tall = Size(CELL.height, CELL.width)
@@ -413,7 +388,6 @@ class Media3OverlayResolutionHostTest {
       cellPastTextureSide(tall, tall.height - 1)
   }
 
-  // Only cells are uploaded, so a sheet longer than any texture draws while its cells fit.
   @Test
   fun aSheetWiderThanTheTextureSideDrawsWhenItsCellsFit() {
     val side = SpriteSheets.CELL.width
@@ -430,8 +404,6 @@ class Media3OverlayResolutionHostTest {
     cellsPeakBytes(SHEET, CELL, CELLS) shouldBe picturePeakBytes(CELLS * cellBytes, sheetBytes, CELLS * cellBytes)
   }
 
-  // A sheet that holds fewer frames than it has cells cuts and uploads only those, so the count falls with them while
-  // the sheet it is cut from stays whole.
   @Test
   fun aSheetWithSomeEmptyCellsCountsOnlyTheCellsItDraws() {
     val cellBytes = CELL.width.toLong() * CELL.height * TEXEL_BYTES
@@ -481,13 +453,10 @@ class Media3OverlayResolutionHostTest {
     const val LATEST_API = 36
     const val BOX_HEADER: Byte = 8
 
-    // ftyp's major brand, right after the box's size and type.
     const val BRAND = 8
 
-    // Every level Android decodes HEIC on, 28 and 29 given API 30's landing and 32 given API 31's.
     val HEIC_API_LEVELS = listOf(28, 29, 30, 31, 32, 33, 34, 35, LATEST_API)
 
-    // Every level Android decodes AVIF on, 32 given API 31's landing.
     val AVIF_API_LEVELS = listOf(31, 32, 33, 34, 35, LATEST_API)
   }
 }

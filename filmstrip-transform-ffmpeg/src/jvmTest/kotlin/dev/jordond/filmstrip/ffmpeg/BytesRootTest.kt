@@ -21,10 +21,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Where a buffer goes when the directory named for the user is refused, which another user can force by getting there
- * first.
- */
 class BytesRootTest {
   private val scratch = Files.createTempDirectory("bytes-root-test").toFile()
   private val source = MediaSource.Bytes(byteArrayOf(1, 2, 3))
@@ -172,7 +168,6 @@ class BytesRootTest {
     temporary.list().orEmpty().toList() shouldBe listOf(named.name)
   }
 
-  // The default root is one value for the process, so its own JVM is the only way to plant it first and see it exit.
   private fun writtenByOtherJvm(temporary: File): String {
     val process =
       ProcessBuilder(
@@ -199,9 +194,6 @@ class BytesRootTest {
   }
 }
 
-/**
- * Writes a buffer through the default root, checks the file is there and prints its path.
- */
 internal object WritesBufferAndExits {
   @JvmStatic
   fun main(args: Array<String>) {

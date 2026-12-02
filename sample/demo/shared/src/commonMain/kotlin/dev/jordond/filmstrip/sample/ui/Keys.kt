@@ -47,18 +47,8 @@ private val LoadKeyRing = 3.dp
 private val LoadKeyShadow = 8.dp
 private val LoadKeySink = 4.dp
 
-/**
- * The three weights a [Key] comes in. Primary is the one thing a view is for, secondary sits beside it and quiet is
- * a lesser jump.
- */
 public enum class KeyStyle { Primary, Secondary, Quiet }
 
-/**
- * The chunky VCR key that does everything a button does.
- *
- * It lifts on hover over a hard red shadow, sinks when pressed and takes the cyan focus ring. A disabled key drops to
- * the muted colour on the strong line.
- */
 @Composable
 public fun Key(
   label: String,
@@ -110,10 +100,6 @@ public fun Key(
   }
 }
 
-/**
- * The one oversized key on an idle tube, used where the tube has nothing to show yet. It carries a play glyph and
- * gets smaller on a phone. A disabled key shows that the set is busy and stops taking presses.
- */
 @Composable
 public fun LoadKey(
   label: String,
@@ -169,10 +155,6 @@ public fun LoadKey(
   }
 }
 
-/**
- * The part of a key that takes the pointer. It stays where it was laid out while the drawn key in [content] lifts and
- * sinks inside it, so a press or a hover never moves the region it landed on.
- */
 @Composable
 private fun KeyHitBox(
   interaction: MutableInteractionSource,
@@ -196,9 +178,6 @@ private fun KeyHitBox(
   }
 }
 
-/**
- * A bare icon that presses like a key, for a small action in a strip. It keeps a touch sized target around [icon].
- */
 @Composable
 public fun IconKey(
   icon: ImageVector,
@@ -233,9 +212,6 @@ public fun IconKey(
   }
 }
 
-/**
- * A word that presses like a key, with no frame around it. The way into a lesser screen from a header strip.
- */
 @Composable
 public fun TextKey(
   label: String,
@@ -261,11 +237,6 @@ public fun TextKey(
   }
 }
 
-/**
- * A word that acts for as long as it is held down, with no frame around it.
- *
- * [onHold] runs when the press starts and [onRelease] when it ends, however it ends.
- */
 @Composable
 public fun HoldKey(
   label: String,

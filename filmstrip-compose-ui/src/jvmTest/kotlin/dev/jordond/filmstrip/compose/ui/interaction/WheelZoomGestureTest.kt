@@ -52,8 +52,6 @@ class WheelZoomGestureTest {
     val recorder = Recorder()
     val gesture = recorder.gesture()
 
-    // Three notches summing to exactly the threshold, the way a flick reports many small deltas
-    // rather than one big one.
     gesture.accumulate(-1f, 100f)
     gesture.accumulate(-1f, 100f)
     gesture.accumulate(-1f, 100f)
@@ -77,8 +75,6 @@ class WheelZoomGestureTest {
     val recorder = Recorder()
     val gesture = recorder.gesture()
 
-    // -2 combined with itself crosses the threshold, but a reset between the two calls means
-    // neither one does on its own.
     gesture.accumulate(-2f, 100f)
     gesture.reset()
     gesture.accumulate(-2f, 100f)

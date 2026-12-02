@@ -20,13 +20,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 
-/**
- * A still whose orientation tag sits past the first 64 KiB of the file is measured with that tag and its stored bounds,
- * from bytes and from slices of a fetched blob, for each container a browser decodes and a test can write.
- *
- * A browser turns a PNG only for an `eXIf` ahead of its image data and may not turn a WebP at all, so these tags are
- * ones its own bounds may not follow. The stored bounds come from the container either way.
- */
 class LateTagProbeWebTest {
   @Test
   fun aTagPastTheHeadTurnsTheMeasuredStill() =

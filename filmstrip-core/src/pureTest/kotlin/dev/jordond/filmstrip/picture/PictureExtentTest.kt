@@ -72,7 +72,6 @@ class PictureExtentTest {
       }
     }
 
-  // Ratio 2 is 12 to 10, so a width read as the height times anything else does not come out at 48.
   @Test
   fun aJxlWidthGivenAsARatioOfItsHeightComesOutOfThatRatio() {
     val bits =
@@ -103,7 +102,6 @@ class PictureExtentTest {
     for (file in unread) pictureExtentOf(file).shouldBeNull()
   }
 
-  // Each segment's data would read as 34 by 17 if it were taken for a frame header.
   @Test
   fun aJpegReadsItsFrameHeaderPastTableSegmentsThatShareItsMarkerRange() =
     runTest {
@@ -145,14 +143,6 @@ class PictureExtentTest {
     pictureExtentOf(heifItems(listOf(ispe(CODED), clap(CROPPED)), tile = tile)) shouldBe CROPPED
   }
 
-  // 2561 over 2 is 1280.5 and rounds up, 2159 over 3 is 719.67 and rounds to 720. 121 over 4 is 30.25 and 100 over 3
-  // is 33.33, which round down to libheif's 30 by 33 where rounding up would give 31 by 34.
-  //
-  // libheif halves both terms, dropping the remainder, while the denominator is over 65536 and then while the numerator
-  // is over 65536 and the denominator over 1. 65536 over 3 stays as it is and rounds to 21845, 65537 over 3 becomes
-  // 32768 over 1, 100000 over 3 becomes 50000 over 1, 70001 over 2 becomes 35000 over 1, 1000001 over 1000 becomes
-  // 62500 over 62 and rounds to 1008, and 128000000 over 100000 becomes 62500 over 48 and rounds to 1302. The offsets
-  // are never read, so a negative one and the largest denominators still read.
   @Test
   fun aHeifWithACleanApertureReadsTheCroppedSizeRoundedToTheNearestPixel() =
     runTest {
@@ -170,7 +160,6 @@ class PictureExtentTest {
           heifItems(listOf(ispe(CODED), clap(1_000_001, 1000, 720, 1))) to Size(1008, 720),
           heifItems(listOf(wide, clap(128_000_000, 100_000, 720, 1))) to Size(1302, 720),
           heifItems(listOf(ispe(CODED), clap(1280, 1, 720, 1, horizontalOffset = -4))) to CROPPED,
-          // Moved four rows above the frame, libheif decodes 716 rows of a picture it reports as 720.
           heifItems(listOf(ispe(CODED), clap(1280, 1, 720, 1, verticalOffset = -4))) to null,
           heifItems(listOf(ispe(CODED), clap(1280, 1, 720, 1, horizontalDenominator = INT_MAX))) to CROPPED,
           heifItems(listOf(ispe(CODED), clap(1280, 1, 720, 1, verticalDenominator = INT_MAX))) to CROPPED,
@@ -183,8 +172,6 @@ class PictureExtentTest {
       }
     }
 
-  // libheif sizes an item by walking its properties in order, a clap setting the size and a quarter turn swapping it.
-  // Each shown size here is the one libheif reports, and the stored size has to turn into it.
   @Test
   fun aHeifCleanApertureListedAfterAQuarterTurnCropsTheTurnedPicture() =
     runTest {
@@ -240,8 +227,6 @@ class PictureExtentTest {
     withClue("no ispe") { pictureExtentOf(heifItems(listOf(clap(CROPPED)))).shouldBeNull() }
   }
 
-  // Each file keeps every byte it had and only its frame header's segment or chunk length shrinks, so a size read past
-  // that length would still find the real sides. The unpatched files are the controls.
   @Test
   fun aJpegOrWebpSizeIsNeverReadPastTheLengthItsSegmentOrChunkGives() =
     runTest {
@@ -270,8 +255,6 @@ class PictureExtentTest {
       }
     }
 
-  // A jxlc box whose length runs past the end of the file, or is zero, is read as far as the file goes. One shorter
-  // than its own header, or a large size past any file, does not read.
   @Test
   fun aJxlcBoxWithALyingLengthReadsAsFarAsTheFileGoesOrNotAtAll() =
     runTest {
@@ -296,8 +279,6 @@ class PictureExtentTest {
       }
     }
 
-  // libheif refuses a clean aperture that crops a side to nothing. The size is checked straight out of heifExtent too,
-  // so the zero size check every container shares cannot stand in for it.
   @Test
   fun aHeifCleanApertureWithASideThatRoundsToNothingReadsAsNull() =
     runTest {
@@ -311,7 +292,6 @@ class PictureExtentTest {
       }
     }
 
-  // Files that say they are a gigabyte and end long before it, each with the header it needs pointing past the end.
   @Test
   fun aFileThatEndsBeforeItsSaidSizeReadsAsNull() =
     runTest {
@@ -336,8 +316,6 @@ class PictureExtentTest {
       }
     }
 
-  // This pins that the answer does not hang on where the walk's blocks end, where the file ends or the bounds a ranged
-  // read is held to. It does not say whether that answer is right.
   @Test
   fun whereReadsEndOrTheFileIsCutNeverChangesTheSizeOfAMutatedContainer() =
     runTest {
@@ -385,7 +363,6 @@ class PictureExtentTest {
 
   private fun heifSized(size: Size): ByteArray = heifItems(listOf(ispe(size)))
 
-  // A free box past the head ahead of everything but the file type box.
   private fun padded(heif: ByteArray): ByteArray {
     val fileType = ByteView(heif, heif.size).u32(0).toInt()
     return heif.copyOf(fileType) + box("free", ByteArray(PAST_THE_HEAD)) + heif.copyOfRange(fileType, heif.size)
@@ -396,7 +373,6 @@ class PictureExtentTest {
     bytes: ByteArray,
   ): ByteArray = copyOf().also { bytes.copyInto(it, at) }
 
-  // Where the first SOF0 marker of [jpeg] starts.
   private fun frameHeaderAt(jpeg: ByteArray): Int =
     (0 until jpeg.size - 1).first { jpeg[it] == 0xFF.toByte() && jpeg[it + 1] == 0xC0.toByte() }
 
@@ -409,7 +385,6 @@ class PictureExtentTest {
       },
     )
 
-  // A VP8 frame header with [scale] in the top two bits of each side.
   private fun webpLossy(
     size: Size,
     scale: Int = 0,
@@ -434,23 +409,19 @@ class PictureExtentTest {
     val TALL = Size(200, 300)
     val TILE = Size(512, 512)
 
-    // An AVIF coded in 8 pixel blocks and cropped back to 720p.
     val CODED = Size(1288, 720)
     val CROPPED = Size(1280, 720)
     const val INT_MAX = Int.MAX_VALUE.toLong()
 
-    // The full sides jxlCodestream writes, 1000 and 70000 past their one.
     val JXL_FULL_SIZE = Size(70_001, 1_001)
     val MUTATIONS = intArrayOf(0x01, 0x80, 0xFF)
     const val FETCH_BOUND = 4096
     const val GIGABYTE = 1L shl 30
     const val WEBP_CANVAS = 12 + 8 + 4
 
-    // The little endian length of a WebP's first chunk, past the RIFF header and the chunk's type.
     const val WEBP_CHUNK_LENGTH = 12 + 4
     const val PNG_IHDR_CUT = 20
 
-    // Past the marker, length and precision, then one byte into the height or one into the width.
     const val SOF_HEIGHT_CUT = 6
     const val SOF_WIDTH_CUT = 8
     const val SOF2 = 0xC2

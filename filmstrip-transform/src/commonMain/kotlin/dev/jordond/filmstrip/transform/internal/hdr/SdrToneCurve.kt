@@ -7,10 +7,6 @@ import dev.jordond.filmstrip.color.sceneFromHlgSignal
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlin.math.pow
 
-// The one HDR to SDR tone curve every backend runs, transcribed from media3 1.11.1's OpenGL tone map in
-// fragment_shader_transformation_external_yuv_es3.glsl. The shader's literals are the definition, so a constant here
-// is the shader's value and not a rounded or textbook one. A backend lowers these pieces and never re-derives them.
-
 /**
  * Three linear or encoded channels, red, green and blue, in that order.
  *

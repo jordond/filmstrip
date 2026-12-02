@@ -12,15 +12,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Eight and ten-bit 4:4:4 HEIC stills read by the Apple overlay raster under every matrix code point from 0 to 15, and
- * 12 and 13 on BT.2020 and Display P3 primaries too, at both ranges.
- *
- * A still Apple's decoder reads exactly is decoded through its own matrix and lands within [IMAGE_IO_TOLERANCE] of
- * [ycbcrToRgb]. Any other still core reads is restated to the identity matrix and drawn at
- * [AppleStillSamples.evaluated], core's evaluator on its stored samples, and its overlay resolves exactly. A still
- * core refuses is unsupported with core's reason. Every still that misses is one line of the failure.
- */
 class UnsubsampledStillHardwareTest {
   @Test
   fun `every 4 4 4 still lands through its own matrix or core's evaluator or is refused`() {
@@ -69,9 +60,6 @@ class UnsubsampledStillHardwareTest {
     return if (near) null else "${still.name} read back $read, where core's evaluator gives $model"
   }
 
-  /**
-   * A 4:4:4 still, its bytes, the `nclx` it carries and its stored samples and their depth.
-   */
   private class Still(
     val name: String,
     val bytes: ByteArray,
@@ -111,7 +99,6 @@ class UnsubsampledStillHardwareTest {
     const val RGB = 3
     const val SIXTEEN_BIT_ROUNDING = 1
 
-    // ImageIO's limit, not filmstrip's. It turns YCbCr into whole codes at the picture's depth.
     const val IMAGE_IO_TOLERANCE = 1
   }
 }

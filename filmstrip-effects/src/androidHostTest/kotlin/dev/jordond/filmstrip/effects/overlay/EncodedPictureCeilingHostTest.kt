@@ -10,11 +10,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import kotlin.test.Test
 
-/**
- * A picture's encoded bytes are held under the one picture ceiling, and refused by name past it.
- */
 class EncodedPictureCeilingHostTest {
-  // One byte past the ceiling, sparse, so a read that did not stop at the file's length would cost a whole gigabyte.
   @Test
   fun aFilePastThePictureCeilingIsRefusedByNameWithoutBeingRead() {
     val file = File.createTempFile("huge", ".png")

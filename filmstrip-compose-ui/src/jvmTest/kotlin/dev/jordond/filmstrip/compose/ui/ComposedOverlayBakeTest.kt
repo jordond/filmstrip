@@ -118,7 +118,6 @@ class ComposedOverlayBakeTest {
       }
     }
 
-  // Bakes a plain element under [other] at the same transform, and both must come out the same picture.
   private fun bakesLikeAPlainElement(other: @Composable VideoStageScope.() -> Unit): TestResult =
     runComposeUiTest {
       coroutineScope {
@@ -157,7 +156,6 @@ class ComposedOverlayBakeTest {
     }
   }
 
-  // Frames only come when the test clock moves, and the encode runs on a real thread, so this steps both.
   private suspend fun <T> ComposeUiTest.pumped(work: suspend () -> T): T =
     coroutineScope {
       val running = async { work() }
@@ -181,7 +179,6 @@ class ComposedOverlayBakeTest {
     const val STAGE_WIDTH = 320
     const val STAGE_HEIGHT = 180
 
-    // The plate is 200 by 60 dp at the layout density of 3.
     val PLATE_PX = IntSize(600, 180)
   }
 }

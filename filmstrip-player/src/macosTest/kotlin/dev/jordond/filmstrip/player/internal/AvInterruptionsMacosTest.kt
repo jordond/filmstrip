@@ -6,9 +6,6 @@ import platform.AppKit.NSWorkspace
 import platform.AppKit.NSWorkspaceWillSleepNotification
 import kotlin.test.Test
 
-/**
- * The one occasion macOS raises, staged by posting what the system posts on its way to sleep.
- */
 class AvInterruptionsMacosTest {
   @Test
   fun `the system going to sleep interrupts playback`() {

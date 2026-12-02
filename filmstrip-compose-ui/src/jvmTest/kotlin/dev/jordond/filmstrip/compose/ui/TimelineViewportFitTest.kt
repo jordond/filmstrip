@@ -47,7 +47,6 @@ class TimelineViewportFitTest {
       waitForIdle()
       state.zoom shouldBe TimelineZoom.of(5)
 
-      // A resize, such as a window resize, must not refit the ladder and undo it.
       viewportWidthPx = 300f
       settle()
 
@@ -90,7 +89,6 @@ class TimelineViewportFitTest {
       val fit = state.zoom
       val positions = state.grid.positions.toList()
 
-      // A drag's worth of widths, closer together than the settle.
       (802..1000 step 2).forEach { width ->
         viewportWidthPx = width.toFloat()
         waitForIdle()
@@ -288,7 +286,6 @@ class TimelineViewportFitTest {
       settle()
       state.zoom shouldBe TimelineZoom.of(6)
 
-      // The host letting go of the zoom leaves the state where the host put it.
       zoom = null
       waitForIdle()
       viewportWidthPx = VIEWPORT_WIDTH_PX
@@ -386,18 +383,12 @@ class TimelineViewportFitTest {
       zoomStaysThroughAResize(state, resize = { viewportWidthPx = it })
     }
 
-  /**
-   * Runs past [REFIT_SETTLE], so a width set just before this has had its chance to refit.
-   */
   private fun ComposeUiTest.settle() {
     waitForIdle()
     mainClock.advanceTimeBy(REFIT_SETTLE.inWholeMilliseconds + 100)
     waitForIdle()
   }
 
-  /**
-   * Checks the gesture just performed stepped [state] in from its fit, then that a resize leaves the zoom where it is.
-   */
   private fun ComposeUiTest.zoomStaysThroughAResize(
     state: TimelineState,
     resize: (Float) -> Unit,

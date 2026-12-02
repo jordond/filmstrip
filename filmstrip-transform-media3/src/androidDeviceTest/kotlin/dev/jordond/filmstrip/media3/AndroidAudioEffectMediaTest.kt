@@ -21,12 +21,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Where an audio effect's kernel runs in a media3 export, read off [TimelineBursts].
- *
- * The bursts sit on the composition timeline, so one heard where it belongs was made by a kernel handed the right
- * timeline position, and its level says whether the clip's own level ran after the effect or before it.
- */
 class AndroidAudioEffectMediaTest {
   private val probe =
     Media3ExportProbe {
@@ -37,8 +31,6 @@ class AndroidAudioEffectMediaTest {
       )
     }
 
-  // The second clip opens between two bursts, trimmed from past the source's start, so a kernel counting from the
-  // clip or from the source would put its burst somewhere else.
   @Test
   fun aTrackEffectLaysItsBurstsOnTheTimelineAcrossTrimmedClips() =
     runTest(timeout = TIMEOUT) {
@@ -74,7 +66,6 @@ class AndroidAudioEffectMediaTest {
 
       val audio = exportedAudio(Composition(listOf(Track(listOf(clip)))))
 
-      // The fade is a quarter of the way up at the middle of the first burst's reading and done by the third burst.
       withClue("the burst under the start of the fade") { audio.burst(0) shouldBeLessThan LOUD * QUARTER }
       audio.shouldHearBursts(2..2, LOUD)
     }
@@ -107,8 +98,6 @@ class AndroidAudioEffectMediaTest {
       audio.shouldHearBursts(0..2, LOUD)
     }
 
-  // The bed ends a third of the way in and the picture track lays no audio, so most of the timeline has no audio
-  // under it. The composition's effect runs over all of it.
   @Test
   fun aCompositionEffectRunsPastTheEndOfTheLastAudioTrack() =
     runTest(timeout = TIMEOUT) {
@@ -140,11 +129,9 @@ class AndroidAudioEffectMediaTest {
     return decodeAudio(file).also { file.delete() }
   }
 
-  // The tone's level over the middle of burst [index], clear of the edges an encoder smears.
   private fun DecodedAudio.burst(index: Int): Float =
     amplitudeOver(TimelineBursts.burstStart(index) + EDGE, TimelineBursts.LENGTH - EDGE * 2, TimelineBursts.TONE_HZ)
 
-  // The tone's level over the middle of the silence after burst [index].
   private fun DecodedAudio.gap(index: Int): Float =
     amplitudeOver(
       TimelineBursts.burstStart(index) + TimelineBursts.LENGTH + EDGE,
@@ -173,7 +160,6 @@ class AndroidAudioEffectMediaTest {
     const val LOUD = 0.5f
     const val QUARTER = 0.25f
 
-    // An AAC encoder holds a steady tone's level to a few percent.
     const val LEVEL_TOLERANCE = 0.15f
     const val SILENT = 0.05f
   }

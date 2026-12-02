@@ -18,12 +18,6 @@ import javax.imageio.ImageWriteParam
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Holds [pngSamples] to what `javax.imageio` reads from the same PNG, sample for sample.
- *
- * One matrix is written by the test PNG writer, which covers every color type, depth, Adam7 and each filter strategy
- * with real deflate streams. The other is written by ImageIO itself, plain and progressive, with its own filter choice.
- */
 class PngSamplesJvmTest {
   @Test
   fun `every format layout and filter reads as ImageIO reads it`() {
@@ -43,8 +37,6 @@ class PngSamplesJvmTest {
                 deflate(it)
               }
             val ours = pngSamples(png).shouldNotBeNull().rgba.unsigned()
-            // ImageIO compares a grey key under 8 bits with the sample after scaling it to 8 bits, so it misses the key
-            // the PNG spec matches on the stored sample. PngSamplesTest pins that alpha instead.
             if (colorType == 0 && depth < 8 && transparency != null) {
               ours.withoutAlpha() shouldBe imageIoSamples(png).withoutAlpha()
             } else {
@@ -69,7 +61,6 @@ class PngSamplesJvmTest {
     }
   }
 
-  // The key color of a grey or RGB picture is its first pixel, and a palette makes its first half translucent.
   private fun keyFor(
     colorType: Int,
     samples: IntArray,
@@ -163,8 +154,6 @@ class PngSamplesJvmTest {
     return out.toByteArray()
   }
 
-  // What ImageIO reads, as the same four 16-bit samples per pixel: a palette entry's 8-bit components, or each band
-  // scaled from its own bit depth.
   private fun imageIoSamples(png: ByteArray): List<Int> {
     val image = ImageIO.read(ByteArrayInputStream(png)).shouldNotBeNull()
     val raster = image.raster

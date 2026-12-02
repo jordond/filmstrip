@@ -31,12 +31,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one-call form, over a thumbnail source that hands back a frame of a known color.
- *
- * `still` composes `frame`, the encoder and the write, so what these pin is that the height reaches
- * the source, the frame is released whatever happened, and a temporary sink comes back resolved.
- */
 class StillFacadeTest {
   @Test
   fun `a still is rendered, encoded and written in one call`() =
@@ -151,13 +145,6 @@ class StillFacadeTest {
   }
 }
 
-/**
- * A source that answers with one flat color, recording the height it was asked for and the frame
- * it handed over.
- *
- * [honoursHeight] off is the backend that answers at its own resolution whatever the request said,
- * which is what makes the encoder rather than the source responsible for the still's size.
- */
 internal class SolidThumbnailSource(
   private val honoursHeight: Boolean = true,
 ) : ThumbnailSource {

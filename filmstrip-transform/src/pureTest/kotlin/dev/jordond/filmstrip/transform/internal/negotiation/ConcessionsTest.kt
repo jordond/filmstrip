@@ -32,9 +32,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * What an export reports it gave up against its spec, read from the outcome of each phase of the negotiation.
- */
 class ConcessionsTest {
   private val fixture = PlannerFixture()
   private val clip = fixture.clip()
@@ -174,7 +171,6 @@ class ConcessionsTest {
     toneMapped(HdrMode.Auto, sourceIsHdr = false).shouldBeEmpty()
   }
 
-  // A fold stands for every effect the caller wrote, and the same cause reached on two clips is one approximation.
   @Test
   fun `an approximation is reported once for each authored effect and cause`() {
     val sources = listOf(Brightness(2f), Sepia(1f))

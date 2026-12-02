@@ -84,7 +84,6 @@ internal object PlanFixtures {
       layoutSize = null,
     )
 
-  // The same plan at the kept grade.
   val KEEP_PLAN =
     PreviewPlan(
       resolved = resolvedAt(ResolvedHdr.Keep),
@@ -93,7 +92,6 @@ internal object PlanFixtures {
       layoutSize = null,
     )
 
-  // The same plan on a 24 fps grid.
   val RATE_PLAN =
     PreviewPlan(
       resolved = resolvedAt(ResolvedHdr.ToneMap, FrameRate.of(24)),
@@ -103,7 +101,6 @@ internal object PlanFixtures {
     )
 }
 
-// Records every edit, policy and spec it is asked to plan, and answers each with [answer].
 internal class RecordingPlanner : PreviewPlanner<PreviewPlan> {
   val asked: MutableList<Pair<Composition, PreviewQualityPolicy>> = mutableListOf()
   val specs: MutableList<ExportSpec> = mutableListOf()

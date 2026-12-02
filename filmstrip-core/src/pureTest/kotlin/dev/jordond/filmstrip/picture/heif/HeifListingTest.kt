@@ -29,8 +29,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-// Which of an AVIF or HEIC's property associations its size and orientation are read from. libheif reads only the
-// first ipma entry for an item, across every ipma box in order, and sizes it from the last ispe that entry lists.
 class HeifListingTest {
   @Test
   fun onlyTheFirstEntryForTheItemCountsInOneIpmaOrAcrossTwo() =
@@ -74,10 +72,6 @@ class HeifListingTest {
       }
     }
 
-  // libheif's decode crops each clap out of the picture the one ahead of it left, at the offsets it gives, and clamps
-  // one that runs past it. Its size read reports the clap's own size and never reads the offsets. So the two disagree
-  // on a clap that does not fit its frame, and on one its offsets push past the frame, such as a 20 by 30 clap offset
-  // 15 to the right in a 40 by 30 frame, which decodes 15 wide and reads as 20. The sizes here are the size read's.
   @Test
   fun eachCleanApertureHasToFitTheFrameItCrops() =
     runTest {
@@ -100,7 +94,6 @@ class HeifListingTest {
       }
     }
 
-  // libheif refuses an item whose first entry points past the end of the ipco. An entry it never reads may.
   @Test
   fun anIndexPastTheEndOfTheIpcoOnlyCountsInTheFirstEntryForTheItem() =
     runTest {
@@ -118,7 +111,6 @@ class HeifListingTest {
       pictureOrientationOf(passedOver) shouldBe heifOrientationOf(1, null)
     }
 
-  // libheif refuses an ipma above version 1 and an ispe above version 0, so neither the size nor the turn is read.
   @Test
   fun anIpmaAboveVersionOneOrAnIspeAboveVersionZeroIsRefused() =
     runTest {
@@ -136,8 +128,6 @@ class HeifListingTest {
       for ((name, file) in refused) assertRefused(file, name)
     }
 
-  // Every other reader of the item's properties refuses an ipma above version 1 too. Each row is the same file with
-  // its ipma at version 1, which reads, and at version 2.
   @Test
   fun anIpmaAboveVersionOneLeavesNoAlphaColorCodingOrTiles() {
     val shape = { version: Int -> TestHeic(listOf(AGREEING), alphas = 1, ipmaVersion = version).bytes() }
@@ -156,8 +146,6 @@ class HeifListingTest {
     withClue("heifTiled at version 2") { heifPrimaryIsTiled(grid(2)).shouldBeFalse() }
   }
 
-  // An entry whose associations run past the end of its ipma is refused whole, so none of them is handed over, while
-  // the entry ahead of it is handed whole.
   @Test
   fun aTruncatedLastEntryHandsNoneOfItsAssociations() {
     val listed = associations(listOf(1 to listOf(1, 2), 2 to listOf(1, 2)), version = 0, wideIndex = false)
@@ -171,8 +159,6 @@ class HeifListingTest {
     handed.count { it == 2L } shouldBe 0
   }
 
-  // libheif reads the first iprp alone, its first ipco and its own ipma boxes. The second iprp here lists the item
-  // turned and sized, and is never read.
   @Test
   fun onlyTheFirstIprpCounts() =
     runTest {
@@ -188,8 +174,6 @@ class HeifListingTest {
       assertRefused(iprps(box("iprp", box("ipco", *TURNED.toTypedArray())), listed), "first iprp has no ipma")
     }
 
-  // libheif sizes both of these. It reads an ipma that counts more entries than it holds up to the end of the box, and
-  // sizes an item with a clap and no ispe by the clap. Core gives no size for either and leaves the first unturned.
   @Test
   fun aShortIpmaOrAClapWithNoIspeGivesNoSize() =
     runTest {
@@ -204,8 +188,6 @@ class HeifListingTest {
       pictureOrientationOf(unsized) shouldBe heifOrientationOf(1, null)
     }
 
-  // A meta box of the largest size a walk reads, filled with entries for another item that each point 255 times at
-  // the irot. The item's own entry comes last and turns it three times, and one more entry for it is never read.
   @Test
   fun aMetaFullOfLongEntriesForOtherItemsReadsOnlyTheItemsFirstEntry() =
     runTest {
@@ -225,7 +207,6 @@ class HeifListingTest {
     withClue(name) { pictureOrientationOf(file) shouldBe PictureOrientation.Normal }
   }
 
-  // A HEIF whose meta holds a pitm for item 1 and then each of [iprps] in order.
   private fun iprps(vararg iprps: ByteArray): ByteArray =
     ftyp("avif", "mif1") + fullBox("meta", 0, 0, fullBox("hdlr", 0, 0, ByteArray(21)), pitm(), *iprps)
 
@@ -234,14 +215,12 @@ class HeifListingTest {
   private suspend fun ranged(file: ByteArray): Size? =
     pictureExtentOf(file.size.toLong()) { start, count -> file.copyOfRange(start.toInt(), start.toInt() + count) }
 
-  // Built from whole arrays rather than through Bytes, which would box every byte of the 4 MiB.
   private fun longListing(): ByteArray {
     val ipco = box("ipco", ispe(FRAME), irot(1))
     val own = bytes { u16(1).u8(4).raw(byteArrayOf(1, 2, 2, 2)) }
     val ignored = entry(item = 1)
     val fileType = ftyp("avif", "mif1")
     val pitm = fullBox("pitm", 0, 0, bytes { u16(1) })
-    // The meta, iprp and ipma headers, the meta's own full box fields and the ipma's flags and entry count.
     val fixed = 8 + 4 + pitm.size + 8 + ipco.size + 8 + 4 + 4 + own.size + ignored.size
     val fillers = (MAX_WALK_BLOCK - fixed) / ENTRY_SIZE
     val other = entry(item = 2)
@@ -272,7 +251,6 @@ class HeifListingTest {
     val TURNED = listOf(ispe(FRAME), irot(1))
     val AGREEING = SpsShape(vui = minimalVui(CodestreamSignal(1, 13, 1, true))).nal()
 
-    // An item id, an association count of 255 and each association.
     const val ENTRY_SIZE = 2 + 1 + 255
   }
 }

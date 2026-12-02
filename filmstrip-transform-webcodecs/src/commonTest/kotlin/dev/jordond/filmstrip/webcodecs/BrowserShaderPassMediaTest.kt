@@ -53,12 +53,6 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Passes that carry their own fragment source, drawn through the real compositor.
- *
- * The shaders here come from a resolver of the test's own, so what is measured is the pass stage and where it sits in a
- * chain, and nothing about any one effect. Every read comes off a preview, so no encoder sits between it and the pass.
- */
 class BrowserShaderPassMediaTest {
   @Test
   fun compositionPassesRunInChainOrderOverTheFill() =
@@ -312,7 +306,6 @@ class BrowserShaderPassMediaTest {
   private suspend fun source(): MediaSource.Bytes =
     MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> FLAT })
 
-  // The picture a pass reads, which is the fixture after its encoder and the decoder.
   private suspend fun plain(source: MediaSource): List<Double> {
     val read = drawn(listOf(Clip(source))).at(MIDDLE, MIDDLE)
     return listOf(read.red.toDouble(), read.green.toDouble(), read.blue.toDouble())
@@ -361,7 +354,6 @@ class BrowserShaderPassMediaTest {
     effects: List<EffectSpec>,
   ) = Composition(tracks = listOf(Track(clips)), effects = effects, audio = AudioSpec.Remove)
 
-  // The source contained in a square under [fill], with [under] after the crop when there is one.
   private fun contained(
     source: MediaSource,
     under: EffectSpec?,
@@ -480,8 +472,6 @@ private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val MIDDLE_SLOT = 6L
 
-// A read and the picture it is worked out from each round to one eight bit code.
 private const val DRAWN_CODES = 1
 
-// Two neighbouring frame sizes land about one code apart, written over a range of 256 pixels.
 private const val SIZE_CODES = 1

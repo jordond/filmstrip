@@ -372,8 +372,6 @@ class OverlayExportTest {
       bakes shouldBe 0
     }
 
-  // Answers each plan from [answer], given how many plans came before it, and each one-shot export with [run]. It
-  // keeps what it was asked to plan and to export, and never reaches an engine's export.
   private class Scripted(
     real: Filmstrip,
     private val run: Flow<ExportStatus> = emptyFlow(),

@@ -26,13 +26,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A preview opened part way in: the frame a seek lands on, and what an overlay or a ramp draws there,
- * against what the export writes.
- */
 class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
-  // Reading forward from the head and seeking straight there have to reach the same frame, or the
-  // seek is landing on a different part of the clip than playback would.
   @Test
   fun `an input seek lands on the frame reading forward reaches`() =
     runTest(timeout = TIMEOUT) {
@@ -65,10 +59,6 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // An overlay image cannot be seeked into, so its branch is carried to the scrub instead. Without
-  // that the animation restarts wherever the seek lands and the overlay is drawn at its opening
-  // value. The probe is a fifth of the way into the fade, because both ends of a ramp read the same
-  // under a restarted animation as under a carried one.
   @Test
   fun `a seek into an overlay animation draws what the export draws`() =
     runTest(timeout = TIMEOUT) {
@@ -92,8 +82,6 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
         forward.contentEquals(landed).shouldBeTrue()
       }
 
-      // Both ends of the same fade, scrubbed to the same frame of the same clip, so the overlay is
-      // all that differs between them. A fifth of the way up the ramp is neither.
       val hidden = firstFrame(overlaid(watermark(opacity = 0f)), PROBE_POSITION)
       val whole = firstFrame(overlaid(watermark(opacity = 1f)), PROBE_POSITION)
       withClue("the overlay changed nothing at the probe") { hidden.contentEquals(whole).shouldBeFalse() }
@@ -101,9 +89,6 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
       withClue("the scrubbed animation drew the overlay whole") { landed.contentEquals(whole).shouldBeFalse() }
     }
 
-  // Past the ramp the fade holds the authored opacity, which a resting mixer applies on the frames the geq is switched
-  // off on. Both switch on the frame's own time, so a scrub landing past the ramp has to turn the mixer on there. The
-  // settled opacity is below full strength, so a scrub that left the mixer off would draw the overlay whole.
   @Test
   fun `a seek past the end of a ramp draws the value it settled on`() =
     runTest(timeout = TIMEOUT) {
@@ -133,9 +118,6 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // A scrub inside a frame period opens on the output slot it lands on, the clip and the overlay's
-  // branch both, so the frame it hands over is the one reading forward reaches on that slot. Every
-  // other probe here sits on the grid, where every reading of a scrub agrees anyway.
   @Test
   fun `a seek inside a frame period carries the branch onto the frame it lands on`() =
     runTest(timeout = TIMEOUT) {
@@ -165,9 +147,6 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // The window rides the overlay's own branch, which the scrub carries to the seek, so a frame
-  // reached by seeking is drawn the way the same frame is when it is read forward. All three probes
-  // land inside a frame period, where the pump opens on the slot each one lands on.
   @Test
   fun `a scrubbed preview opens an overlay's window on time`() =
     runTest(timeout = TIMEOUT) {
@@ -187,8 +166,6 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
         shut.contentEquals(forwardFrame(windowed, AFTER_WINDOW)).shouldBeTrue()
       }
 
-      // The overlay is all the two references differ by, read at the same scrub, so a probe that
-      // matched both would say nothing about the window.
       val always = overlaid(watermark())
       val hidden = overlaid(watermark(opacity = 0f))
       withClue("the overlay was drawn at some other value") {
@@ -207,8 +184,6 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // An export's overlay runs on every frame, shut or open, so a preview reads against that export rather than against a
-  // plan holding no overlay at all.
   private suspend fun assertShownAsExported(
     composition: Composition,
     at: Duration,
@@ -230,18 +205,13 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
   }
 
   private companion object {
-    // 200 Mbps at this size reads 59.8 dB on both ffmpeg builds.
     const val ENCODER_LOSS_FLOOR_DB = 59.0
 
-    // A fade that is over well before the probe, and an authored opacity it settles on below full strength.
     val SHORT_FADE = 500.milliseconds
     val SETTLED_POSITION = 1.seconds
     const val SETTLED_FRAME = 30
     const val SETTLED_OPACITY = 0.5f
 
-    // A window in the middle of the fixture, with a scrub landing short of it, one well inside it
-    // and one well past it. Every scrub sits a third of the way into a frame period, so the pump
-    // opens on the slot it sits in and the overlay's branch has to be carried onto that slot too.
     val WINDOW = TimeRange.of(500.milliseconds, 1_500.milliseconds)
     val BEFORE_WINDOW = 210.milliseconds
     val INSIDE_WINDOW = 810.milliseconds

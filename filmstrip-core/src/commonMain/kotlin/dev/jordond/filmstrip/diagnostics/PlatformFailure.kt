@@ -73,11 +73,6 @@ public fun EngineComponents.attachFailure(
   failureNotes.attach(error, failure)
 }
 
-/**
- * The [PlatformFailure]s backends attached and the boundary has not reported yet, matched by identity.
- *
- * One per [EngineComponents], so a failure only reaches the listeners of the instance it happened in.
- */
 @OptIn(ExperimentalAtomicApi::class)
 internal class FailureNotes {
   private val notes = AtomicReference(emptyList<Pair<Any, PlatformFailure>>())

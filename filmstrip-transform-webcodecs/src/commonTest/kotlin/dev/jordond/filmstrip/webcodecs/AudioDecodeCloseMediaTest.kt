@@ -22,11 +22,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * What a decode leaves behind in the sink it was reading when it stops short of the span's end, read off
- * a generated clip. A stopped decode has to close the sink's iterator, or the sink stays parked on a full
- * queue of open samples with its decoder alive.
- */
 class AudioDecodeCloseMediaTest {
   @Test
   fun aDecodeCancelledBeforeItsFirstBufferClosesTheSink() =
@@ -62,10 +57,6 @@ class AudioDecodeCloseMediaTest {
       reader.close()
     }
 
-  /**
-   * Runs a decode the sink answers [answered] pulls for and then leaves waiting, cancels it there, and
-   * answers with how many times the sink was closed.
-   */
   private suspend fun TestScope.closesAfterCancelling(answered: Int): Int {
     val reader = opened()
     val track = reader.firstAudioTrack().shouldNotBeNull()

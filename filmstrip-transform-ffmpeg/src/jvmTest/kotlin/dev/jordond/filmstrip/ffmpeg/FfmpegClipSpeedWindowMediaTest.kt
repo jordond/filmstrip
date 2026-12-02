@@ -26,12 +26,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a preview window draws for a clip at speed, read through a real ffmpeg.
- *
- * A window opened on a slot has to hand over the frame the graph reaches on that slot when read forward from its head,
- * which runs the graph the export writes. The frames are compared byte for byte, since both come through one sink.
- */
 class FfmpegClipSpeedWindowMediaTest {
   private val frames = FilterFrames()
 
@@ -101,8 +95,6 @@ class FfmpegClipSpeedWindowMediaTest {
     }
   }
 
-  // A grade and a caption fading over the clip's whole length, so a window whose clock restarted draws the fade at its
-  // opening value.
   private fun clipEffects(length: Duration): List<EffectSpec> =
     listOf(
       Brightness(GAIN),

@@ -17,13 +17,6 @@ import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
 
-/**
- * A PNG in each pixel format this ffmpeg's PNG encoder writes, decoded by [FfmpegPictureDecoder] and held against the
- * samples the JDK reads out of the same file.
- *
- * The decode hands the picture back through the PNG the child writes on its standard output, so every format a source
- * can reach that PNG in is here, the palette and one-bit ones the decode writes out as another format among them.
- */
 class FfmpegPicturePngFormatsMediaTest {
   private val decoder = FfmpegPictureDecoder(hostFfmpeg)
 
@@ -51,8 +44,6 @@ class FfmpegPicturePngFormatsMediaTest {
       is StoredSamples.Rgba16 -> samples.rgba.map { it.toInt() and WIDE }
     }
 
-  // The samples [image] stores, as packed ARGB at eight bits or fewer and as four sixteen-bit samples a texel past
-  // that, read off its palette or its raster so the JDK converts nothing.
   private fun stored(image: BufferedImage): List<Int> {
     if (image.colorModel is IndexColorModel) {
       return image.getRGB(0, 0, image.width, image.height, null, 0, image.width).toList()
@@ -71,7 +62,6 @@ class FfmpegPicturePngFormatsMediaTest {
   }
 
   private fun pattern(format: String): ByteArray {
-    // testsrc2 draws even sizes only, so the odd one is cut out of the next size up.
     val drawn = "testsrc2=s=${PATTERN.width + 1}x${PATTERN.height + 1}:d=1:alpha=160"
     val source = "$drawn,format=rgba,crop=${PATTERN.width}:${PATTERN.height}:0:0"
     val command =

@@ -24,13 +24,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The lowering from a resolved composition onto AVFoundation.
- *
- * Span tiling is the thing worth asserting here. A gap or an overlap between two spans fails the
- * render with `AVErrorInvalidVideoComposition`, which names no clip and no time, so it has to be
- * caught where the spans are built, not where they are used.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AvCompositionTest : AvCompositionCase() {
   @Test
@@ -46,10 +39,6 @@ class AvCompositionTest : AvCompositionCase() {
       }
     }
 
-  // A pass used to be laid whole and only then measured against the end, so a track handed a
-  // composition longer than its own laid run opened another pass and ran the file past it. The
-  // plan's duration is deliberately past the laid run here, which is what that loop read. The
-  // time past the run is held on the last pass's last frame rather than laid as another pass.
   @Test
   fun `lays one span per pass of a looping track and stops where the laid list ends`() =
     runTest {
@@ -83,8 +72,6 @@ class AvCompositionTest : AvCompositionCase() {
       }
     }
 
-  // Every clip's effects were resolved against that clip's own frame, so the attributes a span
-  // carries have to be that frame, never the output's.
   @Test
   fun `measures each span against its own clip's frame`() =
     runTest {
@@ -108,8 +95,6 @@ class AvCompositionTest : AvCompositionCase() {
       }
     }
 
-  // The clip covering no slot has no span, so a swap that paired spans with clips by position alone would hand the
-  // last span the middle clip's frame, or refuse the swap for holding one span fewer than there are clips.
   @Test
   fun `keeps each span on its own clip across a swap when a clip lays no video`() =
     runTest {
@@ -123,8 +108,6 @@ class AvCompositionTest : AvCompositionCase() {
         listOf(laid[0], laid[2]).map { it.info.video?.displaySize }
     }
 
-  // A still holds no track of any type, so an empty range would leave an image-only composition
-  // with no duration at all and nothing able to open it.
   @Test
   fun `gives an image clip a real slot on the timeline`() =
     runTest {
@@ -135,8 +118,6 @@ class AvCompositionTest : AvCompositionCase() {
       composition.spans.single().start shouldBe Duration.ZERO
     }
 
-  // A trailing empty range is discarded, so a still last in the sequence used to lose its time off
-  // the end of the timeline.
   @Test
   fun `keeps an image clip's slot when it is last`() =
     runTest {
@@ -155,8 +136,6 @@ class AvCompositionTest : AvCompositionCase() {
       composition.spans.last().start shouldBe 1.seconds
     }
 
-  // A swap rebuilds the spans over the slots they already hold, and a still dropped on the way
-  // would leave a preview drawing the seed's own frame from the next parameter change on.
   @Test
   fun `keeps an image clip's still across a parameter swap`() =
     runTest {
@@ -168,8 +147,6 @@ class AvCompositionTest : AvCompositionCase() {
       composition.spans.single().still shouldBe MediaSource.Image(PHOTO_IMAGE, PHOTO)
     }
 
-  // A crop or a scale changing a clip's fit moves nothing on the timeline, so a swap has to carry the clip's new
-  // placement across rather than keep drawing at the old one.
   @Test
   fun `takes each clip's new placement across a parameter swap`() =
     runTest {
@@ -200,12 +177,8 @@ class AvCompositionTest : AvCompositionCase() {
     }
 
   private companion object {
-    // A track offset that divides neither the pass length nor the run, so a span counted from the
-    // wrong place lands somewhere the tiling assertion can see.
     val BED_START = 700.milliseconds
 
-    // How far the composition runs past the track's own laid run, which is the room a pass laid
-    // whole and only then measured would have overrun into.
     val BEYOND_THE_RUN = 900.milliseconds
   }
 }

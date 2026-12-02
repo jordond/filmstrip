@@ -14,7 +14,6 @@ class StraightReadTest {
         (0 to 1) to doubleArrayOf(0.0, 0.0, 1.0, 0.25),
         (1 to 1) to doubleArrayOf(0.0, 0.0, 0.0, 0.0),
       )
-    // A third of the way across and a quarter of the way down from the first texel's centre.
     val u = (0.5 + THIRD) / 2
     val v = (0.5 + QUARTER) / 2
     val weights = listOf((1 - THIRD) * (1 - QUARTER), THIRD * (1 - QUARTER), (1 - THIRD) * QUARTER, THIRD * QUARTER)

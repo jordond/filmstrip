@@ -1,11 +1,5 @@
 package dev.jordond.filmstrip.picture.bytes
 
-/**
- * A bounds checked view of [bytes] up to [end], read the way picture containers lay their fields out.
- *
- * Every read past [end] throws [MalformedPicture], so a container reader can walk untrusted bytes and catch one
- * exception for the whole walk.
- */
 internal class ByteView(
   val bytes: ByteArray,
   val end: Int,
@@ -106,10 +100,6 @@ internal class MalformedPicture : Exception()
 
 internal fun malformed(): Nothing = throw MalformedPicture()
 
-/**
- * Runs [read] over a piece of a container that is not understood when malformed, so a bad piece gives null and
- * defers to the next description instead of failing the whole container.
- */
 internal inline fun <T : Any> deferring(read: () -> T?): T? =
   try {
     read()
@@ -123,8 +113,6 @@ internal fun fourcc(name: String): Int = name.fold(0) { code, char -> (code shl 
 
 internal fun ascii(text: String): ByteArray = ByteArray(text.length) { text[it].code.toByte() }
 
-// Four 256 entry tables back to back, the first the plain CRC-32 table and each next one the effect of a further zero
-// byte, so four bytes are folded in at a time.
 private val CRC_TABLE =
   IntArray(1024).also { table ->
     for (index in 0 until 256) {

@@ -13,9 +13,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Probes an MP4 cut off part way through its media data and checks the browser refuses it the way every prober does.
- */
 class BrowserTruncatedSourceProbeTest {
   @Test
   fun aFileCutShortOfItsLastSampleIsRefused() =

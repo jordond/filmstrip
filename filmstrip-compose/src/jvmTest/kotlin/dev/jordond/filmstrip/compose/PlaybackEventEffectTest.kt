@@ -20,8 +20,6 @@ class PlaybackEventEffectTest {
         PlaybackEventEffect(player) { event -> received += event }
       }
 
-      // Two loads: the one preview() issues while the player is being built, which no collector
-      // could have seen, and the one the binding issues once the composition is running.
       engine.loads.size shouldBe 2
       received shouldBe listOf(PlaybackEvent.FirstFrameRendered)
 

@@ -49,10 +49,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What the odd-crop media tests share: an ffmpeg backend, the clips they export and the frame read back from the file
- * written.
- */
 abstract class OddCropMediaCase {
   internal val filmstrip =
     Filmstrip {
@@ -115,8 +111,6 @@ abstract class OddCropMediaCase {
       y: Int,
     ): List<Int> = List(RGB) { rgb[(y * size.width + x) * RGB + it].toInt() and 0xFF }
 
-    // An edge line is stray when it differs from the line inside it: the picture and the fill are flat, so a column of
-    // chroma padding or of another clip's picture shows against its neighbour.
     fun strayEdges(): List<String> {
       val column = { x: Int -> List(size.height) { pixel(x, it) } }
       val row = { y: Int -> List(size.width) { pixel(it, y) } }
@@ -162,8 +156,6 @@ abstract class OddCropMediaCase {
     return frame
   }
 
-  // The crop keeps a white line on its first and on its last row, so a row lost at the foot leaves the written frame
-  // with no white line there. The planner's frame may be a row shorter than the cut, which scales the cut a little.
   internal fun assertMarkedRows(written: Written) {
     val column = written.size.width / 2
     val rows = List(written.size.height) { written.green(column, it) }
@@ -184,7 +176,6 @@ abstract class OddCropMediaCase {
     }
   }
 
-  // The frame the planner writes for [size] standing for [aspect], asked of the shared function.
   internal fun alignedFrame(
     size: Size,
     aspect: Float,
@@ -192,8 +183,6 @@ abstract class OddCropMediaCase {
 
   internal fun flatClip(size: Size): File = writeClip(size, "", GRAY_CLIP)
 
-  // A mid gray frame with a white line along the first and last row the clip's crop keeps. The crop is anchored to the
-  // centre, so it is the rows or the columns either side of the middle.
   internal fun markedClip(
     size: Size,
     cut: Size,
@@ -238,16 +227,12 @@ abstract class OddCropMediaCase {
     const val WHITE_CLIP = "white"
     const val RED_CLIP = "red"
 
-    // A lossy encode moves a flat field a few codes, where a line of padding beside a white picture differs by two
-    // hundred. A fifth of that step is far above the one and far below the other.
     const val EDGE_TOLERANCE = 40
     const val GRAY_FLOOR = 60
     const val WHITE_FLOOR = 180
 
-    // Red's lead over the other two channels: a saturated red is about two hundred, a neutral pixel none.
     const val RED_FLOOR = 120
 
-    // A frame's time inside the second of two clips a second long.
     const val SECOND_CLIP_AT = 1.5
     val PORTRAIT = Size(180, 320)
     val LANDSCAPE = Size(320, 180)

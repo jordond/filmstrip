@@ -15,15 +15,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * The message an [ExportException] leaves on the [FilmstripError] it is classified as.
- *
- * media3 gives most failures a fixed message naming the stage, like "Muxer error", and puts what happened in the
- * cause. These build the exceptions with media3's own factories and check that the cause reaches the caller.
- *
- * An [ExportException] stamps itself with `SystemClock.elapsedRealtime()`, which the host's android.jar does not
- * implement, so the clock is stubbed out.
- */
 class Media3ErrorsTest {
   @BeforeTest
   fun stubClock() {
@@ -96,7 +87,6 @@ class Media3ErrorsTest {
       "Asset loader error: read failed: codec released"
   }
 
-  // IOException(Throwable) takes the cause's toString() as its own message.
   @Test
   fun `a cause the wrapper above it already quotes is named once`() {
     val missing = FileNotFoundException("/sdcard/clip.mp4: open failed: ENOENT")
@@ -150,7 +140,6 @@ class Media3ErrorsTest {
     underlying.message shouldBe "media3 reported error code ${ExportException.ERROR_CODE_MUXING_TIMEOUT}."
   }
 
-  // The watchdog's abort goes through a factory media3 keeps to its own package.
   private fun muxerException(
     cause: Throwable,
     errorCode: Int,
@@ -160,7 +149,6 @@ class Media3ErrorsTest {
       .apply { isAccessible = true }
       .invoke(null, cause, errorCode) as ExportException
 
-  // Every factory media3 exposes sets a message, so only the private constructor can leave it out.
   private fun exportException(
     message: String?,
     cause: Throwable?,

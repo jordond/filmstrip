@@ -148,18 +148,8 @@ public class PlayerFeatures
   constructor(
     private val supported: Set<PlayerFeature>,
   ) {
-    /**
-     * Checks for one feature.
-     *
-     * @return true when [feature] is available on this device.
-     */
     public fun supports(feature: PlayerFeature): Boolean = feature in supported
 
-    /**
-     * Lists what this backend has, for diagnostics.
-     *
-     * @return every supported feature.
-     */
     public fun all(): Set<PlayerFeature> = supported
 
     override fun toString(): String = "PlayerFeatures($supported)"

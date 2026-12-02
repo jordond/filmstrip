@@ -47,11 +47,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A [TapeAudio] in an AVFoundation export, read back as decoded samples and held to [tapeAudioParams].
- *
- * [TestTones] runs ahead of it, so the tape is handed tones whose level and pitch are known.
- */
 @OptIn(ExperimentalForeignApi::class, InternalFilmstripApi::class)
 class AppleTapeAudioMediaTest {
   private val filmstrip =
@@ -100,8 +95,6 @@ class AppleTapeAudioMediaTest {
       bend.depthAt(params.flutterRateHz) shouldBe (params.flutterDepth plusOrMinus params.flutterDepth * BEND_TOLERANCE)
     }
 
-  // AVFoundation's limit, not the tape's: two exports of an edit with no effect at all decode a few parts in ten
-  // million apart, so the same tape is held to that and another seed is shown to sit far outside it.
   @Test
   fun twoExportsOfOneTapeDecodeToTheSameSamples() =
     runTest(timeout = TIMEOUT) {
@@ -141,8 +134,6 @@ class AppleTapeAudioMediaTest {
       audio.rms(WHOLE - FADE / 4, FADE / 8) shouldBeLessThan hiss * FADED
     }
 
-  // A preview's tap cannot hand a frame back early, so its sound runs late by the kernel's latency. That moves no
-  // level and no bend, which are what is read here.
   @Test
   fun aPreviewPlaysTheBandTheHissAndTheBendTheParamsGive() =
     runTest(timeout = TIMEOUT) {
@@ -195,7 +186,6 @@ class AppleTapeAudioMediaTest {
       audioOf(output).also { NSFileManager.defaultManager.removeItemAtPath(output, error = null) }
     }
 
-  // What the preview's own composition and audio mix play, read the way its player mixes them.
   private suspend fun previewed(edit: Composition): AudioProbe =
     withContext(Dispatchers.Default) {
       val resolved =
@@ -237,7 +227,6 @@ class AppleTapeAudioMediaTest {
     const val HALF_SPEED = 0.5
     const val CORNER = 0.7071f
 
-    // What an AAC encoder and the read of a short window leave of a level, a corner, a noise floor and a bend.
     const val LEVEL_TOLERANCE = 0.1f
     const val CORNER_TOLERANCE = 0.07f
     const val HISS_TOLERANCE = 0.2f
@@ -246,7 +235,6 @@ class AppleTapeAudioMediaTest {
     const val BEND_TOLERANCE = 0.1
     const val CODEC_JITTER = 1e-5f
 
-    // Nothing is encoded on the way out of a preview, so it is held closer.
     const val PREVIEW_TOLERANCE = 0.03f
     const val PREVIEW_HISS_TOLERANCE = 0.05f
     const val PREVIEW_BEND_TOLERANCE = 0.05

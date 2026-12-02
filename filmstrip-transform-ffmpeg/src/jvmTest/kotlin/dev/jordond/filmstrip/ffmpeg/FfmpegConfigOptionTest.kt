@@ -9,9 +9,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Which config the ffmpeg backend runs when the block sets one through `ffmpegBackend(config)`.
- */
 class FfmpegConfigOptionTest {
   @Test
   fun `a discovered backend runs the config the block set`() {

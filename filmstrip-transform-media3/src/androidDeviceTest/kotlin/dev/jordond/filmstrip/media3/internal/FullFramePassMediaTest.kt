@@ -18,13 +18,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * One full-frame draw of a fragment shader over an input texture, read back off a real GL context.
- *
- * On a device because the draw needs EGL, which the host stubs do not answer.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a method name.
- */
 class FullFramePassMediaTest {
   private lateinit var display: EGLDisplay
   private lateinit var context: EGLContext
@@ -53,7 +46,6 @@ class FullFramePassMediaTest {
     }
   }
 
-  // Left and right halves differ, so a draw that mirrored the frame or sampled one texel everywhere reads wrong.
   @Test
   fun everyTexelIsDrawnWhereItSitsWithTheUniformsSetOnBuild() {
     val pass = FullFramePass(useHdr = false, fragmentShader = SCALING_SHADER) { setFloatUniform("uScale", HALF) }
@@ -74,7 +66,6 @@ class FullFramePassMediaTest {
     }
   }
 
-  // The left and right pixels in the middle row of the input drawn through pass, as red, green and blue codes.
   private fun draw(pass: FullFramePass): Pair<IntArray, IntArray> {
     val input =
       Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).apply {
@@ -134,7 +125,6 @@ class FullFramePassMediaTest {
     const val RIGHT_GREEN = 180
     const val RIGHT_BLUE = 220
 
-    // One code for the rounding of a halved 8-bit sample, and one for the driver's.
     const val TOLERANCE = 2
 
     val SCALING_SHADER =

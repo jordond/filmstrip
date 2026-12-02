@@ -13,34 +13,18 @@ import kotlin.js.JsString
 import kotlin.js.toBoolean
 import kotlin.js.toJsString
 
-/**
- * The app's end of the message channel to the page that framed it.
- *
- * Takes messages only from the parent window on this origin, and ignores any it does not know.
- *
- * @param onControl Receives each change the page asks for.
- * @param onPageHidden Receives whether the page is hidden, once now and on every change after.
- * @param onGesture Runs inside the handler of each gesture on the app's own document.
- */
 internal class TryBridge(
   private val onControl: (Control) -> Unit,
   private val onPageHidden: (Boolean) -> Unit,
   private val onGesture: () -> Unit,
 ) {
-  /**
-   * Starts listening.
-   */
   fun start() {
     window.addEventListener("message", ::receive)
     document.addEventListener("visibilitychange", { onPageHidden(pageIsHidden()) })
     onPageHidden(pageIsHidden())
-    // The events a browser counts as a gesture, heard ahead of the picture since it may keep them to itself.
     GESTURES.forEach { name -> window.addEventListener(name, { onGesture() }, true) }
   }
 
-  /**
-   * Sends one encoded message to the page.
-   */
   fun send(message: String) {
     window.parent.postMessage(message.toJsString(), window.location.origin)
   }
@@ -53,9 +37,6 @@ internal class TryBridge(
   }
 }
 
-/**
- * Parses one message from the page with the browser's own parser, or null for anything it does not know.
- */
 internal fun decodeControl(text: String): Control? {
   if (text.length > MAX_WIRE_CHARS) return null
   val parsed = parseOrNull(text) ?: return null
@@ -77,7 +58,6 @@ private fun pageIsHidden(): Boolean = js("document.hidden")
 private fun isFromParent(event: MessageEvent): Boolean =
   js("event.origin === window.location.origin && event.source === window.parent")
 
-// Null for text that is not JSON, and for JSON that is not an object.
 private fun parseOrNull(text: String): JsAny? =
   js(
     """

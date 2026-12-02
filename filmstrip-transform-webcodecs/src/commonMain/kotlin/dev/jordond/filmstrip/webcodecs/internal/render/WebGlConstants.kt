@@ -1,7 +1,5 @@
 package dev.jordond.filmstrip.webcodecs.internal.render
 
-// The WebGL2 enums every pass here passes to the context, spelled once for all of them.
-
 internal const val GL_ARRAY_BUFFER: Int = 0x8892
 internal const val GL_BLEND: Int = 0x0BE2
 internal const val GL_BROWSER_DEFAULT_WEBGL: Int = 0x9244
@@ -43,7 +41,4 @@ internal const val GL_UNSIGNED_BYTE: Int = 0x1401
 internal const val GL_UNSIGNED_SHORT: Int = 0x1403
 internal const val GL_VERTEX_SHADER: Int = 0x8B31
 
-/**
- * How many vertices the unit quad every pass draws as a triangle strip carries.
- */
 internal const val QUAD_VERTICES: Int = 4

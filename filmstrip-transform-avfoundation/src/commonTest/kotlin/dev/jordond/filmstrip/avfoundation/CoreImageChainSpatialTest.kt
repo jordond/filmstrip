@@ -59,12 +59,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * A blur drawn through a real Apple chain at each scope, read against the shared reference.
- *
- * The edit resolves against a written clip, and the chain draws a frame built here in its place, so every read is of
- * exact codes rather than of an encoder's.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CoreImageChainSpatialTest {
   @Test
@@ -75,7 +69,6 @@ class CoreImageChainSpatialTest {
       val width = plain.width
       val left = plain.pictureLeft()
       val alpha = DoubleArray(width * CLIP_HEIGHT) { if (it % width in left until left + CLIP_WIDTH) 1.0 else 0.0 }
-      // Each row of the picture is one level, so its middle column is every column of it.
       val picture = DoubleArray(width * CLIP_HEIGHT) { plain.red[it / width * width + width / 2].toDouble() }
       val reference = blurPlane(picture, alpha, width, CLIP_HEIGHT, SIGMA.toDouble())
 
@@ -87,7 +80,6 @@ class CoreImageChainSpatialTest {
           worst = maxOf(worst, abs(blurred.red[index] - reference[index]))
         }
       }
-      // A row on the blur's ramp, read at the picture's edge and in its middle.
       val row = (CLIP_HEIGHT / 2 - RAMP_ROWS) * width
       withClue("the picture's edge read ${blurred.red[row + left]} and its middle ${blurred.red[row + width / 2]}") {
         abs(blurred.red[row + left] - blurred.red[row + width / 2]) * FULL shouldBeLessThanOrEqualTo BLUR_CODES
@@ -131,8 +123,6 @@ class CoreImageChainSpatialTest {
       val sharp = drawn(Composition(listOf(Track(listOf(Clip(clip(), effects = listOf(overlay)))))))
       val blurred =
         drawn(Composition(listOf(Track(listOf(Clip(clip(), effects = listOf(GaussianBlur(SIGMA), overlay)))))))
-      // Where the overlay draws opaque, so no picture shows through it. Those beside its scaled up edge, where a blur
-      // of the overlay would pull it toward the picture, are the reads that matter.
       val inside = sharp.red.indices.filter { abs(sharp.red[it] - OVERLAY_CODE) < OPAQUE_OVERLAY }
       inside.size shouldBeGreaterThan 0
       val worst = inside.maxOf { abs(blurred.red[it] - sharp.red[it]) }
@@ -141,7 +131,6 @@ class CoreImageChainSpatialTest {
       }
     }
 
-  // The clip contained in a layout twice its width, with bars of the fill either side at its own size.
   private suspend fun contained(
     clipEffects: List<EffectSpec>,
     compositionEffects: List<EffectSpec>,
@@ -152,7 +141,6 @@ class CoreImageChainSpatialTest {
       fill = Fill.Solid(FILL_ARGB),
     )
 
-  // Where the picture starts in a frame of [contained], with the frame's size checked on the way.
   private fun Pixels.pictureLeft(): Int {
     height shouldBe CLIP_HEIGHT
     width shouldBe 2 * CLIP_WIDTH
@@ -191,7 +179,6 @@ class CoreImageChainSpatialTest {
 
   private fun clipPath(): String = TestScratch.directory + "filmstrip-apple-chain-spatial.mp4"
 
-  // The red codes of [image] in its BT.709 buffer, rows from the top.
   private fun codesOf(
     image: CIImage,
     width: Int,
@@ -216,8 +203,6 @@ class CoreImageChainSpatialTest {
     return FloatArray(width * height) { values[it * CHANNELS] }
   }
 
-  // The frame the chain draws in place of the decoded one: the clip's size, light on its top half and dark on its
-  // bottom, in BT.709 codes.
   private fun source(): CIImage {
     val values = FloatArray(CLIP_WIDTH * CLIP_HEIGHT * CHANNELS)
     for (index in 0 until CLIP_WIDTH * CLIP_HEIGHT) {
@@ -259,14 +244,12 @@ class CoreImageChainSpatialTest {
     const val CHANNELS = 4
     const val FULL = 255.0
 
-    // The size writeTaggedBars writes, which the drawn frame stands in for.
     const val CLIP_WIDTH = 640
     const val CLIP_HEIGHT = 360
 
     const val SIGMA = 0.05f
     val WIDE = AspectRatio(32, 9)
 
-    // Rows above the middle, where the blur of the edge there is part way along its ramp.
     const val RAMP_ROWS = 10
     const val LIGHT = 0.85f
     const val DARK = 0.15f
@@ -275,10 +258,8 @@ class CoreImageChainSpatialTest {
 
     const val OVERLAY_CODE = 0x20 / 255f
 
-    // A pixel this close to the overlay's own code shows none of the picture under it.
     const val OPAQUE_OVERLAY = 1e-3f
 
-    // Core Image's Gaussian against the plan's box, taps and linear read back up.
     const val BLUR_CODES = 2.0
   }
 }

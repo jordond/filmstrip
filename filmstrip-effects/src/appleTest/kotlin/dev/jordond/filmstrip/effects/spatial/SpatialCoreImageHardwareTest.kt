@@ -51,13 +51,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A blur and a vignette drawn through Core Image, each read against the shared function it lowers.
- *
- * On SDR a frame goes in and comes out in the codes of the BT.709 buffer. On a kept grade it is linear BT.2020 light
- * with reference white at one, and each read is carried to the SDR signal [sdrSignalFromNits] gives it, which is the
- * domain both effects run in.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SpatialCoreImageHardwareTest {
   private val resolver = BuiltInEffectResolver()
@@ -88,9 +81,6 @@ class SpatialCoreImageHardwareTest {
   fun `a blur on a kept hlg grade matches the shared plan on the sdr signal`() =
     assertBlurMatches(Size(WIDTH, HEIGHT), HdrTransfer.Hlg, across = true)
 
-  // Core Image decodes a colored HLG pixel through an opto-optical transfer that reads all three channels at once, so
-  // its light is not a power of the signal the blur runs on. Only a colored edge tells the two apart, and the middle of
-  // the edge is where each side counts for most.
   @Test
   fun `a blur across a colored hlg edge matches the shared plan on the sdr signal`() {
     val size = Size(WIDTH, HEIGHT)
@@ -141,7 +131,6 @@ class SpatialCoreImageHardwareTest {
         worst = maxOf(worst, abs(drawn.red[index] - expected[index]))
       }
     }
-    // The picture's first row, beside the bar, reads as its middle does, since every row of it is the same.
     val edge = BAR * WIDTH + WIDTH / 4
     val middle = HEIGHT / 2 * WIDTH + WIDTH / 4
     withClue("the picture's edge read ${drawn.red[edge]} and its middle ${drawn.red[middle]}") {
@@ -176,8 +165,6 @@ class SpatialCoreImageHardwareTest {
     spatialKernelLimit(kernelsExist = true) { true } shouldBe null
   }
 
-  // Reads a blur of an edge down the frame, or across it with [across], against the shared reference run on the frame
-  // without it, in the domain the effects run in.
   private fun assertBlurMatches(
     size: Size,
     transfer: HdrTransfer?,
@@ -244,8 +231,6 @@ class SpatialCoreImageHardwareTest {
     .shouldBeInstanceOf<EffectResolution.Resolved>()
     .effect.step
 
-  // The red channel and the alpha of every pixel of [image], rows from the top, in BT.709 codes on SDR and in light on
-  // a grade, premultiplied as Core Image renders them.
   private fun pixelsOf(
     image: CIImage,
     size: Size,
@@ -271,8 +256,6 @@ class SpatialCoreImageHardwareTest {
     return Pixels(FloatArray(pixels) { values[it * CHANNELS] }, FloatArray(pixels) { values[it * CHANNELS + 3] })
   }
 
-  // A grey frame whose level at each pixel is [level] and whose alpha is [alpha], in BT.709 codes on SDR and in light
-  // on a grade.
   private fun frameOf(
     size: Size,
     transfer: HdrTransfer?,
@@ -309,7 +292,6 @@ class SpatialCoreImageHardwareTest {
     }
   }
 
-  // Every channel of every pixel of [image] as HLG codes, rows from the top.
   private fun hlgCodesOf(
     image: CIImage,
     size: Size,
@@ -333,7 +315,6 @@ class SpatialCoreImageHardwareTest {
     return values
   }
 
-  // An opaque frame whose red, green and blue HLG codes at each pixel are [codes].
   private fun hlgFrameOf(
     size: Size,
     codes: (Int, Int) -> List<Float>,
@@ -371,7 +352,6 @@ class SpatialCoreImageHardwareTest {
       CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearITUR_2020)
     }
 
-  // A code on SDR, and on a grade the SDR signal the light at reference white one encodes to.
   private fun signalOf(
     value: Float,
     transfer: HdrTransfer?,
@@ -398,14 +378,12 @@ class SpatialCoreImageHardwareTest {
     storedSize = size,
   )
 
-  // Premultiplied red and alpha, rows from the top.
   private class Pixels(
     val red: FloatArray,
     val alpha: FloatArray,
   )
 
   private companion object {
-    // A sigma of 0.05 boxes this down by two, which divides it, and a sigma of 0.07 by three, which does not.
     const val WIDTH = 320
     const val HEIGHT = 180
     const val CHANNELS = 4
@@ -413,7 +391,6 @@ class SpatialCoreImageHardwareTest {
     const val MID_SIGMA = 0.05f
     const val UNEVEN_SIGMA = 0.07f
 
-    // The rows of clear bar above and below the picture in the frame with bars.
     const val BAR = 40
     const val FULL = 255.0
 
@@ -428,7 +405,6 @@ class SpatialCoreImageHardwareTest {
         features = emptySet(),
       )
 
-    // Mid codes and, on a grade, light above white on one side and well below it on the other.
     const val SDR_LIGHT = 0.85f
     const val SDR_DARK = 0.15f
     const val SDR_GREY = 0.6f
@@ -436,20 +412,15 @@ class SpatialCoreImageHardwareTest {
     const val GRADE_DARK = 0.1f
     const val GRADE_GREY = 1.3f
 
-    // Two colored HLG pixels, each channel a long way from the same channel on the other side.
     val HLG_WARM = listOf(0.75f, 0.45f, 0.2f)
     val HLG_COOL = listOf(0.2f, 0.3f, 0.75f)
 
-    // Core Image's Gaussian against the plan's box, taps and linear read back up.
     const val BLUR_CODES = 2.0
 
-    // A float render of a per pixel gain, so only the kernel's own rounding.
     const val VIGNETTE_CODES = 0.5
 
-    // A blur of an edge 0.7 codes tall at a sigma of 16 pixels moves the columns beside it by far more than this.
     const val SHARP_SPREAD = 0.15
 
-    // The centre, a point part way down the ramp, one near the radius on the diagonal and one near a corner.
     val VIGNETTE_POINTS = listOf(0.5 to 0.5, 0.15 to 0.5, 0.2 to 0.2, 0.03 to 0.05)
   }
 }

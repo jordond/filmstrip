@@ -20,12 +20,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Animated pictures decoded into the one eight-bit atlas the browser holds, compared with the fixture painter.
- *
- * Every expected canvas is painted texel by texel from the operation list the file was written from, never read from
- * the file.
- */
 class WebAnimatedAtlasTest {
   @Test
   fun everyContainerHoldsTheCanvasThePainterShowsOnEachFrame() =
@@ -75,7 +69,6 @@ class WebAnimatedAtlasTest {
       refused.message shouldBe ANIMATED_AVIF_REFUSED
     }
 
-  // The count is the one core makes for a browser, which holds one four-byte atlas copy of every frame.
   @Test
   fun aPictureWhosePeakPassesTheCeilingIsRefusedWithCoresSentence() =
     runTest {
@@ -147,7 +140,6 @@ class WebAnimatedAtlasTest {
   private companion object {
     const val DEFAULT_CEILING = 1L shl 30
 
-    // An ftyp box whose major brand is `avis`, which is how an AVIF image sequence names itself.
     val ANIMATED_AVIF =
       byteArrayOf(0, 0, 0, 24) + "ftypavis".encodeToByteArray() + byteArrayOf(0, 0, 0, 0) +
         "avisavif".encodeToByteArray()

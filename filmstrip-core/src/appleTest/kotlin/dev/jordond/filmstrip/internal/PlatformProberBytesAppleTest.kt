@@ -29,9 +29,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a probe of a buffer says when the buffer can't be written to a file, and where it waits while one is written.
- */
 @OptIn(
   ExperimentalForeignApi::class,
   ExperimentalAtomicApi::class,
@@ -55,8 +52,6 @@ class PlatformProberBytesAppleTest {
       }
     }
 
-  // The thread pool this test runs on is its own, so it can still report once every Default worker is parked. Default
-  // is Grand Central Dispatch here, which grows past the core count, so it takes more probes than its 64 thread width.
   @Test
   fun `probes waiting on a writer leave Default free`() =
     runTest(timeout = 2.minutes) {

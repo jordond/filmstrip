@@ -37,12 +37,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the media3 engine carries onto the player it builds for a different video graph.
- *
- * Only the primary track of a planned edit carries video today, so the second video sequence is laid in by the planner
- * here, on the plan the engine is handed.
- */
 @ExperimentalApi
 class AndroidPlayerSwapMediaTest {
   @Test
@@ -80,9 +74,6 @@ class AndroidPlayerSwapMediaTest {
       }
     }
 
-  // The emulator has no ten-bit decoder, so a tone mapped frame cannot be read here. The planner stubs the grade on an
-  // SDR
-  // fixture, which is enough to pin the player that graph needs and the transport it takes.
   @Test
   fun aSpecThatFlipsTheGradeBuildsANewPlayerAndCarriesTheTransport() =
     contractTest { scope ->
@@ -117,8 +108,6 @@ class AndroidPlayerSwapMediaTest {
       }
     }
 
-  // A flip carries an SD clip's colour. The grade is stubbed, since the emulator has no ten-bit decoder, and a patch
-  // the SD head moves by more than the tolerance is what would show a new player that lost it.
   @Test
   fun anSdClipReadsTheSameOnTheNewPlayerUnderEveryHdrMode() =
     contractTest { scope ->
@@ -173,9 +162,6 @@ class AndroidPlayerSwapMediaTest {
       Handler(applicationLooper).post { waiting.resume(read()) }
     }
 
-  /**
-   * Plans every edit as usual, and gives the plan of [layered] its primary track a second time as another track.
-   */
   private class SecondVideoSequencePlanner(
     private val layered: Composition,
   ) : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
@@ -208,9 +194,6 @@ class AndroidPlayerSwapMediaTest {
       )
   }
 
-  /**
-   * Plans every edit as usual, and reports the tone mapped grade whenever the export spec asks for it.
-   */
   private class StubbedGradePlanner : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
     override suspend fun plan(
       composition: Composition,

@@ -3,20 +3,6 @@ package dev.jordond.filmstrip.compose.ui.interaction
 import dev.jordond.filmstrip.compose.ui.geometry.TimelineScale
 import kotlin.time.Duration
 
-/**
- * The calls one press, drag and release makes, in order.
- *
- * The ordering is a plain state machine apart from the pointer loop that drives it. A press begins exactly one scrub
- * whatever arrives next, a drag outside one is ignored, and a release ends the scrub once.
- *
- * @param scale What turns a viewport x into a source time.
- * @param scrollPx How far the timeline has scrolled, in content pixels.
- * @param sourceOffset Where the player's zero sits on the timeline's clock, so
- * `timelineTime == playerTime + sourceOffset()` .
- * @param onStart Called once, as the gesture begins.
- * @param onSeek Called with the player time under the pointer, for the press and for every drag.
- * @param onEnd Called once, as the gesture ends or is cancelled.
- */
 internal class ScrubGesture(
   private val scale: TimelineScale,
   private val scrollPx: () -> Float,

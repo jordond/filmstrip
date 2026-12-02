@@ -69,7 +69,6 @@ class AnimatedApngsWriteTest {
     }
   }
 
-  // The size of every chunk of a PNG, its length, type, data and CRC, walked off the length fields after the signature.
   private fun chunkSizes(file: ByteArray): List<Int> {
     val sizes = mutableListOf<Int>()
     var at = SIGNATURE_BYTES

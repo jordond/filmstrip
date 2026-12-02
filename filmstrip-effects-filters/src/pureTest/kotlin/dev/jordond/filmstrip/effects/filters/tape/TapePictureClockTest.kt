@@ -17,9 +17,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Which time a [Vhs] draws its tape at, by its [TapeClock] and whether a preview clock is there.
- */
 class TapePictureClockTest {
   private val wall = Vhs(clock = TapeClock.Wall)
   private val composition = Vhs()

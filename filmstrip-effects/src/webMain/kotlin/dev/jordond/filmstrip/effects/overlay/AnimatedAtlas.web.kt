@@ -15,12 +15,6 @@ import dev.jordond.filmstrip.picture.animated.animatedPictureTooLarge
 import dev.jordond.filmstrip.picture.animated.compositeFrames
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * The frames of an animated picture composited into one eight-bit atlas, as [OverlayDecode.Animated] holds them.
- *
- * @property read The picture as [animatedRead] laid it out, which every overlay naming it resolves against.
- * @property codes The atlas as straight RGBA codes, four bytes a texel, row by row from the top left.
- */
 internal class AnimatedAtlas(
   val read: AnimatedFlipbookRead.Drawn,
   val codes: ByteArray,
@@ -30,15 +24,6 @@ internal class AnimatedAtlas(
   val color: PictureColor? get() = read.color
 }
 
-/**
- * Decodes [bytes] as an animated GIF, APNG or WebP into one atlas, or null when it is not animated.
- *
- * A browser decodes a WebP frame only asynchronously, so every one is decoded here and laid in its own cell of the
- * atlas, and the compositing that follows reads it back out of that cell and writes the composited frame over it. The
- * atlas is the one copy of the frames held, and the atlas side is checked against the page's texture side when the
- * overlay resolves. A file the reader refuses or whose peak passes [ceiling] is refused by name before any frame is
- * decoded.
- */
 internal suspend fun animatedAtlasOf(
   bytes: ByteArray,
   ceiling: Long,
@@ -81,8 +66,6 @@ internal suspend fun animatedAtlasOf(
   return OverlayDecode.Animated(AnimatedAtlas(drawn, codes))
 }
 
-// The straight codes of the still, decoded without premultiplying, laid in its frame's cell at the frame's region.
-// False when the browser could not decode it or it is not the size of its region.
 private suspend fun ByteArray.stage(
   atlasWidth: Int,
   grid: AtlasGrid,
@@ -128,9 +111,6 @@ private fun ByteArray.unstaged(
   return FrameSamples(region.size.width, region.size.height, samples, sixteenBit = false)
 }
 
-// A sixteen-bit sample as the eight-bit code nearest it, which gives an eight-bit file's own code back exactly. A
-// sixteen-bit APNG is drawn at eight bits on the browser because that is the browser's limit: the atlas is uploaded as
-// RGBA8, and a sixteen-bit texture format needs a WebGL extension that is not on every browser.
 internal fun codeOf(sample: Short): Byte = (((sample.toInt() and SAMPLE_MASK) + HALF_STEP) / EIGHT_BIT_STEP).toByte()
 
 private const val TEXEL_BYTES = 4

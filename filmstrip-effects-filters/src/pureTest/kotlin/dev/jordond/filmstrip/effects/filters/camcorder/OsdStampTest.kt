@@ -8,9 +8,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.days
 
-/**
- * What an [OsdElement.Stamp] reads and how it draws.
- */
 class OsdStampTest {
   @Test
   fun `the stamp reads a two digit year behind an apostrophe and nothing padded`() {
@@ -87,7 +84,6 @@ class OsdStampTest {
       listOf(OsdElement.Stamp(OsdCorner.TopRight))
   }
 
-  // The pixel under the centre of a font dot.
   private fun OsdRaster.at(
     origin: DotOrigin,
     gx: Int,

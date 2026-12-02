@@ -17,13 +17,6 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * What a preview under a quality cap tells a resolver about the frame.
- *
- * The cap shrinks everything a resolver draws against, and text is the one thing that must not
- * follow it down: laid out at the preview's own width it wraps on different words than the export.
- * So the lowering carries two frames, and this pins which is which.
- */
 class AppleTextLayoutMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -56,8 +49,6 @@ class AppleTextLayoutMediaTest {
       previewFrame.height shouldBe CAP_HEIGHT
       capped.resolved.layoutSize shouldBe exportFrame
 
-      // The natural frame is settled before the cap is applied to it, so the cap's own lowering is
-      // the second of the two.
       recorded.seen.size shouldBe 2
       val natural = recorded.seen.first()
       natural.inputSize shouldBe exportFrame
@@ -69,9 +60,6 @@ class AppleTextLayoutMediaTest {
     }
 }
 
-/**
- * Records the attributes every effect is lowered against, then declines so the real resolver runs.
- */
 private class RecordingResolver : EffectResolver {
   val seen: MutableList<Attributes> = mutableListOf()
 

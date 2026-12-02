@@ -39,12 +39,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * A VP9 clip with a half transparent picture, probed and exported over a solid fill and read against [blendOverFill].
- *
- * The clip is written at test time with the alpha plane kept. The source and the clear fill are read off exports of the
- * same picture at full and no alpha, so the codes carry the codec's own rounding.
- */
 @OptIn(InternalFilmstripApi::class)
 class BrowserSourceAlphaMediaTest {
   @Test
@@ -144,7 +138,6 @@ class BrowserSourceAlphaMediaTest {
 
   private suspend fun alphaWebm(alpha: Int): ByteArray = pixelWebm { _ -> intArrayOf(RED, GREEN, BLUE, alpha) }
 
-  // Opaque on the left half and clear on the right, where the clear pixels carry black as an encoder would leave them.
   private suspend fun halfClearWebm(): ByteArray =
     pixelWebm { x ->
       if (x <
@@ -213,7 +206,6 @@ class BrowserSourceAlphaMediaTest {
     const val CLEAR_AT = 0.75
     val BLURRED = Fill.Blurred(radius = 0.25f, dim = 0f)
 
-    // What a VP9 and an H.264 round trip move a read by.
     const val TOLERANCE = 2
     const val RED = 230
     const val GREEN = 30

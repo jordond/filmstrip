@@ -14,11 +14,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The shared per-frame sampler and the built-in animations, read at the middle of every ramp. The
- * ends of a ramp agree under an additive and a multiplicative reading alike, so only the middle
- * says whether the curve is the one that was asked for.
- */
 class OverlayAnimationTest {
   @Test
   fun `a fade in ramps linearly from the first drawn frame`() {
@@ -127,11 +122,8 @@ class OverlayAnimationTest {
     val still = overlay(animation = null)
     val fading = overlay(fade(inDuration = 2.seconds))
 
-    // The span is the planner's half-open slot and each backend counts its own timestamps, so a
-    // frame landing on either bound is drawn rather than dropped.
     still.frameAt(3.seconds, span) shouldBe OverlayFrame.Identity
     still.frameAt(8.seconds, span) shouldBe OverlayFrame.Identity
-    // Elapsed and remaining are held at zero, so a drifting frame reads as the nearer end of the drawn range.
     assertClose(0f, fading.frameAt(3.seconds, span)!!.opacity)
     assertClose(1f, fading.frameAt(8.seconds, span)!!.opacity)
   }
@@ -164,9 +156,7 @@ class OverlayAnimationTest {
     val span = TimeRange.of(4.seconds, 10.seconds)
 
     overlay.frameAt(3.seconds, span).shouldBeNull()
-    // The fade in counts from the span's start rather than the window's.
     assertClose(0.25f, overlay.frameAt(4.5.seconds, span)!!.opacity)
-    // The fade out counts back from the span's end rather than the window's.
     assertClose(0.25f, overlay.frameAt(9.5.seconds, span)!!.opacity)
     overlay.frameAt(10.seconds, span).shouldBeNull()
   }
@@ -244,7 +234,6 @@ class OverlayAnimationTest {
     frame.scale shouldBe 1f
     frame.offset.x shouldBe 0f
     frame.offset.y shouldBe 0f
-    // An unclamped infinity would have rounded the drawn size up to Int.MAX_VALUE.
     val placement = OverlayPlacement(Size(100, 50), Anchor.Center, Anchor.Center)
     placement.animatedBy(frame) shouldBe placement
   }
@@ -254,7 +243,6 @@ class OverlayAnimationTest {
     val overlay = overlay(fade(outDuration = Duration.INFINITE))
 
     assertClose(1f, overlay.frameAt(5.seconds, TimeRange.from(Duration.ZERO))!!.opacity)
-    // A ramp longer than the drawn range it is measured over has barely begun by the drawn range's last frame.
     assertClose(0f, overlay.opacityAt(9.5.seconds))
   }
 
@@ -352,7 +340,6 @@ class OverlayAnimationTest {
     val dimmer = OverlayAnimation { OverlayFrame(opacity = 0.25f) }
 
     overlay(dimmer) shouldNotBe overlay(dim)
-    // A lambda compares by identity, so holding one instance is what keeps a rebuild equal.
     overlay(dim) shouldBe overlay(dim)
   }
 

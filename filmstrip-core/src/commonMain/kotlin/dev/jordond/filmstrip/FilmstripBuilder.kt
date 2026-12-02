@@ -40,7 +40,6 @@ public fun Filmstrip(block: FilmstripBuilder.() -> Unit = {}): Filmstrip = Films
  */
 @FilmstripDsl
 public class FilmstripBuilder private constructor(
-  // Everything asked of a caller's builder, in order. Null on the builder a build runs them against.
   private val steps: MutableList<FilmstripBuilder.() -> Unit>?,
 ) {
   private val registry: ComponentRegistry.Builder = ComponentRegistry.Builder()
@@ -229,8 +228,6 @@ public class FilmstripBuilder private constructor(
     if (!discovers) return own
     val discovered = FilmstripRegistrars.discovered().filterNot { it.id in installed }
     if (discovered.isEmpty()) return own
-    // A second builder sharing this one's options and starting from its installed ids, so registrars on either side
-    // read what the other set and a dependency the block installed is not added twice.
     val seed = FilmstripBuilder(null)
     seed.installed += installed
     seed.options = options
@@ -239,8 +236,6 @@ public class FilmstripBuilder private constructor(
     return own.layeredOver(seed.registry.build())
   }
 
-  // The registrar's own build is checked first, so a registrar from another release is named under its own coordinate
-  // even when its transform differs too.
   private fun FilmstripRegistrar.skew(): VersionSkew? {
     val own = version()
     if (own != FilmstripVersion.name) return VersionSkew("$GROUP:${id.value}", own)
@@ -249,7 +244,6 @@ public class FilmstripBuilder private constructor(
     return null
   }
 
-  // Recorded on a caller's builder for every build to run, and run at once on the builder a build made.
   private fun step(action: FilmstripBuilder.() -> Unit): FilmstripBuilder =
     apply {
       if (steps == null) action() else steps.add(action)

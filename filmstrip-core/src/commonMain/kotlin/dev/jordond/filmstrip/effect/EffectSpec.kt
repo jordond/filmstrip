@@ -188,12 +188,6 @@ public fun canonicalOrder(effects: List<EffectSpec>): List<EffectSpec> =
       ),
     ).map { it.value }
 
-// Rank within a stage. Ids with no entry sort after every ranked one. Rotate runs before crop so the
-// corners rotation adds can be cropped away, a pan runs after crop so it travels inside the framing
-// the crop chose, and scale is last because it sets the output size. Color matrices do not commute,
-// so the color stage runs exposure first, contrast on the exposed frame, the hue and tone changes
-// on that, and a caller's own matrix last as the look the rest was graded for. A vignette runs after a blur so its
-// falloff stays the shape it was given.
 private val CANONICAL_RANK: Map<EffectId, Int> =
   mapOf(
     EffectIds.ROTATE to 0,

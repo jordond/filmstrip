@@ -4,10 +4,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.time.Duration
 
-// What a still image reports when something asks what it is, worked out once here. A target's
-// header read only has to answer the two questions a still can answer, how big it is and which way
-// up it was stored, and every other field is settled in one place for all four of them.
-
 /**
  * The EXIF orientation of an image stored the same way up as it is shown.
  */
@@ -46,35 +42,20 @@ public fun imageMediaInfoOf(
         codedSize = codedSize,
         displaySize = displaySizeOf(codedSize, rotation, SQUARE),
         rotationDegrees = rotation,
-        // No still format any of the header reads opens stores a non-square pixel.
         pixelAspectRatio = SQUARE,
-        // A still has no cadence of its own, so the output takes its rate from the clips that do
-        // and from the export spec.
         frameRate = null,
         codec = TrackCodec(name = format, kind = CodecKind.Other),
-        // A header read reports the depth for some formats and not others, and the field is
-        // already documented as often absent, so no target claims one.
         bitDepth = null,
-        // The enum carries no sRGB arm. sRGB shares its primaries with BT.709 and differs in
-        // transfer, so BT.709 is the closest true statement about a still.
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
         bitrate = null,
         hasAlpha = hasAlpha,
       ),
     audioTracks = emptyList(),
-    // Nothing about a still is protected. A format the decoder will not read fails at the decode.
     isExportable = true,
   )
 }
 
-/**
- * The quarter turn a player applies to an image stored with [exifOrientation].
- *
- * EXIF numbers eight orientations, four of which mirror the image as well as turning it. Filmstrip
- * carries no mirror, so a mirrored orientation reports the turn it shares with its unmirrored twin.
- * A value outside the range reads as no rotation.
- */
 internal fun imageRotationOf(exifOrientation: Int): Int =
   when (exifOrientation) {
     EXIF_ORIENTATION_NORMAL, ORIENTATION_FLIP_HORIZONTAL -> 0

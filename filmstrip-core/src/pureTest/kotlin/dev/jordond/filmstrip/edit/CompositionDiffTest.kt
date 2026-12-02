@@ -12,8 +12,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-// diff() and effectsRevision() both read straight off Composition, with no device and no
-// resolver, so every case here runs on the host with fabricated sources and fabricated effects.
 class CompositionDiffTest {
   @Test
   fun `a null previous is structural`() {
@@ -31,8 +29,6 @@ class CompositionDiffTest {
   fun `rebuilding the same edit through a copy method still reports equal`() {
     val crop = fakeEffect(EffectIds.CROP_RECT, EffectStage.Geometry, rect = 0.8f)
     val original = composition(clip(effects = listOf(crop)))
-    // withEffects always returns a fresh instance, even when the value handed to it is the one the
-    // composition already holds, which is what a UI does when a drag settles back where it started.
     val rebuilt = original.withEffects(original.effects)
 
     diff(original, rebuilt) shouldBe CompositionDiff.Equal
@@ -111,9 +107,6 @@ class CompositionDiffTest {
     diff(previous, next) shouldBe CompositionDiff.Structural
   }
 
-  // A crop commit reads as a parameter change under diff(), because the timeline it plays over has
-  // not moved, even though every cached thumbnail is now wrong. effectsRevision() carries that half
-  // of the story; see the test below.
   @Test
   fun `committing a crop is parameters only rather than structural`() {
     val previous = composition(clip(effects = listOf(fakeEffect(EffectIds.CROP_RECT, EffectStage.Geometry, rect = 1f))))
@@ -156,10 +149,6 @@ class CompositionDiffTest {
     diff(previous, next) shouldBe CompositionDiff.ParametersOnly
   }
 
-  // Rotate and flip both rank in the Geometry stage, at 0 and 1, so the pipeline runs them in the
-  // same order regardless of which one was declared first. A comparison that reads the raw list
-  // would see two different lists and call this a parameter change; the real answer is that
-  // nothing changed at all.
   @Test
   fun `reordering effects that resolve to the same pipeline is equal`() {
     val rotate = fakeEffect(EffectIds.ROTATE, EffectStage.Geometry)
@@ -170,8 +159,6 @@ class CompositionDiffTest {
     diff(previous, next) shouldBe CompositionDiff.Equal
   }
 
-  // Crop and crop-rect share a rank, so their relative order is settled by declaration order, and
-  // swapping them genuinely changes which one the pipeline runs first.
   @Test
   fun `reordering same-ranked effects changes the pipeline`() {
     val crop = fakeEffect(EffectIds.CROP, EffectStage.Geometry)
@@ -274,8 +261,6 @@ class CompositionDiffTest {
     audio: AudioLevel = AudioLevel.Inherit,
   ): Clip = Clip(MediaSource.of(path), trim, effects, audio)
 
-  // A minimal EffectSpec fabricated in-place, since the built-in effects live in filmstrip-effects,
-  // a module core cannot depend on. rect stands in for whatever a real effect's own parameter is.
   private fun fakeEffect(
     specId: EffectId,
     specStage: EffectStage,

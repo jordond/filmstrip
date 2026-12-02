@@ -18,9 +18,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * The track headers every MP4 prober reads a track's id and default flag from, against files built box by box.
- */
 class TrackHeadersTest {
   @Test
   fun everyTrackIsListedInMovieOrderWithItsIdFlagAndHandler() =
@@ -55,7 +52,6 @@ class TrackHeadersTest {
       headersOf(file).shouldNotBeNull().map { it.language } shouldBe listOf("eng", "fra", "und")
     }
 
-  // QuickTime writes a Macintosh language number below 0x400 in place of a packed code.
   @Test
   fun aMacintoshLanguageNumberAndAMissingMediaHeaderReadNoLanguage() =
     runTest {

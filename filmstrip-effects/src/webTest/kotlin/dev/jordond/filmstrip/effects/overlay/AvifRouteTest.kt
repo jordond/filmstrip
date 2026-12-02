@@ -13,10 +13,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Holds [avifRouteOf] to refusing a tagged AVIF whose `irot` and `imir` drop core refuses, with core's own sentence,
- * on the route that hands it over as it states its color and on the one that restates it.
- */
 class AvifRouteTest {
   @Test
   fun aTaggedAvifWhoseDropIsRefusedIsRefusedWithCoresSentenceOnBothRoutes() {
@@ -57,7 +53,6 @@ class AvifRouteTest {
     const val BT709 = 1
     const val CHROMATICITY_DERIVED = 12
 
-    // An empty moov box, past which core refuses to drop a tagged file's irot and imir.
     val MOOV = byteArrayOf(0, 0, 0, 8) + "moov".encodeToByteArray()
   }
 }

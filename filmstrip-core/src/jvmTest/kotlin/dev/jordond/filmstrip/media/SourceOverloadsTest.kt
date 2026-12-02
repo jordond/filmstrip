@@ -17,13 +17,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * The single-source [frame] and [still] overloads, over the same thumbnail source double
- * [StillFacadeTest] uses.
- *
- * Each proves delegation rather than re-testing rendering or encoding: a bare source produces the
- * same result as the equivalent hand-built single-clip composition.
- */
 class SourceOverloadsTest {
   @Test
   fun `frame(source) matches frame(composition) built from the same source`() =

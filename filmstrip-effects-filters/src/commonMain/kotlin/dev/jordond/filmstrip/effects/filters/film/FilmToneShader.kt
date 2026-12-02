@@ -7,9 +7,6 @@ private fun triple(
   float: (Double) -> String,
 ): String = values.joinToString(", ") { float(it) }
 
-// FilmTone's faded, breathAt and toned in GLSL ES 3.00, for a fragment that holds FILM_GATE_GLSL's filmKnotted. Ticks
-// are whole and never below 0. Each line carries the fragment sources' own two spaces, so trimIndent still lands
-// #version first.
 internal val FILM_TONE_GLSL: String =
   """
   vec3 filmFaded(vec3 rgb, float fade) {
@@ -36,7 +33,6 @@ internal val FILM_TONE_GLSL: String =
   }
   """
 
-// The same in Metal, for a kernel that holds FILM_GATE_MSL's filmKnotted, with the seed handed in.
 internal val FILM_TONE_MSL: String =
   """
   float3 filmFaded(float3 rgb, float fade) {

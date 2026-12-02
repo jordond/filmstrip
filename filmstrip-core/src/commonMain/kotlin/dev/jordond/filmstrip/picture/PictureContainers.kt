@@ -9,10 +9,6 @@ import dev.jordond.filmstrip.picture.bytes.malformed
 import dev.jordond.filmstrip.picture.heif.META
 import dev.jordond.filmstrip.picture.png.PNG_SIGNATURE
 
-// The containers a picture walk tells apart by their opening bytes, and the structures more than one walk steps
-// through: the marker segments of a JPEG, the first image directory of a TIFF and the top level boxes of an AVIF, HEIC
-// or JPEG XL. A GIF is told apart here and stepped through by the animated readers.
-
 /**
  * A picture container the readers in core know how to step through, told apart by its opening bytes.
  */
@@ -36,14 +32,8 @@ public enum class PictureContainer {
 @InternalFilmstripApi
 public fun pictureContainerOf(bytes: ByteArray): PictureContainer? = ByteView(bytes, bytes.size).container()
 
-/**
- * The container the walked picture opens as, or null for one no walk reads.
- */
 internal suspend fun PictureWalk.container(): PictureContainer? = containerOf { at, bytes -> matches(at, bytes) }
 
-/**
- * The container the viewed picture opens as, or null for one no reader steps through.
- */
 internal fun ByteView.container(): PictureContainer? = containerOf { at, bytes -> matches(at.toInt(), bytes) }
 
 private inline fun containerOf(opensWith: (at: Long, signature: ByteArray) -> Boolean): PictureContainer? =
@@ -59,11 +49,6 @@ private inline fun containerOf(opensWith: (at: Long, signature: ByteArray) -> Bo
     else -> null
   }
 
-/**
- * Hands [visit] each marker segment of a JPEG ahead of its first scan, with its marker, where its data starts and
- * where it ends. Fill bytes ahead of a marker are skipped. A segment that cannot hold its own length throws
- * [MalformedPicture], and one the file cuts short ends at the end of the file.
- */
 internal suspend inline fun PictureWalk.forEachJpegSegment(visit: (marker: Int, dataStart: Long, end: Long) -> Unit) {
   var pos = 2L
   while (true) {
@@ -80,10 +65,6 @@ internal suspend inline fun PictureWalk.forEachJpegSegment(visit: (marker: Int, 
   }
 }
 
-/**
- * The first image directory of the TIFF block that starts at `base` and stops at [end], whose offsets count from
- * `base`. Its [count] entries start at [first].
- */
 internal class TiffDirectory(
   val little: Boolean,
   val big: Boolean,
@@ -93,16 +74,9 @@ internal class TiffDirectory(
 ) {
   val entrySize: Int get() = if (big) BIG_TIFF_ENTRY else CLASSIC_TIFF_ENTRY
 
-  /**
-   * Where the value of the entry at [entry] sits when it fits inside the entry.
-   */
   fun valueAt(entry: Long): Long = entry + if (big) 12 else 8
 }
 
-/**
- * Reads the header of the classic or BigTIFF block at [base], throwing [MalformedPicture] when it is neither or its
- * first directory lies outside [end].
- */
 internal suspend fun PictureWalk.tiffDirectory(
   base: Long,
   end: Long,
@@ -127,10 +101,6 @@ internal suspend fun PictureWalk.tiffDirectory(
   return TiffDirectory(little, big, directory + if (big) 8 else 2, count, end)
 }
 
-/**
- * Hands [visit] the tag of each entry of [directory] in order, with where the entry starts. An entry past the end of
- * the block throws [MalformedPicture].
- */
 internal suspend inline fun PictureWalk.forEachTiffEntry(
   directory: TiffDirectory,
   visit: (tag: Int, entry: Long) -> Unit,
@@ -143,10 +113,6 @@ internal suspend inline fun PictureWalk.forEachTiffEntry(
   }
 }
 
-/**
- * Where the top level box at [pos] ends and how long its header is. A box of length zero runs to the end of the file.
- * One that runs past the end throws [MalformedPicture] unless [cutShort] holds it to the end instead.
- */
 internal suspend fun PictureWalk.topLevelBox(
   pos: Long,
   cutShort: Boolean = false,
@@ -164,9 +130,6 @@ internal suspend fun PictureWalk.topLevelBox(
   return (if (length > size - pos) size else pos + length) to header
 }
 
-/**
- * The top level `meta` box of an AVIF or HEIC on its own, or null when the file has none.
- */
 internal suspend fun PictureWalk.heifMeta(): ByteView? {
   var pos = 0L
   while (pos < size) {
@@ -177,12 +140,6 @@ internal suspend fun PictureWalk.heifMeta(): ByteView? {
   return null
 }
 
-/**
- * The first [JXL_HEADER_BYTES] of the codestream of a bare or boxed JPEG XL, or as much of it as the file holds.
- *
- * A boxed file keeps its codestream in its `jxlc` box, or in its `jxlp` boxes joined in order past each one's four
- * byte index. A box running past the end of the file is read as far as it goes.
- */
 internal suspend fun PictureWalk.jxlCodestreamHead(container: PictureContainer): ByteView {
   if (container == PictureContainer.JxlCodestream) return block(0, minOf(size, JXL_HEADER_BYTES.toLong()))
   val head = ByteArray(JXL_HEADER_BYTES)
@@ -206,25 +163,12 @@ internal suspend fun PictureWalk.jxlCodestreamHead(container: PictureContainer):
   return ByteView(head, gathered)
 }
 
-/**
- * Where the RIFF of a WebP ends, which is where its size field says or the end of the file when that comes first.
- */
 internal suspend fun PictureWalk.riffEnd(): Long = minOf(RIFF_CHUNK_HEADER + u32(4, little = true), size)
 
-/**
- * How much of a JPEG XL codestream's head [jxlCodestreamHead] gathers, which its size header and orientation sit well
- * inside.
- */
 internal const val JXL_HEADER_BYTES: Int = 64
 
-/**
- * The size of a RIFF chunk's type and length.
- */
 internal const val RIFF_CHUNK_HEADER: Long = 8L
 
-/**
- * Where the first chunk of a WebP starts, past the RIFF header and the `WEBP` form type.
- */
 internal const val WEBP_FIRST_CHUNK: Long = 12L
 
 internal val WEBP_VP8X: Int = fourcc("VP8X")

@@ -45,13 +45,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Plans made against what the ffmpeg build can do: an effect refused by name when a filter is missing, the
- * codec an export falls back to, and the parity a plan reports.
- */
 class PlannerBuildTest : PlannerCase() {
-  // Without convolution there is nothing to lower a blurred fill onto, and emitting the graph anyway
-  // would hand ffmpeg a filter it does not have.
   @Test
   fun `refuses a blurred fill on a build with no convolution`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape), Clip(portrait)))), fill = Fill.Blurred())
@@ -62,7 +56,6 @@ class PlannerBuildTest : PlannerCase() {
     reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "convolution"
   }
 
-  // Each of these is a filter Vhs lowers, read one at a time so a name missing from the check fails on its own.
   @Test
   fun `refuses a film by name on a build missing any filter it lowers`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))), listOf(Film()))
@@ -207,8 +200,6 @@ class PlannerBuildTest : PlannerCase() {
     lanes.filterNames() shouldBe setOf("format", "extractplanes", "mergeplanes")
   }
 
-  // heightPx forces a re-encode rather than the stream copy an untouched clip would take,
-  // since a copy never reaches the filter graph at all.
   @Test
   fun `lowers a blurred fill once the build has convolution`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape), Clip(portrait)))), fill = Fill.Blurred())
@@ -218,8 +209,6 @@ class PlannerBuildTest : PlannerCase() {
     graph shouldContain "convolution="
   }
 
-  // colorchannelmixer is only reached once dim actually darkens something, so a build that has
-  // the blur filters but not it is refused only for the fill that would need it, not every blurred one.
   @Test
   fun `refuses a dimmed blurred fill on a build with no colorchannelmixer`() {
     val composition =
@@ -234,8 +223,6 @@ class PlannerBuildTest : PlannerCase() {
     reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "colorchannelmixer"
   }
 
-  // Crop leaves no bars for a blurred fill to show through, so the missing filter never matters
-  // and the build is not refused for a capability it never needed.
   @Test
   fun `does not refuse a blurred fill that fit never shows`() {
     val composition =
@@ -249,7 +236,6 @@ class PlannerBuildTest : PlannerCase() {
     verdict.shouldBeInstanceOf<Verdict.Capable>()
   }
 
-  // This backend reports its own parity: Scale, TextOverlay, GaussianBlur and Vignette are not Exact here.
   @Test
   fun `reports its own parity and not the mobile table`() {
     FfmpegParity.of(EffectIds.SCALE) shouldBe EffectParity.Approximate
@@ -262,8 +248,6 @@ class PlannerBuildTest : PlannerCase() {
     FfmpegParity.noteFor(EffectIds.VIGNETTE).shouldNotBeNull()
   }
 
-  // Every color matrix lowers to a table ffmpeg evaluates exactly, whether it is the per-channel
-  // one or the file, so none of them is the approximation Scale is.
   @Test
   fun `reports every color matrix as exact`() {
     listOf(
@@ -284,7 +268,6 @@ class PlannerBuildTest : PlannerCase() {
     capablePlan(composition, ExportSpec()).parity shouldBe EffectParity.Approximate
   }
 
-  // Rotate is exact here and Scale is not, so a plan that took the strongest parity would read exact.
   @Test
   fun `an exact effect beside an approximate one plans approximate`() {
     val effects = listOf(Rotate(90), Scale(360))
@@ -293,8 +276,6 @@ class PlannerBuildTest : PlannerCase() {
     capablePlan(composition, ExportSpec()).parity shouldBe EffectParity.Approximate
   }
 
-  // Encoder availability gates the codec, so an Hevc request is not echoed back when libx265 is
-  // absent and the plan never names a codec the encode would fail to open.
   @Test
   fun `an unavailable codec falls back to h264 and reports it`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
@@ -306,8 +287,6 @@ class PlannerBuildTest : PlannerCase() {
     degraded.adjustments.single().kind shouldBe AdjustmentKind.CodecFallback
   }
 
-  // Vp9 is not on the ladder Auto walks, so it is only ever reached by asking for it, and only on a
-  // build that carries libvpx.
   @Test
   fun `plans VP9 when the build has an encoder for it`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
@@ -321,8 +300,6 @@ class PlannerBuildTest : PlannerCase() {
     lowering.graph!!.videoEncoder shouldBe "libvpx-vp9"
   }
 
-  // A build without libvpx has no Vp9 entry to resolve, so the request falls back the same way an
-  // unavailable Hevc does rather than being silently downgraded.
   @Test
   fun `a codec this build cannot encode falls back to h264 and reports it`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
@@ -334,13 +311,8 @@ class PlannerBuildTest : PlannerCase() {
     degraded.adjustments.single().kind shouldBe AdjustmentKind.CodecFallback
   }
 
-  // Proves this backend's own registered ladder, [H264, Hevc], not a copy of it: a build with
-  // only libx265 has to fall through H264 to reach it, so Auto resolving to Hevc here means the
-  // real CODEC_LADDER the planner and the capability probe share is still ordered that way.
   @Test
   fun `auto walks this backend's own ladder to the encoder that is actually there`() {
-    // A codec this backend cannot stream-copy, so the ladder is what has to answer rather than
-    // a copy carrying the source's own codec straight across.
     val source = MediaSource.of("/clips/mpeg2.mp4")
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val sourceInfos = infos + (source to info(Size(1920, 1080), 4_000.milliseconds, codec = "mpeg2video"))

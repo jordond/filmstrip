@@ -24,9 +24,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The planner settles which audio track each clip plays, once, so every backend reads the same one.
- */
 class AudioTrackPlanTest {
   private val fixture = PlannerFixture()
 
@@ -84,7 +81,6 @@ class AudioTrackPlanTest {
       .shouldBeNull()
   }
 
-  // The default track sits in the middle, so a check that reads it instead of the chosen one answers the other way.
   @Test
   fun aCopyIsBlockedByTheCodecOfTheTrackTheClipPlaysNotTheDefault() {
     val clip = fixture.multiAudioClip(codecs = listOf("ac-3", "mp4a", "mp4a"))
@@ -118,7 +114,6 @@ class AudioTrackPlanTest {
     plan.output.audioFormat shouldBe AudioFormat(track.sampleRate, track.channelCount)
   }
 
-  // Forced off the copy path, since a copy keeps the rate of the track it writes without asking an encoder.
   @Test
   fun aTranscodeEncodesAtTheRateOfTheTrackTheClipPlays() {
     val clip = fixture.multiAudioClip(rates = listOf(44_100, 48_000, 48_000))
@@ -159,8 +154,6 @@ class AudioTrackPlanTest {
     assertPlaysTheTrackItNames(composition(chosen).withFill(Fill.Blurred()), chosen)
   }
 
-  // The default sits first and the chosen track in the middle at its own rate, so falling back to the default reads a
-  // different track and a different rate.
   private fun middleTrackClip(): Clip {
     val clip = fixture.multiAudioClip(defaults = listOf(true, false, false), rates = listOf(48_000, 44_100, 48_000))
     val middle =
@@ -172,7 +165,6 @@ class AudioTrackPlanTest {
     return clip.withAudioTrack(middle)
   }
 
-  // Forced off the copy path, so the output's rate is the one the chosen track is encoded at.
   private fun assertPlaysTheTrackItNames(
     edit: Composition,
     chosen: Clip,

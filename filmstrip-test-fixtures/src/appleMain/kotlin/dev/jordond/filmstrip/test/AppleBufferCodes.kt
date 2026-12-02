@@ -37,36 +37,12 @@ import platform.CoreVideo.kCVImageBufferTransferFunction_ITU_R_709_2
 import platform.CoreVideo.kCVImageBufferYCbCrMatrixKey
 import platform.CoreVideo.kCVImageBufferYCbCrMatrix_ITU_R_709_2
 
-/**
- * Reads and moves colors in the codes an SDR Apple export's BT.709 buffer holds.
- *
- * A probe that draws a decoded frame into device RGB reads it color matched out of the codes the file was written
- * with. [fromDevice] and [toDevice] carry a color between the two with Core Graphics, and [videoRangeCodesIn] reads
- * the codes straight off a Y'CbCr buffer with no color matching at all.
- */
 @OptIn(ExperimentalForeignApi::class)
 public object AppleBufferCodes {
-  /**
-   * These device RGB channels matched into the BT.709 codes an SDR buffer holds.
-   *
-   * Both sides are red, green and blue as fractions of one.
-   */
   public fun fromDevice(channels: FloatArray): FloatArray = matched(channels, toBuffer = true)
 
-  /**
-   * These BT.709 buffer codes matched into device RGB, the way a probe drawing the frame reads them.
-   *
-   * Both sides are red, green and blue as fractions of one.
-   */
   public fun toDevice(codes: FloatArray): FloatArray = matched(codes, toBuffer = false)
 
-  /**
-   * The R'G'B' codes averaged over a [width] by [height] rect at ([left], [top]) of [buffer], in `0..255` and
-   * unrounded.
-   *
-   * The buffer is eight-bit bi-planar video range Y'CbCr. Its luma and chroma samples are averaged and carried to
-   * R'G'B' through the BT.709 matrix, so what comes back is the codes the buffer was written with.
-   */
   public fun videoRangeCodesIn(
     buffer: CVPixelBufferRef,
     left: Int,
@@ -126,12 +102,6 @@ public object AppleBufferCodes {
       }
     }
 
-  /**
-   * Creates the color space CoreVideo builds for a buffer tagged with BT.709 primaries, transfer and matrix. The
-   * caller releases it.
-   *
-   * A color tagged with this space lands in such a buffer as the codes it was given.
-   */
   private fun bt709BufferSpace(): CGColorSpaceRef? {
     val keys = kCFTypeDictionaryKeyCallBacks.ptr
     val values = kCFTypeDictionaryValueCallBacks.ptr

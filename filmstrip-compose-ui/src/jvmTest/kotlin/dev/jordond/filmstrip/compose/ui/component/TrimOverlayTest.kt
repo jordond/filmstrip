@@ -28,8 +28,6 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalTestApi::class)
 class TrimOverlayTest {
-  // The strip's axis is composition time and the trim is source time, so a clip at a speed writes more or less source
-  // than the distance dragged shows. Touch slop swallows an unknown first stretch, so a later stretch is what is read.
   @Test
   fun `a drag at a speed writes the shared source length of what it moved`() =
     runComposeUiTest {
@@ -86,9 +84,6 @@ class TrimOverlayTest {
         }
       }
 
-      // Touch slop swallows an unknown first stretch, so the gesture is measured by what a later
-      // stretch adds rather than by where it arrives. A handle that stops after its first step
-      // adds nothing here, which is the regression this pins.
       onRoot().performTouchInput {
         down(Offset(0f, 36f))
         advanceEventTime(16L)
@@ -104,8 +99,6 @@ class TrimOverlayTest {
       }
       waitForIdle()
 
-      // A pixel is a hundredth of a second here and the mapping runs through Float, so the arrival
-      // is compared within a millisecond rather than exactly.
       ((range.start - afterSlop) - 1.seconds).absoluteValue shouldBeLessThan 2.milliseconds
     }
 
@@ -126,9 +119,6 @@ class TrimOverlayTest {
         }
       }
 
-      // A handle's gesture coroutine is launched by the first pointer event it sees and runs from
-      // there, so a zoom before it has ever been touched is one it picks up for free. Tapping it
-      // where the first scale draws it is what gets the coroutine running with that scale.
       onRoot().performTouchInput {
         down(Offset(HANDLE_X, HANDLE_Y))
         advanceEventTime(16L)
@@ -147,10 +137,6 @@ class TrimOverlayTest {
       }
       waitForIdle()
 
-      // Touch slop swallows an unknown first stretch, so the arrival is bounded rather than named:
-      // the handle is pushed right, by no more than the drag was long. A gesture still measuring
-      // from the scale it started at takes its origin from half as many pixels per second and
-      // lands the handle before where it began, whatever the slop turns out to be.
       range.start shouldBeGreaterThan HANDLE_TIME
       range.start shouldBeLessThanOrEqualTo HANDLE_TIME + DRAG_LIMIT
     }
@@ -162,14 +148,11 @@ class TrimOverlayTest {
     const val PIXELS_PER_SECOND = 100f
     const val ZOOMED_PIXELS_PER_SECOND = 200f
 
-    // Where the start handle sits before and after the zoom, which is HANDLE_TIME at each scale.
     val HANDLE_TIME = 1.seconds
     const val HANDLE_X = 100f
     const val ZOOMED_HANDLE_X = 200f
     const val HANDLE_Y = 36f
 
-    // Comfortably past touch slop, short enough that the handle stays inside the box, and short of
-    // the hundred pixels between the two scales' origins so the two readings cannot overlap.
     const val DRAG_PX = 80f
     val DRAG_LIMIT = (DRAG_PX / ZOOMED_PIXELS_PER_SECOND).toDouble().seconds
   }

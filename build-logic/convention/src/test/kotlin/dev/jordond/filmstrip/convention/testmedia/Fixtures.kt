@@ -26,9 +26,6 @@ internal fun File.pin(
   build: String?,
 ): File = resolve(TestMediaManifest.FILE_NAME).also { TestMediaManifest.write(it, entries, build) }
 
-/**
- * Writes the list a generate task would for [entries], each row ending with its digest under a header naming [build].
- */
 internal fun File.generatedList(
   entries: List<TestMediaEntry>,
   build: String,

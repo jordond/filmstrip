@@ -26,19 +26,8 @@ import dev.jordond.filmstrip.sample.samplePresets
 import dev.jordond.filmstrip.sample.ui.SliderRow
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The real footage the filters sample plays, which has the grain, faces and motion a look needs to show itself on.
- */
 internal val tearsOfSteel: SamplePreset by lazy { samplePresets.first { it.file == "tears-of-steel-bridge-720p.mp4" } }
 
-/**
- * The filters sample: real footage on a loop with one look on it at a time, its intensity, the format, speed, tracking,
- * snow and camcorder display for the tape look, the colours for the pixel look and the Kotlin that gives the same
- * picture. NONE plays the untouched clip.
- *
- * @param filmstrip Opens the player, with the filters registered.
- * @param copy Puts the code listing on the clipboard.
- */
 @Composable
 internal fun FiltersPlayground(
   filmstrip: Filmstrip,

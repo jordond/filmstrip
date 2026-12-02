@@ -33,30 +33,18 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What reaches the command line, for the parts the planner is meant to have settled already.
- */
 class InvocationTest {
-  // The name comes off the capability the planner picked, so a build where the device resolved a
-  // hardware encoder runs that one rather than a default derived from the codec alone.
   @Test
   fun `runs the encoder the plan resolved rather than one derived from the codec`() {
     argumentsFor(VideoCodec.H264, "libx264").encoderName() shouldBe "libx264"
     argumentsFor(VideoCodec.Hevc, "hevc_videotoolbox").encoderName() shouldBe "hevc_videotoolbox"
   }
 
-  // Every device this backend builds names an encoder for the codecs it reports, so a plan with a
-  // video track and no name means a hand-built device. Falling through to libx264 would encode
-  // H264 into a file the caller asked for something else in and never say so.
   @Test
   fun `a plan that names no encoder is refused rather than encoded as H264`() {
     assertFailsWith<IllegalStateException> { argumentsFor(VideoCodec.Vp9, null) }
   }
 
-  // ffmpeg only ever names libx264, libx265, hevc_videotoolbox and the like for video, and aac or
-  // alac for audio, so an audio codec reaching here that is neither means the plan resolved to
-  // something this backend cannot encode. Falling through to aac would write the wrong codec into
-  // the file without saying so.
   @Test
   fun `a plan with an unencodable audio codec is refused rather than encoded as aac`() {
     assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.Vorbis) }
@@ -67,7 +55,6 @@ class InvocationTest {
     audioArgumentsFor(AudioCodec.Opus).after("-c:a") shouldBe "libopus"
   }
 
-  // The sink is named .mp4 in every case, so only the plan can pick the muxer.
   @Test
   fun `names the muxer the plan resolved and moves the moov atom only where there is one`() {
     val mp4 = audioArgumentsFor(AudioCodec.Aac)
@@ -98,8 +85,6 @@ class InvocationTest {
     audioArgumentsFor(AudioCodec.Alac).shouldNotContain("-b:a")
   }
 
-  // -preset belongs to x264 and x265. VideoToolbox warns that the AVOption went unused and encodes
-  // anyway, which is a line of noise in every export's stderr for an option that does nothing.
   @Test
   fun `passes a preset only to the encoders that have one`() {
     argumentsFor(VideoCodec.H264, "libx264") shouldContain "-preset"
@@ -113,16 +98,12 @@ class InvocationTest {
     argumentsFor(VideoCodec.H264, "libx264").shouldNotContain("-tag:v")
   }
 
-  // yuv420p is what every SDR export writes today, whichever encoder runs it, and a grade reaching
-  // an encoder with no HDR profile of its own has nowhere else to fall back to.
   @Test
   fun `writes plain yuv420p when there is no grade to carry`() {
     argumentsFor(VideoCodec.Hevc, "hevc_videotoolbox").after("-pix_fmt") shouldBe "yuv420p"
     argumentsFor(VideoCodec.H264, "libx264", HdrTransfer.Pq).after("-pix_fmt") shouldBe "yuv420p"
   }
 
-  // The pixel format and profile come off the encoder table this backend already keeps, so a test
-  // pinning a copy of them here would drift silently the day that table changes.
   @Test
   fun `writes the encoder's own 10-bit pixel format and profile for an HDR encode`() {
     val encoder = checkNotNull(ffmpegEncoderNamed("libx265"))
@@ -150,17 +131,12 @@ class InvocationTest {
     arguments.shouldNotContain("smpte2084")
   }
 
-  // An SDR export's tags come from its frames, which the graph's own last node sets, so only a kept
-  // grade names its colour on the command line.
   @Test
   fun `names color tags only for a kept grade`() {
     argumentsFor(VideoCodec.H264, "libx264").shouldNotContain("-color_primaries")
     argumentsFor(VideoCodec.Hevc, "libx265", HdrTransfer.Pq).after("-color_primaries") shouldBe "bt2020"
   }
 
-  // AudioSpec.AudioOnly lowers to a plan with no videoLabel, which is what audioArgumentsFor
-  // already builds. This is the shape that reaches the command line: -vn instead of a video map,
-  // and no -c:v at all since there is no encoder to name for a track that is not written.
   @Test
   fun `an audio-only plan writes -vn rather than mapping a video stream`() {
     val arguments = audioArgumentsFor(AudioCodec.Aac)
@@ -170,7 +146,6 @@ class InvocationTest {
     arguments.after("-map") shouldBe "[a]"
   }
 
-  // Every encoder, VP9 included, runs at the rate the plan settled on, with the peak and buffer scaled off it.
   @Test
   fun `rate controls every encoder from the plan's bitrate`() {
     val encoders =
@@ -221,8 +196,6 @@ class InvocationTest {
     hardware.shouldNotContain("-sc_threshold")
   }
 
-  // openh264 defaults to constrained baseline. It has no preset and no scene cut switch, and letting it skip frames
-  // to hold the bitrate would drop frames the edit placed.
   @Test
   fun `openh264 encodes high profile 8-bit and is given nothing it does not take`() {
     val arguments = argumentsFor(VideoCodec.H264, "libopenh264", keyFrameSpacing = 15)
@@ -264,8 +237,6 @@ class InvocationTest {
     assertFailsWith<IllegalStateException> { argumentsFor(VideoCodec.H264, "libx264", bitrate = null) }
   }
 
-  // The video map is optional because ffmpeg refuses one that matches no stream. The audio map names the one stream the
-  // clip plays, so a source's other audio tracks stay out of the file.
   @Test
   fun `a copy maps the video and the chosen audio stream and copies them rather than naming an encoder`() {
     val arguments = copyArguments(audioTrack = 1)
@@ -292,9 +263,6 @@ class InvocationTest {
     arguments.shouldNotContain("-c:a")
   }
 
-  // A node names its file by placeholder, because where the bytes land is not known until the
-  // backend has a scratch directory. The path is escaped on the way in, since a directory is free
-  // to carry a character the graph's own punctuation uses.
   @Test
   fun `swaps a sidecar's placeholder for the escaped path it was written to`() {
     val sidecar = Sidecar(CUBE.encodeToByteArray(), "cube")
@@ -324,8 +292,6 @@ class InvocationTest {
     arguments.after("-filter_complex") shouldBe "[0:v]lut3d=file=/scratch/grade\\\\:1/asset0.cube[v]"
   }
 
-  // Ahead of -i, which is the seek the demuxer performs. After -i ffmpeg decodes its way to the
-  // cut and throws the frames away, which is the whole cost a snapped trim exists to avoid.
   @Test
   fun `a windowed copy seeks and bounds ahead of the input rather than after it`() {
     val arguments = copyArguments(startSeconds = 4.5, durationSeconds = 2.75)
@@ -453,8 +419,6 @@ class InvocationTest {
 
     val PLANNED_BITRATE = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30))
 
-    // A colon in the directory, because that is the character a filter graph reads as the end of an
-    // argument.
     const val SIDECAR_PATH = "/scratch/grade:1/asset0.cube"
 
     val TOOLCHAIN =

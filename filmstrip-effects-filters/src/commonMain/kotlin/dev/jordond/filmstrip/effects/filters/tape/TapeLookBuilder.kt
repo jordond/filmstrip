@@ -84,7 +84,6 @@ public abstract class TapeLookBuilder internal constructor(
   internal abstract fun build(): TapeLook
 }
 
-// Adds the look a builder describes, with its camcorder ahead of it so the display is recorded on the tape.
 internal fun EffectsBuilder.addTapeLook(builder: TapeLookBuilder): EffectsBuilder {
   builder.camcorder?.let { add(it) }
   return add(builder.build())

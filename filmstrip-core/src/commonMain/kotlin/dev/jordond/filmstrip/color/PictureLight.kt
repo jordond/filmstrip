@@ -5,10 +5,6 @@ import dev.jordond.filmstrip.color.icc.PCS_WHITE
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlin.math.roundToInt
 
-// A tagged picture's texel is the color its description gives it, whether an ICC profile, CICP code points or PNG
-// gamma and chromaticities. This file lands that color in an export's color space, so every backend reads a tagged
-// picture the same way.
-
 /**
  * Converts a picture's straight, unpremultiplied ARGB texels to linear BT.2020 display light, as [color] defines
  * their color.
@@ -177,20 +173,10 @@ public fun pictureSrgbCodes(
   }
 }
 
-/**
- * The matrix taking D50 connection space XYZ to linear BT.2020, adapting the white to D65 with Bradford first.
- *
- * The profile's white lands on one in every channel.
- */
 internal val PCS_TO_BT2020: DoubleArray by lazy {
   multiply(rgbFromXyz(BT2020_PRIMARIES), bradford(PCS_WHITE, D65_WHITE))
 }
 
-/**
- * The matrix taking D50 connection space XYZ to linear BT.709, adapting the white to D65 with Bradford first.
- *
- * The profile's white lands on one in every channel.
- */
 internal val PCS_TO_BT709: DoubleArray by lazy {
   multiply(rgbFromXyz(BT709_PRIMARIES), bradford(PCS_WHITE, D65_WHITE))
 }
@@ -201,7 +187,6 @@ private val BT2020_TO_BT709: DoubleArray by lazy {
 
 private val IDENTITY = doubleArrayOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
 
-// How [color] is evaluated, or null when the picture lands exactly as an untagged one does.
 internal fun taggedColor(color: PictureColor?): ColorEvaluation? = color?.evaluator()?.takeUnless { it.profile.isSrgb }
 
 private fun rgbFromXyz(chromaticities: DoubleArray): DoubleArray =
@@ -225,18 +210,6 @@ private fun sample(
 
 private fun nearestCode(sample: Int): Int = (sample * CODE_MASK + SAMPLE_MASK / 2) / SAMPLE_MASK
 
-/**
- * Reads a color through [evaluation] into linear light where one is [HDR_REFERENCE_WHITE_NITS], in linear BT.2020
- * when [hdr] holds and linear BT.709 when it does not.
- *
- * Each channel clips at zero and at the top of the range the output keeps. On HDR that is the description's own peak,
- * one for a description whose light tops out at reference white and [HdrTransfer.displayLightCeiling] for PQ and HLG.
- * On SDR it is one. An HLG color runs [hlgNitsFromScene] on its scene light in BT.2020, so the opto-optical transfer
- * reads the color's real luminance whatever its primaries. Sixteen-bit samples read their curves from tables of every
- * sample when [tabulate] holds.
- *
- * The array [read] returns is reused by the next call.
- */
 private class LinearReader(
   private val evaluation: ColorEvaluation,
   private val hdr: Boolean,
@@ -285,14 +258,6 @@ private class LinearReader(
   }
 }
 
-/**
- * Slots that each hold the last color that hashed to them, so a color seen again reads its converted value from its
- * slot instead of being converted again.
- *
- * An eight-bit color is one packed RGB key. A sixteen-bit color, when [wide] holds, is a high key packing red and
- * green and a low key holding blue. The slot count is the picture's texel count rounded up to a power of two, at least
- * two and at most 16384, whichever the depth.
- */
 internal class ColorSlots(
   texelCount: Int,
   wide: Boolean = false,
@@ -311,10 +276,6 @@ internal class ColorSlots(
     low: Int,
   ): Int = (((high * HASH_MULTIPLIER) xor low) * HASH_MULTIPLIER) ushr (Int.SIZE_BITS - bits)
 
-  /**
-   * Points [slot] at [rgb] and returns true when the caller must fill it, or returns false when it already held
-   * [rgb].
-   */
   fun claim(
     slot: Int,
     rgb: Int,
@@ -324,12 +285,6 @@ internal class ColorSlots(
     return true
   }
 
-  /**
-   * Points [slot] at the sixteen-bit color [high] and [low] and returns true when the caller must fill it, or returns
-   * false when it already held that color.
-   *
-   * A low key is a sixteen-bit sample and never matches the empty mark, so an empty slot never reads as filled.
-   */
   fun claim(
     slot: Int,
     high: Int,
@@ -343,7 +298,6 @@ internal class ColorSlots(
   }
 }
 
-// Red, green and blue chromaticities and then the D65 white, x then y.
 private val BT709_PRIMARIES = doubleArrayOf(0.64, 0.33, 0.30, 0.60, 0.15, 0.06, 0.3127, 0.3290)
 private val BT2020_PRIMARIES = doubleArrayOf(0.708, 0.292, 0.170, 0.797, 0.131, 0.046, 0.3127, 0.3290)
 
@@ -361,5 +315,4 @@ private const val TEXEL_FLOATS = 4
 private const val MAX_CACHE_BITS = 14
 private const val EMPTY_SLOT = -1
 
-// Fibonacci hashing, the golden ratio in 32 bits, spreads neighbouring colors across the slots.
 private const val HASH_MULTIPLIER = -0x61C88647

@@ -19,22 +19,11 @@ import dev.jordond.filmstrip.media.ImageSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * The drawn raster and the bounds it was drawn for.
- */
 internal class Captured(
   val bitmap: ImageBitmap,
   val bounds: ElementBounds,
 )
 
-/**
- * Replays [layer] onto [output] under [transform] and reads back the pixels of the frame the element covers.
- *
- * [layer] holds content laid out at [size] on [canvas]. It is drawn scaled and turned into a second layer the size of
- * the element's raster, so nothing is laid out again.
- *
- * @return The raster with its bounds, or null when none of the element falls on the frame.
- */
 @OptIn(InternalFilmstripApi::class)
 internal suspend fun bakeRecorded(
   layer: GraphicsLayer,
@@ -57,11 +46,6 @@ internal suspend fun bakeRecorded(
   }
 }
 
-/**
- * Encodes the raster and wraps it as an overlay centred on the raster's centre and as wide as the raster on [output].
- *
- * The picture is encoded off the calling thread.
- */
 internal suspend fun Captured.toImageOverlay(
   output: Size,
   opacity: Float,
@@ -79,8 +63,6 @@ internal suspend fun Captured.toImageOverlay(
   )
 }
 
-// Draws the recorded content with its centre on the transform's point inside the raster, scaled to the output frame
-// and turned about its own centre.
 @OptIn(InternalFilmstripApi::class)
 private fun DrawScope.drawElement(
   content: GraphicsLayer,

@@ -27,10 +27,6 @@ import platform.CoreMedia.CMSampleBufferGetNumSamples
 import platform.Foundation.NSURL
 import kotlin.test.fail
 
-/**
- * The short clip contract on AVFoundation. Frames are read where the encoder takes them, and the file comes from the
- * whole export, audio pre-stretch included.
- */
 internal object AppleShortClips : ShortClipBackend, ClipParityBackend by AppleClipParity {
   init {
     pumpMainRunLoopDuringContracts()
@@ -69,27 +65,12 @@ internal object AppleShortClips : ShortClipBackend, ClipParityBackend by AppleCl
   }
 }
 
-/**
- * The single slot short clip cells on AVFoundation.
- */
 class AppleShortClipSlotHardwareTest : ShortClipSlotContractTest(AppleShortClips)
 
-/**
- * The every slot short clip cells on AVFoundation.
- */
 class AppleShortClipEverySlotHardwareTest : ShortClipEverySlotContractTest(AppleShortClips)
 
-/**
- * The half frame tie short clip cells on AVFoundation.
- */
 class AppleShortClipTieHardwareTest : ShortClipTieContractTest(AppleShortClips)
 
-/**
- * The off grid span short clip cells on AVFoundation.
- */
 class AppleShortClipOffGridHardwareTest : ShortClipOffGridContractTest(AppleShortClips)
 
-/**
- * The seam short clip cells on AVFoundation.
- */
 class AppleShortClipSeamHardwareTest : ShortClipSeamContractTest(AppleShortClips)

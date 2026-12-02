@@ -22,9 +22,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every image here is laid out on a density of one, so a size in dp is the size in pixels the source is asked for.
- */
 @OptIn(ExperimentalTestApi::class)
 class FilmstripImageTest {
   @Test

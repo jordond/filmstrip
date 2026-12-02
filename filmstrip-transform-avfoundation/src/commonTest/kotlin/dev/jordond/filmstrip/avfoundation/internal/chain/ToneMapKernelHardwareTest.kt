@@ -32,13 +32,6 @@ import platform.Foundation.dataWithBytes
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The Metal tone map against the shared curve, patch for patch, and the plan refusal on a device without kernels.
- *
- * Each patch goes in as raw signal codes with no colour space, the way a compositor reads its source. The patches sit
- * on every piece of the PQ knee and either side of the HLG crossover, and each keeps a channel off both ends so a
- * saturated read cannot pass by accident.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ToneMapKernelHardwareTest {
   @Test
@@ -60,9 +53,6 @@ class ToneMapKernelHardwareTest {
     )
   }
 
-  // Green is a zero signal, since the signal for 0 nits still decodes to a sliver of light above zero. That takes the
-  // slope in place of the knee, and each patch still reads a channel in the middle. Green's decode no longer cancels
-  // red's and blue's here, so this holds to the tone map's own tolerance, which the simulator's read needs.
   @Test
   fun `the pq kernel holds the zero green slope`() {
     assertOnTheCurve(
@@ -72,15 +62,12 @@ class ToneMapKernelHardwareTest {
     )
   }
 
-  // A grey past the mastering peak saturates with or without the knee's clamp. Red and blue far above green bring green
-  // back to the middle through the matrix, which is where the clamp shows.
   @Test
   fun `the pq kernel clamps green at the mastering peak`() {
     assertOnTheCurve(HdrTransfer.Pq, listOf(nits(1500, 1500, 1500)), midRange = false)
     assertOnTheCurve(HdrTransfer.Pq, listOf(nits(5000, 1500, 5000)))
   }
 
-  // Green stays in the middle while the matrix pushes red past one and blue below zero. The last clamp catches both.
   @Test
   fun `the pq kernel clamps a colour outside bt709 on both edges`() {
     assertOnTheCurve(HdrTransfer.Pq, listOf(nits(800, 300, 0), nits(0, 100, 0)))
@@ -165,9 +152,6 @@ class ToneMapKernelHardwareTest {
     }
   }
 
-  /**
-   * [patches] as one row of raw codes, carrying no colour space so nothing moves them on the way to the kernel.
-   */
   private fun strip(patches: List<Rgb>): CIImage {
     val texels =
       FloatArray(patches.size * LinearPixels.CHANNELS).also { texels ->

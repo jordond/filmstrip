@@ -34,12 +34,6 @@ public class TimelineScale(
   public val duration: Duration,
   public val pixelsPerSecond: Float,
 ) {
-  /**
-   * How much time the timeline covers, never less than nothing.
-   *
-   * [duration] is whatever it was constructed with, so a caller reads back what it passed, and every mapping here works
-   * from this instead.
-   */
   private val span: Duration = duration.coerceAtLeast(Duration.ZERO)
 
   /**
@@ -105,13 +99,6 @@ public class TimelineScale(
   ): TimelineScale = TimelineScale(duration, pixelsPerSecond)
 
   public companion object {
-    /**
-     * The ruler's tick steps, ascending.
-     *
-     * Every step divides the one above it, so zooming out folds ticks into their neighbours rather than shifting them
-     * sideways. The finest is a tenth of a second, which is as fine as a label built by
-     * [FilmstripTimelineDefaults.clockLabel] can be read.
-     */
     private val TICKS: List<Duration> =
       listOf(
         100.toDuration(DurationUnit.MILLISECONDS),

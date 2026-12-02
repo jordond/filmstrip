@@ -12,9 +12,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The export menu's rows, checked against the spec they build.
- */
 class ExportOptionsTest {
   @Test
   fun `rows nobody touched ask for 1080p at 4 Mbps and leave the rest to filmstrip`() {

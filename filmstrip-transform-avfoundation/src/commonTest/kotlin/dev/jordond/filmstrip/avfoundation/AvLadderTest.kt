@@ -28,10 +28,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Asserts against this backend's own real registration of [AV_LADDER], not a copy of it,
- * as wired up in [avFoundationBackend].
- */
 class AvLadderTest {
   private val source = MediaSource.of("/fixtures/ladder-clip.mov")
 
@@ -40,8 +36,6 @@ class AvLadderTest {
     val device = device(VideoCodec.Hevc)
     val composition = compositionOf(source)
 
-    // Forced off the copy path: the source is H264 and would otherwise be copied untouched, which
-    // is not what this test is asking about.
     val export =
       planner(ladder = AV_LADDER, muxerAccepts = { false })
         .negotiate(composition, Ask(ExportSpec(), device, infos(source, Size(1920, 1080))))
@@ -51,8 +45,6 @@ class AvLadderTest {
       .plan.output.videoCodec shouldBe VideoCodec.Hevc
   }
 
-  // AVAssetWriterInput's transform is never set, so it defaults to identity: every clip bakes its
-  // own rotation into the pixels, so a portrait output is encoded at its own portrait size.
   @Test
   fun `a portrait output is encoded at its own portrait size`() {
     val device = device(VideoCodec.H264)

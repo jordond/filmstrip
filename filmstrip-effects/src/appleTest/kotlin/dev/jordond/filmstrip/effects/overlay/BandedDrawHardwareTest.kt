@@ -52,14 +52,6 @@ import platform.posix.memcpy
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Holds a described picture drawn a band of rows at a time to the floats its whole frame of samples gives when they
- * are read and converted at once, at eight and sixteen bits, with alpha and without, on an SDR frame and on each HDR
- * transfer. It also holds a picture too large to draw at its color to a refusal on each frame that converts it, and
- * an untagged one to drawing at its codes on an SDR frame, which converts nothing.
- *
- * The draws are read back through the raster's own [codeReader].
- */
 @OptIn(ExperimentalForeignApi::class)
 class BandedDrawHardwareTest {
   @Test
@@ -98,8 +90,6 @@ class BandedDrawHardwareTest {
 
   @Test
   fun `grey rows of an eight-bit display p3 picture come out at their own codes`() {
-    // The SDR draw makes its floats at the first band that leaves its codes, here the third, and reads the two grey
-    // bands above it again, so the case above crosses that restart as well as the band edges.
     val grey = ShortArray(GREY_ROWS * WIDTH * CHANNELS) { index -> sampleOf(Layout.EIGHT_OPAQUE, index) }
     val first = GREY_ROWS * WIDTH * CHANNELS
     val colored = ShortArray(WIDTH * CHANNELS) { index -> sampleOf(Layout.EIGHT_OPAQUE, first + index) }
@@ -203,10 +193,6 @@ class BandedDrawHardwareTest {
     refused.message shouldBe tooLargeToDraw(width.toLong(), height.toLong(), PICTURE_PEAK_CEILING)
   }
 
-  /**
-   * What was drawn read back beside what was expected, as a sentence naming the first texel that differs, or null when
-   * every float matches.
-   */
   private fun miss(
     name: String,
     drawn: CIImage,
@@ -239,7 +225,6 @@ class BandedDrawHardwareTest {
     return floats
   }
 
-  // The SDR image the whole frame gives, made the way the raster made it before it drew in bands.
   private fun wholeSrgb(
     color: PictureColor,
     samples: ShortArray,
@@ -259,7 +244,6 @@ class BandedDrawHardwareTest {
     return floats.asImage(null)
   }
 
-  // The HDR image the whole frame gives on transfer, each texel's signal premultiplied by its alpha.
   private fun wholeLight(
     color: PictureColor,
     samples: ShortArray,
@@ -291,7 +275,6 @@ class BandedDrawHardwareTest {
     )
   }
 
-  // Tagged with a frame's code space the way an SDR frame tags the image it draws.
   private fun CIImage.inCodesOf(colorSpace: ColorSpace): CIImage {
     val space = colorSpace.createCodeSpace()
     try {
@@ -312,9 +295,6 @@ class BandedDrawHardwareTest {
     }
   }
 
-  /**
-   * The ways the picture is stored, eight or sixteen bits a sample, with straight alpha or none.
-   */
   private enum class Layout(
     val wide: Boolean,
     val alpha: Boolean,
@@ -370,15 +350,9 @@ class BandedDrawHardwareTest {
     const val GREY_ROWS = 4
     const val MAX_CODE = 255f
 
-    // Two rows a band, so nine rows draw in four full bands and one of a single row.
     const val BAND_TEXELS_HERE = 2 * WIDTH
     val SIZE = Size(WIDTH, HEIGHT)
 
-    /**
-     * The sixteen-bit sample [layout] stores at [index], counting red, green, blue and alpha along each row from the
-     * top. The first [GREY_ROWS] rows are grey and every texel below differs. An eight-bit layout stores codes times
-     * 257 and a picture with no alpha stores it opaque. With alpha, every fifth texel has none.
-     */
     fun sampleOf(
       layout: Layout,
       index: Int,

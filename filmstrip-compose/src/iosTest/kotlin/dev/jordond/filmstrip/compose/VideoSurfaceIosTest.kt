@@ -35,10 +35,6 @@ import kotlin.time.TimeSource
 
 @OptIn(ExperimentalTestApi::class, ExperimentalForeignApi::class)
 class VideoSurfaceIosTest {
-  /**
-   * The test host draws into an offscreen scene with no UIKit container, so a surface that reached for its interop
-   * view here would fail to compose at all.
-   */
   @Test
   fun aPlayerWithNoAppleBackendLaysOutAnEmptyBoxOfItsSize() =
     runComposeUiTest {
@@ -51,9 +47,6 @@ class VideoSurfaceIosTest {
       onNodeWithTag(SURFACE).assertWidthIsEqualTo(BOX_DP.dp).assertHeightIsEqualTo(BOX_DP.dp)
     }
 
-  /**
-   * A real window, since only a Compose view controller gives a `UIKitView` somewhere to live.
-   */
   @Test
   fun theLayerTakesThePlayerAndTheGravityOfTheScaleAndLetsGoOnRelease() {
     val native = AVPlayer()
@@ -69,7 +62,6 @@ class VideoSurfaceIosTest {
 
     try {
       val layer = awaitValue("the player layer to be laid out") { window.playerLayer() }
-      // NSObject equality, since each read of the property hands back a wrapper of its own around the same player.
       layer.player shouldBe native
       layer.videoGravity shouldBe AVLayerVideoGravityResizeAspect
 
@@ -91,9 +83,6 @@ class VideoSurfaceIosTest {
   private fun UIView.playerLayer(): AVPlayerLayer? =
     (layer as? AVPlayerLayer) ?: subviews.firstNotNullOfOrNull { (it as UIView).playerLayer() }
 
-  /**
-   * Turns the main run loop until [read] gives a value, which is what lets Compose recompose and UIKit lay out.
-   */
   private fun <T : Any> awaitValue(
     description: String,
     read: () -> T?,

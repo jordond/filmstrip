@@ -15,7 +15,6 @@ import kotlinx.io.IOException
 import kotlin.test.Test
 
 class ExitCodesTest {
-  // stderr names the two failures a caller can act on, and it wins over whatever the code says.
   @Test
   fun `a full disk is insufficient storage whatever the exit code`() {
     listOf(1, 234, 254).forEach { code ->
@@ -26,7 +25,6 @@ class ExitCodesTest {
     }
   }
 
-  // A feed failure can quote the operating system, so an export and a preview read its arm before its message.
   @Test
   fun `a failed live feed has no platform code whatever its message says`() {
     val error = classifyExit(LIVE_FEED_FAILED, "write failed: No space left on device", SINK)
@@ -86,8 +84,6 @@ class ExitCodesTest {
     error shouldBe FilmstripError.Underlying(234, "Error initializing complex filters.")
   }
 
-  // Neither run says which side was missing, so on its own a missing file is only its code, AVERROR(ENOENT), which
-  // reads back as -2.
   @Test
   fun `a missing file on its own blames neither side`() {
     MISSING_FILE_RUNS.forEach { (code, stderr) ->
@@ -130,7 +126,6 @@ class ExitCodesTest {
     }
   }
 
-  // ffmpeg opens its inputs before its output, so a run missing both stopped at the input.
   @Test
   fun `a gone input is read before a gone output directory`() {
     val error = classifyExit(254, OUTPUT_MISSING, SINK, missingSource = SOURCE, sinkParentMissing = true)
@@ -191,7 +186,6 @@ class ExitCodesTest {
     classifyExit(8, "Unrecognized option", SINK).shouldBeInstanceOf<FilmstripError.Underlying>().platformCode shouldBe 8
   }
 
-  // A code above 128 is an AVERROR cut down to a byte, so it reads back as the negative it was.
   @Test
   fun `a truncated averror is recovered as its negative`() {
     classifyExit(129, "x", SINK).shouldBeInstanceOf<FilmstripError.Underlying>().platformCode shouldBe -127
@@ -238,7 +232,6 @@ class ExitCodesTest {
     const val SOURCE = "/clips/in.mp4"
     const val EACCES_SPAWN = "Cannot run program \"/opt/ffmpeg/bin/ffmpeg\": error=13, Permission denied"
 
-    // What ffmpeg writes for a missing input and for a missing output directory.
     const val INPUT_MISSING =
       "[in#0 @ 0x600001e1c000] Error opening input: No such file or directory\n" +
         "Error opening input file $SOURCE.\n" +

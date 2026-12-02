@@ -12,10 +12,6 @@ import okio.ByteString.Companion.toByteString
 import okio.Path.Companion.toPath
 import kotlin.test.Test
 
-/**
- * A path keeps the string okio renders it as, and a source or a byte string is turned into bytes.
- * Nothing else happens in this module, so nothing else is asserted.
- */
 class OkioTest {
   private val path = "/tmp/filmstrip/clip.mp4".toPath()
 

@@ -94,15 +94,11 @@ private suspend fun FfmpegExportEngine.spawnPreview(
     }
   val chosen = chooseForm(planned, planned.previewSeek(at), runtime.bindFeeds)
   val invocation = chosen.invocation
-  // Materialising an input or a sidecar touches the file system, and a directory that fails part
-  // way through is still a directory. The export path is wrapped for the same reason.
   val (split, inputs, command, spawned) =
     try {
       val resolvedInputs = invocation.inputs.map { scratch.resolve(it.source, chosen.feeds) }
       val resolvedSidecars = invocation.sidecars.map { scratch.write(it) }
 
-      // Worked out once here and handed to previewArguments, so the graph's -frames:v and the
-      // pump's split come off the one split.
       val split = invocation.previewFrames(at)
       val command =
         invocation.previewArguments(

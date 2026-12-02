@@ -86,13 +86,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * A ladder of known mid-range patches written with `AVAssetWriter`, exported tone mapped and read back from the file.
- *
- * Every patch is held to `toneMappedSdr` on frames 0, 1 and a later one. The ladder takes a hardware ten-bit HEVC
- * encoder, which is why this runs on macOS and an iPhone and not on the simulator. The patches sit on every piece of
- * the PQ knee and both sides of the HLG crossover, greys and colours alike, and none saturates every channel.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleToneMapLadderHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -282,7 +275,6 @@ class AppleToneMapLadderHardwareTest {
   ): UShort = ((CHROMA_ZERO + (channel - luma()) / scale * CHROMA_SPAN).roundToInt() shl CODE_SHIFT).toUShort()
 
   private companion object {
-    // The documented value of kVTProfileLevel_HEVC_Main10_AutoLevel, which is a pointer in Kotlin and not a string.
     const val HEVC_MAIN10 = "HEVC_Main10_AutoLevel"
 
     const val WIDTH = 1280

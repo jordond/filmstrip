@@ -20,20 +20,6 @@ import platform.UIKit.UIScreen
 import platform.UIKit.UIWindow
 import kotlin.test.Test
 
-/**
- * A preview item shown through a layer in a window, which is how an app shows one and the only way some iOS simulator
- * runtimes fail it.
- *
- * The test settles once the item is ready and the layer has a frame to display, or once the item fails. The item's
- * status alone isn't enough, since it can read ready for a moment before that failure.
- *
- * A simulator may either get that frame or report the failure the limits page names, so a runtime that fails it today
- * can start working without this going red. Any other failure is red, and so is that one anywhere but a simulator.
- *
- * The first window a process shows loads UIKit and connects its scene, which took a freshly booted simulator over a
- * minute on a busy machine. That is paid as the class's warm-up, after the media stack's, so the body's own waits
- * start with both loaded.
- */
 @OptIn(ExperimentalForeignApi::class)
 class IosPreviewLayerMediaTest {
   init {
@@ -94,7 +80,6 @@ class IosPreviewLayerMediaTest {
   }
 }
 
-// One instance, so the process shows its first window once however many tests the class holds.
 @OptIn(ExperimentalForeignApi::class)
 private val firstWindowWarmUp: suspend () -> Unit = {
   warmUpAppleMediaStack()

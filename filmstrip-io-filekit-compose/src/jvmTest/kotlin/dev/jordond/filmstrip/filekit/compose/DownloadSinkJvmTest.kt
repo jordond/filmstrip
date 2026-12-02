@@ -4,9 +4,6 @@ import dev.jordond.filmstrip.media.MediaSink
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The browser saver opens no dialog, so the name it reports back is the whole of its behaviour.
- */
 class DownloadSinkJvmTest {
   @Test
   fun `an extension is joined onto the name`() {

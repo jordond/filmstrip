@@ -6,17 +6,14 @@ import io.kotest.matchers.shouldBe
 import java.util.zip.CRC32
 import java.util.zip.Deflater
 
-// A real Display P3 profile, so the reader parses it as RGB.
 internal val PROFILE = IccPictures.DISPLAY_P3.profile
 
 internal val ICCP_PAYLOAD = "test".encodeToByteArray() + byteArrayOf(0, 0) + deflated(PROFILE)
 
-// Display P3 primaries and the sRGB transfer, as ITU-T H.273 numbers them, then a matrix and full range.
 internal val P3_CICP = byteArrayOf(12, 13, 0, 1)
 
 internal val VP8X_FLAGGED = byteArrayOf(0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
-// Past the start marker, the segment's marker and its length.
 internal const val SEGMENT_SIGNATURE_AT = 6
 
 internal const val PNG_SIGNATURE_SIZE = 8
@@ -25,7 +22,6 @@ internal val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 
 internal fun profileOf(colorSpace: String): ByteArray =
   be32(132) + ByteArray(12) + colorSpace.encodeToByteArray() + ByteArray(112) { (it * 7).toByte() }
 
-// A one texel PNG with [chunks] between its header and its image, written here so no encoder adds chunks of its own.
 internal fun png(vararg chunks: ByteArray): ByteArray {
   val header = be32(1) + be32(1) + byteArrayOf(8, 6, 0, 0, 0)
   val image = deflated(byteArrayOf(0, 0x40, 0x80.toByte(), 0xC0.toByte(), 0xFF.toByte()))
@@ -49,8 +45,6 @@ internal fun jpegProfile(
 internal fun webp(chunks: ByteArray): ByteArray =
   "RIFF".encodeToByteArray() + le32(4 + chunks.size) + "WEBP".encodeToByteArray() + chunks
 
-// An HEIF whose primary item takes the properties [ipma] gives it, by default the first of [properties], where a test
-// puts the profile.
 internal fun heif(
   properties: ByteArray,
   ipma: ByteArray = ipma(0, false, 0x81),
@@ -59,8 +53,6 @@ internal fun heif(
   return box("ftyp", "heic".encodeToByteArray() + be32(0) + "mif1".encodeToByteArray()) + meta
 }
 
-// An ipma box giving item 1 [associations], each of two bytes when [wide] and one otherwise, the item id taking four
-// bytes from version 1.
 internal fun ipma(
   version: Int,
   wide: Boolean,
@@ -72,7 +64,6 @@ internal fun ipma(
   return box("ipma", header + be32(1) + id + byteArrayOf(associations.size.toByte()) + written)
 }
 
-// A version 0 ipma box giving each item one association, its id beside the one byte association.
 internal fun ipmaOfItems(entries: List<Pair<Int, Int>>): ByteArray {
   val written =
     entries.fold(ByteArray(0)) { all, (item, association) -> all + be16(item) + byteArrayOf(1, association.toByte()) }

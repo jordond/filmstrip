@@ -17,9 +17,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 
-/**
- * What Apple's resolver reports for a text overlay it draws nothing for, by the reason [rasterizeText] gives.
- */
 @OptIn(ExperimentalForeignApi::class)
 class TextOverlayRefusalTest {
   @Test
@@ -50,7 +47,6 @@ class TextOverlayRefusalTest {
     refused.message shouldBe EMPTY_TEXT
   }
 
-  // The size the raster would be drawn at, read where its bitmap would be made and refused there, so nothing is held.
   private fun rasterSize(
     text: String,
     style: TextStyle,
@@ -87,7 +83,6 @@ class TextOverlayRefusalTest {
         storedSize = FRAME,
       )
 
-    // Half the frame tall a capital and wrapped narrow, a hundred words stand one to a line many frames tall.
     val TALL_STYLE = TextStyle(fontSize = 0.5f, maxWidth = 0.1f)
     val TALL_TEXT = List(100) { "word" }.joinToString(" ")
   }

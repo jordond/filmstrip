@@ -25,9 +25,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * How the planner settles the bitrate a transcode is handed, and how [VideoCodec.MatchSource] picks its codec.
- */
 class BitratePlanTest {
   private val fixture = PlannerFixture()
 
@@ -47,8 +44,6 @@ class BitratePlanTest {
       resolveVideoBitrate(VideoQuality.Medium, VideoCodec.H264, Size(1920, 1080), FrameRate.of(60))
   }
 
-  // Above thirty a frame a second the bitrate scales with the rate, so 60000/1001 sits a thousandth under sixty, and at
-  // or under thirty it stays flat, so 30000/1001 matches thirty.
   @Test
   fun `a source at an NTSC rate plans its own rate and the bitrate of that rate`() {
     val size = Size(1920, 1080)
@@ -328,7 +323,6 @@ class BitratePlanTest {
     .plan
     .also { it.path shouldBe ExportPath.Transcode }
 
-  // A named frame rate blocks the copy, so each of these runs through an encoder.
   private fun transcode(
     spec: ExportSpec,
     codec: String? = null,

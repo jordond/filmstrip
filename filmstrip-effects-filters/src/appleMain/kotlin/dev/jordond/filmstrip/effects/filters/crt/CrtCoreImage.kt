@@ -17,16 +17,8 @@ import platform.CoreImage.CIVector
 import platform.Foundation.NSSelectorFromString
 import platform.darwin.NSObjectProtocol
 
-/**
- * Compiled once and shared by every frame of every plan.
- *
- * Null when this device cannot compile the kernel, which is what [crtKernelLimit] reports.
- */
 private val KERNEL: CIKernel? by lazy { compiledKernel() }
 
-/**
- * [crt] as a Core Image step, or refused by name with [limit] when this device has one.
- */
 internal fun crtResolution(
   crt: Crt,
   limit: String?,
@@ -37,15 +29,6 @@ internal fun crtResolution(
     EffectResolution.Resolved(PlatformEffect(crtStep(crt)))
   }
 
-/**
- * The Core Image step that draws [crt], on the frame's own codes.
- *
- * A frame's pattern comes from its extent alone, so a seek or a smaller render shows the same picture. The kernel reads
- * as far out as [CrtSignal.curveReach] goes, and the frame is held at its edge past that, where the picture fades by
- * [CrtSignal.coverageAt].
- *
- * @throws IllegalStateException When the kernel will not run, which [crtKernelLimit] refused at plan time.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun crtStep(crt: Crt): CoreImageEffect {
   val params = CrtParams.of(crt)
@@ -77,11 +60,6 @@ internal fun crtStep(crt: Crt): CoreImageEffect {
   }
 }
 
-/**
- * The part of the source a render of [rect] reads under a curve of [k], on a frame [width] by [height].
- *
- * No read moves further than [CrtSignal.curveReach] from its pixel, plus what a read between two pixels takes.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun crtSourceRegion(
   rect: CValue<CGRect>,
@@ -93,15 +71,6 @@ internal fun crtSourceRegion(
   return CGRectInset(rect, -(reach * width + SAMPLE_MARGIN), -(reach * height + SAMPLE_MARGIN))
 }
 
-/**
- * Why this device cannot draw a [Crt], or null when it can.
- *
- * A compile is what settles it, since a device's GPU family and its dynamic library support do not agree with what the
- * simulator really renders.
- *
- * @param kernelsExist Whether this OS has the call that compiles a Metal kernel from source.
- * @param compiles Whether the kernel really compiles, only asked when [kernelsExist].
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun crtKernelLimit(
   kernelsExist: Boolean =
@@ -111,25 +80,12 @@ internal fun crtKernelLimit(
   compiles: () -> Boolean = { KERNEL != null },
 ): String? = CRT_KERNEL_LIMIT.takeUnless { kernelsExist && compiles() }
 
-/**
- * What a plan is refused with on a device that cannot run the kernel.
- */
 internal const val CRT_KERNEL_LIMIT: String =
   "CRT on Apple runs a Core Image Metal kernel, which takes an Apple6 GPU on iOS or on macOS 12, and this device " +
     "cannot compile one."
 
-/**
- * The name of the Core Image kernel in [crtMetal].
- */
 internal const val CRT_KERNEL: String = "filmstripCrt"
 
-/**
- * Metal source for the Core Image kernel [CRT_KERNEL], the same steps [CrtShader] takes.
- *
- * Every fixed number is written in from [CrtSignal]'s constants, and everything an intensity or a frame changes is a
- * kernel argument. The kernel reads the frame's own codes, premultiplied the way Core Image holds them, and returns
- * them premultiplied, so a clear bar stays clear.
- */
 internal fun crtMetal(): String =
   """
   #include <metal_stdlib>
@@ -189,5 +145,4 @@ private fun metal(value: Double): String = "${value}f"
 
 private const val KERNELS_FROM_SOURCE = "kernelsWithMetalString:error:"
 
-// One more pixel than a read's reach, since a read lands between two pixels and takes both.
 private const val SAMPLE_MARGIN = 2.0

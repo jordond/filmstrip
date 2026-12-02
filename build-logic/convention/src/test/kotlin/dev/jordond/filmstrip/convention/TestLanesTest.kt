@@ -10,11 +10,6 @@ import org.gradle.api.GradleException
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Builds a stub module with jvm, js, wasmJs, macosArm64 and iosSimulatorArm64 targets and one `pureTest` class, wires
- * it through [configureTestLanes], [pureTests] and [configureCompileTests], and reads back the exclude patterns each
- * test task type was given under each property set. Some cases rewrite the stub with only Apple or only web targets.
- */
 class TestLanesTest : TestLanesCase() {
   @Test
   fun `the fast lane leaves out media hardware measure and pure classes off the reference target`() {

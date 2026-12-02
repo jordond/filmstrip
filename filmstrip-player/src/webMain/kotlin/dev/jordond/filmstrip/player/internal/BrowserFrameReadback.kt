@@ -15,21 +15,6 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 
-/**
- * Reads one rendered preview frame back out of the compositor the encoder takes its frames from.
- *
- * This is the whole display path on this backend: nothing is presented anywhere, and the Compose
- * surface draws these bytes itself. That makes the parity claim unusually direct, because the
- * pixels on screen are the pixels an export composites.
- *
- * A position the playback decoder is not already sitting on lands on a decoder of its own, so a
- * read-back away from the playhead neither uses nor throws away what playback is holding.
- *
- * @param scope The engine's dispatcher, which every callback is delivered on.
- * @param preview The graph the player is showing, or null before one is loaded.
- * @param renderScale The preview-only downscale in force.
- * @param held The frame already drawn for a position, or null when that position has to be drawn.
- */
 internal class BrowserFrameReadback(
   private val scope: CoroutineScope,
   private val preview: () -> BrowserPreview?,
@@ -59,8 +44,6 @@ internal class BrowserFrameReadback(
                     pixels = frame.pixels,
                     size = frame.size,
                     presentationTime = frame.presentationTime,
-                    // The canvas composites in standard range whatever the source carried, which is
-                    // the same reason this backend leaves HdrPreview unclaimed.
                     colorSpace = ColorSpace.Bt709,
                     renderScale = scale,
                   ),
@@ -127,8 +110,4 @@ internal class BrowserFrameReadback(
   }
 }
 
-/**
- * What a read-back is told when the preview draws nothing at the position asked for, such as a composition with no
- * video track.
- */
 internal const val NO_READBACK_FRAME = "The composition has no frame at that position."

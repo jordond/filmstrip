@@ -40,12 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * Audio effects written as ffmpeg filters, read back as decoded samples.
- *
- * The test effect is [TimelineBursts] spelled as a filter expression over `t`, so where a burst is heard says which
- * clock the filter read and how loud it is says what ran after it.
- */
 class FfmpegAudioEffectMediaTest {
   private val fixture = FfmpegExportFixture()
   private val filmstrip =
@@ -55,7 +49,6 @@ class FfmpegAudioEffectMediaTest {
     }
   private val source = MediaSource.of(fixture.landscape.absolutePath)
 
-  // The second clip opens off the burst grid, so bursts counted from the clip's own start would land elsewhere.
   @Test
   fun `a clip's effect reads composition time and runs ahead of the clip's level`() =
     runTest(timeout = TIMEOUT) {
@@ -161,13 +154,10 @@ class FfmpegAudioEffectMediaTest {
     const val AMPLITUDE = 0.5f
     const val CLIP_GAIN = 0.5f
 
-    // An AAC encoder holds a steady tone's level to a few percent.
     const val TOLERANCE = 0.15f
     const val SILENT = 0.05f
     const val AUDIBLE = 0.01f
 
-    // The probe folds the export's two channels to one at full level each over the square root of two, and an effect
-    // here writes the same samples to both, so its tone reads that much higher than it was written.
     val MONO_FOLD = sqrt(2f)
     val SPEC = ExportSpec(heightPx = 240)
     val FIRST_CLIP = 1_500.milliseconds

@@ -40,14 +40,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How one resolved track is laid onto an AVFoundation track, how its placements become spans that tile
- * the timeline, and which track holds the primary's last frame.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AvTrackLayingTest {
-  // Audio lays each clip over exactly the span the plan resolved, which is what its gain curve is
-  // measured against, so a clip opening off the frame grid stays there.
   @Test
   fun `an audio track lays each clip over exactly its planned span`() =
     runTest {
@@ -69,8 +63,6 @@ class AvTrackLayingTest {
       placements.forEach { it.heldFrom shouldBe null }
     }
 
-  // On the grid each end is read back off the tick its slot is laid on, so one clip's end is the
-  // next clip's start.
   @Test
   fun `a video track on the grid opens and closes each clip on its slots`() =
     runTest {
@@ -142,8 +134,6 @@ class AvTrackLayingTest {
       held.heldFrom shouldBe outputSlotTime(tail.first - 1, FrameRate.of(RATE))
     }
 
-  // A still has no asset to read, so on the video track it takes a real segment of its own rather
-  // than an empty range AVFoundation would drop off the end.
   @Test
   fun `a still on the video track takes a real segment for its whole slot`() =
     runTest {
@@ -235,7 +225,6 @@ class AvTrackLayingTest {
     )
   }
 
-  // Where time lands once it is on the output grid and on the composition's own tick.
   private fun slotTime(time: Duration): Duration =
     outputSlotTime(outputSlotOf(time, FrameRate.of(RATE)), FrameRate.of(RATE)).asLaid()
 
@@ -247,7 +236,6 @@ class AvTrackLayingTest {
     const val RATE = 30
     val OUTPUT = Size(320, 180)
 
-    // Between two slots at 30 fps, so a lay that snaps shows it.
     val OFF_GRID = 210.milliseconds
   }
 }

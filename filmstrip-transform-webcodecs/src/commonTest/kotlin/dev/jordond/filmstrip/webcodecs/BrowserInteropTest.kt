@@ -15,10 +15,6 @@ import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The pure codec-string and container lookups [webCodecString], [muxCodecKey], [muxAudioCodecKey], [containerFor]
- * and [webmLimit] drive, without a browser encoder or a wired-up pipeline behind them.
- */
 class BrowserInteropTest {
   @Test
   fun `vp8 and av1 route to webm alongside vp9`() {
@@ -39,15 +35,12 @@ class BrowserInteropTest {
     assertFailsWith<IllegalStateException> { webCodecString(VideoCodec.Av1, Size(1280, 720)) }
   }
 
-  // A profile carries the bit depth, so a grade that reaches the encoder has to change the string.
-  // Handing back the 8-bit one would write an SDR stream into a file tagged BT.2020.
   @Test
   fun `an hdr vp9 encode names the ten-bit profile`() {
     webCodecString(VideoCodec.Vp9, Size(1280, 720)) shouldBe "vp09.00.10.08"
     webCodecString(VideoCodec.Vp9, Size(1280, 720), hdr = true) shouldBe HDR_VP9_CODEC
   }
 
-  // The HDR ladder never picks either, so the 8-bit strings they resolve to can never carry a grade.
   @Test
   fun `a codec with no ten-bit browser encoder refuses an hdr string rather than lying`() {
     assertFailsWith<IllegalStateException> { webCodecString(VideoCodec.H264, Size(1280, 720), hdr = true) }
@@ -60,9 +53,6 @@ class BrowserInteropTest {
     assertFailsWith<IllegalStateException> { muxCodecKey(VideoCodec.Av1) }
   }
 
-  // Both containers carry a complete color tag, but mediabunny rewrites the WebM VP9 frame
-  // header's color space bits from a map with no BT.2020 entry and writes zero there. The mp4
-  // muxer leaves the encoder's own header alone, so a grade goes in mp4 whatever SDR VP9 does.
   @Test
   fun `an hdr vp9 encode routes to mp4 where an sdr one stays in webm`() {
     containerFor(VideoCodec.Vp9, hdr = false) shouldBe Container.WebM
@@ -76,7 +66,6 @@ class BrowserInteropTest {
     containerFor(null) shouldBe Container.Mp4
   }
 
-  // mediabunny drops the HDR color space from WebM VP9 frames, so only that pairing is limited.
   @Test
   fun `webm is limited for hdr vp9 alone`() {
     webmLimit(Container.WebM, VideoCodec.Vp9, hdr = true) shouldNotBe null

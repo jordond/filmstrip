@@ -31,8 +31,6 @@ public actual fun PlatformFile.toMediaSource(): MediaSource = MediaSource.ofUri(
  */
 public actual fun PlatformFile.toImageSource(): ImageSource = ImageSource.ofUri(objectUrl())
 
-// A browser cannot write into a picked file, so the export engine downloads its result instead and
-// the file only supplies the name it is saved under.
 public actual fun PlatformFile.toMediaSink(): MediaSink = MediaSink.of(name)
 
 /**
@@ -63,24 +61,17 @@ private fun PlatformFile.objectUrl(): String =
     is WebFile.DirectoryWrapper, is WebFile.OriginPrivateDirectory -> {
       throw IllegalArgumentException("A directory cannot be read as media.")
     }
-    // filekit keeps the origin private file handle internal. Its only public read copies the whole file into memory
-    // and an object URL can't be minted from that.
     is WebFile.OriginPrivateFile -> {
       throw IllegalArgumentException("A file in the origin private file system cannot be read as media.")
     }
   }
 
-// Only an object URL is revoked. A uri on any other scheme reached this module from somewhere else
-// and revoking it would either do nothing or free a URL its owner still holds.
 private fun revokeObjectUrl(uri: String) {
   if (uri.startsWith(OBJECT_URL_SCHEME)) URL.revokeObjectURL(uri)
 }
 
 private const val OBJECT_URL_SCHEME = "blob:"
 
-/**
- * Object URL minting and revoking, declared here once for both js and wasmJs.
- */
 private external object URL : JsAny {
   fun createObjectURL(obj: JsAny): String
 

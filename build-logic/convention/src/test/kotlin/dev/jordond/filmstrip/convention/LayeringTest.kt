@@ -3,11 +3,6 @@ package dev.jordond.filmstrip.convention
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Pins how far each exception to a layer's import ban reaches. The backend may name the track selection and media
- * source factory types a track choice needs, and nothing that builds or drives a player. Core may name the asset
- * reader and its track output, and nothing that composes, writes, exports or plays.
- */
 class LayeringTest {
   @Test
   fun `a backend may name the track selection and media source factory types`() {

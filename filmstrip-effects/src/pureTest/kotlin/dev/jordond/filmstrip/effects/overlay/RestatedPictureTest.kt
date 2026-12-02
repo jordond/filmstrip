@@ -9,9 +9,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Restates an AVIF still through [restated] and reads back what core sees in the bytes it hands over.
- */
 class RestatedPictureTest {
   private val bytes = ColorPictures.NCLX_DISPLAY_P3.bytes()
   private val coding = pictureYcbcrCoding(bytes).shouldNotBeNull()

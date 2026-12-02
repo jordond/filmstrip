@@ -31,14 +31,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The frames media3 holds of an animated WebP, read off the bitmaps rather than off an export.
- *
- * An export is yuv420p and moves every code, so the texels the overlay is handed are read here, against the canvas the
- * fixture's painter draws for each frame. Each frame is checked, so frames in the middle of a run are read as well as
- * its ends. Soft alpha, a hole that `Source` replaces, a frame that disposes to the background and lossy frames with
- * alpha of odd sizes are in the lists.
- */
 class AnimatedPictureCellsMediaTest {
   @Test
   fun everyFrameOfTheSharedFramesIsWithinACodeOfThePainter() = framesMatchThePainter(AnimatedPictures.SHARED)
@@ -59,8 +51,6 @@ class AnimatedPictureCellsMediaTest {
     }
   }
 
-  // Each frame is mapped on its own for an HDR frame, so the multiplier media3 reads it through is the frame's, and the
-  // overlay answers the one of the frame it draws at each time, the second play included.
   @Test
   fun theOverlayAnswersTheLuminanceOfTheFrameItDraws() {
     val ops = AnimatedPictures.SHARED
@@ -100,8 +90,6 @@ class AnimatedPictureCellsMediaTest {
     overlay.release()
   }
 
-  // A frame of a split WebP is decoded by Android as a still, read unpremultiplied so the color under soft alpha is
-  // kept. Every lossy still lands within a code of what libwebp writes, the one of odd width on its last column too.
   @Test
   fun everySplitLossyWebpStillIsWithinACodeOfItsTruth() {
     for (still in LossyWebpStills.ALL) {
@@ -144,7 +132,6 @@ class AnimatedPictureCellsMediaTest {
     }
   }
 
-  // Samples hold eight bits scaled by 257, and a color under zero alpha is no one's to read.
   private fun FrameSamples.shouldBeWithinOne(
     at: Int,
     want: IntArray,
@@ -160,7 +147,6 @@ class AnimatedPictureCellsMediaTest {
     bitmapsMatch(made, drawn, AnimatedPictures.canvases(AnimatedPictures.CANVAS, ops))
   }
 
-  // Each cell's bitmap compared texel by texel, within one code, against the canvas the painter gives for that frame.
   private fun bitmapsMatch(
     made: AnimatedCellsRead.Made,
     drawn: AnimatedFlipbookRead.Drawn,

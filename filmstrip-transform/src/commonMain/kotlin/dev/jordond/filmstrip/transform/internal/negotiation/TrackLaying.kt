@@ -31,27 +31,12 @@ import dev.jordond.filmstrip.transform.internal.resolve.isValidOver
 import dev.jordond.filmstrip.transform.internal.resolve.resolvedAudioTrackOf
 import kotlin.time.Duration
 
-/**
- * One track as the planner laid it, with every effect its passes asked the resolvers for.
- */
 internal class LaidTrack(
   val track: ResolvedTrack,
   val lowered: List<LoweredEffect>,
   val loweredAudio: List<LoweredAudioEffect>,
 )
 
-/**
- * Lays a track's passes onto the composition timeline and folds every scope's gain into each one.
- *
- * @param compositionGeometry Composition-level geometry, which runs on each clip's own frame after its clip and track
- * effects, and which every clip's placement is folded through.
- * @param naturalSize The frame the composition writes with no height asked of it, which each placement is measured
- *   against.
- * @param solidSize The frame clips land in, which a solid is drawn at so it covers that frame under any fit.
- * @param compositionGain The composition's own level, multiplied into every pass.
- * @param startsAtKeyFrame Whether every pass opens on a sync sample, which is true only on a copy.
- * @param isHeard Whether anything of a clip on a track is heard. A clip that is not runs no audio effect.
- */
 internal class TrackLayer(
   private val lowering: StageLowering,
   private val infos: Map<MediaSource, MediaInfo>,
@@ -68,9 +53,6 @@ internal class TrackLayer(
   private fun laidInfoOf(source: MediaSource): MediaInfo =
     if (source is MediaSource.Solid) solidMediaInfoOf(source, solidSize) else infos.getValue(source)
 
-  /**
-   * Lays [track] over [runLength], each clip opening and closing on its window in [windows].
-   */
   fun lay(
     track: Track,
     windows: List<LaidWindow>,
@@ -80,23 +62,16 @@ internal class TrackLayer(
     val lowered = mutableListOf<LoweredEffect>()
     val loweredAudio = mutableListOf<LoweredAudioEffect>()
     val heard = track.clips.map { isHeard(track, it) }
-    // The track's level times its fade, both read against the whole run the track covers.
     val trackCurve =
       track.audio.curveOver(runLength) * fadeEnvelope(track.fadeIn, track.fadeOut).curveOver(runLength)
 
-    // Where each pass lands on the composition timeline, derived here and nowhere else, since a
-    // backend lays what this list says and an effect that reads the time has to be measured against
-    // the same run on all of them.
     var previous: ResolvedClip? = null
     val clips =
       passesCovering(lengths, runLength).map { pass ->
         val clip = track.clips[pass.index]
-        // A solid is laid at the frame it lands in, so every backend draws it from the one size.
         val info = laidInfoOf(clip.source)
         val window = windows[pass.index]
         val from = window.from
-        // The clip's own length on the timeline, which its curve and its fades are written over
-        // whichever part of it this pass reaches.
         val full = lengths[pass.index]
         val span = pass.spanFrom(track.start)
         val effects =
@@ -113,14 +88,9 @@ internal class TrackLayer(
         val sourceSize = info.video?.displaySize ?: target.outputSize
         val placement = placementOf(sourceSize, listOf(clip.effects + track.effects, compositionGeometry), naturalSize)
         val resolved = effects.mapNotNull { it.resolvedEffect }
-        // A clip's own effects and then its track's, the order they run in. Each pass asks again, since each is a
-        // run of audio of its own.
         val audioEffects =
           if (heard[pass.index]) audioLowering.lower(clip.audioEffects + track.audioEffects, span) else emptyList()
         loweredAudio += audioEffects
-        // The clip's own curve over its whole trim, cut only where the run stopped this pass short
-        // of it, so a pass that plays the trim out reaches exactly the curve it would have without
-        // the loop.
         val clipCurve =
           (clip.audio.curveOver(full) * fadeEnvelope(clip.fadeIn, clip.fadeOut).curveOver(full))
             .let { curve -> if (pass.length < full) curve.window(Duration.ZERO, pass.length) else curve }
@@ -128,11 +98,8 @@ internal class TrackLayer(
           source = clip.source,
           info = info,
           start = from,
-          // A pass that plays the trim out closes on the trim itself, so nothing rounds it away from the source's end.
           end = if (pass.length < full) from + sourceLengthOf(pass.length, window.speed) else window.to,
           effects = resolved,
-          // The one place the scopes multiply. A backend reads this curve and never asks an
-          // AudioLevel what it meant again.
           gain =
             clipCurve *
               trackCurve.window(pass.offset, pass.length) *
@@ -157,27 +124,15 @@ internal class TrackLayer(
   }
 }
 
-// Whether this pass plays [source] at [speed] on from where [start] opens, which it does when it ends there.
-// The passes are laid end to end, so their spans abut.
 private fun ResolvedClip.endsWhereOpens(
   source: MediaSource,
   start: Duration,
   speed: Double,
 ): Boolean = this.source == source && end == start && this.speed == speed
 
-/**
- * This pass's slot on the composition timeline, for a track that starts at [trackStart].
- */
 internal fun LaidPass.spanFrom(trackStart: Duration): TimeRange =
   TimeRange.of(trackStart + offset, trackStart + offset + length)
 
-/**
- * The refusal for the track at [trackIndex] when it cannot be laid over [runLength], or null when it can.
- *
- * Checks every clip's level and fades against its own length on the timeline in [lengths], then the pass
- * count, then the track's level and fades against the whole run. The passes are counted rather
- * than laid, so a run that would bury a backend in passes costs nothing to refuse.
- */
 internal fun trackRefusal(
   trackIndex: Int,
   track: Track,
@@ -202,14 +157,6 @@ internal fun trackRefusal(
   return null
 }
 
-/**
- * One clip's source window and the length it runs for on the composition timeline.
- *
- * @property from Where the window opens in source time.
- * @property to Where the window closes in source time.
- * @property length How long the clip runs for on the composition timeline.
- * @property speed How fast the window plays, which is always one for a still.
- */
 internal class LaidWindow(
   val from: Duration,
   val to: Duration,
@@ -217,24 +164,11 @@ internal class LaidWindow(
   val speed: Double,
 )
 
-/**
- * Every clip's window, by track and then by clip, and how long the composition runs once each opens and closes on it.
- *
- * @property duration The end of the longest track that does not loop.
- */
 internal class LaidWindows(
   val tracks: List<List<LaidWindow>>,
   val duration: Duration,
 )
 
-/**
- * The one reading of every clip's length in [edit], which the planner, the inert elision and the composition's duration
- * all consume.
- *
- * @param openAt Where each window opens on a copy, passed to [trimWindow].
- * @param onNothing Called with the track index, the clip index and the clip for the first clip that trims to nothing,
- * and has to leave the caller.
- */
 internal inline fun laidWindows(
   edit: Composition,
   ask: Ask,
@@ -255,11 +189,6 @@ internal inline fun laidWindows(
   return LaidWindows(tracks, duration)
 }
 
-/**
- * One clip's [LaidWindow], or null when its trim keeps no frames or its speed leaves it no time on the timeline.
- *
- * A still's window is already the length it holds for, so its speed does not divide it.
- */
 internal fun laidWindowOf(
   clip: Clip,
   info: MediaInfo,
@@ -271,17 +200,6 @@ internal fun laidWindowOf(
   return if (length <= Duration.ZERO) null else LaidWindow(from, to, length, speed)
 }
 
-/**
- * The trim window, resolved against the source's real duration, or null when it keeps no frames.
- *
- * A still holds the same pixels for its whole span, so a trim over one takes nothing away but
- * length. The window it resolves to therefore opens at zero and runs for as long as the trim kept,
- * which is what leaves every backend a span to lay and no samples it has to clip.
- *
- * [openAt] overrides where the window opens on a copy, which is the sync sample the cut moved back
- * to. Every length the plan reports is folded from these windows, so a copy that opened earlier than
- * asked has to be measured from where it opened.
- */
 internal fun trimWindow(
   clip: Clip,
   info: MediaInfo,
@@ -296,8 +214,6 @@ internal fun trimWindow(
   return if (end <= start) null else start to end
 }
 
-// Whether neither fade runs backwards and the two together fit inside a scope this long without
-// crossing.
 private fun fadesFit(
   fadeIn: Duration,
   fadeOut: Duration,
@@ -321,10 +237,6 @@ private const val TRACK_FADE =
 private const val CLIP_FADE =
   "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
 
-// Where the crop at [chainIndex] of a clip's flattened chain sits in its resolved effects. The lowering keeps the
-// chain's order, folding a run into one effect that names every spec it was folded from, so counting sources finds the
-// crop.
-// A crop no resolver ran is refused before the clip reaches a backend, so it answers an index no effect has.
 private fun canvasEffectIndexOf(
   chainIndex: Int,
   lowered: List<LoweredEffect>,

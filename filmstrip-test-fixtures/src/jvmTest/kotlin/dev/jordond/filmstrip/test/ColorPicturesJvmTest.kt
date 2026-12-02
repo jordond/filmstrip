@@ -12,14 +12,6 @@ import javax.imageio.ImageIO
 import javax.imageio.metadata.IIOMetadataNode
 import kotlin.test.Test
 
-/**
- * The PNGs described by color chunks read by the JDK, as an independent check that their bytes mean what they were
- * built to.
- *
- * ImageIO decodes every PNG back to its texel, and its PNG metadata reports each `gAMA`, `cHRM`, `sRGB` and `iCCP`
- * chunk with the fields it was written with. ImageIO does not know `cICP`, so it lists that chunk among the unknown
- * ones, and its bytes are read back from there. Every chunk checksum is worked again by [CRC32].
- */
 class ColorPicturesJvmTest {
   @Test
   fun imageIoDecodesEveryEightBitPngToItsTexel() {
@@ -118,7 +110,6 @@ class ColorPicturesJvmTest {
   private companion object {
     val SIZE = Size(5, 3)
 
-    // Wider than one stored deflate block holds, so the rows take two blocks.
     val LARGE = Size(200, 100)
 
     const val PROFILE_LIMIT = 1 shl 16

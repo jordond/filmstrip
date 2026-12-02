@@ -75,11 +75,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The live element and the stage's own bake of it, side by side on two stages, reading the same pixels.
- *
- * Each platform's suite decodes the baked picture its own way.
- */
 @OptIn(ExperimentalTestApi::class, InternalFilmstripApi::class)
 abstract class ComposedOverlayParityContract {
   abstract fun decodePng(bytes: ByteArray): ImageBitmap
@@ -150,8 +145,6 @@ abstract class ComposedOverlayParityContract {
       }
     }
 
-  // With a playhead the live stage has a player on it and its element an entrance, and the baked picture is placed
-  // and faded by what the sampler answers there, the way a backend draws it.
   private fun parity(
     transform: OverlayTransform,
     playhead: Duration? = null,
@@ -239,7 +232,6 @@ abstract class ComposedOverlayParityContract {
     }
   }
 
-  // Frames only come when the test clock moves, and the encode runs on a real thread, so this steps both.
   private suspend fun <T> ComposeUiTest.pumped(work: Deferred<T>): T {
     while (!work.isCompleted) pumpOnce()
     return work.await()
@@ -251,7 +243,6 @@ abstract class ComposedOverlayParityContract {
     withContext(Dispatchers.Default) { delay(1) }
   }
 
-  // A node running past the window's edge is captured short, and its rows no longer line up with the other stage's.
   private fun PixelMap.fullSize(tag: String): PixelMap =
     apply {
       withClue("the $tag stage's capture, a node past the window's edge is captured short") {
@@ -262,8 +253,6 @@ abstract class ComposedOverlayParityContract {
   private fun frameAt(time: Duration): OverlayFrame =
     overlayFrameWithin(WINDOW, ENTRANCE, 1f, drawnRangeOf(WINDOW, CLOCK_SPAN), time).shouldNotBeNull()
 
-  // Where each sampled point lands on a stage showing its picture at [picture], with the element moved and sized by
-  // [frame].
   private class Points(
     transform: OverlayTransform,
     picture: Rect,
@@ -281,8 +270,6 @@ abstract class ComposedOverlayParityContract {
     val marker = centre + turned(Offset(MARKER_FROM_CENTRE_PX * scale, 0f))
     val outside = centre + turned(Offset(0f, (PLATE_HEIGHT_PX / 2f + MARGIN_PX) * scale))
 
-    // Either side of the plate's start, a few stage pixels clear of its antialiased edge, which a scale or shift of a
-    // pixel or two moves across. The start stays on the frame in both cases.
     val insideEnd = centre + turned(Offset(-(PLATE_WIDTH_PX / 2f * scale - EDGE_PX), 0f))
     val pastEnd = centre + turned(Offset(-(PLATE_WIDTH_PX / 2f * scale + EDGE_PX), 0f))
     val offFrame = Offset(picture.right + MARGIN_PX, centre.y)
@@ -319,27 +306,21 @@ abstract class ComposedOverlayParityContract {
     val ENTRANCE_LENGTH = 400.milliseconds
     val MID_ENTRANCE = 1300.milliseconds
 
-    // Fades, slides and grows in from nothing, so three quarters of the way every property is partway.
     val ENTRANCE =
       fade(inDuration = ENTRANCE_LENGTH) +
         slideIn(OverlayOffset(-0.08f, 0.12f), ENTRANCE_LENGTH) +
         OverlayAnimation { time -> OverlayFrame(scale = (time.elapsed / ENTRANCE_LENGTH).coerceAtMost(1.0).toFloat()) }
 
-    // The box is wider than the stage inside it, so a strip past the frame's right edge is the box's own black. Both
-    // stages fit the 320 by 640 screen of CI's emulator.
     const val STAGE_WIDTH = 256
     const val STAGE_HEIGHT = 144
     const val BOX_WIDTH = 288
 
-    // The plate is 200 by 60 dp and the marker 40 dp square, 10 dp in from its start, at the layout density of 3.
     const val PLATE_WIDTH_PX = 600f
     const val PLATE_HEIGHT_PX = 180f
     const val EDGE_PX = 2.5f
     const val MARKER_FROM_CENTRE_PX = -210f
     const val MARGIN_PX = 6f
 
-    // The action bar covers the top of a test window on edge to edge levels, 275 px on a 2.625 density phone, so the
-    // stages start below it in dp.
     val WINDOW_TOP = 110.dp
 
     const val LIVE = "live"
@@ -370,7 +351,6 @@ private fun PixelMap.at(point: Offset): Color {
   return this[x, y]
 }
 
-// The colour drawn at [opacity] over the stage's black.
 private fun Color.fadedTo(opacity: Float): Color = Color(red * opacity, green * opacity, blue * opacity)
 
 private fun Color.distanceTo(other: Color): Float =
@@ -383,5 +363,4 @@ private fun Color.shouldBeNear(
   withClue("$name read $this") { (distanceTo(expected) < NEAR) shouldBe true }
 }
 
-// Room for the sRGB round trip a capture and a screen read each take.
 private const val NEAR = 3f / 255f

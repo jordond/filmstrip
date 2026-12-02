@@ -12,13 +12,6 @@ import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.effects.filters.internal.FULL_FRAME_VERTEX_SHADER
 import dev.jordond.filmstrip.effects.filters.internal.requireGles3
 
-/**
- * Draws a [NightVision] as one media3 pass running [NightVisionShader].
- *
- * The planner tone maps an HDR source for a [NightVision], so a frame processor in HDR here is a bug and is refused by
- * name. [NightVisionShader] is GLSL ES 3.00, which media3 can only link on an OpenGL ES 3 context. That is the
- * device's limit, and a context below it is refused by name too.
- */
 internal class NightVisionEffect(
   private val nightVision: NightVision,
 ) : GlEffect {
@@ -35,20 +28,12 @@ internal class NightVisionEffect(
     return NightVisionShaderProgram(nightVision)
   }
 
-  // Compared by value so a preview can tell a re-lowering that changed this pass from one that produced it again.
   override fun equals(other: Any?): Boolean =
     this === other || (other is NightVisionEffect && nightVision == other.nightVision)
 
   override fun hashCode(): Int = nightVision.hashCode()
 }
 
-/**
- * Runs [NightVisionShader] over a frame the same size as the input.
- *
- * A frame's uniforms come from its presentation time and size, so a seek lands on the grain an export draws there.
- * [NightVisionShader.uniforms] holds only the names this fragment declares, since [GlProgram] refuses any other. Every
- * texture media3 hands it runs up the picture, so [NightVisionShader.FLIP_V] is always 1.
- */
 internal class NightVisionShaderProgram(
   private val nightVision: NightVision,
 ) : BaseGlShaderProgram(false, TEXTURE_POOL_CAPACITY) {

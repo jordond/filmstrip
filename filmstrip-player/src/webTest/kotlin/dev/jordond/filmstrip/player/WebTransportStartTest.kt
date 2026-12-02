@@ -22,13 +22,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the browser engine leaves behind of a transport start something superseded while it was still starting the
- * audio graph.
- *
- * Every start is held where it starts the audio graph, so the superseding call always lands mid-start. A start that
- * goes on past that point once released is one that survived being superseded.
- */
 class WebTransportStartTest {
   @Test
   fun `a newer play cancels the start still in flight`() =
@@ -71,7 +64,6 @@ class WebTransportStartTest {
       engine.clockRunning shouldBe false
     }
 
-  // The landing starts the transport again from where it landed, and only that start runs on.
   @Test
   fun `a seek landing cancels the start in flight`() =
     heldStart { engine, gate ->
@@ -91,7 +83,6 @@ class WebTransportStartTest {
       engine.clockRunning shouldBe true
     }
 
-  // The rebuild replaces the clock and starts the replacement from the held playhead, and only that start runs on.
   @Test
   fun `a rebuild cancels the start in flight and starts its own`() =
     heldStart { engine, gate ->
@@ -107,8 +98,6 @@ class WebTransportStartTest {
       engine.clockRunning shouldBe true
     }
 
-  // A swap keeps the graph it had, which goes on sounding the old playhead, so an edit moved to a start begins again
-  // there.
   @Test
   fun `a parameter edit moved to a start while playing starts the transport there`() =
     heldStart(webFixtureComposition(listOf(Brightness(DIM)))) { engine, gate ->
@@ -217,23 +206,11 @@ class WebTransportStartTest {
     awaitStep("the engine to go quiet") { awaitQuiet() }
   }
 
-  /**
-   * Stands in for starting the audio graph, holding every start there until the test releases it.
-   *
-   * It records which starts went on past the hold once released, in the order they arrived, so a start that should
-   * have been cancelled shows up as one that resumed.
-   */
   private class AudioStartGate {
     private val held = mutableListOf<CompletableDeferred<Unit>>()
 
-    /**
-     * Where each start was asked to start from, in the order they arrived.
-     */
     val starts = mutableListOf<Duration>()
 
-    /**
-     * The index of every start that went on past the hold.
-     */
     val resumed = mutableListOf<Int>()
 
     val entered: Int get() = held.size

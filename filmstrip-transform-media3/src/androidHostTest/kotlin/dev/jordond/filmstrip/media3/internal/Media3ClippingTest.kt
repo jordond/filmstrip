@@ -45,14 +45,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a clip's trim reaches media3, on the path that copies the samples across and on the one that
- * re-encodes them.
- *
- * The window itself is the planner's, so every assertion reads the clip it lowered rather than a
- * number written down twice. What is media3's own is where those bounds land and whether the item
- * asks the extractor to open on a sync sample.
- */
 class Media3ClippingTest {
   @BeforeTest
   fun stubUri() {
@@ -66,10 +58,6 @@ class Media3ClippingTest {
     unmockkAll()
   }
 
-  // A copy has no decoder to walk to the cut, so the item has to say the start is a sync sample or
-  // Transformer decodes the leading group of pictures to reach it. It writes the source's own samples
-  // from its exact start in microseconds, and ends on the plan's grid so its video stops on the frames
-  // the grid holds.
   @Test
   fun `a snapped trim opens on a key frame and ends on the grid`() {
     val clip = clip(startsAtKeyFrame = true)
@@ -88,8 +76,6 @@ class Media3ClippingTest {
     clipping.startsAtKeyFrame shouldBe true
   }
 
-  // The grid end is the video's alone. The audio runs to the window's own end in a sequence of its own, and media3 is
-  // told to transmux both, since it only does so by itself for a single sequence.
   @Test
   fun `a copy carries its audio in its own sequence to the window's end`() {
     val clip = clip(startsAtKeyFrame = true)
@@ -105,7 +91,6 @@ class Media3ClippingTest {
     media3.transmuxAudio shouldBe true
   }
 
-  // With one kind to carry there is one sequence, which media3 already transmuxes without being told.
   @Test
   fun `a copy without audio lays one sequence`() {
     val media3 =
@@ -115,9 +100,6 @@ class Media3ClippingTest {
     media3.transmuxVideo shouldBe false
   }
 
-  // Without the snap, the video opens on the cut and runs for the slots its span covers, and the
-  // audio carries the exact window. An export that re-encodes decodes to the cut anyway, so the flag
-  // going along for the ride would move a trim the caller asked to land exactly.
   @Test
   fun `an unsnapped trim opens its video on the cut and carries the exact window on its audio`() {
     val clip = clip(startsAtKeyFrame = false)
@@ -140,8 +122,6 @@ class Media3ClippingTest {
     audio.startsAtKeyFrame shouldBe false
   }
 
-  // Nothing is clipped away, so a configuration would only tell the extractor to seek somewhere it
-  // already is.
   @Test
   fun `an untrimmed clip on the copy path carries no clipping configuration`() {
     val clip = clip(start = Duration.ZERO, end = SOURCE_LENGTH, startsAtKeyFrame = true)
@@ -151,10 +131,6 @@ class Media3ClippingTest {
     item.mediaItem.clippingConfiguration shouldBe MediaItem.ClippingConfiguration.UNSET
   }
 
-  // The video's own cut, past which it either runs out of slots to cover or is held on its last frame. The shared grid
-  // gives the slots' length, and the earlier of the source's own end and that length past the clip's start is the cut
-  // regardless of which of those two the lowering's own branch picks, so a wrong branch there fails this rather than
-  // being copied into it.
   private fun ResolvedClip.gridEndUs(rate: FrameRate): Long {
     val slots = outputSlotsOf(span, rate)
     val length = outputSlotTime(slots.last + 1, rate) - outputSlotTime(slots.first, rate)
@@ -206,10 +182,6 @@ class Media3ClippingTest {
       path = path,
     )
 
-  /**
-   * A clip windowed inside a longer source, so neither bound sits on an end the lowering could hit
-   * by ignoring one of them.
-   */
   private fun clip(
     start: Duration = TRIM_START,
     end: Duration = TRIM_END,
@@ -260,9 +232,6 @@ class Media3ClippingTest {
   private companion object {
     val SOURCE_LENGTH = 12.seconds
 
-    // Both clear of either end of the source, and of each other, so a lowering that dropped one
-    // bound or swapped the two cannot land on the same window by accident. Neither is a whole
-    // millisecond, so a window clipped in milliseconds reads differently from one in microseconds.
     val TRIM_START = 4_500.milliseconds + 250.microseconds
     val TRIM_END = 7_250.milliseconds + 750.microseconds
   }

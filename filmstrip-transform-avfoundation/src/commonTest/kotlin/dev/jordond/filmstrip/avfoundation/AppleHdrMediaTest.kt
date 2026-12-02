@@ -29,15 +29,6 @@ import platform.Foundation.NSFileManager
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The HDR branch, against a ten-bit BT.2020 PQ clip through real Core Image and VideoToolbox.
- *
- * Every other export test in this module runs eight-bit BT.709, which tells a kept grade apart from
- * neither a tone map nor a silent drop to SDR. [AppleProbeTest] asserts the fixture really is PQ,
- * so a failure here is the export rather than the input.
- *
- * A case fails when its fixture is missing, as in [AppleExportHardwareTest].
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleHdrMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -49,8 +40,6 @@ class AppleHdrMediaTest {
       val run = export(source, HdrMode.KeepHdr)
       val written = run.info.video.shouldNotBeNull()
 
-      // The encoder tests pin each target's HDR answer, so this only holds the export to its report,
-      // PQ kept or tone mapping reported. SDR out with nothing said about it is the case that fails.
       if (written.hdrTransfer == null) {
         withClue("HDR was dropped without an adjustment reporting it, so the caller was told nothing") {
           run.toneMapped.shouldBeTrue()
@@ -70,7 +59,6 @@ class AppleHdrMediaTest {
       val written = run.info.video.shouldNotBeNull()
 
       withClue("tone mapping to SDR left an HDR transfer function behind") { written.hdrTransfer.shouldBeNull() }
-      // Asked for, never fallen back to, so there is nothing to report as an adjustment.
       withClue("an adjustment was reported for the tone mapping that was asked for") {
         run.toneMapped.shouldBeFalse()
       }
@@ -95,15 +83,10 @@ class AppleHdrMediaTest {
       val run = export(source, HdrMode.Auto)
       val written = run.info.video.shouldNotBeNull()
 
-      // Every Apple target advertises an HDR encoder, which the encoder tests pin, so Auto keeps the grade silently.
       withClue("the device encodes HDR but Auto did not keep it") { written.hdrTransfer shouldBe HdrTransfer.Pq }
       withClue("HDR survived but an adjustment said it was tone mapped") { run.toneMapped.shouldBeFalse() }
     }
 
-  /**
-   * One export, with the file it wrote, whether an adjustment reported tone mapping, and whether one reported an
-   * approximation.
-   */
   private class Run(
     val info: MediaInfo,
     val toneMapped: Boolean,
@@ -132,9 +115,6 @@ class AppleHdrMediaTest {
     if (finished is ExportStatus.Failure) error("export failed: ${finished.error.message}")
 
     val success = finished.shouldBeInstanceOf<ExportStatus.Success>()
-    // Read off Success rather than ExportStatus.Adjusted. Adjusted belongs to the overload that
-    // plans as well, and this runs a plan the test already holds, so nothing here ever emits one
-    // and a test that looked there would read every export as having reported nothing.
     val toneMapped = success.adjustments.any { it.kind == AdjustmentKind.HdrToneMapped }
     val approximated = success.adjustments.any { it.kind == AdjustmentKind.EffectApproximated }
     val path = success.output.shouldBeInstanceOf<MediaOutput.File>().path

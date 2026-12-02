@@ -28,9 +28,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Where an export stands.
- */
 internal sealed interface ExportState {
   data object Idle : ExportState
 
@@ -43,19 +40,6 @@ internal sealed interface ExportState {
   ) : ExportState
 }
 
-/**
- * Everything the app knows about the edit and the clip it runs over.
- *
- * @property source The clip once it has downloaded, or null until then.
- * @property attempt Counts the loads asked for, and a new one gets the screen a new player.
- * @property showing Whether a player has the clip up and has not failed since.
- * @property steps The steps of the edit the page has on.
- * @property position Where the player's playhead is on the edit.
- * @property export Where an export stands.
- * @property error The text of the last refusal or failed load, or null.
- * @property exportRefusal Why this device can't export at all, or null when it can or hasn't answered yet.
- * @property awaitingTap Whether the browser stopped playback and only a gesture inside the app can start it again.
- */
 internal data class TryState(
   val source: MediaSource? = null,
   val attempt: Int = 0,
@@ -68,15 +52,6 @@ internal data class TryState(
   val awaitingTap: Boolean = false,
 )
 
-/**
- * Holds the edit, applies each [Control] to it, loads the clip and runs the export. Main thread only.
- *
- * @param scope Where loads, exports and player watching run.
- * @param exporter Writes one edit out.
- * @param loadClip Fetches the clip.
- * @param save Hands a finished export to the reader.
- * @param release Lets go of a finished export.
- */
 internal class TryEngine(
   private val scope: CoroutineScope,
   private val exporter: (Composition, ExportSpec) -> Flow<ExportStatus>,
@@ -91,24 +66,15 @@ internal class TryEngine(
   private var editJob: Job? = null
   private var watched: VideoPlayer? = null
 
-  // While an edit with a landing of its own is loading, the player's playhead still reads the edit before it.
   private var holdingPosition = false
   private var pageHidden = false
 
-  // A download reads its object url after the press that started it, so a saved export is let go of only when the next
-  // one starts.
   private var saved: MediaOutput? = null
 
   private val presetLoads = PresetLoads(scope, loadClip)
 
-  /**
-   * The state a screen draws from.
-   */
   val state: StateFlow<TryState> = mutableState.asStateFlow()
 
-  /**
-   * Applies one change from the page.
-   */
   fun apply(control: Control) {
     when (control) {
       is Control.SetSteps -> setSteps(control.steps)
@@ -119,9 +85,6 @@ internal class TryEngine(
     }
   }
 
-  /**
-   * Fetches the clip, which a download already running or a clip already here answers without a second fetch.
-   */
   fun load() {
     loadJob?.cancel()
     forgetPlayer()
@@ -136,18 +99,10 @@ internal class TryEngine(
       }
   }
 
-  /**
-   * Takes what the device said it can encode. With no video encoder EXPORT does nothing and the page says why, while
-   * preview and the steps carry on.
-   */
   fun onCapabilities(answer: CapabilitiesResult) {
     update { copy(exportRefusal = exportRefusalOf(answer)) }
   }
 
-  /**
-   * Starts [player] on a loop and follows it for the status the page shows. Every later change of the steps reaches
-   * [player] from here.
-   */
   fun watch(player: VideoPlayer) {
     forgetPlayer()
     watched = player
@@ -185,26 +140,18 @@ internal class TryEngine(
     player.play()
   }
 
-  /**
-   * Takes whether the page is hidden. The player stops itself on a hidden page and stays stopped, so it is started
-   * again on the way back, which a browser that still refuses answers by stopping it again.
-   */
   fun onPageHidden(hidden: Boolean) {
     pageHidden = hidden
     if (hidden || mutableState.value.awaitingTap) return
     watched?.takeUnless { it.state.value.playWhenReady }?.play()
   }
 
-  /**
-   * Takes a gesture inside the app, which is the only thing that can start playback the browser refused.
-   */
   fun onGesture() {
     if (!mutableState.value.awaitingTap) return
     update { copy(awaitingTap = false) }
     watched?.play()
   }
 
-  // Nothing in the sample pauses the player, so this is the browser. A hidden page answers for itself on its way back.
   private fun onPlaybackTaken() {
     if (!pageHidden) update { copy(awaitingTap = true) }
   }
@@ -227,7 +174,6 @@ internal class TryEngine(
     exportJob?.cancel()
     exportJob = null
     (current.export as? ExportState.Done)?.let { release(it.output) }
-    // A new trim moves every edit position, and an edit still landing has not reached the player's reading yet.
     val landing =
       if (steps.trim != current.steps.trim || holdingPosition) {
         editPosition(sourcePosition(current.position, current.steps), steps)
@@ -307,9 +253,6 @@ internal class TryEngine(
   }
 }
 
-/**
- * What the page draws for [state].
- */
 internal fun statusOf(state: TryState): TryStatus =
   TryStatus(
     position = sourcePosition(state.position, state.steps),
@@ -321,9 +264,6 @@ internal fun statusOf(state: TryState): TryStatus =
     awaitingTap = state.awaitingTap,
   )
 
-/**
- * What the page hears as [states] change, only when that differs from what it last heard.
- */
 internal fun statusesOf(states: Flow<TryState>): Flow<TryStatus> = states.map(::statusOf).distinctUntilChanged()
 
 private val POSITION_TICK: Duration = 100.milliseconds

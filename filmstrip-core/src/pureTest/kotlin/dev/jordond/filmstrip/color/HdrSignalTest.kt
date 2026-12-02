@@ -11,8 +11,6 @@ import kotlin.test.Test
 class HdrSignalTest {
   @Test
   fun `a brightness factor moves display light by the display gamma rather than linearly`() {
-    // The middle of the range, where a linear reading and a gamma one part company. A factor of
-    // 0.5 read linearly would halve the light. It does not.
     brightnessDisplayGain(0.5f) shouldBeNear 0.217638f
     brightnessDisplayGain(0.75f) shouldBeNear 0.531049f
     brightnessDisplayGain(1.5f) shouldBeNear 2.44006f
@@ -42,9 +40,6 @@ class HdrSignalTest {
 
   @Test
   fun `a scene gain sits above the display gain it produces when the frame is darkened`() {
-    // Scaling scene light by s moves display light by s^1.2, so a dimming scene gain has to be the
-    // larger of the two. A backend that handed the display gain to an HLG pipeline would darken
-    // this much too far.
     withClue("the scene gain was not lifted by the system gamma") {
       (brightnessSceneGain(0.5f) > brightnessDisplayGain(0.5f)).shouldBeTrue()
     }
@@ -90,8 +85,6 @@ class HdrSignalTest {
 
   @Test
   fun `a PQ reference white is the code value the transfer function defines for it`() {
-    // The one figure here with a source outside this file, so it is what says the transfer is
-    // right and not just self consistent.
     pqSignalFromNits(HDR_REFERENCE_WHITE_NITS) shouldBeNear 0.580689f
   }
 
@@ -104,8 +97,6 @@ class HdrSignalTest {
 
   @Test
   fun `the two halves of the HLG transfer meet where it says they do`() {
-    // The knee is at a scene value of 1/12, and a curve whose halves disagree there shows up as a
-    // band in a gradient rather than as anything a round trip would catch.
     hlgSignalFromScene(1f / 12f) shouldBeNear 0.5f
     sceneFromHlgSignal(0.5f) shouldBeNear 1f / 12f
   }
@@ -126,7 +117,6 @@ class HdrSignalTest {
   @Test
   fun `reference white is one and the signal is not clamped above it`() {
     sdrSignalFromNits(HDR_REFERENCE_WHITE_NITS) shouldBeNear 1f
-    // The middle of the range, where a linear reading and a gamma one part company.
     sdrSignalFromNits(100f) shouldBeNear 0.724818f
     withClue("the signal was clamped at white") { (sdrSignalFromNits(1_000f) > 1f).shouldBeTrue() }
     nitsFromSdrSignal(-0.5f) shouldBeNear 0f
@@ -178,17 +168,12 @@ class HdrSignalTest {
     BT2020_LUMA_R + BT2020_LUMA_G + BT2020_LUMA_B shouldBeNear 1f
   }
 
-  // A chroma channel spans plus or minus a half, so its scale is twice the distance the channel it
-  // is built from travels from luma. Deriving them keeps the shader that reads them off the weights
-  // rather than off a typed pair of decimals.
   @Test
   fun `the chroma scales follow from the luminance weights`() {
     BT2020_CB_SCALE shouldBeNear 1.8814f
     BT2020_CR_SCALE shouldBeNear 1.4746f
   }
 
-  // A grey carries no chroma, so each chroma row's weights cancel and luma's sum to one. The two sets of rows undo each
-  // other, which a typo in either one breaks on the off-diagonal entries.
   @Test
   fun `the BT2020 rows encode and decode as one matrix`() {
     BT2020_ENCODE_ROWS[0].sum() shouldBeNear 1.0
@@ -218,7 +203,6 @@ class HdrSignalTest {
     shifted[2] shouldBeNear fromBlack
   }
 
-  // A saturated mid-range color, where HLG's luminance-driven transfer and a per channel reading of it part company.
   @Test
   fun `a signal decodes back to the light it was encoded from on either transfer`() {
     val color = floatArrayOf(180f, 420f, 35f)
@@ -235,7 +219,6 @@ class HdrSignalTest {
     }
   }
 
-  // The rows are built on Float weights and scales, which agree with each other to a Float's precision.
   private fun ChannelTriple.sum(): Double = (0 until 3).sumOf { this[it] }
 
   private infix fun Double.shouldBeNear(expected: Double) {

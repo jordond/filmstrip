@@ -49,10 +49,6 @@ import kotlin.math.absoluteValue
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Every stage here is given a 400x400 box on a density of one, so the expected figures are the letterbox of a known
- * aspect inside a square of 400 pixels.
- */
 @OptIn(ExperimentalTestApi::class)
 class VideoStageTest {
   @Test
@@ -159,7 +155,6 @@ class VideoStageTest {
     runComposeUiTest {
       var stage: Stage? = null
 
-      // Ten to one, against a stage that lays no box out wider than the top of its range.
       setContent {
         StageBox {
           VideoStage(
@@ -173,7 +168,6 @@ class VideoStageTest {
       val laidOut = stage!!
       val boxHeight = 400f / VideoStageDefaults.AspectRange.endInclusive
       laidOut.width shouldBeCloseTo 400f
-      // The picture keeps its own ten to one, so it is 40 tall in the middle of the clamped box.
       laidOut.height shouldBeCloseTo 40f
       laidOut.top shouldBeCloseTo (boxHeight - 40f) / 2f
     }
@@ -183,7 +177,6 @@ class VideoStageTest {
     runComposeUiTest {
       var stage: Stage? = null
 
-      // One to ten, against a stage that lays no box out narrower than the bottom of its range.
       setContent {
         StageBox {
           VideoStage(
@@ -197,7 +190,6 @@ class VideoStageTest {
       val laidOut = stage!!
       val boxWidth = 400f * VideoStageDefaults.AspectRange.start
       laidOut.height shouldBeCloseTo 400f
-      // The picture keeps its own one to ten, so it is 40 wide in the middle of the clamped box.
       laidOut.width shouldBeCloseTo 40f
       laidOut.left shouldBeCloseTo (boxWidth - 40f) / 2f
     }
@@ -215,8 +207,6 @@ class VideoStageTest {
         }
       }
 
-      // The stage is the whole 400x400 box, so the crop's top-left corner sits at (80, 80), exactly
-      // where it sits for the overload that measures its own letterbox.
       onRoot().performTouchInput {
         down(Offset(80f, 80f))
         advanceEventTime(16L)
@@ -241,8 +231,6 @@ class VideoStageTest {
     const val FALLBACK = "fallback"
     const val WIDE_ASPECT = 1920f / 1080f
 
-    // Every expected value here is hand-computed independently of the code under test, and the
-    // mapping runs through Float, so the arrival is compared within a small tolerance.
     const val EPSILON = 0.01f
 
     infix fun Float.shouldBeCloseTo(expected: Float) {
@@ -251,9 +239,6 @@ class VideoStageTest {
   }
 }
 
-/**
- * What a stage was laid out to, read outside composition so an assertion can look at it.
- */
 private class Stage(
   val aspect: Float,
   val width: Float,
@@ -276,9 +261,6 @@ private fun StageBox(content: @Composable () -> Unit) {
   Box(Modifier.size(BOX_SIZE)) { content() }
 }
 
-/**
- * A player whose engine reports [outputSize] and nothing else.
- */
 @Composable
 private fun playerPresenting(outputSize: Size): VideoPlayer =
   rememberFilmstripPlayer(
@@ -286,9 +268,6 @@ private fun playerPresenting(outputSize: Size): VideoPlayer =
     composition = testComposition(),
   )
 
-/**
- * An engine with no platform under it, reporting one output size as soon as anything listens.
- */
 private class StageEngine(
   outputSize: Size,
 ) : PlayerEngine {

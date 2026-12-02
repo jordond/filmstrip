@@ -39,17 +39,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The composite half of the pipeline, exported for real.
- *
- * The placement arithmetic is asserted in `filmstrip-effects`, where it is pure. What these cover
- * is that a composited chain survives a whole export. The frames render, the file is written, and
- * the plan does not quietly refuse the effect on the way.
- *
- * The fade reads the written file back, since a property that changes per frame is one nothing
- * upstream of the encoder can prove arrived. So do the letterbox cases, which check an overlay draws
- * over a solid fill's bars and gaps and that a clip overlay stays on its clip.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
   @Test
@@ -105,9 +94,6 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
       remove(output)
     }
 
-  // Whether the overlay is drawn on a given frame is asserted step by step in filmstrip-effects,
-  // where it is pure. This is the check that a timed overlay reaches the encoder at all instead of
-  // being refused while planning.
   @Test
   fun `exports a watermark that appears for part of the composition`() =
     runTest(timeout = TIMEOUT) {
@@ -133,9 +119,6 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
       remove(output)
     }
 
-  // Read inside the written file at a quarter and three quarters of the ramp. Both ends of a ramp
-  // agree whether the opacity is added or multiplied in, so only the middle says which one ran, and
-  // the expectation comes from the shared sampler rather than from a number copied out of it.
   @Test
   fun `burns a fade into the middle of its ramp`() =
     runTest(timeout = TIMEOUT) {
@@ -185,8 +168,6 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
         EffectIds.IMAGE_OVERLAY
     }
 
-  // Half the badge is pushed off the clip's own frame, so that half must not land in the bar beside
-  // it. The half still on the clip is read too, or a badge that never drew would pass.
   @Test
   fun `cuts a clip overlay pushed off its clip at the clip's edge`() =
     runTest(timeout = TIMEOUT) {
@@ -206,9 +187,7 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
 
       val box = letterboxed(portrait, "clip-overlay-off", clipOverlay = badge)
 
-      // The picture spans the output's full height, so a clip's y is the output's y and only x moves.
       val drawn = frameOf(box.path, MIDDLE)
-      // Read halfway between the clip's left edge and the badge's right edge.
       assertClose(drawn.average(box.bar + rect.right * box.picture / 2f, rect.middleY), RED, "the badge on the clip")
       assertClose(drawn.average(box.bar + rect.left * box.picture / 2f, rect.middleY), tealDrawn, "the bar beside it")
       remove(box.path)
@@ -229,19 +208,6 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
     return output
   }
 
-  /**
-   * How far [opaque] and [ramped] each moved away from [plain] inside [rect], over one grid of
-   * patches.
-   *
-   * Compositing over a fixed background moves each channel by the overlay's opacity times something
-   * the opacity does not appear in, so the total is that opacity times what a fully opaque draw
-   * moved. That holds in the buffer's own codes an SDR overlay blends on, so every reading is carried
-   * back into the codes the file was written with. A patch the opaque draw leaves alone is dropped rather than
-   * counted as encoder noise, and the patches it keeps are the ones both sums run over, so a patch
-   * cannot land in one and not the other.
-   *
-   * @return What the opaque draw moved, and what the ramped one moved.
-   */
   private fun coveredBy(
     rect: NormalizedRect,
     opaque: FrameProbe,

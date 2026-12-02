@@ -46,10 +46,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports through a real ffmpeg whose test encode of one ladder rung never finishes, the way an 8K software encode
- * stalls on a runner short of memory.
- */
 class FfmpegSlowRungMediaTest {
   private val fixture = FfmpegExportFixture()
   private val directory = Files.createTempDirectory("filmstrip-slow-rung").toFile()
@@ -133,7 +129,6 @@ class FfmpegSlowRungMediaTest {
 
       listOf(null, natural.height / 2).forEach { height ->
         val engine = engineOver(refusedAbove = ceiling)
-        // Hevc for an H264 fixture, so the plan transcodes rather than copying the frame across whole.
         val spec = ExportSpec(heightPx = height, videoCodec = VideoCodec.Hevc)
         val plan = engine.plan(compositionOf { clip(source) }, spec).planned()
         val encoder = measured.encoderFor(plan.output.videoCodec).shouldNotBeNull()
@@ -163,8 +158,6 @@ class FfmpegSlowRungMediaTest {
           .shouldBeInstanceOf<ProbeResult.Success>()
           .info.video!!
           .displaySize
-      // No resolver here claims the crop, so the fallback drops it and asks for the whole portrait frame, which the
-      // rung holding the square crop is too short for.
       val cropped =
         Composition(listOf(Track(listOf(Clip(source)))), effects = listOf(Crop(AspectRatio.Square, Fit.Crop)))
       val spec = ExportSpec(videoCodec = VideoCodec.Hevc)
@@ -223,8 +216,6 @@ class FfmpegSlowRungMediaTest {
 
   private suspend fun engineStalling(stalled: Size): FfmpegExportEngine = engineOver(stalled = stalled)
 
-  // An engine over a stand-in for the host's ffmpeg that writes down every test encode, sleeps through the ones at
-  // [stalled] so the deadline stops them, and fails the ones larger than [refusedAbove] on either side.
   private suspend fun engineOver(
     stalled: Size? = null,
     refusedAbove: Size? = null,

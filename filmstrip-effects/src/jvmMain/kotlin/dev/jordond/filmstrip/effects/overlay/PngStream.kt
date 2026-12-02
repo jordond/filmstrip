@@ -8,15 +8,6 @@ import java.io.InputStream
 import java.util.zip.Inflater
 import java.util.zip.InflaterInputStream
 
-/**
- * A PNG as [streamedPng] reads it off a stream.
- *
- * @property size The picture's width and height.
- * @property samples Its texels as the PNG stores them, straight and unconverted.
- * @property colorChannels How many color channels it stores, one for grey and three for RGB, alpha not counted.
- * @property described A PNG of only the `IHDR`, `cICP` and `iCCP` chunks the stream carried ahead of its first
- * `IDAT`, each as it was written, which is all a read of the picture's color description looks at.
- */
 internal class StreamedPng(
   val size: Size,
   val samples: StoredSamples,
@@ -24,20 +15,6 @@ internal class StreamedPng(
   val described: ByteArray,
 )
 
-/**
- * Reads the PNG [stream] hands out, one row at a time, and leaves the stream at its end.
- *
- * The compressed picture is never gathered. Each row is inflated, unfiltered against the row before it and stored
- * straight into the [StoredSamples] handed back, so the only buffers of the picture's size are those samples. The
- * stream is asked for at most [PNG_READ_BYTES] bytes a read.
- *
- * A grey or RGB picture of eight or sixteen bits a sample, with or without alpha, is read. Eight bits come back as
- * [StoredSamples.Argb] and sixteen as [StoredSamples.Rgba16], a grey sample filling red, green and blue and a picture
- * without alpha fully opaque. No checksum is verified.
- *
- * @return The picture, or null for a stream that is not a PNG, is interlaced, holds a palette, a `tRNS` chunk or
- * samples under eight bits, ends early or does not inflate to the rows its header declares.
- */
 internal fun streamedPng(stream: InputStream): StreamedPng? {
   val read =
     try {
@@ -86,7 +63,6 @@ private class PngStream(
     return StreamedPng(layout.size, samples, layout.colorChannels, described.toByteArray())
   }
 
-  // The chunk whose head is in [word], written to [described] whole, with its [length] bytes of data handed back.
   private fun kept(
     described: ByteArrayOutputStream,
     length: Int,
@@ -99,7 +75,6 @@ private class PngStream(
 
   private fun filled(into: ByteArray): Boolean = source.readNBytes(into, 0, into.size) == into.size
 
-  // The next [count] bytes, gathered a bounded read at a time, or null when the stream ends first.
   private fun bytes(count: Int): ByteArray? {
     val gathered = ByteArrayOutputStream()
     val part = ByteArray(minOf(count, PNG_READ_BYTES))
@@ -113,7 +88,6 @@ private class PngStream(
     return gathered.toByteArray()
   }
 
-  // Reads past the next [count] bytes a bounded read at a time, or gives false when the stream ends first.
   private fun skipped(count: Int): Boolean {
     val part = ByteArray(minOf(count, PNG_READ_BYTES))
     var left = count
@@ -125,7 +99,6 @@ private class PngStream(
     return true
   }
 
-  // The data of every IDAT chunk from the one whose head was just read up to the first chunk of another type.
   private inner class IdatRun(
     private var left: Int,
   ) : InputStream() {
@@ -154,7 +127,6 @@ private class PngStream(
   }
 }
 
-// How a PNG's rows are laid out, as its IHDR declares them.
 private class PngLayout(
   val size: Size,
   val colorChannels: Int,
@@ -164,7 +136,6 @@ private class PngLayout(
   private val sampleBytes = if (deep) 2 else 1
   private val texelBytes = (colorChannels + if (alpha) 1 else 0) * sampleBytes
 
-  // Every row inflated out of [inflated], unfiltered and stored, or null when a row is short or names no filter.
   fun rows(inflated: InputStream): StoredSamples? {
     val width = size.width
     val rowBytes = width.toLong() * texelBytes
@@ -255,7 +226,6 @@ private class PngLayout(
   }
 }
 
-// The layout an IHDR's thirteen bytes declare, or null for one this reader does not read.
 private fun layoutOf(header: ByteArray): PngLayout? {
   val width = int(header, 0)
   val height = int(header, WIDTH_BYTES)
@@ -282,14 +252,10 @@ private fun int(
 
 private fun type(name: String): Int = name.fold(0) { code, char -> (code shl BYTE_BITS) or char.code }
 
-/**
- * The most bytes [streamedPng] asks its stream for in one read.
- */
 internal const val PNG_READ_BYTES = 1 shl 16
 
 private val SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
 
-// An empty IEND chunk with its checksum.
 private val END_CHUNK =
   byteArrayOf(0, 0, 0, 0, 0x49, 0x45, 0x4E, 0x44, 0xAE.toByte(), 0x42, 0x60, 0x82.toByte())
 private val IHDR = type("IHDR")

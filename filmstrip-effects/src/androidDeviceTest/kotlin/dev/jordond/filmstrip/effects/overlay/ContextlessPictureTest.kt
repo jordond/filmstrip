@@ -16,12 +16,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a `content://` overlay picture comes to when there is no Context to open its provider through.
- *
- * It fails with [FilmstripError.ContextMissing], as the other Android readers do, rather than as a picture whose bytes
- * could not be read. A `file` uri needs no Context and is unaffected.
- */
 class ContextlessPictureTest {
   @Test
   fun aContentUriReadWithoutAContextIsRefusedForTheMissingContext() {

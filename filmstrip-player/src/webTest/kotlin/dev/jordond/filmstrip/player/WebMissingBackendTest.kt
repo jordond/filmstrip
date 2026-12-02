@@ -14,9 +14,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.test.Test
 
-/**
- * A browser preview on a `Filmstrip` with `playerBackend()` and nothing to read its source with.
- */
 class WebMissingBackendTest {
   @Test
   fun `a uri preview with no webcodecs backend reports the artifact to add`() =
@@ -41,7 +38,6 @@ class WebMissingBackendTest {
     }
 
   private companion object {
-    // Published coordinate, core's own constant is internal to it.
     const val WEB_CODECS_ARTIFACT = "dev.jordond.filmstrip:filmstrip-transform-webcodecs"
   }
 }

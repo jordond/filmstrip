@@ -4,11 +4,6 @@ import dev.jordond.filmstrip.picture.heif.RestatedHeif
 import dev.jordond.filmstrip.picture.heif.UnturnedHeif
 import kotlin.test.fail
 
-/**
- * The bytes a HEIF rewrite hands a decoder, whether it dropped an `irot` or `imir` or found none to drop.
- *
- * Fails the test with the rewrite's reason when it refuses the file.
- */
 internal val UnturnedHeif.handed: ByteArray
   get() =
     when (this) {
@@ -16,11 +11,6 @@ internal val UnturnedHeif.handed: ByteArray
       is UnturnedHeif.Refused -> fail("The rewrite was refused, since $reason")
     }
 
-/**
- * The bytes of a restate that applied, with the color stated in them.
- *
- * Fails the test when the restate does not apply or the file is refused.
- */
 internal val RestatedHeif.restated: ByteArray
   get() =
     when (this) {

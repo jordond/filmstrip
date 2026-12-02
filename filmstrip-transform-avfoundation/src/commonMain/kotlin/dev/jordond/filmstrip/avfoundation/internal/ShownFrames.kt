@@ -24,27 +24,6 @@ import kotlin.math.floor
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Lays [clip] onto this track over [slots] of the grid at [grid], each slot showing the source frame
- * [nearestSourceFrame] picks for its [sourceTimeOfSlot]. A slot past the clip's own, on a held tail, shows what its
- * last one does.
- *
- * Slots in a row that one read shows frame by frame take one segment, read from a source start shifted so every slot
- * of the row lands inside its own frame and scaled to the clip's speed. Each slot is checked against its frame, from
- * the tick before its own time to the tick after it. A row that holds one frame and no more takes a single tick read
- * stretched over it instead. A clip from a source at a constant rate and a constant speed is one segment.
- *
- * A frame read from the same tick as the frame after it is one no read can show, since AVFoundation shows the later of
- * the two there. A slot whose nearest frame is one of those holds the last frame read from that tick instead, which
- * sits under a tick from it.
- *
- * When a segment is refused, whatever this clip already laid is taken back off the track before the failure is
- * thrown, so the track holds all of the clip or none of it.
- *
- * @param samplesOf Reads the source's sample times from the first time to the second.
- * @throws AvLoweringFailure When the source's sample times can't be read, there are more of them than one clip may
- * read, or AVFoundation refuses a segment.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun AVMutableCompositionTrack.insertShown(
   source: AVAssetTrack,
@@ -65,8 +44,6 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
     samplesOf(targets.first(), targets.last())
       ?: throw AvLoweringFailure(FilmstripError.SourceUnreadable(clip.source.describe(), unreadTimes(clip)))
   val count = (slots.last - slots.first + 1).toInt()
-  // AVFoundation's one timescale limit: frames inside one tick of it can't each be read, so a slot whose nearest is
-  // one of those shows the last of them, under a tick from its own.
   val shown =
     IntArray(count) {
       samples.shownOf(checkNotNull(nearestSourceFrame(samples.times, targets[minOf(it, targets.lastIndex)])))
@@ -116,19 +93,12 @@ private fun refusedSegment(
   return "AVFoundation refused to lay ${clip.source.describe()} on the video track at $at."
 }
 
-/**
- * A row of slots read from [read] for [sourceTicks], running up to slot [closes].
- */
 private class PlayedRow(
   val closes: Int,
   val read: Long,
   val sourceTicks: Long,
 )
 
-/**
- * The frame each of a clip's slots shows, [shown] indexing [samples], with the tick each slot's segment opens on in
- * [slotTicks] and one more for where the last closes.
- */
 private class ShownRow(
   val samples: SampleTimes,
   val speed: Double,
@@ -140,15 +110,6 @@ private class ShownRow(
   private val lowest = DoubleArray(shown.size)
   private val highest = DoubleArray(shown.size)
 
-  /**
-   * The longest row from slot [index] that one read at [speed] shows frame by frame, or null when the source has no
-   * tick to read it from.
-   *
-   * Every slot narrows the source ticks the read may open on to those landing the slot inside its frame, and the row
-   * ends where none is left. Those bounds take the speed as given, while the segment reads a whole number of ticks
-   * that can land up to half a tick from it. So the row is then checked against the ticks its segment reads, and when
-   * it fails the longest shorter row that holds is searched for by halving.
-   */
   fun playedFrom(index: Int): PlayedRow? {
     val opens = slotTicks[index]
     var low = 0.0
@@ -188,8 +149,6 @@ private class ShownRow(
     return found
   }
 
-  // The row over slots index until closes, read from a tick its bounds allow, or null when the ticks it reads don't
-  // land every slot in its own frame.
   private fun rowUntil(
     index: Int,
     closes: Int,
@@ -202,7 +161,6 @@ private class ShownRow(
     return if (holds(index, closes, read, sourceTicks)) PlayedRow(closes, read, sourceTicks) else null
   }
 
-  // Whether a read from read for sourceTicks, laid over slots index until closes, lands each of them in its own frame.
   private fun holds(
     index: Int,
     closes: Int,
@@ -219,11 +177,9 @@ private class ShownRow(
     }
   }
 
-  // The whole ticks of source a segment laid over length ticks reads at speed.
   private fun sourceTicksOf(length: Long): Long =
     sourceLengthOf((length.toDouble() / MEDIA_TIMESCALE).seconds, speed).ticks()
 
-  // The ticks after opens that slot's own time lies between, the one at or before it and the one at or after.
   private fun earliestOf(
     slot: Int,
     opens: Long,
@@ -234,7 +190,6 @@ private class ShownRow(
     opens: Long,
   ): Long = (slotTicks(slot) + grid.numerator - 1) / grid.numerator - opens
 
-  // That slot's time in ticks, times the rate's numerator so it stays whole.
   private fun slotTicks(slot: Int): Long = (firstSlot + slot) * MEDIA_TIMESCALE * grid.denominator
 }
 

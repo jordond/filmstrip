@@ -19,10 +19,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a chain's snapshot hands composition-level effects to measure against, and the transfer it says reaches the
- * encoder.
- */
 class ChainSnapshotTest {
   @Test
   fun `the transfer only reaches the encoder when the grade is kept`() {

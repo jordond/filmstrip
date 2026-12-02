@@ -30,12 +30,6 @@ import java.io.File
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Exports a source with alpha over a solid and a blurred fill and reads the middle of the range, not only its ends.
- *
- * Every expectation comes from [blendOverFill], with the source and the fill read back from exports of the same clip
- * at full and no alpha so the codes already carry the encoder's own rounding.
- */
 class FfmpegSourceAlphaMediaTest {
   private val fixture = FfmpegExportFixture()
 

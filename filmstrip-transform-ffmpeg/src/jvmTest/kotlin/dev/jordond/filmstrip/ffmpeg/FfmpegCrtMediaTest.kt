@@ -43,12 +43,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [Crt] straight off the preview pump against the signal, with no encoder in the
- * way, and what it reaches at each scope.
- *
- * Frames are read as the planes the graph writes, since the way back to 4:2:0 is where chroma leaves the signal.
- */
 class FfmpegCrtMediaTest {
   private val draw = FilterFrames()
 
@@ -144,9 +138,6 @@ class FfmpegCrtMediaTest {
       }
     }
 
-  // The canvas holds clear bars either side of the picture, so a read that lands between the two weighs by alpha. A
-  // read of straight colour would take the bar's black in on top of its clear, and land a quarter of the step low at a
-  // mix of one half. Luma is read since 4:2:0 holds one chroma sample across that edge.
   @Test
   fun `a clip crt read between the picture and a clear bar weighs by alpha`() =
     runBlocking<Unit> {
@@ -180,7 +171,6 @@ class FfmpegCrtMediaTest {
       }
     }
 
-  // Each clip draws on a map of its own size. The square clip draws 1:1 between the bars, and starts past zero.
   @Test
   fun `a track crt on clips of different sizes lands each on the signal for its own frame`() =
     runBlocking<Unit> {
@@ -210,7 +200,6 @@ class FfmpegCrtMediaTest {
       assertLandsAt(frame, Crt(1f), Size(WIDTH, HEIGHT), left = 0)
     }
 
-  // Coded at half the width, so a map of the display size has to be met by a picture of the display size.
   @Test
   fun `a clip crt on non-square pixels lands on the signal at the display size`() =
     runBlocking<Unit> {
@@ -299,7 +288,6 @@ class FfmpegCrtMediaTest {
       val untouched = draw.frames(plain, Duration.ZERO, 1).single()
 
       val x = WIDTH / 2
-      // A dark scanline, which moves far past what an encode does to it.
       val y = HEIGHT / 2 + 1
       withClue("the look has to move this pixel past the encoder's reach for this to tell") {
         abs(preview.channelAt(WIDTH, x, y, 1) - untouched.channelAt(WIDTH, x, y, 1)) shouldBeGreaterThanCodes
@@ -321,7 +309,6 @@ class FfmpegCrtMediaTest {
     assertLands(crtMissOf(frame, plain, crt))
   }
 
-  // The frame the look drew on sits at [left] of this frame's width, as flat picture drawn 1:1.
   private fun assertLandsAt(
     read: Yuv420Frame,
     crt: Crt,
@@ -424,7 +411,6 @@ class FfmpegCrtMediaTest {
     withClue("$this has to pass $floor") { (this > floor) shouldBe true }
   }
 
-  // A gentle ramp on each channel, sitting well off clipping under the gain, stored by column.
   private fun rampAt(x: Double): DoubleArray = doubleArrayOf(0.25 + 0.45 * x, 0.65 - 0.3 * x, 0.35 + 0.2 * x)
 
   private fun slotTime(slot: Int): Duration = (slot.toDouble() / RATE).seconds
@@ -452,7 +438,6 @@ class FfmpegCrtMediaTest {
     const val BAR_READ = 8
     val MIXED_READ = 0.35..0.65
 
-    // Rounding through gbrap and the overlay, well under what a straight read loses.
     const val MIXED_CODES = 4.0
 
     const val PARITY_CODES = 3.0
@@ -475,7 +460,6 @@ class FfmpegCrtMediaTest {
     const val FRAMES_OF_ONE_SIZE = 8
     const val TRACK_STRIDE = 5
 
-    // Past the conversions either way on a flat picture, and a picture of a read of a flat clip through swscale.
     const val TRACK_LUMA_CODES = 3.0
     val PLAIN_GREY = doubleArrayOf(0x78 / 255.0, 0x78 / 255.0, 0x78 / 255.0)
   }

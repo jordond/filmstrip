@@ -7,10 +7,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Apple's text raster check against the peak its HDR draw counts, for a sixteen-bit raster drawn through one band of
- * [StoredBands].
- */
 class TextRasterPeakTest {
   @Test
   fun refusesTheTextItsDrawWouldRefuse() {
@@ -74,11 +70,9 @@ class TextRasterPeakTest {
   private companion object {
     const val SIXTEEN_BIT_TEXEL = 8
 
-    // The channels a band holds a texel, whose count along a row has to fit in an Int.
     const val RGBA_CHANNELS = 4
     const val WIDTH = 1280
 
-    // The raster and its floats alone fit up to 34,952 rows at this width, the band tips everything past 33,314.
     const val LAST_ROW = 33_314
     const val MIDDLE = 34_133
     const val TALL = 33_600

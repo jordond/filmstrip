@@ -54,7 +54,6 @@ class PictureLightTest {
       withClue("a near sRGB profile read as sRGB") { parseIccProfile(profile).shouldNotBeNull().isSrgb.shouldBeFalse() }
     }
 
-    // A grey keeps the profile's white chromaticity, so it lands on the stored gamma's light in every channel.
     val gamma = pictureLight(Icc(TestIccProfiles.gamma22), intArrayOf(MID_GREY))
     val wanted = (HDR_REFERENCE_WHITE_NITS * (128 / 255.0).pow(563 / 256.0)).toFloat()
     (0 until 3).forEach { gamma[it] shouldBeNear wanted }
@@ -93,7 +92,6 @@ class PictureLightTest {
   @Test
   fun `display P3 red reaches past BT 709 red on HDR and clips to it on SDR`() {
     val expected = p3InBt2020(column = 0)
-    // P3's red sits a hair past BT.2020's red to green edge, so only blue leaves BT.2020 and clips.
     withClue("P3 red should sit just outside BT.2020 on blue") { (expected[2] < 0.0).shouldBeTrue() }
 
     val nits = pictureLight(Icc(TestIccProfiles.displayP3), intArrayOf(RED))
@@ -155,8 +153,6 @@ class PictureLightTest {
 
   @Test
   fun `lut8 lut16 and mAB tables decode their Lab encodings off the grey axis`() {
-    // Each table holds the same lightness and a and b codes, linear in red, green and blue, in its own encoding.
-    // lut8 stores the eight bit code, legacy lut16 that code times 256 and mAB that code times 257.
     fun lab(
       r: Double,
       g: Double,
@@ -205,8 +201,6 @@ class PictureLightTest {
     withClue("Bradford sRGB read as sRGB") {
       parseIccProfile(TestIccProfiles.bradfordSrgb).shouldNotBeNull().isSrgb.shouldBeFalse()
     }
-    // Each colorant is stored to the nearest s15Fixed16 step, half of 1/65536 off, and a channel sums three of them
-    // through the BT.2020 matrix. The stored para curve sits up to one sixteen-bit step off the sRGB curve.
     val rowSum = (0 until 3).maxOf { row -> (0 until 3).sumOf { abs(PCS_TO_BT2020[row * 3 + it]) } }
     val colorantRounding = (HDR_REFERENCE_WHITE_NITS * (rowSum * 3 * 0.5 / 65536 + 1.0 / 65535)).toFloat()
 
@@ -275,7 +269,6 @@ class PictureLightTest {
 
   @Test
   fun `the per code tables and the slot cache give what each color gives alone`() {
-    // The dense grid holds more colors than the cache has slots, so colors evict each other on the way.
     val dense = gridColors(steps = 26)
     withClue("the dense grid fits in the cache") { (dense.size > ColorSlots(dense.size).size).shouldBeTrue() }
     val pictures = listOf(gridColors(), dense).map { it + it.reversedArray() }
@@ -317,7 +310,6 @@ class PictureLightTest {
     withClue("$what on SDR") { pictureSrgbCodes(Icc(profile), colors) shouldBe codes }
   }
 
-  // Each color through toPcs and the connection space matrix on its own, with no table or cache in between.
   private fun alone(
     profile: IccProfile,
     color: Int,

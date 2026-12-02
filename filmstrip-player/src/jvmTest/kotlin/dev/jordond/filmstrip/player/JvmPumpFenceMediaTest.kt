@@ -17,13 +17,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What [FfmpegPlayerEngine.awaitQuiet] waits for while playback is paused.
- *
- * A paused seek opens a pump that shows the frame it lands on and then parks until playback is wanted, so it never
- * finishes. The fence has to return once it parks and not before it lands, and has to follow a seek handed over while
- * it waits onto the pump that seek opens.
- */
 class JvmPumpFenceMediaTest {
   @Test
   fun `a paused seek lands before the engine goes quiet`() =
@@ -36,7 +29,6 @@ class JvmPumpFenceMediaTest {
         for (position in PROBE_POSITIONS) {
           val before = recorder.seekCompletions.size
           subject.engine.seekTo(position, SeekAccuracy.Exact)
-          // All a check without the fence would see, since the pump has not run yet.
           recorder.seekCompletions.size shouldBe before
 
           awaitStep("the pump to park") { subject.engine.awaitQuiet() }
@@ -45,8 +37,6 @@ class JvmPumpFenceMediaTest {
       }
     }
 
-  // The exact seek holds the relaxed one back until it lands, and the relaxed one then waits out the scrub debounce
-  // before it opens its pump. The pump the first seek opened has parked long before then.
   @Test
   fun `a relaxed seek a landing hands over lands before the engine goes quiet`() =
     contractTest { scope ->
@@ -65,9 +55,6 @@ class JvmPumpFenceMediaTest {
       }
     }
 
-  // Held in a scrub, so the wrap is a relaxed seek that waits out the scrub debounce before it opens its pump. The pump
-  // that wrapped has finished long before then, and playback is paused as soon as the lap is reported, so the wrap's
-  // pump parks on the frame it lands on.
   @Test
   fun `a wrap handed over while playing lands before the engine goes quiet`() =
     contractTest { scope ->
@@ -85,7 +72,6 @@ class JvmPumpFenceMediaTest {
         subject.engine.beginScrub()
         val before = recorder.seekCompletions.size
         subject.engine.play()
-        // A pump still parked from before play would read as quiet already.
         awaitContract("playback to move on") { recorder.playhead?.let { it > LOOP_START } == true }
         coroutineScope {
           launch {
@@ -101,7 +87,6 @@ class JvmPumpFenceMediaTest {
     }
 
   private companion object {
-    // Half a second before the fixture's end, so a pass is short.
     val LOOP_START = 1_000.milliseconds
   }
 }

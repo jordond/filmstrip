@@ -22,14 +22,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the desktop engine's fences wait out before they return.
- *
- * Each test holds a scripted stream at a [StreamGate], starts the fence while it is held and only then opens the gate,
- * so whatever the held pump goes on to report has to be in before the fence returns. The test body shares the engine's
- * dispatcher, which runs one coroutine at a time, so a fence that returned early has returned before the held pump ran
- * again.
- */
 class FfmpegPumpDrainTest {
   @Test
   fun `a failure read off the process late is reported before the engine goes idle`() =
@@ -65,8 +57,6 @@ class FfmpegPumpDrainTest {
       }
     }
 
-  // Two callers wait at once, so the second finds the stopped pump the first is already joining and has to wait it out
-  // as well rather than finding nothing left to wait on.
   @Test
   fun `a stopped pump still reading has finished before the replaced pumps are drained`() =
     contractTest { scope ->
@@ -98,8 +88,6 @@ class FfmpegPumpDrainTest {
       }
     }
 
-  // Held in a scrub, so the wrap is a relaxed seek that waits out the scrub debounce before it opens its pump. The pump
-  // that wrapped has finished long before then, which leaves the fence a seek to catch after the pump it waited on.
   @Test
   fun `a wrap handed over by a finishing pump lands before the engine goes idle`() =
     contractTest { scope ->
@@ -149,9 +137,6 @@ class FfmpegPumpDrainTest {
     }
   }
 
-  /**
-   * Starts [fence] while [gate] still holds its stream, then opens the gate and returns once [fence] does.
-   */
   private suspend fun fenceAcross(
     gate: StreamGate,
     description: String,
@@ -165,15 +150,12 @@ class FfmpegPumpDrainTest {
   private fun endless(at: Duration): ScriptedStream = ScriptedStream(at, Long.MAX_VALUE, status = FAILED)
 
   private companion object {
-    // Few enough that a play-through ends well inside the budget.
     const val FRAMES = 6L
 
-    // Any status but zero is a failure, and one is what ffmpeg exits with on a bad input.
     const val FAILED = 1
 
     const val STDERR = "scripted.mp4: No such file or directory"
 
-    // Half a second before the fixture's end, so a pass is fifteen frames at its rate.
     val LOOP_START = 1_000.milliseconds
     const val LOOP_FRAMES = 15L
   }

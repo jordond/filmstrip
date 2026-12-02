@@ -20,10 +20,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Exports asked for under and above the smallest frame each of this device's encoders publishes, read back at the
- * size the planner settled on. Each codec is read through the encoder the planner picks for it.
- */
 class AndroidMinFrameMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -79,7 +75,6 @@ class AndroidMinFrameMediaTest {
     return expected
   }
 
-  // The smallest height whose frame, at the fixture's shape, has both sides on the floor.
   private suspend fun heightReaching(encoder: VideoEncoderCapability): Int {
     val source = shape()
     val forWidth = (encoder.minSize.width * source.height.toFloat() / source.width).roundToInt()

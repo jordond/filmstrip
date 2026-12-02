@@ -17,14 +17,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Color described pictures decoded by Android and prepared for a frame, read back the way media3 reads an overlay.
- *
- * Each texel of an HDR raster, times its HDR luminance multiplier, is the light media3 draws. That light is held to
- * [media3WorkingLight] of what [pictureLight] gives the picture's color, so the decode, the color it reports and
- * [rasterFor] are checked together with no encoder in the way. An SDR raster is held to [pictureSrgbCodes]. Every
- * [IccPictures] and [ColorPictures] PNG is read, the sixteen-bit ones at their own depth.
- */
 class TaggedPictureRasterMediaTest {
   @Test
   fun everyTaggedPictureRastersOntoItsPictureLightOnEveryHdrTransfer() {
@@ -60,9 +52,6 @@ class TaggedPictureRasterMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
   }
 
-  // Every expected value comes from core's read of the file itself. A sixteen-bit picture decodes to half floats, so
-  // its expected value is core's read of the samples the decode holds. HiddenColorDescriptionsMediaTest holds those to
-  // the file's own.
   private fun pictures(): List<Picture> =
     IccPictures.ALL.map { eightBit(it.name, it.texel, it.pngOf(SIDE)) } +
       ColorPictures.PNGS.map { eightBit(it.name, it.texel, it.pngOf(SIDE)) } +
@@ -89,7 +78,6 @@ class TaggedPictureRasterMediaTest {
     png: ByteArray,
   ): DecodedPicture = withClue(name) { ImageSource.Bytes(png).decode(context = null).shouldNotBeNull() }
 
-  // The first texel's samples, at sixteen bits from a half float bitmap or eight bits times 257 from any other.
   private fun Bitmap.firstSamples(): ShortArray {
     if (config != Bitmap.Config.RGBA_F16) {
       val argb = getPixel(0, 0)
@@ -105,7 +93,6 @@ class TaggedPictureRasterMediaTest {
     val srgb: Int,
   )
 
-  // Half the distance to the neighbouring code on either side, in the linear light the code decodes to.
   private fun halfCodeStep(code: Int): Float {
     val below = srgbToLinear((code - 0.5f) / MAX_CODE)
     val above = srgbToLinear((code + 0.5f) / MAX_CODE)

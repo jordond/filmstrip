@@ -20,8 +20,6 @@ public actual fun PlatformFile.toImageSource(): ImageSource =
     is AndroidFile.UriWrapper -> ImageSource.ofUri(file.uri.toString())
   }
 
-// media3 writes to a path and nothing else, so a content uri destination is written to the cache
-// and then streamed through the app's ContentResolver. A file one is written straight to its path.
 public actual fun PlatformFile.toMediaSink(): MediaSink =
   when (val file = androidFile) {
     is AndroidFile.FileWrapper -> MediaSink.of(file.file.absolutePath)

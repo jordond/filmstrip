@@ -7,10 +7,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Pins a mid signal of every [CicpOetf] curve to the light ITU-T H.273 Table 3 gives it, and checks each curve that
- * [cicpCurve] holds as well reads the same there.
- */
 class CicpOetfTest {
   @Test
   fun `a mid signal on every curve decodes to the light Table 3 gives`() {
@@ -48,7 +44,6 @@ class CicpOetfTest {
     }
 
   private companion object {
-    // The light a signal of 0.5 decodes to under each curve, worked from the Table 3 formulas with their constants.
     val MID_LIGHT =
       mapOf(
         1 to 0.2597194371011775,

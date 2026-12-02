@@ -22,25 +22,10 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.WebGl2
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
-/**
- * Where [nits] of linear BT.2020 display light sit in the compositor's float buffer on a kept grade, with reference
- * white at one.
- *
- * The buffer holds linear display light on both transfers, so this is the light itself and a blend in the buffer is a
- * blend in display light.
- */
 internal fun compositorLightOf(nits: FloatArray): FloatArray = FloatArray(3) { nits[it] / HDR_REFERENCE_WHITE_NITS }
 
-/**
- * Where the packed sRGB [color] sits in the compositor's float buffer on a kept grade, the light a solid fill and a
- * solid clip of that color are both drawn at.
- */
 internal fun authoredCompositorLightOf(color: Int): FloatArray = compositorLightOf(authoredHdrNits(color))
 
-/**
- * Sets the grade uniforms of [program], which has to be the program in use, to the figures
- * [displayLightGradeUniforms] settles for [transfer].
- */
 internal fun uploadGradeUniforms(
   gl: WebGl2,
   program: JsAny,
@@ -53,18 +38,12 @@ internal fun uploadGradeUniforms(
   gl.uniform1f(gl.getUniformLocation(program, "uCeiling"), uniforms.ceiling)
 }
 
-/**
- * GLSL for `vec3 eotf(vec3 signal)`, which decodes a signal of this transfer to linear display light in cd/m2.
- */
 internal fun eotfGlsl(transfer: HdrTransfer): String =
   when (transfer) {
     HdrTransfer.Pq -> PQ_EOTF_GLSL
     HdrTransfer.Hlg -> "$HLG_OOTF_GLSL\n$HLG_EOTF_GLSL"
   }
 
-/**
- * GLSL for `vec3 oetf(vec3 nits)`, which encodes linear display light in cd/m2 as a signal of this transfer.
- */
 internal fun oetfGlsl(transfer: HdrTransfer): String =
   when (transfer) {
     HdrTransfer.Pq -> PQ_OETF_GLSL
@@ -89,10 +68,6 @@ private val PQ_OETF_GLSL =
   }
   """.trimIndent()
 
-/**
- * GLSL for `vec3 hlgScene(vec3 signal)`, which decodes an HLG signal per channel to scene light normalised against
- * [HLG_NOMINAL_PEAK_NITS], the way `sceneFromHlgSignal` does.
- */
 internal val HLG_SCENE_GLSL =
   """
   vec3 hlgScene(vec3 signal) {
@@ -110,8 +85,6 @@ private val HLG_EOTF_GLSL =
   }
   """.trimIndent()
 
-// The log arm has to be guarded rather than left to the clamp: mix evaluates both arms, and the
-// dark one would take the log of a negative and carry a NaN across the blend.
 private val HLG_OETF_GLSL =
   """
   vec3 oetf(vec3 nits) {

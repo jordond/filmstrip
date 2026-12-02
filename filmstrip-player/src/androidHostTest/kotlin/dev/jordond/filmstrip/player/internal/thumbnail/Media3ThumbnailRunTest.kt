@@ -28,13 +28,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How one thumbnail run settles each entry once between a cancellation and a completion, and who brings the reader
- * thread and the extractor down.
- *
- * The thread and the extractor are stand-ins, since media3's extractor cannot be loaded on a host JVM. What the run
- * does with them is the part asserted here.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3ThumbnailRunTest {
   private val delivered = mutableListOf<Pair<Int, FrameResult>>()
@@ -57,7 +50,6 @@ class Media3ThumbnailRunTest {
     verify(exactly = 1) { thread.quitSafely() }
   }
 
-  // Cancelling leaves the thread for the unwind to post its close to, and only release takes it down.
   @Test
   fun `cancelling leaves the thread up until the run is released`() {
     run.attach(thread)
@@ -87,8 +79,6 @@ class Media3ThumbnailRunTest {
       verify(exactly = 1) { extractor.close() }
     }
 
-  // A run cancelled mid-decode unwinds through close, so the close has to outlast the cancellation that
-  // started the unwind.
   @Test
   fun `closing the extractor outlasts the caller's own cancellation`() =
     runTest {
@@ -118,7 +108,6 @@ class Media3ThumbnailRunTest {
     image.asBitmap().shouldNotBeNull()
   }
 
-  // The caller that would have owned the frame has gone, so the run closes it rather than leaking it.
   @Test
   fun `a frame that lands after cancelling is closed and never handed on`() {
     val image = PlatformImage(mockk<Bitmap>(relaxed = true))

@@ -22,9 +22,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A sprite sheet drawn on a kept HDR grade, with the cell on every written frame read off the ten bit luma plane.
- */
 class FfmpegSpriteSheetHdrMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -70,7 +67,6 @@ class FfmpegSpriteSheetHdrMediaTest {
     const val RATE = 30
     val LENGTH = 3.seconds
 
-    // Black sits at ten bit code 64 and an overlay white well above 300 on either transfer.
     const val WHITE_FLOOR = 300
     const val WHITE = 0xFFFFFFFF.toInt()
     const val BLACK = 0xFF000000.toInt()

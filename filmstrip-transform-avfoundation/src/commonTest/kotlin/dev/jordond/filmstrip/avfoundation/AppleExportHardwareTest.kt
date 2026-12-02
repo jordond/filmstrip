@@ -52,13 +52,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The end-to-end pass over real clips, real AVFoundation, real VideoToolbox and a real file, read
- * back with the prober.
- *
- * A case fails when `FILMSTRIP_FIXTURES` is unset or names a directory missing its clip. Whether VideoToolbox's
- * encoders are hardware is asserted per target, outside this class.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleExportHardwareTest : AppleExportCase() {
   @Test
@@ -73,8 +66,6 @@ class AppleExportHardwareTest : AppleExportCase() {
         .codec
         .toString() shouldBe "Aac"
 
-      // The encoder tests pin each target's HDR answer, so this only checks the HEVC encoder that
-      // answer rides on is listed.
       withClue("expected an HEVC encoder in the listing") {
         capabilities.video.any { it.codec == VideoCodec.Hevc }.shouldBeTrue()
       }
@@ -123,14 +114,6 @@ class AppleExportHardwareTest : AppleExportCase() {
       remove(output)
     }
 
-  /**
-   * The plan claims a copy, so the file has to prove one ran.
-   *
-   * An encoder stamps its own name into the format description, so the source's survives a copy and
-   * not a re-encode. The trim is the control: it is the same export down to the path the planner
-   * picks, and a reader that always answered null would pass the first claim on its own. It cuts
-   * off a sync sample and says nothing about moving, which is what leaves the copy out of reach.
-   */
   @Test
   fun `copies the streams across when nothing touches them`() =
     runTest(timeout = TIMEOUT) {
@@ -177,15 +160,11 @@ class AppleExportHardwareTest : AppleExportCase() {
       val output = temporaryPath("muted")
       val success = filmstrip.exportOrFail(composition, ExportSpec(heightPx = 240), output)
 
-      // Mute keeps the track and writes silence into it, which is a different operation from
-      // dropping it.
       withClue("the muted track was dropped and not silenced") { success.info.audio.shouldNotBeNull() }
 
       remove(output)
     }
 
-  // The whole point of AudioSpec.AudioOnly is a file with no video track, so an assertion that only
-  // checked the audio survived would pass even if a full video track were written alongside it.
   @Test
   fun `writes an audio track and drops video when the composition is audio-only`() =
     runTest(timeout = TIMEOUT) {
@@ -210,10 +189,6 @@ class AppleExportHardwareTest : AppleExportCase() {
       remove(output)
     }
 
-  /**
-   * Stopping an export part way cancels the reader with the compositor's requests still in flight. Nothing is left on
-   * disk, and the next export through the compositor runs to the end.
-   */
   @Test
   fun `leaves nothing behind when an export through the compositor is cancelled part way`() =
     runTest(timeout = TIMEOUT) {
@@ -226,7 +201,6 @@ class AppleExportHardwareTest : AppleExportCase() {
           AVVideoYCbCrMatrix_ITU_R_601_4.orEmpty(),
         )
       }
-      // Runs long enough that it is still drawing when the first progress arrives.
       val long = compositionOf { repeat(SD_LONG_RUN_CLIPS) { clip(MediaSource.of(sd)) } }
       val spec = ExportSpec(frameRate = FrameRate.of(SD_RATE))
       withContext(Dispatchers.Default) { resolved(long, spec).toAvComposition() }.drawnByCompositor.shouldBeTrue()
@@ -254,8 +228,6 @@ class AppleExportHardwareTest : AppleExportCase() {
 
       val composition = compositionOf { clip(MediaSource.of(long)) }
       val output = temporaryPath("progress")
-      // 360 divides the fixture's frame exactly, so the plan needs no adjustment and Started is
-      // genuinely the first thing a caller sees.
       val statuses =
         withContext(Dispatchers.Default) {
           filmstrip.export(composition, ExportSpec(heightPx = 360), MediaSink.of(output)).toList()
@@ -311,7 +283,6 @@ class AppleExportHardwareTest : AppleExportCase() {
 
       val failure = statuses.last().shouldBeInstanceOf<ExportStatus.Failure>()
       failure.error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
-      // Nothing was opened, so the export never began.
       withClue("the export started on an unwritable sink") {
         statuses.none { it is ExportStatus.Started }.shouldBeTrue()
       }
@@ -332,9 +303,6 @@ class AppleExportHardwareTest : AppleExportCase() {
       NSFileManager.defaultManager.fileExistsAtPath(output) shouldBe false
     }
 
-  /**
-   * The name the encoder stamped into this file's video format description.
-   */
   private fun formatName(path: String): String? {
     val track =
       AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)

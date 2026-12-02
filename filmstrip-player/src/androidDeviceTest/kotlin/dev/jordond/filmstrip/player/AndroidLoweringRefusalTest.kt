@@ -11,10 +11,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * A composition the media3 lowering refuses while the preview rebuilds reads as the error an export of the same
- * composition reports, mapped onto a player's arms.
- */
 class AndroidLoweringRefusalTest {
   @Test
   fun aLoweringRefusalReadsAsTheErrorItCarries() =

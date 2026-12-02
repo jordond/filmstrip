@@ -45,9 +45,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a session moves between the start screen and the editor, and what the stage reads off it.
- */
 @OptIn(InternalFilmstripApi::class)
 class SampleSessionTest {
   private val state =
@@ -295,7 +292,6 @@ class SampleSessionTest {
           }
         },
       scope = CoroutineScope(Dispatchers.Unconfined),
-      // Ignores its own cancellation the way a platform read past the point of no return does.
       download = { preset -> withContext(NonCancellable) { gates.getValue(preset).await() } },
     )
 
@@ -406,7 +402,6 @@ class SampleSessionTest {
         Filmstrip {
           autoRegister(false)
           addMediaProberFactory {
-            // Ignores its own cancellation the way a platform read past the point of no return does.
             MediaProber { source -> withContext(NonCancellable) { gates.getValue(source).await() } }
           }
         },
@@ -436,9 +431,6 @@ class SampleSessionTest {
   }
 }
 
-/**
- * An engine with no pipeline under it, which reports [outputSize] as the frame its preview delivers.
- */
 @OptIn(InternalFilmstripApi::class)
 private class ReportingEngine(
   private val outputSize: Size,

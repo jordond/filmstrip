@@ -30,12 +30,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Who owns a frame the strip asked for, once nobody is left to receive it.
- *
- * A frame handed to a collector belongs to that collector. A frame produced after the collector has
- * gone away belongs to nobody, and the dispatcher is the last code that can still see it.
- */
 class ThumbnailDispatcherTest {
   @Test
   fun `a frame produced for a cancelled collector is closed`() =
@@ -53,12 +47,8 @@ class ThumbnailDispatcherTest {
         }
       collector.join()
 
-      // Pinned first. Without it the count below reads zero against zero on a run that stopped
-      // after the frame the collector took, which is the leak this is here to catch.
       source.images.size shouldBe POSITIONS.size
 
-      // The first frame reached the collector and owns itself from there. Every other one was
-      // rendered into a flow with nobody on the end of it.
       received.size shouldBe 1
       source.images[0].isClosed shouldBe false
       source.images.drop(1).count { it.isClosed } shouldBe POSITIONS.size - 1
@@ -188,14 +178,6 @@ class ThumbnailDispatcherTest {
   }
 }
 
-/**
- * A source that records how many of the handles it handed out were cancelled.
- *
- * [ThumbnailSource] tells an implementor that cancel() is where what one request held is freed, so
- * a source that frees anything there is entitled to see every handle cancelled however its request
- * ended. Answering on a later turn rather than inside [requestThumbnail] is what a real backend
- * does, and it is the path where the handle has been returned before the frame lands.
- */
 private class CountingHandleSource(
   private val answerInline: Boolean = false,
 ) : ThumbnailSource {
@@ -219,9 +201,6 @@ private class CountingHandleSource(
     return Cancellable { cancelled++ }
   }
 
-  /**
-   * Answers everything asked for so far, in the order it was asked.
-   */
   fun answerAll() {
     while (pending.isNotEmpty()) {
       pending.removeAt(0)()
@@ -234,12 +213,6 @@ private class CountingHandleSource(
   }
 }
 
-/**
- * A source with no decoder under it, answering every request where it stands.
- *
- * Answering inside [requestThumbnail] is what puts the frame in the dispatcher's hands before the
- * flow gets a chance to notice it has nobody to emit to, which is the case under test.
- */
 private class RecordingThumbnailSource : ThumbnailSource {
   val images: MutableList<PlatformImage> = mutableListOf()
   val runs: MutableList<List<Duration>> = mutableListOf()
@@ -273,12 +246,6 @@ private class RecordingThumbnailSource : ThumbnailSource {
   }
 }
 
-/**
- * A source that hands over [deliverBefore] frames and then gives up on the run.
- *
- * The frames go into the dispatcher before the throw does, which is what leaves them queued behind
- * a collector loop that never starts.
- */
 private class FailingThumbnailSource(
   private val deliverBefore: Int,
 ) : ThumbnailSource {
@@ -308,12 +275,6 @@ private class FailingThumbnailSource(
   }
 }
 
-/**
- * A source that overrides nothing, so the run reaches it one request at a time.
- *
- * What the default [ThumbnailSource.requestThumbnails] does is the thing under test, since it is
- * what every backend but Android's is served by.
- */
 private class SerialOnlyThumbnailSource : ThumbnailSource {
   val asked: MutableList<Duration> = mutableListOf()
 
@@ -333,12 +294,6 @@ private class SerialOnlyThumbnailSource : ThumbnailSource {
   }
 }
 
-/**
- * A source that renders at the height it is asked for, the way a real backend does.
- *
- * Null stands for no cap, so it renders at [NATURAL_HEIGHT] instead, proving the request's height
- * reached the source rather than being dropped along the way.
- */
 private class HeightAwareThumbnailSource : ThumbnailSource {
   override fun requestThumbnail(
     request: ThumbnailRequest,
@@ -356,7 +311,4 @@ private class HeightAwareThumbnailSource : ThumbnailSource {
   }
 }
 
-/**
- * Whether this image's pixels have been released.
- */
 private val PlatformImage.isClosed: Boolean get() = widthPx == 0

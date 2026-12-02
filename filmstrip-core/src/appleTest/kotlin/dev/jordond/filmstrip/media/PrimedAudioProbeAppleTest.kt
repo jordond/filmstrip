@@ -15,13 +15,6 @@ import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * An MP4 whose AAC track opens on an encoder delay its edit list skips, probed through each kind of source.
- *
- * AVFoundation takes its own priming off the track rather than the delay the edit list names, so the asset's length
- * runs short of what the movie header says the file plays for. The same track written as a fragmented file reports
- * the length core reads off its fragments.
- */
 class PrimedAudioProbeAppleTest {
   private val path =
     Path(SystemTemporaryDirectory, "filmstrip-primed-aac-${Random.nextLong(0, Long.MAX_VALUE)}.mp4").also { file ->

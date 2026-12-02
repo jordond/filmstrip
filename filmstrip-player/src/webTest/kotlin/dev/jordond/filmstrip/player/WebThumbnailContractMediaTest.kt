@@ -46,13 +46,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the strip's frames have to agree with, which is the file an export writes.
- *
- * A thumbnail is a third lowering of the same edit, beside the preview and the export, and it is
- * the one nobody looks at closely. These pin it to the export the way [WebPixelContractMediaTest] pins
- * the preview.
- */
 class WebThumbnailContractMediaTest {
   @Test
   fun `a thumbnail matches the export at the frame it rendered`() =
@@ -77,8 +70,6 @@ class WebThumbnailContractMediaTest {
       }
     }
 
-  // A thumbnail lowers through the preview's planner, which waits for the badge to decode first, so an
-  // image overlay is drawn rather than refused as one the planner has not seen.
   @Test
   fun `a thumbnail under an image overlay draws the badge`() =
     contractTest {
@@ -97,8 +88,6 @@ class WebThumbnailContractMediaTest {
       }
     }
 
-  // The export paints the fill across a gap and draws the composition's overlays over it, so a tile
-  // there reads the fill and the badge rather than whichever clip frame sits nearest.
   @Test
   fun `a thumbnail inside a leading gap draws the fill and the composition overlay`() =
     contractTest {
@@ -124,13 +113,6 @@ class WebThumbnailContractMediaTest {
       assertGapDrawn(frame.asTestFrame(), badge, "the frame read at $IN_GAP")
     }
 
-  /**
-   * The compositor decodes up to the position it was given, so it answers the same either way and
-   * this holds it to the tighter of the two bounds under both.
-   *
-   * The position sits well inside a group of pictures, so a source that had quietly started
-   * snapping to the nearest sync sample would land several frames out and fail.
-   */
   @Test
   fun `a thumbnail lands on the frame asked for however precise the request was`() =
     contractTest {
@@ -150,9 +132,6 @@ class WebThumbnailContractMediaTest {
       }
     }
 
-  // The request is cancelled once its render is inside the compositor, so the cancel has to unwind it there. The source
-  // runs on a scope this test owns, so once its children have finished, the cancelled request has nothing left that
-  // could still deliver.
   @Test
   fun `a cancelled request never delivers`() =
     contractTest { scope ->
@@ -165,8 +144,6 @@ class WebThumbnailContractMediaTest {
 
       val handle = source.requestThumbnail(request) { delivered = it }
       val render = work.children.single()
-      // The render is never on the dispatcher while this reads, so seeing a preview open means it is suspended inside
-      // the compositor's decode.
       awaitStep("the render to open its preview") { while (source.openPreviews == 0) yield() }
       handle.cancel()
       awaitStep("the cancelled request to unwind") { work.children.forEach { it.join() } }
@@ -175,8 +152,6 @@ class WebThumbnailContractMediaTest {
       source.openPreviews shouldBe 0
       delivered shouldBe null
 
-      // The same source and the same request, uncancelled, so the silence above is cancellation
-      // rather than a source that cannot serve this edit at all.
       source.awaitThumbnail(request).image.close()
     }
 
@@ -214,7 +189,6 @@ class WebThumbnailContractMediaTest {
     return frame ?: fail("no frame was read at $position")
   }
 
-  // The fixture clip waits GAP_LENGTH on its track, so the composition opens on a gap the fill covers.
   private fun lateComposition(badge: ImageOverlay): Composition {
     val fixture = webFixtureComposition(listOf(badge))
     return fixture
@@ -226,29 +200,20 @@ class WebThumbnailContractMediaTest {
     createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the fixture")
 
   private companion object {
-    // Any value. The source does not read it, and these tests never ask twice under one revision.
     const val REVISION = 1L
 
-    // An effect over the whole composition, so a source that quietly skipped the chain would hand
-    // back the source frame and fail rather than pass.
     const val DIM = 0.4f
 
     val GAP_LENGTH = 1.seconds
 
-    // On the fixture's frame grid, and well clear of where the clip starts.
     val IN_GAP = 400.milliseconds
 
-    // The badge is the other authored color, so a reading of one cannot pass as the other.
     const val GAP_FILL = AuthoredColors.MID_GREY
 
-    // A small block in the middle of the frame, away from the badge's corner.
     val CENTRE = NormalizedRect(0.45f, 0.45f, 0.55f, 0.55f)
   }
 }
 
-/**
- * Asks for one thumbnail and suspends until it arrives, failing the test when it cannot be made.
- */
 private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   suspendCancellableCoroutine { continuation ->
     val handle: Cancellable =
@@ -262,14 +227,8 @@ private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): F
     continuation.invokeOnCancellation { handle.cancel() }
   }
 
-/**
- * How far the frame that came back sits from the time [asked] for, in either direction.
- */
 private fun FrameResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
 
-/**
- * This thumbnail's pixels, in the form the comparison helpers take.
- */
 private fun FrameResult.Success.frame(): TestFrame = image.toTestFrame()
 
 private fun PlatformImage.toTestFrame(): TestFrame = TestFrame(toRgba8888(), Size(widthPx, heightPx))

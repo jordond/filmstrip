@@ -52,10 +52,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a clip's audio reaches media3 on an export, where filmstrip opens it on the trim start and runs its speed, and on
- * a preview and a copy, where it does neither.
- */
 class Media3AudioSpeedTest {
   @BeforeTest
   fun stubUri() {
@@ -80,8 +76,6 @@ class Media3AudioSpeedTest {
     item.speedProvider shouldBeSameInstanceAs SpeedProvider.DEFAULT
   }
 
-  // media3 keeps the encoder delay of an item clipped past the source's start, so its first frame sits the delay ahead
-  // of its unit and the drop runs the delay longer.
   @Test
   fun `an exported clip opened past the source's start drops the encoder delay with its lead`() {
     val clip = clip(SLOW)
@@ -167,7 +161,6 @@ class Media3AudioSpeedTest {
     runBlocking { copy.readClips() } shouldBeSameInstanceAs Media3ClipReads.None
   }
 
-  // A preview and a thumbnail lower with media3's own speed and never open on a unit, so their reads leave it out.
   @Test
   fun `the reads a preview takes read no audio unit`() {
     val clip = clip(SLOW)
@@ -274,13 +267,10 @@ class Media3AudioSpeedTest {
     val TRIM_START = 210.milliseconds
     val TRIM_END = 335.milliseconds
 
-    // The AAC access unit of 1024 frames at 48 kHz before the one holding the trim start.
     val UNIT = 170_666.microseconds
 
-    // One access unit of priming at 48 kHz, which is what an AAC encoder names.
     val ENCODER_DELAY = 21_334.microseconds
 
-    // How much audio an item hands its first processor, long enough that no drop runs out of it.
     val DECODED = 1.seconds
   }
 }

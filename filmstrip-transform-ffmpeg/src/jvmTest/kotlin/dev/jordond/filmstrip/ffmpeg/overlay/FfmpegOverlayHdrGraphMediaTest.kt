@@ -59,18 +59,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Both ends of the blend an overlay on a kept HDR grade runs, and the branches that bring the overlay's picture and
- * mask to it, driven by the ffmpeg on PATH with no encoder after them.
- *
- * The decode end takes the region from the grade's ten-bit Y'CbCr to display light and the encode end takes the blend's
- * light back to Y'CbCr. Each is fed flat frames and a dense grid of in-gamut signals, one per pixel, the encode end a
- * ramp around its halves as well, and the two run back to back over cells whose chroma steps. The picture branch is fed
- * every sixteen-bit sample on each channel and has to reach the light the shared transfer decodes it to, and the mask
- * branch has to carry each alpha onto every plane as it is. Every frame is read back with no encoder noise to hide a
- * matrix that drifts. Every expected code comes from [authoredHdrNits], [signalFromNits] and [tenBitCodesFromSignal],
- * and every expected signal from [signalFromTenBitCodes].
- */
 class FfmpegOverlayHdrGraphMediaTest {
   @Test
   fun `the encode end writes each color's light at the codes the shared matrix puts it at`() {
@@ -89,10 +77,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // Each cell moves all three of a color's codes by the same amount, a little either side of a half. A second
-  // rounding, or a plane pulling on another before the codes are worked out, tips a code over its half. How far one
-  // plane pulls on another follows the gaps between them, so a saturated color runs over many steps and each primary,
-  // whose planes sit in another order, runs at the half step.
   @Test
   fun `the encode end lands each pixel of a ramp on the codes the shared matrix rounds it to`() {
     val cells =
@@ -114,11 +98,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // swscale pulls the planes of the float to sixteen-bit step against each other, and the encode lands on the right
-  // codes only while that pull stays under half a ten-bit code. A dense grid of in-gamut signals, the cube's corners
-  // and edges among them, pins it at every pixel, read as the encode writes it, with each pixel on its own chroma. A
-  // code may only differ from the shared matrix's where it sits across a tie, since the graph
-  // works it out in double from float light and the shared matrix in float.
   @Test
   fun `the encode end puts every pixel of an in-gamut grid on the shared matrix's codes or across a tie from them`() {
     val misses =
@@ -152,9 +131,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     withClue(reported(misses)) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // The frame is tagged full range over video range codes, which only come back out of the encode as they went in if
-  // the chain's limited range reaches it. Chroma steps between the cells, so a plane squeezed or pulled on the way
-  // shows against its neighbours.
   @Test
   fun `a frame tagged full range comes back through both ends on the codes it holds`() {
     val misses =
@@ -198,7 +174,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     withClue(reported(misses)) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // A full range tag on video range codes would have them squeezed a second time before the matrix reads them.
   @Test
   fun `the decode end reads a frame tagged full range as the video range codes it holds`() {
     val misses = gridDecodeMisses(tag = FilterNode("setrange", "range" to "full"))
@@ -206,9 +181,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     withClue(reported(misses)) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // The shared transfer puts PQ's black at a signal just above zero, so black light read back lands that far off the
-  // codes it decodes from, and the grid's PQ black pixels read exactly that. The decode bound has to hold it with the
-  // float rounding on top, and sits under twice it so the bound stays as tight as what it covers.
   @Test
   fun `the decode bound holds PQ's black and stays under twice it`() {
     val black = pqSignalFromNits(0f) * TEN_BIT_LUMA_RANGE
@@ -221,7 +193,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     }
   }
 
-  // The codes of every signal on the grid, drawn at 4:4:4 so each pixel keeps its own chroma, through the decode end.
   private fun gridDecodeMisses(tag: FilterNode?): List<String> =
     HdrTransfer.entries.flatMap { transfer ->
       val codes = GRID.map { tenBitCodesFromSignal(transfer.signalFromNits(transfer.nitsFromSignal(it))) }
@@ -231,9 +202,6 @@ class FfmpegOverlayHdrGraphMediaTest {
       GRID.indices.mapNotNull { pixel -> decodeMiss(transfer, light[pixel], codes[pixel], "${GRID[pixel].toList()}") }
     }
 
-  // The picture arrives as sixteen-bit samples on the grade's signal. Each plane walks every sample in an order of its
-  // own, so a pixel's planes sit all over the range against each other, and every pixel has to reach the light the
-  // shared transfer decodes its samples to. The branch is run from where it leaves sixteen bits.
   @Test
   fun `the picture branch reads every sixteen-bit sample as the light the shared transfer decodes it to`() {
     val misses =
@@ -260,9 +228,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     withClue(reported(misses)) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // maskedmerge reads the alpha off every plane of the mask, alpha's own among them, so each plane has to carry the
-  // alpha's sample as it is.
-  // The branch is run from the last colorchannelmixer, the one that puts its alpha on every color.
   @Test
   fun `the mask branch carries every sixteen-bit alpha onto each plane as it is`() {
     val misses =
@@ -293,9 +258,6 @@ class FfmpegOverlayHdrGraphMediaTest {
   private fun reported(misses: List<String>): String =
     "${misses.size} pixels off\n" + misses.take(HdrGrid.MISSES_SHOWN).joinToString("\n")
 
-  // Whether every plane of [codes] is a code the shared matrix puts [signal] at, or puts it at once the signal moves
-  // ENCODE_TIE of a code down or up on every plane, to within the float the signal is held in. A plane moved that way
-  // only changes code where it sits that close to a half.
   private fun acrossTies(
     codes: IntArray,
     signal: FloatArray,
@@ -305,8 +267,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     return codes.indices.all { plane -> tied.any { it[plane] == codes[plane] } }
   }
 
-  // The light read back is put on the signal through the shared transfer. It has to land on the signal the shared
-  // matrix decodes the codes to, short only of DECODE_BOUND.
   private fun decodeMiss(
     transfer: HdrTransfer,
     light: FloatArray,
@@ -329,8 +289,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     what: String,
   ): String? = if (read.contentEquals(expected)) null else "$what read ${read.toList()}, expected ${expected.toList()}"
 
-  // The signal [step] codes from [signal]'s own codes on all three planes at once, just under and just over it, as the
-  // shared matrix decodes it.
   private fun nearHalves(
     signal: FloatArray,
     step: Float,
@@ -343,7 +301,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     }
   }
 
-  // One value per cell, each cell CELL pixels wide, as a geq expression on X.
   private fun ramp(values: List<Float>): String =
     values.dropLast(1).withIndex().joinToString("") { (cell, value) -> "if(lt(X,${(cell + 1) * CELL}),$value," } +
       values.last() + ")".repeat(values.size - 1)
@@ -358,8 +315,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     return resolved.effect.fragment.written()
   }
 
-  // One flat frame of [source] run through [nodes] and written raw as [format], with nothing converting it on the way
-  // out. The nodes go through the graph builder, as the backend writes them.
   private fun rendered(
     source: String,
     nodes: List<FilterNode>,
@@ -368,8 +323,6 @@ class FfmpegOverlayHdrGraphMediaTest {
     height: Int = SIDE,
   ): ByteArray = filtered(emptyList(), "color=c=black:s=${width}x$height:r=1,$source", nodes, format)
 
-  // The luma, Cb and Cr at every pixel of each cell of a ten-bit 4:2:0 ramp one cell high, one array per pixel. Chroma
-  // is read off the middle half of the cell, since 4:2:0 resampling blends neighbouring cells' chroma at its edges.
   private fun rampCodes(
     bytes: ByteArray,
     cells: Int,
@@ -396,42 +349,25 @@ class FfmpegOverlayHdrGraphMediaTest {
   private fun hex(color: Int): String = color.toUInt().toString(16)
 
   private companion object {
-    // The opaque overlays of the shared grid: white, where a gain error is widest, and two colors in the middle of
-    // the range.
     val COLORS = listOf(WHITE, MID_GREY, MID_GREEN)
 
-    // A saturated color's signal, whose channels sit far apart so one pulling on another shows, and the steps from
-    // its whole codes the ramp reads either side of. Its luma sits above its Cr, which sits above its Cb.
     val SATURATED_SIGNAL = floatArrayOf(0.25f, 0.7f, 0.15f)
     const val HALF_STEP = 0.5f
     val RAMP_STEPS = listOf(-40.5f, -12.5f, -3.5f, HALF_STEP, 7.5f, 23.5f, 61.5f)
 
-    // A red, a green and a blue clear of the gamut's edges, so a half step does not clip. Red's planes sit in the
-    // reverse of the saturated color's order, and green's and blue's in two more.
     val PRIMARY_SIGNALS =
       listOf(floatArrayOf(0.7f, 0.1f, 0.1f), floatArrayOf(0.1f, 0.7f, 0.1f), floatArrayOf(0.1f, 0.1f, 0.7f))
     const val NEAR_HALF = 0.02f
 
-    // A ramp cell's width and height. It is wide enough that the middle of its chroma is clear of its neighbours.
     const val CELL = 16
     const val CELL_HEIGHT = 2
 
-    // One sixteen-bit step, in ten-bit codes.
     const val SIXTEEN_BIT_STEP = 1f / TEN_TO_SIXTEEN_BITS
 
-    // How far, in ten-bit codes, a decoded signal may sit from the one the shared matrix decodes its codes to, once it
-    // is carried as float light and put back on the signal. Each sixteen-bit sample is read exactly, so what is left is
-    // PQ's black, which the shared transfer puts just above a signal of zero, and float rounding on top of it. A
-    // sixteenth of a sixteen-bit step holds both, and the PQ black test pins it there.
     const val DECODE_BOUND = SIXTEEN_BIT_STEP / 16
 
-    // How close to a half, in ten-bit codes, the shared matrix's code may sit for the encode to round it the other
-    // way. The graph works its codes out in double and the shared matrix in float, so the two only part on a code
-    // within float rounding of a half. A sixty-fourth of a sixteen-bit step.
     const val ENCODE_TIE = SIXTEEN_BIT_STEP / 64
 
-    // The move in signal that puts every plane's code up by one. The matrix is linear, so it is read once off a mid
-    // grey, whose codes either side decode inside the cube.
     val ONE_CODE: FloatArray =
       run {
         val luma = TEN_BIT_LUMA_FLOOR + TEN_BIT_LUMA_RANGE / 2
@@ -442,7 +378,6 @@ class FfmpegOverlayHdrGraphMediaTest {
 
     val GRID = HdrGrid.SIGNALS
 
-    // Red, green, blue and alpha of a picture, each walking every sixteen-bit sample by an odd stride of its own.
     val PICTURE: List<IntArray> =
       listOf(1, 40_503, 12_345, 54_321).mapIndexed { channel, stride ->
         IntArray(HdrGrid.PIXELS) { ((it.toLong() * stride + channel * 7_919) % (SIXTEEN_BIT_MAX + 1)).toInt() }

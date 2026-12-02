@@ -22,12 +22,6 @@ import platform.CoreImage.CIImage
 import platform.CoreImage.kCIFormatRGBAf
 import kotlin.math.abs
 
-/**
- * Decodes [png], draws it onto an SDR BT.709 frame and returns why its centre misses the sRGB codes [expected], or
- * null when it lands there.
- *
- * The codes are read unrounded, so a texel premultiplied on the eight-bit grid shows up even at half alpha.
- */
 internal fun sdrMiss(
   name: String,
   png: ByteArray,
@@ -44,10 +38,6 @@ internal fun sdrMiss(
     tolerance,
   )
 
-/**
- * Decodes [png], draws it onto an SDR BT.709 frame and returns why its centre misses the unrounded red, green and blue
- * codes [color] at [alpha], or null when it lands there.
- */
 internal fun sdrMiss(
   name: String,
   png: ByteArray,
@@ -65,10 +55,6 @@ internal fun sdrMiss(
   }
 }
 
-/**
- * Decodes [png], named [name] when it fails to read, and draws it onto an SDR BT.709 frame, returning the unrounded
- * red, green and blue codes at its centre and then its alpha.
- */
 internal fun drawnSdr(
   name: String,
   png: ByteArray,
@@ -79,10 +65,6 @@ internal fun drawnSdr(
   return List(ALPHA) { read[it] / read[ALPHA] * MAX_CODE } + read[ALPHA]
 }
 
-/**
- * Decodes [png], named [name] when it fails to read, and draws it onto an HDR frame written with [transfer], returning
- * the ten-bit codes at its centre and then its alpha.
- */
 internal fun drawnHdr(
   name: String,
   png: ByteArray,
@@ -94,10 +76,6 @@ internal fun drawnHdr(
   return tenBitCodesFromSignal(FloatArray(ALPHA) { read[it] / read[ALPHA] }).toList() to read[ALPHA]
 }
 
-/**
- * Decodes [png], draws it onto an HDR frame written with [transfer] and returns why its centre misses the signal
- * [light] encodes to, or null when it lands there.
- */
 internal fun hdrMiss(
   name: String,
   png: ByteArray,
@@ -114,26 +92,15 @@ internal fun hdrMiss(
   }
 }
 
-/**
- * One texel of these sixteen-bit samples, red, green, blue and alpha, as the shared functions read them.
- */
 internal fun dev.jordond.filmstrip.test.HdrPngPicture.samples(): ShortArray =
   ShortArray(CHANNELS) { texel[it].toShort() }
 
-/**
- * The premultiplied red, green, blue and alpha at the centre of the image, rendered into the codes of
- * [colorSpace].
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.centreIn(
   context: CIContext,
   colorSpace: ColorSpace,
 ): FloatArray = centreIn(context, checkNotNull(colorSpace.createCodeSpace()))
 
-/**
- * The premultiplied red, green, blue and alpha at the centre of the image, rendered into [transfer]'s own space so
- * the color reads as that transfer's signal.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.centreIn(
   context: CIContext,
@@ -151,7 +118,6 @@ internal fun CIImage.centreIn(
     ),
   )
 
-// Releases space.
 @OptIn(ExperimentalForeignApi::class)
 private fun CIImage.centreIn(
   context: CIContext,
@@ -182,9 +148,7 @@ private const val ALPHA_SHIFT = 24
 private const val MAX_CODE = 255f
 private const val HEX = 16
 
-// Unrounded codes, so this reads the half alpha premultiply that rounding to whole codes would hide.
 internal const val SDR_TOLERANCE = 0.1f
 
-// The trip through Core Image rounds the signal, one ten-bit code either way.
 internal const val HDR_TOLERANCE = 1
 private const val ALPHA_TOLERANCE = 1f / MAX_CODE

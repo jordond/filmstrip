@@ -2,35 +2,13 @@ package dev.jordond.filmstrip.test
 
 import kotlin.random.Random
 
-/**
- * Seeded RGBA8 PNGs of noise over a gradient, written with a deflate encoder of their own so the image data is real
- * Huffman coded data rather than stored blocks.
- *
- * Every picture is [SIZE] pixels square and runs through all five row filters in turn. The same seed always gives the
- * same bytes on every target, and [frames] holds [FRAMES] pictures with a seed each.
- */
 internal object NoisyPng {
-  /**
-   * The width and height of every picture, in pixels.
-   */
   const val SIZE: Int = 480
 
-  /**
-   * How many pictures [frames] holds.
-   */
   const val FRAMES: Int = 60
 
-  /**
-   * The pictures of seeds 0 until [FRAMES], built on first use.
-   */
   val frames: List<ByteArray> by lazy { List(FRAMES) { png(it) } }
 
-  /**
-   * The PNG of [seed] as the bytes of the file.
-   *
-   * With [mixedBlocks] set the image data alternates dynamic, fixed and stored deflate blocks, otherwise it is dynamic
-   * blocks only.
-   */
   fun png(
     seed: Int = 0,
     mixedBlocks: Boolean = false,
@@ -42,9 +20,6 @@ internal object NoisyPng {
       pngChunk("IEND", ByteArray(0))
   }
 
-  /**
-   * The zlib stream of [seed]'s image data, the bytes every `IDAT` chunk of [png] carries.
-   */
   fun zlib(
     seed: Int,
     mixedBlocks: Boolean = false,
@@ -105,8 +80,6 @@ internal object NoisyPng {
     }
   }
 
-  // Greedy LZ77 over a 32 KB window, then blocks of BLOCK_TOKENS tokens. A token below 256 is a literal and anything
-  // above it is a match, length shl 16 or distance.
   private class Deflate(
     private val data: ByteArray,
     private val mixed: Boolean,
@@ -268,7 +241,6 @@ internal object NoisyPng {
       bits.write(literalCodes[END_OF_BLOCK], literalLengths[END_OF_BLOCK])
     }
 
-    // Writes every code length on its own, with no run length symbols, through a code length code of its own.
     private fun writeTables(
       literalLengths: IntArray,
       distanceLengths: IntArray,
@@ -324,8 +296,6 @@ internal object NoisyPng {
     return symbol
   }
 
-  // Code lengths from frequencies by repeated merging of the two lightest nodes. A code that runs past limit is
-  // flattened by halving the frequencies and starting over.
   private fun codeLengths(
     frequency: IntArray,
     limit: Int,
@@ -376,8 +346,6 @@ internal object NoisyPng {
     return lengths
   }
 
-  // The codes of a canonical Huffman code, bit reversed since deflate writes them most significant bit first into a
-  // least significant bit first stream.
   private fun canonical(lengths: IntArray): IntArray {
     val counts = IntArray(16)
     for (length in lengths) if (length > 0) counts[length]++
@@ -427,7 +395,6 @@ internal object NoisyPng {
       bases[28] = 258
     }
 
-  // The literal/length symbol of every match length, 257 to 285.
   private val LENGTH_SYMBOL =
     IntArray(MAX_MATCH + 1) { length ->
       if (length < MIN_MATCH) {

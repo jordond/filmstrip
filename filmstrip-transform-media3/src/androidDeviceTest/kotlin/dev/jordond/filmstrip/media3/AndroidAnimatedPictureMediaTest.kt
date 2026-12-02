@@ -46,16 +46,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Animated pictures drawn by media3, checked against the pixels that were written.
- *
- * Every expected frame is the one the picture's own timeline puts on the slot, never a number worked out here, and
- * every written frame is read so the slot snap is checked as well. The counter files write the index of their frame as
- * eight black or white squares, which survive a yuv420p export. The delays are uneven and the clip outlasts one pass of
- * them, so frames are read in the middle of a cycle and across the wrap into the second play.
- *
- * Skipped when the fixtures are absent, as in [AndroidExportMediaTest].
- */
 class AndroidAnimatedPictureMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -93,8 +83,6 @@ class AndroidAnimatedPictureMediaTest {
       seen.last() shouldBe COUNTERS - 1
     }
 
-  // The clip runs at twice its speed, and the overlay's clock is the composition's, so the frame on a slot is the
-  // timeline's for that slot of the output.
   @Test
   fun aFasterClipDoesNotSpeedThePicture() =
     runTest(timeout = TIMEOUT) {
@@ -103,8 +91,6 @@ class AndroidAnimatedPictureMediaTest {
       everyFrameShowsItsFrame(overlayOf(file), file, speed = 2.0)
     }
 
-  // The picture runs through a kept PQ grade, where the squares are read as signal rather than as sRGB. Frames are read
-  // in the middle of the run, not only at its ends.
   @Test
   fun aPictureOnAKeptPqGradeShowsTheFrameTheTimelineNamesMidRun() =
     runTest(timeout = TIMEOUT) {
@@ -174,10 +160,6 @@ class AndroidAnimatedPictureMediaTest {
     }
   }
 
-  /**
-   * Exports [spec] over [clip], reads the written frames [every] one and checks each shows the frame the timeline of
-   * [file] puts on its slot, and answers the frame of each one read.
-   */
   private suspend fun everyFrameShowsItsFrame(
     spec: ImageOverlay,
     file: ByteArray,
@@ -223,15 +205,11 @@ class AndroidAnimatedPictureMediaTest {
       scale = SCALE,
     )
 
-  // Twelve counters with uneven delays, which come to 800 ms for a cycle.
   private fun counters(): List<Op> =
     AnimatedPictures.counterOps(COUNTERS).mapIndexed { index, op ->
       Op(op.x, op.y, op.tile, op.disposal, op.blend, DELAYS[index % DELAYS.size])
     }
 
-  // The index the eight squares of the counter write, read at the middle of each square and snapped to black or white.
-  // The chroma of a yuv420p frame is shared by two pixels, so a square is told apart by its brightness, a texel whose
-  // three channels average above [light] being white and one under [dark] black.
   private fun indexIn(
     frame: Bitmap,
     rect: NormalizedRect,
@@ -281,15 +259,12 @@ class AndroidAnimatedPictureMediaTest {
     )
 
   private companion object {
-    // The output the other exports make, at the bitrate a pixel read is measured at so the encode moves a flat cell
-    // less.
     val MEASURING = ExportSpec(heightPx = 240, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
     const val SCALE = 0.5f
     const val MAX_SIDE = 4096
     const val COUNTERS = 12
     val DELAYS = listOf(30, 70, 40, 120, 50, 90)
 
-    // What a white and a black square read on an sRGB frame and on a PQ frame, whose white is a signal of about 0.58.
     const val SDR_LIGHT = 160
     const val SDR_DARK = 96
     const val HDR_LIGHT = 90

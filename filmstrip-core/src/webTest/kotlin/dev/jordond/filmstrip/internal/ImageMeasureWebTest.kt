@@ -17,7 +17,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 
 class ImageMeasureWebTest {
-  // Bytes carry no type of their own, so the name comes off the header the way an object URL's would.
   @Test
   fun aBitmapInMemoryMeasuresToItsBoundsUnderTheTypeReadOffItsBytes() =
     runTest {
@@ -31,7 +30,6 @@ class ImageMeasureWebTest {
       measured.format shouldBe "bmp"
     }
 
-  // A fetched blob is read in slices rather than copied out whole, so its tag has to land the same as the array's.
   @Test
   fun anObjectUrlReadsTheSameStoredBoundsAndTagAsItsBytes() =
     runTest {

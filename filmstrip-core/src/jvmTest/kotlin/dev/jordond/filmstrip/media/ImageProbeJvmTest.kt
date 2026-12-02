@@ -18,11 +18,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The JVM is one of the two targets core's own prober declines a container on. A still is the one
- * source it answers itself, because ImageIO reads the bounds out of the header and the source
- * declares the length.
- */
 class ImageProbeJvmTest {
   @Test
   fun `a still on disk probes to its own bounds and its declared length`() =
@@ -58,8 +53,6 @@ class ImageProbeJvmTest {
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedImageInfo(FORMAT)
     }
 
-  // A phone stores a photo taken in portrait landscape, with a tag saying which way up it goes, so
-  // the bounds reported have to be the stored ones and the turn has to come off the tag.
   @Test
   fun `a still stored sideways reports its stored bounds and the turn its tag asks for`() =
     runTest {
@@ -81,8 +74,6 @@ class ImageProbeJvmTest {
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedRotatedImageInfo(JPEG)
     }
 
-  // Transpose mirrors as well as turning. Filmstrip carries no mirror, so it has to report the turn
-  // it shares with its unmirrored twin rather than no turn at all.
   @Test
   fun `a mirrored still reports the turn it shares with its unmirrored twin`() =
     runTest {
@@ -95,8 +86,6 @@ class ImageProbeJvmTest {
         expectedRotatedImageInfo(JPEG, MIRRORED_IMAGE_PROBE_ORIENTATION)
     }
 
-  // The length is the source's, not the file's, so two clips of the same photo have to report two
-  // lengths. Half a second is the middle of nothing in particular, which is the point.
   @Test
   fun `the length reported is the one the source declares`() =
     runTest {
@@ -130,8 +119,6 @@ class ImageProbeJvmTest {
       result.shouldBeInstanceOf<ProbeResult.Failure>()
     }
 
-  // Everything that is not a still still declines by name here, because reading a container on the
-  // JVM needs the toolchain the ffmpeg module spawns.
   @Test
   fun `a video source still declines and names the artifact to add`() =
     runTest {
@@ -145,14 +132,8 @@ class ImageProbeJvmTest {
   private val temporaryDirectory = createTempDirectory("filmstrip-image-probe")
 
   private companion object {
-    /**
-     * What the JDK's own reader calls an uncompressed bitmap.
-     */
     const val FORMAT = "bmp"
 
-    /**
-     * What it calls the still the rotated fixture is built on.
-     */
     const val JPEG = "jpeg"
   }
 }

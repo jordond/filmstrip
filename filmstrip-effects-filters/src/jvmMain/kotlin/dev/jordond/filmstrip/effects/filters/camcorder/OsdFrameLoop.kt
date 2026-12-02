@@ -4,9 +4,6 @@ import dev.jordond.filmstrip.geometry.Size
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-// The frame counts of a display from [from] until [until] as a one second animated PNG of [region], looped on ffmpeg
-// under the rest of the display. A frame count is a function of the fraction of its second alone, so one second of it
-// repeats for as long as the counts hold their place.
 internal class OsdFrameLoop(
   val from: Duration,
   val until: Duration,
@@ -14,16 +11,6 @@ internal class OsdFrameLoop(
   val animation: ByteArray,
 )
 
-// The frame counts of [osd] from [from] until [until] split off as loops, one for each stretch the counts hold their
-// place through, and none when the display has no frame count inside the frame. The first loop starts at the whole
-// second [from] falls in.
-//
-// A loop draws only the frame counts and the rest of the display draws everything else over it, the order the raster
-// draws them in, so laid together they are the raster. A count only moves when a counter in a left corner grows an
-// hour digit, so the stretches are few. A count wholly past the frame's edge draws nothing and is left out.
-//
-// The rest of the display is laid onto the loop, so a loop also holds a frame wherever the rest changes within a
-// second, which the span's own changes say.
 internal fun osdFrameLoops(
   osd: CamcorderOsd,
   frame: Size,
@@ -47,7 +34,6 @@ internal fun osdFrameLoops(
   }
 }
 
-// The pixels each counter's frame count can touch, edge included, by line.
 private fun countBounds(
   osd: CamcorderOsd,
   state: OsdState,
@@ -59,8 +45,6 @@ private fun countBounds(
     osd.charBounds(state, frame.width, frame.height, line, length - frameDigits(osd.rate) until length)
   }
 
-// One second of the frame counts inside [region] laid out as [layout] has them, with the rest of the display hidden,
-// starting at a whole second, a frame each time a count changes and each time in [restChanges].
 private fun loopAnimation(
   osd: CamcorderOsd,
   frame: Size,
@@ -87,8 +71,6 @@ private fun loopAnimation(
   return writer.finish()
 }
 
-// [layout] with the frame count of each of [counters] taken from [shown], which keeps every count where [layout] puts
-// it whatever second [shown] reads.
 private fun countsOf(
   layout: OsdState,
   shown: OsdState,

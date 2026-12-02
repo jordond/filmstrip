@@ -30,12 +30,6 @@ import java.awt.image.BufferedImage
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An engine with no platform under it, counting the scrub protocol's calls.
- *
- * The gesture tests here need a real `ScrubState` , which only a real player builds, so this stands in for the platform
- * rather than for the protocol.
- */
 internal class ScrubbingEngine : PlayerEngine {
   private var listeners: List<EngineListener> = emptyList()
 
@@ -117,26 +111,14 @@ internal class ScrubbingEngine : PlayerEngine {
 
 internal val CLIP_LENGTH: Duration = 30.seconds
 
-/**
- * A one clip composition over a path nothing here ever opens.
- */
 internal fun testComposition(): Composition =
   Composition(
     tracks = listOf(Track(listOf(Clip(MediaSource.of("scrub.mp4"), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
   )
 
-/**
- * A `Filmstrip` whose only backend is [engine].
- */
 internal fun filmstripWith(engine: ScrubbingEngine): Filmstrip =
   Filmstrip { autoRegister(false).addPlayerEngineFactory { _, _ -> engine } }
 
-/**
- * A thumbnail source that records what it was asked for and answers at once.
- *
- * It answers because the dispatcher serialises requests: a source that never replies leaves every position after the
- * first one queued, and the strip's window would look like one tile.
- */
 internal class RecordingThumbnailSource : ThumbnailSource {
   val requests: MutableList<ThumbnailRequest> = mutableListOf()
   val requested: MutableList<Duration> = mutableListOf()
@@ -157,8 +139,5 @@ internal class RecordingThumbnailSource : ThumbnailSource {
   }
 }
 
-/**
- * A `Filmstrip` whose only backend is [source].
- */
 internal fun filmstripWith(source: RecordingThumbnailSource): Filmstrip =
   Filmstrip { autoRegister(false).addThumbnailSourceFactory { _, _ -> source } }

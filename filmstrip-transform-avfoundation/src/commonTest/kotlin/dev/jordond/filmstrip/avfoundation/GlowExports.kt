@@ -35,12 +35,6 @@ import platform.Foundation.NSFileManager
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The flat clips, exports and reads a test of a glowing filter shares, over a real Apple export with the filters
- * installed.
- *
- * Every file is written to the temporary directory under [tag], so two classes never write over each other.
- */
 internal class GlowExports(
   private val tag: String,
 ) {
@@ -56,12 +50,6 @@ internal class GlowExports(
       filters()
     }
 
-  /**
-   * Holds [edit] over a flat [source] to [glowOver], which works the signal over a picture with no filter.
-   *
-   * The render is held to the signal over the same render with no filter. The file is held against the export with
-   * no filter, in the codes it holds, and through luma, which an encoder moves the least.
-   */
   suspend fun assertGlowsOnTheSignal(
     source: MediaSource,
     edit: Composition,
@@ -105,7 +93,6 @@ internal class GlowExports(
 
   fun lumaOf(rgb: Triple<Int, Int, Int>): Double = KR * rgb.first + (1.0 - KR - KB) * rgb.second + KB * rgb.third
 
-  // Where the bright picture stops along the frame's middle row, read off the plain export.
   fun pictureRight(path: String): Float {
     val frame = frameOf(path)
     val half = frame.average(CENTRE, CENTRE).first.toDouble() / 2
@@ -171,16 +158,13 @@ internal class GlowExports(
     const val BLACK = 0xFF000000.toInt()
     const val BAR_FILL = 0xFF2F4F6F.toInt()
 
-    // Past the picture's edge by enough of the glow's sigma that a patch's read holds no picture.
     const val BAR_OFFSET = 0.012f
     const val SCAN_STEP = 0.005f
 
-    // On the film's response ramp and half way up the bloom's default knee, so a glow neither vanishes nor clamps.
     const val MID_RESPONSE = 204
     const val BRIGHT = 242
     const val DARK = 51
 
-    // The swatch glows like the mid picture, and the clip under it gives no light of its own.
     const val SWATCH_CODE = 204
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f

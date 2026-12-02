@@ -58,13 +58,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The lowering from a resolved composition and its clips onto media3's own effect lists.
- *
- * media3 has no fill of its own, so filmstrip synthesises one as GL passes and stitches them into
- * the composition's and each clip's effect chain. What matters here is where those passes land,
- * never how they render, so nothing in this file touches GL.
- */
 class Media3CompositionTest {
   @Test
   fun `flattens when a clip leaves bars and not when every clip fills the frame`() {
@@ -85,9 +78,6 @@ class Media3CompositionTest {
     effects[effects.lastIndex - 2] shouldBe first
   }
 
-  // The fill is painted in before the overlays, so a grade never reaches a bar and an overlay placed
-  // in one draws over the fill rather than under it. A real TextureOverlay reaches android.opengl on
-  // construction, so the overlay here is any effect the planner put in the Composite stage.
   @Test
   fun `flattens between a grade and an overlay`() {
     val grade = matrix()
@@ -103,10 +93,6 @@ class Media3CompositionTest {
     effects.drop(flatten + 1) shouldBe listOf(overlay)
   }
 
-  // media3 merges consecutive matrices into one shader program with nothing clamping between them,
-  // and the planner folds a run of color effects per stage. Every clip's chain ends on the pass that
-  // places it, so the clip's grade is written out before the composition's runs, the way the other
-  // backends write a frame between the two.
   @Test
   fun `a clip grade ends its program before the composition grade runs`() {
     val grade = resolvedEffect(matrix())
@@ -127,8 +113,6 @@ class Media3CompositionTest {
     barred().clipVideoEffects(Fill.Solid(0xFFFF0000.toInt()), OUTPUT).any { it is FillCoverBlur } shouldBe false
   }
 
-  // Either side of the one-pixel bar the shared placement draws its line at, at the natural frame and at a smaller one
-  // the clip is lowered into, so the blur is lowered exactly where the placement says the clip leaves bars.
   @Test
   fun `blurs a clip exactly where its placement leaves bars`() {
     val natural = Size(1920, 1080)
@@ -195,8 +179,6 @@ class Media3CompositionTest {
     held.applyTo(shortArrayOf(QUIET_SAMPLE)).single() shouldBe (QUIET_SAMPLE * 1.5f).toInt().toShort()
   }
 
-  // The chain a mixing clip gets cannot be built off device, since ChannelMixingAudioProcessor
-  // holds its matrices in an android.util.SparseArray. These are the cases that build no mixer.
   @Test
   fun `a unity gain with nothing to mix runs through nothing`() {
     audioProcessors(ResolvedGain.constant(1f, Duration.ZERO, 1.seconds), mixes = false).shouldBeEmpty()
@@ -209,10 +191,8 @@ class Media3CompositionTest {
       .shouldBeInstanceOf<ClipGainProcessor>()
   }
 
-  // A second falling from full to silence, which is the shape every fade out lowers to.
   private fun fadeOut(): ResolvedGain = ResolvedGain(listOf(GainSegment(Duration.ZERO, 1.seconds, 1f, 0f)))
 
-  // Runs the level processor over one mono 16-bit buffer.
   private fun ResolvedGain.applyTo(samples: ShortArray): ShortArray {
     val processor = ClipGainProcessor(this)
     processor.configure(AudioProcessor.AudioFormat(FRAMES_PER_SECOND, 1, C.ENCODING_PCM_16BIT))
@@ -227,13 +207,8 @@ class Media3CompositionTest {
     return ShortArray(output.remaining()) { output.get(it) }
   }
 
-  // Asking media3 to loop would leave one item for the whole run, and it repeats by item index, so
-  // a leading gap would be repeated along with them. The plan holds every pass instead.
   @Test
   fun `a looping track lays one item per pass and never asks media3 to repeat`() {
-    // Building real items reaches android.net.Uri, which a host test has no implementation of.
-    // Video alone, since the audio processors reach android.util.SparseArray for the same reason
-    // and what is counted here is the items rather than what they carry.
     mockkStatic(Uri::class)
     every { Uri.fromFile(any()) } returns mockk(relaxed = true)
     every { Uri.parse(any()) } returns mockk(relaxed = true)
@@ -250,14 +225,10 @@ class Media3CompositionTest {
           .single()
 
       sequence.isLooping shouldBe false
-      // The leading gap plus one item per laid pass. Asked to loop, media3 would hold one item here
-      // and repeat it along with the gap.
       sequence.editedMediaItems.size shouldBe laid.size + 1
       sequence.editedMediaItems
         .first()
         .isGap shouldBe true
-      // A gap lays its frames on the output grid and reaches the composition's chain at the output frame's size, the
-      // same as every clip. 700 ms at 30 fps is 21 slots.
       val gapEffects =
         sequence.editedMediaItems
           .first()
@@ -270,10 +241,6 @@ class Media3CompositionTest {
     }
   }
 
-  // The track above opens on a gap, which is the shape asking media3 to loop always got wrong. A
-  // track that starts at zero has no gap, so looping one item reproduced the same run and this is
-  // the case the old lowering still got right. What it never got right is the cut last pass, which
-  // only shows up as the item count.
   @Test
   fun `a looping track that starts at zero still lays one item per pass`() {
     mockkStatic(Uri::class)
@@ -343,7 +310,6 @@ class Media3CompositionTest {
       path = ExportPath.Transcode,
     )
 
-  // A portrait clip in the landscape output, pillarboxed under the default fit.
   private fun barred(): ResolvedClip =
     clip(size = PORTRAIT, placement = placementOf(PORTRAIT, listOf(emptyList()), OUTPUT))
 
@@ -395,11 +361,8 @@ class Media3CompositionTest {
 private val OUTPUT = Size(320, 180)
 private val PORTRAIT = Size(360, 640)
 
-// Eight frames a second, so a frame position lands on a round time and a test can name the time it
-// expects without repeating the conversion the provider does.
 private const val QUIET_SAMPLE: Short = 1_001
 private const val FRAMES_PER_SECOND = 8
 private const val FRAME_MILLIS = 125L
 
-// Loud enough that doubling it runs past what a short holds.
 private const val SAMPLE: Short = 20_000

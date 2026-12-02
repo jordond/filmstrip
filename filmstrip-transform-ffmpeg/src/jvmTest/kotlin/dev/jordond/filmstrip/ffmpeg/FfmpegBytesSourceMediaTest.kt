@@ -38,9 +38,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A buffer holding a clip behaves as the file it came from, at every place this backend reads a source.
- */
 class FfmpegBytesSourceMediaTest {
   private val fixture = FfmpegExportFixture()
   private val outputs = mutableListOf<File>()
@@ -64,7 +61,6 @@ class FfmpegBytesSourceMediaTest {
         fromFile.shouldBeInstanceOf<ProbeResult.Success>().info
     }
 
-  // The name a buffer with no ftyp lands under is for AVFoundation. ffmpeg sniffs, so a Matroska buffer still reads.
   @Test
   fun `a buffer in a container the neutral name does not claim still probes`() =
     runTest(timeout = TIMEOUT) {
@@ -208,7 +204,6 @@ class FfmpegBytesSourceMediaTest {
       seeked.contentEquals(frameAt(fromFile, SEEK)) shouldBe true
     }
 
-  // A registered prober answers for the buffer, so the read of the copy opening is the first thing to reach the root.
   @Test
   fun `a buffer the snap or the lowering cannot write is refused as unreadable`() =
     runTest(timeout = TIMEOUT) {

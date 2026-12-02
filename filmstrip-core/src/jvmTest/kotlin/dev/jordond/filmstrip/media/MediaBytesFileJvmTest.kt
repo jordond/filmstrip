@@ -18,10 +18,6 @@ import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * What a shared temporary directory demands of the cache, and the size half of what keeps a path good, which takes a
- * sparse file to reach without writing the data for real.
- */
 class MediaBytesFileJvmTest {
   private val scratch =
     File(System.getProperty("java.io.tmpdir"), "media-bytes-jvm-test-${System.nanoTime()}").also { it.mkdirs() }
@@ -187,7 +183,6 @@ class MediaBytesFileJvmTest {
     }
     listOf(root, parent).forEach { setMode(it, OWNER_ONLY) }
     setMode(stuck, "r-x------")
-    // Root ignores a directory's mode, so nothing here can refuse a delete.
     assumeFalse("this user can write through r-x------", Files.isWritable(stuck.toPath()))
 
     try {

@@ -36,18 +36,6 @@ import platform.CoreVideo.CVPixelBufferUnlockBaseAddress
 import platform.CoreVideo.kCVPixelBufferLock_ReadOnly
 import kotlin.time.Duration
 
-/**
- * Reads a kept HDR grade's preview frame out of the reader output the export's writer takes its frames from.
- *
- * The player shows the same video composition, and the output renders it into ten-bit biplanar video range buffers,
- * which are the codes the encoder is handed. Each pixel takes the Cb and Cr of the two by two block it sits in.
- *
- * A position is read from the time of the slot it lands on, since the reader hands back the first frame at or after the
- * time its range opens on and a position inside a slot would read the next one.
- *
- * @param composition The graph the player is showing, or null before one is loaded.
- * @param frameRate The output frame rate of the composition shown, or null before one is loaded.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class AvHdrReadback(
   private val composition: () -> AvComposition?,
@@ -102,12 +90,6 @@ internal class AvHdrReadback(
   }
 }
 
-/**
- * The luma, Cb and Cr codes of every pixel in this ten-bit biplanar video range buffer, row major, three a pixel.
- *
- * Each sample holds its ten bits at the top of sixteen. The second plane interleaves Cb and Cr at half size both ways,
- * so a pixel takes the pair of the two by two block it sits in.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CVPixelBufferRef.tenBitCodes(): ShortArray {
   CVPixelBufferLockBaseAddress(this, kCVPixelBufferLock_ReadOnly)

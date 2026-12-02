@@ -9,10 +9,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The numbers all four encoders read out of a [StillSpec]. Each backend consumes these rather than
- * working the same answer out again, so this is where the answer is pinned.
- */
 class StillSpecTest {
   @Test
   fun aNullHeightKeepsTheFrameAsItIs() {
@@ -34,8 +30,6 @@ class StillSpecTest {
 
   @Test
   fun aHeightInTheMiddleOfTheRangeScalesTheWidthWithIt() {
-    // Half height is half width, and a third of the height is a third of the width. An endpoint
-    // agrees under any reading, so the middle is what says the scale is proportional.
     stillSizeOf(Size(1920, 1080), 540) shouldBe Size(960, 540)
     stillSizeOf(Size(1920, 1080), 360) shouldBe Size(640, 360)
     stillSizeOf(Size(1920, 1080), 720) shouldBe Size(1280, 720)
@@ -43,7 +37,6 @@ class StillSpecTest {
 
   @Test
   fun aWidthThatDoesNotDivideEvenlyRoundsToTheNearestPixel() {
-    // 101 x 1000 / 1001 is 100.9, which is 101 rounded and 100 truncated.
     stillSizeOf(Size(101, 1001), 1000) shouldBe Size(101, 1000)
   }
 
@@ -74,28 +67,21 @@ class StillSpecTest {
 
   @Test
   fun aHeightFarOverTheCeilingIsScaledDownToIt() {
-    // 1920x1080 asked for at 20000 tall would be 35556x20000, well past what any target can hold
-    // in memory. The aspect survives the clamp rather than each side being coerced on its own.
     stillSizeOf(Size(1920, 1080), 20000) shouldBe Size(3840, 2160)
   }
 
   @Test
   fun aPortraitSourceOverTheCeilingIsScaledByItsOwnAspect() {
-    // A landscape ceiling on a portrait source proves the fit follows the source's aspect rather
-    // than coercing width and height against the ceiling's own shape.
     stillSizeOf(Size(1080, 1920), 20000) shouldBe Size(1215, 2160)
   }
 
   @Test
   fun aSourceOverTheCeilingWithNoRequestedHeightIsStillHeldToIt() {
-    // A 4032x3024 phone photo, with no heightPx asked for at all.
     stillSizeOf(Size(4032, 3024), null) shouldBe Size(2880, 2160)
   }
 
   @Test
   fun aSourceOverTheCeilingAskedForAtItsOwnHeightIsStillHeldToIt() {
-    // Asking for exactly the source's own height takes the other early-return path, and must land
-    // on the same clamp as a null height rather than slip past it.
     stillSizeOf(Size(4032, 3024), 3024) shouldBe Size(2880, 2160)
   }
 

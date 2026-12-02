@@ -23,10 +23,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Colour effects on a kept HDR grade: each draws what the shared reading says in light, and clamps at the
- * format's peak and at black.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
   @Test
@@ -44,8 +40,6 @@ class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
     assertDrawsOnGrade(Saturation(MUTED), HdrTransfer.Pq, context)
   }
 
-  // Core Image decodes HLG through an opto-optical transfer that reads all three channels at once, so a colored
-  // pixel's light is not a power of the signal the other backends mix. Only a colored pixel tells the two apart.
   @Test
   fun `a saturation on an hlg grade mixes the shared signal of a colored pixel`() {
     val context = renderingContext()
@@ -53,9 +47,6 @@ class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
     assertDrawsOnHlgCodes(Saturation(MUTED), context)
   }
 
-  // A matrix that scales all three channels alike takes the cheap lowering, which multiplies the
-  // light rather than moving the frame into the encoded signal and back. It has to land where the
-  // shared reading says all the same, whichever type wrote it.
   @Test
   fun `a plain scale on a grade draws what the shared reading says in light`() {
     val context = renderingContext()
@@ -73,9 +64,6 @@ class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
     assertDrawsOnHlgCodes(MIXED, context)
   }
 
-  // A channel the matrix pushes past the format's peak lands on that peak, and one it pushes below
-  // zero lands on black rather than on whatever a power of a negative comes to. HLG runs out first,
-  // so it is the arm that shows the ceiling is the transfer's and not white.
   @Test
   fun `a grade clamps at the format's peak and at black`() {
     val context = renderingContext()
@@ -89,10 +77,6 @@ class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
     withClue("blue was not floored at black: ${drawn.toList()}") { drawn[2] shouldBe (0f plusOrMinus CODE_DRIFT) }
   }
 
-  // What pins the reading above. A color named in the PQ color space at reference white comes
-  // through the context at one, the HLG signal for the same light does too, and PQ's own peak lands
-  // where dividing by reference white puts it, so the SDR signal is a bare power of what the frame
-  // holds with no scale in front of it.
   @Test
   fun `reference white in either transfer reads as one`() {
     val context = renderingContext()
@@ -110,10 +94,6 @@ class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
     withClue("PQ peak read ${peak.toList()}") { peak[0] shouldBe (expectedPeak plusOrMinus expectedPeak * WHITE_DRIFT) }
   }
 
-  /**
-   * Runs [spec]'s step over a flat frame of light on a kept grade and checks every channel landed
-   * where [transformNits] says, in units of reference white.
-   */
   private fun assertDrawsOnGrade(
     spec: EffectSpec,
     transfer: HdrTransfer,
@@ -146,12 +126,6 @@ class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
     }
   }
 
-  /**
-   * Runs [spec]'s step over a flat frame of colored HLG codes and checks every channel landed where [transformHlgCodes]
-   * of those codes says.
-   *
-   * The frame goes in and comes out as HLG codes, so nothing here reads Core Image's own decode to light.
-   */
   private fun assertDrawsOnHlgCodes(
     spec: EffectSpec,
     context: CIContext,
@@ -183,7 +157,6 @@ class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
     context: CIContext,
   ): FloatArray = readLight(image, context, kCGColorSpaceITUR_2100_HLG)
 
-  // Above white on red and green and below it on blue, all inside PQ's ceiling.
   private fun lit(): CIImage = light(LIT_RED, LIT_GREEN, LIT_BLUE)
 
   private fun light(
@@ -200,21 +173,17 @@ class CoreImageColorGradeHardwareTest : CoreImageColorCase() {
   private fun frameOn(transfer: HdrTransfer): FrameInfo = FrameInfo(attributes(transfer), Duration.ZERO)
 
   private companion object {
-    // A colored HLG pixel with each channel a long way from the others, above reference white on red.
     val HLG_COLOR = listOf(0.75f, 0.45f, 0.2f)
 
-    // Red far enough up and blue far enough down that a harsh contrast takes them past the peak and below zero.
     val HLG_EXTREMES = listOf(0.9f, 0.6f, 0.1f)
 
     const val LIT_RED = 1.8f
     const val LIT_GREEN = 1.2f
     const val LIT_BLUE = 0.4f
 
-    // What a half float working format leaves on a value, as a fraction of it.
     const val LIGHT_DRIFT = 0.01f
     const val WHITE_DRIFT = 0.005f
 
-    // One ten bit code, what a half float working format and the curves Core Image interpolates leave on an HLG code.
     const val CODE_DRIFT = 1f / 1_023
   }
 }

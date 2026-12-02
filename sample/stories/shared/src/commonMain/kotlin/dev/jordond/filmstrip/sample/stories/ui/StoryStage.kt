@@ -41,15 +41,6 @@ import dev.jordond.filmstrip.sample.stories.StoryTool
 import dev.jordond.filmstrip.sample.ui.Tokens
 import kotlin.math.roundToInt
 
-/**
- * The story's picture with its elements over it, the guides a held element snaps to and the bin it can be dropped on.
- *
- * @param editor The session being edited.
- * @param player Plays the clip under the elements and times them, or null to draw every element over an empty stage.
- * @param overlays What the stage records its elements into, which is what an export bakes from.
- * @param modifier Modifier for the stage.
- * @param handles When the selected element shows the handles a mouse sizes and turns it with.
- */
 @Composable
 internal fun StoryStage(
   editor: StoryEditor,

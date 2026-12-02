@@ -26,15 +26,7 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where the lowering lays each clip's video and audio on media3's sequences.
- *
- * Video lands on the output frame grid and audio stays exact, so a track carrying both lowers to a sequence of each.
- * Every expected length is read off the shared frame grid rather than written down here, and the clips are windowed off
- * whole milliseconds so a lowering that clipped in milliseconds cannot land on the same numbers by accident.
- */
 class Media3FrameGridTest : Media3FrameGridCase() {
-  // media3 draws the picture from the first sequence that carries video, so that one comes first.
   @Test
   fun `a track carrying audio and video lowers to a video sequence and then an audio sequence`() {
     val sequences = composition(laid(listOf(1_010.milliseconds)), frameRate = FrameRate.of(25)).lower()
@@ -44,8 +36,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     sequences[1].editedMediaItems.single().removeVideo shouldBe true
   }
 
-  // Three clips of 1.010s at 25 fps cover 25, 26 and 25 slots. The middle one is the one a lowering
-  // that rounded each length on its own gets wrong, and the one that runs past what it decodes.
   @Test
   fun `each video item runs for the slots its span covers`() {
     val clips = laid(List(3) { 1_010.milliseconds })
@@ -55,8 +45,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     video.editedMediaItems.map { it.presentationDurationUs } shouldBe clips.map { slotLengthUs(it, FrameRate.of(25)) }
   }
 
-  // The cut sits between two of the source's samples, and the item opens on the one nearer its first slot's source
-  // time.
   @Test
   fun `each video item opens on the sample its first slot shows`() {
     val clips = laid(List(3) { 1_010.milliseconds })
@@ -67,8 +55,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
       clips.map { shownAt(it, outputSlotsOf(it.span, FrameRate.of(25)).first, FrameRate.of(25)).inWholeMicroseconds }
   }
 
-  // A trim from a third of a frame to most of one holds no sample, so its slot shows the one nearest its start, from
-  // outside the trim on either side.
   @Test
   fun `an item on a window holding no sample opens on the nearest one and closes on the sample after it`() {
     val frame = 1.seconds / 30
@@ -89,7 +75,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     }
   }
 
-  // The source's last sample has none after it, so the item closes where the video track ends.
   @Test
   fun `an item showing the source's last sample closes where its track ends`() {
     val clip = clip(source = "clip0.mp4", length = 2_020.milliseconds, at = Duration.ZERO, start = Duration.ZERO)
@@ -104,9 +89,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     item.window() shouldBe (0L to 2.seconds.inWholeMicroseconds)
   }
 
-  // Cut 16.667ms in, a second of a 30 fps source opens within a microsecond of half way between two samples, which is
-  // a tie, so the item opens on the earlier one. Its last slot ties too, so it shows the earlier one and closes on the
-  // sample after it.
   @Test
   fun `an item whose cut sits inside a frame shows the nearer sample on every slot`() {
     val start = 16_667.microseconds
@@ -128,8 +110,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     item.presentationDurationUs shouldBe slotLengthUs(clip, FrameRate.of(30))
   }
 
-  // 1.010s from a sample at 25 fps covers 25 slots, which is less than it decodes, so it closes on the sample after the
-  // last one its slots show.
   @Test
   fun `an item that decodes past its slots closes on the sample after the last one it shows`() {
     val clip = clip(source = "clip0.mp4", length = 1_010.milliseconds, at = Duration.ZERO, start = Duration.ZERO)
@@ -156,8 +136,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
       clips.map { it.start.inWholeMicroseconds to it.end.inWholeMicroseconds }
   }
 
-  // A 10ms span at 25 fps reaches no point half way between two slots, so it covers none. Its sound
-  // still plays for the whole 10ms.
   @Test
   fun `a clip covering no slot lays an audio item and no video item`() {
     val clips = laid(listOf(1.seconds, 10.milliseconds, 1.seconds))
@@ -171,8 +149,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
       clips.map { it.start.inWholeMicroseconds to it.end.inWholeMicroseconds }
   }
 
-  // A source with no picture of its own still covers the slots its span reaches, so the sequence
-  // carries a gap for them rather than dropping the clip out of the video track entirely.
   @Test
   fun `a clip with no picture of its own holds its slots with a gap in the video sequence`() {
     val video = clip(source = "clip0.mp4", length = 1.seconds, at = Duration.ZERO, start = Duration.ZERO)
@@ -185,8 +161,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     sequence.editedMediaItems[1].stillGapUs() shouldBe slotLengthUs(silent, FrameRate.of(25))
   }
 
-  // 20ms at 25 fps is half a slot, which rounds up onto slot one. The audio waits exactly as long as
-  // the track asked.
   @Test
   fun `a track starting half a slot in leads its video with a whole slot and its audio exactly`() {
     val start = 20.milliseconds
@@ -219,8 +193,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     audio.editedMediaItems.first().gapUs() shouldBe start.inWholeMicroseconds
   }
 
-  // Well inside the timeline rather than at its first slot, where a lowering that kept the exact
-  // start and one that snapped it can still agree.
   @Test
   fun `a track starting between two slots leads its video with the slot it lands on`() {
     val start = 530.milliseconds
@@ -236,8 +208,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     audio.editedMediaItems.first().gapUs() shouldBe start.inWholeMicroseconds
   }
 
-  // A still with nothing drawn on it, where media3's own gap is an opaque black picture, stretched over the output
-  // frame the way every clip is placed in it.
   @Test
   fun `a gap in the video grid is a transparent still held at the output rate`() {
     val start = 530.milliseconds
@@ -272,9 +242,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     return durationUs
   }
 
-  /**
-   * Clips of these lengths laid end to end from [from], each cut from [TRIM_START] of its own source.
-   */
   private fun laid(
     lengths: List<Duration>,
     from: Duration = Duration.ZERO,
@@ -285,9 +252,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     }
   }
 
-  /**
-   * A clip whose source carries no picture of its own, the way a music file reads.
-   */
   private fun audioOnlyClip(
     source: String,
     length: Duration,

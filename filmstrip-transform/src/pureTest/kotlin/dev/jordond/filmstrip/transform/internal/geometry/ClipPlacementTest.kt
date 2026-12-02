@@ -16,9 +16,6 @@ import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Where a clip's chain of geometry places its content in a crop's canvas and that canvas in the output frame.
- */
 class ClipPlacementTest {
   @Test
   fun `a chain with no crop places the whole frame under the clip's fit`() {
@@ -80,7 +77,6 @@ class ClipPlacementTest {
 
   @Test
   fun `a crop fit over a letterboxed canvas can cover the frame`() {
-    // A sixteen by nine frame boxed into a square canvas, then that square cropped back to sixteen by nine.
     val stages = listOf(listOf(Crop(AspectRatio(1, 1), Fit.Contain), Scale(1080, Fit.Crop)))
     val placement = placementOf(HD, stages, HD)
 
@@ -130,7 +126,6 @@ class ClipPlacementTest {
     placement.drawnSize shouldBe HD
   }
 
-  // Pins the canvas every whole pixel backend builds. An odd height at four by five lands between two widths.
   @Test
   fun `a canvas is as tall as the frame entering its crop and as wide as its aspect rounds to`() {
     val stages = listOf(listOf(Crop(AspectRatio(4, 5), Fit.Contain)), listOf(Rotate(180)))
@@ -140,7 +135,6 @@ class ClipPlacementTest {
     canvas.aspect shouldBe 614f / 767f
   }
 
-  // A corner overlay lands on the canvas, the frame every effect after the crop runs on, with or without a pan.
   @Test
   fun `an overlay after a letterboxing crop reads the canvas`() {
     val overlay = TextOverlay("corner", anchor = Anchor.TopEnd)
@@ -151,8 +145,6 @@ class ClipPlacementTest {
     placement.drawnRect shouldBe placement.canvasInFrame
   }
 
-  // The square canvas is rotated, so it has to be built, and the tall crop after it boxes the rotated square into a
-  // canvas nothing reads, which folds into the drawn rect instead of stretching the square.
   @Test
   fun `a letterboxing crop after a canvas reader boxes the canvas it is handed`() {
     val square = Crop(AspectRatio(1, 1), Fit.Contain)
@@ -196,7 +188,6 @@ class ClipPlacementTest {
     placementOf(SQUARE, listOf(listOf(WIDE, PAN)), tall).showsBlurredFill(tall) shouldBe true
   }
 
-  // A 16:9 canvas in a frame this slightly taller lands a row short of it, top and bottom, in whole pixels.
   @Test
   fun `a canvas a whole row short of the frame shows a blurred fill`() {
     val frame = Size(1000, 564)

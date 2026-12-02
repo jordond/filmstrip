@@ -35,7 +35,6 @@ class BlurPlanTest {
         val variance = 2.0 * plan.weights.indices.sumOf { it * it * plan.weights[it] }
         val effective = sqrt(variance) / plan.width
 
-        // Cutting a Gaussian off at 3 sigma takes about 1.4 percent off its second moment's root.
         withClue("sigma $sigma at $width px") { effective shouldBe (sigma plusOrMinus sigma * 0.02) }
       }
     }

@@ -11,13 +11,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one interpolation every backend draws a pan from.
- *
- * The ends agree under a linear reading and under every eased one, so what these assert is the
- * middle. Two backends each easing a pan of their own would pass an end-only test and put the same
- * clip in two places at the same time.
- */
 class KenBurnsGeometryTest {
   @Test
   fun holdsTheStartRegionAtTheStartOfTheSpan() {
@@ -33,8 +26,6 @@ class KenBurnsGeometryTest {
   fun travelsLinearlyThroughTheMiddleOfTheSpan() {
     val pan = KenBurns(FROM, TO, Easing.Linear)
 
-    // 40% and 60%, so a curve that is symmetric about the halfway point cannot pass by landing on
-    // it, and neither can an implementation that only interpolates the two ends.
     assertRectEquals(rectAt(0.4f), pan.regionAt(at(0.4), SPAN))
     assertRectEquals(rectAt(0.5f), pan.regionAt(at(0.5), SPAN))
     assertRectEquals(rectAt(0.6f), pan.regionAt(at(0.6), SPAN))
@@ -55,9 +46,6 @@ class KenBurnsGeometryTest {
     }
   }
 
-  /**
-   * The curves are what separates one easing from another, so they have to actually differ.
-   */
   @Test
   fun aCurvedPanIsSomewhereElseThanALinearOneAtTheSameTime() {
     val linear = KenBurns(FROM, TO, Easing.Linear).regionAt(at(0.4), SPAN)
@@ -70,10 +58,6 @@ class KenBurnsGeometryTest {
     withClue("EaseOut should be ahead of Linear at 40%") { (easedOut.left > linear.left) shouldBe true }
   }
 
-  /**
-   * The span is composition-relative on every backend, so a pan on the second clip of a track is
-   * measured from where that clip starts rather than from zero.
-   */
   @Test
   fun measuresTheSpanFromWhereTheClipStartsOnTheTimeline() {
     val late = TimeRange.of(9.seconds, 14.seconds)

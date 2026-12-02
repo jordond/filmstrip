@@ -50,25 +50,6 @@ import kotlin.time.Duration
 public fun ResolvedComposition.toMedia3(bounds: Media3ClipReads): Composition =
   toMedia3(UnwrappedEffects, bounds, ownsAudioSpeed = true, exactLengths = true, writesEverySlot = true)
 
-/**
- * Builds the media3 composition this plan runs as, with every clip's chain seen by [wrapper].
- *
- * An export sets [ownsAudioSpeed] so each clip's audio opens on its trim start and runs at its speed through
- * filmstrip's own processors. A player leaves it unset, since it refuses a processor that changes an item's length.
- *
- * An export sets [exactLengths] so a still or a gap is laid by its exact length. A player holds one for whole
- * milliseconds, so it leaves it unset, and so does a frame reader.
- *
- * An export and a player set [writesEverySlot] so each clip's video is drawn on every slot it covers. A frame reader
- * leaves it unset, since it draws the one frame it is asked for.
- *
- * A player gives [slotPin] to the repeats it draws, so a paused one can hold a slot.
- *
- * A player sets [liveGain] so the level of a clip it is already playing can be changed in place.
- *
- * A player and a frame reader set [drawsFrames], since they draw a copy's frames themselves where an export writes the
- * source's samples. A copied SD clip then opens on [SdPrimariesHead].
- */
 internal fun ResolvedComposition.toMedia3(
   wrapper: EffectWrapper,
   bounds: Media3ClipReads,
@@ -87,9 +68,6 @@ internal fun ResolvedComposition.toMedia3(
     tracks
       .filter { it.clips.isNotEmpty() }
       .flatMap { track ->
-        // The plan already holds every pass a looping track lays, so no sequence is ever asked to
-        // repeat itself. media3 repeats by item index and a leading gap is one of those items, which
-        // would open a pass every start plus length where the other three open one every length.
         if (path == ExportPath.Copy) {
           track.trackTypes(keepAudio, keepVideo).mapNotNull { lowering.exactSequence(track, setOf(it)) }
         } else {
@@ -109,8 +87,6 @@ internal fun ResolvedComposition.toMedia3(
       FilmstripError.InvalidComposition(CompositionProblem.NothingToEncode, NOTHING_CONTRIBUTES, null, null),
     )
   }
-  // media3's mix ends with its last audio sequence and a composition with none has no mix, so the composition's
-  // audio effects get a sequence of silence as long as the timeline to run over.
   val silence =
     if (keepAudio && mixAudioEffects.isNotEmpty() && path != ExportPath.Copy) {
       EditedMediaItemSequence
@@ -120,7 +96,6 @@ internal fun ResolvedComposition.toMedia3(
     } else {
       null
     }
-  // media3 only transmuxes more than one sequence when told to, and a copy split across two is still a copy.
   val transmuxes = path == ExportPath.Copy && sequences.size > 1
 
   return Composition
@@ -135,15 +110,11 @@ internal fun ResolvedComposition.toMedia3(
     ).setHdrMode(
       when (hdr) {
         ResolvedHdr.Keep -> Composition.HDR_MODE_KEEP_HDR
-        // Google's own recommendation over the MediaCodec path.
         ResolvedHdr.ToneMap -> Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
       },
     ).build()
 }
 
-/**
- * The output video MIME type, which is always one media3 will encode.
- */
 internal fun VideoCodec.toMimeType(): String =
   when (this) {
     VideoCodec.H264 -> {
@@ -152,9 +123,6 @@ internal fun VideoCodec.toMimeType(): String =
     VideoCodec.Hevc -> {
       MimeTypes.VIDEO_H265
     }
-    // The planner resolves Auto and MatchSource against the device's real encoder list before a plan exists, and
-    // media3's ladder never offers Vp9, Vp8 or Av1, so none of them should reach here. They error,
-    // so a ladder change that forgets this function fails loudly.
     VideoCodec.Auto, VideoCodec.MatchSource, VideoCodec.Vp9, VideoCodec.Vp8, VideoCodec.Av1 -> {
       error(
         "media3 has no encoder for $this.",
@@ -162,27 +130,14 @@ internal fun VideoCodec.toMimeType(): String =
     }
   }
 
-/**
- * The output audio MIME type, or null when the output carries no audio track.
- */
 internal fun AudioCodec.toMimeType(): String? =
   when (this) {
     AudioCodec.None -> null
-    // Android's only muxer-supported audio encoder in the AAC family, and the only one an export
-    // resolves to on this platform.
     AudioCodec.Aac -> MimeTypes.AUDIO_AAC
-    // These error, so a resolver change that starts picking one for an export fails loudly. A graded
-    // plan can carry any of them, but it writes no file and never asks for a MIME type.
     AudioCodec.Auto, AudioCodec.Alac, AudioCodec.Opus -> error("media3 has no encoder for $this.")
     AudioCodec.Mp3, AudioCodec.Flac, AudioCodec.Vorbis -> error("media3 has no encoder for $this.")
   }
 
-/**
- * Names a MIME type media3 reported back, for an adjustment a caller reads.
- *
- * Falls through to the MIME type itself rather than guessing, because media3 negotiates against the
- * muxer's whole list and can land on a codec filmstrip has no name for.
- */
 internal fun videoCodecName(mimeType: String): String =
   when (mimeType) {
     MimeTypes.VIDEO_H265 -> VideoCodec.Hevc.toString()
@@ -190,30 +145,18 @@ internal fun videoCodecName(mimeType: String): String =
     else -> mimeType
   }
 
-/**
- * Names an audio MIME type media3 reported back. See [videoCodecName].
- */
 internal fun audioCodecName(mimeType: String): String =
   when (mimeType) {
     MimeTypes.AUDIO_AAC -> AudioCodec.Aac.toString()
     else -> mimeType
   }
 
-/**
- * The composition-level video effect chain, with a flatten pass between the effects under the fill
- * and the ones over it when a letterbox bar or a timeline gap can reach the output frame.
- *
- * [FillFlatten] runs after [effectsUnderFill] and before [effectsOverFill], so a grade never reaches
- * a bar or a gap it was not given a color for, and an overlay draws over the fill wherever it was
- * placed. That ordering is a rule every backend honours, not a media3 detail.
- */
 internal fun ResolvedComposition.compositionVideoEffects(wrapper: EffectWrapper = UnwrappedEffects): List<Effect> {
   val flatten = if (showsFill) listOf(FillFlatten(fill.flattenColor(), hdrTransfer)) else emptyList()
 
   return (effectsUnderFill.toMedia3Effects() + flatten + effectsOverFill.toMedia3Effects()).map(wrapper::wrap)
 }
 
-// Only Fill.Solid names a color of its own. A gap has no frame to blur, so Fill.Blurred flattens to black.
 private fun Fill.flattenColor(): Int =
   when (val arm = this) {
     is Fill.Solid -> arm.color

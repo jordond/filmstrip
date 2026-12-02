@@ -10,10 +10,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Text overlays in the browser: how a line wraps and a plate pads, the cap height, and the font families
- * that parse.
- */
 class WebOverlayTextTest : WebOverlayCase() {
   @Test
   fun textWiderThanTheWrapWidthBreaksAtTheSpace() {
@@ -30,7 +26,6 @@ class WebOverlayTextTest : WebOverlayCase() {
 
     raster.lines shouldBe listOf("Hello", "world")
     withClue("a ${raster.size.width} wide raster outgrew its $wrap wrap") { (raster.size.width <= wrap) shouldBe true }
-    // The block is rounded up once rather than per line.
     withClue("two lines stand ${raster.size}") {
       (raster.size.height in 2 * hello.height - 1..2 * hello.height) shouldBe true
     }
@@ -38,7 +33,6 @@ class WebOverlayTextTest : WebOverlayCase() {
 
   @Test
   fun aWordWiderThanTheLineSplitsBetweenGraphemesAndANewlineBreaks() {
-    // A base letter and a combining accent, two code units drawn as one grapheme.
     val accented = "e\u0301"
     val word = accented.repeat(3)
 
@@ -106,9 +100,6 @@ class WebOverlayTextTest : WebOverlayCase() {
     assertDrawsAcrossTheFade(text, overlay) { frame -> base.animatedBy(frame).rectOn(FRAME) }
   }
 
-  // A shorthand the canvas cannot parse leaves the context on its 10px default, which stands a capital far below the
-  // style's cap height, so capitals at that height mean the shorthand naming the family was the one drawn in. The
-  // shorthand read back off a fresh canvas still holds every part of the family's name.
   private fun assertTheFontParses(
     style: TextStyle,
     vararg familyParts: String,

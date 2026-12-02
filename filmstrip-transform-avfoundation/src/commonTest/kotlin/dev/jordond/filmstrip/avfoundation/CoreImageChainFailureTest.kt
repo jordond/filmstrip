@@ -41,12 +41,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A step that throws while a chain draws, before and after a parameter swap.
- *
- * A frame still in flight from the parameters a swap replaced is stale, so what it throws neither latches the chain's
- * failure nor reaches its listener. A frame drawn against the parameters the swap put in place does both.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CoreImageChainFailureTest {
   @Test
@@ -122,7 +116,6 @@ class CoreImageChainFailureTest {
       stage = EffectStage.Color,
     )
 
-  // A still whose file is never opened, since every frame drawn here falls past its span.
   private fun resolved(effect: ResolvedEffect): ResolvedComposition =
     ResolvedComposition(
       tracks =

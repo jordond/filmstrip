@@ -11,10 +11,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import kotlin.test.Test
 
-/**
- * Compares the size each coded item of a hand-built HEIC or AVIF declares with the size its parameter set, sequence
- * header or frame header states. Every item of a [TestHeic] declares 64 by 64.
- */
 class HeifCodedSizeTest {
   private fun heic(shape: SpsShape): ByteArray = TestHeic(sps = listOf(shape.nal())).bytes()
 

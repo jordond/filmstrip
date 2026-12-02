@@ -41,12 +41,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Where a [Lut] lands in a real Apple export: what it reaches at each scope, and what stays clean.
- *
- * Reads here are of what survives an encoder, held against [CubeLut.at] of the same read with no [Lut]. How close each
- * pixel lands is read off the kernel's own output in the filters module.
- */
 class AppleLutHardwareTest {
   private val filmstrip =
     Filmstrip {

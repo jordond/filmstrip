@@ -25,12 +25,6 @@ import kotlin.time.DurationUnit
 
 internal class JvmHdrSolidParityMediaTest : HdrSolidParityContractTest(JvmHdrParity)
 
-/**
- * ffmpeg's side of the suites that hold a kept HDR grade's preview to its export.
- *
- * The export keeps the grade and is decoded back to ten-bit codes by the host's ffmpeg, a process of its own, so the
- * codes compared against come out of the file rather than out of anything the preview shares.
- */
 internal object JvmHdrParity : HdrParityBackend, ClipParityBackend by JvmClipParity {
   private val exports = mutableMapOf<Composition, Pair<String, Size>>()
 
@@ -75,7 +69,6 @@ internal object JvmHdrParity : HdrParityBackend, ClipParityBackend by JvmClipPar
     return output.absolutePath to plan.output.size
   }
 
-  // Planar luma, Cb and Cr, little endian, chroma brought up to full resolution by the decoder's own scaler.
   private fun decodeTenBitPlanes(
     path: String,
     at: Duration,

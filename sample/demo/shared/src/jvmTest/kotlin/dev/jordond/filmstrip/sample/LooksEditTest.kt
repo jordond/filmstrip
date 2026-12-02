@@ -16,9 +16,6 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The looks and lens controls, each checked against the effect the library builds from the same values.
- */
 class LooksEditTest {
   @Test
   fun `an untouched edit adds no effect`() {

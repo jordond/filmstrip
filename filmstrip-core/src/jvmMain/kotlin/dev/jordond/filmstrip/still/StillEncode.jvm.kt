@@ -14,11 +14,6 @@ import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 
-/**
- * The JDK writes PNG and JPEG and ships no WebP writer, so WebP is refused by name here rather
- * than sniffed for at runtime. JPEG quality needs a writer and an [ImageWriteParam]: the one-line
- * `ImageIO.write` takes the plugin's default and drops the setting silently.
- */
 internal actual suspend fun PlatformImage.encode(
   spec: StillSpec,
   size: Size,
@@ -53,12 +48,6 @@ internal actual suspend fun writeStill(
     }
   }
 
-/**
- * The image the writer is handed: at [size], and in a color model the format can hold.
- *
- * JPEG carries no alpha channel, and a writer handed an image that has one produces colors the
- * caller never asked for, so the frame is drawn onto an opaque image first.
- */
 private fun BufferedImage.prepared(
   format: StillFormat,
   size: Size,

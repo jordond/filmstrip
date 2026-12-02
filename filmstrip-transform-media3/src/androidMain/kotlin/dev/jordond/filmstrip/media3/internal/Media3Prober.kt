@@ -28,16 +28,6 @@ import java.io.IOException
 import java.util.Locale
 import java.util.MissingResourceException
 
-/**
- * Reads a source the way core's [decorated] platform prober does, then lists its audio tracks the way media3's own
- * extractors see them.
- *
- * An export plays a clip's audio track by its place among the audio tracks media3 lists, so the list the planner
- * picks from comes from the same extractors. Each track is named through [audioTrackIdOf] by the container media3
- * read the file as. An MP4 or QuickTime file's tracks keep the default flag and language core read off their track
- * headers, since media3 reads no default flag there, and any other container's take both from media3.
- * A source media3 cannot open keeps what [decorated] read, and one [decorated] cannot read fails with its reason.
- */
 internal class Media3Prober(
   override val decorated: MediaProber = platformProber(),
 ) : MediaProberDecorator,
@@ -61,11 +51,6 @@ internal class Media3Prober(
   }
 }
 
-/**
- * The audio tracks media3's extractors list in [source], in their order, or null when they cannot open it.
- *
- * @param core What core's own prober read, whose MP4 track headers give each track its default flag and language.
- */
 private suspend fun media3AudioTracksOf(
   source: MediaSource,
   core: MediaInfo,
@@ -80,14 +65,12 @@ private suspend fun media3AudioTracksOf(
         formats[index].audioTrackAt(ordinal, isMovie, core)
       }
     } catch (unwritable: MediaBytesFileFailure) {
-      // Thrown when a source handed over as bytes could not be written to the cache.
       null
     } catch (unreadable: IOException) {
       null
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (unopened: RuntimeException) {
-      // setDataSource throws a bare RuntimeException for a container the extractor cannot make sense of.
       null
     } finally {
       extractor.release()
@@ -112,12 +95,6 @@ private fun MediaFormat.audioTrackAt(
   )
 }
 
-/**
- * The ISO 639-2 code of the language media3 names by [code], or [code] itself when Java knows no such code for it.
- *
- * media3 shortens every language it reads to its two letter ISO 639-1 code where one exists, and
- * [AudioTrackInfo.language] carries three letters.
- */
 private fun threeLetterCodeOf(code: String): String =
   try {
     Locale.forLanguageTag(code).isO3Language.ifEmpty { code }
@@ -129,8 +106,6 @@ private fun MediaFormat.int(key: String): Int? = if (containsKey(key)) getIntege
 
 private fun MediaFormat.string(key: String): String? = if (containsKey(key)) getString(key) else null
 
-// MediaExtractor.MetricsConstants.MIME_TYPE, which is declared above minSdk. media3 fills it with the container's type.
 private const val METRICS_CONTAINER_MIME = "android.media.mediaextractor.mime"
 
-// What media3's MP4 extractor names an MP4 or QuickTime container.
 private val MOVIE_CONTAINERS = setOf(MimeTypes.VIDEO_MP4, MimeTypes.AUDIO_MP4, MimeTypes.APPLICATION_MP4)

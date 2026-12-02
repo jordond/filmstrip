@@ -26,13 +26,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * One SDR export through a Core Image effect on iOS, read back with the prober, with no pixel read.
- *
- * The effect is drawn in the filtering handler AVFoundation calls per frame rather than by the custom compositor, so
- * the export runs the iOS side of `FilteringRequest.ios.kt`, the source frame it reads and the image it finishes the
- * request with. A case fails when its fixture is missing, as in [AppleExportSmokeTest].
- */
 @OptIn(ExperimentalForeignApi::class)
 class IosExportCanaryTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }

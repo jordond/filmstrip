@@ -6,15 +6,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Pins the assumption that DEFAULT_HDR_LADDER holds exactly one codec.
- *
- * Two backends pair a ladder-derived codec with a profile constant they name themselves.
- * Media3Encoders.anyHdrEncoder() asks for HEVCProfileMain10 against MIMETYPE_VIDEO_HEVC, and the
- * AVFoundation probe in AvEncoders.opensMain10Session() sets kVTProfileLevel_HEVC_Main10_AutoLevel
- * on whichever codec type the ladder named. Both are right while HEVC is the only entry and both
- * answer for the wrong codec the moment it is not.
- */
 class HdrLadderTripwireTest {
   @Test
   fun `DEFAULT_HDR_LADDER is exactly Hevc only`() {

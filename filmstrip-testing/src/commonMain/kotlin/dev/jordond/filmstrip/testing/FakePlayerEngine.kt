@@ -29,8 +29,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlin.time.Duration
 import kotlin.time.TimeMark
 
-// An engine with a clock where a platform would be. The playhead runs on the test scheduler while the engine is
-// playing, ready and not stalled, a seek lands on the frame grid, and the end of the edit stops it.
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class FakePlayerEngine(
   private val testScope: TestScope,
@@ -124,7 +122,6 @@ internal class FakePlayerEngine(
         show(PlaybackStatus.Error(result.error))
       }
       SetCompositionResult.Superseded -> {
-        // Nothing loads, so the player stays as it was.
       }
     }
     callback.onResult(result)

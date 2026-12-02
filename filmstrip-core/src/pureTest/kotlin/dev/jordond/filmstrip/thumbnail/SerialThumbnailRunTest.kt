@@ -31,8 +31,6 @@ class SerialThumbnailRunTest {
     source.log shouldBe listOf("ask 0", "ask 1", "release 0", "ask 2", "release 1", "release 2")
   }
 
-  // The previous handle is released after the next is issued, so a source holding a decoder open across the run is
-  // never left with nothing outstanding.
   @Test
   fun aSourceAnsweringWhereItStandsHasEveryHandleReleasedInTheSameOrder() {
     val source = InlineSource()
@@ -111,9 +109,6 @@ private fun failureFor(request: ThumbnailRequest): FrameResult =
     FilmstripError.InvalidComposition(CompositionProblem.NoTracks, request.position.toString(), null, null),
   )
 
-/**
- * A source that holds every request until [answer] lands the oldest one, logging each request and release.
- */
 private class LaterSource : ThumbnailSource {
   val log: MutableList<String> = mutableListOf()
 
@@ -135,9 +130,6 @@ private class LaterSource : ThumbnailSource {
   }
 }
 
-/**
- * A source that answers inside [requestThumbnail], before its handle has been returned.
- */
 private class InlineSource(
   private val logging: Boolean = true,
 ) : ThumbnailSource {

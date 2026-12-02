@@ -20,10 +20,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * ImageIO answers the bounds and the orientation out of a still's metadata, ahead of the asset read
- * that reports no tracks at all for one.
- */
 class ImageProbeAppleTest {
   @Test
   fun aStillOnDiskProbesToItsOwnBoundsAndItsDeclaredLength() =
@@ -55,8 +51,6 @@ class ImageProbeAppleTest {
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedImageInfo(FORMAT)
     }
 
-  // A phone stores a photo taken in portrait landscape, with a tag saying which way up it goes, so
-  // the bounds reported have to be the stored ones and the turn has to come off the tag.
   @Test
   fun aStillStoredSidewaysReportsItsStoredBoundsAndTheTurnItsTagAsksFor() =
     runTest {
@@ -77,8 +71,6 @@ class ImageProbeAppleTest {
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedRotatedImageInfo(JPEG)
     }
 
-  // Transpose mirrors as well as turning. Filmstrip carries no mirror, so it has to report the turn
-  // it shares with its unmirrored twin rather than no turn at all.
   @Test
   fun aMirroredStillReportsTheTurnItSharesWithItsUnmirroredTwin() =
     runTest {
@@ -91,7 +83,6 @@ class ImageProbeAppleTest {
         expectedRotatedImageInfo(JPEG, MIRRORED_IMAGE_PROBE_ORIENTATION)
     }
 
-  // The length is the source's, not the file's, so two clips of the same photo report two lengths.
   @Test
   fun theLengthReportedIsTheOneTheSourceDeclares() =
     runTest {
@@ -133,15 +124,8 @@ class ImageProbeAppleTest {
   }
 
   private companion object {
-    /**
-     * The trailing component of `com.microsoft.bmp`, which is what ImageIO calls an uncompressed
-     * bitmap.
-     */
     const val FORMAT = "bmp"
 
-    /**
-     * The trailing component of `public.jpeg`, the still the rotated fixture is built on.
-     */
     const val JPEG = "jpeg"
   }
 }

@@ -22,15 +22,6 @@ import dev.jordond.filmstrip.compose.ui.OverlayHandleColors
 import dev.jordond.filmstrip.compose.ui.OverlayHandleDefaults
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * A round button floating over the picture, showing [icon] or, when there is none, [label] as text.
- *
- * @param label What the button does, read out by a screen reader and found by tests.
- * @param onClick Called on a press.
- * @param modifier Modifier for the button.
- * @param icon The icon to draw, or null to write [label] instead.
- * @param enabled Whether the button answers a press. A disabled one is drawn faint.
- */
 @Composable
 internal fun RoundButton(
   label: String,
@@ -58,9 +49,6 @@ internal fun RoundButton(
   }
 }
 
-/**
- * The selection's palette on the stage, taken from the app's theme.
- */
 @Composable
 internal fun storyHandleColors(): OverlayHandleColors {
   val scheme = MaterialTheme.colorScheme

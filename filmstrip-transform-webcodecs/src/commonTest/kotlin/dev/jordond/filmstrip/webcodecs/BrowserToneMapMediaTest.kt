@@ -39,15 +39,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import dev.jordond.filmstrip.transform.internal.hdr.Rgb as SignalRgb
 
-/**
- * HDR clips exported to SDR through the browser's tone map stage, read back against the shared tone curve.
- *
- * The clips are ten-bit stripes, each one flat patch, so a read in the middle of a stripe sees one signal. PQ has greys
- * at 200, 500 and 800 cd/m2, on the knee's straight part and in each Hermite piece, and a colour with 2000 cd/m2 green
- * past the mastering peak. HLG has greys at mid signals. Both have an off-grey colour whose channels take one gain and
- * a colour with no green. Every patch is also read against the hard clip a browser draws an HDR frame with, which the
- * cell has to tell apart from the curve.
- */
 class BrowserToneMapMediaTest {
   @Test
   fun aPqClipLandsOnTheSharedToneCurve() =
@@ -74,8 +65,6 @@ class BrowserToneMapMediaTest {
       assertOnCurve(HdrTransfer.Hlg, HLG_PATCHES, decodeFrames(outputOf(success))[MIDDLE])
     }
 
-  // No one transfer describes a PQ clip beside an SDR one, so Auto brings both down and says so. The PQ clip runs the
-  // curve and the SDR clip is drawn as it is, each by its own transfer in the one export.
   @Test
   fun aPqClipBesideAnSdrOneToneMapsByItsOwnTransfer() =
     runTest {
@@ -95,8 +84,6 @@ class BrowserToneMapMediaTest {
       withClue("the SDR clip wrote $read where it reads $expected") { read.isNear(expected, CELL) shouldBe true }
     }
 
-  // The preview draws through the compositor the export does, so its frame is the curve's answer before any encoder
-  // has touched it, and the export's frame at the same time is that frame after one.
   @Test
   fun thePreviewDrawsTheFrameTheExportWrites() =
     runTest {
@@ -125,7 +112,6 @@ class BrowserToneMapMediaTest {
       }
     }
 
-  // A player's frame spec asks for nothing, so the grade reaches the lowering on its own.
   @Test
   fun aPreviewHandedTheGradeOfItsExportDrawsTheCurveOnAPlainFrameSpec() =
     runTest {
@@ -146,8 +132,6 @@ class BrowserToneMapMediaTest {
       }
     }
 
-  // The pass tone maps into a target the size of the frame it was handed, so a source larger than the output grows it
-  // before the composite scales it down.
   @Test
   fun aPqClipLargerThanTheOutputLandsOnTheSharedToneCurve() =
     runTest {
@@ -166,8 +150,6 @@ class BrowserToneMapMediaTest {
       assertOnCurve(HdrTransfer.Pq, PQ_PATCHES, frame)
     }
 
-  // The second clip is twice the first's size on both sides, so it fills the frame the first one set, and the pass
-  // moves its target to each clip's size in turn.
   @Test
   fun twoPqClipsOfDifferentSizesBothLandOnTheSharedToneCurve() =
     runTest {
@@ -184,9 +166,6 @@ class BrowserToneMapMediaTest {
       }
     }
 
-  // The compositor is built for one grade, so a swap onto a plan that tone maps where the standing one kept the grade
-  // is refused and the caller rebuilds. The next plan copies every field of the standing one but the grade, so the
-  // grade alone is what the swap refuses on.
   @Test
   fun aPreviewRefusesASwapFromAKeptGradeToAToneMap() =
     runTest {
@@ -237,7 +216,6 @@ class BrowserToneMapMediaTest {
     }
   }
 
-  // One stripe of PATCH_ROWS rows per patch, each painted in the light that patch carries, with both sides times scale.
   private suspend fun patchClip(
     transfer: HdrTransfer,
     patches: List<FloatArray>,
@@ -269,7 +247,6 @@ class BrowserToneMapMediaTest {
   private fun single(source: MediaSource): Composition =
     Composition(tracks = listOf(Track(listOf(Clip(source)))), audio = AudioSpec.Remove)
 
-  // The signal the fixture really stores for a patch, which is its codes read back, through the shared curve.
   private fun curveCodes(
     transfer: HdrTransfer,
     patch: FloatArray,
@@ -279,7 +256,6 @@ class BrowserToneMapMediaTest {
     return Rgb(code(sdr.r), code(sdr.g), code(sdr.b))
   }
 
-  // Display light clipped at reference white through the SDR display curve, with no tone curve and no gamut change.
   private fun hardClipCodes(
     transfer: HdrTransfer,
     patch: FloatArray,
@@ -297,7 +273,6 @@ class BrowserToneMapMediaTest {
     return signalFromTenBitCodes(luma, cb, cr)
   }
 
-  // A PQ patch is written as light and an HLG one as its signal, the way each range is easiest to read the middle of.
   private fun nitsOf(
     transfer: HdrTransfer,
     patch: FloatArray,
@@ -351,12 +326,8 @@ class BrowserToneMapMediaTest {
         floatArrayOf(0.6f, 0f, 0.4f),
       )
 
-    // Eight-bit full range codes, after one H.264 encode. On Chrome 156 the widest miss is two codes, on the 800 nit
-    // grey, the HLG off-grey and the SDR clip. The hard clip's closest patch misses by 59.
     const val CELL = 3
 
-    // The preview reads the canvas the curve drew into before any encoder. On Chrome 156 it lands on the curve's own
-    // codes on every patch, and the one code left covers a GPU whose pow rounds the other way.
     const val PREVIEW_CELL = 1
   }
 }

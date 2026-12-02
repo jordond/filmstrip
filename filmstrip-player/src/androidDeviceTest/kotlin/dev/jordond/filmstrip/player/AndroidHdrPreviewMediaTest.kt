@@ -64,14 +64,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import androidx.media3.transformer.Composition as Media3Composition
 
-/**
- * What the preview does with a ten-bit BT.2020 PQ clip on a panel that can show one.
- *
- * The assertions cover what filmstrip decides: the lowering keeps the grade rather than tone
- * mapping it, and the frames reach a real `SurfaceView` on a real window. What the compositor and
- * the panel then do with those frames is the platform's answer, so it is read out of the system's
- * own dumps and printed alongside the run rather than asserted here.
- */
 class AndroidHdrPreviewMediaTest {
   private val context = contractContext()
 
@@ -99,10 +91,6 @@ class AndroidHdrPreviewMediaTest {
       }
     }
 
-  // A tone mapped frame cannot be read on the emulator, which has no ten-bit decoder, so this reads the lowering and
-  // the owner's HDR phone reads the pixels. Below API 29 media3 decodes no HDR source, so the preview refuses the tone
-  // map with the reason an export gives. The emulator's OpenGL ES offers no EXT_YUV_target, which refuses the tone map
-  // as well, so the planner is given a device that has one and the tests below read the other answers.
   @Test
   fun aToneMapSpecLowersThePreviewToTheOpenGlToneMap() =
     runTest(timeout = TIMEOUT) {
@@ -128,8 +116,6 @@ class AndroidHdrPreviewMediaTest {
       }
     }
 
-  // A TextureView shows SDR only, so the planner behind one lowers the grade an export keeps to the tone map and says
-  // so. Read off the lowering here, the way the test above is, and off the texture on a phone with a ten-bit decoder.
   @Test
   fun aSurfaceThatShowsSdrOnlyLowersAKeptGradeToTheOpenGlToneMap() =
     runTest(timeout = TIMEOUT) {
@@ -159,8 +145,6 @@ class AndroidHdrPreviewMediaTest {
       }
     }
 
-  // The extension is asked of the planner, so each answer is read here on any device. A device with none draws no HDR
-  // source and the plan says why. One that could not be asked is not refused on a guess.
   @Test
   fun aDeviceWithNoYuvTargetRefusesAToneMapForThatReason() =
     runTest(timeout = TIMEOUT) {
@@ -178,10 +162,6 @@ class AndroidHdrPreviewMediaTest {
       }
     }
 
-  // Every planner above is told what the device draws, so this one asks the device itself. The test reads the
-  // extension off a context of the kind the planner's own probe makes, a ten-bit OpenGL ES 3 one or an eight-bit one
-  // where there is none, and the plan has to agree with it. A probe that could not ask would let a device with no
-  // extension through, which is what the emulator reads here.
   @Test
   fun aPlannerThatAsksTheDeviceAgreesWithItsOpenGlAboutTheYuvTarget() =
     runTest(timeout = TIMEOUT) {
@@ -220,17 +200,10 @@ class AndroidHdrPreviewMediaTest {
       }
     }
 
-  // The preview lowers through the resolver an export does, so an overlay on the kept grade carries
-  // the same mapped texels at the same luminance multiplier and reports the same way. A preview
-  // readback of HDR levels does not exist, so the export suite reads the levels and this reads the
-  // lowering they come from.
   @Test
   fun anOverlayOnTheKeptGradeIsMappedTheWayAnExportMapsIt() =
     runTest(timeout = TIMEOUT) {
       realTime {
-        // An overlay rules out a copy, so the grade is only kept where it can be encoded. Without an
-        // HDR encoder an export of this composition tone maps and the preview lowers the same way,
-        // which leaves no kept grade to test.
         Filmstrip(context) { media3Backend() }.assumeEncodesHdr()
 
         val mark = ImageOverlay(ImageSource.Bytes(pngOf(Size(MARK_PX, MARK_PX), WHITE)), Corner.BottomEnd)
@@ -264,15 +237,10 @@ class AndroidHdrPreviewMediaTest {
   fun anHdrCompositionReachesARealSurfaceAndTheSystemSaysWhatItDidWithIt() =
     runTest(timeout = TIMEOUT) {
       realTime {
-        // The panel's HDR types and live headroom are only readable from API 34, so an older device
-        // is skipped before anything is played.
         assumeTrue(
           "the display's HDR types and headroom need API 34, this device runs ${Build.VERSION.SDK_INT}",
           Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
         )
-        // A device that cannot decode the fixture has nothing here to measure, so the run is
-        // recorded as skipped rather than passed, which would read as covered. Every emulator image
-        // is one of these.
         assumeDecodesTenBitHevc()
 
         var panelShowsHdr = false
@@ -305,9 +273,6 @@ class AndroidHdrPreviewMediaTest {
               }
 
               if (panelShowsHdr) {
-                // The live headroom the compositor grants the panel. It sits at 1.0 with nothing
-                // HDR on screen and rises only once an HDR layer is presented, so a graph that tone
-                // mapped on the way out would leave it there.
                 awaitOrFail("the display to take the layer as HDR, its headroom stayed at ${display.hdrSdrRatio}") {
                   display.hdrSdrRatio > SDR_HEADROOM
                 }
@@ -324,23 +289,12 @@ class AndroidHdrPreviewMediaTest {
         println(readings)
         println(READING_MARKER)
 
-        // The headroom is what this test is for, and only a panel advertising an HDR type can
-        // raise it. Recorded as skipped once the readings are out, so a run on a panel that cannot
-        // present the layer does not read as one that checked that it did.
         assumeTrue("this display advertises no HDR type", panelShowsHdr)
       }
     }
 
-  /**
-   * Runs [body] off the test scheduler, so a wait spends real time rather than virtual time.
-   */
   private suspend fun realTime(body: suspend () -> Unit) = withContext(Dispatchers.Default) { body() }
 
-  /**
-   * Whether this device's OpenGL ES 3 lists `EXT_YUV_target`, or null when no context could be made to ask it.
-   *
-   * The context is made on a thread of its own, so nothing the test runner has current is read or unbound.
-   */
   private fun offersYuvTarget(): Boolean? {
     var offered: Boolean? = null
     thread(name = "filmstrip-test-yuv-target") {
@@ -362,8 +316,6 @@ class AndroidHdrPreviewMediaTest {
     return offered
   }
 
-  // The emulator's gfxstream aborts the process when its first context is ten-bit, so an eight-bit one goes first,
-  // the way the device probe does it.
   private fun openEightBitContext() {
     runCatching {
       val display = GlUtil.getDefaultEglDisplay()
@@ -409,9 +361,6 @@ class AndroidHdrPreviewMediaTest {
       )
     }
 
-  /**
-   * The dump lines naming this package's layers, with whatever the compositor said about them.
-   */
   private fun String.layerLines(): String {
     val lines = lineSequence().toList()
     return lines.indices
@@ -450,7 +399,6 @@ class AndroidHdrPreviewMediaTest {
     val READY_BUDGET: Duration = 30.seconds
     val POLL: Duration = 50.milliseconds
 
-    // What a display presenting nothing but SDR reports.
     const val SDR_HEADROOM = 1f
 
     const val HDR_CLIP = "android_export_hdr.mp4"

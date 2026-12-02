@@ -10,7 +10,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.types.shouldBeInstanceOf
 
-// [bytes] as [decoder] decodes them, failing with its reason when it decodes nothing.
 internal fun decodedBy(
   decoder: FfmpegPictureDecoder,
   bytes: ByteArray,
@@ -22,7 +21,6 @@ internal fun decodedBy(
   }
 }
 
-// The packed ARGB texel at [x] and [y] of [decoded], which must have come back at eight bits.
 internal fun texelOf(
   decoded: DecodedPicture,
   x: Int,

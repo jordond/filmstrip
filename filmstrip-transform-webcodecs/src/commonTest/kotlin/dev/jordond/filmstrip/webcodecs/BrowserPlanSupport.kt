@@ -36,9 +36,6 @@ import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The lowering helpers and fixtures the browser planner tests share.
- */
 internal object BrowserPlanSupport {
   suspend fun preparedResolver(overlay: ImageOverlay): BuiltInEffectResolver {
     val resolver = BuiltInEffectResolver()

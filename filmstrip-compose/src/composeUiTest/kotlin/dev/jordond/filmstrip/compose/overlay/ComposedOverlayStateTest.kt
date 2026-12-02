@@ -163,7 +163,6 @@ class ComposedOverlayStateTest {
         awaitIdle()
 
         val work = async { runCatching { state.bake(OUTPUT) } }
-        // Lets the bake put its request up before the stage goes.
         yield()
         withClue("the bake is waiting on the stage") { state.request.shouldNotBeNull() }
         mounted = false
@@ -181,7 +180,6 @@ class ComposedOverlayStateTest {
         val state = ComposedOverlayState(CANVAS)
         setContent {
           TestStage(state) {
-            // Measured and never placed, which is how an element sits on a stage that is not drawn.
             Layout(content = { TestElement(state, OUTPUT, MID) { Plate(Color.Red) } }) { list, constraints ->
               list.forEach { it.measure(constraints) }
               layout(0, 0) { }

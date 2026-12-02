@@ -78,10 +78,6 @@ public fun <T : Any> chainOf(
   return seen
 }
 
-/**
- * Every source in this composition, in track then clip order, each reduced to a name that says nothing about where
- * it lives.
- */
 @OptIn(ExperimentalFilmstripApi::class)
 internal fun Composition.redactedSources(): List<String> =
   tracks.flatMap { track -> track.clips.map { it.source.redactedName() } }
@@ -107,8 +103,6 @@ internal const val MAX_CAUSES: Int = 8
 
 private const val HEX = 16
 
-// A location only starts at the start of the text or after a separator, so the tail of `a/b/c` is not read as `/b/c`.
-// It never ends on punctuation, so the full stop closing a sentence stays in the sentence.
 private const val TAIL = """[^\s'"<>()]*[^\s'"<>().,;:]"""
 
 private val LOCATION =

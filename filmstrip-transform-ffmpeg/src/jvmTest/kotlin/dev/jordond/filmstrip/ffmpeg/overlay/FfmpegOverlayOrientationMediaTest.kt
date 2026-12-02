@@ -65,14 +65,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Overlay pictures tagged with each of the eight orientations, drawn on the ffmpeg backend the way core reads the tag.
- *
- * ffmpeg opens every overlay picture with `-noautorotate`, so no build turns one by itself. The graph lays an untagged
- * picture it opens as stored out through nodes at the head of its branch, and a picture read in this process is laid
- * out through [orientedSamples]. Every expected texel comes from [orientedSamples] over the stored picture, read in the
- * middle of each quadrant so all eight orientations read differently.
- */
 class FfmpegOverlayOrientationMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -119,7 +111,6 @@ class FfmpegOverlayOrientationMediaTest {
     }
   }
 
-  // The nodes ahead of the scale on the branch an SDR graph opens [picture] on, held to open the picture as it is.
   private fun orientationHead(picture: ByteArray): List<FilterNode> {
     val spec = ImageOverlay(ImageSource.ofBytes(picture), Corner.TopStart)
     val input =
@@ -223,8 +214,6 @@ class FfmpegOverlayOrientationMediaTest {
       }
     }
 
-  // Reads the middle of each quadrant of [overlay] through [read] and holds it against [stored] laid out by
-  // [orientation], within the overlay drift.
   private fun assertDrawn(
     stored: IntArray,
     orientation: PictureOrientation,
@@ -245,7 +234,6 @@ class FfmpegOverlayOrientationMediaTest {
     }
   }
 
-  // [picture] in [corner], small enough that a portrait one clears the overlay in the corner below it.
   private fun cornerOverlay(
     picture: ByteArray,
     corner: Corner,
@@ -298,14 +286,11 @@ class FfmpegOverlayOrientationMediaTest {
     const val RGBA = 4
     const val CORNER_SCALE = 0.12f
 
-    // OrientedPictures' picture with each texel drawn as a block of this side, so a scaled overlay keeps a flat
-    // middle in every texel.
     const val BLOCK = 8
     val BIG = Size(OrientedPictures.SIZE.width * BLOCK, OrientedPictures.SIZE.height * BLOCK)
 
     private val pictures = mutableMapOf<Pair<Format, PictureOrientation?>, ByteArray>()
 
-    // The picture as [format], tagged with [orientation] or untagged for null.
     fun pictureOf(
       format: Format,
       orientation: PictureOrientation?,
@@ -327,20 +312,17 @@ class FfmpegOverlayOrientationMediaTest {
         }
       }
 
-    // A node as ffmpeg's filter syntax spells it, unescaped, which every node here needs.
     fun rendered(node: FilterNode): String =
       listOf(node.name, node.arguments.joinToString(":") { "${it.key}=${it.value}" })
         .filter { it.isNotEmpty() }
         .joinToString("=")
 
-    // The middle texel of each quadrant of a picture shown at [shown], whose block has a flat middle.
     fun quadrantMiddles(shown: Size): List<Pair<Int, Int>> {
       val xs = listOf(shown.width / 4, shown.width * 3 / 4)
       val ys = listOf(shown.height / 4, shown.height * 3 / 4)
       return ys.flatMap { y -> xs.map { x -> x to y } }
     }
 
-    // [bytes] opened by ffmpeg with -noautorotate and run through [filters], as packed ARGB.
     fun rgbaOf(
       bytes: ByteArray,
       filters: List<String>,

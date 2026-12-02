@@ -13,13 +13,6 @@ import platform.Foundation.numberWithBool
 import platform.Foundation.numberWithInt
 import platform.Foundation.setValue
 
-/**
- * The context the overlay raster reads stored samples back through, built once with [contextOptions] for no working
- * space and a float working format, or null when none can be built.
- *
- * Kotlin/Native raises at the constructor when Core Image answers nil, which a headless process can. The software
- * renderer is tried next, and when neither builds the samples are not read back at all.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal val codeReader: CIContext? by lazy {
   contextOrNull(contextOptions(unmanaged = true, floatFormat = true))
@@ -34,13 +27,6 @@ private fun contextOrNull(options: Map<Any?, *>): CIContext? =
     null
   }
 
-/**
- * The options a Core Image context is made with. [unmanaged] sets no working space, [floatFormat] a float working
- * format and [softwareRenderer] the software renderer, and each one left unset leaves Core Image's default.
- *
- * Built as an `NSMutableDictionary` and handed over as the dictionary itself, so Core Image reads exactly the keys it
- * was given.
- */
 @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST")
 @OptIn(ExperimentalForeignApi::class)
 internal fun contextOptions(

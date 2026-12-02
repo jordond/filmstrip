@@ -21,14 +21,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A solid, a clip and a solid, seeked to on every backend.
- *
- * Inside each solid the preview reads the solid's colour at the centre and at a corner, and at every read, the two
- * seams included, the preview matches the export at the same slot.
- *
- * Camel case test names, for the reason [PlayerEngineContractTest] gives.
- */
 abstract class SolidParityContractTest(
   backend: ClipParityBackend,
 ) : ClipParityBackend by backend {
@@ -59,7 +51,6 @@ abstract class SolidParityContractTest(
         ).forEach { assertMatchesExport(edit, it, minSsimAt(outputSlotOf(it.presentationTime, frameRate))) }
         seams.forEachIndexed { index, at ->
           val slot = outputSlotOf(at, frameRate)
-          // The middle two are the clip's own first and last frames, after a cut from a solid.
           val floor = if (index == 1 || index == 2) minOf(minSsimAt(slot), minSsimAfterSolid) else minSsimAt(slot)
           assertMatchesExport(edit, engine.readback.awaitFrame(at), floor)
         }
@@ -117,7 +108,6 @@ abstract class SolidParityContractTest(
     const val FIRST = AuthoredColors.MID_GREY
     const val LAST = AuthoredColors.MID_GREEN
 
-    // Two pixels in from the edge, clear of any one-pixel scaling seam.
     const val CORNER = 2
     const val BYTES_PER_PIXEL = 4
     const val RGB = 3

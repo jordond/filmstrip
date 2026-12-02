@@ -2,9 +2,6 @@
 
 package dev.jordond.filmstrip.webcodecs.internal.failure
 
-// On wasm a JavaScript value reaches Kotlin wrapped in a JsException, whether a call threw it or a promise rejected
-// with it through the module's own await.
-
 internal actual fun jsValueOf(error: Throwable): JsAny? = (error as? JsException)?.thrownValue
 
 internal actual fun domExceptionNameOf(value: JsAny): String? =

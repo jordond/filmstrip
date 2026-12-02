@@ -39,13 +39,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * AVIFs with a `clap` on their primary item, drawn by the browser resolver at the crop core reads.
- *
- * Chrome is handed each picture with its `clap` dropped, so it decodes the whole stored frame and the resolver cuts
- * it. Each overlay holds the texels of the same picture without a `clap`, cut at [pictureCropOf]'s rectangle, which
- * core's still measure sizes the picture by.
- */
 class WebOverlayClapTest {
   @Test
   fun aCentredAnOffsetAndACornerClapDrawTheTexelsCoreCropsTo() =
@@ -75,8 +68,6 @@ class WebOverlayClapTest {
       }
     }
 
-  // A clap listed ahead of a quarter turn crops the stored picture, so the overlay holds the same cut and the
-  // compositor turns it.
   @Test
   fun aClapAheadOfATurnIsCutBeforeTheTurn() =
     runTest {
@@ -92,8 +83,6 @@ class WebOverlayClapTest {
       assertTexels(full.cropped(crop), drawnTexels(overlay))
     }
 
-  // A clap listed after a quarter turn crops the turned frame. Core carries it back to a rectangle of the stored
-  // picture, so the overlay holds that cut and the compositor turns it, where the drop used to refuse the file.
   @Test
   fun aClapAfterATurnIsCutAtTheStoredRectangleCoreReads() =
     runTest {
@@ -109,7 +98,6 @@ class WebOverlayClapTest {
       assertTexels(full.cropped(crop), drawnTexels(overlay))
     }
 
-  // Chrome decodes the bytes the drop hands it at the whole stored frame, whatever clap the file lists.
   @Test
   fun theBrowserDecodesTheDroppedBytesUncropped() =
     runTest {
@@ -125,7 +113,6 @@ class WebOverlayClapTest {
       }
     }
 
-  // The texels the overlay holds, its samples when it carries them and its bitmap's codes otherwise, with their size.
   private fun drawnTexels(overlay: WebGlOverlay): Texels =
     when (val source = overlay.source) {
       is OverlaySource.Samples -> {
@@ -148,7 +135,6 @@ class WebOverlayClapTest {
     return resolution.effect.overlay.shouldNotBeNull()
   }
 
-  // Four channels a texel, row by row.
   private class Texels(
     val size: Size,
     val channels: IntArray,
@@ -182,8 +168,6 @@ class WebOverlayClapTest {
     const val CHANNELS = 4
     const val CLIP = "blob:clip"
 
-    // The route Chrome decodes through its own matrix, BT.709, and the one core's evaluator reads, BT.2020 constant
-    // luminance.
     val ROUTES = listOf("decoded" to CicpTag(1, 13, 1, true), "evaluated" to CicpTag(9, 13, 10, true))
 
     val CLAPS =

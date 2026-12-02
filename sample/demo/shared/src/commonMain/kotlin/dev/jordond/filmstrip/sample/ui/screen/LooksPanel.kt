@@ -23,10 +23,6 @@ import dev.jordond.filmstrip.sample.ui.asClock
 import dev.jordond.filmstrip.sample.ui.formatPercent
 import io.github.vinceglb.filekit.name
 
-/**
- * The looks an edit can wear: tape, camcorder, film, bloom, CRT, pixel and a LUT. Each section adds one effect to the
- * composition when its switch is on.
- */
 @Composable
 internal fun LooksSections(state: SampleAppState) {
   val edit = state.edit
@@ -431,6 +427,5 @@ internal fun LooksSections(state: SampleAppState) {
   }
 }
 
-// The coarse end of the cell range, where the look reads as pixel art.
 private const val PIXEL_CELLS_MAX = 360f
 private const val PIXEL_LEVELS_MAX = Pixel.MAX_LEVELS.toFloat()

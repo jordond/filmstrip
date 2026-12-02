@@ -40,19 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The two things a preview needs from the lowering that an export does not: where each clip sits on
- * the composition's clock, and which positions in the chain a parameter change can still reach once
- * the graph is standing.
- *
- * Nothing here builds a shader program, so nothing here touches GL. What is checked is which effect
- * object the chain holds and what it answers when asked. It runs on a device rather than on the
- * host because the lowering reads a Uri and builds media3's matrices, both of which are real
- * Android and neither of which the unit-test stubs answer.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a
- * method name.
- */
 class Media3PreviewMediaTest {
   @Test
   fun spansTileTheTimelineBehindTheGapTheTrackStartsWith() {
@@ -66,8 +53,6 @@ class Media3PreviewMediaTest {
     preview.spans.map { it.end } shouldBe listOf(1_500.milliseconds, 3_500.milliseconds)
   }
 
-  // The middle of each clip, not its edges: an offset that adds where it should subtract agrees
-  // with a boundary and disagrees everywhere else.
   @Test
   fun aCompositionTimeMapsToAPositionInsideTheClipCoveringIt() {
     val preview =
@@ -83,8 +68,6 @@ class Media3PreviewMediaTest {
     second.positionIn(2_300.milliseconds) shouldBe 800.milliseconds
   }
 
-  // Half a slot in at 25 fps rounds up onto slot one, and the second clip's start half a slot past
-  // its own slot rounds up with it. Each span opens on the slot the export lays its clip on.
   @Test
   fun spansOpenOnTheSlotsAnOffGridTrackStartLandsOn() {
     val clips = laid(HALF_SLOT_IN, "a.mp4" to 1.seconds, "b.mp4" to 2.seconds)
@@ -145,7 +128,6 @@ class Media3PreviewMediaTest {
     ) shouldBe
       true
 
-    // The same object, still in the chain the player is drawing with, now answering differently.
     live.gain() shouldBe (BRIGHT plusOrMinus TOLERANCE)
     preview.compositionEffects.filterIsInstance<RgbMatrix>().single() shouldBe live
   }
@@ -155,8 +137,6 @@ class Media3PreviewMediaTest {
     val preview = composition(compositionEffects = listOf(brightness(1f))).toMedia3Preview(Media3ClipReads.None)
     val live = preview.compositionEffects.filterIsInstance<RgbMatrix>().single()
 
-    // media3 drops a no-op while it builds the chain, and a dropped position cannot take a later
-    // parameter, so this one never admits to being one.
     live.isNoOp(FRAME.width, FRAME.height) shouldBe false
   }
 
@@ -171,7 +151,6 @@ class Media3PreviewMediaTest {
       false
   }
 
-  // The track opens on a gap, so the fill is painted and its pass is in the chain.
   @Test
   fun aFillColorIsRefusedSinceThePassThatPaintsItIsBuiltOnce() {
     val preview = composition(fill = Fill.Solid(RED), trackStart = LEAD).toMedia3Preview(Media3ClipReads.None)
@@ -203,7 +182,6 @@ class Media3PreviewMediaTest {
     preview.updateParameters(composition(audioCodec = AudioCodec.None), Media3ClipReads.None) shouldBe false
   }
 
-  // A copy lowers to other sequences than a transcode does, so the edge is refused however few slots either side has.
   @Test
   fun leavingTheCopyPathIsRefusedWithNoSlotOnEitherSide() {
     val preview = composition(path = ExportPath.Copy).toMedia3Preview(Media3ClipReads.None)
@@ -211,8 +189,6 @@ class Media3PreviewMediaTest {
     preview.updateParameters(composition(path = ExportPath.Transcode), Media3ClipReads.None) shouldBe false
   }
 
-  // An overlay is the one that matters in practice: it owns a texture media3 uploads and frees on
-  // its own render thread, so there is no swap of one on offer and an edit carrying one rebuilds.
   @Test
   fun anEffectThatIsNeitherAColorNorAGeometryMatrixIsRefused() {
     val preview = composition(compositionEffects = listOf(opaque())).toMedia3Preview(Media3ClipReads.None)
@@ -283,9 +259,6 @@ class Media3PreviewMediaTest {
       path = path,
     )
 
-  /**
-   * Clips laid end to end from [from], each a whole source of the length it is paired with.
-   */
   private fun laid(
     from: Duration,
     vararg clips: Pair<String, Duration>,
@@ -335,7 +308,6 @@ class Media3PreviewMediaTest {
     val FRAME = Size(320, 180)
     val LEAD = 500.milliseconds
 
-    // Half a slot at OFF_GRID_RATE, which rounds up onto the first slot.
     val HALF_SLOT_IN = 20.milliseconds
     const val OFF_GRID_RATE = 25
     val PLANNED_BITRATE = Bitrate.kbps(750)
@@ -347,7 +319,4 @@ class Media3PreviewMediaTest {
   }
 }
 
-/**
- * An effect the chain can hold and nothing can be swapped into, standing in for an overlay.
- */
 private class OpaqueEffect : Effect

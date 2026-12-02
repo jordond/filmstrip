@@ -11,16 +11,6 @@ private const val CHECK_TASK_PREFIX = "checkComposeUiTestConfigurationFor"
 private const val UI_TEST_GROUP = "org.jetbrains.compose.ui"
 private const val UI_TEST_MODULE = "ui-test"
 
-/**
- * Runs the Compose web UI test check only for a web target whose test compilation resolves Compose UI test.
- *
- * The Compose plugin registers `checkComposeUiTestConfigurationFor<Target>` on every web target and fails it when the
- * test classpath carries Skiko but the target declares no `binaries.executable()`. Skiko comes along with any Compose
- * UI library, so a module whose web tests only drive the Compose runtime would fail it too. This skips the check
- * unless `org.jetbrains.compose.ui:ui-test` is on that target's test compile classpath, which is what
- * `runComposeUiTest` needs and what loads the Skiko bundle. A target with no web tests resolves no `ui-test` either,
- * so its check is skipped as well.
- */
 internal fun Project.configureComposeUiTestCheck() {
   tasks.matching { it.name.startsWith(CHECK_TASK_PREFIX) }.configureEach {
     val targetName = name.removePrefix(CHECK_TASK_PREFIX).replaceFirstChar { it.lowercase() }

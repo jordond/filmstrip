@@ -23,9 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The grade and the transform set on one clip against the ones set on the whole edit.
- */
 class ClipScopeTest {
   @Test
   fun `a clip grade lands on the clip and leaves the edit's effects alone`() {

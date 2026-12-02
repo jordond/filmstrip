@@ -48,10 +48,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A clip at speed exported through AVFoundation: how many frames land on the grid, how long the audio runs and whether
- * its tone stayed where the source had it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleClipSpeedMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -75,7 +71,6 @@ class AppleClipSpeedMediaTest {
       assertSpeed(CLIP_SPEED_RANGE.endInclusive, fixture(LONG), 12.seconds, "fastest", MIN_FAST_TONE)
     }
 
-  // The speeds a scaled composition's offline mix hangs at or comes back short from.
   @Test
   fun `a clip at the speeds the offline mix cannot scale holds its length and its pitch`() =
     runTest(timeout = TIMEOUT) {
@@ -84,9 +79,6 @@ class AppleClipSpeedMediaTest {
       }
     }
 
-  // Reads the frame the fixture stamped its own index into, so a frame taken from the wrong place in the source shows
-  // up
-  // here while its length stays right.
   @Test
   fun `each output slot shows the source frame the shared offset reaches`() =
     runTest(timeout = TIMEOUT) {
@@ -112,8 +104,6 @@ class AppleClipSpeedMediaTest {
       remove(written)
     }
 
-  // A looping pass at a speed ends off the grid and on a picture shorter than its sound, so a slot holds the clip's
-  // last frame there. The frame count and every sample time come from the planned length and the grid.
   @Test
   fun `a looping clip at a speed with a held tail writes the frames of its shared length`() =
     runTest(timeout = TIMEOUT) {
@@ -166,8 +156,6 @@ class AppleClipSpeedMediaTest {
       remove(offGrid)
     }
 
-  // A picture a few source ticks short of the slot its length rounds up to leaves a held tail, and at this speed the
-  // frames ahead of the last one round up to the whole length unless a tick is kept back for that last one.
   @Test
   fun `a clip at the fast end of the range with a held tail writes the frames of its shared length`() =
     runTest(timeout = TIMEOUT) {
@@ -268,7 +256,6 @@ class AppleClipSpeedMediaTest {
         (audio.toneOver(secondAt - TONE_WINDOW / 2, TONE_WINDOW, PRIMARY_HZ) < secondTone / 2).shouldBeTrue()
       }
 
-      // The fade is linear over the whole output, so one source tone at two points reads in the ratio of their gains.
       val early = firstLength / 4
       val late = firstLength * 3 / 4
       val earlyTone = audio.toneOver(early - TONE_WINDOW / 2, TONE_WINDOW, PRIMARY_HZ)
@@ -345,8 +332,6 @@ class AppleClipSpeedMediaTest {
       (abs(written - expected) <= AUDIO_LENGTH_TOLERANCE_SECONDS).shouldBeTrue()
     }
 
-    // Read at the middle of the clip. The tone the source carries is still there, and the one a resampler would have
-    // shifted it to is not.
     val opens = length / 2 - TONE_WINDOW / 2
     val tone = audio.toneOver(opens, TONE_WINDOW, PRIMARY_HZ)
     val shifted = audio.toneOver(opens, TONE_WINDOW, shiftedHz(speed))
@@ -358,7 +343,6 @@ class AppleClipSpeedMediaTest {
     remove(output)
   }
 
-  // Where a resampler would have moved the fixture's tone, held inside what a reading window can resolve.
   private fun shiftedHz(speed: Double): Int = (PRIMARY_HZ * speed).toInt().coerceIn(MIN_SHIFTED_HZ, MAX_SHIFTED_HZ)
 
   private suspend fun exported(
@@ -399,8 +383,6 @@ class AppleClipSpeedMediaTest {
     const val PRIMARY_HZ = 440
     const val MIN_TONE = 0.05f
 
-    // AVAudioUnitTimePitch spreads a lone tone across its neighbours at these rates. The file's level holds, within a
-    // tenth of a slow clip's, while a reading at one frequency falls to as little as 0.032 of 0.088 at 14x.
     const val MIN_FAST_TONE = 0.02f
     const val MIN_SHIFTED_HZ = 60
     const val MAX_SHIFTED_HZ = 8_000

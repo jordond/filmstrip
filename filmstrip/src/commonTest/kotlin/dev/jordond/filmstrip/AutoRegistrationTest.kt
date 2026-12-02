@@ -3,9 +3,6 @@ package dev.jordond.filmstrip
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What a [Filmstrip] holds when the bundle's artifacts register themselves.
- */
 class AutoRegistrationTest {
   @Test
   fun `an empty block discovers this target's export backend`() {

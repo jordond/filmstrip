@@ -68,13 +68,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Where a [Vhs] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * How close each pixel lands to the signal is read off the kernel's own output in the filters module. The figures here
- * are what survives the encoder. Reads take the mean of the channels, since chroma noise moves any one channel by more
- * than the lift a read looks for.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleVhsHardwareTest {
   private val components =
@@ -92,7 +85,6 @@ class AppleVhsHardwareTest {
   @Test
   fun `a tone mapped export lands on the signal from its first frame`() =
     runTest(timeout = TIMEOUT) {
-      // At full intensity the signal departs from the plain picture by more than the written luma budget on every read.
       HdrTransfer.entries.forEach { transfer ->
         val vhs = Vhs()
         val clip = Clip(MediaSource.of(hdrFixture(transfer)))
@@ -120,8 +112,6 @@ class AppleVhsHardwareTest {
       }
     }
 
-  // The correction shows in one channel where a mean of the three hardly moves, so each channel is held to the signal
-  // ahead of the encoder, which moves one channel by more than the tolerance on its own. The file reads its luma.
   @Test
   fun `a vhs on an sd clip reads the signal over the clip's corrected colour at both scopes`() =
     runTest(timeout = TIMEOUT) {
@@ -248,7 +238,6 @@ class AppleVhsHardwareTest {
       assertCanvasRead(Fill.Solid(BAR_FILL), Fill.Solid(BAR_FILL))
     }
 
-  // A blurred fill turns a canvas's bars black, so the same crop over a black fill is what they should read.
   @Test
   fun `a clip vhs leaves a blurred fill's canvas bars black and moves the picture over them`() =
     runTest(timeout = TIMEOUT) {
@@ -283,8 +272,6 @@ class AppleVhsHardwareTest {
     effects: List<EffectSpec>,
   ) = Composition(listOf(Track(listOf(clip))), effects, fill = Fill.Solid(BLACK))
 
-  // Reads the canvas [fill] leaves under a clip Vhs against the same crop over [plainFill] with no Vhs. Both are read
-  // ahead of the encoder, whose chroma rings by more than the lift this tells apart beside a picture's edge.
   private suspend fun assertCanvasRead(
     fill: Fill,
     plainFill: Fill,
@@ -298,8 +285,6 @@ class AppleVhsHardwareTest {
     val plain = drawnFrameOf(edit(listOf(crop), plainFill))
     val content = placementOf(SOURCE, listOf(listOf(crop)), Size(taped.width, taped.height)).drawnRect
     val height = taped.height
-    // A read averages a small patch at the foot of the frame, and the head band's shift grows down it, so a column is
-    // picked to hold for every row in it.
     val y = 1f - (FrameProbe.PATCH / 2).toFloat() / height
     val shiftAt = { fromBottom: Int ->
       val row = TapePictureSignal.virtualRow(height - fromBottom, height)
@@ -322,7 +307,6 @@ class AppleVhsHardwareTest {
       )
     clear.forEach { (what, at) ->
       val read = taped.average(at.first, at.second)
-      // The same bar's read with no Vhs, on the same row, since the plain frame still holds its picture at the rect.
       val wanted = plain.average(content.right + least / 2, at.second)
       withClue("$what read $read against $wanted") {
         abs(read.mean() - wanted.mean()) shouldBeLessThan halfLift(vhs)
@@ -330,7 +314,6 @@ class AppleVhsHardwareTest {
     }
   }
 
-  // The signal over a read's patch, on a flat picture, a grid of pixels at a time.
   private fun signalOverPatch(
     vhs: Vhs,
     index: Int,
@@ -422,7 +405,6 @@ class AppleVhsHardwareTest {
 
   private fun Rgb.mean(): Double = (r + g + b) / 3.0
 
-  // Luma on the weights the tape signal grades in, which a loss of chroma leaves alone where a mean of the three moves.
   private fun Rgb.luma(): Double = KR * r + (1.0 - KR - KB) * g + KB * b
 
   private fun Triple<Int, Int, Int>.mean(): Double = (first + second + third) / 3.0
@@ -430,7 +412,6 @@ class AppleVhsHardwareTest {
   private fun Triple<Int, Int, Int>.widestGapTo(other: Triple<Int, Int, Int>): Int =
     maxOf(abs(first - other.first), abs(second - other.second), abs(third - other.third))
 
-  // A read tells lifted from clean when it lands closer to its own side of this.
   private fun halfLift(look: TapeLook): Double = TapePictureParams.of(look).lift * MAX_CODE / 2
 
   private companion object {
@@ -438,7 +419,6 @@ class AppleVhsHardwareTest {
     const val CLIP = "apple_export_a.mp4"
     const val SD_FRAMES = 15
 
-    // Mid-range, with green holding the frame up, which is where SMPTE C and BT.709 are furthest apart.
     val SD_FLAT = listOf(Triple(51, 166, 64))
     val SOURCE = Size(640, 360)
     const val HDR_HEIGHT = 720
@@ -456,7 +436,6 @@ class AppleVhsHardwareTest {
     val WIDE_CANVAS = AspectRatio(3, 1)
     const val BAR_FILL = 0xFF2F4F6F.toInt()
 
-    // Picture moved over a flat bar, which is far past what the encoder does to the bar on its own.
     const val PICTURE_APART = 16
     const val MIN_SHIFT = 0.01f
 

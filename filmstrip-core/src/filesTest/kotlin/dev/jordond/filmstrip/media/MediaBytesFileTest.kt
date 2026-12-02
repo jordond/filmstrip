@@ -25,9 +25,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
-/**
- * The file a buffer lands on, and what keeps a path handed out good for the rest of the process.
- */
 @OptIn(ExperimentalAtomicApi::class)
 class MediaBytesFileTest {
   private val root = Path(SystemTemporaryDirectory, "media-bytes-test-${Random.nextLong().toULong()}")
@@ -277,10 +274,8 @@ class MediaBytesFileTest {
       val writes = AtomicInt(0)
       val slowWrite: (ByteArray, Path) -> Unit = { bytes, file ->
         writes.incrementAndFetch()
-        // Long enough for the other call to arrive at the check while this one is still writing.
         val started = TimeSource.Monotonic.markNow()
         while (started.elapsedNow() < WRITE_WINDOW) {
-          // Spinning, since no sleep is common to every target this runs on.
         }
         plant(file, bytes)
       }
@@ -329,10 +324,8 @@ class MediaBytesFileTest {
     val MOV = ByteArray(32).also { "ftypqt  ".encodeToByteArray().copyInto(it, destinationOffset = 4) }
     val OTHER = byteArrayOf(0x01, 0x02, 0x03, 0x04, 0x05, 0x06)
 
-    // Process 1 is init or launchd on every target, and this process may not always signal it, which still counts.
     const val RUNNING_PROCESS = 1
 
-    // Above any pid a real system hands out, but not so high that a neighbour overflows the name.
     const val GONE_PROCESS = Int.MAX_VALUE - 1
     const val DEAD_DIRECTORIES = 8
     const val CONCURRENT_CALLS = 4

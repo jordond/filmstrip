@@ -15,10 +15,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * [probeImage] on the three targets that measure a still off the host, where garbage bytes and a missing file both
- * have to come back as a typed failure rather than a throw.
- */
 class ProbeImageTest {
   @Test
   fun aStillProbesToItsHeaderAndTheLengthTheSourceDeclares() =

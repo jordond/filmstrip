@@ -23,13 +23,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where a media3 file's video track ends when a longer audio track runs past the picture.
- *
- * media3 writes no frame over the slots the audio runs past the primary, so the last frame is held there by the video
- * track's own length. That length is the slots the composition covers, so it ends on the frame grid rather than on the
- * composition's own length, which [BED] puts between two slots.
- */
 class AndroidVideoTrackEndMediaTest {
   @Test
   fun aVideoTrackUnderLongerAudioEndsOnTheLastSlotTheCompositionCovers() =
@@ -65,7 +58,6 @@ class AndroidVideoTrackEndMediaTest {
   }
 
   private companion object {
-    // A third of a slot past the 36th, at the fixture's rate.
     val BED = 1_210.milliseconds
   }
 }

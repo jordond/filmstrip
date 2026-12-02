@@ -26,13 +26,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How a decode answers when the child reading an AVIF's alpha item fails, runs long or is interrupted.
- *
- * Each decoder runs a stub in place of ffmpeg that hands every color read on to the ffmpeg on the path and answers
- * the alpha read, the one that takes the plane to sixteen-bit grey, with what the test gives it. So every branch runs
- * on any ffmpeg that decodes an AVIF.
- */
 class FfmpegPictureAlphaFailureMediaTest {
   private val scratch = Files.createTempDirectory("filmstrip-alpha-stub").toFile()
 
@@ -75,7 +68,6 @@ class FfmpegPictureAlphaFailureMediaTest {
     Thread.currentThread().isInterrupted.shouldBeFalse()
   }
 
-  // A decoder whose ffmpeg runs [alpha] for the alpha read and [color] ahead of handing any other read on.
   private fun stubbed(
     alpha: String,
     color: String = ":",

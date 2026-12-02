@@ -27,19 +27,11 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.time.Duration
 
-/**
- * An adjustment the planner made, and the refusal it becomes when the spec is
- * [ExportSpec.strict].
- */
 internal class Concession(
   val adjustment: Adjustment,
   val strictRefusal: FilmstripError,
 )
 
-/**
- * The codec an export encodes with, and the fallback it took to get there when it is not the one
- * asked for.
- */
 internal class CodecChoice<C>(
   val codec: C,
   val fallback: Concession?,
@@ -79,27 +71,9 @@ public class Ask(
   public val copyPackets: List<CopyPacket>? = null,
   public val previewClock: PreviewClock? = null,
 ) {
-  /**
-   * Whether this negotiation writes no file, which is what being handed its [grade] means.
-   *
-   * A preview or a thumbnail reads its plan this way, so a missing encoder refuses nothing here.
-   */
   internal val writesNoFile: Boolean get() = grade != null
 }
 
-/**
- * The frame the output is measured from and the size the composition asks for.
- *
- * @property firstClip The primary track's first clip, the only one a copy could ever cover.
- * @property firstVideo The video the output frame and cadence are measured from.
- * @property compositionInputSize The frame the clips land in and composition geometry measures against, as
- *   [frameOf] answers it.
- * @property natural The frame the composition writes with no height asked of it and before any encoder ceiling, with
- *   the aspect it stands for, which a height asked of it follows.
- * @property heightPx The height the spec moves [natural] to, or null when it keeps it, as
- *   [dev.jordond.filmstrip.geometry.effectiveHeight] reads it.
- * @property requested The frame the composition asks for, before any encoder ceiling, with the aspect it stands for.
- */
 internal class Framing(
   val firstClip: Clip,
   val firstVideo: VideoTrackInfo,
@@ -110,25 +84,11 @@ internal class Framing(
   val heightPx: Int?,
   val requested: MeasuredFrame,
 ) {
-  /**
-   * The frame [requested] is measured in whole pixels.
-   */
   val requestedSize: Size get() = requested.size
 
-  /**
-   * The frame [natural] is measured in whole pixels.
-   */
   val naturalSize: Size get() = natural.size
 }
 
-/**
- * Whether the streams copy across and what happens to an HDR grade.
- *
- * @property encodesHdr Whether the grade reaches an encoder, which is never true on a copy.
- * @property copyOpensAt Where the copy opens, or null when the export transcodes.
- * @property sdrForcedBy The ids of the effects that need SDR frames on an HDR source, empty when none do.
- * @property solidLimit Why the backend cannot lay a solid on this HDR grade, or null when nothing stops it.
- */
 internal class Grade(
   val sourceIsHdr: Boolean,
   val gradesAgree: Boolean,
@@ -142,18 +102,6 @@ internal class Grade(
   val solidLimit: String? = null,
 )
 
-/**
- * The codec, the encoder, and the frame and rate it is held to.
- *
- * @property ceiling The largest frame the encoder takes, with a still's bound folded in.
- * @property overCeiling Whether the requested frame sat above [ceiling] rather than only off the
- *   encoder's alignment.
- * @property floor The smallest frame the encoder takes, or null when nothing was asked of one.
- * @property underFloor Whether the frame was scaled up to reach [floor].
- * @property bitrate The video bitrate the encoder is handed, or null on a copy.
- * @property bitrateClamp The concession made when the bitrate sat above the encoder's ceiling.
- * @property keyFrameSpacing How many frames apart the encoder places key frames, or null on a copy.
- */
 internal class Encoding(
   val video: CodecChoice<VideoCodec>,
   val encoder: VideoEncoderCapability?,
@@ -169,9 +117,6 @@ internal class Encoding(
   val underFloor: Boolean = false,
 )
 
-/**
- * Every track laid onto the composition timeline, with every effect and audio effect its passes lowered.
- */
 internal class Timeline(
   val duration: Duration,
   val tracks: List<ResolvedTrack>,
@@ -181,9 +126,6 @@ internal class Timeline(
   val span: TimeRange = TimeRange.of(Duration.ZERO, duration)
 }
 
-/**
- * What one phase of a negotiation settled on, or why it refused.
- */
 internal sealed interface Phase<out T> {
   class Next<T>(
     val value: T,
@@ -194,9 +136,6 @@ internal sealed interface Phase<out T> {
   ) : Phase<Nothing>
 }
 
-/**
- * The value this phase settled on, or whatever [refuse] does with its refusal.
- */
 internal inline fun <T> Phase<T>.orElse(refuse: (FilmstripError) -> Nothing): T =
   when (this) {
     is Phase.Next -> value

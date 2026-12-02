@@ -45,13 +45,6 @@ import platform.CoreImage.kCIFormatRGBAf
 import platform.Foundation.NSFileManager
 import kotlin.math.abs
 
-/**
- * The centre pixel of [source] exported keeping its grade under [grade], in cd/m2.
- *
- * A reference frame carries a color effect at its identity, so it goes through the same encoder as the frame under
- * test rather than down the copy path. Fails the calling test when the plan is refused, the export fails or no frame
- * decodes, naming the grade by [at] when one is given.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun Filmstrip.exportedGradeLight(
   source: String,
@@ -88,14 +81,6 @@ internal suspend fun Filmstrip.exportedGradeLight(
   }
 }
 
-/**
- * Exports the PQ fixture under a softening contrast and holds it to [transformNits] of [lit], the same fixture's
- * centre at an identity grade.
- *
- * The bias arm of the matrix. A contrast pivots on mid grey, and where mid grey sits in light is the one thing the
- * reading fixes, so this is the case that tells a right white from a wrong one. Running the matrix on light itself
- * would pivot on a grey five times brighter and land nowhere near.
- */
 internal suspend fun Filmstrip.assertSofterContrastPivots(lit: List<Float>) {
   val graded = exportedGradeLight(hdrFixture(HdrTransfer.Pq)) { contrast(SOFTER_CONTRAST) }
   val matrix = matrixOf(Contrast(SOFTER_CONTRAST))
@@ -104,14 +89,6 @@ internal suspend fun Filmstrip.assertSofterContrastPivots(lit: List<Float>) {
   assertGraded(matrix, expected, graded, CONTRAST_DRIFT, lit, HdrTransfer.Pq)
 }
 
-/**
- * Holds every lit channel of [read] to [expected] within [drift], as a fraction of it.
- *
- * It also checks each wrong domain [matrix] could run in on [lit] lands more than twice [drift] off [expected] on at
- * least one lit channel, so a read held to [drift] fails on that mistake. Light is a wrong domain on either
- * [transfer]. HLG adds scene light, and the SDR signal of Core Image's light, which is a power of a colored pixel's
- * light that Core Image's decode does not give.
- */
 internal fun assertGraded(
   matrix: ColorMatrix,
   expected: FloatArray,
@@ -153,14 +130,6 @@ internal fun assertGraded(
   }
 }
 
-/**
- * The channels of a read that carry enough light to say anything.
- *
- * Measured against the brightest channel as well as against an absolute floor. A saturated color carries its dim
- * channel through 4:2:0 chroma, where the slop is a fraction of the bright channels rather than of the dim one, so a
- * channel far below them is moved more by the encode than by the effect. Fails the calling test when every channel
- * reads as black.
- */
 internal fun List<Float>.litChannels(): List<Int> {
   val floor = maxOf(FLOOR_NITS, (maxOrNull() ?: 0f) * FLOOR_FRACTION)
 
@@ -171,10 +140,6 @@ internal fun List<Float>.litChannels(): List<Int> {
   }
 }
 
-/**
- * The HLG codes Core Image encodes [nits] of linear BT.2020 light to, the inverse of the decode [hdrFrameOf] reads a
- * frame with.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun hlgCodesOfNits(nits: List<Float>): List<Float> =
   convertedColor(
@@ -185,16 +150,12 @@ internal fun hlgCodesOfNits(nits: List<Float>): List<Float> =
     kCGColorSpaceITUR_2100_HLG,
   )
 
-/**
- * The linear BT.2020 light in cd/m2 Core Image decodes HLG [codes] to, the way [hdrFrameOf] reads a frame.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun nitsOfHlgCodes(codes: List<Float>): List<Float> =
   convertedColor(codes, kCGColorSpaceITUR_2100_HLG, kCGColorSpaceExtendedLinearITUR_2020).map {
     it * HDR_DISPLAY_UNIT_NITS
   }
 
-// One flat pixel named in the space called [from] and rendered as float in the space called [to].
 @OptIn(ExperimentalForeignApi::class)
 private fun convertedColor(
   rgb: List<Float>,
@@ -234,17 +195,11 @@ private fun convertedColor(
 
 private const val PIXEL_CHANNELS = 4
 
-/**
- * The matrix [specs] fold to, applied in order.
- *
- * Fails the calling test when a spec is not a color matrix.
- */
 internal fun matrixOf(vararg specs: EffectSpec): ColorMatrix =
   specs.fold(ColorMatrix.Identity) { folded, spec ->
     folded.then(checkNotNull(colorMatrixOf(spec)) { "${spec.id} is not a color matrix" })
   }
 
-// A bias of one is reference white when the matrix is read as running on light.
 private fun ColorMatrix.onLight(lit: List<Float>): List<Float> {
   val (r, g, b) = lit
   val white = HDR_REFERENCE_WHITE_NITS
@@ -256,8 +211,6 @@ private fun ColorMatrix.onLight(lit: List<Float>): List<Float> {
   )
 }
 
-// The shared reading run on HLG scene light as if it were display light, which the system gamma raises once more on
-// the way back to the display.
 private fun ColorMatrix.onHlgScene(lit: List<Float>): List<Float> {
   val (r, g, b) = lit.map { hlgSceneFromDisplayNits(it) * HLG_NOMINAL_PEAK_NITS }
 
@@ -266,13 +219,9 @@ private fun ColorMatrix.onHlgScene(lit: List<Float>): List<Float> {
 
 private const val GRADE_CENTRE = 0.5f
 
-// A contrast that flattens rather than stretches, so no channel of the fixture goes looking for the ceiling.
 internal const val SOFTER_CONTRAST = 0.7f
 
-// How far a PQ contrast's read strays from the shared reading, as a fraction of it. Measured 0.56% on macOS and 1.97%
-// on the iOS simulator. Run on light it misses by 39.8% on macOS and 39.7% on the iOS simulator.
 private const val CONTRAST_DRIFT = 0.04f
 
-// The least light a channel carries before it says anything about a grade.
 internal const val FLOOR_NITS = 20f
 private const val FLOOR_FRACTION = 0.3f

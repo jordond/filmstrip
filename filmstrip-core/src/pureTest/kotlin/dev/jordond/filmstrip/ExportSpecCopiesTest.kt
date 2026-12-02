@@ -179,9 +179,6 @@ class ExportSpecCopiesTest {
   }
 }
 
-/**
- * Asserts each copy in [rows] equals its expected value and differs from [receiver], and that [receiver] is unchanged.
- */
 internal fun <T> copiesOf(
   receiver: T,
   vararg rows: Pair<T, T>,

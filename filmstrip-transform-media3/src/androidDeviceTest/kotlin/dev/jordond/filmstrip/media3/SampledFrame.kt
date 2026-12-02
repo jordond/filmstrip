@@ -19,18 +19,11 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
-/**
- * The first frame of a video the way Android plays it, decoded to a [Surface] and drawn through an external sampler,
- * so the OS picks the matrix.
- */
 internal class SampledFrame(
   private val width: Int,
   private val height: Int,
   private val rgba: ByteBuffer,
 ) {
-  /**
-   * The red, green and blue codes averaged over a small patch centred on the fractions [fx] and [fy] of the frame.
-   */
   fun rgbAt(
     fx: Float,
     fy: Float,
@@ -47,9 +40,6 @@ internal class SampledFrame(
   }
 }
 
-/**
- * Draws the first frame of [video] through `samplerExternalOES`, the sampler a player and media3 both read through.
- */
 internal fun sampledFirstFrame(video: File): SampledFrame {
   val extractor = MediaExtractorCompat()
   extractor.setDataSource(Uri.fromFile(video), 0L)
@@ -116,9 +106,6 @@ private fun MediaCodec.renderFirstFrame(extractor: MediaExtractorCompat) {
   error("no frame decoded in time")
 }
 
-/**
- * An OpenGL ES context current on the calling thread, over an RGBA pbuffer of [width] by [height].
- */
 private class PbufferGl(
   private val width: Int,
   private val height: Int,
@@ -170,7 +157,6 @@ private class PbufferGl(
     EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
     EGL14.eglDestroySurface(display, surface)
     EGL14.eglDestroyContext(display, context)
-    // The default display is shared with media3 in this process, so it is never terminated here.
     EGL14.eglReleaseThread()
   }
 

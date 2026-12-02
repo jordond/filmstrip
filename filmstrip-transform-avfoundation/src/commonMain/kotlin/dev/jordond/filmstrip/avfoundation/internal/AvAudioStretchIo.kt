@@ -43,12 +43,6 @@ import platform.darwin.OSStatus
 import platform.posix.memcpy
 import platform.posix.memset
 
-/**
- * Hands the time pitch unit source frames as it asks for them, a decoded buffer at a time.
- *
- * The engine only calls this from inside a render call, and renders one block at a time. Past the end of the source it
- * hands over silence, which the unit needs to flush its window and which pads a source shorter than its clip.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class DecodedFeed(
   private val decode: AVAssetReaderTrackOutput,
@@ -58,9 +52,6 @@ internal class DecodedFeed(
   private var offset = 0
   private var ended = false
 
-  /**
-   * The status a sample buffer refused to copy with, which stops the render once the engine's call returns.
-   */
   var failedStatus: Int? = null
     private set
 
@@ -94,7 +85,6 @@ internal class DecodedFeed(
     return NO_ERROR
   }
 
-  // Copies the next non-empty sample buffer into decoded, growing it when a buffer is larger than any before it.
   private fun nextBuffer(): Boolean {
     while (!ended) {
       val buffer = decode.copyNextSampleBuffer()
@@ -126,12 +116,6 @@ internal class DecodedFeed(
   }
 }
 
-/**
- * A CAF of PCM written a block at a time, closed by [close] rather than whenever the object is collected, so its
- * length is on disk before an asset reads it.
- *
- * @param float Whether the file holds 32-bit float samples rather than 16-bit ones.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class StretchFile(
   path: String,
@@ -199,19 +183,10 @@ internal class StretchFile(
   }
 }
 
-/**
- * The frames every block of a render holds.
- */
 internal const val RENDER_BLOCK_FRAMES: UInt = 4_096u
 
-/**
- * The bytes one sample of a rendered file holds when it holds 16-bit samples.
- */
 internal const val INT16_BYTES_PER_SAMPLE: Int = 2
 
-/**
- * The bytes one sample of a rendered file holds when it holds float samples.
- */
 internal const val FLOAT_BYTES_PER_SAMPLE: Int = 4
 
 private const val NO_ERROR = 0

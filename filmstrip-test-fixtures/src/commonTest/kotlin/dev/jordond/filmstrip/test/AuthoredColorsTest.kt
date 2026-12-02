@@ -5,12 +5,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The color-managed predictions and the tolerance every backend's authored-color pins read against.
- *
- * Both directions are pinned at mid grey against the figures Core Image was measured writing there,
- * and at both ends of the range, where color management leaves a code where it was.
- */
 class AuthoredColorsTest {
   @Test
   fun predictsAManagedMidGreyAtItsMeasuredCode() {

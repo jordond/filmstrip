@@ -12,10 +12,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The JVM mapping, in both directions. A desktop picker only ever hands back a file on disk, so
- * every arm here is a path.
- */
 class PlatformFilesJvmTest {
   private val file = File("clip.mp4").absoluteFile
 
@@ -91,7 +87,6 @@ class PlatformFilesJvmTest {
     assertFailsWith<IllegalStateException> { MediaOutput.ObjectUrl("blob:clip").toPlatformFile() }
   }
 
-  // Core's decoder answers null for every one of these, so each is refused the same way.
   private fun assertRefused(uri: String) {
     filePathOf(uri) shouldBe null
 

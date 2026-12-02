@@ -32,9 +32,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the demo's export folds baked story elements into the plan.
- */
 @OptIn(InternalFilmstripApi::class)
 class StoryExportTest {
   @Test

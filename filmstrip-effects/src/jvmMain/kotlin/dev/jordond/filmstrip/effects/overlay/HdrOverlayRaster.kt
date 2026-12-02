@@ -12,29 +12,11 @@ import java.awt.image.DataBuffer
 import java.awt.image.Raster
 import kotlin.math.roundToInt
 
-/**
- * An overlay picture carried onto an HDR grade's signal, as the bytes of a sixteen-bit RGBA PNG.
- *
- * Each texel's straight color goes through [pictureLight] and then [HdrTransfer.signalFromNits], so an opaque texel
- * holds the signal the grade writes that color's light at. Alpha is carried across untouched and the color stays
- * straight, so the graph can decode the color to light and read the alpha as the blend's mask. Sixteen bits hold
- * every ten-bit code the grade is written at.
- *
- * @property png The PNG's bytes.
- * @property size The picture's own size in pixels.
- */
 internal class HdrOverlayRaster(
   val png: ByteArray,
   val size: Size,
 )
 
-/**
- * Maps [picture] onto [transfer]'s signal.
- *
- * The picture comes from [storedPicture], so its texels reach the mapping as the samples it stores, at the depth it
- * stores them, with the color description that defines them, and [pictureLight] lands them in the grade's display
- * light. Every distinct color of a band of texels is mapped once, so a flat picture costs one conversion a band.
- */
 internal fun hdrOverlayRaster(
   picture: StoredPicture,
   transfer: HdrTransfer,
@@ -43,9 +25,6 @@ internal fun hdrOverlayRaster(
   return HdrOverlayRaster(rgba16Png(signalSamples(picture, transfer), size), size)
 }
 
-// The samples of the signal PNG, four unsigned sixteen-bit values a texel, written straight into the array the PNG is
-// encoded from. The texels are mapped in bands, and each band maps its own distinct colors once, so what is held beside
-// the samples is one band's table however many distinct colors the picture has.
 private fun signalSamples(
   picture: StoredPicture,
   transfer: HdrTransfer,
@@ -73,7 +52,6 @@ private fun signalSamples(
   return samples
 }
 
-// The signal each of [count] colors' light is written at, as sixteen-bit codes, three per color.
 private fun signalCodes(
   texels: FloatArray,
   count: Int,
@@ -90,11 +68,6 @@ private fun signalCodes(
   return codes
 }
 
-/**
- * The bytes of a [width] by [height] sixteen-bit RGBA PNG of [samples], four unsigned values a texel row by row.
- *
- * The alpha is straight, as the samples hold it.
- */
 internal fun wideRgbaPng(
   samples: IntArray,
   width: Int,

@@ -34,12 +34,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What media3 refuses of an animated picture and what it counts for one, before any frame is decoded.
- *
- * media3 holds a bitmap for every frame, so the count is made with the row [AnimatedCopies.Media3] names, and each
- * frame is uploaded whole, so the texture side is measured on the canvas.
- */
 class AnimatedPictureHostTest {
   private val overlay = ImageOverlay(ImageSource.Path("/fixtures/a.gif"), Corner.TopStart)
   private val bytes = AnimatedGifs.bytes(AnimatedPictures.CANVAS, AnimatedPictures.SHARED)
@@ -119,8 +113,6 @@ class AnimatedPictureHostTest {
     drawn.grid.cell shouldBe picture.canvas
   }
 
-  // The canvas is wider than it is tall, so the width is the longest side, and a side between the two ends is checked
-  // as well as the ends.
   @Test
   fun theTextureSideIsMeasuredOnTheCanvas() {
     val canvas = picture.canvas

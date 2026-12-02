@@ -8,9 +8,6 @@ import dev.jordond.filmstrip.effect.canonicalOrder
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The ordering guarantee, which is what makes normalised coordinates mean one thing.
- */
 class CanonicalOrderTest {
   @Test
   fun aBeneathOverlaysSpecRunsAheadOfEveryRankedOverlay() {
@@ -47,8 +44,6 @@ class CanonicalOrderTest {
 
   @Test
   fun callOrderIsNotHonoured() {
-    // Written in the order that would break: a watermark added before the crop that would
-    // otherwise cut it away.
     val declared =
       listOf(
         spec(EffectIds.IMAGE_OVERLAY, EffectStage.Composite),
@@ -82,8 +77,6 @@ class CanonicalOrderTest {
 
   @Test
   fun sizeIsDecidedLastWithinGeometry() {
-    // Placed anywhere but last, the size stage pins nothing: crop and rotation both change the
-    // frame after it. Asking for 1920x1080 with it first was measured producing 1080x608.
     val ordered =
       canonicalOrder(
         listOf(

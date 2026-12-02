@@ -9,9 +9,6 @@ import kotlinx.coroutines.launch
 import platform.AVFoundation.AVPlayerLayer
 import kotlin.test.Test
 
-/**
- * The seam a surface hands its layer across, against a player the preview factory built.
- */
 class AvPreviewSurfaceMediaTest {
   init {
     pumpMainRunLoopDuringContracts()

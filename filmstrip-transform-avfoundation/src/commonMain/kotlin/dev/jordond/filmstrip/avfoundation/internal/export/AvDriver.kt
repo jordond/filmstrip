@@ -56,12 +56,6 @@ import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.tracksWithMediaType
 import kotlin.time.Duration
 
-/**
- * The Apple export driver, on an AVFoundation reader and writer.
- *
- * What the encoders can do is read once per process in [avEncoderCapabilities], what runs is
- * built in [toAvComposition], and driving the two pumps is [WriterRun].
- */
 internal class AvDriver(
   private val prober: MediaProber,
   private val components: EngineComponents,
@@ -93,7 +87,6 @@ internal class AvDriver(
         } catch (_: AvLoweringFailure) {
           return@withContext OpeningRead.At(null)
         } catch (_: MediaBytesFileFailure) {
-          // The lowering resolves the same path next and refuses with the reason.
           return@withContext OpeningRead.At(null)
         }
       val track =
@@ -136,7 +129,6 @@ internal class AvDriver(
   ): Flow<ExportStatus> =
     flow {
       val stretched = StretchedAudio(bytesRoot, bakesEffects = true, render = renderClip)
-      // Rendering a clip's audio is the export's own first step and can run a long while before a frame is written.
       val startsEarly = stretched.mayRender(resolved)
       if (startsEarly) emit(ExportStatus.Started)
       try {
@@ -163,11 +155,6 @@ internal class AvDriver(
       }
     }
 
-  /**
-   * Settles everything that can fail before a reader or a writer exists, so the run itself has one
-   * shape. A clip at a speed other than 1 or with audio effects has its audio rendered here, which is the slow part
-   * of this for a long clip and stops when the collector cancels.
-   */
   private suspend fun prepare(
     resolved: ResolvedComposition,
     to: MediaSink,
@@ -210,13 +197,8 @@ internal class AvDriver(
   }
 }
 
-// avEncoderCapabilities opens a VideoToolbox session per codec down the resolution ladder plus a Main10 probe, and
-// what those sessions report belongs to the device rather than to whichever driver asked.
 private val processEncoders = ProcessProbe { avEncoderCapabilities() }
 
-/**
- * What Core Image can draw for an offline export.
- */
 internal fun coreImageRenderCapabilities(
   outputSize: Size,
   hdr: Boolean,
@@ -225,7 +207,6 @@ internal fun coreImageRenderCapabilities(
     api = RenderApi.Metal,
     supportsFragmentShader = true,
     supportsComputeShader = true,
-    // True only once the grade reaches the encoder, which is what [hdr] answers.
     supportsHdr = hdr,
     colorSpaces = setOf(ColorSpace.Bt709, ColorSpace.Bt601, ColorSpace.Bt2020),
     maxTextureSize = maxOf(outputSize.width, outputSize.height, MAX_TEXTURE_FLOOR),
@@ -233,8 +214,6 @@ internal fun coreImageRenderCapabilities(
       buildSet {
         add(RenderFeature.MultipassRender)
         add(RenderFeature.TextRendering)
-        // The tone map runs on a Metal kernel, and a device that cannot compile one is refused by toneMapLimit. It is
-        // not [hdr], which is true when a grade is being kept and so when nothing is being tone-mapped at all.
         add(RenderFeature.HdrToneMapping)
       },
   )

@@ -28,12 +28,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A pass whose texture matrix moves with composition time, drawn through a real export and read back.
- *
- * The passes here come from a resolver of the test's own, so what is measured is the compositor evaluating a moving
- * matrix per frame and keeping it in its place in the chain, not any one built-in effect.
- */
 class BrowserTimedPassMediaTest {
   @Test
   fun aTimedPassSamplesADifferentRegionOnEachSideOfItsSwitch() =
@@ -56,8 +50,6 @@ class BrowserTimedPassMediaTest {
       }
     }
 
-  // A crop, a mirror and a crop do not commute, and every other order of the three lands the probe on another band, so
-  // only the chain's own order reads the band worked out here.
   @Test
   fun aTimedPassBetweenFixedOnesKeepsChainOrder() =
     runTest {
@@ -153,7 +145,6 @@ private val TimedResolver =
 
 private fun resolved(pass: WebGlPass): EffectResolution = EffectResolution.Resolved(PlatformEffect(pass))
 
-// Only the horizontal axis matters to the banded fixture, so these read u alone.
 private fun regionMatrix(rect: NormalizedRect): FloatArray =
   floatArrayOf(rect.width, 0f, 0f, 0f, rect.height, 0f, rect.left, 1f - rect.bottom, 1f)
 

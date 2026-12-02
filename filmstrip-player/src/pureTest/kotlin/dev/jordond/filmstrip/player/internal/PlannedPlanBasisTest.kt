@@ -15,10 +15,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 
-/**
- * A planner that reads something besides the edit, the policy and the spec, like the kind of surface a preview draws
- * into, and what the engine does when that moves.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlannedPlanBasisTest {
   private val scope = TestScope()

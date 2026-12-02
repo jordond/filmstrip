@@ -5,9 +5,6 @@ import dev.jordond.filmstrip.ffmpeg.support.hostFfprobe
 import io.kotest.matchers.shouldBe
 import java.io.File
 
-/**
- * Writes a four second 320x240 gray clip with stereo pink noise, which ffmpeg's AAC encoder spends its full rate on.
- */
 internal fun noiseClip(): File {
   val clip = File.createTempFile("filmstrip-noise", ".mp4").also { it.delete() }
   ProcessBuilder(

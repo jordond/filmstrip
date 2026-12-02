@@ -13,9 +13,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The source a failed read is reported against when the backend does not say which one it was reading.
- */
 class ReadSourcesTest {
   private val fixture = PlannerFixture()
 
@@ -26,8 +23,6 @@ class ReadSourcesTest {
     resolved(Composition(listOf(Track(listOf(clip))))).readSources shouldBe clip.source.describe()
   }
 
-  // The primary repeats its first source after the second, and a looping bed lays its own source more than once, so
-  // each is named once in the order it was first laid.
   @Test
   fun `every source is named once in the order it is first laid`() {
     val first = fixture.clip(duration = 1.seconds)

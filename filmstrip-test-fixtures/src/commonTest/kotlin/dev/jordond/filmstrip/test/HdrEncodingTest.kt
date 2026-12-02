@@ -8,9 +8,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * How a capabilities answer reads as an HDR encoder, and that a failed query fails rather than skips.
- */
 class HdrEncodingTest {
   @Test
   fun answersWhatTheDeviceAdvertises() {

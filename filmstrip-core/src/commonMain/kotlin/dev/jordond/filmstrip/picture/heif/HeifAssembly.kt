@@ -14,8 +14,6 @@ import dev.jordond.filmstrip.picture.picturePeakBytes
 @InternalFilmstripApi
 public const val ASSEMBLY_TEXEL_BYTES: Long = 8L
 
-// The bytes putting a picture of [canvas] together from [inputs] holds at its peak, every input frame held at its own
-// size while the canvas is made, or null when that count does not fit in a Long.
 internal fun assemblyPeakBytes(
   canvas: Size,
   inputs: List<Size>,

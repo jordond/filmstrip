@@ -8,9 +8,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * A browser load whose first frame the decoder never hands back.
- */
 class WebFirstFrameRefusalTest {
   @Test
   fun `a load that draws no first frame fails the way an export of it would`() =

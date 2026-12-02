@@ -60,10 +60,6 @@ import dev.jordond.filmstrip.sample.ui.focusRing
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Duration
 
-/**
- * The line above a playground's picture: PREVIEW or ORIGINAL with its LED, then [middle] in amber and [output] in
- * coral.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StatusLine(
@@ -89,10 +85,6 @@ internal fun StatusLine(
   }
 }
 
-/**
- * A 16:9 picture that fetches [clip], then plays [edit] of it muted on a loop with a PLAY / PAUSE key. A failed fetch
- * says why and offers RETRY.
- */
 @Composable
 internal fun Picture(
   filmstrip: Filmstrip,
@@ -163,9 +155,6 @@ private fun Playing(
   }
 }
 
-/**
- * The Kotlin listing under a playground, values in coral, with a COPY key that hands [copy] the plain text.
- */
 @Composable
 internal fun CodePanel(
   lines: List<List<CodePart>>,
@@ -209,9 +198,6 @@ internal fun CodePanel(
   }
 }
 
-/**
- * Lays the blocks added in [content] out in [columns] equal columns, row by row.
- */
 @Composable
 internal fun Groups(
   columns: Int,
@@ -322,9 +308,6 @@ internal fun Led(colour: Color) {
   Box(Modifier.size(8.dp).background(colour, CircleShape))
 }
 
-/**
- * One of the nine named anchors, for a crop to keep or an overlay to sit at.
- */
 internal enum class NamedAnchor(
   val anchor: Anchor,
 ) {

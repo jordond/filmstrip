@@ -5,10 +5,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * A crop and a pan each name regions of the frame, and both refuse one that has no area or reaches outside it when
- * they are built, so no backend is handed a region it cannot sample.
- */
 class RegionRefusalTest {
   @Test
   fun aCropRefusesARegionItCannotKeep() {

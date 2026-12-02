@@ -32,10 +32,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A real media3 failure, played and exported through `Filmstrip`, reaches a diagnostic listener as exactly one failure
- * event that names media3 and carries media3's own code.
- */
 class AndroidFailureEventMediaTest {
   private val events = CopyOnWriteArrayList<DiagnosticEvent>()
 
@@ -106,9 +102,6 @@ class AndroidFailureEventMediaTest {
     return File(fixture.path).copyTo(File(contractContext().cacheDir, "failure-$name.mp4"), overwrite = true)
   }
 
-  // A clip cut short is refused by the probe before media3 opens it, and so is a garbled first sample. Filling the
-  // second half of the mdat with 0xFF leaves the container and the opening frames whole, and media3's extractor reads
-  // a NAL length of -1 once playback gets there.
   private fun garbledClip(): MediaSource {
     val copy = copyOfFixture("garbled")
     val bytes = copy.readBytes()
@@ -138,7 +131,6 @@ class AndroidFailureEventMediaTest {
     val TIMEOUT = 90.seconds
     val BUDGET = 45.seconds
 
-    // Long enough for a repeated error from the same failure to have reached the listener too.
     val SETTLE = 2.seconds
   }
 }

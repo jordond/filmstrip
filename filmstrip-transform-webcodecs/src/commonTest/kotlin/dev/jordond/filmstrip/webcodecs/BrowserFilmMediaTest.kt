@@ -51,13 +51,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * A [Film] drawn through the real browser compositor, read against [FilmSignal].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Film], so what the fixture's encoder and the decoder did to it is in
- * the expected value as well.
- */
 class BrowserFilmMediaTest {
   @Test
   fun aCompositionFilmLandsOnTheSignalAtAMidStrength() =
@@ -401,8 +394,6 @@ class BrowserFilmMediaTest {
       scale = SWATCH_SCALE,
     )
 
-  // The largest gap between the frame and the signal across rows and columns from edge to edge of the picture, in eight
-  // bit codes, with the glow worked out from the picture with no Film on it.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -478,15 +469,10 @@ private const val SWATCH_Y = 0.2
 private const val GLOW_READ_COLUMNS = 3
 private const val BAR_BLACK_CODES = 32
 
-// A read that stands clear of rounding one sigma past a bright edge at a mid strength.
 private const val GLOW_CODES = 2.0
 
-// A read and the picture it is held against each round to one eight bit code, and the blur targets each hold eight
-// bits under the gain. Measured at 0.99.
 private const val SIGNAL_CODES = 1.5
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1
 
-// What the encoder does to a soft glow.
 private const val EXPORT_CODES = 8.0

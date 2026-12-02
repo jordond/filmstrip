@@ -42,13 +42,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A [Digicam] drawn through the real browser compositor, read against [DigicamSignal.pixelAt].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Digicam], so what the fixture's encoder and the decoder did to it is
- * in the expected value as well.
- */
 class BrowserDigicamMediaTest {
   @Test
   fun aCompositionDigicamLandsOnTheSignalAtMidControls() =
@@ -279,8 +272,6 @@ class BrowserDigicamMediaTest {
     audio = AudioSpec.Remove,
   )
 
-  // A warm ramp from dark at the top to bright at the bottom on the left, against flat grey on the right, so the edge
-  // between them is dark against light at one end and light against dark at the other.
   private suspend fun rampClip(
     width: Int = WIDTH,
     height: Int = HEIGHT,
@@ -296,8 +287,6 @@ class BrowserDigicamMediaTest {
       },
     )
 
-  // The largest gap between the frame and the signal over every pixel a step apart, in eight bit codes, with the blur
-  // worked out from the picture with no Digicam on it.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -322,15 +311,11 @@ class BrowserDigicamMediaTest {
     return worst
   }
 
-  // A read rounds to one eight bit code, and the blur's target holds eight bits, which the halo and the clip gain
-  // scale up.
   private fun signalCodes(digicam: Digicam): Double {
     val params = DigicamParams.of(digicam)
     return ROUNDING_CODES + ROUNDING_CODES * params.haloGain * params.clipGain + SLACK_CODES
   }
 
-  // A frame scaled on the way in reaches the look finer than the eight bits the picture reads back at, and the halo
-  // and the clip gain scale that rounding up too.
   private fun scaledCodes(digicam: Digicam): Double {
     val params = DigicamParams.of(digicam)
     return signalCodes(digicam) + ROUNDING_CODES * (1.0 + params.haloGain) * params.clipGain
@@ -374,24 +359,19 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// The ramp's top colour and how far it climbs, which ends under white with a warm tint.
 private const val RAMP_RED = 40
 private const val RAMP_GREEN = 30
 private const val RAMP_BLUE = 20
 private const val RAMP_SPAN = 200
 
-// A halo that stands clear of rounding beside an edge, the columns read either side of it, and a blur weight that
-// moves a code.
 private const val HALO_CODES = 2.0
 private const val EDGE_COLUMNS = 4
 private const val REACHING_WEIGHT = 0.1
 
-// How much of the noise's reach a patch of this size has to show, and how far its mean may sit from nothing.
 private const val NEAR_REACH = 0.8
 private const val MEAN_CODES = 1.0
 
 private const val ROUNDING_CODES = 0.5
 private const val SLACK_CODES = 0.25
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

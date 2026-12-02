@@ -4,40 +4,14 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.test.HeifStills.int32
 import dev.jordond.filmstrip.test.HeifStills.uInt16
 
-/**
- * The picture an orientation test draws, and the tags that tell a decoder to turn or mirror a picture.
- *
- * The picture is [SIZE] as stored, painted in four quadrants of distinct colors with a one texel [MARKER] in its
- * top-left corner, so each of the eight orientations displays it differently and a quarter turn swaps its width and
- * height.
- *
- * The tagging functions write a tag into bytes a test already has rather than encoding anything. A JPEG, PNG or WebP
- * gets an Exif block whose IFD0 holds only the orientation, tag 274, big-endian. A HEIF file gets `irot` and `imir`
- * properties on its primary item. [tiff] writes a whole file of the picture, since a TIFF keeps the tag in the same
- * IFD as its samples.
- */
 public object OrientedPictures {
-  /**
-   * The picture's width and height as stored, before any orientation is applied.
-   */
   public val SIZE: Size = Size(6, 4)
 
-  /**
-   * The packed ARGB color of the stored picture's top-left texel.
-   */
   public const val MARKER: Int = 0xFFF0F0F0.toInt()
 
-  /**
-   * The packed ARGB colors of the stored picture's quadrants, top-left, top-right, bottom-left then bottom-right.
-   *
-   * The top-left quadrant holds [MARKER] in its corner texel.
-   */
   public val QUADRANTS: List<Int> =
     listOf(0xFFE02020.toInt(), 0xFF20C020.toInt(), 0xFF2040E0.toInt(), 0xFFE0E020.toInt())
 
-  /**
-   * The stored picture's texels as packed ARGB, row by row from the top-left.
-   */
   public fun samples(): IntArray =
     IntArray(SIZE.width * SIZE.height) { index ->
       val right = index % SIZE.width >= SIZE.width / 2
@@ -45,11 +19,6 @@ public object OrientedPictures {
       if (index == 0) MARKER else QUADRANTS[(if (bottom) 2 else 0) + (if (right) 1 else 0)]
     }
 
-  /**
-   * The stored picture as an untagged eight-bit RGBA PNG, as the bytes of the file.
-   *
-   * It is written the way [OverlayPixels.pngOf] writes one, unfiltered rows in stored deflate blocks.
-   */
   public fun png(): ByteArray {
     val texels = samples()
     val rows = (0 until SIZE.height).fold(ByteArray(0)) { bytes, row -> bytes + rowOf(texels, row) }
@@ -60,15 +29,6 @@ public object OrientedPictures {
       OverlayPixels.chunk("IEND", ByteArray(0))
   }
 
-  /**
-   * The stored picture as a big-endian, uncompressed TIFF, as the bytes of the file.
-   *
-   * IFD0 describes one strip of eight-bit RGBA samples with unassociated alpha. An [orientation] is written as tag 274
-   * exactly as given, so a value outside 1 to 8 is written too.
-   *
-   * @param orientation The orientation to tag, or null for no tag at all.
-   * @throws IllegalArgumentException When [orientation] does not fit an unsigned 16-bit value.
-   */
   public fun tiff(orientation: Int? = null): ByteArray {
     orientation?.let(::requireOrientation)
     val texels = samples()
@@ -94,16 +54,6 @@ public object OrientedPictures {
     return TIFF_HEADER + ifd(entries(stripOffset)) + strip
   }
 
-  /**
-   * [jpeg] with an APP1 Exif segment tagging [orientation], as the bytes of the file.
-   *
-   * The segment goes straight after the start of image marker, or after an APP0 segment when one comes first. Any
-   * Exif segment [jpeg] already had ahead of its scan is dropped. Every other byte is kept as it was.
-   *
-   * @param orientation The value of tag 274, written as given, so it may sit outside 1 to 8.
-   * @throws IllegalArgumentException When [jpeg] does not start with a start of image marker, or [orientation] does
-   * not fit an unsigned 16-bit value.
-   */
   public fun taggedJpeg(
     jpeg: ByteArray,
     orientation: Int,
@@ -130,15 +80,6 @@ public object OrientedPictures {
       app1 + kept + jpeg.copyOfRange(offset, jpeg.size)
   }
 
-  /**
-   * [png] with an `eXIf` chunk tagging [orientation] straight ahead of its first `IDAT`, as the bytes of the file.
-   *
-   * Any `eXIf` chunk [png] already had is dropped. Every other chunk is kept as it was, in its order.
-   *
-   * @param orientation The value of tag 274, written as given, so it may sit outside 1 to 8.
-   * @throws IllegalArgumentException When [png] has no PNG signature or no `IDAT` chunk, or [orientation] does not
-   * fit an unsigned 16-bit value.
-   */
   public fun taggedPng(
     png: ByteArray,
     orientation: Int,
@@ -164,18 +105,6 @@ public object OrientedPictures {
     return out
   }
 
-  /**
-   * [webp] with an `EXIF` chunk tagging [orientation], as the bytes of the file.
-   *
-   * A simple WebP, `VP8` or `VP8L`, becomes an extended one led by a `VP8X` chunk, its canvas the bitstream's size and
-   * its alpha flag set when the `VP8L` header or an `ALPH` chunk says the picture has alpha. An extended one keeps its
-   * `VP8X` with the Exif flag set. Either way the `EXIF` chunk goes after the image data and ahead of any `XMP ` or
-   * unknown chunk, any it already had is dropped, and every other chunk is kept as it was, in its order.
-   *
-   * @param orientation The value of tag 274, written as given, so it may sit outside 1 to 8.
-   * @throws IllegalArgumentException When [webp] is not a RIFF WebP led by a `VP8`, `VP8L` or `VP8X` chunk, or
-   * [orientation] does not fit an unsigned 16-bit value.
-   */
   public fun taggedWebp(
     webp: ByteArray,
     orientation: Int,
@@ -211,50 +140,19 @@ public object OrientedPictures {
     return "RIFF".encodeToByteArray() + int32LittleEndian(body.size) + body
   }
 
-  /**
-   * [heif] with `irot` and `imir` properties on its primary item, as the bytes of the file.
-   *
-   * The properties are appended to `ipco`, `irot` ahead of `imir`, and associated as essential at the end of the
-   * primary item's `ipma` entry, so a reader applies the turn before the mirror. Every enclosing box grows to fit, and
-   * each `iloc` extent that pointed past `meta` is moved by the bytes `meta` grew. Every other byte is kept as it was.
-   *
-   * @param quarterTurns The `irot` angle in anticlockwise quarter turns, from 0 to 3, or null for no `irot`.
-   * @param mirrorAxis The `imir` axis, 0 to exchange the top and bottom rows and 1 to exchange the left and right
-   * columns, as libheif, libavif and ffmpeg apply it, or null for no `imir`.
-   * @throws IllegalArgumentException When both are null or out of range, when [heif] has no `meta` with `pitm`, `iloc`,
-   * `ipco` and an `ipma` entry for the primary item, when that entry names a property past the end of `ipco`, or when
-   * the primary item already carries `irot` or `imir`.
-   */
   public fun taggedHeif(
     heif: ByteArray,
     quarterTurns: Int?,
     mirrorAxis: Int?,
   ): ByteArray = HeifOrientation.tagged(heif, quarterTurns, mirrorAxis)
 
-  /**
-   * [heif] with [properties] on its primary item, as the bytes of the file.
-   *
-   * The properties are appended to `ipco` in the order given and associated as essential at the end of the primary
-   * item's `ipma` entry, so a reader applies them after every property the item already lists, in that order. Every
-   * enclosing box grows and every `iloc` extent past `meta` moves, as [taggedHeif] does.
-   *
-   * @throws IllegalArgumentException When [heif] has no `meta` with `pitm`, `iloc`, `ipco` and an `ipma` entry for
-   * the primary item, or when that entry names a property past the end of `ipco`.
-   */
   public fun heifWithProperties(
     heif: ByteArray,
     properties: List<ByteArray>,
   ): ByteArray = HeifOrientation.withProperties(heif, properties)
 
-  /**
-   * An `irot` property turning a picture [quarterTurns] quarter turns anticlockwise, from 0 to 3.
-   */
   public fun quarterTurn(quarterTurns: Int): ByteArray = HeifStills.box("irot", byteArrayOf(quarterTurns.toByte()))
 
-  /**
-   * A `clap` property keeping a [width] by [height] clean aperture, moved from the picture's centre by
-   * [horizontalOffset] and [verticalOffset] over [offsetDenominator]. The width and height are whole texels.
-   */
   public fun cleanAperture(
     width: Int,
     height: Int,
@@ -288,11 +186,9 @@ public object OrientedPictures {
     require(orientation in 0..UINT16_MAX) { "Tag 274 is an unsigned 16-bit value, not $orientation." }
   }
 
-  // A big-endian TIFF holding IFD0 with tag 274 alone, as eXIf, an Exif APP1 and a WebP EXIF chunk all carry it.
   private fun exifTiff(orientation: Int): ByteArray =
     TIFF_HEADER + ifd(listOf(TiffEntry(ORIENTATION, SHORT, listOf(orientation))))
 
-  // IFD0 at offset 8, its entries in tag order, followed by the values too long to sit in an entry.
   private fun ifd(entries: List<TiffEntry>): ByteArray {
     val sorted = entries.sortedBy { it.tag }
     var outside = ByteArray(0)
@@ -368,7 +264,6 @@ public object OrientedPictures {
   private val TIFF_HEADER = "MM".encodeToByteArray() + byteArrayOf(0, 42, 0, 0, 0, 8)
   private val EXIF_HEADER = "Exif".encodeToByteArray() + byteArrayOf(0, 0)
 
-  // The extended WebP chunks that come ahead of EXIF, the color profile, animation and image data.
   private val IMAGE_CHUNKS = setOf("ICCP", "ANIM", "ANMF", "ALPH", "VP8 ", "VP8L")
 
   private const val SOI = 0xFFD8
@@ -380,7 +275,6 @@ public object OrientedPictures {
   private const val JPEG_MARKER_BYTES = 2
   private const val JPEG_SEGMENT_HEADER_BYTES = 4
 
-  // A chunk's length, type and checksum around its data.
   private const val PNG_CHUNK_OVERHEAD = 12
   private const val NO_FILTER: Byte = 0
   private const val RGBA: Byte = 6

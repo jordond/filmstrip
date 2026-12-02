@@ -71,28 +71,12 @@ import dev.jordond.filmstrip.style.TextStyle
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Every knob the editor exposes, held as compose state and lowered onto a [Composition] on
- * demand.
- *
- * One field per parameter of the built-in effect catalogue, so nothing in `filmstrip-effects` is
- * reachable from the library but unreachable from the sample.
- */
 @Stable
 public class EditState {
-  /**
-   * The turn and the mirroring every clip gets.
-   */
   val transform: TransformState = TransformState()
 
-  /**
-   * The colour grade every clip gets.
-   */
   val grade: GradeState = GradeState()
 
-  /**
-   * Which of the two the transform and adjust panels are editing.
-   */
   var scope: EditScope by mutableStateOf(EditScope.Edit)
 
   var cropMode: CropMode by mutableStateOf(CropMode.Off)
@@ -209,9 +193,6 @@ public class EditState {
   val cropAnchor: Anchor
     get() = Anchor(cropAnchorX, cropAnchorY)
 
-  /**
-   * Moves the rectangle crop to [rect].
-   */
   fun setCropRect(rect: NormalizedRect) {
     cropLeft = rect.left
     cropTop = rect.top
@@ -222,17 +203,11 @@ public class EditState {
   val textAnchor: Anchor
     get() = Anchor(textAnchorX, textAnchorY)
 
-  /**
-   * Moves the text overlay to [anchor].
-   */
   fun setTextAnchor(anchor: Anchor) {
     textAnchorX = anchor.x
     textAnchorY = anchor.y
   }
 
-  /**
-   * Snaps the watermark to the corner and margin that bring it to [anchor] on a frame of [frame].
-   */
   fun setWatermarkAnchor(
     anchor: Anchor,
     frame: Size,
@@ -278,9 +253,6 @@ public class EditState {
         AudioMode.AudioOnly -> AudioSpec.AudioOnly
       }
 
-  /**
-   * The grid the watermark picture is cut into, or null while it plays as one picture.
-   */
   val watermarkSheet: SpriteSheet?
     get() =
       if (watermarkSheetEnabled) {
@@ -294,23 +266,14 @@ public class EditState {
         null
       }
 
-  /**
-   * The format the tape look plays, the one [tapeStock] is a speed of.
-   */
   val tapeFormat: TapeFormat
     get() = TapeFormat.of(tapeStock)
 
-  /**
-   * Puts the tape look and the tape audio on [format] at the speed it starts on.
-   */
   fun selectTapeFormat(format: TapeFormat) {
     tapeStock = format.default
     tapeAudioStock = format.default
   }
 
-  /**
-   * Puts every knob back where it started, for the editor's reset action.
-   */
   fun reset() {
     transform.reset()
     grade.reset()
@@ -419,16 +382,8 @@ public class EditState {
     public const val WHITE: Int = 0xFFFFFFFF.toInt()
     public const val BLACK: Int = 0xFF000000.toInt()
 
-    /**
-     * The radius a vignette has until its slider moves. The library keeps its own default private, so this repeats
-     * it and a test holds the two together.
-     */
     public const val VIGNETTE_RADIUS: Float = 0.75f
 
-    /**
-     * The softness a vignette has until its slider moves, repeated from the library the way [VIGNETTE_RADIUS] is.
-     * A test holds the two together.
-     */
     public const val VIGNETTE_SOFTNESS: Float = 0.45f
   }
 }

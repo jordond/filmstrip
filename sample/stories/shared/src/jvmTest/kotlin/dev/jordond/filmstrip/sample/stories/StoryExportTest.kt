@@ -62,9 +62,6 @@ import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the stage bakes for a story and the plan an export runs with it.
- */
 @OptIn(ExperimentalTestApi::class, InternalFilmstripApi::class)
 class StoryExportTest {
   private val stage = ComposedOverlayState()

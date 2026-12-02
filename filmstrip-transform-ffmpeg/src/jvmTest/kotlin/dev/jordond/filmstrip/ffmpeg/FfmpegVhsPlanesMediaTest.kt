@@ -20,9 +20,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A VHS drawn from live planes reads no differing sample against its `geq` graph.
- */
 class FfmpegVhsPlanesMediaTest {
   private val draw = FilterFrames()
 
@@ -159,7 +156,6 @@ class FfmpegVhsPlanesMediaTest {
       false
   }
 
-  // A preview only seeks a single clip's timeline, so this reads the look's frames that far in on the clock.
   private suspend fun assertAgreesPastSeek(
     rate: String,
     look: Vhs = LOOK,
@@ -168,7 +164,6 @@ class FfmpegVhsPlanesMediaTest {
     assertFormsAgree(draw.composition(listOf(clip)), SEEK_FRAMES, at = LONG_SEEK)
   }
 
-  // The tick a frame's exact time gives, written over the frame's number so it can stand in for the look's clock.
   private suspend fun assertReadsExactTicks(
     rate: String,
     tick: String,
@@ -184,8 +179,6 @@ class FfmpegVhsPlanesMediaTest {
     }
   }
 
-  // A clip on a microsecond time base with a trimmed one ahead of it puts its frames on exact whole microseconds of the
-  // composition, read from the top since a timeline of two clips has no seek.
   private suspend fun assertAgreesPlaced(
     rate: String,
     shift: Duration,
@@ -213,7 +206,6 @@ class FfmpegVhsPlanesMediaTest {
     const val TICK_FRAMES = 24
     val LOOK = Vhs()
 
-    // Mid snow in a band that rolls through the frame every two and a half seconds, so every frame read holds some.
     val SNOWY = Vhs(intensity = 0.8f, tracking = Tracking.Rolling(2.5.seconds, height = 0.2f, snow = 0.6f))
     val LONG_SEEK = 27_636_000.microseconds
   }

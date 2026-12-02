@@ -27,15 +27,6 @@ import platform.Foundation.NSError
 import platform.Foundation.NSFileWriteNoPermissionError
 import platform.Foundation.NSFileWriteOutOfSpaceError
 
-/**
- * Which half of the pipeline reported a failure.
- *
- * A reader and a writer fail for different reasons and AVFoundation reuses codes across both.
- * `AVErrorUnknown` off the reader is a source that could not be decoded. Off the writer it is an
- * encode that did not land.
- *
- * @property codecRole The side of a codec this half runs, the reader decoding and the writer encoding.
- */
 internal enum class FailingSide(
   val codecRole: CodecRole,
 ) {
@@ -43,18 +34,6 @@ internal enum class FailingSide(
   Writer(CodecRole.Encoder),
 }
 
-/**
- * Classifies what AVFoundation reported into filmstrip's own error model.
- *
- * The numeric codes are the stable part of the contract, so they are what this branches on. An
- * unrecognised code falls back on [side]. [FilmstripError.Underlying] stays for codes from outside the
- * domains this knows.
- *
- * @param codec The codec the plan asked for, named when the failure is about encoding.
- * @param side Which half of the pipeline reported it.
- * @param source What was being read, named when the failure is about the input.
- * @param sink Where the output was going, named when the failure is about the destination.
- */
 internal fun NSError.toFilmstripError(
   codec: VideoCodec,
   side: FailingSide,
@@ -91,8 +70,6 @@ internal fun NSError.toFilmstripError(
     -> {
       FilmstripError.NoEncoder(codec, detail)
     }
-    // Hardware codec access is revoked, not lost. The app was suspended or another process took
-    // the session. Both read the same way to a caller, who has to start the export again.
     AVErrorDecoderTemporarilyUnavailable,
     AVErrorEncoderTemporarilyUnavailable,
     AVErrorSessionHardwareCostOverage,

@@ -167,7 +167,6 @@ class ComposedOverlayKeysTest {
             if (event.type == KeyEventType.KeyDown) keyed.passed += event.key
             false
           }.focusRequester(focus)
-          // The modifier brings its own focus target, so only a disabled one needs a stand-in to take the key.
           .then(if (enabled) Modifier else Modifier.focusable())
           .composedOverlayKeys(
             transform = transform,

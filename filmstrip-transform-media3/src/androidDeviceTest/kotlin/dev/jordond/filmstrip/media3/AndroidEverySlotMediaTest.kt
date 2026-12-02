@@ -42,10 +42,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An export writes one frame on every slot of the grid, whatever rate its sources run at and whatever speed its clips
- * play at, and each slot shows the sample the shared rule picks for it.
- */
 class AndroidEverySlotMediaTest {
   private val probe = Media3ExportProbe()
   private val engine =
@@ -131,8 +127,6 @@ class AndroidEverySlotMediaTest {
       assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(30)))
     }
 
-  // One sample a second at 0.1x holds each for 10 s, longer than a float speed can land a stretch of exactly, so
-  // the pace writes the next sample a step off its key.
   @Test
   fun aSampleHeldForSecondsWritesEverySlotOfItsHold() =
     runTest(timeout = TIMEOUT) {
@@ -150,7 +144,6 @@ class AndroidEverySlotMediaTest {
       assertEverySlot(listOf(Clip(MediaSource.of(fast.path))), gridSpec(FrameRate.of(30)))
     }
 
-  // At 1.5 times speed every slot skips one frame and a half, so slots alternate between skipping one and two.
   @Test
   fun aSixtyFramesASecondSourceSpedUpWritesOneFramePerSlotWithMixedDrops() =
     runTest(timeout = TIMEOUT) {
@@ -167,8 +160,6 @@ class AndroidEverySlotMediaTest {
       }
     }
 
-  // media3 takes a whole rate as a video's cap, so a 60 fps source runs at 30 under it and the nearest frame rule
-  // still has to find every frame it names.
   @Test
   fun aSixtyFramesASecondSourceAtAnNtscRateWritesTheNearestFrameOnEverySlot() =
     runTest(timeout = TIMEOUT) {
@@ -177,7 +168,6 @@ class AndroidEverySlotMediaTest {
       assertEverySlot(listOf(Clip(MediaSource.of(fast.path))), gridSpec(FrameRate.ntsc(30)))
     }
 
-  // 1.010 s is 30.27 slots at 30000/1001, so the cut sits between two slots and rounds down onto one.
   @Test
   fun aCutBetweenTwoNtscSlotsWritesTheNearestFrameOnEverySlotOfBoth() =
     runTest(timeout = TIMEOUT) {
@@ -196,7 +186,6 @@ class AndroidEverySlotMediaTest {
       assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 2.0)), gridSpec(FrameRate.ntsc(24)))
     }
 
-  // Half the fixture's height, so the export transcodes rather than copies the source's own frames through.
   @Test
   fun anNtscSourceExportsOnItsOwnGrid() =
     runTest(timeout = TIMEOUT) {
@@ -213,10 +202,6 @@ class AndroidEverySlotMediaTest {
       assertOnTheSlots(videoSampleTimes(file), slots, NtscClip.RATE)
     }
 
-  /**
-   * Exports [clips] as one track and holds the file to one sample on each slot the plan covers, each showing the sample
-   * the shared rule names for that slot.
-   */
   private suspend fun assertEverySlot(
     clips: List<Clip>,
     spec: ExportSpec,
@@ -254,9 +239,6 @@ class AndroidEverySlotMediaTest {
     }
   }
 
-  /**
-   * Exports [edit] and holds the file to one sample on each slot the plan covers, on the grid, returning the file.
-   */
   private suspend fun assertSampleOnEverySlot(
     edit: Composition,
     spec: ExportSpec,
@@ -283,12 +265,6 @@ class AndroidEverySlotMediaTest {
       }
     }
 
-  // The encoder's limit: at the rate media3 picks when none is asked, OMX.google.h264.encoder's rate control starves
-  // the last frames of a half speed export, slot 118 of 120 down to 176 bytes, until the band reads 148 from the
-  // sample shown and 148 from the one beside it. At this rate every slot of an export at half, 0.7, 1 and 2 times speed
-  // reads 35 or more nearer its own sample, half speed 45. A Codec2 hardware encoder on a phone at its default rate
-  // writes the opening slots so coarse they read 168 to 198 from both their own sample and the one beside it. The band
-  // counts the encode as noise, so a file it is read off is written at the rate the parity suites name.
   private fun gridSpec(frameRate: FrameRate) =
     ExportSpec(heightPx = 240, frameRate = frameRate, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
 

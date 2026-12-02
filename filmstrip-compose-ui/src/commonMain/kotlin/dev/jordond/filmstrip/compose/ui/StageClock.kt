@@ -26,12 +26,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 
-/**
- * The playhead a stage draws its timed elements at, fed from the stage's player.
- *
- * The position and the duration are snapshot state, so a draw that reads [time] runs again as the playhead moves and
- * nothing recomposes. The player is only listened to while an element holds the clock through [retain].
- */
 @Stable
 internal class StageClock {
   private var player: VideoPlayer? = null
@@ -41,20 +35,10 @@ internal class StageClock {
   var readers by mutableIntStateOf(0)
     private set
 
-  /**
-   * The composition's whole length, which is the span a composition level overlay is drawn over, or null while there
-   * is no player or it has no duration yet.
-   */
   fun span(): TimeRange? = duration?.takeIf { it > Duration.ZERO }?.let { TimeRange.of(Duration.ZERO, it) }
 
-  /**
-   * The player's position held inside [span], or null where [span] is.
-   */
   fun time(): Duration? {
     val length = duration?.takeIf { it > Duration.ZERO } ?: return null
-    // A player parked at the end reads the duration while it shows the last frame. The preview reports no frame rate,
-    // so that frame's own time is unknown and the position is held just under the end instead, which is under one
-    // frame away from it.
     return positionNanos.nanoseconds.coerceIn(Duration.ZERO, length - BELOW_END)
   }
 
@@ -64,7 +48,6 @@ internal class StageClock {
     if (readers > 0) read()
   }
 
-  // The first reader takes a reading on the spot, so the frame it is first drawn on is already at the playhead.
   fun retain() {
     if (readers++ == 0) read()
   }
@@ -94,9 +77,6 @@ internal class StageClock {
 
 internal val LocalStageClock = compositionLocalOf<StageClock?> { null }
 
-/**
- * Keeps [clock] on [player]'s playhead for as long as an element on the stage reads it.
- */
 @Composable
 internal fun StageClockFeed(
   player: VideoPlayer?,
@@ -111,13 +91,6 @@ internal fun StageClockFeed(
   }
 }
 
-/**
- * What one element is drawn with at the stage's playhead, answered by the sampler an export draws its overlay with.
- *
- * [frame] is null while the playhead is outside the element's window. An element held still, or one on a stage whose
- * clock has no time, is drawn as authored at its own opacity. The values are snapshot state, so a draw reading
- * [frame] runs again when any of them or the playhead moves.
- */
 @OptIn(InternalFilmstripApi::class)
 @Stable
 internal class ElementTiming(
@@ -148,9 +121,6 @@ internal class ElementTiming(
   }
 }
 
-/**
- * Remembers the timing of one element on [clock] and holds the clock while the element has a window or an animation.
- */
 @Composable
 internal fun rememberElementTiming(
   clock: StageClock?,

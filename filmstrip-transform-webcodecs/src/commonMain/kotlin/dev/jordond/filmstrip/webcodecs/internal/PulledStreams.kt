@@ -14,13 +14,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * What a mediabunny sink yields, pulled one at a time so a reader is fed only as fast as it reads.
- *
- * @param site The decoder behind the sink, named on a failure while pulling. Null for a sink that decodes nothing.
- * @param release Frees a value whose reader was cancelled before it got it. A value with nothing to
- * free passes an empty one.
- */
 internal class PulledStream<T : JsAny>(
   private val iterator: MediabunnyIterator<T>,
   private val site: CodecSite? = null,
@@ -28,9 +21,6 @@ internal class PulledStream<T : JsAny>(
 ) {
   private var finished = false
 
-  /**
-   * The next value, or null once the sink has yielded its last or this was closed.
-   */
   suspend fun next(): T? {
     if (finished) return null
     val step =
@@ -46,10 +36,6 @@ internal class PulledStream<T : JsAny>(
     return step.value
   }
 
-  /**
-   * Releases what the sink holds for this stream. A reader that stops before the track's end has to say so, or the
-   * sink stays alive holding what nobody will read.
-   */
   fun close() {
     if (finished) return
     finished = true
@@ -57,22 +43,8 @@ internal class PulledStream<T : JsAny>(
   }
 }
 
-/**
- * Decoded frames, pulled one at a time so the pipeline decodes only as fast as it encodes.
- */
 internal typealias FrameStream = PulledStream<VideoSample>
 
-/**
- * Random access into one video track: the frame at a time, or a forward run from a time.
- *
- * A sibling to [FrameStream] rather than a replacement for it. The export walks a track forwards and
- * needs nothing else, while a preview lands on an arbitrary position and then reads on from there.
- *
- * Every frame handed out is the caller's to close.
- *
- * @param site The decoder behind the sink, named on a failure while decoding.
- * @param release Frees a frame whose caller was cancelled before it got it.
- */
 internal class FrameSampler(
   private val sink: VideoSampleSink,
   private val site: CodecSite? = null,
@@ -114,12 +86,6 @@ internal class FrameSampler(
   }
 }
 
-/**
- * The frame [nearerOf] picks at [timestampUs] from what [next] hands over, reading a second frame only when the first
- * sits before that time. Null when [next] has nothing at all.
- *
- * The frame not chosen goes to [release], and so does the first frame when reading the second fails or is cancelled.
- */
 internal suspend fun nearestOf(
   timestampUs: Double,
   release: (VideoSample) -> Unit,
@@ -140,11 +106,6 @@ internal suspend fun nearestOf(
   return chosen
 }
 
-/**
- * Whichever of the two frames either side of [sourceUs] [nearestSourceFrame] picks.
- *
- * An export draws this frame at a slot, and a preview has to draw the same one.
- */
 internal fun nearerOf(
   current: VideoSample?,
   ahead: VideoSample?,
@@ -155,7 +116,4 @@ internal fun nearerOf(
   return if (nearestSourceFrame(times, sourceUs.microseconds) == 1) ahead else current
 }
 
-/**
- * Decoded audio samples, pulled one at a time the same way [FrameStream] pulls frames.
- */
 internal typealias SampleStream = PulledStream<AudioSample>

@@ -31,12 +31,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * The canvas color of AVIF stills whose primary item is an `iovl`, decoded by this ffmpeg.
- *
- * The fill is sRGB, and each test reads it where no input covers the canvas against the codes core's shared functions
- * give for the picture's own color and coding.
- */
 class FfmpegPictureOverlayColorMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -80,8 +74,6 @@ class FfmpegPictureOverlayColorMediaTest {
     read(one) shouldBe read(two)
   }
 
-  // A reader draws an AVIF or HEIC in the color core reads out of its container, which for an iovl is its own colr
-  // ahead of its inputs', so the fill converts into that one and not into what ffmpeg carries from the inputs.
   @Test
   fun `an overlay tagged apart from its inputs paints its canvas color in the overlay's own color`() {
     if (!fixture.available()) return
@@ -134,8 +126,6 @@ class FfmpegPictureOverlayColorMediaTest {
     }
   }
 
-  // The canvas of [bytes], an overlay of one input [side] texels wide on a canvas twice that, reads [expected] in the
-  // middle of its uncovered half, each channel within one code.
   private fun assertFill(
     bytes: ByteArray,
     side: Int,
@@ -153,7 +143,6 @@ class FfmpegPictureOverlayColorMediaTest {
   private companion object {
     val decoder = FfmpegPictureDecoder(hostFfmpeg)
 
-    // A mid saturation sRGB fill, neither a primary nor white, that Display P3 stores in other codes.
     val MID_FILL = listOf(0xC000, 0x7000, 0x5000, 65535)
     const val WIDE = 65535
     const val WIDE_PER_BYTE = 257
@@ -161,7 +150,6 @@ class FfmpegPictureOverlayColorMediaTest {
     const val SRGB_TRANSFER = 13
     const val BT709_MATRIX = 1
 
-    // The ten-bit 4:4:4 AV1 still the identity tests decode, 600, 300 and 900 at every sample, and its av1C.
     val TEN_BIT_CODESTREAM = hex("0a053808bf6e903214100000000ff88ee1f7cb9ac19a970152a7393a20")
     val TEN_BIT_AV1C = hex("0000000c" + "61763143" + "81204000")
 

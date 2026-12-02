@@ -8,10 +8,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What every target reports for a still, so a header read only has to answer the bounds and the
- * orientation and the rest is settled here.
- */
 class ImageMediaInfoTest {
   @Test
   fun theDeclaredDurationIsWhatTheInfoReports() {
@@ -30,8 +26,6 @@ class ImageMediaInfoTest {
     video.rotationDegrees shouldBe 0
   }
 
-  // displaySize is what a target sizes an output from, so a photo a phone stored sideways has to
-  // report the frame it is shown at rather than the one it was written at.
   @Test
   fun aQuarterTurnSwapsTheDisplayedSides() {
     val info = imageMediaInfoOf(PHOTO, ORIENTATION_ROTATE_90, "jpeg", 4.seconds)
@@ -51,8 +45,6 @@ class ImageMediaInfoTest {
     video.rotationDegrees shouldBe 180
   }
 
-  // Other is what makes videoCodecOf name no codec, which is what stops a copy being
-  // planned over pixels no muxer carries. The format still travels, for a bug report to read.
   @Test
   fun theCodecNamesTheStillFormatAndIsRecognisedAsNothing() {
     val info = imageMediaInfoOf(PHOTO, EXIF_ORIENTATION_NORMAL, "heic", 4.seconds)
@@ -91,8 +83,6 @@ class ImageMediaInfoTest {
     info.isExportable.shouldBeTrue()
   }
 
-  // The four mirrored orientations sit in the middle of the range and are the ones a mapping that
-  // multiplied the tag out would get wrong. Each reports the turn it shares with its twin.
   @Test
   fun aMirroredOrientationReportsTheTurnItSharesWithItsTwin() {
     imageRotationOf(ORIENTATION_FLIP_HORIZONTAL) shouldBe imageRotationOf(EXIF_ORIENTATION_NORMAL)
@@ -116,9 +106,6 @@ class ImageMediaInfoTest {
   }
 
   private companion object {
-    /**
-     * Landscape, so a quarter turn is observable and the two sides can never be confused.
-     */
     val PHOTO = Size(4032, 3024)
 
     const val ORIENTATION_FLIP_HORIZONTAL = 2

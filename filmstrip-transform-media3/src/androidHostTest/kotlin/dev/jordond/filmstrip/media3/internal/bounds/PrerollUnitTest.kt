@@ -3,10 +3,6 @@ package dev.jordond.filmstrip.media3.internal.bounds
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Which access unit [prerollUnitOf] opens a clip's audio decode on, for a trim start inside a unit, on one, and inside
- * the track's first.
- */
 class PrerollUnitTest {
   @Test
   fun `a start inside a unit opens on the unit before it`() {
@@ -31,7 +27,6 @@ class PrerollUnitTest {
   }
 
   private companion object {
-    // AAC access units of 1024 frames at 48 kHz, in the whole microseconds a container times them in.
     val UNITS = (0L until 16L).map { it * 1_024 * 1_000_000 / 48_000 }
   }
 }

@@ -30,13 +30,6 @@ import dev.jordond.filmstrip.sample.ui.SliderRow
 import dev.jordond.filmstrip.sample.ui.Tokens
 import kotlin.math.roundToInt
 
-/**
- * The desktop's panel for the selected element: a caption's face, colour, plate, alignment and entrance, then any
- * element's size, turn and timing, and a button to delete it.
- *
- * Every control writes through the editor, so a slider here and a drag on the picture move the same element the same
- * way.
- */
 @Composable
 internal fun Inspector(
   editor: StoryEditor,

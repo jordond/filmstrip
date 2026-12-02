@@ -34,14 +34,8 @@ import platform.CoreImage.CIVector
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The chain's steps read on a signal rather than on light: the blurred cover of a kept HDR grade on its SDR signal, and
- * a half transparent frame blended over the fill on the stored codes.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ChainFrameSignalHardwareTest {
-  // The cover of a frame on a kept PQ grade, a bright strip over a dim base, blurred on the SDR signal. The strip
-  // starts just outside the left crop line, so a blur held at the frame's edge reads apart from one held at the crop's.
   @Test
   fun `a blurred cover on a kept PQ grade lands on the shared plan on the sdr signal`() {
     val frame =
@@ -133,7 +127,6 @@ class ChainFrameSignalHardwareTest {
     )
   }
 
-  // A grey of [level] over the rect, as display light that may run past one.
   private fun grey(
     level: Double,
     x: Double,
@@ -153,16 +146,12 @@ class ChainFrameSignalHardwareTest {
       )
 
   private companion object {
-    // Core Image's Gaussian against the plan on the SDR signal a kept grade is blurred on, held to two eight bit codes
-    // as a GaussianBlur on Core Image is.
     const val KEPT_BLUR_LEVEL = 2.0 / 255.0
     const val HALF_CODE_ALPHA = 128
     const val CODE_BLEND_LEVEL = 1.0
 
-    // A sigma of 16 pixels on the square, the size the Core Image blur tests of a kept grade run at.
     const val KEPT_RADIUS = 0.16f
 
-    // Display light with reference white at one, the levels the Core Image blur tests of a kept grade use.
     const val BRIGHT_LIGHT = 1.6
     const val DIM_LIGHT = 0.1
     const val STRIP_FROM = 14.0
@@ -172,5 +161,4 @@ class ChainFrameSignalHardwareTest {
   }
 }
 
-// The SDR signal of display light with reference white at one.
 private fun signalOf(light: Double): Double = sdrSignalFromNits(light * HDR_REFERENCE_WHITE_NITS)

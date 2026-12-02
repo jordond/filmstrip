@@ -16,20 +16,9 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Composition-level geometry, checked against the pixels a real export writes.
- *
- * Every clip here is 16:9, so a square [Crop] at [Fit.Crop] has to take a region away and a square
- * one at [Fit.Contain] has to leave bars instead. Reading the same point on both is what separates a
- * crop that ran from one that resolved to nothing, which a plan alone cannot tell apart.
- */
 class AndroidGeometryMediaTest {
   private val probe = Media3ExportProbe()
 
-  // A square crop measured against a square output finds no aspect to trim, resolves to nothing,
-  // and leaves the 16:9 frame letterboxed into the square instead. The contained export is the
-  // control: it proves the sample point sits where a bar would be, so the cropped export reading
-  // anything else is the crop having really run.
   @Test
   fun aCompositionCropTakesTheFrameDownRatherThanLettingItBeLetterboxed() =
     runTest(timeout = TIMEOUT) {
@@ -69,10 +58,8 @@ class AndroidGeometryMediaTest {
   )
 
   private companion object {
-    // The fixture is 640x360, so a square crop of it keeps its full height.
     val SQUARE = Size(360, 360)
 
-    // Inside the bar a square Fit.Contain crop of a 16:9 clip leaves along its top edge.
     const val EDGE_Y = 0.05f
     const val CENTRE_X = 0.5f
 

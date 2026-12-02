@@ -9,10 +9,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * The reader that turns a container walk's short reads of a URL into a few range requests, against a server that is
- * a byte array here.
- */
 class RangedUrlTest {
   private val file = ByteArray(RANGE_BLOCK * 2 + 1000) { (it * 31 + it / RANGE_BLOCK).toByte() }
   private val asked = mutableListOf<Pair<Long, Int>>()

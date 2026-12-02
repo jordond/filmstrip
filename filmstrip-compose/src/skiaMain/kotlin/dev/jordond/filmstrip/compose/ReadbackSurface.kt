@@ -25,17 +25,6 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Draws the frame the pipeline already produced, pulled through [VideoPlayer.readback].
- *
- * The frame is the same framebuffer the encoder takes, drawn into a Compose `Canvas`. Everything a
- * native surface has to settle, such as the surface class, the player layer and touch delivery
- * through a transparent cut-out, is interop that a Compose draw sidesteps.
- *
- * @param player The player to pull frames from.
- * @param modifier Applied to the canvas.
- * @param contentScale How the video fills the space it is given.
- */
 @Composable
 internal fun ReadbackSurface(
   player: VideoPlayer,
@@ -46,11 +35,8 @@ internal fun ReadbackSurface(
   var frame by remember(player) { mutableStateOf<ImageBitmap?>(null) }
 
   LaunchedEffect(player) {
-    // collectLatest, so a readback still in flight is cancelled when the playhead moves past it.
     player.readbackPositions(FRAME_TICK).collectLatest { position ->
       val next = player.frameAt(position)
-      // Each frame is its own Skia bitmap rather than a shared one, so the tick it is replaced on
-      // is also the tick nothing else can still be drawing from it.
       frame?.closeSkiaBacking()
       frame = next
     }
@@ -69,17 +55,12 @@ private fun ImageBitmap.closeSkiaBacking() {
   asSkiaBitmap().close()
 }
 
-// Converted only once the readback has landed, so a tick the playhead already moved past never allocates a bitmap
-// nobody draws.
 private suspend fun VideoPlayer.frameAt(position: Duration): ImageBitmap? =
   when (val result = readback.frameAt(position)) {
     is ReadbackResult.Success -> result.frame.toImageBitmap()
     is ReadbackResult.Failure -> null
   }
 
-// Sizes the video rectangle to the composition's output aspect. The effect pipeline preserves that
-// aspect and letterboxes, so a rectangle laid out from the source aspect turns mostly black once
-// effects are on.
 private fun DrawScope.drawPreview(
   frame: ImageBitmap?,
   outputSize: Size,
@@ -99,6 +80,4 @@ private fun DrawScope.drawPreview(
   )
 }
 
-// 30 Hz. The readback is pull-based and this is a display path, so a tick faster than the frame
-// rate only queues work the next tick cancels.
 private val FRAME_TICK = 33.milliseconds

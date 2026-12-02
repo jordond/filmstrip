@@ -21,9 +21,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * The container an export resolves to, the codecs picked to fit it, and the containers refused before anything runs.
- */
 class ContainerChoiceTest {
   private val fixture = PlannerFixture()
 

@@ -85,10 +85,6 @@ import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.font.FontWeight as ComposeFontWeight
 import dev.jordond.filmstrip.geometry.Size as FrameSize
 
-/**
- * What the stage draws where there is no picture to draw: the same edit, laid out from its
- * parameters rather than rendered.
- */
 @Composable
 internal fun StageSchematic(
   state: SampleAppState,
@@ -101,8 +97,6 @@ internal fun StageSchematic(
     val frameHeight = maxHeight
     val shorterSide = min(frameWidth.value, frameHeight.value).dp
 
-    // Folded once per grade rather than once per recomposition, since dragging a slider anywhere
-    // else on the screen recomposes this.
     val graded = remember(edit.grade.effects) { Modifier.fillMaxSize().colorGraded(edit.grade.effects) }
 
     Box(graded) {
@@ -160,8 +154,6 @@ private fun FrameContent(
   var offsetX = 0.dp
   var offsetY = 0.dp
 
-  // Offsets are measured from the centre, because that is where a box places a child larger than
-  // itself no matter what alignment it was given.
   when {
     edit.cropMode == CropMode.Rect && edit.cropRect.isValid && applyRectCrop -> {
       val rect = edit.cropRect
@@ -170,7 +162,6 @@ private fun FrameContent(
       offsetX = -contentWidth * rect.left - (frameWidth - contentWidth) / 2f
       offsetY = -contentHeight * rect.top - (frameHeight - contentHeight) / 2f
     }
-    // The stage is the crop's canvas, so the frame sits where the library's own placement puts it in there.
     edit.cropMode == CropMode.Aspect && edit.cropFit != Fit.Crop -> {
       val placed =
         placeIn(
@@ -211,9 +202,6 @@ private fun FrameContent(
   }
 }
 
-/**
- * A stand-in frame with enough asymmetry that a rotation, a flip and a crop are all legible.
- */
 @Composable
 private fun SyntheticFrame(
   rotationDegrees: Int,
@@ -265,7 +253,6 @@ private fun DrawScope.drawTestCard(
     drawLine(gridColor, Offset(0f, height * i / 3f), Offset(width, height * i / 3f), strokeWidth = 1f)
   }
 
-  // A corner block and an up arrow, so a rotation and a flip both change something obvious.
   drawRect(
     color = Tokens.amber,
     topLeft = Offset(unit * 0.06f, unit * 0.06f),
@@ -384,11 +371,6 @@ private fun WatermarkOverlay(
   }
 }
 
-/**
- * What the stage says about a preview that is not playing, or null while it is.
- */
-
 private const val BLUR_GAIN = 6f
 
-// What a stage dimension is multiplied by before it is handed to the placement, which measures whole pixels.
 private const val PLACEMENT_SCALE = 1_000

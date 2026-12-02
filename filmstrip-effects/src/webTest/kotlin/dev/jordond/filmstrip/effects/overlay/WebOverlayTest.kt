@@ -76,7 +76,6 @@ class WebOverlayTest : WebOverlayCase() {
       }
     }
 
-  // A turned picture is refused with the size it is shown at, the size every other part of the resolver places.
   @Test
   fun aTurnedPictureIsRefusedAtTheSizeItIsShown() =
     runTest {
@@ -96,7 +95,6 @@ class WebOverlayTest : WebOverlayCase() {
       refused.message shouldBe picturePastTextureSide(shown.width, shown.height, longest - 1, WEBGL)
     }
 
-  // The bitmap keeps the stored codes, so the compositor needs the color the picture's own bytes describe.
   @Test
   fun aTaggedImageCarriesTheColorItsBytesDescribe() =
     runTest {
@@ -128,8 +126,6 @@ class WebOverlayTest : WebOverlayCase() {
       }
     }
 
-  // The compositor converts a PNG from the samples it stores, so a sixteen-bit one keeps the low byte of each sample
-  // that a bitmap drops.
   @Test
   fun aPngCarriesTheSamplesItStores() =
     runTest {
@@ -145,8 +141,6 @@ class WebOverlayTest : WebOverlayCase() {
       (sixteenBit.rgba.first().toInt() and 0xFFFF) shouldBe SIXTEEN_BIT_SAMPLE
     }
 
-  // The browser decodes a picture with no orientation applied. A PNG's samples are laid out the way core reads its
-  // eXIf, and the resolver places the picture at the size that shows it.
   @Test
   fun aPngWithAnExifOrientationCarriesItsSamplesLaidOutTheWayCoreReadsIt() =
     runTest {
@@ -163,8 +157,6 @@ class WebOverlayTest : WebOverlayCase() {
       }
     }
 
-  // A JPEG reaches the compositor as the bitmap the browser decodes it to, as stored, with the turn the compositor
-  // lays it out by and placed at the size that turn shows it at.
   @Test
   fun aJpegWithAnExifOrientationIsUploadedAsStoredAndPlacedTurned() =
     runTest {
@@ -181,8 +173,6 @@ class WebOverlayTest : WebOverlayCase() {
       }
     }
 
-  // Chrome turns a JPEG by its tag even with imageOrientation none, so a bitmap at the stored size on every
-  // orientation means the browser was handed the tag written as 1.
   @Test
   fun theBrowserDecodesEveryTaggedPictureAsStored() =
     runTest {
@@ -208,8 +198,6 @@ class WebOverlayTest : WebOverlayCase() {
     return overlayOf(resolver.resolve(image, CAPABILITIES, ATTRIBUTES))
   }
 
-  // The rows, samples and bitmap a PNG holds are counted before anything is decoded, so one just past the ceiling is
-  // refused by its size and one at it is drawn.
   @Test
   fun aPngWhosePeakPassesTheCeilingIsRefusedNamingItsSize() =
     runTest {
@@ -224,7 +212,6 @@ class WebOverlayTest : WebOverlayCase() {
       at.shouldBeInstanceOf<OverlayDecode.Decoded>()
     }
 
-  // Only the header is written, which is all the count reads, so a picture this large costs nothing to refuse.
   @Test
   fun theCeilingHoldsA48MpPngAtEitherDepthAndRefusesA64MpSixteenBitOne() =
     runTest {
@@ -274,8 +261,6 @@ class WebOverlayTest : WebOverlayCase() {
     assertUnsupportedNaming(uri, BuiltInEffectResolver().resolve(image, CAPABILITIES, ATTRIBUTES))
   }
 
-  // The compositor maps the raster onto the grade's light itself, so the resolver hands back the same
-  // raster whatever the transfer.
   @Test
   fun overlaysOnAnHdrGradeResolveOnBothTransfers() =
     runTest {
@@ -307,11 +292,8 @@ class WebOverlayTest : WebOverlayCase() {
     Composition(listOf(Track(listOf(Clip(MediaSource.ofUri("blob:clip"), effects = listOf(effect))))))
 
   private companion object {
-    // A sample whose low byte is not its high byte, so it is not an eight-bit code times 257.
     const val SIXTEEN_BIT_SAMPLE = 0xA012
 
-    // A picture two texels wide and one tall, red then green.
-    // The OrientedPictures quadrants 48 by 32, written by ImageMagick 7 as a JPEG at quality 90 with no metadata.
     val JPEG =
       (
         "ffd8ffe000104a46494600010100000100010000ffdb0043000302020302020303030304030304050805050404050a070706" +
@@ -326,7 +308,6 @@ class WebOverlayTest : WebOverlayCase() {
       ).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
     val JPEG_SIZE = Size(48, 32)
 
-    // Display P3 primaries, the sRGB transfer, the identity matrix and full range.
     const val CICP = "cICP"
     val CICP_DISPLAY_P3 = byteArrayOf(12, 13, 0, 1)
   }

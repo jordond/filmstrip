@@ -9,11 +9,6 @@ import dev.jordond.filmstrip.effects.color.saturation
 import dev.jordond.filmstrip.effects.color.sepia
 import dev.jordond.filmstrip.effects.spatial.vignette
 
-/**
- * The picture looks a swipe steps through, each a short chain of colour effects under the elements.
- *
- * @property label The name flashed on the picture when the look is picked.
- */
 internal enum class StoryLook(
   val label: String,
   private val lower: EffectsBuilder.() -> Unit,
@@ -26,14 +21,8 @@ internal enum class StoryLook(
   Noir("Noir", { grayscale().contrast(1.3f).vignette(0.6f) }),
   ;
 
-  /**
-   * The effects this look puts on the composition, none for [Original].
-   */
   val effects: List<EffectSpec>
     get() = EffectsBuilder().apply(lower).build()
 
-  /**
-   * The look a swipe back lands on, wrapping from the first to the last.
-   */
   fun previous(): StoryLook = entries[(ordinal + entries.size - 1) % entries.size]
 }

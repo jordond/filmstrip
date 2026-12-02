@@ -39,14 +39,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * HEICs with a `clap` on their primary item, drawn on the ffmpeg backend at the crop core reads.
- *
- * ffmpeg 8.0.1 and 9.0.2 crop an AVIF or HEIC by its `clap` themselves, with `-noautorotate` or without, so the decoder
- * is handed the file with its `clap` dropped and decodes the whole stored frame. The SDR graph then opens a PNG of
- * that decode cut at [pictureCropOf]'s rectangle and laid out by [pictureOrientationOf], held texel by texel against
- * the same picture without a `clap` cut and laid out by the shared functions.
- */
 class FfmpegOverlayClapMediaTest {
   @Test
   fun `the decoder decodes every clapped picture uncropped once the drop takes its clap`() {
@@ -79,8 +71,6 @@ class FfmpegOverlayClapMediaTest {
     }
   }
 
-  // ffmpeg's limit: a data URI only ffmpeg opens leaves core no bytes to read a tag or a clap from, so a PNG tagged 6
-  // is drawn as stored and a clapped HEIC at the size ffmpeg decodes it to, cut by nothing here.
   @Test
   fun `a picture only ffmpeg opens is drawn as ffmpeg decodes it`() {
     val png = OrientedPictures.png()
@@ -114,13 +104,11 @@ class FfmpegOverlayClapMediaTest {
     return (read.shouldBeInstanceOf<OverlayPictureRead.Read<*>>().value).shouldBeInstanceOf<DecodedPicture>()
   }
 
-  // The size and packed codes of the PNG an SDR graph opens for an overlay of bytes.
   private fun openedCodes(bytes: ByteArray): Pair<Size, IntArray> {
     decodedOf(still)
     return openedCodes(ImageSource.ofBytes(bytes))
   }
 
-  // The size and packed codes of the PNG an SDR graph opens for an overlay of image, which has to be one it decodes.
   private fun openedCodes(image: ImageSource): Pair<Size, IntArray> {
     val spec = ImageOverlay(image, Corner.TopStart)
     val resolved =
@@ -159,8 +147,6 @@ class FfmpegOverlayClapMediaTest {
         storedSize = FRAME,
       )
 
-    // A centred and an offset clean aperture, and an offset one listed after a quarter turn, which crops the turned
-    // frame and which core carries back to the stored picture.
     val CLAPPED =
       mapOf(
         "centred" to listOf(OrientedPictures.cleanAperture(40, 24)),

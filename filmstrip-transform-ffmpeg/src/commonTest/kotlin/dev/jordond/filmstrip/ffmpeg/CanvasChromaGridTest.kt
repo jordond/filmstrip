@@ -46,20 +46,12 @@ import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where a clip that leaves a 16:9 output's bars lands, read off the graph against the shared placement.
- *
- * The clip's 21:9 canvas around a frame of odd height leaves the content an odd row down the output. Its tail pads it
- * there exactly when the chain is still in the 4:4:4 its canvas was built in, and on the even row above when nothing
- * moved the chain off 4:2:0.
- */
 class CanvasChromaGridTest {
   private val landscape = MediaSource.of("/clips/landscape.mp4")
   private val odd = MediaSource.of("/clips/odd.mkv")
 
   private val infos = mapOf(landscape to info(Size(1920, 1080)), odd to info(ODD_SOURCE))
 
-  // The overlay reads the canvas, so the canvas is built in 4:4:4 ahead of it and the chain is still in it at the tail.
   @Test
   fun `a clip tail after an odd canvas pads on the shared row`() {
     val effects = listOf(WIDE_CANVAS, logo())
@@ -72,8 +64,6 @@ class CanvasChromaGridTest {
     graph shouldContain "pad=w=${output.width}:h=${output.height}:x=${rect.left}:y=${rect.top}:color="
   }
 
-  // With nothing reading the canvas none is built, so the chain stays in the 4:2:0 it was decoded in and pad's own
-  // grid is the one the offset lands on.
   @Test
   fun `a clip tail with no canvas pads on the even row at or above the shared one`() {
     val effects = listOf(WIDE_CANVAS)
@@ -87,7 +77,6 @@ class CanvasChromaGridTest {
     graph shouldContain "pad=w=${output.width}:h=${output.height}:x=$x:y=$y:color="
   }
 
-  // A Vhs leaves the frame in 4:2:0 whatever it was handed, so the tail after it lands on the even row above.
   @Test
   fun `a clip tail after a vhs pads on the even row at or above the shared one`() {
     val effects = listOf(WIDE_CANVAS, logo(), Vhs())
@@ -101,7 +90,6 @@ class CanvasChromaGridTest {
     graph shouldContain "pad=w=${output.width}:h=${output.height}:x=$x:y=$y:color="
   }
 
-  // A Film ends in 4:2:0 on either of its paths, so the tail after it lands on the even row above too.
   @Test
   fun `a clip tail after a film pads on the even row at or above the shared one`() {
     listOf(Film(), Film(grain = 0.5f, halation = 0f), Film(grain = 0f, halation = 0.5f)).forEach { film ->
@@ -117,7 +105,6 @@ class CanvasChromaGridTest {
     }
   }
 
-  // A Crt ends in 4:2:0 too, off its gbrap round trip.
   @Test
   fun `a clip tail after a crt pads on the even row at or above the shared one`() {
     val effects = listOf(WIDE_CANVAS, logo(), Crt())

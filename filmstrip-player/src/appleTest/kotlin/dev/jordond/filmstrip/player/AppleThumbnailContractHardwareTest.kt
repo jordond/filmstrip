@@ -23,13 +23,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * What the strip's frames have to agree with, which is the file an export writes.
- *
- * A thumbnail is a third lowering of the same edit, beside the preview and the export, and it is
- * the one nobody looks at closely. These pin it to the export the same way [ApplePixelContractHardwareTest]
- * pins the preview.
- */
 class AppleThumbnailContractHardwareTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -57,12 +50,6 @@ class AppleThumbnailContractHardwareTest {
       }
     }
 
-  /**
-   * The caption is laid out against the frame the export writes and only the raster comes down, so
-   * a strip frame breaks its lines on the same words. Laid out against the strip's own width the
-   * caption takes a different number of lines, which moves the plate and drops both metrics well
-   * below these thresholds.
-   */
   @Test
   fun `a thumbnail under a caption breaks its lines where the export does`() =
     contractTest {
@@ -89,15 +76,6 @@ class AppleThumbnailContractHardwareTest {
       }
     }
 
-  /**
-   * A precise request pins the generator's tolerances to zero, and the video composition every
-   * lowering here attaches renders on the output's frame grid, so the frame is the exact one under
-   * both settings and this holds the source to the tighter of the two bounds either way.
-   *
-   * The position sits well inside a group of pictures. A generator handed the bare asset instead,
-   * or left to its default tolerances with nothing forcing the grid, answers from the sync sample
-   * eight frames further on and fails this.
-   */
   @Test
   fun `a thumbnail lands on the frame asked for however precise the request was`() =
     contractTest {
@@ -117,14 +95,6 @@ class AppleThumbnailContractHardwareTest {
       }
     }
 
-  /**
-   * A strip frame drawn from a photo rather than from a decoded clip.
-   *
-   * A still holds no track of its own and takes its slot from a generated segment, so the claim
-   * that thumbnails come free once the export draws one is worth measuring rather than inheriting.
-   * The frame is asked for inside the photo's span and not at either edge of it, then compared
-   * against the file an export of the same edit writes at the time that came back.
-   */
   @Test
   fun `a thumbnail inside a photo's span matches the export`() =
     contractTest {
@@ -137,8 +107,6 @@ class AppleThumbnailContractHardwareTest {
         val frame = thumbnail.frame()
         frame.size shouldBe FIXTURE_FRAME
 
-        // The photo itself, not only agreement with the export. Both lowerings drawing the seed's
-        // own black frame would agree with each other and be wrong together.
         frame.centre() shouldBeCloseTo PHOTO_COLOR
 
         assertFramesSimilar(
@@ -164,8 +132,6 @@ class AppleThumbnailContractHardwareTest {
 
       delivered.value shouldBe null
 
-      // The same source and the same request, uncancelled, so the silence above is cancellation
-      // rather than a source that cannot serve this edit at all.
       val served = source(request).awaitThumbnail(request)
       served.image.close()
     }
@@ -174,20 +140,13 @@ class AppleThumbnailContractHardwareTest {
     createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the fixture")
 
   private companion object {
-    // Any value. The source does not read it, and these tests never ask twice under one revision.
     const val REVISION = 1L
 
-    // The thresholds ApplePixelContractHardwareTest measured for a capped render of this caption against a
-    // resampled export.
     const val CAPTION_MIN_PSNR_DB = 25.0
     const val CAPTION_MIN_SSIM = 0.96
   }
 }
 
-/**
- * Asks for one thumbnail and suspends until it arrives, failing the test when it cannot be made or
- * does not arrive in time.
- */
 private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   awaitStep("a thumbnail at ${request.position}") {
     suspendCancellableCoroutine { continuation ->
@@ -203,14 +162,8 @@ private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): F
     }
   }
 
-/**
- * How far the frame that came back sits from the time [asked] for, in either direction.
- */
 private fun FrameResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
 
-/**
- * This thumbnail's pixels, in the form the comparison helpers take.
- */
 private fun FrameResult.Success.frame(): TestFrame = image.toTestFrame()
 
 private fun PlatformImage.toTestFrame(): TestFrame = TestFrame(toRgba8888(), Size(widthPx, heightPx))

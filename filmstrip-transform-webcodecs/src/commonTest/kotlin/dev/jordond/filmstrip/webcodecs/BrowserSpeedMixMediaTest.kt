@@ -32,12 +32,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * What the export mix writes for a clip that plays at another speed, read in output time against the shared functions.
- *
- * The level is read as RMS and never as a peak, since a stretch overlapping grains is free to move a single tone's
- * peak and the other backends do the same.
- */
 class BrowserSpeedMixMediaTest {
   @Test
   fun aClipKeepsItsPitchLengthAndLevelAtEverySpeed() =
@@ -59,8 +53,6 @@ class BrowserSpeedMixMediaTest {
       }
     }
 
-  // The tone moves part of the way through the source, so a slice cut one to one reads the wrong tone at the middle
-  // of a clip even though both ends of it agree.
   @Test
   fun aTrimmedClipReadsTheSourceTheSharedFunctionsNameAtEveryOutputTime() =
     runTest {
@@ -94,7 +86,6 @@ class BrowserSpeedMixMediaTest {
         (STEPPED_HZ plusOrMinus DOMINANT_STEP_HZ)
     }
 
-  // A window boundary is where a stretcher that started over would jump phase, so the fixture crosses a good many.
   @Test
   fun aSpedClipCrossesWindowsWithoutAClick() =
     runTest {
@@ -141,7 +132,6 @@ class BrowserSpeedMixMediaTest {
       decoded.decodes shouldBe 1
     }
 
-  // A fade reads output time, so the middle of the curve has to land at the middle of the clip on the timeline.
   @Test
   fun aFadeOnASpedClipFollowsItsCurveInOutputTime() =
     runTest {
@@ -161,7 +151,6 @@ class BrowserSpeedMixMediaTest {
       }
     }
 
-  // The source a stretcher reads runs through it and is not held, so going faster costs a window nothing extra.
   @Test
   fun aFasterClipCostsAWindowNoMoreThanOneAtSpeedOne() {
     val hour = 1.seconds * SECONDS_PER_HOUR
@@ -243,7 +232,6 @@ class BrowserSpeedMixMediaTest {
 
   private fun TimeRange.endInclusiveOrThrow(): Duration = start + checkNotNull(duration)
 
-  // Enough source that the output runs long enough to read, whichever way the speed goes.
   private fun sourceLengthFor(speed: Double): Duration =
     when {
       speed < 0.1 -> 0.5.seconds

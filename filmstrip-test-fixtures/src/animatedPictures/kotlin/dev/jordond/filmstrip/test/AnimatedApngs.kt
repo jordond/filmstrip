@@ -6,23 +6,7 @@ import dev.jordond.filmstrip.test.AnimatedPictures.Disposal
 import dev.jordond.filmstrip.test.AnimatedPictures.Fraction
 import dev.jordond.filmstrip.test.AnimatedPictures.Op
 
-/**
- * Writes the operation lists of [AnimatedPictures] as APNG files, whole in Kotlin, with stored deflate blocks.
- */
 public object AnimatedApngs {
-  /**
-   * The bytes of an APNG of [canvas] holding [ops].
-   *
-   * @param plays The count `acTL` stores, where zero is forever.
-   * @param sixteenBit Whether the file stores 16-bit samples, each 8-bit texel written as the sample 257 times it.
-   * @param defaultIsFrame Whether the default image is the first frame. When it is not, the default image is a flat
-   * magenta that no frame holds, written ahead of every frame.
-   * @param fractions The delays to store in place of each frame's own, as a numerator over a denominator.
-   * @param indexed Whether the file stores 8-bit palette indices behind a `PLTE` and a `tRNS` chunk, one entry for
-   * every distinct texel of [ops], instead of RGBA.
-   * @throws IllegalArgumentException when [defaultIsFrame] and the first frame is not the whole canvas, or [fractions]
-   * is not one a frame.
-   */
   public fun bytes(
     canvas: Size,
     ops: List<Op>,
@@ -37,15 +21,6 @@ public object AnimatedApngs {
     return concat(out)
   }
 
-  /**
-   * Writes the APNG [bytes] makes for the same arguments to [sink], the signature and then one chunk a call, so a
-   * caller that streams it never holds more than one frame of the file.
-   *
-   * @param cicp The four bytes of a `cICP` chunk written after the header, primaries, transfer, matrix and range, as
-   * [withCicp] adds it, or null for a file that carries no color description.
-   * @param sink Takes each part of the file in order.
-   * @throws IllegalArgumentException for the same arguments [bytes] refuses.
-   */
   public fun write(
     canvas: Size,
     ops: List<Op>,
@@ -95,11 +70,6 @@ public object AnimatedApngs {
     sink(pngChunk("IEND", ByteArray(0)))
   }
 
-  /**
-   * [file] with a `cICP` chunk of [cicp] written after its header, so its color is described.
-   *
-   * @param cicp The four bytes of the chunk, primaries, transfer, matrix and range.
-   */
   public fun withCicp(
     file: ByteArray,
     cicp: ByteArray,
@@ -113,12 +83,6 @@ public object AnimatedApngs {
     return out
   }
 
-  /**
-   * An APNG of [frames] frames of [NoisyPng], frame `n` made from seed `n`, each covering the canvas and shown
-   * for 40 ms.
-   *
-   * The first frame is the default image and the file plays forever.
-   */
   public fun noisy(frames: Int = NoisyPng.FRAMES): ByteArray {
     var sequence = 0
     val out = mutableListOf<ByteArray>()

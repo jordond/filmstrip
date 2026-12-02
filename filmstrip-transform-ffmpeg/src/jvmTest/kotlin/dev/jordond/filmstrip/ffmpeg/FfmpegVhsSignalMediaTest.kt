@@ -34,13 +34,6 @@ import kotlin.time.Duration
 import io.kotest.matchers.doubles.shouldBeGreaterThan as shouldBeAbove
 import io.kotest.matchers.doubles.shouldBeLessThan as shouldBeBelow
 
-/**
- * Reads the frames ffmpeg draws for a [Vhs] straight off the preview pump against [TapePictureSignal], with no encoder
- * in the way.
- *
- * A chroma plane in 4:2:0 draws its own rows, so a pixel's chroma is read against the virtual row and the column of the
- * sample it comes from, and its luma against its own.
- */
 class FfmpegVhsSignalMediaTest {
   private val draw = FilterFrames()
 
@@ -79,15 +72,10 @@ class FfmpegVhsSignalMediaTest {
       assertReadsSignal(frame, vhs, WIDTH, HEIGHT, LATER_SLOT, ::rampAt)
     }
 
-  // gblur is a recursive approximation of a Gaussian, which is ffmpeg's own limit. A step edge shows it where a ramp
-  // cannot, against the sigmaFor figures TapePictureSignal blurs with. The graph's own planes are read, from a clip
-  // written straight in those planes, so no RGB conversion sits on either side. Every row is read, since each lands the
-  // edge at its own subpixel shift and only some of them show the limit.
   @Test
   fun `gblur lands within its limit of the signal's sigma at a mid intensity`() =
     assertGblurWithinLimit(Vhs(intensity = 0.5f))
 
-  // The sharpest luma any tape look asks of gblur, 0.41 pixels on this frame.
   @Test
   fun `gblur lands within its limit of a hi8's sigma at full intensity`() = assertGblurWithinLimit(Hi8())
 
@@ -116,10 +104,6 @@ class FfmpegVhsSignalMediaTest {
       }
     }
 
-  // An 8 bit plane rounds the sum of the picture, the noise and the grade, as a shader's output does, so noise under
-  // half a code still tips the codes it reaches. Rows of a picture with no change down the column differ by their grain
-  // and their jitter, so a read's difference between two rows follows the signal's. A picture sliding through the codes
-  // keeps a fraction near every rounding, where a flat one could sit out of the noise's reach.
   @Test
   fun `luma grain under half a code tips the rounded sum`() =
     runBlocking<Unit> {
@@ -138,7 +122,6 @@ class FfmpegVhsSignalMediaTest {
         (GRAIN_ROWS step 2).forEach { y ->
           (GRAIN_COLUMNS).forEach { column ->
             val wanted = lumaPlaneOf(vhs, tick, column, y, source) - lumaPlaneOf(vhs, tick, column, y + 1, source)
-            // A dropout or the tracking band on one of the rows would swamp the grain.
             if (abs(wanted) < GRAIN_MOST_CODES) {
               want += wanted
               read += (frame.luma(column, y) - frame.luma(column, y + 1)).toDouble()
@@ -151,9 +134,6 @@ class FfmpegVhsSignalMediaTest {
       }
     }
 
-  // Just past a bright edge a super-black pixel sits under its wide blur, so the halo's sum goes below zero there. The
-  // sharpest tape keeps the near blur narrowest, so the sum reaches furthest down. A negative lut2 result is not
-  // clamped, and ffmpeg 9 writes it as 255. A dropout would whiten a row for its own reason.
   @Test
   fun `a halo over super black stays black`() =
     runBlocking<Unit> {
@@ -200,8 +180,6 @@ class FfmpegVhsSignalMediaTest {
 
   private fun edgeCr(column: Int): Int = if (column < WIDTH / 4) EDGE_HIGH_CHROMA else EDGE_LOW_CHROMA
 
-  // A plane at a fraction of the width the way geq reads it, a straight line between sample centres. A raw step would
-  // charge its own subpixel position to the blur.
   private fun planeAt(
     at: Double,
     columns: Int,
@@ -214,13 +192,11 @@ class FfmpegVhsSignalMediaTest {
     return before + (after - before) * (position - left)
   }
 
-  // The grey clip's picture as R'G'B', from its luma plane.
   private fun greyAt(at: Double): DoubleArray {
     val luma = (planeAt(at, WIDTH, ::edgeLuma) - VHS_LUMA_BLACK) / VHS_LUMA_SPAN
     return doubleArrayOf(luma, luma, luma)
   }
 
-  // The colour clip's picture as R'G'B', from its chroma planes.
   private fun colourAt(at: Double): DoubleArray {
     val y = (COLOUR_LUMA - VHS_LUMA_BLACK) / VHS_LUMA_SPAN
     val cb = (planeAt(at, WIDTH / 2, ::edgeCb) - VHS_CHROMA_ZERO) / VHS_CHROMA_SPAN
@@ -237,14 +213,12 @@ class FfmpegVhsSignalMediaTest {
     const val LATER_SLOT = 75
     const val EDGE_SPAN = 16
 
-    // Plane codes either side of the step edges, mid-range so no pixel clamps going through R'G'B'.
     const val COLOUR_LUMA = 110
     const val EDGE_LOW_CHROMA = 100
     const val EDGE_HIGH_CHROMA = 156
     const val GREY_LEFT_LUMA = 158
     const val GREY_RIGHT_LUMA = 93
 
-    // The grain read, on rows and columns clear of the head band and either edge.
     const val SUPER_BLACK_EDGE = 235
     const val SUPER_BLACK_FROM = 2
     const val SUPER_BLACK_TO = 16
@@ -256,10 +230,6 @@ class FfmpegVhsSignalMediaTest {
     const val GRAIN_MOST_CODES = 3.0
     const val GRAIN_CORRELATION = 0.5
 
-    // gblur's limit on a step edge at 16 pixels either side, every row read, in codes of the plane it writes. At this
-    // sigma, 0.58 pixels, its recursive filter lands narrower than the Gaussian it asks for, so the two columns on the
-    // edge read furthest off. The most measured is 8.8 in luma and 3.9 in chroma on ffmpeg 8.0.1 x86_64, and 7.8 and
-    // 3.9 on 9.0.2 arm64.
     const val GBLUR_LUMA_CODES = 9.0
     const val GBLUR_CHROMA_CODES = 4.0
   }

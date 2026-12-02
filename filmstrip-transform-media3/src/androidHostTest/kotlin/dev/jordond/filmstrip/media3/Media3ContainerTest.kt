@@ -6,9 +6,6 @@ import dev.jordond.filmstrip.export.Container
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Pins media3's own container limit, which the shared planner refuses a MOV or WebM export against.
- */
 class Media3ContainerTest {
   @Test
   fun `media3 writes and copies into mp4 alone`() {

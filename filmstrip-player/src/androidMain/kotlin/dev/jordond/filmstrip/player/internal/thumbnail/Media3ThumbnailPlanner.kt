@@ -11,24 +11,11 @@ import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.lowerAtHeight
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 
-/**
- * Lowers a thumbnail request through the same media3 engine an export of it runs on.
- *
- * The lowering is [lowerAtHeight], so a strip frame is capped against the natural frame by the same
- * rule a capped preview is, and lays its text out against that natural frame.
- *
- * @param components The components the owning `Filmstrip` was built with.
- */
 internal class Media3ThumbnailPlanner(
   components: FilmstripComponents,
 ) {
   private val engine = media3ExportEngine(components)
 
-  /**
-   * Lowers [request] at its own height and builds the media3 preview a frame extractor renders from.
-   *
-   * A composition media3 cannot build is refused with the error its lowering failed with.
-   */
   suspend fun lower(request: ThumbnailRequest): PlanResult<Media3Preview, FilmstripError> {
     val lowering =
       when (

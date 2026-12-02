@@ -30,13 +30,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Color described overlay pictures drawn onto an SDR export and read back out of the written file.
- *
- * A described badge is held to [pictureSrgbCodes] of its texel, and the untagged badge to its stored codes. The bound
- * every badge is held to is checked against the colors a wrong description would draw, and ImageIO is held to writing
- * a Display P3 JPEG.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleOverlayIccSdrHardwareTest : AppleOverlayIccCase() {
   @Test
@@ -95,17 +88,12 @@ class AppleOverlayIccSdrHardwareTest : AppleOverlayIccCase() {
     withClue("ImageIO wrote no Display P3 JPEG") { imageIoWrites("public.jpeg").shouldBeTrue() }
   }
 
-  // Each badge is held to one exact answer per decode, so the bound around it is the tolerance alone.
   @Test
   fun `the badges are held to a bound a wrong color falls outside`() {
     withClue("badges held to ${FILL_CODE_TOLERANCE} codes are looser than ${HdrOverlayCells.MAX_BLEND_TOLERANCE}") {
       (FILL_CODE_TOLERANCE <= HdrOverlayCells.MAX_BLEND_TOLERANCE).shouldBeTrue()
     }
 
-    // An ICC tagged picture has to move its color past the drift, or the sdr case cannot tell its profile was read.
-    // sRGB and its lookup table form are sRGB by design, so they draw their stored codes. Display P3 red clips to the
-    // sRGB red it is stored as, and is held below on PQ instead. The effects module's Apple tests hold every other
-    // description to a tighter bound.
     ICC_TAGGED.filter { it.name != P3_RED_NAME }.forEach { picture ->
       val stored = AuthoredColors.channelsOf(checkNotNull(picture.texel))
       val drawn = picture.srgbCodes().single()
@@ -120,7 +108,6 @@ class AppleOverlayIccSdrHardwareTest : AppleOverlayIccCase() {
       }
     }
 
-    // Display P3 red is outside BT.709, so on PQ it lands away from the sRGB red its stored codes would draw.
     val p3Red = PICTURES.single { it.name == P3_RED_NAME }.hdrCodes(HdrTransfer.Pq).single()
     val srgbRed = HdrOverlayCells.Cell(RED, BAR, 1f).codes(HdrTransfer.Pq)
     withClue("Display P3 red asks for $p3Red on PQ, too close to sRGB red's ${srgbRed.toList()}") {

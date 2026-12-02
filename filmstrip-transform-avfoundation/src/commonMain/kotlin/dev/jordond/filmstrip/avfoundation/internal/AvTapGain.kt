@@ -3,21 +3,12 @@ package dev.jordond.filmstrip.avfoundation.internal
 import dev.jordond.filmstrip.transform.internal.audio.timelineFrameOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 
-/**
- * A clip's gain as the breakpoints a tap reads it from, in frames from the start of the clip's span.
- *
- * Each segment of the curve is a straight line between two breakpoints, the same line a volume ramp over that
- * segment draws. Before the first breakpoint and after the last the level holds.
- */
 internal class GainCurve(
   private val from: LongArray,
   private val to: LongArray,
   private val fromGain: FloatArray,
   private val toGain: FloatArray,
 ) {
-  /**
-   * Scales the first [frames] frames of [block], the first of which sits [opens] frames into the span.
-   */
   fun apply(
     block: FloatArray,
     frames: Int,

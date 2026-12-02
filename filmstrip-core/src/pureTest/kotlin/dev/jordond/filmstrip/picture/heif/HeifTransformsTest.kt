@@ -15,8 +15,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
 class HeifTransformsTest {
-  // Each listing gives whether a scale follows a turn or mirror, and the stored size a 40 by 30 frame comes to once
-  // each clap crops the frame the turns ahead of it leave.
   @Test
   fun eachListingCropsTheFrameTheTransformsAheadOfItLeave() {
     for ((index, listing) in LISTINGS.withIndex()) {
@@ -28,9 +26,6 @@ class HeifTransformsTest {
     }
   }
 
-  // The drop reads the same listing, so it refuses a scale after a turn on exactly the listings that set
-  // scalesTurned, and a clap that reads no crop. Every other listing is handed over with no clap, turn or mirror left,
-  // so the decoder lands the whole frame and the crop still reads from the input, a clap after a turn included.
   @Test
   fun theDropRefusesAScaleAfterATurnExactlyWhenScalesTurnedIsSetAndTakesEveryClap() {
     for ((index, listing) in LISTINGS.withIndex()) {
@@ -55,8 +50,6 @@ class HeifTransformsTest {
     }
   }
 
-  // A clap behind an irot of 0 crops the stored frame, and the drop takes every irot and the clap off, leaving the
-  // ispe.
   @Test
   fun aClapBehindAnIrotOf0IsDroppedWithEveryTurn() {
     val properties = listOf(ispe(FRAME), IROT_0, CLAP, IROT_1)

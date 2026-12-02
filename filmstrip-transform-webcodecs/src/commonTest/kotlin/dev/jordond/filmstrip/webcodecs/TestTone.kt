@@ -5,9 +5,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * A sine at [hz] and [amplitude], [frames] long.
- */
 internal fun toneOf(
   hz: Double,
   frames: Int,
@@ -15,12 +12,6 @@ internal fun toneOf(
   amplitude: Float = 0.5f,
 ): FloatArray = FloatArray(frames) { amplitude * sin(2.0 * PI * hz * it / sampleRate).toFloat() }
 
-/**
- * The frequency carrying the most energy in the middle of this signal, read to [DOMINANT_STEP_HZ] between
- * [DOMINANT_FROM_HZ] and [DOMINANT_TO_HZ].
- *
- * The edges are left out so an opening or a closing cut cannot move the answer.
- */
 internal fun FloatArray.dominantHz(sampleRate: Int): Double {
   val length = minOf(size / 2, DOMINANT_MAX_FRAMES)
   val from = (size - length) / 2
@@ -38,9 +29,6 @@ internal fun FloatArray.dominantHz(sampleRate: Int): Double {
   return best
 }
 
-/**
- * The root mean square of this signal between [from] and [to], which is what holds when a stretch changes the peak.
- */
 internal fun FloatArray.rms(
   from: Int = 0,
   to: Int = size,
@@ -50,7 +38,6 @@ internal fun FloatArray.rms(
   return sqrt(sum / (to - from))
 }
 
-// Goertzel, so a scan of one signal reads only the bins it asks for.
 private fun FloatArray.powerAt(
   hz: Double,
   from: Int,
@@ -68,9 +55,6 @@ private fun FloatArray.powerAt(
   return last * last + beforeLast * beforeLast - coefficient * last * beforeLast
 }
 
-/**
- * The resolution of [dominantHz], which is the tolerance a pitch reading is held to.
- */
 internal const val DOMINANT_STEP_HZ: Double = 5.0
 
 private const val DOMINANT_FROM_HZ = 100.0

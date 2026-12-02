@@ -61,7 +61,6 @@ public object DigicamShader {
 
 private const val STEP_DIGICAM = "digicam"
 
-// The blur reads the frame's own codes. Each line carries the fragment sources' own two spaces.
 private const val RESPONSE_GLSL =
   """
   vec3 glowResponse(vec3 boxed) {
@@ -69,7 +68,6 @@ private const val RESPONSE_GLSL =
   }
   """
 
-// DigicamSignal.pixelAt, the frame sharpened against its blur, clipped and given the chroma noise of its cell.
 private val DIGICAM_FRAGMENT: String by lazy {
   """
   #version 300 es

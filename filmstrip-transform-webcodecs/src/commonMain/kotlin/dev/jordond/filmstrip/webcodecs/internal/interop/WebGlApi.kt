@@ -5,9 +5,6 @@ package dev.jordond.filmstrip.webcodecs.internal.interop
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
-/**
- * The render target. Nothing is added to the document, so the composite never touches layout.
- */
 internal external class OffscreenCanvas(
   width: Int,
   height: Int,
@@ -18,10 +15,6 @@ internal external class OffscreenCanvas(
   ): WebGl2?
 }
 
-/**
- * The GL entry points the compositor uses. The call sequence lives in the render package. This
- * is only the binding.
- */
 internal external interface WebGl2 : JsAny {
   fun createShader(type: Int): JsAny?
 
@@ -99,10 +92,6 @@ internal external interface WebGl2 : JsAny {
 
   fun createTexture(): JsAny?
 
-  /**
-   * Which texture unit the next `bindTexture` names. The unpack pass reads three planes at once, so
-   * it binds one texture per unit rather than one at a time.
-   */
   fun activeTexture(texture: Int)
 
   fun bindTexture(
@@ -125,10 +114,6 @@ internal external interface WebGl2 : JsAny {
     source: JsAny,
   )
 
-  /**
-   * The allocating overload, for a texture with no source image, sized outright instead of
-   * uploaded into. This is what backs a framebuffer's color attachment.
-   */
   fun texImage2D(
     target: Int,
     level: Int,
@@ -141,10 +126,6 @@ internal external interface WebGl2 : JsAny {
     pixels: JsAny?,
   )
 
-  /**
-   * Overwrites a rectangle of the bound texture from [pixels], so a texture too large to hand over in one piece is
-   * uploaded band by band.
-   */
   fun texSubImage2D(
     target: Int,
     level: Int,
@@ -266,12 +247,6 @@ internal external interface WebGl2 : JsAny {
     count: Int,
   )
 
-  /**
-   * Reads the bound framebuffer back into [pixels]. Synchronous, and it stalls the GL pipeline
-   * until the draw behind it has finished, which is what makes it the pack pass's whole cost.
-   *
-   * Rows come back bottom-up.
-   */
   fun readPixels(
     x: Int,
     y: Int,
@@ -284,20 +259,9 @@ internal external interface WebGl2 : JsAny {
 
   fun getExtension(name: String): GlExtension?
 
-  /**
-   * Reads one of the context's numeric limits, such as `MAX_TEXTURE_SIZE`.
-   *
-   * Only the limits that come back as a single number are asked for through this binding.
-   */
   fun getParameter(pname: Int): Int
 }
 
-/**
- * An extension object, handed back by name or null where the context has none.
- *
- * `WEBGL_lose_context` is the only one whose members are called. Everything else is asked for so
- * the answer can be null-checked, which is what a capability probe needs.
- */
 internal external interface GlExtension : JsAny {
   fun loseContext()
 }

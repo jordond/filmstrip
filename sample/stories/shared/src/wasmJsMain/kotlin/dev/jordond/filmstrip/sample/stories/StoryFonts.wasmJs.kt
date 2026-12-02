@@ -13,12 +13,6 @@ import dev.jordond.filmstrip.sample.ui.Tokens
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.preloadFont
 
-/**
- * Holds [content] back on the bare ground until the caption faces the app bundles have loaded.
- *
- * A browser fetches a font over the network, so without this a caption in one of them is first drawn, and could be
- * baked, in a fallback face.
- */
 @OptIn(ExperimentalResourceApi::class)
 @Composable
 public fun WithStoryFonts(content: @Composable () -> Unit) {

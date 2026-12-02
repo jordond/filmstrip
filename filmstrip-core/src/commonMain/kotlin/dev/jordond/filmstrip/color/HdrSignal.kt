@@ -4,9 +4,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlin.math.pow
 
-// The transfer functions an HDR grade is written in, and the gains an effect authored against an
-// SDR encoding turns into. Every backend reads its number from here.
-
 /**
  * What display light is multiplied by when an SDR brightness of [factor] is applied to an HDR
  * grade.
@@ -112,10 +109,6 @@ public fun hlgSceneFromDisplayNits(nits: Float): Float = hlgSceneFromDisplayNits
 @InternalFilmstripApi
 public fun sdrSignalFromHlgScene(scene: Float): Float = sdrSignalFromHlgScene(scene.toDouble()).roundedToFloat()
 
-/**
- * Decodes an SDR [signal] back to one channel of HLG scene light, the inverse of
- * [sdrSignalFromHlgScene].
- */
 internal fun hlgSceneFromSdrSignal(signal: Float): Float = hlgSceneFromSdrSignal(signal.toDouble()).roundedToFloat()
 
 /**
@@ -248,8 +241,6 @@ public fun HdrTransfer.nitsFromSignal(rgbSignal: FloatArray): FloatArray =
     HdrTransfer.Hlg -> hlgNitsFromSignal(rgbSignal)
   }
 
-// Kotlin/JS keeps a Float at double precision until it is stored in a FloatArray, so a figure goes through one to
-// come out as the same 32 bits on every platform.
 private fun Double.roundedToFloat(): Float = floatArrayOf(toFloat())[0]
 
 private fun FloatArray.widened(): DoubleArray = DoubleArray(3) { this[it].toDouble() }

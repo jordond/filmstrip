@@ -19,9 +19,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An image overlay placed at a point lands its centre there in the file media3 writes.
- */
 class AndroidOverlayPointMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -89,11 +86,8 @@ class AndroidOverlayPointMediaTest {
     val LANDSCAPE = Size(640, 360)
     val PORTRAIT = Size(360, 640)
 
-    // How far a channel may read off its colour after a 4:2:0 encode. The badge and the solid sit over 100 codes
-    // apart on red and blue, so a reading on the wrong side of an edge cannot pass.
     const val DRIFT = 12
 
-    // How far from an edge a reading is centred, clear of the 4:2:0 chroma a sharp edge smears.
     const val EDGE_PX = 10f
   }
 }

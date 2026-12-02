@@ -8,22 +8,11 @@ import dev.jordond.filmstrip.picture.heif.HeifAlpha
 import dev.jordond.filmstrip.picture.heif.HeifOverlay
 import kotlin.math.roundToInt
 
-/**
- * The alpha plane ffmpeg decoded for an AVIF or HEIC, one sixteen-bit code a texel in rows, and whether the picture's
- * color is stored multiplied by it.
- *
- * A premultiplied picture's color is divided by its alpha on the way in, clamped to full scale, so every texel comes
- * back straight the way [StoredSamples] holds it. A clear texel keeps the color it stores.
- */
 internal class PictureAlpha(
   val size: Size,
   private val codes: IntArray,
   private val premultiplied: Boolean,
 ) {
-  /**
-   * The alpha of the texel at [at] as a fraction of full scale, with [rgb], that texel's color as fractions of full
-   * scale, made straight in place.
-   */
   fun straighten(
     at: Int,
     rgb: DoubleArray,
@@ -35,13 +24,6 @@ internal class PictureAlpha(
     return alpha
   }
 
-  /**
-   * [picture] with this plane as the alpha of every texel, at its own depth, and its color made straight.
-   *
-   * The calling thread's interrupt is checked before each row.
-   *
-   * @throws InterruptedException when the calling thread is interrupted, with its interrupt cleared.
-   */
   @Throws(InterruptedException::class)
   fun appliedTo(picture: DecodedPicture): DecodedPicture {
     val rgb = DoubleArray(RGB)
@@ -78,15 +60,6 @@ internal class PictureAlpha(
   }
 }
 
-/**
- * The alpha plane [plane] holds, the grey PNG ffmpeg wrote it out as, for an alpha item of [alpha].
- *
- * [plane] holds the item's raw codes scaled to sixteen bits. A limited range item's codes are expanded to full range
- * through [fullRangeAlpha] at the item's depth, and a full range item's are kept as they are. The calling thread's
- * interrupt is checked before each row.
- *
- * @throws InterruptedException when the calling thread is interrupted, with its interrupt cleared.
- */
 @Throws(InterruptedException::class)
 internal fun pictureAlpha(
   plane: DecodedPicture,
@@ -107,13 +80,6 @@ internal fun pictureAlpha(
   return PictureAlpha(plane.size, codes, alpha.premultiplied)
 }
 
-/**
- * The full range sixteen-bit alpha code of [code], a limited range sample of [bitDepth] bits scaled to sixteen.
- *
- * Clear sits at 16 and opaque at 235, each shifted up by the bits past eight and scaled to sixteen bits the way [code]
- * is. The code is stretched linearly from clear to opaque over the whole sixteen-bit range, rounded to the nearest
- * code and clamped to it.
- */
 internal fun fullRangeAlpha(
   code: Int,
   bitDepth: Int,
@@ -124,26 +90,11 @@ internal fun fullRangeAlpha(
   return ((code - clear) * WIDE / (opaque - clear)).roundToInt().coerceIn(0, WIDE_MASK)
 }
 
-/**
- * How [alpha]'s plane is put together as one sixteen-bit grey plane of raw codes, or null for an alpha item coded as
- * one image, which [ALPHA_FORMAT] reads alone.
- *
- * One laid out from tiles is put together by [gridAssembly] and run through [ALPHA_FORMAT]. One drawn over a canvas by
- * [overlayAlpha]. Every way the plane is marked full range before it is converted, so it arrives as the item's raw
- * codes scaled to sixteen bits whatever range its codestream states.
- */
 internal fun alphaAssembly(alpha: HeifAlpha): Assembly? {
   alpha.grid?.let { return gridAssembly(it, ALPHA_FORMAT) }
   return alpha.overlay?.let { overlayAlpha(it, alpha) }
 }
 
-/**
- * How [overlay], the layout of the alpha item [alpha], is put together as one sixteen-bit grey plane of raw codes.
- *
- * The canvas is the luma sample [HeifAlpha.reading] codes the fill's red, green and blue as, at the item's depth and
- * range, laid by [planesAssembly] as grey samples of that depth. Each input is marked full range and taken to grey at
- * the same depth, so the canvas and the inputs hold raw codes alike and go to sixteen bits together.
- */
 internal fun overlayAlpha(
   overlay: HeifOverlay,
   alpha: HeifAlpha,
@@ -155,21 +106,15 @@ internal fun overlayAlpha(
   return planesAssembly(overlay, "setparams=range=pc,format=$gray", canvas, ",format=$WIDE_GRAY")
 }
 
-// The grey pixel format of [bitDepth] bits a sample, little-endian past eight.
 private fun planarGray(bitDepth: Int): String = if (bitDepth == EIGHT_BITS) "gray" else "gray${bitDepth}le"
 
-// Throws when the calling thread is interrupted, clearing its interrupt, naming the [row] the plane stopped at.
 @Throws(InterruptedException::class)
 private fun interruptible(row: Int) {
   if (Thread.interrupted()) throw InterruptedException("The picture's alpha was interrupted at row $row.")
 }
 
-// Where red, green or blue sits in a packed ARGB texel, by its [channel] index.
 private fun shiftOf(channel: Int): Int = RED_SHIFT - channel * BYTE_BITS
 
-/**
- * Why a picture whose alpha plane is not the size of its color is not drawn.
- */
 internal fun alphaSizeReason(
   alpha: Size,
   color: Size,
@@ -179,9 +124,6 @@ internal fun alphaSizeReason(
 
 private const val WIDE_GRAY = "gray16le"
 
-/**
- * The filter that takes an alpha plane to sixteen-bit grey raw codes, marked full range before it is converted.
- */
 internal const val ALPHA_FORMAT = "setparams=range=pc,format=$WIDE_GRAY"
 private const val RGB = 3
 private const val CHANNELS = 4

@@ -18,9 +18,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Items that hold a frame: a clip whose slots reach past its source, and the pace a held stretch runs at.
- */
 class Media3HeldFrameGridTest : Media3FrameGridCase() {
   @Test
   fun `an item whose slots reach past its source holds its last frame until they are filled`() {
@@ -47,8 +44,6 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
     SpeedProviderMapper(item.speedProvider).getAdjustedTimeUs(decoded) shouldBe length
   }
 
-  // One frame of the source held for four seconds, which is a speed near 0.008. Both of media3's readings of the held
-  // length land on it exactly.
   @Test
   fun `a frame held for seconds runs for exactly the length asked`() {
     val from = sample(SOURCE_RATE - 1).inWholeMicroseconds
@@ -63,8 +58,6 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
     }
   }
 
-  // Past what a float speed can land to the microsecond, a hold runs a little long and never short, by no more than
-  // media3's own step between two speeds. At least one of these misses, which is what says the limit is real.
   @Test
   fun `a frame held past what a float speed can land runs at most one speed step long`() {
     val from = sample(SOURCE_RATE - 1).inWholeMicroseconds
@@ -86,7 +79,6 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
     misses.any { it > 0 } shouldBe true
   }
 
-  // Every stretch has to decode something and have time left to run in.
   @Test
   fun `a pace refuses a stretch that decodes nothing or has no time to run`() {
     val from = sample(SOURCE_RATE - 1).inWholeMicroseconds
@@ -96,8 +88,6 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
     assertFailsWith<IllegalArgumentException> { holdingLast(fromUs = from, decodedUs = decoded, lengthUs = from) }
   }
 
-  // Each sample of a source at the output's own rate sits on its slot, so a frame in the middle of a held item and the
-  // last frame itself are written when they always were.
   @Test
   fun `a held item keeps every frame on its own time`() {
     val clip = clip(source = "clip0.mp4", length = 2_020.milliseconds, at = Duration.ZERO, start = Duration.ZERO)
@@ -115,8 +105,6 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
       sampleBefore(2.seconds).inWholeMicroseconds
   }
 
-  // A reader asked for a time while the last frame is held seeks to that frame, since the item has
-  // no sample past it.
   @Test
   fun `a preview reads a held stretch at the frame it holds`() {
     val clip = clip(source = "clip0.mp4", length = 2_020.milliseconds, at = Duration.ZERO, start = Duration.ZERO)
@@ -128,7 +116,6 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
     span.positionIn(1.seconds) shouldBe 1.seconds
   }
 
-  // A pace that plays up to [fromUs] at speed one and holds the sample there until [lengthUs].
   private fun holdingLast(
     fromUs: Long,
     decodedUs: Long,

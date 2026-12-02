@@ -22,27 +22,19 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.time.DurationUnit
 
-// The clock and the raster.
 internal const val TICK_RATE = 59.94
 internal const val VIRTUAL_ROWS = 480
 
-// Where alpha sits in a texel a test hands the signal.
 private const val ALPHA = 3
 
-// How a frame's time lands on a tick. The time reads on whole microseconds, the clock ffmpeg holds a live plane's stamp
-// against, and rounds to the nearest tick, which opens on the whole microsecond nearest its exact time. The margin
-// holds that reading against double rounding and sits under the 1e-8 of a tick between any opening and the middle of a
-// microsecond.
 internal const val TICK_ROUNDING = 0.5
 internal const val TICK_MARGIN = 1e-9
 internal const val TICK_CLOCK_BASE = 1_000_000.0
 internal const val TICK_CLOCK_ROUNDING = 0.5
 
-// The two figures sigmaFor is made of: cycles of picture width per MHz, and sigma times frequency at -3 dB.
 private const val CYCLES_PER_MHZ = 52.0
 private const val SIGMA_AT_CUTOFF = 0.1325
 
-// One random stream per thing that gets drawn.
 internal const val PASS_JITTER = 1
 internal const val PASS_WAVE = 2
 internal const val PASS_HEAD = 3
@@ -57,7 +49,6 @@ internal const val PASS_DROP_LEN = 11
 internal const val PASS_TRACK_NOISE = 12
 internal const val PASS_SNOW = 13
 
-// Shapes that stay fixed at every intensity.
 internal const val WAVE_CYCLES = 1.5
 internal const val WAVE_HZ = 0.2
 internal const val WAVE_FIRST = 0.65
@@ -84,7 +75,6 @@ internal const val SNOW_CELL = 0.008
 internal const val SNOW_CONTRAST = 1.5
 internal const val ROW_CELL_STRIDE = 1024
 
-// The blur's tap tables, as a count each side of the pixel and a spacing in sigmas.
 internal const val LUMA_TAPS = 4
 internal const val LUMA_TAP_STEP = 0.75
 internal const val CHROMA_TAPS = 8

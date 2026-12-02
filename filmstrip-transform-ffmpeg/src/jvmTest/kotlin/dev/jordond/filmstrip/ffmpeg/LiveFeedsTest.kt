@@ -33,9 +33,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/**
- * What a live feed does on its own socket, with a test standing where ffmpeg would.
- */
 class LiveFeedsTest {
   private val opened = mutableListOf<LiveFeeds>()
 
@@ -70,7 +67,6 @@ class LiveFeedsTest {
     val (feeds, url) = bound(source, START)
     feeds.start()
 
-    // Nothing reads, so the socket's buffer fills and the write blocks with the feed drawing nothing more.
     connect(url).use {
       var last = -1
       val deadline = TimeSource.Monotonic.markNow() + BOUND
@@ -258,7 +254,6 @@ class LiveFeedsTest {
 
   private var stopChecks = 0
 
-  // The loop's own check passes, and the one after the failed write reads as a stop.
   private fun failedOnce() = stopChecks++ > 0
 
   private fun failingWrites(message: String) =

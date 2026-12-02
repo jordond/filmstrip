@@ -7,9 +7,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
 
-// A host test has only android.jar's stubs, which throw on every call, so a Context here can only be a mock.
 class FilmstripContextTest {
-  // An activity handed in has to be traded for the application, or installing it would hold the activity forever.
   @Test
   fun `installing keeps the application context rather than the one handed in`() {
     val application = applicationContext()
@@ -51,7 +49,6 @@ class FilmstripContextTest {
     initializer.dependencies().shouldBeEmpty()
   }
 
-  // The path an app that turned App Startup off takes instead of the initializer.
   @Test
   fun `a builder made against a context installs its application context`() {
     val application = applicationContext()

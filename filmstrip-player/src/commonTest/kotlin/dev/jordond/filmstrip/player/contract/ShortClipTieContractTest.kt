@@ -10,10 +10,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The short clip cells that read every slot of a trim opening half a frame in, at speed 1 and sped up. A slot whose
- * source time sits half way between two frames shows the earlier one.
- */
 abstract class ShortClipTieContractTest(
   backend: ShortClipBackend,
 ) : ShortClipCellReader(backend) {
@@ -23,8 +19,6 @@ abstract class ShortClipTieContractTest(
   @Test
   fun cellJATrimAtHalfAFrameTakesTheEarlierFrameInTheMiddleOfTheRange() = assertHalfFrameTie(SPED_UP)
 
-  // The trim opens on the first whole microsecond past half a frame, so a slot's source time sits within a microsecond
-  // of half way between two frames, which is a tie and takes the earlier one.
   private fun assertHalfFrameTie(speed: Double) =
     assertCell { source ->
       val start = (frameRate.period / 2).inWholeMicroseconds.microseconds + 1.microseconds

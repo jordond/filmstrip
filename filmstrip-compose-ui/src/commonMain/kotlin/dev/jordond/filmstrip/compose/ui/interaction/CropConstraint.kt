@@ -174,9 +174,6 @@ public sealed interface CropConstraint {
         }
       }
 
-    /**
-     * A rectangle sized from a drag to [proposedX], anchored at ([anchorX], [anchorY]) which stays exactly fixed.
-     */
     private fun corner(
       anchorX: Float,
       anchorY: Float,
@@ -205,9 +202,6 @@ public sealed interface CropConstraint {
       )
     }
 
-    /**
-     * A rectangle resized horizontally from [fixedX], with the vertical axis kept centred on [centerY].
-     */
     private fun horizontalEdge(
       fixedX: Float,
       centerY: Float,
@@ -233,9 +227,6 @@ public sealed interface CropConstraint {
       )
     }
 
-    /**
-     * A rectangle resized vertically from [fixedY], with the horizontal axis kept centred on [centerX].
-     */
     private fun verticalEdge(
       fixedY: Float,
       centerX: Float,
@@ -291,16 +282,12 @@ public sealed interface CropConstraint {
   }
 }
 
-/**
- * [this] moved so it lies inside `0f..1f` , without changing its width or height.
- */
 private fun NormalizedRect.clampedTranslation(): NormalizedRect {
   val newLeft = left.coerceIn(0f, (1f - width).coerceAtLeast(0f))
   val newTop = top.coerceIn(0f, (1f - height).coerceAtLeast(0f))
   return NormalizedRect(newLeft, newTop, newLeft + width, newTop + height)
 }
 
-// The defaults CropOverlayDefaults hands out, so lockedTo falls back to the very same ones.
 internal const val DEFAULT_CROP_MIN_WIDTH: Float = 0.1f
 internal const val DEFAULT_CROP_MIN_HEIGHT: Float = 0.1f
 internal val DefaultCropConstraint: CropConstraint =

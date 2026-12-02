@@ -10,9 +10,6 @@ internal val NCLX = byteArrayOf(0, 0, 0, 19) + asciiBytes("colrnclx") + ByteArra
 internal val FIRST_HALF = PROFILE.copyOfRange(0, 200)
 internal val SECOND_HALF = PROFILE.copyOfRange(200, PROFILE.size)
 
-/**
- * The first ICC profile among the color descriptions [bytes] carry, before any is matched to the stored channels.
- */
 internal fun embeddedProfile(bytes: ByteArray): ByteArray? =
   embeddedColor(bytes)?.descriptions?.firstNotNullOfOrNull { (it as? Icc)?.profile }
 
@@ -42,9 +39,6 @@ internal fun adler32Of(data: ByteArray): Long {
   return (b shl 16) or a
 }
 
-/**
- * A one pixel PNG of [colorType] with [beforeImageData] chunks ahead of its `IDAT` and [afterImageData] behind it.
- */
 internal fun png(
   vararg beforeImageData: ByteArray,
   afterImageData: ByteArray? = null,
@@ -93,10 +87,6 @@ internal fun storedZlib(
 internal fun jpeg(profile: ByteArray): ByteArray =
   jpegSegments(app2(1, 2, profile.copyOfRange(0, 150)), app2(2, 2, profile.copyOfRange(150, profile.size)))
 
-/**
- * A JPEG holding [segments] after its Exif and FlashPix segments, and a baseline frame header of [components] after
- * them when that is set.
- */
 internal fun jpegSegments(
   vararg segments: ByteArray,
   components: Int? = null,
@@ -164,12 +154,6 @@ internal fun Bytes.webpChunk(
   if (data.size % 2 == 1) u8(0)
 }
 
-/**
- * An AVIF shaped file with a primary item 1 tagged with [profile] and a second item 2 tagged with [second].
- *
- * Item 2's `colr` is listed first in `ipco`. When [grid] is set item 2 is a tile the primary item is derived from,
- * otherwise it stands for a thumbnail. Version 1 writes 32 bit item ids in `pitm`, `iref` and `ipma`.
- */
 internal fun avif(
   profile: ByteArray?,
   second: ByteArray? = null,
@@ -198,7 +182,6 @@ internal fun avif(
   )
 }
 
-// An AVIF whose primary item 1 is associated with [associated] out of [count] nclx properties, one of them a profile.
 internal fun indexedAvif(
   count: Int,
   profileAt: Int,
@@ -210,13 +193,6 @@ internal fun indexedAvif(
   return heif(properties, ipma(listOf(1 to associated), wideIndex = wideIndex))
 }
 
-/**
- * A HEIF file whose `meta` holds a `pitm` for item 1, an `iprp` with [properties] and [ipmas], and a `dimg`
- * reference from item 1 to [tiles] when they are set. [fileType] comes first and [itemInfo] follows the `pitm` when it
- * is set.
- *
- * Version 1 writes 32 bit item ids in `pitm` and `iref`. Each `ipma` carries its own version.
- */
 internal fun heif(
   properties: List<ByteArray>,
   vararg ipmas: ByteArray,
@@ -253,9 +229,6 @@ internal fun heif(
   }
 }
 
-/**
- * An `ftyp` box with [major] as its major brand, minor version 0 and [compatible] brands, sized as [size] says.
- */
 internal fun ftyp(
   major: String,
   vararg compatible: String,
@@ -270,10 +243,6 @@ internal fun ftyp(
     },
   )
 
-/**
- * An `iinf` box with one `infe` entry of version 2, or version 3 with 32 bit ids when [version] is 1, per item id and
- * its item type in [items].
- */
 internal fun iinf(
   vararg items: Pair<Int, String>,
   version: Int = 0,
@@ -375,7 +344,6 @@ internal fun tiff(
     }
   }
 
-// A two entry TIFF whose profile tag points at the bytes straight after this header.
 internal fun tiffHeader(
   profileSize: Int,
   little: Boolean,

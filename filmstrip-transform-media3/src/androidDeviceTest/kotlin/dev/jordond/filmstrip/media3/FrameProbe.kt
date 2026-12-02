@@ -11,9 +11,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * A rectangle of the frame to measure, as fractions.
- */
 internal class Region(
   val left: Float,
   val top: Float,
@@ -21,12 +18,6 @@ internal class Region(
   val bottom: Float,
 )
 
-/**
- * An opaque orange square, written into [context]'s cache the first time it is asked for.
- *
- * Orange is the one channel ordering no bar of the generated test pattern shares, red well above
- * green well above blue, where a red or a green badge would collide with one.
- */
 internal fun badgeFile(context: Context): File {
   val file = File(context.cacheDir, "badge.png")
   if (file.exists()) return file
@@ -36,35 +27,17 @@ internal fun badgeFile(context: Context): File {
   return file
 }
 
-/**
- * How much more of [region] reads as the badge color here than in [plain], as a fraction of the
- * cells sampled.
- *
- * Asserting on the increase rather than an absolute count is what makes the measurement hold on a
- * frame nobody controls: whatever the pattern was already drawing in that region cancels out.
- */
 internal fun Bitmap.gainedOver(
   plain: Bitmap,
   region: Region,
 ): Float = badgeFraction(region) - plain.badgeFraction(region)
 
-/**
- * How much more of [region] reads as the badge color here than in [plain], on frames holding the signal of a grade
- * kept on [transfer], as `hdrSignalFrameAt` reads them.
- *
- * A cell counts when every channel of its patch sits within [HDR_BADGE_CODES] of [hdrBadgeSignal].
- */
 internal fun Bitmap.gainedOver(
   plain: Bitmap,
   region: Region,
   transfer: HdrTransfer,
 ): Float = hdrBadgeFraction(region, transfer) - plain.hdrBadgeFraction(region, transfer)
 
-/**
- * The eight-bit red, green and blue the badge color lands on in the signal of a grade kept on [transfer].
- *
- * The badge's [authoredHdrNits] encoded through [signalFromNits].
- */
 internal fun hdrBadgeSignal(transfer: HdrTransfer): List<Int> =
   transfer.signalFromNits(authoredHdrNits(BADGE_COLOR)).map { (it * MAX_CHANNEL).roundToInt() }
 
@@ -85,9 +58,6 @@ private fun Bitmap.hdrBadgeFraction(
   return hits.toFloat() / (CELLS * CELLS)
 }
 
-/**
- * How much of [region] reads as the badge color, as a fraction of the cells sampled.
- */
 internal fun Bitmap.badgeFraction(region: Region): Float {
   var hits = 0
   for (row in 0 until CELLS) {
@@ -100,9 +70,6 @@ internal fun Bitmap.badgeFraction(region: Region): Float {
   return hits.toFloat() / (CELLS * CELLS)
 }
 
-/**
- * How much of one full-width row reads as the badge color, as a fraction of the width.
- */
 internal fun Bitmap.badgeSpan(fy: Float): Float {
   var hits = 0
   for (column in 0 until SPAN_SAMPLES) {
@@ -111,10 +78,6 @@ internal fun Bitmap.badgeSpan(fy: Float): Float {
   return hits.toFloat() / SPAN_SAMPLES
 }
 
-/**
- * Where the badge's middle sits across one full-width row, as a fraction of the width, or null when
- * no sample on the row reads as the badge.
- */
 internal fun Bitmap.badgeCentre(fy: Float): Float? {
   var sum = 0f
   var hits = 0
@@ -128,15 +91,6 @@ internal fun Bitmap.badgeCentre(fy: Float): Float? {
   return if (hits == 0) null else sum / hits
 }
 
-/**
- * The alpha the badge was drawn with over [region], read off three exports of the same composition
- * at the same timestamp.
- *
- * [plain] carries no overlay and [opaque] carries it at full opacity, so every channel here sits
- * that alpha of the way from one to the other. Projecting the measured difference onto the full one
- * lets all three channels vote and cancels whatever the test pattern was already drawing, which is
- * the same reason [gainedOver] measures an increase rather than an absolute count.
- */
 internal fun Bitmap.blendedOver(
   plain: Bitmap,
   opaque: Bitmap,
@@ -174,13 +128,6 @@ internal fun Bitmap.blendedOver(
   return (numerator / denominator).toFloat()
 }
 
-/**
- * Whether the badge covers ([fx], [fy]).
- *
- * Averaged over a patch, because a single pixel lands wherever chroma subsampling left it, and read
- * as gaps between channels, not as values, since encoding moves all three together but leaves their
- * ordering alone.
- */
 internal fun Bitmap.isBadgeAt(
   fx: Float,
   fy: Float,
@@ -189,9 +136,6 @@ internal fun Bitmap.isBadgeAt(
   return red - green in CHANNEL_GAP && green - blue in CHANNEL_GAP && red - blue > CHANNEL_SPAN
 }
 
-/**
- * The average color of a [PATCH] square whose top-left corner sits at ([fx], [fy]).
- */
 internal fun Bitmap.averageAt(
   fx: Float,
   fy: Float,
@@ -213,30 +157,19 @@ internal fun Bitmap.averageAt(
   return Triple(red / sampled, green / sampled, blue / sampled)
 }
 
-/**
- * The sum of each channel's difference between two colors.
- */
 internal fun distance(
   a: Triple<Int, Int, Int>,
   b: Triple<Int, Int, Int>,
 ): Int = abs(a.first - b.first) + abs(a.second - b.second) + abs(a.third - b.third)
 
-/**
- * The sum of a color's three channels.
- */
 internal fun luminance(color: Triple<Int, Int, Int>): Int = color.first + color.second + color.third
 
-// Orange: 255, 140, 0.
 internal const val BADGE_COLOR = 0xFFFF8C00.toInt()
 internal const val BADGE_PX = 64
 internal const val BADGE_SCALE = 0.3f
 
-// The badge is opaque and covers its region, so a real hit turns most cells orange. A region it
-// never touched moves by a cell or two as the encoder rounds, and no more.
 internal const val COVERED = 0.6f
 
-// How far a channel of a kept grade's badge may sit from its signal. A ten-bit encode moves it by a code or two of
-// 255, and the fill or the picture around it sits tens of codes away.
 internal const val HDR_BADGE_CODES = 8
 private const val MAX_CHANNEL = 255
 internal const val UNTOUCHED = 0.1f
@@ -248,10 +181,7 @@ internal const val CELLS = 6
 internal const val PATCH = 4
 internal const val SPAN_SAMPLES = 40
 
-// Finer than a span reading, because a centroid is compared against a position rather than a width.
 internal const val CENTRE_SAMPLES = 80
 
-// Squared channel reach summed over every cell and channel. Below this the badge and whatever sits
-// under it are too close in color for the ratio between them to mean anything.
 internal const val BLEND_FLOOR = 50_000.0
 internal const val PNG_QUALITY = 100

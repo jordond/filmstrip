@@ -53,10 +53,8 @@ public class ComposedOverlayState(
 
   internal var hosts: Int by mutableStateOf(0)
 
-  // Every element's draw reads this, so a bake can ask the stage for one more draw of all of them.
   internal val redraw = mutableIntStateOf(0)
 
-  // Moves whenever an element draws or leaves, which is when a waiting bake looks at the elements again.
   internal val draws = MutableStateFlow(0)
 
   internal var orders: Int = 0
@@ -79,7 +77,6 @@ public class ComposedOverlayState(
   override suspend fun bake(output: Size): List<ImageOverlay> {
     if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_STAGE)
     return turn.withLock {
-      // The stage may have left while this bake waited its turn.
       if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_STAGE)
       val pending = BakeRequest(output)
       request = pending
@@ -137,19 +134,16 @@ private fun Bake(
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (failure: Throwable) {
-      // A failure belongs to the caller of the bake, never to the composition the stage sits in.
       pending.result.completeExceptionally(failure)
     }
   }
 }
 
-// Asks every element for a draw, waits until each has drawn after the request, then replays them bottom first.
 private suspend fun ComposedOverlayState.bakeDrawn(
   output: Size,
   graphics: GraphicsContext,
 ): List<ImageOverlay> {
   val asked = ++redraw.intValue
-  // Draws stop for a stage that is off screen, so the wait is bounded.
   withTimeoutOrNull(DRAW_TIMEOUT) { draws.first { recordings.all { it.drawnSince(asked) } } }
     ?: throw OverlayBakeException(Reason.NotDrawn, STAGE_NOT_DRAWN)
   return recordings
@@ -160,11 +154,6 @@ private suspend fun ComposedOverlayState.bakeDrawn(
     }
 }
 
-/**
- * Waits for the result while something is hosting the work, and fails with [left] once [hosts] reads zero.
- *
- * A host that leaves before it composes the request never disposes anything to fail it, so this watches for it.
- */
 internal suspend fun <T> CompletableDeferred<T>.awaitWhileHosted(
   hosts: () -> Int,
   left: String,
@@ -182,9 +171,6 @@ internal suspend fun <T> CompletableDeferred<T>.awaitWhileHosted(
     }
   }
 
-/**
- * One bake waiting on the stage, completed with the overlays in draw order.
- */
 internal class BakeRequest(
   val output: Size,
 ) {

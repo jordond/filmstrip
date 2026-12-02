@@ -70,18 +70,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Color-tagged overlay pictures drawn into a browser export and a preview, and read back.
- *
- * A PNG reaches the compositor as the samples core's PNG reader reads from it, and any other picture as its codes read
- * back through a 2D canvas from a bitmap decoded with no color conversion. A tagged picture then has to land where the
- * shared functions put those for the color [pictureColor] reads from its bytes: [pictureSrgbCodes] on SDR, and
- * [pictureLight] blended with the fill by [OverlayPixels.hdrSourceOver] on PQ and HLG. An untagged picture is one of
- * them and lands where it always has. Every picture sits over the fill in the gap before a late primary, once opaque
- * and once at half opacity, and two of them store half alpha.
- *
- * Chrome decodes no HEIC, so one is refused as undecodable even once its codestream states the coding its `nclx` names.
- */
 class BrowserOverlayIccMediaTest {
   @Test
   fun everyPngReachesTheCompositorAsTheSamplesItStores() {
@@ -96,8 +84,6 @@ class BrowserOverlayIccMediaTest {
     }
   }
 
-  // A browser bitmap keeps only the high byte of a sixteen-bit sample. These samples are no code times 257, so the full
-  // samples land somewhere the high bytes do not.
   @Test
   fun aSixteenBitPngConvertsFromItsFullSamples() {
     for (picture in SIXTEEN_BIT_PICTURES) {
@@ -118,11 +104,6 @@ class BrowserOverlayIccMediaTest {
     }
   }
 
-  // The compositor converts Chrome's decode of the AVIF the resolver lands, so that decode is held to the picture's
-  // YCbCr under the matrix and range its nclx names. A decode that dropped the range misses by far more than rounding.
-  // Chrome decodes limited range BT.709 and BT.2020 a few codes off H.273, its own limit the effects module pins, so
-  // such a picture is held to land nearer its nclx's reading than the same samples at the other range or through
-  // another matrix.
   @Test
   fun everyAvifDecodesToItsYcbcrUnderItsNclx() =
     runTest {
@@ -214,7 +195,6 @@ class BrowserOverlayIccMediaTest {
       withClue(misses.joinToString("; ")) { misses.isEmpty() shouldBe true }
     }
 
-  // A renderer rounds every half-float tie one way, so the whole run has to land under a single rule.
   @Test
   fun aPreviewFrameShowsEveryPictureWhereItsLightDoesOnBothTransfers() =
     runTest {
@@ -253,10 +233,6 @@ class BrowserOverlayIccMediaTest {
     halfFloat(-2.5f * subnormal, tiesUp = false) shouldBe -2 * subnormal
   }
 
-  // A preview that converted no picture would show each tagged one where its stored texel lands untagged. Twice the
-  // preview bound has to sit below the smallest such miss under either tie rule, or one reading could land within the
-  // bound of both. A picture whose color gives the same sRGB codes as untagged describes sRGB itself, so it has no
-  // wrong reading to tell apart and is left out.
   @Test
   fun thePreviewBoundIsBelowTheSmallestMissOfTheStoredCodes() =
     runTest {
@@ -318,8 +294,6 @@ class BrowserOverlayIccMediaTest {
     }
   }
 
-  // An SDR preview runs the export's compositor with no codec, and a kept grade's preview shows its half-float buffer
-  // through the SDR display curve, clamped at reference white.
   private suspend fun previewReadingsOf(
     transfer: HdrTransfer?,
     cells: List<OverlayCell>,
@@ -357,10 +331,6 @@ class BrowserOverlayIccMediaTest {
     return gap
   }
 
-  /**
-   * Where the compositor draws each of the composition's overlays in the gap, read off the same lowering an export
-   * runs, in the order the composition lists them.
-   */
   private suspend fun rectsOf(
     transfer: HdrTransfer?,
     composition: Composition,
@@ -438,10 +408,6 @@ class BrowserOverlayIccMediaTest {
       prober = BrowserProber(),
     )
 
-  /**
-   * Every picture, opaque and at half opacity, laid out [PICTURES_PER_FRAME] to a frame with each picture's stored
-   * texel, decoded the way the compositor decodes it where it is not known ahead.
-   */
   private suspend fun batches(): List<List<OverlayCell>> =
     (PICTURES + SIXTEEN_BIT_PICTURES).chunked(PICTURES_PER_FRAME).map { batch ->
       batch.flatMapIndexed { index, picture ->
@@ -474,16 +440,12 @@ class BrowserOverlayIccMediaTest {
     const val CLIP_FRAMES = 6
     val LATE_START = 200.milliseconds
 
-    // The middle of the gap, on the output's own frame grid.
     val GAP_TIME: Duration =
       outputSlotTime(outputSlotOf(LATE_START / 2, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
 
-    // The clip after the gap. The overlays never sit over it, so its light only has to be a legal grade.
     val PICTURE = floatArrayOf(120f, 180f, 75f)
     val FILL = AuthoredColors.MID_GREY
 
-    // A square badge three twentieths of the frame wide, a column a third of the frame wide and a row a quarter of
-    // it tall.
     const val IMAGE_SCALE = 0.15f
     const val CELL_MARGIN = 0.02f
     const val CELL_WIDTH = 0.3f
@@ -504,24 +466,14 @@ class BrowserOverlayIccMediaTest {
         hdr = HdrMode.KeepHdr,
       )
 
-    // How far a kept grade's preview reading may sit from what the rule shows once every half-float buffer on the way
-    // is modelled, in eight-bit codes per channel. Measured at 0 on SwiftShader, the renderer CI runs, and on Metal.
     const val PREVIEW_TOLERANCE = 0f
 
-    // A value exactly halfway between two half floats is stored as either one. IEEE 754 rounds the tie to even, and
-    // SwiftShader's blend rounds it up: a linear picture at half opacity over mid grey blends green to 1246.5 steps
-    // of 2^-12 and is stored as 1247, which shows as 149 where the even 1246 shows as 148. Metal rounds every tie to
-    // even.
     val HALF_FLOAT_TIES = listOf(false, true)
 
-    // How far Chrome's decode of an AVIF may sit from the shared YCbCr decode, in eight-bit codes per channel.
     const val YCBCR_ROUNDING = 1
 
-    // The matrix, primaries and transfer an AVIF with no nclx decodes under, as its codestream signals none.
     const val UNSPECIFIED = 2
 
-    // BT.709 and BT.2020, which Chrome decodes off H.273 at limited range, and the matrices a drifting decode is held
-    // further from.
     val CHROME_DRIFTING_MATRICES = setOf(1, 9)
     val OTHER_MATRICES = setOf(1, 6, 9)
 

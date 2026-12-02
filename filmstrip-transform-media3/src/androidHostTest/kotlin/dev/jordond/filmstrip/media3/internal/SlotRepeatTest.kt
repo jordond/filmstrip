@@ -14,9 +14,6 @@ import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The effect that hands a frame on again at the slots after the one it is written on.
- */
 class SlotRepeatTest {
   private val rig = Rig()
 
@@ -93,8 +90,6 @@ class SlotRepeatTest {
     rig.outputs shouldBe listOf(100_010L)
   }
 
-  // A seek or a redraw hands the effect a frame from the middle of the item, so its repeats cannot depend on having
-  // seen the first.
   @Test
   fun `a frame from the middle of an item after a flush takes its own repeats`() {
     val program = programOf(mapOf(0L to listOf(33_333L), 100_000L to listOf(133_333L)), startUs = 5_000_000L)
@@ -107,8 +102,6 @@ class SlotRepeatTest {
     rig.outputs shouldBe listOf(5_000_000L, 5_033_333L, 5_100_000L, 5_133_333L)
   }
 
-  // Each sample is held for longer than a float speed can land a stretch of exactly, so the pace writes the next one
-  // a step off its key, and the key still has to be found.
   @Test
   fun `a hold of seconds is matched where the pace writes its next sample`() {
     val frames = framesOf(sourceRate = 1, rate = FrameRate.of(30), speed = SLOW)
@@ -238,7 +231,6 @@ class SlotRepeatTest {
   }
 
   private companion object {
-    // A sample held 10 s, past where a float speed lands a stretch exactly.
     const val SLOW = 0.1
     val GL = mockk<GlObjectsProvider>()
     val FRAME = GlTextureInfo(7, -1, -1, 640, 360)

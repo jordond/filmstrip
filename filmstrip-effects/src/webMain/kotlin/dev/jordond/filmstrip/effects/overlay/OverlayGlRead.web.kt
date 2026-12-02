@@ -10,17 +10,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.JsName
 
-/**
- * The straight codes of [rect] in [bitmap], or of the whole bitmap when [rect] is null, four bytes a texel, red, green,
- * blue then alpha, row by row from the rectangle's top left. Null when no WebGL2 context is to be had or the bitmap is
- * wider than a texture may be.
- *
- * The whole bitmap is uploaded to a texture with no premultiplying and no color conversion and the rectangle is read
- * back through a framebuffer, so a bitmap decoded with `premultiplyAlpha` set to `none` gives back the codes it was
- * stored with at any alpha. A 2D canvas holds premultiplied texels, which loses color wherever alpha is below its top.
- *
- * @param rect A rectangle that lies within the bitmap.
- */
 internal fun straightCodesOf(
   bitmap: ImageBitmap,
   rect: PictureCrop? = null,
@@ -44,8 +33,6 @@ internal fun straightCodesOf(
     gl.framebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0)
     if (gl.checkFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) return null
     val read = ReadBytes(width * height * TEXEL_BYTES)
-    // Firefox uploads a bitmap cut from another bitmap from the source's top left texel, so the rectangle is read out
-    // of the whole upload here.
     gl.readPixels(left, top, width, height, GL_RGBA, GL_UNSIGNED_BYTE, read)
     return read.buffer.toByteArray()
   } finally {
@@ -53,9 +40,6 @@ internal fun straightCodesOf(
   }
 }
 
-/**
- * An OffscreenCanvas asked for a WebGL2 context, which the 2D binding of this package types as 2D only.
- */
 @JsName("OffscreenCanvas")
 internal external class GlReadCanvas(
   width: Int,
@@ -67,9 +51,6 @@ internal external class GlReadCanvas(
   ): ReadGl?
 }
 
-/**
- * The few entry points of a WebGL2 context a straight read of a bitmap takes.
- */
 internal external interface ReadGl : JsAny {
   fun createTexture(): JsAny?
 
@@ -126,9 +107,6 @@ internal external interface ReadLoseContext : JsAny {
   fun loseContext()
 }
 
-/**
- * A byte array the framebuffer is read into, whose buffer is read whole.
- */
 @JsName("Uint8Array")
 internal external class ReadBytes(
   length: Int,

@@ -55,15 +55,6 @@ import platform.VideoToolbox.kVTVideoEncoderList_CodecType
 import platform.VideoToolbox.kVTVideoEncoderList_IsHardwareAccelerated
 import platform.darwin.noErr
 
-/**
- * Reads what this device's encoders can do, by asking VideoToolbox to open a session.
- *
- * Apple publishes no size or rate ceiling, so the only honest answer for those comes from trying.
- * Each codec walks a resolution ladder largest first and stops at the first size that opens. The
- * session is torn down once it has answered, and nothing is encoded through it. Hardware
- * acceleration is read off that same session when it will say, and falls back to
- * [VTCopyVideoEncoderList]'s encoder list when it will not, the way [hardwareFlag] reads them.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun avEncoderCapabilities(): DeviceCapabilities {
   val hardwareCodecs = hardwareAcceleratedCodecTypes()
@@ -71,7 +62,6 @@ internal fun avEncoderCapabilities(): DeviceCapabilities {
 
   return DeviceCapabilities(
     video = video,
-    // AAC ships with the OS, so there is nothing to probe.
     audio =
       listOf(
         AudioEncoderCapability(
@@ -80,9 +70,6 @@ internal fun avEncoderCapabilities(): DeviceCapabilities {
           maxChannelCount = MAX_CHANNELS,
         ),
       ),
-    // The codec a kept grade is pinned to is the planner's to name, so hdrProbeCodecType reads
-    // which one of DEFAULT_HDR_LADDER this device already lists. Only a device that lists one is
-    // asked whether it can actually open a Main10 session.
     supportsHdrEncoding = hdrProbeCodecType(video)?.let(::opensMain10Session) ?: false,
     concurrentSessionBudget = null,
   )
@@ -97,17 +84,13 @@ private fun probeVideo(
   val (largest, probe) =
     RESOLUTION_LADDER.firstNotNullOfOrNull { size -> canEncode(codecType, size)?.let { size to it } }
       ?: return null
-  // Apple publishes no floor either, so the smallest frame is the first rung a session opens at.
   val smallest = smallestAccepted { size -> canEncode(codecType, size) != null } ?: return null
 
   return VideoEncoderCapability(
     codec = codec,
-    // VideoToolbox resolves the encoder from the codec type the session asks for, so filmstrip
-    // never names one.
     encoderName = null,
     maxSize = largest,
     minSize = smallest,
-    // Apple publishes neither a rate ceiling nor a bitrate ceiling.
     maxFrameRate = null,
     maxBitrate = null,
     isHardwareAccelerated = hardwareFlag(session = probe.hardwareAccelerated, listed = hardwareFromList),
@@ -115,31 +98,11 @@ private fun probeVideo(
   )
 }
 
-/**
- * Whether an encoder is hardware, from what the probe session reported and whether the encoder list tags its codec.
- *
- * A [session] answer wins. Without one, a [listed] codec is hardware, and anything else is null, since the list flag is
- * only ever present when true. VideoToolbox reports neither below iOS 17.4, where the session key is unavailable and
- * the list flag is absent even for a hardware encoder, nor on the iOS simulator, so null is the answer on both.
- */
 internal fun hardwareFlag(
   session: Boolean?,
   listed: Boolean,
 ): Boolean? = session ?: true.takeIf { listed }
 
-/**
- * The codec types VideoToolbox lists at least one hardware-accelerated encoder for.
- *
- * The fallback signal, read only when the session opened for a probe will not say whether it is
- * hardware. `VTCopyVideoEncoderList` is the only place this is published. A compression session
- * opens whichever encoder VideoToolbox picks without saying which one that was. The
- * `kVTVideoEncoderList_IsHardwareAccelerated` key is optional and only ever present when true, so a
- * codec with no hardware encoder simply never appears here.
- *
- * The key is known to be absent on iOS even for a codec whose only encoder is hardware, so a
- * missing entry there is not proof of a software-only encoder. macOS, where filmstrip's own tests
- * run, tags both variants correctly.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun hardwareAcceleratedCodecTypes(): Set<UInt> =
   memScoped {
@@ -179,13 +142,6 @@ private fun CFDictionaryRef.codecType(): UInt? {
   }
 }
 
-/**
- * Opens a compression session at [size], or null when it will not open at all.
- *
- * The session answers [SessionProbe.hardwareAccelerated] itself before it is invalidated and
- * released, so the flag is read off the actual session a real export would open, not merely the
- * codec's presence in an encoder list.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun canEncode(
   codecType: UInt,
@@ -211,21 +167,11 @@ private fun canEncode(
     if (status != noErr.toInt() || opened == null) return@memScoped null
 
     val hardware = opened.usesHardwareAcceleration()
-    // Create hands back a retained session, so tearing it down is invalidate followed by a
-    // release. Invalidate alone frees the encoder but leaks the reference.
     VTCompressionSessionInvalidate(opened)
     CFRelease(opened)
     SessionProbe(hardware)
   }
 
-/**
- * Whether VideoToolbox opened this session on a hardware encoder, or null when the session will
- * not say.
- *
- * `kVTCompressionPropertyKey_UsingHardwareAcceleratedVideoEncoder` is unavailable on iOS below
- * 17.4, where the query fails rather than crashing, so null is the honest answer there and the
- * caller falls back to the broader encoder list.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun VTCompressionSessionRef.usesHardwareAcceleration(): Boolean? =
   memScoped {
@@ -249,30 +195,11 @@ private class SessionProbe(
   val hardwareAccelerated: Boolean?,
 )
 
-/**
- * The codec type to probe for HDR support, read off [DEFAULT_HDR_LADDER] against what this device
- * already lists in [video], or null when it lists none of them.
- */
 internal fun hdrProbeCodecType(video: List<VideoEncoderCapability>): UInt? {
   val codec = DEFAULT_HDR_LADDER.firstOrNull { ladder -> video.any { it.codec == ladder } } ?: return null
   return VIDEO_CODEC_TYPES[codec]
 }
 
-/**
- * Opens a compression session for [codecType] at HEVC's Main10 profile, at [HDR_PROBE_SIZE], and
- * reports whether it opened.
- *
- * The source pixel buffer attributes ask for a ten-bit format too, so the session is genuinely
- * asked to carry ten bits rather than merely tagged with a profile it is free to ignore. Nothing is
- * encoded through the session, and it is invalidated and released on every path before
- * returning.
- *
- * The attributes come from [tenBitSourceAttributes], a Core Foundation dictionary iOS reads in
- * full.
- *
- * `kVTProfileLevel_HEVC_Main10_AutoLevel` is HEVC's own limit, not a filmstrip choice, so it is the
- * one constant this probe hardcodes.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun opensMain10Session(codecType: UInt): Boolean {
   val sourceAttributes = tenBitSourceAttributes() ?: return false
@@ -300,8 +227,6 @@ private fun opensMain10Session(codecType: UInt): Boolean {
 
       val profileStatus =
         VTSessionSetProperty(opened, kVTCompressionPropertyKey_ProfileLevel, kVTProfileLevel_HEVC_Main10_AutoLevel)
-      // Create hands back a retained session, so tearing it down is invalidate followed by a
-      // release. Invalidate alone frees the encoder but leaks the reference.
       VTCompressionSessionInvalidate(opened)
       CFRelease(opened)
       profileStatus == noErr.toInt()
@@ -311,15 +236,6 @@ private fun opensMain10Session(codecType: UInt): Boolean {
   }
 }
 
-/**
- * A retained one-entry `CFDictionary` naming the ten-bit 4:2:0 pixel format, for the caller to
- * release.
- *
- * Built through Core Foundation, which both platforms read. iOS runs the encoder out of process
- * and answers 3840 to a Kotlin map bridged into an `NSDictionary` holding anything at all, BGRA and
- * eight-bit included, which reads back as a device with no Main10 encoder. macOS keeps the encoder
- * in process and takes either.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun tenBitSourceAttributes(): CFDictionaryRef? =
   memScoped {

@@ -7,23 +7,8 @@ import android.media.MediaFormat
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What decoding the first sync sample of a video track found: a picture or no verdict on the bytes, a decoder that
- * held the sample and gave no picture, or no decoder on this device for the track's MIME type.
- */
 internal enum class FirstSample { Decodes, Damaged, NoDecoder }
 
-/**
- * Decodes the first sync sample of [track], whose format is [video], and says what came of it.
- *
- * The sample goes through a decoder of its own, followed by the end of the stream. A picture out before the decoder
- * ends the stream reads as whole. A stream that ends with no picture, or a decoder that fails once it holds the
- * sample, reads as damaged. A MIME type no decoder here takes at all is [FirstSample.NoDecoder].
- *
- * A decoder that takes the MIME type but not this exact format, one that fails to start and one that is still silent
- * after [DECODER_HANG_BOUND] say nothing about the bytes, so each reads as whole. This blocks until the decoder answers
- * and leaves [track] selected.
- */
 internal fun MediaExtractor.firstSampleOf(
   track: Int,
   video: MediaFormat,
@@ -68,10 +53,6 @@ internal fun MediaExtractor.firstSampleOf(
   }
 }
 
-/**
- * Drains this decoder until it puts out a picture, which answers false, or ends the stream without one, which answers
- * true. A decoder that does neither before [deadline], a [System.nanoTime] reading, answers false.
- */
 private fun MediaCodec.endsWithoutPicture(deadline: Long): Boolean {
   val info = MediaCodec.BufferInfo()
   while (true) {
@@ -87,5 +68,4 @@ private fun MediaCodec.endsWithoutPicture(deadline: Long): Boolean {
 
 private fun Long.microsecondsLeft(): Long = ((this - System.nanoTime()) / 1_000).coerceAtLeast(0)
 
-// How long a decoder may stay silent. Past it the decoder has hung, which is not a verdict on the sample.
 private val DECODER_HANG_BOUND = 5.seconds

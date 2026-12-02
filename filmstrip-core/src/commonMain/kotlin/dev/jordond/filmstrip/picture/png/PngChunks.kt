@@ -4,9 +4,6 @@ import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.MalformedPicture
 import dev.jordond.filmstrip.picture.bytes.fourcc
 
-/**
- * A PNG chunk of [type] whose data runs from [start] to [end], followed by its four byte CRC.
- */
 internal class PngChunk(
   val type: Int,
   val start: Int,
@@ -16,15 +13,9 @@ internal class PngChunk(
 
   val next: Int get() = end + PNG_CRC_SIZE
 
-  /**
-   * Whether the chunk is critical, so a reader that does not know its type cannot skip it.
-   */
   val isCritical: Boolean get() = (type ushr 24) and 0x20 == 0
 }
 
-/**
- * Reads the chunk whose length field sits at [pos], throwing [MalformedPicture] when its data or CRC runs past the end.
- */
 internal fun ByteView.pngChunk(pos: Int): PngChunk {
   val type = u32(pos + 4).toInt()
   val end = span(pos + 8, u32(pos))

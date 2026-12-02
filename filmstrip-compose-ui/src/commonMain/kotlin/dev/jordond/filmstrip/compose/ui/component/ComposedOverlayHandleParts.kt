@@ -33,14 +33,10 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Which pointer was last seen on a stage's composed elements, shared by every element of that stage.
- */
 internal class StagePointer {
   var fine by mutableStateOf(false)
     private set
 
-  // A stylus that touches neither shows the handles nor hides them, so a handle it is dragging stays under it.
   fun note(event: PointerEvent) {
     for (change in event.changes) {
       when (change.type) {
@@ -57,17 +53,12 @@ internal val LocalStagePointer = compositionLocalOf<StagePointer?> { null }
 
 internal enum class HandleKind { Size, Turn }
 
-/**
- * Where a selected element's handles sit on the stage, the one place both the drawing and the hit boxes read.
- */
 internal class HandlePoints(
   val size: Offset,
   val turn: Offset,
   val stalkFoot: Offset,
 )
 
-// The turn handle goes above the top edge, and below the bottom one when above would put it off the stage, where no
-// pointer reaches it.
 internal fun ElementOnStage.handlePoints(
   laidOut: IntSize,
   stalkPx: Float,
@@ -108,11 +99,6 @@ internal fun DrawScope.drawHandles(
   }
 }
 
-/**
- * The box a handle is grabbed by, which draws nothing and is placed by the element's layout on its handle point.
- *
- * A drag that starts in it reports the transform it asks for the way a touch on the element does.
- */
 @Composable
 internal fun HandleTarget(
   kind: HandleKind,
@@ -147,9 +133,6 @@ internal fun HandleTarget(
   )
 }
 
-// Sums from the down the way a touch on the element does. The size handle reads the pointer's distance from the
-// centre over its distance at the down, and the turn handle adds up the change of its angle about the centre, so a
-// drag round more than half a turn keeps counting.
 private suspend fun AwaitPointerEventScope.followHandle(
   kind: HandleKind,
   element: ElementOnStage,

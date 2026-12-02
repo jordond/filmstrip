@@ -18,16 +18,8 @@ import platform.CoreImage.CIVector
 import platform.Foundation.NSSelectorFromString
 import platform.darwin.NSObjectProtocol
 
-/**
- * Compiled once and shared by every frame of every plan.
- *
- * Null when this device cannot compile the kernel, which is what [pixelKernelLimit] reports.
- */
 private val KERNEL: CIKernel? by lazy { compiledKernel() }
 
-/**
- * [pixel] as a Core Image step, or refused by name with [limit] when this device has one.
- */
 internal fun pixelResolution(
   pixel: Pixel,
   limit: String?,
@@ -38,15 +30,6 @@ internal fun pixelResolution(
     EffectResolution.Resolved(PlatformEffect(pixelStep(pixel)))
   }
 
-/**
- * The Core Image step that draws [pixel], on the frame's own codes.
- *
- * The grid comes from the frame's extent alone, so a seek or a smaller render draws the same cells. A palette travels
- * as [PixelPalette.MAX_COLORS] kernel arguments, the unused ones holding the first entry again, which a strict less
- * than never picks over the entry already held.
- *
- * @throws IllegalStateException When the kernel will not run, which [pixelKernelLimit] refused at plan time.
- */
 @OptIn(ExperimentalForeignApi::class, InternalFilmstripApi::class)
 internal fun pixelStep(pixel: Pixel): CoreImageEffect {
   val palette = pixel.palette?.let(PixelSignal::codesOf)
@@ -85,12 +68,6 @@ internal fun pixelStep(pixel: Pixel): CoreImageEffect {
   }
 }
 
-/**
- * The part of the source a render of [rect] reads, on a frame [width] by [height] cut into [columns] by [rows] cells.
- *
- * A pixel reads the centre of its own cell, so no read moves further than one cell, plus what a read between two
- * pixels takes.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun pixelSourceRegion(
   rect: CValue<CGRect>,
@@ -104,15 +81,6 @@ internal fun pixelSourceRegion(
   return CGRectInset(rect, -(across + SAMPLE_MARGIN), -(down + SAMPLE_MARGIN))
 }
 
-/**
- * Why this device cannot draw a [Pixel], or null when it can.
- *
- * A compile is what settles it, since a device's GPU family and its dynamic library support do not agree with what the
- * simulator really renders.
- *
- * @param kernelsExist Whether this OS has the call that compiles a Metal kernel from source.
- * @param compiles Whether the kernel really compiles, only asked when [kernelsExist].
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun pixelKernelLimit(
   kernelsExist: Boolean =
@@ -122,26 +90,12 @@ internal fun pixelKernelLimit(
   compiles: () -> Boolean = { KERNEL != null },
 ): String? = PIXEL_KERNEL_LIMIT.takeUnless { kernelsExist && compiles() }
 
-/**
- * What a plan is refused with on a device that cannot run the kernel.
- */
 internal const val PIXEL_KERNEL_LIMIT: String =
   "Pixel on Apple runs a Core Image Metal kernel, which takes an Apple6 GPU on iOS or on macOS 12, and this device " +
     "cannot compile one."
 
-/**
- * The name of the Core Image kernel in [pixelMetal].
- */
 internal const val PIXEL_KERNEL: String = "filmstripPixel"
 
-/**
- * Metal source for the Core Image kernel [PIXEL_KERNEL], the same steps [PixelShader] takes.
- *
- * The dither table is written in from [PixelSignal.bayer], and everything a control or a frame changes is a kernel
- * argument. Core Image counts rows up from the bottom, so the kernel turns them to count from the top the way the
- * signal does. It reads the frame's own codes premultiplied, cuts the straight colour, and returns it premultiplied by
- * the alpha the cell read, so a clear bar stays clear.
- */
 @OptIn(InternalFilmstripApi::class)
 internal fun pixelMetal(): String {
   val thresholds =
@@ -205,5 +159,4 @@ private fun metal(value: Double): String = "${value}f"
 private const val KERNELS_FROM_SOURCE = "kernelsWithMetalString:error:"
 private const val CHANNELS = 3
 
-// One more pixel than a cell, since a read lands between two pixels and takes both.
 private const val SAMPLE_MARGIN = 2.0

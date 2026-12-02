@@ -139,12 +139,8 @@ public const val MAX_CUBE_CHARS: Int =
 
 internal const val CHANNELS = 3
 
-// Half a step of the atlas's 16 bits, the most a table can differ from identity and draw the same.
 private const val IDENTITY_TOLERANCE = 0.5f / 65535f
 
-/**
- * Reads [entries] of a [size] grid trilinearly at a colour, into [out]. Each code is held to `0..1` first.
- */
 internal fun trilinear(
   size: Int,
   entries: FloatArray,
@@ -179,9 +175,6 @@ internal fun trilinear(
   }
 }
 
-/**
- * Calls [action] with each entry's index and grid position, in `.cube` order.
- */
 internal inline fun forEachEntry(
   size: Int,
   action: (index: Int, red: Int, green: Int, blue: Int) -> Unit,

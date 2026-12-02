@@ -25,11 +25,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads where ffmpeg puts a rolling [Vhs] band on a clip that opens two seconds into the composition, which counts the
- * band from the clip's first frame, and how strong it is there, on its live planes and on its `geq` graph, against
- * [TapePictureSignal]'s band.
- */
 class FfmpegVhsBandMediaTest {
   private val draw = FilterFrames()
 
@@ -158,8 +153,6 @@ class FfmpegVhsBandMediaTest {
     val SLOTS = listOf(FIRST_SLOT, FIRST_SLOT + FILTER_RATE / 4, LAST_SLOT)
     val COLUMNS = 16 until VHS_WIDTH - 16 step 24
 
-    // A band at the top on the clip's first frame that falls to nothing over one second, 30 frames, with the same band
-    // that never settles beside it to pick the rows the band sits on.
     const val AFTER_SLOT = FIRST_SLOT + FILTER_RATE * 3 / 2
     val SETTLE_SLOTS =
       listOf(
@@ -183,7 +176,6 @@ class FfmpegVhsBandMediaTest {
     val ANCHORED = Vhs(tracking = Tracking.Rolling(3.seconds, height = 0.3f, snow = 0.5f))
     val UNANCHORED = Vhs(tracking = Tracking.Rolling(3.seconds, height = 0.3f, snow = 0.5f, at = 1.seconds))
 
-    // The clip's slot opens here, which the band counts from.
     val OPENS = 2.seconds
   }
 }

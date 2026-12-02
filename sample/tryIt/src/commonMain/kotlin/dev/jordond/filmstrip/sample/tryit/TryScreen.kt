@@ -15,10 +15,6 @@ import dev.jordond.filmstrip.compose.VideoSurface
 import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The picture the iframe draws, which is the edit playing once the clip is here. Each load gets its own player, which
- * opens on the steps on at that moment and takes every later edit from [engine].
- */
 @Composable
 internal fun TryScreen(
   engine: TryEngine,

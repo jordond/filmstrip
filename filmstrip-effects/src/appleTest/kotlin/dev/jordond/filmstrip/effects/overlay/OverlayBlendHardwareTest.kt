@@ -27,19 +27,8 @@ import platform.CoreImage.CIImage
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * How an overlay blends onto an SDR frame, read off the pixels.
- *
- * An SDR overlay blends on the codes of the frame's own BT.709 color space, the values an encoder
- * writes and the ones the other backends blend on. Each case draws a raster with a half alpha band
- * over a flat fill and reads that band, so an edge that fringes or a blend worked on sRGB's codes
- * lands outside the tolerance.
- */
 @OptIn(ExperimentalForeignApi::class)
 class OverlayBlendHardwareTest {
-  // The raster's right half is drawn at half alpha, the way an antialiased glyph or image edge is.
-  // That band lands its own alpha times the opacity of the way from the fill to the overlay's color,
-  // at every opacity, so a blend that reads a premultiplied edge as a color fringes here.
   @Test
   fun `blends a soft edge by its own alpha`() {
     val context = renderingContext()
@@ -54,10 +43,6 @@ class OverlayBlendHardwareTest {
     }
   }
 
-  // The same blend worked on sRGB's codes lands further from the frame's own than the tolerance
-  // reaches, so the soft edge case above says which of the two ran. Away from black the two curves
-  // are one straight line apart and a blend reads the same in either, so it takes a channel heading
-  // for zero and enough coverage to open the gap.
   @Test
   fun `blends on the frame's own codes rather than sRGB's`() {
     val context = renderingContext()
@@ -72,13 +57,6 @@ class OverlayBlendHardwareTest {
     }
   }
 
-  /**
-   * What the half alpha band of [SOFT] drew at [opacity] over a flat fill, and what the blend asks
-   * for there.
-   *
-   * The overlay's color is read off the raster's opaque half, drawn fully opaque, so it carries the
-   * codes it lands with rather than the ones it was authored with.
-   */
   private fun softBand(
     opacity: Float,
     context: CIContext,
@@ -118,9 +96,6 @@ class OverlayBlendHardwareTest {
     yFraction: Float,
   ): Int = ((yFraction * FRAME.height).toInt() * FRAME.width + (xFraction * FRAME.width).toInt()) * CHANNELS
 
-  /**
-   * The frame's own codes for a color given in sRGB's.
-   */
   private fun codesOf(
     srgb: List<Float>,
     context: CIContext,
@@ -147,19 +122,13 @@ class OverlayBlendHardwareTest {
     const val HALF = 0.5f
     const val QUARTER_OPACITY = 0.25f
 
-    // Where across the soft raster its opaque half and its half alpha band are read, each between
-    // the centres of its own two columns so the upscale's blur across the seam never reaches it.
     const val QUARTER_ACROSS = 0.25f
     const val THREE_QUARTERS_ACROSS = 0.75f
 
-    // A code value or two of a half float working format. Nothing encodes a frame here.
     const val CODE_DRIFT = 2f / 255f
 
-    // The flat fill the soft edge is drawn over, off black on every channel so the blend moves each.
     val FILL: CIColor = CIColor.colorWithRed(0.2, 0.45, 0.3)
 
-    // A four by two red PNG, opaque in its left two columns and at alpha 0x80 in its right two. Green
-    // and blue blend towards zero, which is where sRGB's curve and BT.709's part company.
     val SOFT =
       ImageSource.ofBytes(
         (

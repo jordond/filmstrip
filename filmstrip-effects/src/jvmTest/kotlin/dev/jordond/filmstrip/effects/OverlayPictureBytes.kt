@@ -40,37 +40,25 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import java.awt.color.ColorSpace as AwtColorSpace
 
-// Pictures and resolves the overlay picture tests share. Every container here is built in the test.
-
 internal const val OPAQUE = 0xFF shl 24
 
 internal val LINEAR: ByteArray = ICC_Profile.getInstance(AwtColorSpace.CS_LINEAR_RGB).data
 internal val LINEAR_GREY: ByteArray = ICC_Profile.getInstance(AwtColorSpace.CS_GRAY).data
 
-// The color descriptions the linear profiles are, read through core the way a decoder's would be.
 internal val LINEAR_COLOR: PictureColor = checkNotNull(pictureColorFromDecodedProfile(LINEAR, 3))
 internal val LINEAR_GREY_COLOR: PictureColor = checkNotNull(pictureColorFromDecodedProfile(LINEAR_GREY, 1))
 
-// Every texel opaque, a mid tone among them, so the light each lands at is read apart from its alpha.
 internal val TEXELS =
   intArrayOf(0xFFFFFFFF.toInt(), 0xFF808080.toInt(), 0xFF40A040.toInt(), 0xFF1E90FF.toInt(), 0xFF000000.toInt())
 
-// How far the linear profile moves a mid tone at the least, well clear of any rounding.
 internal const val MID_TONE_MOVE = 32
 
-// The side of each square a JPEG test picture is painted in, two of a subsampled JPEG's blocks.
 internal const val BLOCK = 16
 
 internal val FRAME = Size(640, 360)
 
-/**
- * An overlay of [bytes] in the top start corner.
- */
 internal fun overlayOf(bytes: ByteArray): ImageOverlay = ImageOverlay(ImageSource.ofBytes(bytes), Corner.TopStart)
 
-/**
- * The picture the graph opens for [spec] on an SDR grade.
- */
 internal fun auxImage(
   spec: ImageOverlay,
   decoder: OverlayPictureDecoder?,
@@ -82,9 +70,6 @@ internal fun auxImage(
     .image
 }
 
-/**
- * The sixteen-bit raster [spec] is mapped to on [transfer]'s grade.
- */
 internal fun mappedRaster(
   spec: ImageOverlay,
   transfer: HdrTransfer,
@@ -111,18 +96,12 @@ internal fun mappedRaster(
 internal fun resolverOf(decoder: OverlayPictureDecoder?): BuiltInEffectResolver =
   decoder?.let(::BuiltInEffectResolver) ?: BuiltInEffectResolver()
 
-/**
- * The sixteen-bit RGBA the grade's raster holds for an opaque [texel] described by [color].
- */
 internal fun signalOf(
   color: PictureColor?,
   texel: Int,
   transfer: HdrTransfer,
 ): IntArray = wideSignal(pictureLight(color, intArrayOf(texel)), transfer)
 
-/**
- * The sixteen-bit RGBA the grade's raster holds for the opaque light in the first three of [light].
- */
 internal fun wideSignal(
   light: FloatArray,
   transfer: HdrTransfer,
@@ -159,7 +138,6 @@ internal fun jpegOf(image: BufferedImage): ByteArray =
       }
     }.toByteArray()
 
-// A row of squares [BLOCK] pixels a side, one to a color, so the middle of each holds its color through a JPEG.
 internal fun blocksOf(colors: IntArray): BufferedImage =
   BufferedImage(colors.size * BLOCK, BLOCK, BufferedImage.TYPE_INT_RGB).apply {
     for (x in 0 until width) {
@@ -169,9 +147,6 @@ internal fun blocksOf(colors: IntArray): BufferedImage =
 
 internal fun blockCentres(count: Int): List<Int> = (0 until count).map { it * BLOCK + BLOCK / 2 }
 
-/**
- * [png] with an iCCP chunk carrying [profile] straight after its header.
- */
 internal fun tagged(
   png: ByteArray,
   profile: ByteArray,
@@ -193,9 +168,6 @@ internal fun tagged(
   return png.copyOfRange(0, PNG_HEADER_END) + chunk + png.copyOfRange(PNG_HEADER_END, png.size)
 }
 
-/**
- * [jpeg] with [segments] inserted after its JFIF header, which a JFIF reader wants first.
- */
 internal fun withSegments(
   jpeg: ByteArray,
   vararg segments: ByteArray,
@@ -205,9 +177,6 @@ internal fun withSegments(
   return jpeg.copyOfRange(0, at) + segments.reduce(ByteArray::plus) + jpeg.copyOfRange(at, jpeg.size)
 }
 
-/**
- * A JPEG marker segment of [marker] around [payload], its length counting itself.
- */
 internal fun segment(
   marker: Int,
   payload: ByteArray,
@@ -216,26 +185,17 @@ internal fun segment(
   return byteArrayOf(0xFF.toByte(), marker.toByte(), (length shr 8).toByte(), length.toByte()) + payload
 }
 
-/**
- * The `APP2` segment holding part [part] of [count] of an ICC profile, carrying [chunk].
- */
 internal fun iccSegment(
   chunk: ByteArray,
   part: Int = 1,
   count: Int = 1,
 ): ByteArray = segment(APP2, "ICC_PROFILE".encodeToByteArray() + byteArrayOf(0, part.toByte(), count.toByte()) + chunk)
 
-/**
- * [jpeg] with one APP2 segment carrying [profile].
- */
 internal fun taggedJpeg(
   jpeg: ByteArray,
   profile: ByteArray,
 ): ByteArray = withSegments(jpeg, iccSegment(profile))
 
-/**
- * A RIFF WebP holding a VP8X header that flags a profile and an ICCP chunk carrying [profile], and no picture.
- */
 internal fun taggedWebpHeader(profile: ByteArray): ByteArray {
   fun littleEndian(
     value: Int,
@@ -253,9 +213,6 @@ internal fun taggedWebpHeader(profile: ByteArray): ByteArray {
   return "RIFF".encodeToByteArray() + littleEndian(body.size, 4) + body
 }
 
-/**
- * A decoder's answer for [image]'s texels, described by [color].
- */
 internal fun decodedOf(
   image: BufferedImage,
   color: PictureColor?,
@@ -291,10 +248,6 @@ internal fun capabilities(): RenderCapabilities =
     features = emptySet(),
   )
 
-/**
- * A decoder answering every decode with [decoded] and every measure with [size], or refusing with [reason] when either
- * is null, and recording what it measured and decoded.
- */
 internal class FakeDecoder(
   private val size: Size?,
   private val reason: String = "",
@@ -318,7 +271,6 @@ internal const val APP2 = 0xE2
 
 private const val RATE = 30f
 
-// The PNG signature and the IHDR chunk, its length, type and CRC around a thirteen byte body.
 private const val PNG_HEADER_END = 8 + 12 + 13
 
 private const val WEBP_SIDE = 64

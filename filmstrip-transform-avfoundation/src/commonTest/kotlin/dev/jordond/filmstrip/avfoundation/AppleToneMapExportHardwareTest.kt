@@ -60,14 +60,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A tone mapped export read back out of the file it wrote, against the shared curve.
- *
- * The graded fixtures hold one flat patch at the centre of the frame, and what the curve puts it at is worked out from
- * what the fixture itself carries there. PQ's patch saturates its red and blacks its green and blue on the curve, so
- * HLG's is the one that reads the middle of the range here, and [AppleToneMapLadderHardwareTest] reads the middle on
- * PQ.
- */
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)
 class AppleToneMapExportHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -339,9 +331,6 @@ private fun assertWritten(
 
 private fun Triple<Int, Int, Int>.asCodes(): Rgb = Rgb(first / 255.0, second / 255.0, third / 255.0)
 
-/**
- * This image's centre pixel, as the BT.709 codes it would be written with.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun CIImage.centreInBt709Codes(): Rgb {
   val space = ColorSpace.Bt709.createCodeSpace()

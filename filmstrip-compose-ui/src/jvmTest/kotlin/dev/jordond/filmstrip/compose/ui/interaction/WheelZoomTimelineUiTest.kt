@@ -38,7 +38,6 @@ class WheelZoomTimelineUiTest {
       onRoot().performKeyInput { keyDown(Key.CtrlLeft) }
       onRoot().performMouseInput {
         moveTo(Offset(200f, 24f))
-        // Three notches summing to exactly the threshold, so this is one step, not several.
         scroll(-1f)
         scroll(-1f)
         scroll(-1f)
@@ -47,8 +46,6 @@ class WheelZoomTimelineUiTest {
       waitForIdle()
 
       state.zoom shouldBe TimelineZoom.of(4)
-      // The pointer's x (200px) held still puts the scroll at exactly 200px, the same focal-point
-      // arithmetic the pinch uses.
       state.scrollPx() shouldBe 200f
     }
 
@@ -123,11 +120,6 @@ class WheelZoomTimelineUiTest {
     return state
   }
 
-  /**
-   * A timeline with a downstream pointer input that records whether the scroll it saw was already
-   * consumed, which is what tells the two consuming tests apart from each other without depending
-   * on the strip's own, asynchronous wheel-scroll animation.
-   */
   @Composable
   private fun probed(
     requireModifier: Boolean,

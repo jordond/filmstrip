@@ -40,8 +40,6 @@ public object BloomShader {
 
 private const val STEP_BLOOM = "bloom"
 
-// BloomSignal.response in GLSL ES 3.00, for GlowSteps' response fragment. Each line carries the fragment sources' own
-// two spaces.
 private const val RESPONSE_GLSL =
   """
   uniform float uThreshold, uKneeEnd;
@@ -50,7 +48,6 @@ private const val RESPONSE_GLSL =
   }
   """
 
-// BloomSignal.bloomed, the blurred light held at 1 and screened over the frame's codes.
 private val BLOOM_FRAGMENT: String by lazy {
   """
   #version 300 es

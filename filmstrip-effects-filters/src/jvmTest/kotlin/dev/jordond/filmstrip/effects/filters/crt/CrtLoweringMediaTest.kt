@@ -19,11 +19,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Reads [CrtFrames] and what ffmpeg makes of them against [CrtSignal], with no conversion to 4:2:0 in the way.
- *
- * The ffmpeg reads run [hostFfmpeg], the one the build declares as this suite's input.
- */
 class CrtLoweringMediaTest {
   @Test
   fun `every static frame holds the signal at a mid intensity`() {
@@ -157,7 +152,6 @@ class CrtLoweringMediaTest {
       params,
     ) { _, _ -> picture }
 
-  // The rows and columns through the middle of each side, where the curve's edge crosses, and a spread over the frame.
   private fun readsOf(frame: Size): List<Pair<Int, Int>> {
     val spreadX = (0 until frame.width step frame.width / SPREAD).toList()
     val spreadY = (0 until frame.height step frame.height / SPREAD).toList()
@@ -165,8 +159,6 @@ class CrtLoweringMediaTest {
       spreadX.flatMap { x -> (0 until frame.height step EDGE_STRIDE).map { x to it } }
   }
 
-  // Runs crtTube on a flat premultiplied frame of eight bit codes widened to sixteen bits, the way the fragment hands
-  // it one, and hands back straight colour and alpha as ffmpeg's own planes.
   private fun drawn(
     params: CrtParams,
     frame: Size,
@@ -234,7 +226,6 @@ class CrtLoweringMediaTest {
       name + "=" + arguments.joinToString(":") { "${it.key}='${paths[it.value] ?: it.value}'" }
     }
 
-  // gbrap16le lays out green, blue, red and alpha.
   private fun ByteArray.share(
     frame: Size,
     x: Int,
@@ -284,7 +275,6 @@ class CrtLoweringMediaTest {
     const val EDGE_STRIDE = 3
     const val OPAQUE = 1.0
 
-    // The clip's first frame a frame before zero, ahead of any map drawn at zero.
     const val BEFORE_ZERO = ",setpts=PTS-0.04/TB"
 
     const val BYTE = 255.0
@@ -296,10 +286,8 @@ class CrtLoweringMediaTest {
     val CLAMPING_PICTURE = doubleArrayOf(0xFF / BYTE, 0xE6 / BYTE, 0xF2 / BYTE)
     val PLANE_OF_CHANNEL = intArrayOf(2, 0, 1, 3)
 
-    // How close a code in a frame sits to its share, a rounding either side.
     const val ONE_CODE = 1.0 / FULL_CODE
 
-    // Each merge and blend rounds a code or two of sixteen bits, so a frame stays well under one code of eight.
     const val DRAWN_SHARE = 0.002
   }
 }

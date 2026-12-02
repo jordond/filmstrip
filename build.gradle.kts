@@ -17,7 +17,6 @@ plugins {
   alias(libs.plugins.kotlinx.kover)
 }
 
-// The docs site's look on the API reference: its tokens and fonts, and templates for the header and the dark only page.
 val websiteTheme: DokkaExtension.() -> Unit = {
   pluginsConfiguration.getByName<DokkaHtmlPluginParameters>("html").apply {
     customStyleSheets.from(
@@ -38,13 +37,10 @@ dokka {
   websiteTheme()
 }
 
-// Every published module's API reference: its Module.md, links to its sources on GitHub and to the coroutines and
-// Compose references, with @InternalFilmstripApi declarations left out by :internal:dokka-plugin.
 subprojects.forEach { module ->
   module.pluginManager.withPlugin("org.jetbrains.dokka") {
     dependencies { dokka(project(module.path)) }
 
-    // Dokka runs plugins on its own Kotlin stdlib, so the plugin comes without its dependencies.
     val plugin = module.dependencies.project(mapOf("path" to ":internal:dokka-plugin")) as ProjectDependency
     plugin.isTransitive = false
     module.dependencies.add("dokkaPlugin", plugin)

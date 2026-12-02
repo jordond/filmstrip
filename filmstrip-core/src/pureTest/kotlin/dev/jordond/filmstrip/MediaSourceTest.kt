@@ -6,10 +6,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
-/**
- * [MediaSource.Bytes] is used as a map key on the probe path, so its hash is memoized. These pin
- * the contract that memoizing has to keep.
- */
 class MediaSourceTest {
   @Test
   fun bytesHoldingTheSameContentAreStillEqual() {
@@ -42,16 +38,12 @@ class MediaSourceTest {
     val source = MediaSource.Bytes(bytes, FormatHint.Mov)
     val first = source.hashCode()
 
-    // Mutating a source's array is unsupported, which is what makes the memo sound. Doing it here
-    // is how the memo becomes observable: a recomputing hash would follow the edit.
     bytes[0] = 100
 
     source.hashCode() shouldBe first
     MediaSource.Bytes(bytes, FormatHint.Mov).hashCode() shouldNotBe first
   }
 
-  // The memo fills in the first time something asks for it, so a source that has been hashed and
-  // one straight from a constructor have to still match, in either direction.
   @Test
   fun bytesAreEqualWhetherOrNotTheHashHasBeenAskedFor() {
     val hashed = MediaSource.Bytes(byteArrayOf(1, 2, 3), FormatHint.Mp4)

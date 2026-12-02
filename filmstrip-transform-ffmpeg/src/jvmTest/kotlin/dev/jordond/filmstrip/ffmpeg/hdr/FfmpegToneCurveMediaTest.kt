@@ -48,15 +48,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Flat patches of a PQ and an HLG clip tone mapped to SDR and read back against the shared tone curve.
- *
- * The clips are written here, lossless, so each patch sits where the test puts it. PQ has greys at 200, 500 and 800
- * cd/m2, on the knee's straight part and in each Hermite piece, and a colour with 2000 cd/m2 green past the mastering
- * peak. HLG has greys at mid signals. Both have an off-grey colour whose channels take one gain and a colour with no
- * green. On every patch ffmpeg's old Hable route misses by more than the cell,
- * so the cell tells the curve apart from it.
- */
 class FfmpegToneCurveMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -96,7 +87,6 @@ class FfmpegToneCurveMediaTest {
         ExportSpec(hdr = HdrMode.ToneMapToSdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
       )
     fixture.exported(verdict.shouldBeInstanceOf<Verdict.Capable>().plan, output)
-    // The preview takes the grade off the export it stands in for, so its own frame spec asks for nothing.
     val previewed = FilterFrames().frames(composition, Duration.ZERO, 1, grade = ResolvedHdr.ToneMap).single()
 
     codes.forEachIndexed { index, patch ->
@@ -131,8 +121,6 @@ class FfmpegToneCurveMediaTest {
     return result is ToolchainResult.Available && canToneMap(result.toolchain)
   }
 
-  // A second of ten-bit BT.2020 stripes, each PATCH_SIDE square and painted in one patch's codes, tagged with transfer.
-  // FFV1 is lossless and native to ffmpeg, so every build this backend supports writes it.
   private fun writePatches(
     file: File,
     transfer: HdrTransfer,
@@ -159,9 +147,6 @@ class FfmpegToneCurveMediaTest {
 
   private fun grey(signal: Double): Rgb = Rgb(signal, signal, signal)
 
-  // The route this backend ran before the shared curve: zscale to linear light with 100 cd/m2 at one, tonemap's
-  // Hable on the brightest channel with no desaturation against the transfer's own peak, then BT.709 primaries and
-  // the BT.709 OETF.
   private fun hableSdr(
     transfer: HdrTransfer,
     signal: Rgb,
@@ -187,7 +172,6 @@ class FfmpegToneCurveMediaTest {
 
   private fun bt709Oetf(linear: Double): Double = if (linear < 0.018) 4.5 * linear else 1.099 * linear.pow(0.45) - 0.099
 
-  // Y', Cb and Cr averaged over a square at probe, as the eight-bit codes the file stores.
   private fun eightBitCodesAt(
     file: File,
     probe: Pair<Int, Int>,
@@ -228,8 +212,6 @@ class FfmpegToneCurveMediaTest {
     const val HABLE_WHITE_NITS = 100.0
     val CHANNELS = listOf("red" to Rgb::r, "green" to Rgb::g, "blue" to Rgb::b)
 
-    // Two eight-bit video range codes. On ffmpeg 8.0.1 the widest miss is 0.0055, about 1.2 codes, and Hable's
-    // closest patch misses by 0.034.
     const val TONE_CURVE_CELL = 2.0 / 219.0
   }
 }

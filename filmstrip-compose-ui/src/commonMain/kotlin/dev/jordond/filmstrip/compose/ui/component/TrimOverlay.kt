@@ -140,9 +140,6 @@ public fun TrimOverlay(
   }
 }
 
-/**
- * One handle, drawn narrow and pressed wide.
- */
 @Composable
 private fun TrimHandleBar(
   time: Duration,
@@ -156,14 +153,6 @@ private fun TrimHandleBar(
 ) {
   val halfTouch = with(LocalDensity.current) { touchWidth.toPx() / 2f }
 
-  // The gesture keeps its own running total and reports where the handle should be, rather than
-  // reporting each delta for the caller to add on. A pointer coroutine outlives the recompositions
-  // that happen during its own gesture, so several events can be delivered against one value of
-  // `time` and deltas applied to that value would overlap and lose ground.
-  //
-  // It is keyed on the handle alone, so it outlives a zoom as well and keeps whatever it captured
-  // when it started. Everything the gesture reads therefore comes through one of these rather than
-  // straight off the parameter.
   val currentTime by rememberUpdatedState(time)
   val currentScale by rememberUpdatedState(scale)
   val currentOnDragTo by rememberUpdatedState(onDragTo)

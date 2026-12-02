@@ -15,10 +15,6 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How an event band follows the level of a look that settles: it fades in and out by how far its roll is under the
- * chance, so it never switches on or off in a step, and a look that does not settle keeps every band it ever had.
- */
 class TapePictureEventSettleTest {
   private val slot = TimeRange(Duration10, 60.seconds)
 
@@ -68,7 +64,6 @@ class TapePictureEventSettleTest {
         var before: Double? = null
         for (tick in ramp.startTick - 2..ramp.endTick + 2) {
           val params = look.pictureParams(ramp.levelAt(tick), slot.start)
-          // The band's strength is its fade times the sine envelope of its window, so the fade is the strength over it.
           val phase = (tick % TapePictureSignal.trackWindowTicks).toDouble() / TapePictureSignal.trackWindowTicks
           val envelope = sin(PI * phase)
           if (envelope < 1e-6) {

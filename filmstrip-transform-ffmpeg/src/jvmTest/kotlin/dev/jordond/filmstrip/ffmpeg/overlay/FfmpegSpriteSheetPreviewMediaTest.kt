@@ -24,14 +24,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A sprite sheet scrubbed into on the ffmpeg pump, read against the frame the shared timeline puts on each slot.
- */
 class FfmpegSpriteSheetPreviewMediaTest {
   private val frames = FilterFrames()
 
-  // The scrub goes forward first and then back, so the pump has already shown later cells when it lands on an earlier
-  // one. Each landing is read for several frames, which is where a branch clock that restarted at the scrub would show.
   @Test
   fun `a seek back into a sheet shows the cells the timeline names`() =
     runTest(timeout = TIMEOUT) {

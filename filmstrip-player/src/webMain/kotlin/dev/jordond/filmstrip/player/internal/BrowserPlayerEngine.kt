@@ -25,33 +25,6 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 
-/**
- * The browser preview engine, on WebCodecs and mediabunny.
- *
- * Every frame a listener can see is drawn by the compositor an export of the same edit encodes
- * from, through the same lowering, so preview and export are one pipeline. Nothing is presented:
- * the surface pulls frames through [readback] and draws them itself.
- *
- * Three loops run while playback does, and they are separate because they fail differently. The
- * clock counts, on the audio hardware where there is audio and on wall time where there is not. The
- * transport loop watches for the end of the composition, a loop point and a browser that will not
- * start the audio graph. The render pump decodes ahead, driven from the page's frame callback,
- * which a background tab throttles and a background tab playing audio does not.
- *
- * Not thread safe, and neither is [BasePlayerEngine]. Everything is confined to [scope].
- *
- * @param parent The scope this engine's own is a child of, on the dispatcher everything is
- *   confined to.
- * @param planner Lowers an edit the way an export of it would be lowered.
- * @param config How the player was built.
- * @param startAudio Starts the audio graph, when there is one, from a position. Every transport start runs it before
- *   the clock starts, and a test swaps in one it can hold open.
- * @param drawFirstFrame Draws the frame a new graph owes at a position, answering whether it drew one. A test swaps in
- *   one it can hold open.
- * @param readSyncSample Reads the sync sample a relaxed seek lands on, at or before a position. A test swaps in one it
- *   can hold open.
- * @param drawShuttleFrame Draws the frame a shuttle shows at a position. A test swaps in one it can read back.
- */
 internal class BrowserPlayerEngine(
   parent: CoroutineScope,
   planner: BrowserPreviewPlanner,
@@ -82,10 +55,8 @@ internal class BrowserPlayerEngine(
   private var firstFrameOwed = false
   private var shuttling = false
 
-  // The frame the shuttle drew last and the slot it sits on, which the surface reads back instead of drawing again.
   private var shuttleFrame: Pair<Duration, PreviewFrame>? = null
 
-  // Counts the loads applied, so a frame drawn before one is never kept after it.
   private var appliedLoads = 0
 
   private val onVisibilityChanged: () -> Unit = { if (document.hidden) onPageHidden() }
@@ -156,9 +127,6 @@ internal class BrowserPlayerEngine(
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.webcodecs")
 
-  // Discovered, not assumed. Readback is the whole display path here, so a page that cannot give
-  // out a WebGL2 context has none of the drawing features rather than some of them. HdrPreview stays
-  // unclaimed: the canvas composites in standard range.
   override val features: PlayerFeatures =
     PlayerFeatures(
       buildSet {
@@ -168,10 +136,6 @@ internal class BrowserPlayerEngine(
           add(PlayerFeature.FrameStepping)
           add(PlayerFeature.Shuttle)
         }
-        // Unconditional wherever the API is there. GainNode.gain is legal on a suspended context
-        // and applies when it resumes, so monitor volume is never actually unavailable, and a
-        // browser refusing to start the graph is a transport occasion rather than a missing
-        // capability.
         if (browserCanMonitorAudio()) add(PlayerFeature.AudioMonitoring)
       },
     )
@@ -191,16 +155,12 @@ internal class BrowserPlayerEngine(
    */
   val hdrReadback: HdrPreviewReadback get() = frames
 
-  // A page has no player object to attach to. The compositor renders into an OffscreenCanvas that
-  // is never added to the document, and the surface draws the read-back bytes, so there is nothing
-  // a host could usefully be handed here.
   override val nativePlayer: Any? = null
 
   init {
     document.addEventListener(VISIBILITY_CHANGE, onVisibilityChanged)
   }
 
-  // A graph that still owes its first frame is not presentable yet, so an equal edit builds it again.
   override val isGraphStanding: Boolean get() = preview != null && !firstFrameOwed
 
   override fun readPosition(): Duration {
@@ -226,12 +186,8 @@ internal class BrowserPlayerEngine(
 
   override val shuttleRange: TimeRange? get() = playbackRange
 
-  // The surface pulls each frame through the readback and every pull composites again, so the report the base sends
-  // after a held redraw is the whole of one here.
   override val redrawsHeldFrames: Boolean get() = true
 
-  // Drawn here and not by the surface, so the pump is paced by the frames the page can draw. The surface asks for
-  // each one on its own tick and a frame slower than that tick would be cancelled before it showed.
   override fun presentFrame(
     position: Duration,
     onPresented: (landed: Duration) -> Unit,
@@ -246,7 +202,6 @@ internal class BrowserPlayerEngine(
   override fun onShuttleChanged(shuttling: Boolean) {
     this.shuttling = shuttling
     shuttleFrame = null
-    // The look-ahead holds frames for a playhead a shuttle leaves behind.
     if (shuttling) preview?.flush()
     audio?.setVolume(audibleVolume())
   }
@@ -258,11 +213,6 @@ internal class BrowserPlayerEngine(
 
   private fun audibleVolume(): Float = if (shuttling) 0f else volume
 
-  /**
-   * Suspends until every seek landing and transport start this engine launched has finished.
-   *
-   * The loops a start leaves running are not waited on, so the engine is only quiet once this returns after a pause.
-   */
   internal suspend fun awaitQuiet() {
     transport.awaitQuiet()
   }
@@ -308,23 +258,10 @@ internal class BrowserPlayerEngine(
     range?.start?.takeIf { readPosition() < it }?.let { seekTo(it, SeekAccuracy.Exact) }
   }
 
-  /**
-   * Reacts to the browser refusing to start the audio graph without a fresh user gesture.
-   *
-   * The one occasion with no analogue on any other backend. The engine wanted to play, the platform
-   * refused, and `playWhenReady` has to go back to false or the snapshot lies.
-   */
   internal fun onAutoplayRefused() {
     transport.stopForPlatform()
   }
 
-  /**
-   * Reacts to the page leaving the screen.
-   *
-   * Pausing a hidden page is filmstrip's choice rather than the platform's. A hidden tab playing
-   * audio keeps its frame callbacks and a silent one loses them, so a silent preview left running
-   * here would starve rather than play.
-   */
   internal fun onPageHidden() {
     transport.stopForPlatform()
   }
@@ -349,13 +286,10 @@ internal class BrowserPlayerEngine(
     plan = next
     setDuration(next.resolved.duration)
     emitPreviewInfo(next.info)
-    // A swap leaves the clock running where it was. A rebuild starts a fresh one, which holds the old playhead.
     val landing =
       request.startAt?.let(next.resolved::seekLandingOf)
         ?: built?.let { next.resolved.heldPosition(current, loopRange, isPlayWanted) }
     landing?.let { at ->
-      // A swap keeps the seek in flight, whose landing would otherwise write over this one. The guard forgets it too,
-      // since a stale landing never reports to it.
       if (swapped) {
         seeks.invalidate()
         guard.reset()
@@ -365,15 +299,12 @@ internal class BrowserPlayerEngine(
     }
     if (swapped) emitFrameRedrawn()
 
-    // A rebuild this one replaced mid draw leaves its frame owed, and its stopped transport, to whichever edit is next.
     preview?.takeIf { firstFrameOwed }?.let { firstFrameRefusal(it) }?.let { return it }
     setStatus(PlaybackStatus.Ready)
     when {
       request.playWhenReady -> {
         play()
       }
-      // A swap moved to its start leaves the graph sounding the old playhead, so the transport starts again from the
-      // new one.
       transport.wantsPlayback && swapped && landing != null -> {
         transport.launchStart { landing }
       }
@@ -384,15 +315,8 @@ internal class BrowserPlayerEngine(
     return null
   }
 
-  /**
-   * Builds a fresh preview over the lowered plan, dropping whatever was standing.
-   *
-   * @return The preview built.
-   */
   private fun rebuild(next: BrowserPreviewPlan): BrowserPreview {
     platformLoads++
-    // Nothing of the old transport runs on over the new graph, and a start in flight would go on to start its clock.
-    // The transport stays stopped until the load has its first frame.
     transport.stop()
     setStatus(PlaybackStatus.Preparing)
     preview?.release()
@@ -403,26 +327,14 @@ internal class BrowserPlayerEngine(
     audio =
       built.audio()?.also { graph ->
         graph.setVolume(audibleVolume())
-        // Closing the graph this replaces reports a change too, which says nothing about this one.
         graph.onStateChanged { scope.launch { if (audio === graph) transport.onAudioStateChanged() } }
       }
     clock = audio?.let { graph -> AudioClock({ graph.position }, { graph.isRunning }) } ?: MonotonicClock()
     transport.clearEnd()
-    // Leaving Ready drops the seek in flight from the chase, so its landing is stale. A parameters-only swap stays
-    // Ready and the chase still waits on that landing.
     seeks.invalidate()
     return built
   }
 
-  /**
-   * Draws one frame of [target] before the load is called a success.
-   *
-   * A page that cannot give out a context, or a source the decoder will not open, otherwise reads
-   * as a loaded composition that never shows anything. Refusing the load here turns a preview that
-   * stays black into a failure a caller can put on screen.
-   *
-   * @return null once the frame is drawn, or why the load is refused.
-   */
   private suspend fun firstFrameRefusal(target: BrowserPreview): PlaybackError? {
     val drawn =
       try {
@@ -441,9 +353,6 @@ internal class BrowserPlayerEngine(
     return null
   }
 
-  /**
-   * Fails with what the browser threw, its JavaScript detail attached for the failure event.
-   */
   private fun platformError(
     broken: Throwable,
     fallback: String,
@@ -465,7 +374,4 @@ internal class BrowserPlayerEngine(
   }
 }
 
-/**
- * What a load is refused with when its first frame cannot be drawn, because the decoder handed back no frame there.
- */
 internal const val NO_FIRST_FRAME = "The browser could not decode a frame of this composition."

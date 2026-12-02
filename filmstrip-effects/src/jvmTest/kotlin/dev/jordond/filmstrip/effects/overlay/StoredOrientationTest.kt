@@ -20,10 +20,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * How a decoded overlay picture is cut to the `clap` core reads and laid out by the orientation core reads, on the
- * ffmpeg backend.
- */
 class StoredOrientationTest {
   @Test
   fun `a picture is laid out by the orientation its bytes are tagged with`() {
@@ -34,7 +30,6 @@ class StoredOrientationTest {
     }
   }
 
-  // libjxl turns a JPEG XL by its codestream's orientation whatever ffmpeg asks, so nothing is left to turn.
   @Test
   fun `a JPEG XL and bytes this process cannot read are left unturned`() {
     orientationLeftOf(null) shouldBe PictureOrientation.Normal
@@ -95,8 +90,6 @@ class StoredOrientationTest {
     }
   }
 
-  // The clap after the turn names a rectangle of the turned picture, which core reads back onto the stored one, so the
-  // decode is cut first and turned after.
   @Test
   fun `a turned and clapped picture is cut on the stored picture before it is turned`() {
     val bytes = heifWith(OrientedPictures.quarterTurn(1), OrientedPictures.cleanAperture(CROP.height, CROP.width))
@@ -125,11 +118,8 @@ class StoredOrientationTest {
 
   private fun wide(): StoredPicture = StoredPicture(StoredSamples.Rgba16(wideSamples()), STORED, null)
 
-  // Four distinct sixteen-bit samples a texel, so a texel moved apart from its own samples shows.
   private fun wideSamples(): ShortArray = ShortArray(STORED.width * STORED.height * 4) { (it * 257 + 3).toShort() }
 
-  // An AVIF of the oriented picture's stored size, with properties on its primary item, and no codestream a decoder
-  // reads, since only its boxes are read here.
   private fun heifWith(vararg properties: ByteArray): ByteArray {
     val still = HeifStills.still("avif", "av01", AV1C, ByteArray(CODESTREAM_BYTES), STORED)
     return if (properties.isEmpty()) still else OrientedPictures.heifWithProperties(still, properties.toList())

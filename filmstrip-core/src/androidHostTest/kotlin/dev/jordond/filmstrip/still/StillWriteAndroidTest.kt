@@ -14,12 +14,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Where an Android still may be written by path, checked against the same refusal media3 gives a video.
- *
- * The host's working directory is writable, so a bare name is only refused here if Android's rule is applied rather
- * than the name being read against wherever the test runs.
- */
 class StillWriteAndroidTest {
   private val root: File = Files.createTempDirectory("still-write").toFile()
 

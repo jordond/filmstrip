@@ -13,9 +13,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a [Camcorder] declares to the planner, and the builders that describe it.
- */
 class CamcorderTest {
   @Test
   fun `declares its place beneath overlays and that it needs SDR`() {

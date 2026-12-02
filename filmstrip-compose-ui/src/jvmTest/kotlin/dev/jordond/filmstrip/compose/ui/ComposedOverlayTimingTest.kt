@@ -63,12 +63,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A stage with a player draws a composed overlay at the playhead with the frame the export's sampler answers.
- *
- * Every expected value comes from `overlayFrameWithin`, read midway through an entrance where the opacity, the offset
- * and the scale are all partway.
- */
 @OptIn(ExperimentalTestApi::class, InternalFilmstripApi::class)
 class ComposedOverlayTimingTest {
   @Test
@@ -361,7 +355,6 @@ class ComposedOverlayTimingTest {
     waitForIdle()
   }
 
-  // Frames only come when the test clock moves, and the encode runs on a real thread, so this steps both.
   private suspend fun <T> ComposeUiTest.pumped(work: suspend () -> T): T =
     coroutineScope {
       val running = async { work() }
@@ -400,7 +393,6 @@ class ComposedOverlayTimingTest {
     const val OPACITY = 0.6f
     val FADE = fade(inDuration = ENTRANCE_LENGTH)
 
-    // Grows from nothing over the entrance, which no built-in animation does.
     val GROW =
       OverlayAnimation { time ->
         OverlayFrame(scale = (time.elapsed / ENTRANCE_LENGTH).coerceAtMost(1.0).toFloat())
@@ -412,11 +404,9 @@ class ComposedOverlayTimingTest {
     const val STAGE_HEIGHT = 180
     val CENTRE = Offset(STAGE_WIDTH / 2f, STAGE_HEIGHT / 2f)
 
-    // The plate is 200 by 60 dp at the layout density of 3.
     const val PLATE_WIDTH_PX = 600f
     const val EDGE_PX = 2.5f
 
-    // Room for the sRGB round trip of a capture and for the rounding of a blend at part opacity.
     const val NEAR = 4f / 255f
   }
 }

@@ -40,14 +40,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A preview drawing into a `TextureView`, against a real window.
- *
- * media3 takes no `TextureView`, so the engine owns a surface over the view's texture. These hold that path to what
- * the `SurfaceView` one does: a first frame, a rebuild, a view taken up again, a resize, the still a swap holds, and
- * the frame a paused seek shows. The picture is read off the view with `getBitmap`, which is the only way into a
- * texture.
- */
 class AndroidTextureSurfaceMediaTest {
   private val context = contractContext()
 
@@ -74,7 +66,6 @@ class AndroidTextureSurfaceMediaTest {
       rig.player.play()
       awaitOrFail("the first composition to render") { rig.firstFrames == 1 }
 
-      // A shorter trim, which changes the duration and so rebuilds rather than updating parameters in place.
       val trimmed = Composition(listOf(Track(listOf(Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, SHORTER))))))
       val reloaded =
         withTimeoutOrNull(BUDGET) { rig.player.setComposition(trimmed, playWhenReady = true) }
@@ -99,13 +90,6 @@ class AndroidTextureSurfaceMediaTest {
       awaitOrFail("the texture taken up again to render") { rig.firstFrames == 2 }
     }
 
-  /**
-   * A view that leaves the window loses its texture and is given another when it comes back.
-   *
-   * The surface over the first texture has to come off the player before the texture goes, and the second has to be
-   * drawn onto without anything asking for it. Left alone, media3 draws the frame queued behind the one it was paused
-   * on, so the picture is held against the export of the slot the playhead reports and of the one after it.
-   */
   @Test
   fun aTextureDestroyedAndMadeAgainUnderAPausedPlayerShowsTheSlotItHeld() =
     onTexture(androidPannedClipComposition()) { rig ->
@@ -141,7 +125,6 @@ class AndroidTextureSurfaceMediaTest {
       awaitOrFail("the view to take its second shape") { rig.view.width == TALL.width }
       delay(SETTLE)
 
-      // The buffer holds the rendered frame, so the view stretches the same picture over its new shape.
       assertFramesSimilar(
         before,
         rig.view.read(FIXTURE_FRAME),
@@ -151,9 +134,6 @@ class AndroidTextureSurfaceMediaTest {
       )
     }
 
-  /**
-   * A swap that changes the output geometry holds the frame the texture last drew.
-   */
   @Test
   fun theStillASwapHoldsIsTheFrameOnTheTexture() =
     onTexture(androidPannedClipComposition()) { rig ->
@@ -163,7 +143,6 @@ class AndroidTextureSurfaceMediaTest {
       val handle = withContext(Dispatchers.Main) { rig.player.observePreviewStill { still -> still?.let(stills::add) } }
 
       try {
-        // The pan moves the picture a long way between two frames, so a still of any other frame fails below.
         val turned = androidFixtureComposition(listOf(Rotate(QUARTER)))
         withTimeoutOrNull(BUDGET) { rig.player.setComposition(turned) }
           ?: fail("The swap never settled within $BUDGET.")
@@ -183,12 +162,6 @@ class AndroidTextureSurfaceMediaTest {
       }
     }
 
-  /**
-   * A paused seek shows the slot it landed on, and the same picture a `SurfaceView` shows there.
-   *
-   * The probe sits inside the panned clip, where the picture moves a long way between two frames, so a texture a slot
-   * off or one still holding the frame before the seek fails against the export.
-   */
   @Test
   fun aPausedSeekShowsItsSlotAndWhatASurfaceViewShowsThere() =
     runTest(timeout = TIMEOUT) {
@@ -225,13 +198,6 @@ class AndroidTextureSurfaceMediaTest {
       }
     }
 
-  /**
-   * An HDR edit on a texture shows the frame an export tone mapped to SDR writes, and says the surface is why.
-   *
-   * A texture is drawn by the app's own SDR layer, so the preview plans the grade an export keeps as a tone map while
-   * one is attached. Only a device with a ten-bit decoder plays the fixture, and no emulator image has one. The
-   * floors are the ones an SDR read holds against its export, until a phone says what a tone mapped one scores.
-   */
   @Test
   fun anHdrEditOnATextureShowsTheFrameAToneMappedExportWrites() =
     runTest(timeout = TIMEOUT) {
@@ -333,9 +299,6 @@ class AndroidTextureSurfaceMediaTest {
     val firstFrames: Int get() = events.count { it is PlaybackEvent.FirstFrameRendered }
     val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
 
-    /**
-     * Attaches the texture, draws once, and leaves the preview paused on the frame at [at].
-     */
     suspend fun showPausedAt(at: Duration) {
       player.attachPreviewSurface(view)
       player.awaitReady()
@@ -356,10 +319,8 @@ class AndroidTextureSurfaceMediaTest {
     val BUDGET: Duration = 30.seconds
     val SHORTER: Duration = 900.milliseconds
 
-    // Past the 250 ms an emulator takes to composite what the player drew.
     val SETTLE: Duration = 700.milliseconds
 
-    // A slot inside the panned clip, where the frames either side are a different picture.
     val PANNED_SLOT: Duration =
       outputSlotTime(
         outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FrameRate.of(FIXTURE_FRAME_RATE)) + 1,
@@ -370,15 +331,12 @@ class AndroidTextureSurfaceMediaTest {
     const val HDR_CLIP = "android_export_hdr.mp4"
     val HDR_PROBE: Duration = 500.milliseconds
 
-    // A 16:9 view and the 9:16 one a quarter turn of the same edit asks for.
     val WIDE = Size(960, 540)
     val TALL = Size(540, 960)
 
-    // Two reads of one paused frame, so anything but scaling noise is a real difference.
     const val MIN_PSNR_DB = 35.0
     const val MIN_SSIM = 0.97
 
-    // The floors the SurfaceView read holds against the export at the slot it showed.
     const val SEEK_MIN_PSNR_DB = 32.0
     const val SEEK_MIN_SSIM = 0.975
   }

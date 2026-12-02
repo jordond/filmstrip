@@ -44,15 +44,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Vhs] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * The figures read here are large enough to survive an encoder. How close each pixel lands to the signal is read off
- * the shader's own output in the filters module, with no encoder in the way.
- *
- * A tone mapped HDR source cannot run on the emulator, which has no ten-bit HEVC decoder. That test says so and skips
- * there, and runs on a device that has one.
- */
 class AndroidVhsMediaTest {
   private val probe = Media3ExportProbe { filters() }
   private val rendered = RenderedFrames(probe.context)
@@ -100,7 +91,6 @@ class AndroidVhsMediaTest {
       assertCanvasRead(Fill.Solid(BAR_FILL), Fill.Solid(BAR_FILL))
     }
 
-  // A blurred fill turns a canvas's bars black, so the same crop over a black fill is what they should read.
   @Test
   fun aClipVhsLeavesABlurredFillsCanvasBarsBlackAndMovesThePictureOverThem() =
     runTest(timeout = TIMEOUT) {
@@ -141,14 +131,11 @@ class AndroidVhsMediaTest {
       finished.adjustments.any { it.kind == AdjustmentKind.HdrToneMapped } shouldBe true
     }
 
-  // The SD head runs ahead of the clip's chain, so the tape reads the clip's corrected colour at either scope. Reads
-  // average a grid across the middle of the frame, which an encoder moves less than it does one patch.
   @Test
   fun aVhsOnAnSdClipReadsTheSignalOverTheClipsCorrectedColourAtBothScopes() =
     runTest(timeout = TIMEOUT) {
       val source = File(probe.context.cacheDir, "vhs-sd.mp4")
       probe.writeBarsClip(source, SOURCE.width, SOURCE.height, SD_FLAT, MediaFormat.COLOR_STANDARD_BT601_NTSC)
-      // Read as the sampler hands it to media3, since a decoder follows a matrix the clip's stream names over its tag.
       val stored = sampledFirstFrame(source).rgbAt(0.5f, 0.5f).map { it / MAX_CODE }.toDoubleArray()
       val shown = sdSourceDisplayed(stored, SMPTE_C_PRIMARIES)
       withClue("the correction has to be wider than the tolerance, ${stored.toList()} to ${shown.toList()}") {
@@ -201,7 +188,6 @@ class AndroidVhsMediaTest {
     effects: List<EffectSpec>,
   ) = Composition(listOf(Track(listOf(clip))), effects, fill = Fill.Solid(BLACK))
 
-  // Reads the canvas [fill] leaves under a clip Vhs against the same crop over [plainFill] with no Vhs.
   private suspend fun assertCanvasRead(
     fill: Fill,
     plainFill: Fill,
@@ -211,7 +197,6 @@ class AndroidVhsMediaTest {
     val edit = { effects: List<EffectSpec>, over: Fill ->
       Composition(listOf(Track(listOf(Clip(probe.fixture(), effects = effects)))), fill = over)
     }
-    // The frame's own height, since the head band is a few rows on a shorter one and the probe's default is shorter.
     val spec = ExportSpec()
     val taped = edit(listOf(crop, vhs), fill)
     val bare = edit(listOf(crop), plainFill)
@@ -219,8 +204,6 @@ class AndroidVhsMediaTest {
     val written = probe.writtenBy(probe.finish(plan))
     val plain = probe.writtenBy(probe.finish(probe.plan(bare, spec)))
     val content = placementOf(SOURCE, listOf(listOf(crop)), plan.output.size).drawnRect
-    // A read averages a small patch at the foot of the frame, and the head band's shift grows down it, so a column is
-    // picked to hold for every row in it.
     val height = plan.output.size.height
     val y = 1f - (CODE_PATCH / 2).toFloat() / height
     val shiftAt = { fromBottom: Int ->
@@ -238,8 +221,6 @@ class AndroidVhsMediaTest {
     withClue("picture moved into the right bar read $movedIn against $movedPlain") {
       movedIn.widestGapTo(movedPlain) shouldBeGreaterThan PICTURE_APART
     }
-    // The picture leaves a wedge of fill a few pixels wide where its rect starts, which an encoder smears the picture
-    // into. That read is of the chain's own frame, before the encoder.
     val drawn = rendered.frameAt(taped, spec).rgbAt(content.left + least / 2, y)
     val drawnPlain = rendered.frameAt(bare, spec).rgbAt(content.right + least / 2, y)
     withClue("the chain drew the start of the picture's own rect $drawn against $drawnPlain") {
@@ -252,7 +233,6 @@ class AndroidVhsMediaTest {
       )
     clear.forEach { (what, at) ->
       val read = written.rgbAt(at.first, at.second)
-      // The same bar's read with no Vhs, on the same row, since the plain frame still holds its picture at the rect.
       val wanted = plain.rgbAt(content.right + least / 2, at.second)
       withClue("$what read $read against $wanted") {
         abs(read.mean() - wanted.mean()) shouldBeLessThan halfLift(vhs)
@@ -264,10 +244,8 @@ class AndroidVhsMediaTest {
 
   private suspend fun greyOfSwatch(edit: Composition): Double = probe.written(edit).rgbAt(SWATCH_FX, SWATCH_FY).mean()
 
-  // A read tells lifted from clean when it lands closer to its own side of this.
   private fun halfLift(look: TapeLook): Double = TapePictureParams.of(look).lift * MAX_CODE / 2
 
-  // Chroma noise moves any one channel by more than the lift a read looks for.
   private fun Triple<Int, Int, Int>.mean(): Double = (first + second + third) / 3.0
 
   private fun Triple<Int, Int, Int>.widestGapTo(other: Triple<Int, Int, Int>): Int =
@@ -306,14 +284,11 @@ class AndroidVhsMediaTest {
     const val MAX_CODE = 255.0
     const val BT709 = 1
 
-    // Two H.264 encodes of one frame move a colour by a few codes on their own.
     const val SD_CODES = 4.0
     val SD_GRID = listOf(0.4f, 0.45f, 0.5f, 0.55f, 0.6f)
 
-    // Mid-range, with green holding the frame up, which is where SMPTE C and BT.709 are furthest apart.
     val SD_FLAT = listOf(floatArrayOf(0.2f, 0.65f, 0.25f))
 
-    // Picture moved over a flat bar, which is far past what the encoder does to the bar on its own.
     const val PICTURE_APART = 16
   }
 }

@@ -8,15 +8,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.media.MediaSource
 
-/**
- * What the video sources of an edit say about their colour, or why one of them could not be read.
- */
 internal sealed interface SourceColorRead {
-  /**
-   * @property sdColors The sources on SD primaries, and the colour each decodes with.
-   * @property bt709Sources The sources tagged BT.709.
-   * @property tailFormatSources The sources that decode to the plain 4:2:0 a clip's tail ends on.
-   */
   class Read(
     val sdColors: Map<MediaSource, SdColor>,
     val bt709Sources: Set<MediaSource>,
@@ -28,15 +20,6 @@ internal sealed interface SourceColorRead {
   ) : SourceColorRead
 }
 
-/**
- * Reads the colour of every video source [composition] names through [FfmpegRuntime.colorRead].
- *
- * Audio has no colour to read, and a source [pathOf] finds no path for, or whose read finds nothing, is left out,
- * since a source a clip cannot read from is refused before these are looked at. A read stopped at its deadline refuses
- * the whole edit as [FilmstripError.TimedOut].
- *
- * @param pathOf The path ffprobe reads a source from, or null when it has none.
- */
 internal suspend fun FfmpegRuntime.sourceColorsOf(
   toolchain: Toolchain,
   composition: Composition,

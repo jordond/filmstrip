@@ -31,9 +31,6 @@ public fun EngineComponents.report(
   }
 }
 
-/**
- * Where a failure happened, written under [DiagnosticEvent.Detail.STAGE].
- */
 internal enum class FailureStage(
   val key: String,
 ) {
@@ -41,11 +38,6 @@ internal enum class FailureStage(
   Export("export"),
 }
 
-/**
- * Emits one [DiagnosticEvent.FAILURE] for an export that finished with [reasons].
- *
- * The first reason a backend attached a [PlatformFailure] to supplies the platform's detail.
- */
 internal fun EngineComponents.reportExportFailure(
   reasons: List<FilmstripError>,
   composition: Composition?,
@@ -61,9 +53,6 @@ internal fun EngineComponents.reportExportFailure(
   )
 }
 
-/**
- * Emits one [DiagnosticEvent.FAILURE] for a player that reached [error].
- */
 internal fun EngineComponents.reportPlaybackFailure(
   error: PlaybackError,
   composition: Composition?,
@@ -130,7 +119,4 @@ public fun Filmstrip.reportExportFailure(
   components.reportExportFailure(reasons, composition)
 }
 
-/**
- * The event source of a failure no backend attached anything to.
- */
 private const val NO_BACKEND = "filmstrip"

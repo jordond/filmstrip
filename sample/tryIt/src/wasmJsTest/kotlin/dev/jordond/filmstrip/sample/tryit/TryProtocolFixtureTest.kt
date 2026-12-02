@@ -10,9 +10,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Holds the app's end of the protocol to `protocol.fixture.json`, the same file `tryProtocol.test.ts` reads.
- */
 class TryProtocolFixtureTest {
   private val clip = 12_000.milliseconds
 
@@ -78,7 +75,6 @@ class TryProtocolFixtureTest {
   }
 }
 
-// Each entry of one list, written back out by the browser so the key order and spacing are the fixture's own.
 private fun fixtureEntries(list: String): List<String> =
   (0 until entryCount(PROTOCOL_FIXTURE, list)).map { entryJson(PROTOCOL_FIXTURE, list, it).toString() }
 

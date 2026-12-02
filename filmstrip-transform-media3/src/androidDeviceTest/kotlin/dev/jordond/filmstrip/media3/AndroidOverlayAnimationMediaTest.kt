@@ -24,16 +24,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Animated overlays, checked against the pixels that were written, not the plan.
- *
- * Each test reads the written file at a quarter and at three quarters of a two second ramp and
- * compares what it measures against what the shared sampler answers for the same instant, never
- * against a copied number. The endpoints are left out on purpose: they agree under both an additive
- * and a multiplicative reading of a ramp, so only the middle says whether the whole range is right.
- *
- * Skipped when the fixtures are absent, as in [AndroidExportMediaTest].
- */
 class AndroidOverlayAnimationMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -76,8 +66,6 @@ class AndroidOverlayAnimationMediaTest {
       val opaque = probe.export(source, listOf(still))
       val written = probe.export(source, listOf(leaving))
 
-      // A fade out counts back from the run's last frame rather than forward from its first, so
-      // this is the reading that says the span's end reached the overlay at all.
       RAMP_POINTS.forEach { at ->
         val here = probe.frame(written, at)
         val frameSize = here.frameSize()
@@ -142,11 +130,6 @@ class AndroidOverlayAnimationMediaTest {
       val rect = leaving.rectAt(QUARTER, here.frameSize())
       withClue("this offset does not carry the watermark off the frame: $rect") { (rect.right > 1f) shouldBe true }
 
-      // media3 documents both anchors as @FloatRange(from = -1, to = 1) on
-      // StaticOverlaySettings.Builder, so the background anchor is held at the frame's right edge
-      // and the watermark stops with its own right edge there. The width still comes from the
-      // shared geometry. Apple and ffmpeg let the same slide carry on, which is the one place the
-      // three backends are meant to disagree.
       val held = 1f - rect.width / 2f
       val measured = here.badgeCentre(rect.midY) ?: error("the watermark left the frame entirely")
 
@@ -155,9 +138,6 @@ class AndroidOverlayAnimationMediaTest {
       }
     }
 
-  // Where the shared geometry puts the watermark on the frame written at `at`. The badge is square
-  // and the fixture is one clip on the composition, so the frame it is measured against is the one
-  // the export wrote.
   private fun ImageOverlay.rectAt(
     at: Duration,
     frame: Size,
@@ -167,24 +147,15 @@ class AndroidOverlayAnimationMediaTest {
   }
 
   private companion object {
-    // The clip runs two seconds and carries the whole composition, so this is the span the planner
-    // hands a composition-scoped effect. A fade out measures against its end, which is where a
-    // frame of drift between the fixture's nominal length and its written one would show up, and
-    // that is a thirtieth of the ramp against a tolerance twice that.
     val RAMP = 2.seconds
     val SPAN = TimeRange.of(Duration.ZERO, RAMP)
     val QUARTER = 500.milliseconds
     val RAMP_POINTS = listOf(QUARTER, 1_500.milliseconds)
 
-    // Far enough that the two readings are two thirds of a badge width apart, and near enough that
-    // the badge stays on the frame at both, which keeps media3's anchor clamp out of this
-    // measurement.
     val SLIDE_FROM = OverlayOffset(-0.4f, 0f)
 
-    // Well past the right edge, so the anchor the clamp is asked about is out of range at both ends.
     val PAST_THE_EDGE = OverlayOffset(0.6f, 0f)
 
-    // No built-in helper ramps size, which is the point: a caller writes the curve in the callback.
     val GROW = OverlayAnimation { time -> OverlayFrame(scale = 1f + (time.elapsed / RAMP).toFloat().coerceIn(0f, 1f)) }
 
     const val POSITION_TOLERANCE = 0.05f

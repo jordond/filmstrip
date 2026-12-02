@@ -28,12 +28,6 @@ import dev.jordond.filmstrip.player.VideoPlayer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An engine with no platform under it, whose playhead a test puts where it wants.
- *
- * It reports [length] as the duration, or none when [length] is null, and its position to every listener as soon as
- * one is added and on every [moveTo].
- */
 internal class ClockEngine(
   private val length: Duration? = CLOCK_LENGTH,
   private var position: Duration = Duration.ZERO,
@@ -107,14 +101,8 @@ internal class ClockEngine(
 
 internal val CLOCK_LENGTH: Duration = 10.seconds
 
-/**
- * The span a stage over a [ClockEngine] of the default length draws its elements in.
- */
 internal val CLOCK_SPAN: TimeRange = TimeRange.of(Duration.ZERO, CLOCK_LENGTH)
 
-/**
- * A player whose only backend is [engine].
- */
 @Composable
 internal fun rememberClockPlayer(engine: ClockEngine): VideoPlayer =
   rememberFilmstripPlayer(

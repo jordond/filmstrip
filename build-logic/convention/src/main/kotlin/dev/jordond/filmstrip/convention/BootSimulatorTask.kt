@@ -16,23 +16,7 @@ import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTes
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
-/**
- * Boots one simulator device and waits until it has finished coming up.
- *
- * A test spawned into a device needs that device already booted, since `simctl spawn` boots none
- * itself. `simctl bootstatus -b` boots a shut down device and returns straight away for one that is
- * already up, so a test task can depend on this unconditionally.
- *
- * Every module with simulator tests has one of these, and other builds on the machine may boot the
- * same device too. When two callers find the device shut down at once, both ask for a boot and the
- * one that loses fails with "Unable to boot device in current state: Booted". The device is booting
- * by then, and calling `bootstatus -b` again waits for that boot to finish, so a failed attempt is
- * retried before the task gives up.
- */
 abstract class BootSimulatorTask : DefaultTask() {
-  /**
-   * The device name or UDID to boot.
-   */
   @get:Input
   abstract val device: Property<String>
 
@@ -67,24 +51,8 @@ abstract class BootSimulatorTask : DefaultTask() {
   }
 }
 
-/**
- * A lock every simulator test task takes, so the modules of a build run their suites in the simulator one at a time.
- *
- * Every module spawns into the same device. Two suites exporting side by side share its software codecs and its few
- * cores, and on a CI machine each one then decodes a frame in seconds instead of milliseconds.
- */
 internal abstract class SimulatorLock : BuildService<BuildServiceParameters.None>
 
-/**
- * Makes `iosSimulatorArm64Test` spawn into a booted simulator instead of running standalone.
- *
- * AVFoundation reaches mediaserverd over XPC, and a standalone spawn is given no bootstrap to reach
- * it through: every AVPlayerItem fails with -12746 and CIContext() answers nil. Spawning into a
- * booted device is what gives the test process the services a real app has, and simctl boots none
- * on its own.
- *
- * The task also takes the [SimulatorLock], so it waits for another module's suite to leave the device.
- */
 fun Project.bootIosSimulatorForTests() {
   val simulator =
     gradle.sharedServices.registerIfAbsent(

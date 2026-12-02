@@ -53,18 +53,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Composition overlays drawn over the letterbox fill of an export that keeps its grade, read back out of the written
- * file.
- *
- * A square crop of the 16:9 HDR fixtures leaves a bar above and below the picture that only the fill paints, so the
- * light under every overlay is [authoredHdrNits] of the fill. The grid is [HdrOverlayCells.CELLS], one export per fill
- * and opacity, and each cell is held to [HdrOverlayCells.Cell.codes]. An opaque overlay lands where a fill of its
- * color does and a partly opaque one blends with the bar in linear light. A blend that misses is reported next to
- * where the cell's signal blend and sRGB blend land, so the failure says which wrong blend ran.
- *
- * A case fails when its fixture is missing, as in [AppleExportHardwareTest].
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleOverlayHdrHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -99,8 +87,6 @@ class AppleOverlayHdrHardwareTest {
       withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
     }
 
-  // The plate and the glyphs share one color, so every pixel of the block is that color whatever the font lays out,
-  // and a point one cap height in from the anchored corner is inside it.
   @Test
   fun `text on a kept grade lands where the shared blend puts it`() =
     runTest(timeout = TIMEOUT) {
@@ -133,9 +119,6 @@ class AppleOverlayHdrHardwareTest {
       withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
     }
 
-  // Read inside the written file at a quarter and three quarters of the ramp. Both ends of a ramp agree whether the
-  // opacity is added or multiplied in, so only the middle says which one ran, and the expectation comes from the
-  // shared sampler rather than from a number copied out of it.
   @Test
   fun `a fade on a kept grade blends by the shared sampler in the middle of its ramp`() =
     runTest(timeout = TIMEOUT) {
@@ -172,12 +155,6 @@ class AppleOverlayHdrHardwareTest {
     }
   }
 
-  /**
-   * Where [cell] was read at ([x], [y]), when it is off the shared blend by more than its bound.
-   *
-   * Every cell is held to [BLEND_TOLERANCE], the fill's own code tolerance, whether it is a blend or not. A blend cell
-   * that misses also names the codes of its two wrong blends.
-   */
   private fun missed(
     frame: HdrFrameProbe,
     transfer: HdrTransfer,
@@ -205,10 +182,6 @@ class AppleOverlayHdrHardwareTest {
     )
   }
 
-  /**
-   * Exports a clip of the [transfer] fixture cropped square over a fill of [background] with [overlays] on the
-   * composition, and hands [read] the written file and its size.
-   */
   private suspend fun exported(
     transfer: HdrTransfer,
     name: String,
@@ -262,23 +235,18 @@ class AppleOverlayHdrHardwareTest {
     val CLIP = 1.seconds
     val SPAN = TimeRange.of(Duration.ZERO, CLIP)
 
-    // Six and eighteen frames in at thirty frames a second, so both land on a frame rather than between two.
     val RAMP = 800.milliseconds
     val RAMP_POINTS = listOf(RAMP / 4, RAMP * 3 / 4)
 
     const val BAR = AuthoredColors.MID_GREY
 
-    // A blend is read off the same encode as the fill, so it holds to the fill's own bound.
     const val BLEND_TOLERANCE = FILL_CODE_TOLERANCE
 
-    // One export per fill and opacity, at most three cells, one to each corner and anchor.
     val GRIDS = HdrOverlayCells.CELLS.groupBy { it.background to it.opacity }.values
 
-    // A badge at the default scale and margin sits inside the bar at each of these corners, one cell to each.
     val CORNERS = listOf(Corner.TopStart, Corner.TopEnd, Corner.BottomStart)
     val RASTER = Size(4, 2)
 
-    // Small enough that a plated caption stands inside the bar and two fit side by side along the top.
     val ANCHORS = listOf(Anchor.TopStart, Anchor.TopEnd, Anchor.BottomStart)
     const val CAPTION = "filmstrip"
     const val FONT_SIZE = 0.06f

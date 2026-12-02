@@ -4,13 +4,10 @@ import dev.jordond.filmstrip.color.BlurPlan
 import dev.jordond.filmstrip.effects.spatial.SpatialBlur
 import dev.jordond.filmstrip.geometry.Size
 
-// The sampler a glow's steps read the frame through, and the one its last step reads the blurred response through.
 internal const val GLOW_FRAME = "uFrame"
 internal const val GLOW_BLURRED = "uGlow"
 internal const val STEP_GLOW_RESPONSE = "response"
 
-// lumaOf in GLSL ES 3.00. Each line carries the fragment sources' own two spaces, so trimIndent still lands #version
-// first.
 internal val LUMA_GLSL =
   """
   const float KR = ${glslFloat(KR)};
@@ -18,13 +15,7 @@ internal val LUMA_GLSL =
   float lumaOf(vec3 c) { return KR * c.r + (1.0 - KR - KB) * c.g + KB * c.b; }
   """
 
-// The steps every glow runs, in GlowField's order. The frame boxes down to the blur's size and takes its response,
-// SpatialBlur blurs that by the plan's kernel, and the last step lays the blurred response over the frame at its own
-// size.
 internal object GlowSteps {
-  // responseGlsl defines vec3 glowResponse(vec3 boxed) and any uniform it reads, which responseUniforms fills.
-  // combineFragment reads GLOW_FRAME and GLOW_BLURRED, and combineUniforms fills the rest of its uniforms, with
-  // combineUniformsAt adding the ones a frame's time or size changes.
   fun of(
     sigmaFraction: Double,
     reads: String,
@@ -68,8 +59,6 @@ internal object GlowSteps {
     return listOf(response) + blur + combine
   }
 
-  // Boxes the frame's codes down to one blurred pixel with SpatialBlur's box, each texel premultiplied by its alpha
-  // so a bar gives no light, and reads the response of the result.
   private fun responseFragment(responseGlsl: String): String =
     """
   #version 300 es

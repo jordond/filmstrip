@@ -35,24 +35,12 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The seam sound contract on media3, which decodes the file it wrote back with a platform decoder.
- */
 internal object AndroidSeamSound : SeamSoundBackend, ClipParityBackend by AndroidClipParity {
   override suspend fun soundOf(composition: Composition): HeardSound = decodedSound(androidExportedFile(composition))
 }
 
-/**
- * The seam sound cells on media3.
- */
 class AndroidSeamSoundMediaTest : SeamSoundContractTest(AndroidSeamSound)
 
-/**
- * The sound at a seam in a media3 preview, read off what `CompositionPlayer` hands its audio sink.
- *
- * media3's limit: `CompositionPlayer` leaves a quiet run of about 3.2 ms at the join of two clips. It loses no sound,
- * so the two clips play as long as the same run as one clip, to a frame at the sink's rate.
- */
 class AndroidPreviewSeamSoundMediaTest {
   @Test
   fun aSeamLosesNoSoundAndLeavesAShortQuietRunInThePreview() =
@@ -115,16 +103,12 @@ class AndroidPreviewSeamSoundMediaTest {
     val TIMEOUT = 3.minutes
     val LATER = 500.milliseconds
 
-    // The seams of the export cells, on an access unit and either side of one.
     val SEAMS = listOf(512.milliseconds, 513.milliseconds, 501.milliseconds)
 
-    // media3's limit: its preview leaves a quiet run at the join of about 3.2 ms, measured at all three seams on an
-    // API 37 emulator, and loses no sound.
     val PREVIEW_QUIET_RUN = 4.milliseconds
   }
 }
 
-// The audio of [file] decoded to its first channel, minus the encoder delay its track names.
 private fun decodedSound(file: File): HeardSound {
   val extractor = MediaExtractorCompat()
   try {

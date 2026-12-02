@@ -9,26 +9,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Mirrors media3's playhead while the transport runs and keeps playback inside the loop and playback ranges.
- *
- * Nothing on `Player` pushes a position, so this reads one on a timer from the player's thread and hops each reading
- * onto the engine's dispatcher. A reading past where the loop range wraps takes playback back to its start, and one
- * past where the playback range stops pauses there.
- *
- * @param loads Hops each reading onto the engine's dispatcher, and drops one a rebuild has since replaced.
- * @param handler Posts onto the player's thread.
- * @param player The player standing now, read on the player's thread.
- * @param resolved The composition loaded now, or null before one is.
- * @param guard Decides whether a reading or an end is due to wrap.
- * @param playhead Where the playhead reads now.
- * @param recordPosition Records a position in media3's own milliseconds as the last one it reported.
- * @param seekTo Seeks exactly to a position through the chase.
- * @param seekToWrap Seeks to a wrap's landing through the chase, marked as a wrap.
- * @param pause Stops the transport.
- * @param onLooped Reports a lap of the range.
- * @param onRead Hears that a reading taken off the player was recorded and checked against the ranges.
- */
 @ExperimentalApi
 internal class Media3LoopRangeController(
   private val loads: Media3GraphLoads,
@@ -91,11 +71,6 @@ internal class Media3LoopRangeController(
    */
   fun wrap(): LoopWrap? = loopRange?.let(::loopWrapIn)
 
-  /**
-   * Reads the playhead off the player and keeps the loop and playback ranges honest.
-   *
-   * [BasePlayerEngine]'s ticker publishes what this last read.
-   */
   private fun mirrorPlayhead() {
     val standing = player() ?: return
     val reading = standing.currentPosition
@@ -166,12 +141,6 @@ internal class Media3LoopRangeController(
     return loopWrapOf(range, loaded.duration, loaded.frameRate)
   }
 
-  /**
-   * Takes playback back to the slot [range] starts on, as [wrap] places it, and reports the lap.
-   *
-   * The seek goes through the chase marked as a wrap, so the guard hears it as one even if the chase holds it back, and
-   * the engine reports that slot as the playhead until it lands.
-   */
   private fun wrapLoop(
     range: TimeRange,
     wrap: LoopWrap,

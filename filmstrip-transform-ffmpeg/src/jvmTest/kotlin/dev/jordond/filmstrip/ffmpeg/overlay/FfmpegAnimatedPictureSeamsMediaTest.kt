@@ -42,10 +42,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The seams an animated picture shares with the other backends, read off the atlas ffmpeg opens: the turn its Exif tag
- * asks for, the sentences it is refused with, one atlas for a picture named twice and the heap an HDR grade needs.
- */
 class FfmpegAnimatedPictureSeamsMediaTest {
   private val root: File = createTempDirectory("filmstrip-animated-seams").toFile()
   private val counted = mutableMapOf<File, List<Long>>()
@@ -126,10 +122,6 @@ class FfmpegAnimatedPictureSeamsMediaTest {
     }
   }
 
-  // Each case is resolved in a JVM whose heap is only what the shared peak count says the lowering holds, with the
-  // young generation held small so the heap is not split off from the arrays. The pictures are noisy, so no PNG
-  // shrinks, and a palette GIF, whose PNG does, only has to fit. The sixteen-bit tag is sRGB, so that atlas is written
-  // as it is.
   @Test
   fun `an eight bit palette picture resolves inside the heap its count names on both grades`() {
     val gif = written("gif", AnimatedGifs.noisy(AtlasMemoryProbe.SIZE, AtlasMemoryProbe.FRAMES).bytes)
@@ -157,8 +149,6 @@ class FfmpegAnimatedPictureSeamsMediaTest {
     assertResolvesWithinItsCount("pq deep tagged apng", tagged, "pq", AnimatedCopies.FfmpegHdr)
   }
 
-  // A picture of a hundred deep frames is about 100 MB, so it is written to disk a chunk at a time and counted in a JVM
-  // of its own, which leaves this one holding no more than a frame of it.
   private fun noisyApng(
     name: String,
     frames: Int,
@@ -234,7 +224,6 @@ class FfmpegAnimatedPictureSeamsMediaTest {
   ): EffectResolution =
     checkNotNull(BuiltInEffectResolver(FfmpegPictureDecoder(hostFfmpeg)).resolve(spec, CAPABILITIES, attributes))
 
-  // The atlas file the graph opens, which is the largest picture it is handed.
   private fun opened(resolution: EffectResolution): ByteArray =
     resolution
       .shouldBeInstanceOf<EffectResolution.Resolved>()
@@ -268,8 +257,6 @@ class FfmpegAnimatedPictureSeamsMediaTest {
     const val DEEP_FRAMES = 100
     const val EIGHT_BIT_FRAMES = 100
 
-    // The young generation of 8 m, which holds no array of this size, and the 3 to 4 m the JVM holds beside them. With
-    // 100 frames of 480 by 270, a count that is 3 bytes a texel short is 37 m short, which this slack does not hide.
     const val HEAP_SLACK_MEGABYTES = 20L
   }
 }

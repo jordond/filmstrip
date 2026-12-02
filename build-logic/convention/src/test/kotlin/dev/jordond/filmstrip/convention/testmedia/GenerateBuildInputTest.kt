@@ -8,13 +8,6 @@ import java.nio.file.Files
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Runs a real generate task, under the configuration cache the project builds with, against a stub ffmpeg on the PATH.
- * No specs are declared, so the stub only answers the probes that read the build.
- *
- * A JVM finds an executable on the PATH it started with, so the daemon keeps the directory it was first given. Every
- * test rewrites the stub in one directory, and the class has its own daemon, which started with that directory.
- */
 class GenerateBuildInputTest {
   private val project = Files.createTempDirectory("generate-project").toFile()
 

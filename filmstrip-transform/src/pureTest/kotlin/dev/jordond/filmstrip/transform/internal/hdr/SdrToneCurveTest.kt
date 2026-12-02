@@ -137,7 +137,6 @@ class SdrToneCurveTest {
 
   private fun sdr(nits: Double): Double = (nits / TONE_MAP_SDR_PEAK_NITS).pow(1.0 / TONE_MAP_OETF_GAMMA)
 
-  // The textbook basis form of a cubic Hermite piece, not the factored form the curve is written in.
   private fun hermite(
     t: Double,
     p0: Double,

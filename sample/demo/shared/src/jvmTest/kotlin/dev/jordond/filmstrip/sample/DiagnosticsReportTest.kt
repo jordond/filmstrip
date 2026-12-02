@@ -13,9 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 
-/**
- * What leaves the device, and what must not.
- */
 class DiagnosticsReportTest {
   private val recorder = DiagnosticsRecorder()
   private val state =

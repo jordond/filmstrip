@@ -17,13 +17,6 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * AVIF and HEIC stills that carry a thumbnail item ahead of their primary item, which the decoder reads past.
- *
- * ffmpeg 9.0 opens every item of a HEIF file as a stream of its own, so a read that binds the first stream it finds
- * reads the thumbnail. Each still here is decoded and measured at its primary item's size, with the texel the same
- * still without a thumbnail decodes to, flat and tiled. Every thumbnail is a size the primary item is not.
- */
 class FfmpegPictureThumbnailMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -47,8 +40,6 @@ class FfmpegPictureThumbnailMediaTest {
     assertPrimary("tiled AVIF", avif.gridBytes(avif.thumbnail()), avif.gridBytes(), avif.thumbnail())
   }
 
-  // [bytes] decoded and measured at the size [alone], the same still without [thumbnail], decodes to, and holding the
-  // texel it holds.
   private fun assertPrimary(
     name: String,
     bytes: ByteArray,

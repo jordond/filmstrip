@@ -29,9 +29,6 @@ import dev.jordond.filmstrip.sample.ui.SampleIcons
 import dev.jordond.filmstrip.sample.ui.StatRow
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The capability report as an overlay, for reading it without leaving an open edit.
- */
 @Composable
 public fun CapabilitiesPane(
   state: SampleAppState,
@@ -60,9 +57,6 @@ public fun CapabilitiesPane(
   }
 }
 
-/**
- * What the device's hardware encoders say they can do, straight from `Filmstrip.capabilities`.
- */
 @Composable
 internal fun CapabilitiesContent(
   state: SampleAppState,

@@ -46,11 +46,6 @@ public fun containerExtensionOf(
     null -> extensionFromFtyp(bytes) ?: extensionFromMagic(bytes) ?: NEUTRAL_CONTAINER_EXTENSION
   }
 
-/**
- * How many brands of an `ftyp` box [containerExtensionOf] reads, the major brand included.
- *
- * Real files carry a handful, so this only stops a forged box making the read walk the whole buffer.
- */
 internal const val MAX_FTYP_BRANDS = 64
 
 private fun extensionFromFtyp(bytes: ByteArray): String? {
@@ -62,12 +57,6 @@ private fun extensionFromFtyp(bytes: ByteArray): String? {
   return EXTENSION_MP4
 }
 
-/**
- * Where the leading `ftyp` box of [bytes] ends, clamped to [bytes], or null when there is no such box holding a brand.
- *
- * A box length of zero runs to the end of the buffer. A length of one announces a 64-bit length that an `ftyp` never
- * needs, so that box is read as holding no brand.
- */
 private fun ftypEndOf(bytes: ByteArray): Int? {
   if (bytes.size < MAJOR_BRAND_OFFSET + BRAND_BYTES) return null
   if (!FTYP.indices.all { bytes[FTYP_OFFSET + it] == FTYP[it] }) return null
@@ -80,11 +69,6 @@ private fun ftypEndOf(bytes: ByteArray): Int? {
   }
 }
 
-/**
- * The offsets of the major brand and the compatible brands inside a box ending at [end].
- *
- * The minor version sits between the two, and it is not a brand.
- */
 private fun brandOffsets(end: Int): Sequence<Int> =
   sequenceOf(MAJOR_BRAND_OFFSET) +
     (COMPATIBLE_BRANDS_OFFSET..end - BRAND_BYTES step BRAND_BYTES)
@@ -135,14 +119,12 @@ private fun unsignedAt(
   offset: Int,
 ): Int = bytes[offset].toInt() and 0xFF
 
-// Twelve sync bits, then the layer is always zero in ADTS, and the top sample rate indices are reserved.
 private fun isAdtsHeader(bytes: ByteArray): Boolean =
   bytes.size >= ADTS_HEADER_BYTES &&
     unsignedAt(bytes, 0) == 0xFF &&
     unsignedAt(bytes, 1) and 0xF6 == 0xF0 &&
     (unsignedAt(bytes, 2) shr 2) and 0xF <= ADTS_MAX_SAMPLE_RATE_INDEX
 
-// Eleven sync bits, then no reserved version or layer, and neither the bitrate nor the sample rate that mean bad.
 private fun isMpegAudioHeader(bytes: ByteArray): Boolean {
   if (bytes.size < MPEG_AUDIO_HEADER_BYTES) return false
   if (unsignedAt(bytes, 0) != 0xFF || unsignedAt(bytes, 1) and 0xE0 != 0xE0) return false
@@ -153,12 +135,10 @@ private fun isMpegAudioHeader(bytes: ByteArray): Boolean {
   return version != 1 && layer != 0 && bitrate != 0xF && sampleRate != 0x3
 }
 
-// A 192-byte M2TS packet is a 188-byte one behind a four-byte timestamp.
 private fun isTransportStream(bytes: ByteArray): Boolean =
   hasTwoSyncs(bytes, first = 0, packetBytes = TS_PACKET_BYTES) ||
     hasTwoSyncs(bytes, first = M2TS_TIMESTAMP_BYTES, packetBytes = TS_PACKET_BYTES + M2TS_TIMESTAMP_BYTES)
 
-// One sync byte is any byte, so the next packet has to carry one as well.
 private fun hasTwoSyncs(
   bytes: ByteArray,
   first: Int,

@@ -58,13 +58,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Animated GIF, APNG and WebP overlays exported through a real ffmpeg, with the frame on every written slot read back
- * and compared with the one the file's own timeline puts there.
- *
- * Every frame of a counter file writes its index as eight squares, so a slot is read by what the overlay shows and
- * never by a color an encoder moves.
- */
 class FfmpegAnimatedPictureMediaTest {
   private val fixture = FfmpegExportFixture()
   private val root: File = createTempDirectory("filmstrip-animated").toFile()
@@ -111,8 +104,6 @@ class FfmpegAnimatedPictureMediaTest {
       }
     }
 
-  // A frame is compared texel by texel against the painter's canvas, in the middle of the first play, of the second
-  // and of the hold on the last frame. The pictures play twice at 40 ms a frame, so the clip outlasts them.
   @Test
   fun `a hostile file draws the canvas the painter says on a slot in each play`() =
     runTest(timeout = TIMEOUT) {
@@ -236,8 +227,6 @@ class FfmpegAnimatedPictureMediaTest {
     refused.message shouldContain "an overlay may hold"
   }
 
-  // The straight samples of a lossy still are what dwebp writes for its planes, on every parity of width and height and
-  // with the last column of an odd width included.
   @Test
   fun `every lossy WebP still decodes to its dwebp truth exactly`() {
     val decoder = FfmpegPictureDecoder(hostFfmpeg)
@@ -307,10 +296,6 @@ class FfmpegAnimatedPictureMediaTest {
   private fun timelineOf(bytes: ByteArray): FrameTimeline =
     animatedPictureOf(bytes).shouldBeInstanceOf<AnimatedRead.Animated>().picture.timeline
 
-  /**
-   * Exports [spec] at [rate] and reads the counter off every written slot, which must be the frame the file's timeline
-   * puts on it.
-   */
   private suspend fun assertCounters(
     spec: ImageOverlay,
     rate: FrameRate,
@@ -345,8 +330,6 @@ class FfmpegAnimatedPictureMediaTest {
     output.delete()
   }
 
-  // Each texel of [spec]'s overlay at [canvas] size compared with the painter's, on a slot of each play. The overlay's
-  // own backdrop is flat, so a texel the painter leaves clear reads as the backdrop's own color on that frame.
   private suspend fun assertCanvases(
     bytes: ByteArray,
     ops: List<Op>,
@@ -390,9 +373,6 @@ class FfmpegAnimatedPictureMediaTest {
     output.delete()
   }
 
-  // The largest channel gap between each interior texel of [painted] laid over [under] and the pixel read at its
-  // middle. A texel near a different one shares chroma with it in a 4:2:0 export and takes the scaler's blur, so only a
-  // texel whose 24 neighbours two out match it is read.
   private fun worstGap(
     painted: IntArray,
     canvas: Size,
@@ -422,8 +402,6 @@ class FfmpegAnimatedPictureMediaTest {
     return worst
   }
 
-  // The counter cell of [rect], 32 by 16 texels, each read a texel's width right and down of its own middle, so the
-  // top left texel of a square the counter writes reads the middle of the square, clear of the scaler's blur.
   private fun cellOf(
     rect: NormalizedRect,
     frame: Size,
@@ -460,7 +438,6 @@ class FfmpegAnimatedPictureMediaTest {
     index: Int,
   ): Int = (plane[index * 2].toInt() and 0xFF) or ((plane[index * 2 + 1].toInt() and 0xFF) shl 8)
 
-  // Hands each child it spawns to the real ffmpeg and counts the starts, so a count is of processes and not of calls.
   private inner class SpawnLog {
     private val log = File(root, "spawns-${System.nanoTime()}.log")
     val ffmpeg: String

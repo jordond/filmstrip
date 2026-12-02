@@ -34,13 +34,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * Exports read for the sound they carry: transcoded and muted audio, audio only files, and the codec and
- * container a browser's encoders leave.
- */
 class BrowserAudioExportMediaTest : BrowserExportCase() {
-  // A trim forces the encode path rather than a copy, which is the one path that decodes, mixes and
-  // re-encodes audio rather than carrying compressed packets across untouched.
   @Test
   fun aTranscodedExportCarriesAudibleAudio() =
     runTest {
@@ -65,8 +59,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // The second-track refusal covers a video-carrying track only, which is what lets a bed reach
-  // the mix at all.
   @Test
   fun aMusicBedOnASecondAudioOnlyTrackReachesTheOutput() =
     runTest {
@@ -94,8 +86,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // Proves ResolvedClip.gain reaches the mix end to end, rather than only in BrowserAudioMixTest's
-  // isolated graph.
   @Test
   fun aMutedClipEncodesSilence() =
     runTest {
@@ -118,8 +108,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // AudioSpec.AudioOnly asks for a file with an audio track and no video track, so the video
-  // pipeline never runs and nothing writes a video track to the output.
   @Test
   fun anAudioOnlyExportWritesNoVideoTrack() =
     runTest {
@@ -161,8 +149,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // The mirror of the audio-only case. A render that writes video writes the mix into the same
-  // file, so the info has to name both tracks rather than only the one the path is named after.
   @Test
   fun anExportCarryingBothTracksReportsBothOfThem() =
     runTest {
@@ -183,7 +169,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       withClue("the reported track carried ${audio.channelCount} channels") { (audio.channelCount > 0) shouldBe true }
     }
 
-  // A trim from the middle of the clip, cut so its audio runs on past the last video sample.
   @Test
   fun anExportWithAudioOutlastingItsVideoReportsTheDurationAProbeOfTheFileReads() =
     runTest {
@@ -222,7 +207,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // Asking for AAC on a browser without it is what a Linux runner does, so this is that path run where AAC exists.
   @Test
   fun anAacAskOnABrowserWithOnlyOpusFallsBackAndWritesOpus() =
     runTest {
@@ -276,7 +260,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       shouldCarryAudioIn(success, AudioCodec.Opus)
     }
 
-  // Opus codes at 48 kHz only, so a 44.1 kHz source has to come out at 48 kHz rather than at its own rate.
   @Test
   fun anOpusExportOfAFortyFourOneSourceIsWrittenAtFortyEightKilohertz() =
     runTest {
@@ -299,9 +282,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       decodeAudioSamples(outputOf(success)).sampleRate shouldBe 48_000
     }
 
-  /**
-   * One second of video with a tone under it, asked for as audio and nothing else.
-   */
   private suspend fun audioOnlyComposition(): Composition {
     val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30))
     return Composition(
@@ -311,8 +291,6 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   }
 
   private companion object {
-    // An audio encoder pads the last frame out to its own block size, so the file runs a little past
-    // the composition however exact the mix was.
     val DURATION_TOLERANCE = 250.milliseconds
   }
 }

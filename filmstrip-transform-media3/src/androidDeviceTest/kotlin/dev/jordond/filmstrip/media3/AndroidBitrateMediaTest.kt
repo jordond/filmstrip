@@ -37,12 +37,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a media3 export writes against the bitrate its plan settled on.
- *
- * The long fixture is scaled up to 1080p by an effect, since a spec height never upscales, so the encoder runs at a
- * size where its own default and the plan's figure sit far apart.
- */
 class AndroidBitrateMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -57,8 +51,6 @@ class AndroidBitrateMediaTest {
       assertNear(videoBitrateOf(probe.export(plan)), planned.bitsPerSecond)
     }
 
-  // media3's own default for 1080p at 30 fps is about 8.7 Mbps, so a file near the preset's 4 Mbps shows the spec
-  // reached the encoder.
   @Test
   fun anUploadExportWritesNearItsOwnBitrate() =
     runTest(timeout = TIMEOUT) {
@@ -88,7 +80,6 @@ class AndroidBitrateMediaTest {
       probe.export(degraded.plan).length() shouldBeGreaterThan 0L
     }
 
-  // Two asks far apart, so an encoder left on media3's own 128 kbps lands outside the tolerance of one of them.
   @Test
   fun anAacExportWritesNearThePlannedAudioBitrate() =
     runTest(timeout = TIMEOUT) {
@@ -103,7 +94,6 @@ class AndroidBitrateMediaTest {
       }
     }
 
-  // MediaCodec reports each encoder's range, and every AAC encoder this device lists takes the whole shared range.
   @Test
   fun everyAacEncoderTakesTheSharedRange() {
     val encoders =
@@ -129,8 +119,6 @@ class AndroidBitrateMediaTest {
     }
   }
 
-  // Six seconds of the long fixture, the same span the ffmpeg and AVFoundation suites measure, so the first key frame
-  // weighs the same in every reading.
   private fun sixSeconds(): Composition =
     Composition(listOf(Track(listOf(Clip(probe.fixture(LONG_CLIP), trim = TimeRange.of(Duration.ZERO, 6.seconds))))))
 
@@ -160,7 +148,6 @@ class AndroidBitrateMediaTest {
 
   private fun videoBitrateOf(file: File): Double = bitrateOf(file, "video/")
 
-  // A track's bytes over its duration, read off the samples the muxer wrote rather than any header.
   private fun bitrateOf(
     file: File,
     mimePrefix: String,
@@ -189,7 +176,6 @@ class AndroidBitrateMediaTest {
   }
 
   private companion object {
-    // How far a measured stream may sit from the planned bitrate, as a fraction of it.
     const val TOLERANCE = 0.15
     const val LONG_CLIP = "android_export_long.mp4"
     const val SAMPLE_BUFFER = 8 * 1024 * 1024

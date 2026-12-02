@@ -21,11 +21,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports whose frame does not match the clip's aspect, read for what fills the bars.
- *
- * Each case exports through the real encoder and samples the written frames inside and outside the clip.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleFillExportHardwareTest : AppleExportCase() {
   @Test
@@ -42,8 +37,6 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       val output = temporaryPath("letterbox")
       val success = filmstrip.exportOrFail(composition, ExportSpec(), output)
 
-      // Contain keeps the source aspect and writes the bars, so the frame stays the shape the clip
-      // was instead of being stretched into the output's.
       success.info.video!!.displaySize shouldBe Size(134, 240)
 
       remove(output)
@@ -71,8 +64,6 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       remove(output)
     }
 
-  // The fill-paint-order regression: a composition brightness must not reach a bar it was not
-  // given a color for, whatever it does to the clip's own pixels.
   @Test
   fun `a composition brightness leaves a solid fill's bars untouched`() =
     runTest(timeout = TIMEOUT) {
@@ -114,10 +105,6 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       remove(dimmed)
     }
 
-  // The same claim for the half of a matrix a brightness does not have. A contrast carries a bias,
-  // Core Image holds the frame premultiplied, and an offset landing where the picture has no alpha
-  // is exactly what would tint the bar the fill was given to own. The clip is a flat photo, so the
-  // centre is a color the effect is predicted to move rather than one that merely differs.
   @Test
   fun `a composition contrast leaves a solid fill's bars untouched`() =
     runTest(timeout = TIMEOUT) {
@@ -158,8 +145,6 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       remove(firmer)
     }
 
-  // Nothing here authors a fill, so this pins the default against a regression: the bars stay
-  // black, the way every export wrote them before a fill could be chosen.
   @Test
   fun `leaves the letterbox bars black by default`() =
     runTest(timeout = TIMEOUT) {
@@ -206,10 +191,6 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       remove(output)
     }
 
-  // The blur only ever reaches the bars, never the clip's own pixels. Comparing the centre against
-  // the same composition exported with a solid fill instead is what proves that: nothing else here
-  // tells the two exports apart, so a centre that still matches means the composite never covered
-  // the clip.
   @Test
   fun `keeps the clip sharp under a blurred fill`() =
     runTest(timeout = TIMEOUT) {
@@ -238,9 +219,6 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       remove(reference)
     }
 
-  // dim is documented as a multiply, not an offset, so half dim should land the background
-  // roughly halfway to black. An endpoint alone would not catch an offset standing in for a
-  // multiply, since both reach black at dim = 1.
   @Test
   fun `dims the letterbox bars proportionally`() =
     runTest(timeout = TIMEOUT) {
@@ -276,9 +254,6 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       remove(halfDimmed)
     }
 
-  // The crop cuts the frame down to the output's aspect, so the clip's placement covers the frame under its default
-  // fit and no bar opens up. Sampling both edges with a loud fill chosen is what proves it costs nothing when there is
-  // nowhere for it to show.
   @Test
   fun `writes no bars when the fill cannot be seen`() =
     runTest(timeout = TIMEOUT) {

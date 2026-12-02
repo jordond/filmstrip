@@ -75,10 +75,6 @@ private fun SourceRead.requireTrack(source: MediaSource): SourceRead {
   }
 }
 
-/**
- * Why a probe that answered with no video and no audio track is refused. A media framework that cannot read a file can
- * hand back empty metadata rather than an error, so an empty answer is read as a failed read.
- */
 internal const val NO_READABLE_TRACK: String = "No video or audio track in the source could be read."
 
 /**

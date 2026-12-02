@@ -35,10 +35,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A tagged HEIC whose `irot` and `imir` drop core refuses, read through a decoder whose ffmpeg does not exist and whose
- * writes fail, so a read that went past the refusal would fail another way. Every route reports core's own sentence.
- */
 class FfmpegHeifDropRefusalTest {
   private val directory: File = Files.createTempDirectory("filmstrip-heif-drop").toFile()
   private val decoder =
@@ -102,7 +98,6 @@ class FfmpegHeifDropRefusalTest {
     val BT709 = CicpTag(1, 13, 1, true)
     val FRAME = Size(640, 360)
 
-    // An empty moov box, past which core refuses to drop a tagged file's irot and imir.
     val MOOV = byteArrayOf(0, 0, 0, 8) + "moov".encodeToByteArray()
     val capabilities =
       RenderCapabilities(

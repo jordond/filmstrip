@@ -14,9 +14,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Where the playhead and the pin of a player that stopped rest, and what lets go of them.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3PausedPinTest {
   @Test
@@ -26,8 +23,6 @@ class Media3PausedPinTest {
       rig.resting = HELD_AT
       rig.seeks.position() shouldBe HELD_AT
 
-      // The player plays on, so nothing rests any more, and media3's clock reads behind the slot the pause rested on
-      // until the replay has drawn the sample again.
       rig.resting = null
       rig.platformMs = FIRST_AT.inWholeMilliseconds - CLOCK_BEHIND_MS
       rig.seeks.replay(HELD_AT, rig.seeks.seeksAsked)
@@ -56,7 +51,6 @@ class Media3PausedPinTest {
   fun `the floor stays through the clock reading the slot a replay seeks back to and goes once the clock passes it`() =
     runTest {
       val rig = HeldPinRig(this, playing = false)
-      // The play that asks for the replay.
       rig.playing = true
       rig.seeks.replay(HELD_AT, rig.seeks.seeksAsked)
       runCurrent()
@@ -71,7 +65,6 @@ class Media3PausedPinTest {
       rig.seeks.position() shouldBe (HELD_AT.inWholeMilliseconds + CLOCK_BEHIND_MS).milliseconds
     }
 
-  // Slot 22 of 30 a second is 733.333 ms, which media3's clock reads as 733 before it has reached the slot.
   @Test
   fun `the floor of a slot between two milliseconds stays while the clock reads the millisecond under it`() =
     runTest {
@@ -91,7 +84,6 @@ class Media3PausedPinTest {
       rig.seeks.position() shouldBe LATER_AT.inWholeMilliseconds.milliseconds
     }
 
-  // A paused player's clock can read past the frame it showed, as it does where the decoder is slow.
   @Test
   fun `the floor stays under a paused player whose clock reads past it and goes once it plays`() =
     runTest {
@@ -108,8 +100,6 @@ class Media3PausedPinTest {
       rig.seeks.position() shouldBe (HELD_AT.inWholeMilliseconds + CLOCK_BEHIND_MS).milliseconds
     }
 
-  // The player had released the frame for the next slot before it stopped, and draws it once the pause has pinned the
-  // slot read as it was asked for.
   @Test
   fun `a pause moves the pin to the frame that settles on the surface`() =
     runTest {
@@ -180,7 +170,6 @@ class Media3PausedPinTest {
       rig.drawn = LATER_AT
 
       rig.seeks.seek(HELD_AT, SeekAccuracy.Exact, wrap = false) { }
-      // The seek is handed over, and the playback thread has yet to get to it.
       rig.runPlayback(turns = 1)
       rig.seeks.frameDrawn()
       rig.pins.last() shouldBe HELD_AT
@@ -192,8 +181,6 @@ class Media3PausedPinTest {
       rig.pins.count { it == LATER_AT } shouldBe 0
     }
 
-  // The frame was drawn after the seek was issued and before the playback thread got to it, so it is from before the
-  // seek, and the pause that follows reads it on the surface.
   @Test
   fun `a pause behind a seek handed over while playing leaves the pin off a frame drawn before the seek`() =
     runTest {
@@ -211,7 +198,6 @@ class Media3PausedPinTest {
       rig.pins.count { it == LATER_AT } shouldBe 0
     }
 
-  // The replay finds the scrub under way, which stops the player on the frame it lands on, so it pins the slot.
   @Test
   fun `the pin a play inside a scrub put on the hold it replays is let go of as the scrub ends`() =
     runTest {

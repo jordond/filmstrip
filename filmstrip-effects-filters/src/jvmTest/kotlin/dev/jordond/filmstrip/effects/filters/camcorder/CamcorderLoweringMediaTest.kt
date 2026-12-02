@@ -19,9 +19,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The animated PNG a [Camcorder] lowers to on ffmpeg, read back through the host's own APNG demuxer.
- */
 class CamcorderLoweringMediaTest {
   @Test
   fun `ffmpeg reads one frame a state at the time each state starts`() {
@@ -56,7 +53,6 @@ class CamcorderLoweringMediaTest {
     frameCount(sidecars[0].bytes) shouldBe osd.changesWithin(ZERO, 24.hours, withFrames = false).size
   }
 
-  // The rest of the display is laid over the loop, the way the graph lays it.
   @Test
   fun `the loop and the rest of the display add up to the raster mid second`() {
     val osd = CamcorderOsd(BUSY, FrameRate.ntsc(30))
@@ -123,7 +119,6 @@ class CamcorderLoweringMediaTest {
     frameCount(animation) shouldBe clock.changesWithin(ZERO, 1.hours).size
   }
 
-  // Each frame the demuxer hands over, with its timestamp in its own units of ten microseconds and its RGBA bytes.
   private fun decoded(
     animation: ByteArray,
     size: Size,
@@ -206,7 +201,6 @@ class CamcorderLoweringMediaTest {
     const val UNITS_PER_SECOND = 100_000L
     const val CLEAR: Byte = 0
 
-    // Frames 15 and 16 of the third second at 29.97, and one either side of a counter second, which starts at 0.1 s.
     val MID_SECOND_FRAMES =
       listOf(2_500_500.microseconds, 2_534_000.microseconds, 1_099_000.microseconds, 1_101_000.microseconds)
     const val SIGNATURE_BYTES = 8

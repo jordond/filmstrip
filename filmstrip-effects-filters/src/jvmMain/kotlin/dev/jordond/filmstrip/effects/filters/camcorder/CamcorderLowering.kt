@@ -12,11 +12,6 @@ import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.ceil
 import kotlin.time.Duration
 
-/**
- * Resolves [camcorder] to its ffmpeg graph over the frames [attributes] describes.
- *
- * The sidecar has to know when the display stops, so a span with no end is refused by name.
- */
 internal fun camcorderResolution(
   camcorder: Camcorder,
   attributes: Attributes,
@@ -33,23 +28,6 @@ internal fun camcorderResolution(
   )
 }
 
-/**
- * The graph that draws a [Camcorder] on ffmpeg, laying an animated PNG of its display over the frame.
- *
- * The display only changes now and then, so the sidecar holds one PNG frame for each state [changesWithin] finds from
- * [from] until [until], held for exactly as long as that state is. Every change lands on the state clock, which the
- * frame delays name exactly, so the overlay switches on the same frame [CamcorderOsd.rasterAt] does. A frame after the
- * first holds only the region that changed.
- *
- * A counter's frame count changes every frame, but it repeats every second, so [osdFrameLoops] splits it off as a
- * sidecar of one second for each stretch the counts hold their place through, each looped on the clock, and the first
- * sidecar only changes a few times a second. The first is laid onto the loops in RGBA, which gives the display's raster
- * back pixel for pixel before it meets the frame, so the frame sees the same display either way.
- *
- * The frames run on the composition's clock, which the sidecars start at zero on, so a windowed preview lays the state
- * its own time shows. The overlay works on 4:2:0 codes, so luma lands on the raster's own code and chroma is filtered
- * over the pixels round each sample, which blends a dot's coloured edge with the pixels next to it.
- */
 internal fun camcorderFragment(
   osd: CamcorderOsd,
   frame: Size,
@@ -85,9 +63,6 @@ internal fun camcorderFragment(
   )
 }
 
-// The frame counts from [start] until [until] as one stream, which the rest of the display is laid onto. A single loop
-// covering the whole span is that stream as it is. Otherwise each loop is laid over a clear stream the first loop
-// times, only through its own stretch, so a count shows where its stretch puts it and nowhere else.
 private fun countBranches(
   loops: List<OsdFrameLoop>,
   sidecars: List<Sidecar>,
@@ -123,13 +98,9 @@ private fun countBranches(
   return listOf(clear) + stretches + laid
 }
 
-// Lays one RGBA stream over another as it is, which leaves the raster's opaque and clear pixels exact.
 private fun overlayOf(eofAction: String): FilterNode =
   FilterNode("overlay", "format" to "rgb", "alpha" to "straight", "eof_action" to eofAction)
 
-// The one second sidecar played once for each second from the whole second [from] falls in until [until], each pass
-// starting a whole second after the last, cut to [from] until [until] and padded out to the [frame] it sits in at
-// [region]. Its delays add up to exactly a second, which is the length `loop` moves each pass by.
 private fun looped(
   sidecar: Sidecar,
   region: PixelRect,
@@ -159,7 +130,6 @@ private fun looped(
   )
 }
 
-// Named by demuxer so a path is only ever a path, and read with no frame rate cap so every delay holds as written.
 private fun movieOf(sidecar: Sidecar): FilterNode =
   FilterNode("movie", "filename" to sidecar.placeholder, "f" to "apng", "format_opts" to "max_fps=0")
 
@@ -183,8 +153,6 @@ private const val COUNTS = "counts"
 private const val UNDER = "under"
 private const val STRETCH = "stretch"
 
-// The APNG demuxer's time base is ten microseconds, which is what trim counts in.
 private const val UNIT_MICROS = 10L
 
-// The most frames `loop` holds. It stops at the sidecar's end, so a ceiling over any one second's count is enough.
 private const val LOOP_FRAMES_CEILING = 32_767

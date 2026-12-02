@@ -15,11 +15,6 @@ import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
 import kotlin.time.Duration
 
-/**
- * An engine with no pipeline under it, which records what it is asked and pushes what a test tells it to.
- *
- * Loads are held until [answerLast] answers them, the way a real engine answers on a later turn.
- */
 internal class FakePlayerEngine : PlayerEngine {
   val listeners: MutableList<EngineListener> = mutableListOf()
   val requests: MutableList<SetCompositionRequest> = mutableListOf()

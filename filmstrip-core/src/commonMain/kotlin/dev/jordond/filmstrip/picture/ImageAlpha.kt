@@ -7,18 +7,8 @@ import dev.jordond.filmstrip.picture.png.PNG_IHDR
 import dev.jordond.filmstrip.picture.png.PNG_SIGNATURE
 import dev.jordond.filmstrip.picture.png.pngChunk
 
-/**
- * How many leading bytes of a still [imageHasAlphaOf] needs to answer.
- */
 internal const val ALPHA_HEADER_BYTES: Int = 64 * 1024
 
-/**
- * Whether a still can carry transparent pixels, read from its leading bytes alone.
- *
- * A PNG answers from its colour type or a `tRNS` chunk ahead of the pixels, and a WebP from the alpha flag of its
- * `VP8X` or `VP8L` header. Every other format reads as opaque, as does a header that stops before it says. [header]
- * only needs the first [ALPHA_HEADER_BYTES] bytes of the file.
- */
 internal fun imageHasAlphaOf(header: ByteArray): Boolean {
   val view = ByteView(header, header.size)
   return try {
@@ -64,6 +54,5 @@ private const val WEBP_DATA_AT = 20
 private val WEBP_VP8L = fourcc("VP8L")
 private const val VP8X_ALPHA_FLAG = 0x10
 
-// VP8L spends a signature byte, then 14 bits of width and 14 of height, then the alpha bit.
 private const val VP8L_ALPHA_BYTE = 4
 private const val VP8L_ALPHA_BIT = 0x10

@@ -15,26 +15,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * What the Apple lowering of a color matrix draws, read off the pixels.
- *
- * A flat frame is rendered twice, once untouched and once through the resolved step, and the second
- * reading is checked against the first pushed through [transform]. Nothing here carries a color of
- * its own: whatever the untouched render came back with is what the matrix is asked to move. Both
- * renders are read in the codes of the frame's own BT.709 color space, the values an encoder writes
- * and the ones the other backends mix.
- *
- * The tolerance is a code value or two rather than an encoder's worth, since no encoder runs. Every
- * case works on the middle of the range, where an offset and a gain disagree.
- *
- * On a kept grade the frame is built and read back as float light in linear BT.2020, the primaries
- * an HDR frame arrives in and the ones the other backends mix in, and checked against
- * [transformNits] with reference white at one. The cases there sit above white on one channel and
- * below it on another, which is where the encoded reading and a bare linear one part company. An
- * HLG frame is built and read back as HLG codes instead and checked against the matrix run on
- * [sdrSignalFromHlgSignal] of each code, since Core Image's light for a colored HLG pixel is not a
- * power of that signal.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CoreImageColorHardwareTest : CoreImageColorCase() {
   @Test
@@ -51,8 +31,6 @@ class CoreImageColorHardwareTest : CoreImageColorCase() {
     assertDraws(Saturation(MUTED), context)
   }
 
-  // A matrix that mixes the channels and carries a bias on each row, which is the arm the named
-  // effects only ever reach one half of at a time.
   @Test
   fun `a hand-written matrix draws what the shared matrix says`() {
     val context = renderingContext()
@@ -60,8 +38,6 @@ class CoreImageColorHardwareTest : CoreImageColorCase() {
     assertDraws(MIXED, context)
   }
 
-  // Halving the codes sRGB encodes and halving the frame's own BT.709 codes land more than the
-  // tolerance apart, so this is the case that says which of the two the matrix ran on.
   @Test
   fun `a brightness scales the frame's own codes rather than sRGB's`() {
     val context = renderingContext()
@@ -69,8 +45,6 @@ class CoreImageColorHardwareTest : CoreImageColorCase() {
     assertMovesOwnCodes(Brightness(HALF), flat(), context)
   }
 
-  // Away from black sRGB's curve runs one straight line apart from BT.709's, and a contrast is a
-  // straight line too, so the two readings only part where a channel is taken close to black.
   @Test
   fun `a contrast moves the frame's own codes rather than sRGB's`() {
     val context = renderingContext()
@@ -78,8 +52,6 @@ class CoreImageColorHardwareTest : CoreImageColorCase() {
     assertMovesOwnCodes(Contrast(FIRMER), inCodes(CONTRAST_TO_BLACK), context)
   }
 
-  // A saturation's rows each sum to one, so it only parts from the sRGB reading where it takes a
-  // channel close to black, which takes a factor above one.
   @Test
   fun `a saturation moves the frame's own codes rather than sRGB's`() {
     val context = renderingContext()
@@ -94,9 +66,6 @@ class CoreImageColorHardwareTest : CoreImageColorCase() {
     assertMovesOwnCodes(MIXED, inCodes(MIXED_TO_BLACK), context)
   }
 
-  // The offset rides in the fourth component of each row vector rather than in the bias vector, so
-  // it is multiplied by alpha. Core Image holds a frame premultiplied and a transparent pixel that
-  // gained a color here would reach the fill blend as a real one.
   @Test
   fun `a bias leaves a transparent pixel black`() {
     val context = renderingContext()
@@ -106,9 +75,6 @@ class CoreImageColorHardwareTest : CoreImageColorCase() {
     withClue("an offset reached a pixel with no alpha") { read(drawn, context) shouldBe listOf(0, 0, 0, 0) }
   }
 
-  /**
-   * Runs [spec]'s step over a flat frame and checks every channel landed where its matrix says.
-   */
   private fun assertDraws(
     spec: EffectSpec,
     context: CIContext,
@@ -130,11 +96,6 @@ class CoreImageColorHardwareTest : CoreImageColorCase() {
     return expected
   }
 
-  /**
-   * Runs [spec]'s step over [frame] through [assertDraws], then checks the same matrix run on sRGB's
-   * codes would land more than twice the tolerance away on some channel, so a draw inside the
-   * tolerance of the frame's own codes cannot also be inside it of sRGB's.
-   */
   private fun assertMovesOwnCodes(
     spec: EffectSpec,
     frame: CIImage,
@@ -160,13 +121,10 @@ class CoreImageColorHardwareTest : CoreImageColorCase() {
     flatIn(codes[0], codes[1], codes[2], ColorSpace.Bt709.createCodeSpace())
 
   private companion object {
-    // Flat frames in BT.709 codes, each with the one channel its case takes to within a few percent
-    // of black. There the same matrix run on sRGB's codes lands at or below zero.
     val CONTRAST_TO_BLACK = listOf(0.6f, 0.45f, 0.2f)
     val SATURATION_TO_BLACK = listOf(0.6f, 0.45f, 0.18f)
     val MIXED_TO_BLACK = listOf(0.6f, 0.1f, 0.1f)
 
-    // Rounding through eight-bit output and back, twice over. Nothing encodes a frame here.
     const val DRIFT = 2
   }
 }

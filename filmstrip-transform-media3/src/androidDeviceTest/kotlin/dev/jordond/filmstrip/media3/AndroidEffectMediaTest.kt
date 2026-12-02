@@ -26,18 +26,6 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 
-/**
- * The built-in effects, checked against the pixels a real export writes.
- *
- * A generated clip carries no color anyone can name, so each test paints one on: an opaque orange
- * badge is composited into a named corner of the clip's own frame, which is finished before any
- * composition geometry runs. The effect under test then moves, drops or dims that badge, and what is
- * asserted is where it ended up. [theMarkerLandsInTheCornerItNames] is the control for the technique
- * itself.
- *
- * The overlays themselves are covered in [AndroidOverlayMediaTest] and composition crops in
- * [AndroidGeometryMediaTest]. Skipped when the fixtures are absent, as in [AndroidExportMediaTest].
- */
 class AndroidEffectMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -85,8 +73,6 @@ class AndroidEffectMediaTest {
       withClue("the marker stayed at the top") { (marked.gainedOver(plain, TOP_START) < UNTOUCHED) shouldBe true }
     }
 
-  // A quarter turn counter-clockwise carries the top edge round to the left one, so a badge in the
-  // top-left corner comes to rest in the bottom-left.
   @Test
   fun aQuarterTurnCarriesTheFrameRound() =
     runTest(timeout = TIMEOUT) {
@@ -130,17 +116,11 @@ class AndroidEffectMediaTest {
 
       val cropped = probe.frame(export(source, marked = false, effects = listOf(CropRect(LEFT_HALF))))
 
-      // The output frame is the planner's arithmetic rather than the resolver's, so this is the half
-      // of the claim the sibling test's pixels cannot make: the frame the encoder was given is the
-      // one the rect asks for. Half the width of a 16:9 clip is taller than it is wide.
       withClue("half of a landscape frame came out ${cropped.width}x${cropped.height}") {
         (cropped.height > cropped.width) shouldBe true
       }
     }
 
-  // media3 keeps the input's own transfer function as its SDR working color space, so the color
-  // matrix multiplies the encoded signal. Against real pixels that is half the signal, where
-  // multiplying the light instead would only take it down to about three quarters.
   @Test
   fun halvingBrightnessHalvesTheSignal() =
     runTest(timeout = TIMEOUT) {
@@ -157,10 +137,6 @@ class AndroidEffectMediaTest {
       }
     }
 
-  // A contrast pivots on mid grey, so its matrix carries a bias as well as a gain, and the expected
-  // pixel comes from the shared matrix rather than from a ratio. Half rather than a gain above one:
-  // the pattern's bars are saturated, and stretching one takes every channel of it past an endpoint,
-  // where a backend that dropped the bias would read the same.
   @Test
   fun aContrastPullsEveryChannelTowardsMidGrey() =
     runTest(timeout = TIMEOUT) {
@@ -173,8 +149,6 @@ class AndroidEffectMediaTest {
       assertGraded(plain, graded, spec, BLUE_BAR)
     }
 
-  // Saturation is the one that mixes channels, so its rows have to be the right way round. A cyan
-  // bar reads that back: two channels come down towards the luma while the third climbs to meet it.
   @Test
   fun aHalfSaturationMovesEveryChannelHalfwayToItsGrey() =
     runTest(timeout = TIMEOUT) {
@@ -187,8 +161,6 @@ class AndroidEffectMediaTest {
       assertGraded(plain, graded, spec, CYAN_BAR)
     }
 
-  // The endpoint where nothing but the bias survives, checked on two bars that started at opposite
-  // ends of the range and have to land on the same mid grey.
   @Test
   fun aZeroContrastFlattensTheFrameToMidGrey() =
     runTest(timeout = TIMEOUT) {
@@ -216,9 +188,6 @@ class AndroidEffectMediaTest {
     return probe.export(Composition(listOf(Track(listOf(Clip(source, effects = marker)))), effects))
   }
 
-  // What the shared matrix predicts for the pixel the plain export wrote, against what the graded
-  // export wrote in its place. Measuring the plain frame rather than the source is what keeps the
-  // encoder and the 4:2:0 round trip out of the comparison, since both frames carry them.
   private fun assertGraded(
     plain: Bitmap,
     graded: Bitmap,
@@ -248,31 +217,16 @@ class AndroidEffectMediaTest {
     const val MARGIN = 0.02f
     const val FULL = 255f
 
-    // The pattern's own centre sits on the seam between two color bars, where the patch averages
-    // both sides and reads as a grey no pixel in the frame actually holds. A matrix that mixes
-    // channels needs a color, so these name the middle of a bar instead. Both lie in the band of
-    // bars that crosses the frame at [CENTRE].
     const val CYAN_BAR = 0.19f
     const val BLUE_BAR = 0.44f
 
     val LEFT_HALF = NormalizedRect(0f, 0f, 0.5f, 1f)
     val RIGHT_HALF = NormalizedRect(0.5f, 0f, 1f, 1f)
 
-    // How far off half the encoder and a 4:2:0 round trip are allowed to leave the halved signal.
-    // Halving linear light instead would read about 0.73 of the signal, still well outside this,
-    // which is what makes the band worth asserting rather than a plain "darker". Wide enough for
-    // a device whose decode path leaves the ratio nearer 0.56 than 0.5.
     const val SIGNAL_DRIFT = 0.1f
 
-    // Summed across the three channels, for the two encodes and the two 4:2:0 round trips behind
-    // the comparison. Reading the plain frame rather than the source leaves almost nothing to
-    // absorb: an emulator lands every probe here within three of the matrix. The headroom is for
-    // other encoders, and it is still an order of magnitude under what a dropped bias or a
-    // transposed row would move a bar by.
     const val GRADE_DRIFT = 24
 
-    // Far enough that a graded pixel cannot have been left where it started. Without it a probe
-    // that drifted onto a pixel the matrix happens to fix would pass having measured nothing.
     const val MOVED = 60
   }
 }

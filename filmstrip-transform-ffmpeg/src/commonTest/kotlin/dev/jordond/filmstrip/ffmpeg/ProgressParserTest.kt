@@ -21,8 +21,6 @@ class ProgressParserTest {
     progress.position shouldBe 3_000.milliseconds
   }
 
-  // `speed` is a measured ratio of media time to wall time, so the estimate is a measurement
-  // rather than an extrapolation from a percentage.
   @Test
   fun `estimates from the measured speed`() {
     val parser = ProgressParser(totalMicros = 6_000_000)
@@ -43,9 +41,6 @@ class ProgressParserTest {
     progress.estimatedRemaining shouldBe null
   }
 
-  // ffmpeg 6 closes a 12 second encode on out_time_us=11989333, which reads as 0.999 rather than
-  // done. Later builds report the full duration, so the fraction has to come from the key that
-  // means the encode ended rather than from the clock.
   @Test
   fun `reads the end block as finished however short out_time lands`() {
     val parser = ProgressParser(totalMicros = 12_000_000)

@@ -24,18 +24,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Holds [imageIoRouteOf] to the way [AppleStillSamples.decoderMatrix] says each still is handed to ImageIO, before any
- * of it is decoded.
- *
- * An eight or ten-bit 4:2:0 or 4:2:2 still under each matrix from 0 to 15, at both ranges, is decoded as it is where
- * ImageIO reads its matrix, restated to the nearest matrix it reads and degraded by [unreadMatrix] within the bound,
- * and refused past it or where core refuses its reading. An overlay on a degraded one resolves degraded with that one
- * cause. A twelve-bit 4:4:4 still under the identity matrix lands past the bound, since only eight and ten-bit stills
- * are read through their stored samples, and a still whose codestream cannot be restated is refused with
- * [UNRESTATED] on each route that restates. A tagged still whose `irot` and `imir` drop core refuses is refused with
- * core's own sentence, whether it is handed over as it states its color or restated.
- */
 class ImageIoRouteTest {
   @Test
   fun `a subsampled still lands through its own matrix or the nearest one apple's decoder reads`() {
@@ -124,7 +112,6 @@ class ImageIoRouteTest {
     imageIoRouteOf(restated).shouldBeInstanceOf<PictureRoute.Refused>().message shouldBe message
   }
 
-  // An eight-bit 4:2:0 still with nclx, turned a quarter by an irot, and a moov box core refuses to drop it past.
   private fun tagged(nclx: CicpTag): ByteArray =
     OrientedPictures.taggedHeif(HeicSubsampledPictures.EIGHT_BIT_420.bytes(nclx), quarterTurns = 1, mirrorAxis = null) +
       MOOV
@@ -216,7 +203,6 @@ class ImageIoRouteTest {
     const val CHROMATICITY_DERIVED = 12
     const val TWELVE_BITS = 12
 
-    // An empty moov box, which the HEIF rewrite does not understand, so it restates nothing.
     val MOOV = byteArrayOf(0, 0, 0, 8) + "moov".encodeToByteArray()
   }
 }

@@ -23,10 +23,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The file AVAssetWriter writes follows the container the plan names, read back off its `ftyp` box, and never the
- * sink's name.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleContainerMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }

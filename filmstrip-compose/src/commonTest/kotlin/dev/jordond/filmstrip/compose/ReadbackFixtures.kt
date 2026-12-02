@@ -16,9 +16,6 @@ import dev.jordond.filmstrip.player.ReadbackFrame
 import dev.jordond.filmstrip.player.ReadbackResult
 import kotlin.time.Duration
 
-/**
- * A frame of [size] whose pixels are [colors] in row-major order, packed the way the readback contract says.
- */
 internal fun readbackFrame(
   size: Size,
   colors: List<Color>,
@@ -31,9 +28,6 @@ internal fun readbackFrame(
     renderScale = 1f,
   )
 
-/**
- * A frame of [size] filled with [color].
- */
 internal fun solidFrame(
   size: Size,
   color: Color,
@@ -50,17 +44,11 @@ private fun rgba(colors: List<Color>): ByteArray =
     }
   }
 
-/**
- * Draws [content] into a 100x100 box over black.
- */
 @Composable
 internal fun SurfaceBox(content: @Composable () -> Unit) {
   Box(Modifier.size(100.dp).background(Color.Black)) { content() }
 }
 
-/**
- * A readback answering each request with what [answer] returns for its position, or holding it open on null.
- */
 internal class ScriptedReadback(
   private val answer: (Duration) -> ReadbackResult?,
 ) : PreviewFrameReadback {

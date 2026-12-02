@@ -13,9 +13,6 @@ import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * How the planner gives every clip its own fit and placement, folded over its clip, track and composition geometry.
- */
 class ClipFitPlanTest {
   private val fixture = PlannerFixture()
 

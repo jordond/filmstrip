@@ -5,8 +5,6 @@ import dev.jordond.filmstrip.picture.fixtures.box
 import dev.jordond.filmstrip.picture.fixtures.bytes
 import dev.jordond.filmstrip.picture.fixtures.fullBox
 
-// The size and transformative properties an AVIF or HEIC item lists, built for the size and orientation tests.
-
 internal fun ispe(size: Size): ByteArray = ispe(size.width.toLong(), size.height.toLong())
 
 internal fun ispe(
@@ -20,10 +18,6 @@ internal fun irot(turns: Int): ByteArray = box("irot", byteArrayOf(turns.toByte(
 
 internal fun imir(axis: Int): ByteArray = box("imir", byteArrayOf(axis.toByte()))
 
-/**
- * A clean aperture of the given width and height fractions, offset from the centre by the horizontal and vertical
- * fractions, each field written as the 32 bits the box holds.
- */
 internal fun clap(
   width: Long,
   widthDenominator: Long,

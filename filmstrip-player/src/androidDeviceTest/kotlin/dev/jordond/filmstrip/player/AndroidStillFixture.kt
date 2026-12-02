@@ -20,12 +20,6 @@ import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The fixture clip followed by a flat photo held for [PHOTO_LENGTH].
- *
- * A still takes its slot on the timeline from a clip of its own rather than from a track, so a
- * frame read back inside that slot is the one worth pinning to the export.
- */
 internal fun androidPhotoComposition(effects: List<EffectSpec> = emptyList()): Composition =
   Composition(
     tracks =
@@ -40,10 +34,6 @@ internal fun androidPhotoComposition(effects: List<EffectSpec> = emptyList()): C
     effects = effects,
   )
 
-/**
- * A photo between two runs of video, which is the layout that tells a reader picking one path per
- * span apart from one picking a path per composition.
- */
 internal fun androidSandwichComposition(): Composition =
   Composition(
     tracks =
@@ -58,12 +48,6 @@ internal fun androidSandwichComposition(): Composition =
       ),
   )
 
-/**
- * The fixture clip followed by a patterned photo that a pan travels across.
- *
- * The photo is red on one side of [PHOTO_BOUNDARY] and blue on the other, so two readings inside
- * the span are two different pictures rather than the same flat sheet twice.
- */
 internal fun androidPannedPhotoComposition(): Composition =
   Composition(
     tracks =
@@ -80,9 +64,6 @@ internal fun androidPannedPhotoComposition(): Composition =
       ),
   )
 
-/**
- * A photo split into a red half and a blue half, written into the cache once.
- */
 internal fun androidSplitPhotoFile(): File {
   val file = File(contractContext().cacheDir, SPLIT_PHOTO_NAME)
   if (file.exists()) return file
@@ -100,23 +81,14 @@ internal fun androidSplitPhotoFile(): File {
   return file
 }
 
-/**
- * Where the split photo's red half gives way to its blue one.
- */
 internal const val PHOTO_BOUNDARY: Float = 0.5f
 
-/**
- * A composition with nothing on it but the photo, which has no video clip to fall back on.
- */
 internal fun androidPhotoOnlyComposition(effects: List<EffectSpec> = emptyList()): Composition =
   Composition(
     tracks = listOf(Track(listOf(Clip(MediaSource.Image(ImageSource.of(androidPhotoFile().path), PHOTO_LENGTH))))),
     effects = effects,
   )
 
-/**
- * A flat photo the shape of the fixture's own frame, written into the cache once.
- */
 internal fun androidPhotoFile(): File {
   val file = File(contractContext().cacheDir, PHOTO_NAME)
   if (file.exists()) return file
@@ -128,37 +100,16 @@ internal fun androidPhotoFile(): File {
   return file
 }
 
-/**
- * How long the photo is held, and a whole number of frames at the fixture's rate.
- */
 internal val PHOTO_LENGTH: Duration = 1000.milliseconds
 
-/**
- * Where inside the photo's span a frame is asked for.
- *
- * Neither end of it, and not its halfway point either, which a span laid an interval out could
- * still land on.
- */
 internal const val PHOTO_FRACTION: Double = 0.4
 
-/**
- * Where the photo's span starts, which is the end of the clip that runs before it.
- */
 internal val PHOTO_START: Duration = CLIP_LENGTH
 
-/**
- * A composition time inside the photo's span, at neither end of it and off its halfway point.
- */
 internal val PHOTO_PROBE: Duration = PHOTO_START + PHOTO_LENGTH * PHOTO_FRACTION
 
-/**
- * The color the photo is filled with, which nothing the fixture's own pattern draws comes near.
- */
 internal val PHOTO_COLOR: Triple<Int, Int, Int> = Triple(0x11, 0xC2, 0xAA)
 
-/**
- * The color at the middle of this frame.
- */
 internal fun TestFrame.centre(): Triple<Int, Int, Int> {
   val offset = ((size.height / 2) * size.width + size.width / 2) * CHANNELS
   return Triple(
@@ -168,17 +119,11 @@ internal fun TestFrame.centre(): Triple<Int, Int, Int> {
   )
 }
 
-/**
- * Asserts two colors are within the slack a real render leaves even on a flat patch.
- */
 internal infix fun Triple<Int, Int, Int>.shouldBeCloseTo(expected: Triple<Int, Int, Int>) {
   val distance = abs(first - expected.first) + abs(second - expected.second) + abs(third - expected.third)
   withClue("expected a color near $expected, got $this") { (distance <= COLOR_TOLERANCE).shouldBeTrue() }
 }
 
-/**
- * Asserts two colors are far enough apart that no render could have drawn one for the other.
- */
 internal infix fun Triple<Int, Int, Int>.shouldBeNothingLike(other: Triple<Int, Int, Int>) {
   val distance = abs(first - other.first) + abs(second - other.second) + abs(third - other.third)
   withClue("expected a color well away from $other, got $this") { (distance > COLOR_SEPARATION).shouldBeTrue() }
@@ -191,5 +136,4 @@ private const val CHANNELS = 4
 private const val BYTE_MASK = 0xFF
 private const val COLOR_TOLERANCE = 24
 
-// Wider than the tolerance by enough that a frame landing between the two reads as neither.
 private const val COLOR_SEPARATION = 96

@@ -30,7 +30,6 @@ public value class Bitrate(
     }
   }
 
-  // Rounds off the remainder, since adding half a step first would overflow near Long.MAX_VALUE.
   private fun decimal(unit: Long): String {
     val step = unit / HUNDREDTHS
     val magnitude = bitsPerSecond.absoluteValue
@@ -68,5 +67,4 @@ private const val BITS_PER_KILOBIT = 1_000L
 private const val BITS_PER_MEGABIT = 1_000_000L
 private const val HUNDREDTHS = 100L
 
-// The lowest rate that rounds to 1000 kbps, so it reads as 1 Mbps.
 private const val MBPS_FROM = 999_995L

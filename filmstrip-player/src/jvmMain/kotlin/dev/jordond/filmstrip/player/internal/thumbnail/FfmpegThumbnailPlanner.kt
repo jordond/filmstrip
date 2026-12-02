@@ -13,22 +13,11 @@ import dev.jordond.filmstrip.player.internal.lowerAtHeight
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import kotlin.time.Duration
 
-/**
- * Lowers a thumbnail request through the same ffmpeg engine an export of it runs on.
- *
- * The lowering is [lowerAtHeight], so a strip frame is capped against the natural frame by the same
- * rule a capped preview is, and lays its text out against that natural frame.
- *
- * @param components The components the owning `Filmstrip` was built with.
- */
 internal open class FfmpegThumbnailPlanner(
   components: FilmstripComponents,
 ) {
   private val engine = components.registeredFfmpegEngine()
 
-  /**
-   * Lowers [request] at its own height, or refuses it as [MISSING_FFMPEG] when no ffmpeg backend is registered.
-   */
   suspend fun lower(request: ThumbnailRequest): PlanResult<HeightLowering, FilmstripError> =
     when (val engine = engine) {
       null -> {
@@ -45,9 +34,6 @@ internal open class FfmpegThumbnailPlanner(
       }
     }
 
-  /**
-   * Spawns the pump for one frame of [composition], windowed at [at].
-   */
   open suspend fun open(
     plan: HeightLowering,
     composition: Composition,

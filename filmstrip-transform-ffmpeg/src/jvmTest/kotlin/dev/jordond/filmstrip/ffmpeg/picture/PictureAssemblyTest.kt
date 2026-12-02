@@ -39,10 +39,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How a picture put together in this process bounds the frames its children hand back, run against a stub in place of
- * ffmpeg that writes whatever frame a test gives it.
- */
 class PictureAssemblyTest {
   private val directory = createTempDirectory("filmstrip-assembly").toFile()
   private val flat = ColorPictures.NCLX_BT709_LIMITED.thumbnail()
@@ -57,8 +53,6 @@ class PictureAssemblyTest {
   fun `a frame larger than core's ceiling leaves beside the canvas is refused before it is read`() {
     val bytes = ColorPictures.NCLX_BT709_LIMITED.gridBytes()
     val grid = heifPrimaryGrid(bytes).shouldBeInstanceOf<HeifGridRead.Read>().grid
-    // 20000 by 20000 4:4:4 samples is 1.2 GB, past the ceiling and still inside an Int. The child goes on writing until
-    // it is stopped, so a refusal that leaves it running reads as the deadline instead.
     val stub = stub("printf 'YUV4MPEG2 W20000 H20000 C444\\nFRAME\\n'; exec yes")
     var collected = false
     val collect = { stream: InputStream ->
@@ -177,7 +171,6 @@ class PictureAssemblyTest {
 
   private fun wholeStream(stream: InputStream): ByteArray = stream.readAllBytes()
 
-  // An overlay of [images] side by side, its bytes and how core reads it.
   private fun overlayOf(vararg images: HeifThumbnail): Pair<ByteArray, HeifOverlay> {
     val width = images.maxOf { it.size.width }
     val offsets = images.indices.map { width * it to 0 }
@@ -186,7 +179,6 @@ class PictureAssemblyTest {
     return bytes to heifPrimaryOverlay(bytes).shouldBeInstanceOf<HeifOverlayRead.Read>().overlay
   }
 
-  // A shell line writing [frames] black 4:4:4 frames of [size] behind one y4m header.
   private fun y4mFrames(
     size: Size,
     frames: Int,
@@ -195,7 +187,6 @@ class PictureAssemblyTest {
     return "printf 'YUV4MPEG2 W${size.width} H${size.height} C444\\n'; " + List(frames) { frame }.joinToString("; ")
   }
 
-  // A shell line writing the header of an eight-bit RGB pam frame of [size].
   private fun pamHeader(size: Size): String =
     "printf 'P7\\nWIDTH ${size.width}\\nHEIGHT ${size.height}\\nDEPTH 3\\nMAXVAL 255\\nTUPLTYPE RGB\\nENDHDR\\n'"
 
@@ -211,7 +202,6 @@ class PictureAssemblyTest {
   private companion object {
     const val TIMEOUT_MILLIS = 10_000L
 
-    // More than the write buffers, so some of it reaches the file before the write fails.
     const val SPILLED_BYTES = 65_536
   }
 }

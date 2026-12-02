@@ -114,7 +114,6 @@ public fun tapeAudioParams(
   )
 }
 
-// The linear track of a VHS tape.
 internal fun audioFiguresOf(speed: TapeSpeed): TapeAudioFigures =
   when (speed) {
     TapeSpeed.SP -> TapeAudioFigures(lowPassHz = 10_000.0, hissDb = 43.0, wow = 0.0015, flutter = 0.0010)
@@ -122,7 +121,6 @@ internal fun audioFiguresOf(speed: TapeSpeed): TapeAudioFigures =
     TapeSpeed.EP -> TapeAudioFigures(lowPassHz = 5_000.0, hissDb = 39.0, wow = 0.0035, flutter = 0.0020)
   }
 
-// The linear track of a Betamax tape, the VHS rows moved by how fast each tape runs past the head.
 internal fun audioFiguresOf(speed: BetaSpeed): TapeAudioFigures =
   when (speed) {
     BetaSpeed.I -> TapeAudioFigures(lowPassHz = 11_000.0, hissDb = 44.0, wow = 0.0012, flutter = 0.0008)
@@ -130,13 +128,11 @@ internal fun audioFiguresOf(speed: BetaSpeed): TapeAudioFigures =
     BetaSpeed.III -> TapeAudioFigures(lowPassHz = 5_500.0, hissDb = 39.5, wow = 0.0032, flutter = 0.0018)
   }
 
-// Hi8 sound is FM on the picture heads, so it is the same at both speeds and barely bends.
 internal fun audioFiguresOf(speed: Hi8Speed): TapeAudioFigures =
   when (speed) {
     Hi8Speed.SP, Hi8Speed.LP -> TapeAudioFigures(lowPassHz = 15_000.0, hissDb = 55.0, wow = 0.0002, flutter = 0.0002)
   }
 
-// A sine swinging the delay by this many frames bends the pitch by depth at its steepest.
 private fun swingFrames(
   depth: Double,
   rateHz: Double,
@@ -149,30 +145,21 @@ private fun between(
   amount: Double,
 ): Double = open * (tape / open).pow(amount)
 
-// A scaler as the decimal it was written as, so 0.2f reads as 0.2 on every platform.
 private fun Float.decimal(): Double = toString().toDouble()
 
-// Every speed rolls off under the same corner. The band a part scaled to nothing still has.
 private const val HIGH_PASS_HZ = 100.0
 private const val OPEN_HIGH_PASS_HZ = 5.0
 private const val OPEN_LOW_PASS_HZ = 20_000.0
 
-/**
- * The most of a sample rate the low-pass corner may sit at. A corner at the Nyquist frequency has no filter.
- */
 internal const val NYQUIST_SHARE = 0.45
 
-// The rates a wobble takes unless it is given one.
 private const val WOW_RATE_HZ = 0.8
 private const val FLUTTER_RATE_HZ = 9.0
 
-// A two-pole Butterworth, and the two sections of a four-pole one.
 internal const val HIGH_PASS_Q = 0.7071067811865476
 internal val LOW_PASS_Q = listOf(0.5411961001461970, 1.3065629648763766)
 
-// The RMS of a draw spread evenly over -1 to 1.
 private const val UNIFORM_RMS = 0.5773502691896258
 private const val DB_PER_DECADE = 20.0
 
-// What the four-point read needs either side of the swing.
 private const val DELAY_MARGIN_FRAMES = 2

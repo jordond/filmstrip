@@ -28,23 +28,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.math.abs
 import kotlin.math.ceil
 
-/**
- * The video codec to encode with, or null when the device encodes none of them.
- *
- * @param encodesHdr Whether the grade reaches the encoder. HDR needs a 10-bit profile, and not every
- *   codec this engine otherwise tries has one, so an HDR export chooses from [hdrLadder] rather than
- *   [ladder]. Leaving a codec with no such profile in it would have the plan name one that the
- *   platform then silently swaps out from under it.
- * @param ladder The order this engine tries codecs in when the request is [VideoCodec.Auto], or
- *   when the requested codec is unsupported and something has to be tried next.
- * @param hdrLadder The same, for an export that keeps HDR.
- * @param sourceCodec The codec of the video the output is framed from, which [VideoCodec.MatchSource] tries first.
- *   Null when the source's codec has no name here, which leaves only the ladder and reports no fallback. That holds
- *   for an HDR source too, the way it does for [VideoCodec.Auto], since there is no named codec to report a swap from.
- * @param container The container the spec asks for, or null when it asks for none. Only codecs it carries are tried,
- *   and past the ladder an SDR export tries every other codec the device encodes, so a container the ladder misses
- *   still gets one.
- */
 internal fun resolveVideoCodec(
   spec: ExportSpec,
   device: DeviceCapabilities,
@@ -94,27 +77,6 @@ internal fun resolveVideoCodec(
   )
 }
 
-/**
- * The audio codec to encode with, [AudioCodec.None] when the output carries no audio or the device
- * encodes none.
- *
- * A device that encodes no audio while there is audio to hear drops it and reports
- * [AdjustmentKind.AudioDropped], which a strict spec refuses. So does a device whose every audio encoder writes a
- * codec the output's container does not carry.
- *
- * @param silent Whether nothing survives to be encoded, which settles on [AudioCodec.None] whatever
- *   was asked for.
- * @param graded Whether the negotiation was handed its grade, so it writes no file. A device with no video encoder has
- * no export to disagree with, so having no audio encoder either keeps the audio under the codec that was asked for. A
- * device that can export reads as its export does.
- * @param copied Whether the plan copies the source's audio across rather than encoding it. A copy needs no encoder, so
- * a device with none drops nothing, and the file it writes is not the one [carried] describes.
- * @param audible Whether any of the audio that survives can be heard. Muted audio that cannot be encoded is left out
- * without an [AdjustmentKind.AudioDropped], since there is nothing to hear in it.
- * @param container The output's container, named the way the messages begin a sentence with it.
- * @param carried Whether the output's container carries an audio codec. One it does not is passed over the way a codec
- * the device has no encoder for is.
- */
 internal fun resolveAudioCodec(
   spec: ExportSpec,
   device: DeviceCapabilities,
@@ -188,14 +150,6 @@ private fun audioDropped(
 private fun noneCarried(container: String): String =
   "$container carries no codec this device encodes audio with, so the export is written without audio."
 
-/**
- * The format the export writes.
- *
- * A copy writes the source's own codecs and the audio format of the track its clip plays untouched, since nothing
- * re-encodes to change them. AudioSpec.AudioOnly writes a file with no video track, and OutputFormat has no way
- * to say that. The video half of the format is reported as resolved and then not written, which is
- * what the ffmpeg backend does with the same edit.
- */
 internal fun outputFormatOf(
   ask: Ask,
   framing: Framing,
@@ -240,16 +194,6 @@ internal fun outputFormatOf(
   )
 }
 
-/**
- * The format every track's audio is normalized to before mixing.
- *
- * The first clip that has audio proposes the rate, because that is the stream the platform keeps,
- * and [encoder] gets the last word: a rate it does not list is snapped to the nearest one it does,
- * since an encoder handed a rate it cannot write resamples on its own and leaves the written file
- * disagreeing with the plan. An encoder that lists no rates at all is taken at its word and given
- * the source's. Channel count is fixed, since mixing tracks of differing widths needs one width to
- * mix into.
- */
 internal fun audioFormat(
   tracks: List<ResolvedTrack>,
   encoder: AudioEncoderCapability?,
@@ -271,12 +215,6 @@ internal fun audioFormat(
   )
 }
 
-/**
- * The rate the spec asks for, or the source's own, held under [maxRate] when the encoder has one.
- *
- * A source's rate lands where [frameRateOf] puts it, so an NTSC source keeps its ratio and a rate that reads as no
- * frame a second falls back to thirty.
- */
 internal fun resolveFrameRate(
   spec: ExportSpec,
   sourceRate: FrameRate?,
@@ -289,28 +227,6 @@ internal fun resolveFrameRate(
   return if (maxRate != null && maxRate > 0 && requested.toDouble() > maxRate) FrameRate.of(maxRate) else requested
 }
 
-/**
- * What to do about high dynamic range, or null when nothing this engine can do satisfies the ask.
- *
- * An SDR source resolves to [ResolvedHdr.Keep] whatever was asked for, because there is no grade to
- * map. Saying so is what keeps a stream copy possible, since a platform told to tone-map has to
- * decode every frame to do it.
- *
- * A grade is only ever kept when every video source carries the same transfer, which [gradesAgree]
- * says. A mix has nothing that is true of the whole output, so keeping one would tag the rest of the
- * frames with a grade they do not have.
- *
- * [copyKeepsHdr] gives HDR a second way to reach [ResolvedHdr.Keep]: a copy carries whatever grade
- * the source already has without asking an encoder for anything, so a device that cannot encode HDR
- * still keeps it when the rest of the export would already have been a copy. An explicit tone map
- * still means what it says, since asking for one forces a transcode either way.
- *
- * An engine that can neither encode the grade, copy it across, nor bring it down has nowhere to put
- * an HDR source, and null is how it refuses, so the untouched grade never lands in an SDR file.
- *
- * [needsSdr] says an effect in the edit declared [dev.jordond.filmstrip.effect.EffectSpec.requiresSdr], which leaves
- * nothing to keep the grade with however capable the device is.
- */
 internal fun resolveHdr(
   mode: HdrMode,
   sourceIsHdr: Boolean,
@@ -340,12 +256,6 @@ internal fun resolveHdr(
   }
 }
 
-/**
- * Scales the frame down to sit inside [max], then rounds it to a multiple the encoder accepts.
- *
- * The height rounds down to the alignment and the width follows the frame's aspect, landing on the multiple nearest
- * to it. A width that would pass [max] leads instead, and the height follows it.
- */
 internal fun MeasuredFrame.fittedTo(
   max: Size?,
   alignment: Int,
@@ -400,9 +310,6 @@ public fun MeasuredFrame.fittedBetween(
   return lifted.takeUnless { ceiling != null && (it.width > ceiling.width || it.height > ceiling.height) }
 }
 
-/**
- * Whether either side of this frame, once it is inside [ceiling], sits under the same side of [floor].
- */
 internal fun Size.sitsUnder(
   floor: Size,
   ceiling: Size?,
@@ -416,12 +323,8 @@ private fun Int.alignedUp(step: Int): Int = (this + step - 1) / step * step
 
 private fun Int.alignedDown(step: Int): Int = this - this % step
 
-// The multiple of step closest to this value, a tie going to the lower one.
 private fun Double.nearestMultiple(step: Int): Int = ceil(this / step - 0.5 - TIE_SLACK).toInt() * step
 
-/**
- * The box both [first] and [second] fit inside, or whichever of them is the only one given.
- */
 internal fun tightest(
   first: Size?,
   second: Size?,
@@ -432,10 +335,8 @@ internal fun tightest(
     else -> Size(minOf(first.width, second.width), minOf(first.height, second.height))
   }
 
-// Keeps a side that lands on a whole pixel from rounding up to the next one on floating point error.
 private const val LIFT_SLACK = 1e-6
 
-// Keeps a width a float aspect left a hair over a tie from rounding up.
 private const val TIE_SLACK = 1e-4
 
 private const val DEFAULT_RATE = 30

@@ -40,32 +40,6 @@ import platform.Foundation.NSData
 import platform.Foundation.NSNull
 import platform.Foundation.create
 
-/**
- * Recombines the color channels through [matrix], in the encoded domain the matrix is written for.
- *
- * A `CIContext` works in linear light, so a bare color matrix would mix light rather than signal
- * and land somewhere the three backends that mix what the encoder writes never do. An SDR frame is
- * carried into the codes of its own [colorSpace] for the matrix and back out again, so the matrix
- * mixes the values the encoder writes. The clamp runs once here rather than around each effect,
- * since a run of color effects has already been folded into this one matrix by the time it arrives.
- *
- * On a kept grade the matrix runs on the SDR signal [inSignalOf] carries the frame into, clamped
- * at [sdrSignalCeiling] rather than at white, since that is where the format runs out.
- *
- * A matrix that scales all three channels by the same factor is the exception on a PQ grade: the
- * frame there is display light, which the scale commutes with, so it multiplies the light directly
- * and clamps at [displayLightCeiling], the same ceiling in the domain it ran in. The clamp is the
- * reason it still moves into the frame's own primaries first: a scale reads the same in either
- * basis, and a ceiling does not, so clamping in the working space would cut a saturated channel
- * the frame's own primaries leave alone. Core Image's HLG decode ties the channels together, so
- * on an HLG grade a scale takes the same road as any other matrix.
- *
- * Each row's offset rides in the fourth component of its vector instead of in the bias vector, so
- * it is multiplied by alpha. Core Image holds a frame premultiplied, and a bias vector would lift a
- * transparent pixel off black into a color a later blend then reads as real.
- *
- * @param colorSpace The color space the frame is written in.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.withColorMatrix(
   matrix: ColorMatrix,
@@ -88,18 +62,6 @@ internal fun CIImage.withColorMatrix(
   }
 }
 
-/**
- * Runs [block] on the encoded signal a color effect reads, and carries what it returns back to the working space.
- *
- * An SDR frame is carried into the codes of its own [colorSpace], as [inCodesOf] does. On a kept grade [block] runs on
- * the SDR signal the other backends grade in, and what it returns is clamped at [sdrSignalCeiling] and taken back.
- *
- * A PQ frame is display light with reference white at one, so the signal is a bare power of it, taken in the frame's
- * own primaries. An HLG frame is display light Core Image decoded through an opto-optical transfer of its own, which
- * reads all three channels at once, so a power of it would not be the signal. The frame is matched into BT.2100's HLG
- * space instead, which gives back the codes it was decoded from, and each code is carried to [sdrSignalFromHlgSignal]
- * and back through [hlgSignalFromSdrSignal]. A kept HLG grade is read in BT.2020 primaries, the ones that space holds.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.inSignalOf(
   transfer: HdrTransfer?,
@@ -179,9 +141,6 @@ public fun ColorSpace.createCodeSpace(): CGColorSpaceRef? {
 
 private const val BT709_TAGS = 3L
 
-// Both spaces are linear and extended, so the trip each way is one matrix and a channel outside the
-// sRGB gamut survives it as a negative rather than being cut off. Anything but BT.2020 already
-// shares the working space's primaries and runs in place.
 @OptIn(ExperimentalForeignApi::class)
 private inline fun CIImage.inPrimariesOf(
   colorSpace: ColorSpace,
@@ -199,8 +158,6 @@ private inline fun CIImage.inPrimariesOf(
   }
 }
 
-// Matching into the space Core Image decoded the frame through inverts that decode exactly, so [block] is handed the
-// HLG codes the frame arrived as.
 @OptIn(ExperimentalForeignApi::class)
 private inline fun CIImage.inHlgCodes(block: (CIImage) -> CIImage): CIImage {
   val space = CGColorSpaceCreateWithName(kCGColorSpaceITUR_2100_HLG) ?: error(NO_HLG_SPACE)
@@ -216,12 +173,6 @@ private inline fun CIImage.inHlgCodes(block: (CIImage) -> CIImage): CIImage {
 
 private const val NO_HLG_SPACE = "Core Image has no BT.2100 HLG color space to read an HLG grade through."
 
-/**
- * One channel's curve as the table `CIColorCurves` reads, the same curve on red, green and blue.
- *
- * @property data [CURVE_ENTRIES] red, green and blue float triplets, evenly spaced across the domain.
- * @property end Where the domain ends. It starts at zero.
- */
 private class ChannelCurve(
   val data: NSData,
   val end: Double,
@@ -250,7 +201,6 @@ private fun channelCurve(
 private const val CURVE_ENTRIES = 1_024
 private const val CHANNELS = 3
 
-// With no color space of its own the curve reads the values it is handed as they are.
 @OptIn(ExperimentalForeignApi::class)
 private fun CIImage.curvedBy(curve: ChannelCurve): CIImage =
   imageByApplyingFilter(
@@ -262,8 +212,6 @@ private fun CIImage.curvedBy(curve: ChannelCurve): CIImage =
     ),
   )
 
-// CIGammaAdjust reads a negative channel as black rather than handing pow a sign, so nothing has to
-// floor the frame before the first power.
 @OptIn(ExperimentalForeignApi::class)
 private fun CIImage.raisedTo(power: Double): CIImage =
   imageByApplyingFilter(

@@ -12,11 +12,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The short clip cells that read every slot of a longer clip in a run, slowed or sped up, and every slot of a slower
- * source at speed 1. Each slot shows its nearest source frame, which is not always the one at or before its source
- * time.
- */
 abstract class ShortClipEverySlotContractTest(
   backend: ShortClipBackend,
 ) : ShortClipCellReader(backend) {
@@ -29,8 +24,6 @@ abstract class ShortClipEverySlotContractTest(
   @Test
   fun cellLASlowerSourceAtSpeedOneShowsTheNearestFrame() = assertSlowerSourceAtSpeedOne()
 
-  // The trim opens a quarter of a frame past a frame, so no slot's source time sits half way between two frames, and on
-  // a sped up clip every other slot's nearest frame is the one after the frame at or before it.
   private fun assertNearestFrameOnEverySlot(speed: Double) =
     assertCell { source ->
       val frame = frameRate.period
@@ -44,8 +37,6 @@ abstract class ShortClipEverySlotContractTest(
       Cell(editOf(source, run), neighbourReads(run) + reads)
     }
 
-  // The opening's source runs at the output's rate and the clip after it at a slower one, so the output keeps the
-  // opening's grid and the slower source's frames fall between its slots.
   private fun assertSlowerSourceAtSpeedOne() =
     assertCell(source = { sourceAt(SLOWER_RATE) }, sourceRate = SLOWER_RATE) { slower ->
       val run = runOf(OPENING, Cut(TimeRange.of(Duration.ZERO, 1.seconds), 1.0))

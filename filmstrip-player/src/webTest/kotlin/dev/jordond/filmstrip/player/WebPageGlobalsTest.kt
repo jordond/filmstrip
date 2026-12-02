@@ -24,7 +24,6 @@ class WebPageGlobalsTest {
     Reflect.has(globalThis, PRESENT) shouldBe true
   }
 
-  // The page refuses to delete `undefined`, so the second deletion fails with the first one already done.
   @Test
   fun `a deletion that fails puts back what the earlier ones took`() {
     assertFailsWith<AssertionError> { withoutGlobals(PRESENT, "undefined") {} }

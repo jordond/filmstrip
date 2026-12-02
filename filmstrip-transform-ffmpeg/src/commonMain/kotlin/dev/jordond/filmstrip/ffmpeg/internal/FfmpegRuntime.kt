@@ -71,14 +71,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlin.time.Duration
 
-/**
- * The binaries, and what has already been asked of them.
- *
- * One per distinct [FfmpegConfig], shared by the export engine, the prober and the preview pump.
- * Sharing is the point: resolving the toolchain costs three spawns for the version banner, the
- * filter list and the encoder list, probing a source costs another, and measuring the encoder
- * ladder costs one encode per encoder the build carries. Build one through [of].
- */
 internal class FfmpegRuntime private constructor(
   val config: FfmpegConfig,
   val bytesRoot: BytesRoot = DEFAULT_BYTES_ROOT,
@@ -91,7 +83,6 @@ internal class FfmpegRuntime private constructor(
   private val probeLock = Mutex()
   private val probes = mutableMapOf<String, Stamped<MediaInfo>>()
 
-  // Written beside probes by the one read that fills them, and held under the same lock.
   private val colorReads = mutableMapOf<String, Stamped<ColorRead>>()
   private val sourceStarts = mutableMapOf<String, Stamped<SourceStart>>()
   private val syncSampleLock = Mutex()
@@ -107,51 +98,32 @@ internal class FfmpegRuntime private constructor(
   private val testEncodeLock = Mutex()
   private val testEncodes = mutableMapOf<List<String>, Boolean>()
 
-  // How many times ffprobe was actually spawned. The cache is what holds this to one per path
-  // however often the same edit is lowered.
   var probeSpawns: Int = 0
     private set
 
-  // How many times the colour read or the source start spawned ffprobe on its own, counted the same way.
   var sdColorSpawns: Int = 0
     private set
 
-  // How many times the first frame decode was actually spawned, counted the same way.
   var firstFrameSpawns: Int = 0
     private set
 
-  // How many times the sync-sample probe was actually spawned, counted the same way.
   var syncSampleSpawns: Int = 0
     private set
 
-  // How many times a pass's packets were actually listed, counted the same way.
   var passProbeSpawns: Int = 0
     private set
 
-  // How many times a copy's packets were actually read, counted the same way.
   var copyPacketSpawns: Int = 0
     private set
 
-  // How many times the encoder ladder was actually measured, counted the same way.
   var capabilityMeasures: Int = 0
     private set
 
-  // How many times an export's ffmpeg was spawned, so an export refused up front can be shown to
-  // have started nothing.
   var streamSpawns: Int = 0
     private set
 
   suspend fun toolchain(): ToolchainResult = locator.toolchain()
 
-  /**
-   * What this toolchain can encode, measured by [measure] the first time it is asked for, or why it could not be.
-   *
-   * Held on the runtime, so every engine a process builds for its components shares one measurement
-   * of the ladder. The lock is held across the measurement, so two callers arriving together measure
-   * once between them. A measurement that failed is not held, so the next caller measures again.
-   *
-   * @param measure Runs the ladder against the toolchain this runtime resolved.
-   */
   suspend fun capabilities(measure: suspend () -> CapabilitiesResult): CapabilitiesResult =
     capabilityLock.withLock {
       capabilities?.let { return@withLock CapabilitiesResult.Success(it) }
@@ -159,16 +131,6 @@ internal class FfmpegRuntime private constructor(
       measure().also { if (it is CapabilitiesResult.Success) capabilities = it.capabilities }
     }
 
-  /**
-   * Whether [command], a test encode of one frame, exits cleanly, spawned the first time it is asked for.
-   *
-   * Answers are held by command, so the ladder an export reads and the one a capability measurement reads share
-   * every rung they both reach. The lock is not held across the spawn, so one encoder's rung does not wait on
-   * another's. A spawn still running at its deadline answers [expired] and is not held, so the next caller runs it
-   * again.
-   *
-   * @param expired Builds the answer for a spawn stopped at the deadline it is given.
-   */
   suspend fun testEncode(
     command: List<String>,
     expired: (Duration) -> ProbeAnswer.Expired,
@@ -187,7 +149,6 @@ internal class FfmpegRuntime private constructor(
     timeout: Duration,
   ): ProcessOutput = runner.capture(command, timeout)
 
-  // An export runs as long as its media does, so it has no deadline.
   suspend fun stream(
     command: List<String>,
     onStdout: (String) -> Unit,
@@ -197,21 +158,8 @@ internal class FfmpegRuntime private constructor(
     return runner.run(command, Duration.INFINITE, onStdout, onStderr)
   }
 
-  /**
-   * Spawns [command] and reads its stdout as whole frames, for the preview pump.
-   *
-   * @throws kotlinx.io.IOException When the child never started.
-   */
   suspend fun frames(command: List<String>): FrameStream = runner.frames(command)
 
-  /**
-   * Reads [path] through ffprobe, answering null when it could not be read.
-   *
-   * Each file read is cached by path and the file's [FileStamp], so a plan that names the same clip in several places
-   * spawns one ffprobe, a re-lowering spawns none, and a file rewritten at the same path is read again. A path that
-   * could not be read is not held, so the next caller asks again and finds a file that turned up since. A read still
-   * running at its [deadline] is [ProbeAnswer.Expired].
-   */
   suspend fun probe(
     toolchain: Toolchain,
     path: String,
@@ -222,13 +170,6 @@ internal class FfmpegRuntime private constructor(
       read(toolchain, path, stamp).also { read -> read.held?.let { probes[path] = Stamped(stamp, it) } }
     }
 
-  /**
-   * What [path]'s video stream says about its colour, answering null when [path] could not be read.
-   *
-   * A file [probe] read already answers from that spawn. One a registered prober answered for spawns once for this,
-   * since a [MediaInfo] holds no primaries, and is cached the same way. A read still running at its [deadline] is
-   * [ProbeAnswer.Expired].
-   */
   suspend fun colorRead(
     toolchain: Toolchain,
     path: String,
@@ -242,12 +183,6 @@ internal class FfmpegRuntime private constructor(
       }
     }
 
-  /**
-   * Where [path]'s timestamps begin, answering null when [path] could not be read.
-   *
-   * Answers from the spawn [probe] or [colorRead] already made for the file, and spawns once for this otherwise.
-   * Cached the same way. A read still running at its [deadline] is [ProbeAnswer.Expired].
-   */
   suspend fun sourceStart(
     toolchain: Toolchain,
     path: String,
@@ -261,12 +196,6 @@ internal class FfmpegRuntime private constructor(
       }
     }
 
-  /**
-   * What decoding the first sync sample of [path]'s video stream found. A run that fails reads as [FirstFrame.Damaged].
-   *
-   * Cached by path and the file's [FileStamp] like [probe], so a plan then an export decodes once. A decode still
-   * running at its [deadline] is [ProbeAnswer.Expired] and is not held.
-   */
   suspend fun firstFrame(
     toolchain: Toolchain,
     path: String,
@@ -283,13 +212,6 @@ internal class FfmpegRuntime private constructor(
       ProbeAnswer.Answered(found.also { firstFrames[path] = Stamped(stamp, it) })
     }
 
-  /**
-   * The sync sample at or before [at] in [path]'s video stream, answering null when there is none.
-   *
-   * Cached by path, the file's [FileStamp] and cut, negatives included, so the plan, the resolve behind a preview and
-   * the export of one edit read the same answer, and a file rewritten at the same path is read again. A read still
-   * running at the [deadline] of [SYNC_SAMPLE_WINDOW] is [ProbeAnswer.Expired] and is not held.
-   */
   suspend fun syncSampleAtOrBefore(
     toolchain: Toolchain,
     path: String,
@@ -301,26 +223,6 @@ internal class FfmpegRuntime private constructor(
       readSyncSample(toolchain, path, at).also { if (it is ProbeAnswer.Answered) syncSamples[key] = it.value }
     }
 
-  /**
-   * What one pass of a looped read of [stream] from [path] takes, proven from the packets a one entry concat list
-   * hands out.
-   *
-   * The entry first seeks to [relIn] past [effectiveStart]. When the packet of [stream] that seek lands on is not a key
-   * frame at or before [opening] the entry opens at the file's start instead, and the packets are listed once more from
-   * there for the outpoint. A listing that fails, or prints more than [passPacketCap] packets, proves nothing, so the
-   * pass opens at the file's start and reads to its end.
-   *
-   * The latest [MAX_PASS_READS] answers are held by path, the file's [FileStamp], the stream and every time given
-   * here, and a failed listing is not held. A listing still running at the [deadline] of the span it reads is
-   * [ProbeAnswer.Expired].
-   *
-   * @param start The starts [sourceStart] read for [path].
-   * @param effectiveStart The file timestamp the read's source time counts from.
-   * @param relIn How far into the source the entry seeks, at or before [opening], or null to open at the file's start
-   * without trying a seek.
-   * @param opening The source time of the first picture or sample the pass keeps.
-   * @param end The source time the pass keeps nothing at or past.
-   */
   suspend fun passRead(
     toolchain: Toolchain,
     path: String,
@@ -359,16 +261,6 @@ internal class FfmpegRuntime private constructor(
       }
     }
 
-  /**
-   * [path]'s video packets in decode order from [from] to [to], or why ffprobe could not list them.
-   *
-   * Only the latest window read for each path is held, with the file's [FileStamp], so the plan, the resolve behind a
-   * preview and the export of one edit count the same packets, a file rewritten at the same path is read again, and an
-   * edit whose window keeps moving holds one listing rather than one per window. A failed read is not held, so the
-   * next caller asks again. A read listing more than [dev.jordond.filmstrip.transform.internal.copy.copyPacketCap]
-   * packets is stopped there and fails naming the cap, and one still running at the [deadline] of the
-   * [copyPacketSpan] it reads fails naming that.
-   */
   suspend fun copyPackets(
     toolchain: Toolchain,
     path: String,
@@ -385,9 +277,6 @@ internal class FfmpegRuntime private constructor(
       }
     }
 
-  /**
-   * How many copy packet listings this runtime holds, one at most for each path.
-   */
   suspend fun heldCopyPacketReads(): Int = copyPacketLock.withLock { copyPacketReads.size }
 
   private suspend fun stampOf(path: String): FileStamp? = withContext(Dispatchers.IO) { fileStampOf(path) }
@@ -411,8 +300,6 @@ internal class FfmpegRuntime private constructor(
     while (passReads.size > MAX_PASS_READS) passReads.remove(passReads.keys.first())
   }
 
-  // Lists the packets the one entry list for a listing hands out, or null when ffprobe could not list them or
-  // listed more than the pass's cap.
   private suspend fun listPass(
     toolchain: Toolchain,
     path: String,
@@ -466,7 +353,6 @@ internal class FfmpegRuntime private constructor(
     val packets: List<CopyPacket>,
   )
 
-  // An answer read off a file, held with the stamp the file had when it was read.
   private class Stamped<T>(
     val stamp: FileStamp?,
     val value: T,
@@ -474,12 +360,6 @@ internal class FfmpegRuntime private constructor(
     fun valueAt(current: FileStamp?): T? = value.takeIf { stamp == current }
   }
 
-  /**
-   * What ffprobe said about a video stream's colour.
-   *
-   * @property isTaggedBt709 Whether the stream is tagged BT.709.
-   * @property decodesToTailFormat Whether the stream decodes to the plain 4:2:0 a clip's tail ends on.
-   */
   class ColorRead(
     val sdColor: SdColor?,
     matrix: String?,
@@ -490,13 +370,11 @@ internal class FfmpegRuntime private constructor(
     val decodesToTailFormat: Boolean = pixelFormat == TAIL_PIXEL_FORMAT
   }
 
-  // The MediaInfo a probe read answered with, which is what the cache holds for it.
   private val ProbeAnswer<MediaInfo?>.held: MediaInfo? get() = (this as? ProbeAnswer.Answered)?.value
 
   private fun colorReadOf(stdout: String): ColorRead =
     ColorRead(parseSdColor(stdout), parseVideoMatrix(stdout), parseVideoPixelFormat(stdout))
 
-  // Holds everything one ffprobe listing says that a MediaInfo does not carry.
   private fun holdStreams(
     path: String,
     stamp: FileStamp?,
@@ -506,7 +384,6 @@ internal class FfmpegRuntime private constructor(
     parseSourceStart(stdout)?.let { sourceStarts[path] = Stamped(stamp, it) }
   }
 
-  // The listing spawned for a file probe never read, answering whether it ran.
   private suspend fun readStreams(
     toolchain: Toolchain,
     path: String,
@@ -522,12 +399,6 @@ internal class FfmpegRuntime private constructor(
     return ProbeAnswer.Answered(ran)
   }
 
-  /**
-   * Reads [path] again, replacing whatever was cached for it.
-   *
-   * For a file this process has just written, which a stamp read inside one tick of the file system's clock could take
-   * for the one it replaced. The packets a copy read off the old file are dropped too.
-   */
   suspend fun reprobe(
     toolchain: Toolchain,
     path: String,
@@ -622,12 +493,8 @@ internal class FfmpegRuntime private constructor(
     timeout: Duration,
   ): ProbeAnswer.Expired = ProbeAnswer.Expired(operation, timeout, probeExpiredReason(FFPROBE, timeout))
 
-  // Thrown out of the line reader to stop a packet read at its cap, which also stops the child.
   private class PacketCapReached : RuntimeException()
 
-  /**
-   * Resolves the toolchain and then reads [path], for a caller that holds no [Toolchain] of its own.
-   */
   suspend fun probeSource(path: String): ProbeOutcome =
     when (val result = toolchain()) {
       is ToolchainResult.Unavailable -> {
@@ -666,25 +533,13 @@ internal class FfmpegRuntime private constructor(
     private const val TAIL_PIXEL_FORMAT = "yuv420p"
     private const val FFPROBE = "ffprobe"
 
-    // Keyed on the config, which compares structurally, and on the binary source by what it equals, so two callers
-    // that spelled the same configuration over the same source reach the same runtime. Held in use order and capped:
-    // a process usually registers one configuration, and a caller that keeps spelling fresh ones drops the least
-    // recently used. An evicted runtime owns no process and no handle, only the toolchain and probe answers it had
-    // cached, so the next caller to name that configuration pays for those again and nothing else.
     const val MAX_RUNTIMES = 8
 
-    // A looping track rarely holds more than a few clips, and an edit whose window keeps moving drops the oldest.
     const val MAX_PASS_READS = 64
     private const val LIST_EXTENSION = "ffconcat"
 
     private val runtimes = LinkedHashMap<Pair<FfmpegConfig, FfmpegBinaries?>, FfmpegRuntime>()
 
-    /**
-     * The runtime [config] resolves through over [binaries], built the first time it is asked for.
-     *
-     * Every backend component goes through this, so an export, a probe and a preview built from
-     * the same configuration resolve the binaries once between them and share one probe cache.
-     */
     fun of(
       config: FfmpegConfig,
       binaries: FfmpegBinaries? = null,
@@ -698,9 +553,6 @@ internal class FfmpegRuntime private constructor(
           }
       }
 
-    /**
-     * A runtime nothing else holds, for a caller measuring what a cold cache costs.
-     */
     fun unshared(
       config: FfmpegConfig,
       bytesRoot: BytesRoot = DEFAULT_BYTES_ROOT,

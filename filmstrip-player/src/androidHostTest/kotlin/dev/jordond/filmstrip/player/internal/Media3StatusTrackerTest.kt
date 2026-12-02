@@ -16,9 +16,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the media3 engine publishes for each state media3 reports, taken apart from the player that reports it.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3StatusTrackerTest {
   private val view = mockk<PreviewTarget>()
@@ -364,9 +361,6 @@ class Media3StatusTrackerTest {
       rig.tracker.graphUp shouldBe false
     }
 
-  /**
-   * A tracker whose engine side is recorded rather than acted on.
-   */
   private inner class Rig(
     scope: TestScope,
   ) {

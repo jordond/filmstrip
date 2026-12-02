@@ -11,37 +11,17 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * The pixel size of [BADGE], which is what `placedOn` reads its aspect from.
- *
- * On the fixture's frame the badge is drawn at this size, from an even row and column over an even
- * number of each. H.264 carries color at half resolution in two by two blocks, so an edge splitting
- * a block would smear the badge's color into the row past it in the export and not in the preview.
- */
 internal val BADGE_SIZE: Size = Size(26, 12)
 
-/**
- * The color [BADGE] is painted, one of the authored colors every backend's SDR pins read back.
- */
 internal const val BADGE_COLOR: Int = AuthoredColors.MID_GREEN
 
-/**
- * An opaque image overlay source painted [BADGE_COLOR] all over, for the web contract suites.
- */
 internal val BADGE: ImageSource by lazy { ImageSource.ofBytes(OverlayPixels.pngOf(BADGE_SIZE, BADGE_COLOR)) }
 
-/**
- * The red, green and blue codes of one reading off a frame.
- */
 internal data class Rgb(
   val red: Int,
   val green: Int,
   val blue: Int,
 ) {
-  /**
-   * Where a source over draw of [overlay] at [opacity] leaves this color, worked on the codes
-   * themselves.
-   */
   fun towards(
     overlay: Rgb,
     opacity: Float,
@@ -53,9 +33,6 @@ internal data class Rgb(
     )
 
   companion object {
-    /**
-     * The color channels of an ARGB int.
-     */
     fun of(argb: Int): Rgb {
       val (red, green, blue) = AuthoredColors.channelsOf(argb)
       return Rgb(red, green, blue)
@@ -63,10 +40,6 @@ internal data class Rgb(
   }
 }
 
-/**
- * The mean color of the three by three block around the middle of [rect], so one pixel's rounding
- * does not decide a reading.
- */
 internal fun TestFrame.around(rect: NormalizedRect): Rgb {
   val column = ((rect.left + rect.right) / 2 * size.width).toInt()
   val row = ((rect.top + rect.bottom) / 2 * size.height).toInt()
@@ -84,9 +57,6 @@ internal fun TestFrame.around(rect: NormalizedRect): Rgb {
   )
 }
 
-/**
- * Fails unless every channel of [drawn] sits within [tolerance] codes of [expected].
- */
 internal fun assertReads(
   expected: Rgb,
   drawn: Rgb,

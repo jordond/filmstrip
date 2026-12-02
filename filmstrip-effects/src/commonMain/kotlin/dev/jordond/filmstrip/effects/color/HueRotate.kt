@@ -39,9 +39,6 @@ public class HueRotate(
  */
 public fun EffectsBuilder.hueRotate(degrees: Float): EffectsBuilder = add(HueRotate(degrees))
 
-/**
- * The matrix behind a hue rotation, from the Filter Effects specification's `hueRotate` table.
- */
 internal val HueRotate.matrix: ColorMatrix
   get() {
     val radians = degrees * PI / HALF_TURN

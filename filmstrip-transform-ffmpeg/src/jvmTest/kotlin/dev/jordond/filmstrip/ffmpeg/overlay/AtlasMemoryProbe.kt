@@ -24,14 +24,6 @@ import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Resolves the animated picture at the path it is given, on an SDR grade or on a kept PQ grade when a second argument
- * says `pq`, in a JVM of its own with a heap that only holds the copies a lowering needs, and exits with 0 when the
- * overlay resolved.
- *
- * Called with [COUNT] and a path instead, it prints the peak [animatedPeakBytes] counts for that picture, one line for
- * each of [COUNTED] in order, so the JVM that sizes the heap never decodes the picture itself.
- */
 internal object AtlasMemoryProbe {
   val SIZE = Size(480, 270)
   const val FRAMES = 100

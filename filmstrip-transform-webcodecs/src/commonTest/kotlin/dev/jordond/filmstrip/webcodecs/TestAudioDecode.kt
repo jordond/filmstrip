@@ -10,13 +10,6 @@ import kotlinx.coroutines.await
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.math.abs
 
-/**
- * What decoding [source]'s audio track back proved: real samples with a real duration and a peak
- * amplitude, or null when the source has no audio track at all.
- *
- * [startUs] and [durationUs] are where the track opens and where it ends, both on the file's own
- * timeline, which is what a test comparing the audio against the video reads.
- */
 internal class DecodedAudio(
   val sampleCount: Int,
   val startUs: Double,
@@ -24,9 +17,6 @@ internal class DecodedAudio(
   val peakAmplitude: Float,
 )
 
-/**
- * The first channel of an audio track decoded back into one array, and where it ends on the file's timeline.
- */
 internal class DecodedSamples(
   val samples: FloatArray,
   val sampleRate: Int,

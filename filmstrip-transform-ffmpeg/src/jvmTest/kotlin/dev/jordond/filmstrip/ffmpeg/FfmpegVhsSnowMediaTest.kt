@@ -27,10 +27,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the snow ffmpeg lays over a [Vhs] tracking band, on its live planes and on its `geq` graph, against
- * [TapePictureSignal.snowAt].
- */
 class FfmpegVhsSnowMediaTest {
   private val draw = FilterFrames()
 
@@ -82,7 +78,6 @@ class FfmpegVhsSnowMediaTest {
       draw.invocationOf(draw.composition(List(most + 1) { snowy })).liveFallback.shouldNotBeNull()
     }
 
-  // Every band row of [frame] at the read slot holds the signal's snow, and enough samples move with it.
   private fun assertSnowLands(
     frame: Yuv420Frame,
     columns: IntRange,
@@ -139,13 +134,9 @@ class FfmpegVhsSnowMediaTest {
     val COLUMNS = 16 until WIDTH - 16
     val CHROMA_COLUMNS = 8 until WIDTH / 2 - 8
 
-    // A two second roll sits mid frame at slot 30, a second in.
     val SNOWY = Vhs(tracking = Tracking.Rolling(2.seconds, height = 0.3f, snow = SNOW))
     val CLEAN = Vhs(tracking = Tracking.Rolling(2.seconds, height = 0.3f, snow = 0f))
 
-    // ffmpeg's limit, 8 bit planes against the signal with the snow on. Luma rounds three times past the grade, at the
-    // dropout, after the snow's weight comes off and where the weighted snow goes back on, and the weight lands on a
-    // 255 step. The most measured is 1.74 in luma and 1.14 in chroma, on ffmpeg 8.0.1 x86_64 and on 9.0.2 arm64 alike.
     const val SNOW_LUMA_CODES = 2.25
     const val SNOW_CHROMA_CODES = 1.5
   }

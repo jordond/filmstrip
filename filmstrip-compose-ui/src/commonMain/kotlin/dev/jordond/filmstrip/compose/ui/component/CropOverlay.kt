@@ -177,10 +177,6 @@ public fun VideoStageScope.CropOverlay(
   )
 }
 
-/**
- * The drawing and the gestures both entry points share, over the frame [frameFor] builds for the size the overlay was
- * laid out at.
- */
 @Composable
 private fun CropOverlay(
   rect: NormalizedRect,
@@ -202,8 +198,6 @@ private fun CropOverlay(
   val currentConstraint by rememberUpdatedState(constraint)
   var isDragging by remember { mutableStateOf(false) }
 
-  // Keyed on the constraint alone, so a host that drops the correction is asked once rather than on every
-  // recomposition that follows.
   LaunchedEffect(constraint) {
     val snapped = constraint.constrain(currentRect, CropHandle.BottomRight)
     if (snapped != currentRect) currentOnRectChange(snapped)
@@ -251,10 +245,6 @@ private fun CropOverlay(
   }
 }
 
-/**
- * [this] with the edge or edges [handle] touches moved by [totalDragPx], converted into the normalized frame through
- * [frame]. Edges [handle] does not touch keep their original value.
- */
 private fun NormalizedRect.draggedBy(
   handle: CropHandle,
   totalDragPx: Offset,
@@ -284,9 +274,6 @@ private fun NormalizedRect.draggedBy(
   }
 }
 
-/**
- * Four bands covering everything in the canvas outside [view].
- */
 private fun DrawScope.drawScrim(
   view: Rect,
   color: Color,
@@ -301,9 +288,6 @@ private fun DrawScope.drawScrim(
   }
 }
 
-/**
- * Two lines dividing [view] into thirds on each axis.
- */
 private fun DrawScope.drawThirds(
   view: Rect,
   color: Color,
@@ -316,9 +300,6 @@ private fun DrawScope.drawThirds(
   }
 }
 
-/**
- * A bracket at each corner of [view] and a grip at the middle of each edge.
- */
 private fun DrawScope.drawHandles(
   view: Rect,
   length: Float,
@@ -334,9 +315,6 @@ private fun DrawScope.drawHandles(
   drawGrip(Offset(view.right, centerY), Offset(0f, length), color)
 }
 
-/**
- * A short line of [span] centred on [mid].
- */
 private fun DrawScope.drawGrip(
   mid: Offset,
   span: Offset,

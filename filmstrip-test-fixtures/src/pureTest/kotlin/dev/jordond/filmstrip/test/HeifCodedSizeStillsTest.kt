@@ -13,10 +13,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Core's compare of the size each coded item declares with the size its data holds, on the stills [HeifStills] and
- * [HeifOverlays] write around real codestreams.
- */
 class HeifCodedSizeStillsTest {
   private val avif = ColorPictures.NCLX_UNSPECIFIED.thumbnail()
   private val heic = ColorPictures.HEICS.first().thumbnail()

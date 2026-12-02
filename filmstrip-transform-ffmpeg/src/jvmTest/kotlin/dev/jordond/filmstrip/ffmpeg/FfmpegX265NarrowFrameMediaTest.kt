@@ -37,12 +37,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Real libx265 encodes at a width inside the range it crashes on, run from the arguments the lowering writes and read
- * back against a lossless copy of the same frames. A planned export picks hevc_videotoolbox where there is one, so
- * these name libx265 themselves to run on every machine that has it. A build without libx265 is held to an HEVC plan
- * that never reaches it instead, through another HEVC encoder or the codec fallback the planner names.
- */
 class FfmpegX265NarrowFrameMediaTest {
   private val runtime = FfmpegRuntime.unshared(FfmpegConfig())
   private val fixture = FfmpegExportFixture()
@@ -63,8 +57,6 @@ class FfmpegX265NarrowFrameMediaTest {
       )
     }
 
-  // libx265 records the options it ran with in the stream, which is where a dropped key shows. ffmpeg tags the stream's
-  // colour from its own flags either way, so the colour tags cannot tell the two apart.
   @Test
   fun `a caller's x265-params leave the HDR10 keys on the stream libx265 writes`() =
     runTest(timeout = TIMEOUT) {
@@ -160,7 +152,6 @@ class FfmpegX265NarrowFrameMediaTest {
   private suspend fun assertPlannedWithoutLibx265() {
     withClue("the fixtures are absent") { fixture.available().shouldBeTrue() }
     val source = MediaSource.of(fixture.landscape.absolutePath)
-    // Half of the fixture's 640x360, so nothing rounds and the only adjustment is the fallback, if any.
     val spec = ExportSpec(heightPx = 180, videoCodec = VideoCodec.Hevc)
     val capabilities =
       fixture.filmstrip
@@ -194,11 +185,9 @@ class FfmpegX265NarrowFrameMediaTest {
   }
 
   private companion object {
-    // The middle of the widths libx265 4.1 crashes on, tall enough for it to open at all.
     val NARROW = Size(42, 42)
     const val FLAT = "30C030"
 
-    // Clear of the widths libx265 crashes on, so only the caller's key is on trial.
     val WIDE = Size(128, 72)
     const val CALLER_CRF = 30
   }

@@ -16,24 +16,12 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-/**
- * One decoded frame of a video, held as the luma, Cb and Cr codes it stores.
- *
- * `MediaMetadataRetriever` tone-maps an HDR frame to eight-bit sRGB on the way out, and picks its own matrix for an
- * SDR one, so a level is read exactly off the codes the encoder wrote, turned into RGB through the matrix the file
- * records.
- *
- * @property size The frame's visible pixel size.
- */
 public class FrameCodes(
   public val size: Size,
   private val luma: IntArray,
   private val cb: IntArray,
   private val cr: IntArray,
 ) {
-  /**
-   * Luma, Cb and Cr averaged over a small patch centred on the fractions [fx] and [fy] of the frame.
-   */
   public fun codesAt(
     fx: Float,
     fy: Float,
@@ -53,38 +41,22 @@ public class FrameCodes(
     return IntArray(3) { (sums[it].toFloat() / (CODE_PATCH * CODE_PATCH)).roundToInt() }
   }
 
-  /**
-   * The luma sample stored at [column] and [row].
-   */
   public fun lumaAt(
     column: Int,
     row: Int,
   ): Int = luma[row * size.width + column]
 
-  /**
-   * The Cb sample stored at [column] and [row] of the chroma plane, one for each aligned 2x2 block of pixels.
-   */
   public fun cbAt(
     column: Int,
     row: Int,
   ): Int = cb[row * (size.width / 2) + column]
 
-  /**
-   * The Cr sample stored at [column] and [row] of the chroma plane, one for each aligned 2x2 block of pixels.
-   */
   public fun crAt(
     column: Int,
     row: Int,
   ): Int = cr[row * (size.width / 2) + column]
 }
 
-/**
- * Decodes the first frame of [video] as ten-bit samples, skipping the calling test on a device that
- * cannot hand them back.
- *
- * Below API 29 no ten-bit file reaches this, since a kept grade there is refused for want of an HDR encoder and media3
- * refuses to decode an HDR source. The limits page names both.
- */
 public fun firstTenBitFrame(video: File): FrameCodes {
   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
     throw AssumptionViolatedException("ten-bit decoder output needs API 29")
@@ -92,10 +64,6 @@ public fun firstTenBitFrame(video: File): FrameCodes {
   return decodedFrame(video, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUVP010, Duration.ZERO) { it.toTenBitFrame() }
 }
 
-/**
- * Decodes the frame of [video] nearest [at] as ten-bit samples, skipping the calling test on a device that cannot hand
- * them back, as [firstTenBitFrame] does.
- */
 public fun tenBitFrameCodesAt(
   video: File,
   at: Duration,
@@ -106,9 +74,6 @@ public fun tenBitFrameCodesAt(
   return decodedFrame(video, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUVP010, at) { it.toTenBitFrame() }
 }
 
-/**
- * Decodes the first frame of [video] as eight-bit samples.
- */
 public fun firstEightBitFrame(video: File): FrameCodes =
   decodedFrame(
     video,
@@ -116,23 +81,12 @@ public fun firstEightBitFrame(video: File): FrameCodes =
     Duration.ZERO,
   ) { it.toEightBitFrame() }
 
-/**
- * Decodes the frame of [video] nearest [at] as eight-bit samples.
- */
 public fun eightBitFrameCodesAt(
   video: File,
   at: Duration,
 ): FrameCodes =
   decodedFrame(video, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible, at) { it.toEightBitFrame() }
 
-/**
- * Decodes the frame of [video] a player shows at [at] as eight-bit samples, the last sample presented at or before it.
- *
- * A file that writes no sample on a slot reads as the one it holds over that slot, the way [eightBitFrameCovering]
- * reads it.
- *
- * @throws IllegalArgumentException When [video] holds no video sample at or before [at].
- */
 public fun eightBitFrameCodesCovering(
   video: File,
   at: Duration,
@@ -167,7 +121,6 @@ private fun decodedFrame(
   }
 }
 
-// Decodes forward until a frame lands at or past the target, and hands back whichever frame sat closest to it.
 private fun MediaCodec.decodeNearest(
   extractor: MediaExtractorCompat,
   target: Long,
@@ -199,7 +152,6 @@ private fun MediaCodec.decodeNearest(
   return nearest
 }
 
-// Answers whether the input has run out.
 private fun MediaCodec.queueNextSample(extractor: MediaExtractorCompat): Boolean {
   val index = dequeueInputBuffer(WAIT_US)
   if (index < 0) return false
@@ -214,8 +166,6 @@ private fun MediaCodec.queueNextSample(extractor: MediaExtractorCompat): Boolean
   return false
 }
 
-// P010 keeps each sample in the top ten bits of a little-endian sixteen-bit word, so a plane whose
-// samples sit one byte apart is eight-bit output the decoder chose instead.
 private fun Image.toTenBitFrame(): FrameCodes {
   check(planes[0].pixelStride == SAMPLE_BYTES) {
     "the decoder handed back ${planes[0].pixelStride} byte samples, not ten-bit ones"
@@ -255,9 +205,6 @@ private fun Image.codes(sample: (ByteBuffer, Int) -> Int): FrameCodes {
   )
 }
 
-/**
- * The side of the square [FrameCodes.codesAt] averages, in pixels.
- */
 public const val CODE_PATCH: Int = 4
 private const val SAMPLE_BYTES = 2
 private const val WORD_MASK = 0xFFFF

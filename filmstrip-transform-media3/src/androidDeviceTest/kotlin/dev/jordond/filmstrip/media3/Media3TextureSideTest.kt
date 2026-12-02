@@ -11,12 +11,6 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.egl.EGLContext
 import kotlin.test.Test
 
-/**
- * The texture side media3's capabilities report, against the device's own `GL_MAX_TEXTURE_SIZE`.
- *
- * The device is asked again here through the older EGL10 binding in a context of its own, so the probe is read against
- * a second route to the same answer rather than against itself.
- */
 class Media3TextureSideTest {
   @Test
   fun theTextureSideIsTheOneTheDeviceGives() {

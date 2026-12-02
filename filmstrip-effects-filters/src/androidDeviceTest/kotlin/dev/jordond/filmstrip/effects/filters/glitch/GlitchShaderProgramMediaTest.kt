@@ -19,13 +19,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Reads the shader's own output, with no encoder in the way, against [GlitchSignal].
- *
- * The input is a ramp whose codes half floats hold exactly, drawn into a 32 bit float target, so a read resolves the
- * signal to well under one 8 bit code. A device with no float color target skips, since 8 bits cannot read 1e-4. The
- * seed is the first whose burst is rising at the read, found through the signal.
- */
 class GlitchShaderProgramMediaTest {
   private var display = EGL14.EGL_NO_DISPLAY
   private var context = EGL14.EGL_NO_CONTEXT
@@ -130,7 +123,6 @@ class GlitchShaderProgramMediaTest {
     }
   }
 
-  // Straight colour at half alpha left of the middle, so a split or a slide reading across the middle mixes the two.
   @Test
   fun aHalfAlphaPictureLandsOnTheSignalInStraightColour() {
     val frame = draw(BURSTING, width = WIDTH, height = HEIGHT, source = { x, _ -> halfAlpha(x) })
@@ -183,7 +175,6 @@ class GlitchShaderProgramMediaTest {
     READ_COLUMNS.forEach { column ->
       val x = (column + 0.5) / WIDTH
       val expected = GlitchSignal.pixelAt(x, row, tick, glitch.seed, WIDTH, params) { ramp(it).toDoubles() }
-      // The frame reads bottom up, the way GL hands it back.
       val at = ((height - 1 - y) * WIDTH + column) * CHANNELS
       expected.forEachIndexed { channel, value ->
         withClue("row $y column $column channel $channel") {
@@ -193,8 +184,6 @@ class GlitchShaderProgramMediaTest {
     }
   }
 
-  // Holds every fourth column of every read row to the signal over the grid read where GlitchBlocks sends it, and
-  // checks the same reads with the blocks left whole would land somewhere well off.
   private fun assertBlocksLand(
     frame: FloatArray,
     height: Int,
@@ -270,7 +259,6 @@ class GlitchShaderProgramMediaTest {
     source: (x: Int, y: Int) -> FloatArray,
   ): Int {
     val texels = ByteBuffer.allocateDirect(width * height * CHANNELS * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
-    // A GL texture's first row is the bottom of the picture, and source counts rows from the top.
     for (row in 0 until height) {
       for (x in 0 until width) {
         val rgb = source(x, height - 1 - row)
@@ -300,19 +288,16 @@ class GlitchShaderProgramMediaTest {
     return texture[0]
   }
 
-  // A ramp whose step every half float from a quarter to one holds exactly, red and blue running opposite ways.
   private fun ramp(column: Int): FloatArray {
     val code = 0.25f + column / RAMP_STEPS
     return floatArrayOf(code, 0.5f, 1f - code)
   }
 
-  // The ramp with green rising down the picture, so a block read from another row shows.
   private fun grid(
     column: Int,
     y: Int,
   ): FloatArray = ramp(column).also { it[1] = 0.25f + y / RAMP_STEPS }
 
-  // A canvas: clear bars either side of a mid grey picture, with the alpha to tell them apart.
   private fun canvas(column: Int): FloatArray =
     if (column in CANVAS_LEFT until CANVAS_RIGHT) floatArrayOf(0.5f, 0.5f, 0.5f, 1f) else floatArrayOf(0f, 0f, 0f, 0f)
 
@@ -335,7 +320,6 @@ class GlitchShaderProgramMediaTest {
     val MID = GlitchParams.at(0.5)
     val TICK = GlitchSignal.tickAt(SECONDS)
 
-    // The first seed whose burst at the read is still rising, and the first with no burst there.
     val BURSTING =
       Glitch(
         0.5f,
@@ -348,7 +332,6 @@ class GlitchShaderProgramMediaTest {
       )
     val QUIET = Glitch(0.5f, seed = (1..SEED_SEARCH).first { GlitchSignal.burstAt(it, TICK, MID) == null })
 
-    // The first seed whose burst at the read is rising and breaks a block on the frame.
     val BLOCKED =
       (1..SEED_SEARCH).asSequence().map { Glitch(0.5f, blocks = 1f, seed = it) }.first { glitch ->
         val params = GlitchParams.of(glitch)
@@ -362,7 +345,6 @@ class GlitchShaderProgramMediaTest {
           } >= 2
       }
 
-    // A time the bursting seed draws something else at.
     val QUIET_SECONDS = SECONDS / 2
 
     val CONFIG =

@@ -13,12 +13,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Reads the chain's own output, with no encoder in the way, against [FilmSignal].
- *
- * The input is flat patches whose codes half floats hold exactly, drawn into a 32 bit float target, so a read resolves
- * the signal to well under one 8 bit code. A device with no float color target skips, since 8 bits cannot read 1e-4.
- */
 class FilmShaderProgramMediaTest {
   private val gl = FilmGlContext()
 
@@ -192,7 +186,6 @@ class FilmShaderProgramMediaTest {
     listOf(height / 8, height / 3, height / 2 + height / 16, height - 2).forEach { y ->
       columns.forEach { x ->
         val wanted = expected(x, y, codesAt(x, y, width, height))
-        // The frame reads bottom up, the way GL hands it back.
         val at = ((height - 1 - y) * width + x) * CHANNELS
         wanted.forEachIndexed { channel, value ->
           withClue("row $y column $x channel $channel of a ${width}x$height frame") {
@@ -208,7 +201,6 @@ class FilmShaderProgramMediaTest {
     height: Int,
   ) = FilmSignal.halationGlow(width, height) { x, y -> codesAt(x, y, width, height) }
 
-  // A bright patch in the upper left, which sits on the middle of the response's ramp, over a midtone.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -257,12 +249,8 @@ class FilmShaderProgramMediaTest {
     const val SECONDS = 25.0
     const val TOLERANCE = 1e-4
 
-    // The chain's frame sized step rounds to half float, whose step is 2^-11 from a half to one. That's the 0.12 of a
-    // code stepTargetFormat names, and this literal pins it.
     const val CHAIN_TOLERANCE = 5e-4
 
-    // Half a code on the frame sized step, and half a code on each of the three glow steps under the mid strength's
-    // gain.
     const val EIGHT_BIT_TOLERANCE = 1.0 / 255.0
     val PATCH = doubleArrayOf(0.875, 0.8125, 0.75)
     val GROUND = doubleArrayOf(0.375, 0.5, 0.25)

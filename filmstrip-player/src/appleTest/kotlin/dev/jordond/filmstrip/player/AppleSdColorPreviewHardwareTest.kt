@@ -99,11 +99,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * An SD clip off every surface that reads one, each held to the colour `sdSourceDisplayed` says the clip displays as.
- *
- * The clip carries no tags and sits in the sizes VideoToolbox guesses as BT.601 and SMPTE C primaries, on both OSes.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class AppleSdColorPreviewHardwareTest {
   init {
@@ -148,8 +143,6 @@ class AppleSdColorPreviewHardwareTest {
       }
     }
 
-  // The iOS 27.0 simulator runtime fails an item with a video composition and a video output with -12784, where 26.5
-  // and 27.2 reach ready. Only macOS and an iPhone read the pixels here.
   @IgnoreOnSimulator
   @Test
   fun `a player draws the colour an sd clip displays as`() =
@@ -209,7 +202,6 @@ class AppleSdColorPreviewHardwareTest {
     }
   }
 
-  // What a reader with no composition hands back is the clip's own colour, so the expected read starts from it.
   private fun displayedOf(path: String): DoubleArray {
     val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
     val track = asset.tracksWithMediaType(AVMediaTypeVideo).first() as AVAssetTrack
@@ -348,12 +340,10 @@ class AppleSdColorPreviewHardwareTest {
     const val READY_POLL_SECONDS = 0.005
     const val REVISION = 400L
 
-    // A mid range colour, one primaries moving on BT.709 shows up on.
     const val RED = 200
     const val GREEN = 90
     const val BLUE = 110
 
-    // What a read and the shared function differ by, one 8-bit chroma step of the clip's H.264.
     const val SD_CODES = 2.0
 
     val POSITION = 100.milliseconds

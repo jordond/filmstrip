@@ -31,39 +31,11 @@ import platform.AVFoundation.AVPlayerRateDidChangeReasonSetRateCalled
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * The shared engine contracts, run against real AVFoundation on the iOS simulator.
- *
- * All three occasions the iOS implementation watches are staged from the notification names and
- * `userInfo` keys the system itself posts, so what runs is the parsing in `AvInterruptions.ios.kt`:
- * an interruption whose type is `AVAudioSessionInterruptionTypeBegan`, a route change whose reason
- * is `AVAudioSessionRouteChangeReasonOldDeviceUnavailable`, and a rate change whose reason is
- * `AVPlayerRateDidChangeReasonAppBackgrounded`. The negative cases post the same three notifications
- * carrying the other codes, which a parser that fired on the name alone would fail.
- *
- * The rate change is posted with the engine's own player as the object, since that is what the
- * system posts it with and what the engine registered for.
- *
- * What is not covered here:
- * - [Interruption.IncomingCall] and [Interruption.MediaServicesReset], which need real telephony and
- *   a dead media daemon and so are in `UNSTAGEABLE_INTERRUPTIONS` for every platform.
- * - A real route change, which needs hardware to be unplugged. The route change posted here is
- *   synthetic, and nothing in the simulator changes an actual audio route.
- * - Real backgrounding, which needs an app lifecycle a test process does not have. The rate change
- *   posted here is synthetic.
- * - The concurrent decode session budget, which iOS enforces across every player in the process. It
- *   has no [Interruption] case, and the engine does nothing about it today.
- */
 class IosEngineContractMediaTest : PlayerEngineContractTest() {
   init {
     pumpMainRunLoopDuringContracts()
   }
 
-  // A limit of GitHub's macOS runners, not of the engine. Some runs the whole simulator slows down, and then waits
-  // these make that take 2 to 8 s normally run past 20 s. A local simulator passes them every run. No simulator
-  // daemon is busier on a slow run than on a fast one, and the Mac test process slows down on some runs too, so there
-  // is nothing in the simulator to turn off. Metal compiles in the simulator went from 1 to 4 s to 21 and 53 s on one
-  // slow run. The simulator skips these three, and macOS and the other backends still run them.
   @Test
   @IgnoreOnSimulator
   override fun aSurfaceReadingAPausedPlayerGetsTheFirstFrameThenAParameterEdit() =
@@ -137,7 +109,6 @@ class IosEngineContractMediaTest : PlayerEngineContractTest() {
           subject.stage(occasion)
           awaitContract("$occasion to reach the listener") { recorder.externalChanges.isNotEmpty() }
 
-          // Playback is already unwanted, so the second posting has no edge to report.
           subject.stage(occasion)
           subject.engine.drainCallbacks()
 
@@ -147,10 +118,6 @@ class IosEngineContractMediaTest : PlayerEngineContractTest() {
       }
     }
 
-  /**
-   * Plays the fixture, runs [post] against the engine's own player, and asserts that nothing about
-   * playback moved.
-   */
   private fun playingThrough(post: (AvPlayerEngine) -> Unit): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope) as AppleEngineUnderTest
@@ -164,10 +131,8 @@ class IosEngineContractMediaTest : PlayerEngineContractTest() {
         post(subject.engine)
         subject.engine.drainCallbacks()
 
-        // Read while the clip is still running, once the posting has reached the engine.
         recorder.lastState.playWhenReady shouldBe true
 
-        // Nothing arrives late either. Reaching the end stops playback without reporting an external change.
         awaitContract("the clip to end") { recorder.events.any { it is PlaybackEvent.Ended } }
         subject.engine.drainCallbacks()
         recorder.externalChanges.shouldBeEmpty()

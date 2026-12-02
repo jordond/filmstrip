@@ -109,27 +109,14 @@ public class BrowserPreview internal constructor(
     ).also { audio = it }
   }
 
-  /**
-   * How many decoded frames the look-ahead is holding.
-   */
   internal val buffered: Int get() = window.size
 
-  /**
-   * How many decoded frames the look-ahead has closed, counted against how many it opened.
-   */
   internal val closedFrames: Int get() = window.closed
 
   internal val openedFrames: Int get() = window.opened
 
-  /**
-   * Where the slot drawn last sits on the output timeline, in microseconds, or null while the
-   * preview holds no compositor.
-   */
   internal val drawnAtUs: Double? get() = compositor?.compositionUs
 
-  /**
-   * The texture of every table the compositor holds right now, and nothing when this preview holds no compositor.
-   */
   internal val tableTextures: List<JsAny> get() = compositor?.tableTextures.orEmpty()
 
   /**
@@ -229,12 +216,6 @@ public class BrowserPreview internal constructor(
     }
   }
 
-  /**
-   * Runs [work] with sole use of the window and the compositor, then settles whatever arrived while
-   * it was suspended.
-   *
-   * @return What [work] came back with, or null when this preview was already released.
-   */
   private suspend fun <T> exclusively(work: suspend () -> T): T? =
     lock.withLock {
       if (released) return@withLock null
@@ -245,9 +226,6 @@ public class BrowserPreview internal constructor(
       }
     }
 
-  /**
-   * Carries out the flush or the release that was asked for while the lock was held.
-   */
   private fun settle() {
     if (released) {
       teardown()
@@ -278,13 +256,10 @@ public class BrowserPreview internal constructor(
     val incoming = browserRenderOf(next, edit)
     if (incoming.clips.size != render.clips.size) return false
 
-    // The fill is cleared into the canvas and a blurred one builds its own passes once, so a fill
-    // that moved needs a fresh compositor. The decoded frames are untouched by it and stay.
     if (incoming.fill != render.fill) {
       compositor?.release()
       compositor = null
     }
-    // The swap resolved every overlay again, so what the old plan uploaded is never drawn.
     compositor?.forgetUploads()
     render = incoming
     resolved = next
@@ -298,7 +273,6 @@ public class BrowserPreview internal constructor(
     leadAt(position)?.let { return fillFrame(it, read) }
     val slot = slotAt(position) ?: return null
     val sourceUs = slot.sourceUs
-    // A solid draws one pixel of its colour and decodes nothing.
     val solid = (slot.clip.source as? MediaSource.Solid)?.let(::solidSample)
 
     val ready =
@@ -319,8 +293,6 @@ public class BrowserPreview internal constructor(
   }
 
   private suspend fun decodeAhead(from: Duration) {
-    // Inside the leading gap this is the first clip's opening slot, so playback finds that clip
-    // already decoded when it gets there.
     val slot = slotAt(from) ?: return
     if (slot.clip.source is MediaSource.Solid) return
     if (!window.holds(slot.index) || window.startsAfter(slot.sourceUs)) {
@@ -335,45 +307,25 @@ public class BrowserPreview internal constructor(
     if (leadAt(position) != null) return position
     val slot = slotAt(position) ?: return position
     val landed = heldSlotAt(position) ?: syncSlotOf(slot) ?: return position
-    // A position the grid rounds up sits just short of its own slot, and a seek never lands later
-    // than it was asked to.
     return render.slotUs(landed).microseconds.coerceAtMost(position)
   }
 
-  /**
-   * The slot [position] lands on when that slot is in the composition's held tail, or null when it comes before the
-   * tail or there is none.
-   *
-   * Every slot in the tail draws the primary's last frame, so each one is its own sync sample. A position past the tail
-   * lands on its last slot, the last one the file has.
-   */
   private fun heldSlotAt(position: Duration): Long? {
     val tail = resolved.heldTail
     val slot = outputSlotOf(position, render.frameRate)
     return if (tail.isEmpty() || slot < tail.first) null else minOf(slot, tail.last)
   }
 
-  /**
-   * The output slot the sync sample at or before [slot]'s source time lands on, or null when the source has none there
-   * or cannot say.
-   */
   private suspend fun syncSlotOf(slot: Slot): Long? {
-    // Every frame of a solid is the same picture, so each of its slots is a sync sample of its own.
     if (slot.clip.source is MediaSource.Solid) return outputSlotOf(slot.writtenUs.microseconds, render.frameRate)
     val reader = sources.open(slot.clip.source) ?: return null
     val keyUs = reader.keyFrameAt(slot.sourceUs) ?: return null
     if (keyUs > slot.sourceUs) return null
 
-    // The sync sample's own time on the composition timeline, counted from where the clip's span
-    // opens, then put on the grid the way every other time is. One in front of the clip's own trim
-    // lands on the clip's first slot, so a seek never reaches back into the clip before it.
     val keyAt = slot.clip.spanStart + slot.clip.outputUsOf(keyUs - slot.clip.trimStartUs).microseconds
     return maxOf(outputSlotOf(keyAt, render.frameRate), slot.clip.firstSlot)
   }
 
-  /**
-   * Draws [sample] through the clip's pass and reads the composite through [read].
-   */
   private suspend fun <T> composite(
     slot: Slot,
     sample: VideoSample,
@@ -385,9 +337,6 @@ public class BrowserPreview internal constructor(
     return read(pass, slot.writtenUs)
   }
 
-  /**
-   * Draws the fill with no clip over it, for a slot in the gap before the primary track starts.
-   */
   private suspend fun <T> fillFrame(
     outputUs: Double,
     read: suspend (BrowserCompositor, Double) -> T?,
@@ -411,13 +360,6 @@ public class BrowserPreview internal constructor(
     return reader.sampler(tenBit = render.readsPlanes(slot.clip))?.also { cache[slot.index] = it }
   }
 
-  /**
-   * The output time of the grid slot [position] lands on when that slot is one of the render's lead slots, or null
-   * when it is not.
-   *
-   * The lead slots sit on the grid from zero and there are [BrowserRender.leadFrames] of them, the same count the
-   * export encodes. A position on a later slot is left to [slotAt].
-   */
   private fun leadAt(position: Duration): Double? {
     if (render.leadFrames == 0L || !render.writesVideo) return null
 
@@ -425,13 +367,6 @@ public class BrowserPreview internal constructor(
     return if (slot < render.leadFrames) render.slotUs(slot) else null
   }
 
-  /**
-   * Which clip is on screen at [position], and which of that clip's output slots the position lands on.
-   *
-   * A clip that covers no slot is never on screen. A position past the end holds on the last frame the composition
-   * draws rather than answering with nothing, so a playhead sitting on the duration still has a picture. One before
-   * the first clip lands on that clip's opening slot, so [leadAt] is asked first wherever the gap is drawn.
-   */
   private fun slotAt(position: Duration): Slot? {
     if (!render.writesVideo) return null
     val slot = outputSlotOf(position, render.frameRate)
@@ -444,14 +379,10 @@ public class BrowserPreview internal constructor(
     }
     if (held == NO_CLIP) return null
     val last = render.clips[held]
-    // a held slot reports the slot the export writes it on, up to the last one the file has.
     val lastWritten = last.firstSlot + last.frames + last.heldFrames - 1
     return Slot(held, last, last.frames - 1, writtenSlot = minOf(slot, lastWritten))
   }
 
-  /**
-   * One output slot of one clip: where to decode from, and what composition time it carries.
-   */
   private inner class Slot(
     val index: Int,
     val clip: RenderedClip,

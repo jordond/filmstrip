@@ -26,13 +26,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [Film]'s light leaks against the signal.
- *
- * The picture is a gray edge down the middle, so the screen is read on a dark code and a bright one. Every test reads
- * the place [FilmLeak.leakAt] is brightest and first checks the leak is lit there, so a seed that draws its spots
- * somewhere else fails the test rather than passing it on nothing.
- */
 class FfmpegFilmLeakMediaTest {
   private val draw = FilterFrames()
 
@@ -93,7 +86,6 @@ class FfmpegFilmLeakMediaTest {
       val clip = draw.clipOf(WIDTH, HEIGHT, ::edgeAt, listOf(crop, film))
       val frame = draw.frameAt(draw.composition(listOf(clip), fill = Fill.Solid(SLATE)), Duration.ZERO, FILM_READ_SLOT)
 
-      // A wide picture on a square canvas leaves a bar above and below, and the canvas is the clip's height a side.
       val bar =
         (PLACE_STEP until HEIGHT - PLACE_STEP step PLACE_STEP)
           .flatMap { x -> listOf(x to BAR_ROW, x to HEIGHT - 1 - BAR_ROW) }
@@ -181,7 +173,6 @@ class FfmpegFilmLeakMediaTest {
     height: Int,
   ): Double = leakAt(place, film, width, height).max()
 
-  // Every eighth pixel each way, clear of the frame's edge.
   private fun placesOf(
     width: Int,
     height: Int,
@@ -199,7 +190,6 @@ class FfmpegFilmLeakMediaTest {
   private fun unlit(film: Film): List<Pair<Int, Int>> =
     placesOf(WIDTH, HEIGHT).filter { lightAt(it, film, WIDTH, HEIGHT) == 0.0 }
 
-  // The first seed from 1 whose leak leaves some of the frame dark at the read's tick.
   private fun darkSeed(): Int =
     (1..SEED_SEARCH).first { seed -> unlit(Film(grain = 0f, halation = 0f, leak = 0.5f, seed = seed)).isNotEmpty() }
 
@@ -222,9 +212,6 @@ class FfmpegFilmLeakMediaTest {
     const val SLATE = 0xFF2F4F6F.toInt()
     val SLATE_CODES = listOf(0x2F.toDouble(), 0x4F.toDouble(), 0x6F.toDouble())
 
-    // How far the map, drawn at an eighth of the frame a side and widened between its samples, lands from the light
-    // read at each pixel, in luma codes over black. The worst pixel measured 1.05 on ffmpeg 8.0.1, most of it the two
-    // roundings of the trip through gbrap.
     const val WIDENED_LUMA_CODES = 1.5
   }
 }

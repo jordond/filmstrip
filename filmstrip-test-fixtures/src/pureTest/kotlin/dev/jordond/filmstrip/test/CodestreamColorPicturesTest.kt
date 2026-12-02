@@ -14,12 +14,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Checks the stills whose codestream says how they land: core reads their codestream's own signal without an `nclx`,
- * states it explicitly when the codestream leaves the matrix out, and states the `nclx` of each identity AVIF and of
- * the identity HEICs, eight and ten bits and tiled, as matrix 0. The twelve-bit AVIF reads its depth and its `nclx`
- * range, whole and tiled, and the twelve-bit HEIC reads its depth and states its `nclx` in its codestream.
- */
 class CodestreamColorPicturesTest {
   private val silentLimited = CodestreamSignal(null, null, null, false)
   private val bt709Limited = CodestreamSignal(BT709_PRIMARIES, SRGB_TRANSFER, BT709, false)

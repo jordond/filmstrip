@@ -114,7 +114,6 @@ public actual class BuiltInEffectResolver : EffectResolver {
       is Flip -> {
         fragment(listOf(FilterNode(if (spec.axis == FlipAxis.Horizontal) "hflip" else "vflip")))
       }
-      // Contain and Stretch remove no pixels. The backend places the frame in the canvas from the clip's placement.
       is Crop -> {
         fragment(
           if (spec.fit ==
@@ -132,9 +131,6 @@ public actual class BuiltInEffectResolver : EffectResolver {
       is KenBurns -> {
         EffectResolution.Unsupported(spec.id, PAN_PENDING)
       }
-      // The size stage is the tail the backend pins to the resolved output frame, so the effect
-      // that decides that frame contributes no node of its own. Claimed rather than declined,
-      // because an unclaimed spec is refused by name at plan time.
       is Scale -> {
         fragment(emptyList())
       }
@@ -174,12 +170,6 @@ public actual class BuiltInEffectResolver : EffectResolver {
   private fun fragment(chain: List<FilterNode>): EffectResolution =
     EffectResolution.Resolved(PlatformEffect(FilterFragment(chain = chain)))
 
-  // transpose=dir=cclock turns a frame red-on-the-left into red-on-the-bottom, which is what
-  // Rotate documents. Both flips are memory operations, so they are the cheaper half turn.
-  //
-  // Any other angle turns the picture about its centre onto the frame the planner sized for it, so the frame this
-  // draws is the one plan() reported. rotate turns clockwise for a positive angle, so the angle is negated, and the
-  // corners the picture leaves are drawn black.
   private fun rotate(
     spec: Rotate,
     inputSize: Size,
@@ -208,14 +198,6 @@ public actual class BuiltInEffectResolver : EffectResolver {
       }
     }
 
-  // Every color effect in the catalogue is one affine map of the encoded signal, and it reaches
-  // the graph through whichever of two filters spells that map exactly. colorchannelmixer is
-  // neither: it fails the graph above a gain of 2 rather than clamping, and it carries no bias.
-  //
-  // On a kept grade the same map runs on the SDR signal the code value's light decodes to, with
-  // the transfer function either side of it, on the grade's own Y'CbCr. The frame's codes are
-  // read off float planes and every step between them and the codes written back runs on float
-  // tables and mixer rows, so no code is rounded in between.
   private fun colorMatrix(
     spec: EffectSpec,
     transfer: HdrTransfer?,
@@ -228,9 +210,6 @@ public actual class BuiltInEffectResolver : EffectResolver {
     }
   }
 
-  // Each output channel reads its own input channel alone, so the same lutrgb a brightness lowers
-  // to spells the whole matrix. An RGB format's minval is zero, so val carries the signal itself
-  // and a bias scaled by maxval pivots a contrast on the middle of the range.
   private fun diagonalLut(matrix: ColorMatrix): FilterNode =
     FilterNode(
       "lutrgb",
@@ -239,18 +218,11 @@ public actual class BuiltInEffectResolver : EffectResolver {
       "b" to channelExpression(matrix.bb, matrix.bBias),
     )
 
-  // lutrgb keeps the whole part of what the expression comes to, so the expression rounds first and
-  // lands on the code value a shader's output would.
   private fun channelExpression(
     scale: Float,
     bias: Float,
   ): String = "clip(round(val*$scale+$bias*maxval),minval,maxval)"
 
-  // A matrix that mixes channels has no per-channel filter to lower to, so it travels as a
-  // two-point table instead. lut3d interpolates an affine map exactly, so eight corners reproduce
-  // the matrix rather than sampling it, and it clamps once on the way out, which is where the
-  // matrix puts the clamp too. It keeps the code value below the interpolated one rather than the
-  // nearest, its own limit, so a mixed matrix here can land one code value under the other backends.
   private fun cubeLut(matrix: ColorMatrix): EffectResolution {
     val sidecar = Sidecar(cube(matrix).encodeToByteArray(), "cube")
 
@@ -264,13 +236,6 @@ public actual class BuiltInEffectResolver : EffectResolver {
     )
   }
 
-  // The eight corners of the unit cube, red varying fastest and blue slowest, which is the order a
-  // .cube file is read in. Entries are left unclamped to the unit range so that a corner the matrix
-  // pushes past white still lands on the line the interpolation between it and its neighbour needs.
-  //
-  // Each corner sums three entries and a bias in Double, so entries near the largest float cannot
-  // overflow into an infinity on the way. The sum is then held inside the 32-bit float range, the
-  // shared matrix's own limit, since every backend's matrix holds its entries there.
   private fun cube(matrix: ColorMatrix): String =
     buildString {
       appendLine("LUT_3D_SIZE $CUBE_SIZE")
@@ -298,13 +263,9 @@ public actual class BuiltInEffectResolver : EffectResolver {
     (fromRed.toDouble() * red + fromGreen.toDouble() * green + fromBlue.toDouble() * blue + bias)
       .coerceIn(-Float.MAX_VALUE.toDouble(), Float.MAX_VALUE.toDouble())
 
-  // Fixed decimals in the root locale. A comma for the decimal point, or an exponent on a small
-  // enough entry, is a file ffmpeg reads as something else.
   private fun entry(value: Double): String = String.format(Locale.ROOT, CUBE_ENTRY_FORMAT, value)
 }
 
-// Two points a side is the whole of an affine map, and every entry between them is interpolated
-// rather than stored.
 private const val CUBE_SIZE = 2
 private const val CUBE_ENTRY_FORMAT = "%.7f"
 

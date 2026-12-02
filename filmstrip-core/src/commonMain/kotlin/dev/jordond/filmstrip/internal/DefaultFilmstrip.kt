@@ -34,15 +34,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
 
-// Dispatches the facade's operations to whatever was registered. Probe is the only one core can
-// answer on its own, and only on the targets whose OS hands the metadata over for free.
-// Everything else is a typed failure until its artifact is added.
 internal class DefaultFilmstrip(
   override val components: ComponentRegistry,
 ) : Filmstrip {
-  // Registered probers first, core's own last. A module that demuxes the container knows more than
-  // a read-only OS API does, and on the JVM and the web it is the only thing that knows anything.
-  // Shared with the export backends, so a plan reads a source the same way this does.
   private val prober: MediaProber by lazy { chainedProber(components) }
 
   private val exportEngine: ExportEngine? by lazy {
@@ -91,7 +85,6 @@ internal class DefaultFilmstrip(
           emitAll(engine.run(verdict.plan, to))
         }
         is Verdict.Degraded -> {
-          // Adjustments reach the caller before any progress does.
           emit(ExportStatus.Adjusted(verdict.adjustments))
           emitAll(engine.run(verdict.plan, to))
         }
@@ -141,21 +134,15 @@ internal class DefaultFilmstrip(
     return EngineVideoPlayer(engine, composition, components)
   }
 
-  // Parity is a property of the pipeline that renders an effect, so the engine answers. With no
-  // engine registered there is no pipeline and therefore no answer, which `null` already covers.
   override fun parityOf(specId: EffectId): EffectParity? = exportEngine?.parityOf(specId)
 
   private val thumbnails = ThumbnailDispatcher(components)
 
-  // Every engine runs behind the one lock, so Started marks the moment an export leaves the queue
-  // on every backend rather than on the one whose encoder sessions run out.
   private fun ExportEngine.run(
     plan: ExportPlan,
     to: MediaSink,
   ): Flow<ExportStatus> = flow { exportLock.withLock { emitAll(export(plan, to)) } }
 
-  // An engine runs a plan with its dropped effects already gone, so it has nothing to say about
-  // them. They are carried on the plan and added back to what it finished with.
   private fun Flow<ExportStatus>.withDropped(plan: ExportPlan): Flow<ExportStatus> =
     if (plan.droppedEffects.isEmpty()) {
       this
@@ -169,8 +156,6 @@ internal class DefaultFilmstrip(
       }
     }
 
-  // Every export status reaches the caller here, whichever backend ran it, so this is the one place a failure is told
-  // to the diagnostic listeners.
   private fun Flow<ExportStatus>.reportingFailures(composition: Composition): Flow<ExportStatus> =
     onEach { status ->
       if (status is ExportStatus.Failure) components.reportExportFailure(status.reasons, composition)
@@ -192,11 +177,4 @@ internal class DefaultFilmstrip(
   }
 }
 
-/**
- * Holds exports to one at a time across the process.
- *
- * Hardware encode sessions are a small pool every [Filmstrip] instance shares, and a device that
- * has none left refuses the session instead of queueing for one. Running exports one at a time
- * turns that into a wait.
- */
 private val exportLock = Mutex()

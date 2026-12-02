@@ -19,9 +19,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Which player the media3 host keeps standing on its own thread, built and released there.
- */
 class Media3PlayerHostTest {
   @Test
   fun startingBuildsThePlayerOnItsOwnThreadAndAnswersFromThere() =
@@ -101,9 +98,6 @@ class Media3PlayerHostTest {
       awaitContract("the player's thread to stop") { !rig.thread.isAlive }
     }
 
-  /**
-   * A host over a fresh thread, with collaborators that only record what reaches them.
-   */
   private class Rig(
     scope: CoroutineScope,
   ) {
@@ -183,9 +177,6 @@ class Media3PlayerHostTest {
         components = ComponentRegistry.Builder().build(),
       )
 
-    /**
-     * Runs [block] on the player's thread and waits for its answer.
-     */
     fun <T> onThread(block: () -> T): T {
       var outcome: Result<T>? = null
       val done = CountDownLatch(1)

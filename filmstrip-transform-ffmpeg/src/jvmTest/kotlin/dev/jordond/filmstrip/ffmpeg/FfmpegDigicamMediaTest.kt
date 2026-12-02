@@ -43,14 +43,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [Digicam] off the graph's own planes against [DigicamSignal], and its live noise
- * planes against the `geq` that draws the same map.
- *
- * The pictures are a ramp across the left half beside flat grey, which a lossless clip holds exactly. The halo is read
- * either side of the edge between them on a frame 1280 wide, where its blur is a pixel across, and the noise on a
- * frame 720 high, where a cell is one chroma sample.
- */
 class FfmpegDigicamMediaTest {
   private val draw = FilterFrames()
   private val bright by lazy { draw.clipOf(WIDTH, HEIGHT, ::brightAt) }
@@ -334,7 +326,6 @@ class FfmpegDigicamMediaTest {
   fun `a 29_97 clip reads the tick its exact time gives`() =
     runBlocking<Unit> { assertReadsExactTicks("30000/1001", "floor(N*1001/1000)") }
 
-  // The tick a frame's exact time gives, written over the frame's number so it can stand in for the look's clock.
   private suspend fun assertReadsExactTicks(
     rate: String,
     tick: String,
@@ -362,11 +353,9 @@ class FfmpegDigicamMediaTest {
     digicam: Digicam? = null,
   ): Clip = draw.clipOf(width, height, ::rampAt, listOfNotNull(digicam))
 
-  // A ramp whose red runs past where the mid clip gain cuts it off, beside a grey every channel of it steps down to.
   private fun brightAt(x: Double): DoubleArray =
     if (x < 0.5) doubleArrayOf(0.2 + 1.2 * x, 0.3 + 0.6 * x, 0.6 - 0.4 * x) else doubleArrayOf(0.35, 0.35, 0.35)
 
-  // Shadows, where the noise is strongest and a move reaches past black.
   private fun darkAt(x: Double): DoubleArray =
     if (x < 0.5) doubleArrayOf(0.05 + 0.5 * x, 0.1 + 0.3 * x, 0.3 - 0.4 * x) else doubleArrayOf(0.2, 0.2, 0.2)
 
@@ -380,7 +369,6 @@ class FfmpegDigicamMediaTest {
     const val TINY_WIDTH = 160
     const val TINY_HEIGHT = 90
 
-    // Two pixels short of 1920, so the last column of three pixel cells is cut.
     const val CUT_WIDTH = 1918
     const val FULL_HD_HEIGHT = 1080
 
@@ -391,18 +379,15 @@ class FfmpegDigicamMediaTest {
     val READ_TICK = DigicamSignal.tickAt(READ_SLOT.toDouble() / FILTER_RATE)
     val LONG_SEEK = 27_636_000.microseconds
 
-    // The halo and the clip at the middle of their ranges, and the noise at the middle of its own.
     val QUIET = Digicam(sharpness = 0.5f, noise = 0f, clip = 0.5f)
     val NOISY = Digicam(sharpness = 0f, noise = 0.5f, clip = 0f)
     val LOOK = Digicam()
 
-    // The usual reads plus the four columns either side of the edge, where the halo is.
     val EDGE_READS =
       readPointsOf(WIDTH, HEIGHT) +
         listOf(HEIGHT / 3, HEIGHT / 2).flatMap { y -> (-2..1).map { WIDTH / 2 + it to y } }
     val GRID_READS = gridOf(WIDTH, HEIGHT)
 
-    // Reads spread over the frame on steps that share no factor with a cell.
     fun gridOf(
       width: Int,
       height: Int,
@@ -413,7 +398,6 @@ class FfmpegDigicamMediaTest {
     const val SLATE = 0xFF2F4F6F.toInt()
     val SLATE_CODES = listOf(0x2F.toDouble(), 0x4F.toDouble(), 0x6F.toDouble())
 
-    // Tall enough that a stroke of the stamp is wider than the scaler reads round a chroma sample.
     const val BOLD_TEXT = 0.15f
     const val CHROMA_CODES = 1
     const val TINT = 32

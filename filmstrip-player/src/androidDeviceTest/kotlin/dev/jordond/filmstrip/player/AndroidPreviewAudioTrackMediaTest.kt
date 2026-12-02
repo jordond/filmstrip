@@ -19,9 +19,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * The chosen audio track contract on media3, heard in what a preview's own player hands its audio sink.
- */
 @ExperimentalApi
 class AndroidPreviewAudioTrackMediaTest : ChosenAudioTrackContractTest(AndroidPreviewAudio)
 

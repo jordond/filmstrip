@@ -8,11 +8,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What a failed ffmpeg run carries onto the failure event.
- *
- * The exit code is kept as the process reported it, and a run with no exit code of its own carries none.
- */
 class FfmpegExitFailureTest {
   @Test
   fun `a run that exited keeps its exit code`() {

@@ -33,12 +33,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * A sliding overlay scrubbed into on the ffmpeg pump, against a real ffmpeg and a real clip.
- *
- * Nothing here skips. The fixtures are a task dependency of `jvmTest` and the jvm lanes carry ffmpeg, so a missing one
- * is a broken build rather than a reason to report green.
- */
 class FfmpegPreviewSlideMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -46,10 +40,6 @@ class FfmpegPreviewSlideMediaTest {
   private val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()
   private val engine = FfmpegExportEngine(components, FfmpegRuntime.of(FfmpegConfig()))
 
-  // A slide is placed by the merge, which reads the clock of the frame it draws on, and that clock restarts where the
-  // scrub lands. So the probe sits in the middle of the ramp, where a slide restarted at the scrub is drawn where the
-  // slide opens instead. The slide also steps to a new place on every frame, so each frame read after the scrub has to
-  // be drawn with its own offset rather than a neighbour's.
   @Test
   fun `a seek into a sliding overlay draws what the export draws`() =
     runTest(timeout = TIMEOUT) {
@@ -102,7 +92,6 @@ class FfmpegPreviewSlideMediaTest {
     )
   }
 
-  // A white square in the corner the frame starts at, a quarter of the frame wide.
   private fun watermark(animation: OverlayAnimation): ImageOverlay =
     ImageOverlay(
       image = ImageSource.ofBytes(WHITE_SQUARE),
@@ -115,7 +104,6 @@ class FfmpegPreviewSlideMediaTest {
   private companion object {
     val TIMEOUT = 2.minutes
 
-    // Frame 12 on the fixture's 30fps grid, in the middle of the clip rather than at either end.
     val PROBE_POSITION = 400.milliseconds
     const val PROBE_FRAME = 12
     const val FIXTURE_RATE = 30
@@ -123,8 +111,6 @@ class FfmpegPreviewSlideMediaTest {
 
     const val OVERLAY_SCALE = 0.25f
 
-    // The farthest right a stepping slide puts the square, three tenths of the frame, and how it steps: frame k sits at
-    // (k * SLIDE_STEP mod SLIDE_STEPS) twenty-firsts of that, so no two neighbouring frames share a place.
     val SLIDE_FROM = OverlayOffset(0.3f, 0f)
     const val SLIDE_STEP = 13
     const val SLIDE_STEPS = 21

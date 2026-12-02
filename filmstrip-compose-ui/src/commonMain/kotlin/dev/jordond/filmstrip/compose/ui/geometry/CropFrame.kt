@@ -93,9 +93,6 @@ public class CropFrame(
   }
 }
 
-/**
- * The distance from [point] to the nearest point on the segment running from [start] to [end].
- */
 private fun distanceToSegment(
   point: Offset,
   start: Offset,

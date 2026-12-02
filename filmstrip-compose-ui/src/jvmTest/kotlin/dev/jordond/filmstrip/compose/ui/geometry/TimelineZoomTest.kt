@@ -176,7 +176,6 @@ class TimelineZoomTest {
     into.count shouldBe out.count * 2
     into.positions shouldContainAll out.positions
 
-    // And each one lands where the nesting says it does, rather than merely being present.
     out.positions.forEachIndexed { index, position -> into.positions[index * 2] shouldBe position }
   }
 

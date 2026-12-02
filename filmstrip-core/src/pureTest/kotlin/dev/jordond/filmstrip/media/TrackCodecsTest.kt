@@ -7,13 +7,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Reading each backend's spelling of a codec into the same kind.
- *
- * Four backends name one codec four ways, so the cases here are real spellings. A four-character
- * code from AVFoundation, a MIME type from Android's extractor, a bare name or a tag from ffprobe,
- * and a codecs parameter from WebCodecs.
- */
 class TrackCodecsTest {
   @Test
   fun `reads every backend's spelling of the same codec`() {
@@ -28,8 +21,6 @@ class TrackCodecsTest {
     }
   }
 
-  // Android spells VP9 with the codec buried in the middle, which is the case the token match
-  // alone cannot reach.
   @Test
   fun `reads a vendor-shaped name`() {
     trackCodecOf("video/x-vnd.on2.vp9").kind shouldBe CodecKind.Vp9

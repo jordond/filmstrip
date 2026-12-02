@@ -19,17 +19,11 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-// What ffprobe names the MP4 and MOV demuxer they share.
 private const val MP4_FORMAT = "mov,mp4,m4a,3gp,3g2,mj2"
 
-/**
- * The container an export is written in, read back with ffprobe.
- */
 class FfmpegContainerMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // Every sink is named .mkv, so a muxer picked by the name would write Matroska in all three. MP4 and MOV share a
-  // format name and differ in the major brand.
   @Test
   fun `writes the container the plan names whatever the sink is called`() =
     runTest(timeout = TIMEOUT) {
@@ -56,9 +50,7 @@ class FfmpegContainerMediaTest {
         fixture.exported(plan, output)
 
         withClue("$container") {
-          // csv quotes a value holding commas.
           probeEntries(output.absolutePath, "format=format_name").trim('"') shouldBe format
-          // WebM has no brand of its own, and ffmpeg copies the source's tag into its metadata.
           if (brand != null) probeEntries(output.absolutePath, "format_tags=major_brand").trim() shouldBe brand
         }
         if (container == Container.WebM) {

@@ -26,9 +26,6 @@ import kotlin.js.toJsString
 import kotlin.js.unsafeCast
 import kotlin.test.Test
 
-/**
- * Who ends up holding a promise's value when its awaiter is cancelled, on real promises.
- */
 class OwnedAwaitTest {
   @Test
   fun aValueResolvedAfterTheCancelIsReleasedOnce() =
@@ -45,8 +42,6 @@ class OwnedAwaitTest {
       released shouldContainExactly listOf(VALUE)
     }
 
-  // The awaiter is still suspended when the promise settles and the cancel lands in the same turn, so
-  // the promise's callback finds a continuation that has already gone.
   @Test
   fun aValueResolvedInTheSameTurnAsTheCancelIsReleasedOnce() =
     runTest {
@@ -61,8 +56,6 @@ class OwnedAwaitTest {
       released shouldContainExactly listOf(VALUE)
     }
 
-  // The promise has handed its value to the continuation and the resume sits queued on the dispatcher
-  // when the cancel lands, so the value exists but the awaiter never runs to take it.
   @Test
   fun aValueWaitingOnTheDispatcherWhenTheCancelLandsIsReleasedOnce() =
     runTest {
@@ -150,10 +143,6 @@ class OwnedAwaitTest {
       }.unsafeCast<Promise<JsString>>()
   }
 
-  /**
-   * Holds what it is handed until the test says to run it, so a resumed continuation can be caught
-   * waiting for its turn.
-   */
   private class HeldDispatcher : CoroutineDispatcher() {
     private val tasks = ArrayDeque<Runnable>()
 
@@ -183,8 +172,6 @@ class OwnedAwaitTest {
     Promise<JsAny?> { resolve, _ -> setTimeout({ resolve(null) }, 0) }.await()
   }
 
-  // A browser reports an unhandled rejection in a task of its own after the microtasks drain, so this
-  // waits past that task rather than for the next one.
   private suspend fun unhandledRejectionDelivered() {
     Promise<JsAny?> { resolve, _ -> setTimeout({ resolve(null) }, REJECTION_REPORT_MS) }.await()
   }
@@ -196,7 +183,6 @@ class OwnedAwaitTest {
   }
 }
 
-// The stdlib's Promise types its reject callback per target, so this spells the constructor once for both.
 @JsName("Promise")
 private external class BrowserPromise(
   executor: (resolve: (JsString) -> Unit, reject: (JsAny?) -> Unit) -> Unit,

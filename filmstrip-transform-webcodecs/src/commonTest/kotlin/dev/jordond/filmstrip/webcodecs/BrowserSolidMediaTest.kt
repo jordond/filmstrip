@@ -24,9 +24,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import dev.jordond.filmstrip.edit.OutputFrame as Frame
 
-/**
- * Solid colours exported in the browser and decoded back.
- */
 class BrowserSolidMediaTest {
   @Test
   fun onlySolidsExportAtAFixedFrameInTheirColour() =
@@ -39,7 +36,6 @@ class BrowserSolidMediaTest {
       frames.forEach { assertSolid(it, rgbOf(AuthoredColors.MID_GREEN)) }
     }
 
-  // A translucent solid on the primary track is composited over the fill, the same as a translucent still.
   @Test
   fun aTranslucentSolidShowsTheFillThroughIt() =
     runTest {
@@ -48,7 +44,6 @@ class BrowserSolidMediaTest {
       frames.forEach { assertSolid(it, Rgb(128, 128, 128)) }
     }
 
-  // The solid opens the export and the HDR clip after it sets the grade, so the solid's frames are read off that grade.
   @Test
   fun aSolidAheadOfAnHdrClipLandsWhereTheSharedLightPutsItOnBothTransfers() =
     runTest {
@@ -74,7 +69,6 @@ class BrowserSolidMediaTest {
       withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
     }
 
-  // Dimmed all the way, the cover is black, so each solid lands where it does over a black fill.
   @Test
   fun translucentSolidsOnAPqGradeBlendOverABlurredCoverInLight() =
     runTest {
@@ -85,7 +79,6 @@ class BrowserSolidMediaTest {
       withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
     }
 
-  // Each cell is a solid of its color with its opacity as the alpha, one slot each ahead of the HDR clip.
   private suspend fun blendMissesOf(
     transfer: HdrTransfer,
     cells: List<HdrOverlayCells.Cell>,
@@ -159,7 +152,6 @@ class BrowserSolidMediaTest {
     )
 
   private companion object {
-    // Whole macroblocks, so no corner read lands in the padding an encoder codes past the last row.
     val FIXED = Size(64, 48)
     const val CORNER = 0.03
     const val HALF_WHITE = 0x80FFFFFF.toInt()
@@ -169,10 +161,8 @@ class BrowserSolidMediaTest {
     const val ALPHA_SHIFT = 24
     const val RGB = 0xFFFFFF
 
-    // The middle of the solid's 300 ms, clear of the cut to the clip.
     const val SOLID_READ_US = 150_000.0
 
-    // What an encode leaves on a flat ten-bit patch, the chroma tolerance the HDR fill reads use.
     const val HDR_CODE_TOLERANCE = 4
     val CLIP_LIGHT = floatArrayOf(240f, 205f, 275f)
   }

@@ -62,13 +62,6 @@ import dev.jordond.filmstrip.sample.ui.scanlinesFaint
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
-/**
- * The editor.
- *
- * Three arrangements of the same four regions, picked by [currentEditorLayout]: stacked down a
- * phone, split across a horizontal fold, or spread across a wide window with the tools in a rail
- * and the selected tool's controls in their own column.
- */
 @Composable
 public fun EditorScreen(
   state: SampleAppState,
@@ -79,10 +72,6 @@ public fun EditorScreen(
 ) {
   val layout = currentEditorLayout()
 
-  // Hoisted above the layout arrangement below, so switching between them (a fold, an unfold, a
-  // window resize) only moves the viewport rather than tearing its player down and losing the
-  // playhead. Restarts once a pick's probe has settled rather than on every step of it, so a probe
-  // still in flight never opens a player the next step immediately replaces.
   LaunchedEffect(state.probing) {
     if (!state.probing && state.preview.player == null) state.preview.start()
   }
@@ -109,13 +98,6 @@ public fun EditorScreen(
   }
 }
 
-/**
- * Viewport on top, then transport, timeline and tools, which is the order every phone editor lands
- * on because the frame has to stay visible while a control under the thumb is being dragged.
- *
- * @param splitEvenly Give the viewport exactly half the height, which on a folded-flat device puts
- *   it above the hinge and everything the user touches below it.
- */
 @Composable
 private fun StackedEditor(
   state: SampleAppState,
@@ -124,8 +106,6 @@ private fun StackedEditor(
   onAddImage: () -> Unit,
   splitEvenly: Boolean,
 ) {
-  // The keyboard leaves nothing like enough room for a viewport and a timeline, so the editor drops
-  // to the tool it is being typed into and puts everything back when the keyboard goes away.
   val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
   val cornerRoom = LocalScreenInsets.current.bottom
@@ -161,10 +141,6 @@ private fun StackedEditor(
   }
 }
 
-/**
- * Tools down one edge, viewport in the middle, the selected tool's controls in a column of their
- * own. Nothing has to be dismissed to see the frame it is changing.
- */
 @Composable
 private fun TwoPaneEditor(
   state: SampleAppState,
@@ -193,9 +169,6 @@ private fun TwoPaneEditor(
   }
 }
 
-/**
- * The strip across the top of the editor, on a wide window also the deck's status beside the file.
- */
 @Composable
 private fun EditorTopBar(
   state: SampleAppState,
@@ -248,9 +221,6 @@ private fun EditorTopBar(
   }
 }
 
-/**
- * Why the export key is off, under the strip it sits on.
- */
 @Composable
 private fun ExportRefusalLine(reason: String) {
   val colors = MaterialTheme.colorScheme
@@ -284,9 +254,6 @@ private fun DeckStatus(state: SampleAppState) {
   }
 }
 
-/**
- * The transport and the timeline, which always travel together.
- */
 @Composable
 private fun PlaybackControls(
   state: SampleAppState,
@@ -305,9 +272,6 @@ private fun PlaybackControls(
   }
 }
 
-/**
- * Picture search, both ways at two speeds. Each key shuttles for as long as it is held.
- */
 @Composable
 private fun ShuttleKeys(
   state: SampleAppState,

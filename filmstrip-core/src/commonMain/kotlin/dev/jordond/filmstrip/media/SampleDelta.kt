@@ -4,8 +4,6 @@ import dev.jordond.filmstrip.picture.PictureWalk
 import dev.jordond.filmstrip.picture.bytes.MalformedPicture
 import dev.jordond.filmstrip.picture.bytes.malformed
 
-// The sample duration of the `stts` run holding the most samples under the `minf` between start and end. A table that
-// does not parse gives null rather than losing the track's other fields.
 internal suspend fun PictureWalk.commonSampleDelta(
   start: Long,
   end: Long,

@@ -42,12 +42,9 @@ public class VideoSurfaceState internal constructor() {
   public var coverSurface: Boolean by mutableStateOf(true)
     private set
 
-  // A size the engine has reported for a composition that has yet to draw anything.
   private var loading: Size? = null
 
   internal fun onOutputSize(size: Size) {
-    // The first size has nothing on screen to protect, and one that arrives with nothing covering
-    // the surface belongs to the composition already drawing.
     if (outputSize == EMPTY_SIZE || !coverSurface) {
       outputSize = size
       loading = null
@@ -63,8 +60,6 @@ public class VideoSurfaceState internal constructor() {
   internal fun onStatus(status: PlaybackStatus) {
     when {
       status == PlaybackStatus.Preparing -> coverSurface = true
-      // A load that failed draws nothing, so holding the surface covered for it would wait on a
-      // frame that is never coming.
       status is PlaybackStatus.Error -> present()
       else -> Unit
     }

@@ -42,13 +42,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [GaussianBlur] and a [Vignette] straight off the preview pump, each against the
- * shared function it lowers, and where each lands.
- *
- * The picture is flat grey, which a lossless clip holds exactly, so a luma code follows red, green and blue and a blur
- * of the luma plane by [blurPlane] is the blur of each colour.
- */
 class FfmpegSpatialMediaTest {
   private val draw = FilterFrames()
 
@@ -114,9 +107,6 @@ class FfmpegSpatialMediaTest {
     assertVignetted(drawn, fragmentFrame(source, frame), vignette)
   }
 
-  // swscale widens a code to about 256 times itself, so a read over 257 at a gain of 1 takes a code from 129 up one
-  // low. A grey's luma steps less than its red, green and blue, so the ramp holds every luma from that code up, and
-  // some of them land a luma code low too.
   @Test
   fun `a vignette at a gain of 1 keeps every light grey on its code at either scope`() =
     runBlocking<Unit> {
@@ -237,8 +227,6 @@ class FfmpegSpatialMediaTest {
     assertBlurred(blurred, plain, DoubleArray(plain.width * plain.height) { 1.0 }, sigma, minSpread)
   }
 
-  // Every pixel [alpha] covers sits within the way through RGB's reach of the shared blur of the plain frame's luma,
-  // and the reference moves the frame far enough that a sharp read would fail.
   private fun assertBlurred(
     blurred: Yuv420Frame,
     plain: Yuv420Frame,
@@ -264,8 +252,6 @@ class FfmpegSpatialMediaTest {
     }
   }
 
-  // The picture of a contained frame blurs by the shared plan up to its edge, with the bars counting for nothing, and
-  // every bar sample, the rows beside the picture included, reads the codes the fill lands on with no blur at all.
   private fun assertContained(
     blurred: Yuv420Frame,
     plain: Yuv420Frame,
@@ -318,8 +304,6 @@ class FfmpegSpatialMediaTest {
       vignette.softness.toDouble(),
     )
 
-  // A grey left half and a right half at [right], stored half as wide as they show, with pixels twice as wide as they
-  // are tall.
   private fun anamorphicClip(
     right: Int,
     vararg effects: EffectSpec,
@@ -340,11 +324,9 @@ class FfmpegSpatialMediaTest {
   private fun edgeAt(x: Double): DoubleArray = DoubleArray(3) { if (x < 0.5) LIGHT else DARK }
 
   private companion object {
-    // At a sigma of 0.05 the plan boxes this down by 3 and the half size by 2, and both land on whole pixels.
     const val WIDTH = 384
     const val HEIGHT = 216
 
-    // At a sigma of 0.05 the plan boxes this down by 3, which leaves part of a box over.
     const val UNEVEN_WIDTH = 394
     const val SIGMA = 0.05f
     const val SMALL_SIGMA = 0.025f
@@ -354,7 +336,6 @@ class FfmpegSpatialMediaTest {
     const val DARK = 0.25
     const val GREY = 0.5
 
-    // Every grey luma whose red, green and blue codes sit at 129 and above, once every 109 pixels.
     const val LIGHT_LUMA_LOW = 127
     const val LIGHT_LUMA_HIGH = 235
     const val NEUTRAL = 128
@@ -363,22 +344,15 @@ class FfmpegSpatialMediaTest {
     const val DARK_LUMA = 16
     const val HOISTED = "vhoist"
 
-    // The way through RGB, ffmpeg's limit, against the plan's exact kernel and box.
-    // Measured at 2.28 on 8.0.1, the edge beside a bar and a width the plan does not divide included.
     const val BLUR_CODES = 2.5
 
-    // The way through RGB and the sixteen bit gain round each way, ffmpeg's limit. Measured at 1.25 on 8.0.1.
     const val VIGNETTE_CODES = 1.5
 
-    // A blur of an edge 137 codes tall at a sigma of 0.05 of the width moves the pixels beside it by far more.
     const val SHARP_SPREAD = 40.0
     const val SMALL_SPREAD = 20.0
 
-    // The centre, a point part way down the ramp, one near the radius on the diagonal and one near a corner.
     val VIGNETTE_POINTS = listOf(192 to 108, 58 to 108, 77 to 43, 12 to 11)
 
-    // An 8 by 9 canvas over the clip is 192 by 216, and its picture fills the width at 108 rows tall, so a bar of 54
-    // rows runs above and below it and a chroma row never straddles the edge.
     val CONTAINED = AspectRatio(8, 9)
     const val CONTAINED_WIDTH = 192
     const val BAR_ROWS = 54

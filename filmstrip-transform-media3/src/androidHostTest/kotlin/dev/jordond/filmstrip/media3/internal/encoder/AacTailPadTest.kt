@@ -15,10 +15,6 @@ import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * How [AacTailPad] turns the end of a stream into silence and an empty end of stream, against a fake encoder whose
- * input buffers hold [BUFFER_BYTES] bytes each.
- */
 class AacTailPadTest {
   @Test
   fun `the end of the stream is queued as the pad in silence then an empty end of stream`() {
@@ -133,7 +129,6 @@ class AacTailPadTest {
 
   @Test
   fun `a pad fills the stream to the access units a flushing encoder writes`() {
-    // Access units c2.android.aac.encoder wrote on API 36 for each stream length, under, at and past a unit edge.
     val measured = mapOf(1_024L to 3L, 1_124L to 4L, 2_448L to 5L, 18_000L to 20L, 48_000L to 49L, 48_228L to 50L)
 
     measured.forEach { (frames, units) ->

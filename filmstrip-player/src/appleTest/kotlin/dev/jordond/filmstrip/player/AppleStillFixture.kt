@@ -41,12 +41,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The fixture clip followed by a flat photo held for [PHOTO_LENGTH].
- *
- * A still takes its slot on the timeline from a generated segment rather than from a track of its
- * own, so a strip frame inside that slot is the one worth pinning to the export.
- */
 internal fun applePhotoComposition(): Composition =
   Composition(
     tracks =
@@ -60,12 +54,6 @@ internal fun applePhotoComposition(): Composition =
       ),
   )
 
-/**
- * The fixture clip followed by a patterned photo that a pan travels across.
- *
- * The photo is red on one side of [PHOTO_BOUNDARY] and blue on the other, so two readings inside
- * the span are two different pictures rather than the same flat sheet twice.
- */
 internal fun applePannedPhotoComposition(): Composition =
   Composition(
     tracks =
@@ -82,14 +70,8 @@ internal fun applePannedPhotoComposition(): Composition =
       ),
   )
 
-/**
- * Where the split photo's red half gives way to its blue one.
- */
 internal const val PHOTO_BOUNDARY: Float = 0.5f
 
-/**
- * The pan the split photo travels under, from a window in the red half to one in the blue.
- */
 internal val PHOTO_PAN: KenBurns =
   KenBurns(
     from = NormalizedRect(0f, 0f, 0.4f, 1f),
@@ -97,14 +79,8 @@ internal val PHOTO_PAN: KenBurns =
     easing = Easing.Linear,
   )
 
-/**
- * Two readings inside the photo's span, either side of the halfway point every curve agrees on.
- */
 internal val PAN_FRACTIONS: List<Double> = listOf(0.4, 0.6)
 
-/**
- * A photo split into a red half and a blue half, written into the temporary directory once.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun appleSplitPhotoFile(): String =
   photoWritten("filmstrip-player-split-photo.png") { context ->
@@ -125,9 +101,6 @@ internal fun appleSplitPhotoFile(): String =
     )
   }
 
-/**
- * A flat photo the shape of the fixture's own frame, written into the temporary directory once.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun applePhotoFile(): String =
   photoWritten("filmstrip-player-photo.png") { context ->
@@ -144,11 +117,6 @@ internal fun applePhotoFile(): String =
     )
   }
 
-/**
- * Draws a photo of [size] with [paint] and writes it to [name] in the temporary directory once.
- *
- * @return The path it landed at.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun photoWritten(
   name: String,
@@ -198,27 +166,12 @@ internal fun photoWritten(
   return path
 }
 
-/**
- * How long the photo is held, and a whole number of frames at the fixture's rate.
- */
 internal val PHOTO_LENGTH: Duration = 1000.milliseconds
 
-/**
- * Where inside the photo's span a frame is asked for.
- *
- * Neither end of it, and not its halfway point either, which a span laid an interval out could
- * still land on.
- */
 internal const val PHOTO_FRACTION: Double = 0.4
 
-/**
- * The color the photo is filled with, which nothing the fixture's own pattern draws comes near.
- */
 internal val PHOTO_COLOR: Triple<Int, Int, Int> = Triple(0x11, 0xC2, 0xAA)
 
-/**
- * The color at the middle of this frame.
- */
 internal fun TestFrame.centre(): Triple<Int, Int, Int> {
   val offset = ((size.height / 2) * size.width + size.width / 2) * CHANNELS
   return Triple(
@@ -228,9 +181,6 @@ internal fun TestFrame.centre(): Triple<Int, Int, Int> {
   )
 }
 
-/**
- * Asserts two colors are within the slack a real render leaves even on a flat patch.
- */
 internal infix fun Triple<Int, Int, Int>.shouldBeCloseTo(expected: Triple<Int, Int, Int>) {
   val distance = abs(first - expected.first) + abs(second - expected.second) + abs(third - expected.third)
   withClue("expected a color near $expected, got $this") { (distance <= COLOR_TOLERANCE).shouldBeTrue() }

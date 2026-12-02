@@ -37,10 +37,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What an overlay on a kept grade plans: which blends resolve exactly, the rectangle the blend runs
- * on, and how often a still decodes to light.
- */
 class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
   @Test
   fun `the pre-map carries each texel onto the grade's signal and its alpha across untouched`() {
@@ -102,8 +98,6 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
     }
   }
 
-  // The blend runs on the part of the frame the overlay covers, cut on even pixels, rather than on the whole frame. The
-  // cut holds the rectangle the shared placement draws and is at most one pixel wider on each side.
   @Test
   fun `the blend on a kept grade runs on the overlay's rectangle rather than the frame`() {
     val spec = overlay(WHITE)
@@ -136,7 +130,6 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
     }
   }
 
-  // A branch read with no timeline is one frame, so its decode runs once rather than on every frame of the region.
   @Test
   fun `a still overlay on a kept grade decodes its picture to light once`() {
     for (transfer in HdrTransfer.entries) {
@@ -183,8 +176,6 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
       withClue("$transfer: a fade leaves the picture where it is, so it holds one frame") {
         held.timeline.shouldBeNull()
       }
-      // HLG's decode to light is a geq of its own that keeps the alpha it reads, so the fade is the geq that writes
-      // another.
       val fades = { chain: List<FilterNode> ->
         chain.any { node ->
           node.name == "geq" &&
@@ -200,12 +191,10 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
   private fun alphaOf(argb: Int): Int = argb ushr 24
 
   private companion object {
-    // The geq that premultiplies the region's light by its alpha, which its chain ends on after the decode to light.
     const val PREMULTIPLY_NODES = 1
 
     const val HALF = 0.5f
 
-    // A texel at half alpha, built from an opaque color by swapping its alpha byte.
     const val TRANSLUCENT_MASK = 0x00FFFFFF
     const val HALF_ALPHA = 0x80 shl 24
   }

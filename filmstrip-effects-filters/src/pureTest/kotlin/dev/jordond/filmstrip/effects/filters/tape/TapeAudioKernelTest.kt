@@ -17,9 +17,6 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
 
-/**
- * What the kernel does to a stream, measured against [tapeAudioParams].
- */
 class TapeAudioKernelTest {
   @Test
   fun `equal seeds play the same samples and another seed does not`() {
@@ -260,7 +257,6 @@ class TapeAudioKernelTest {
     return output
   }
 
-  // How much of a steady tone at hz gets through, as a ratio of amplitudes, once the filters have settled.
   private fun gainAt(
     spec: TapeAudio,
     hz: Double,
@@ -269,7 +265,6 @@ class TapeAudioKernelTest {
     return amplitude(output, RATE, output.size, hz) / LEVEL
   }
 
-  // The amplitude of the sine at hz that fits samples best between two frames.
   private fun amplitude(
     samples: FloatArray,
     from: Int,
@@ -301,8 +296,6 @@ class TapeAudioKernelTest {
     return sqrt(squares / (output.size - RATE / 2))
   }
 
-  // Plays a steady tone through spec and reads how its pitch moves, one reading for each period of the tone, over
-  // the given seconds after a lead-in.
   private fun bendOf(
     spec: TapeAudio,
     seconds: Double,
@@ -332,14 +325,12 @@ class TapeAudioKernelTest {
     return Bend(DoubleArray(readings) { (delays[it + 1] - delays[it]) / period }, period.toDouble() / RATE)
   }
 
-  // The change in pitch at each reading, as a fraction of the pitch.
   private class Bend(
     val pitch: DoubleArray,
     val step: Double,
   ) {
     val steepest: Double get() = pitch.maxOf { abs(it) }
 
-    // How much of the bend repeats at hz.
     fun depthAt(hz: Double): Double {
       var real = 0.0
       var imaginary = 0.0

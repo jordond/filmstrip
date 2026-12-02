@@ -4,12 +4,6 @@ import dev.jordond.filmstrip.color.CodestreamSignal
 import dev.jordond.filmstrip.picture.fixtures.box
 import dev.jordond.filmstrip.picture.fixtures.bytes
 
-// Builders for HEVC sequence parameter sets written bit by bit, following ITU-T H.265 section 7.3.2.2.1, and for
-// the hvcC boxes that carry them.
-
-/**
- * A bit string written most significant bit first, with the fixed length and exp-Golomb codes H.265 uses.
- */
 internal class Bits {
   private val bits = ArrayList<Boolean>()
 
@@ -37,9 +31,6 @@ internal class Bits {
 
   fun se(value: Int): Bits = ue(if (value > 0) 2 * value - 1 else -2 * value)
 
-  /**
-   * The first [count] bits packed into bytes, then the RBSP stop bit when [stop] is set, then zeros to the byte end.
-   */
   fun rbsp(
     count: Int = size,
     stop: Boolean = true,
@@ -53,10 +44,6 @@ internal class Bits {
   }
 }
 
-/**
- * [rbsp] with an emulation prevention byte before every byte of 3 or less that follows two zero bytes, as a NAL unit
- * carries it.
- */
 internal fun escape(rbsp: ByteArray): ByteArray {
   val out = ArrayList<Byte>()
   var zeros = 0
@@ -72,22 +59,6 @@ internal fun escape(rbsp: ByteArray): ByteArray {
   return out.toByteArray()
 }
 
-/**
- * The shape of a sequence parameter set, each field set to the value a test needs and the rest to a 64 by 64 Main
- * Still Picture.
- *
- * @property subLayers Whether each sub-layer past the first carries its profile and its level.
- * @property ordering The decoded picture buffering minus 1, reorder count and latency increase plus 1 of each
- * sub-layer, the last one repeated for any sub-layer past the end, and only the last one written without
- * [orderingForAll].
- * @property blockSizes The four log2 coding and transform block size fields, then the two transform hierarchy depths.
- * @property scalingLists Writes the scaling list data present flag and the data, or null for scaling lists off.
- * @property pcm The PCM luma and chroma bit depths minus 1, the log2 smallest PCM block size minus 3 and the log2
- * difference to the largest, or null for no PCM.
- * @property shortTermSets Writes the set count and the sets themselves.
- * @property longTermPocs The least significant picture order count bits of each long-term picture, or null for none.
- * @property vui Writes the video usability information, or null for none.
- */
 internal class SpsShape(
   val subLayers: List<Pair<Boolean, Boolean>> = emptyList(),
   val spsId: Int = 0,
@@ -149,12 +120,8 @@ internal class SpsShape(
       vui?.invoke(this)
     }
 
-  /**
-   * The whole NAL unit, its stop bit after the last field and its emulation prevention bytes in place.
-   */
   fun nal(): ByteArray = escape(bits().rbsp())
 
-  // Profile space and tier, Main Still Picture with its compatibility flag, the source flags and the constraint flags.
   private fun Bits.profile(): Bits = u(8, 3).u(32, 0x10000000L).u(4, 0b1001).u(44, 0)
 
   private companion object {
@@ -163,17 +130,8 @@ internal class SpsShape(
   }
 }
 
-// PCM samples as deep as eight bit video, in blocks of 8 to 16 luma samples.
 internal val PCM = listOf(7, 7, 0, 1)
 
-/**
- * Scaling list data that alternates copying a reference list, at the furthest one allowed, with explicit coefficients
- * spread over their range, or only the flag that leaves the lists at their defaults when [present] is false.
- *
- * [dc] replaces the first DC coefficient, [coefficient] the first delta coefficient, and [reference] the reference
- * delta of the last 32 by 32 list, which may reach back only one list. The delta coefficients spread over [spread]
- * values centred on zero.
- */
 internal fun scalingLists(
   present: Boolean = true,
   dc: Int? = null,
@@ -204,14 +162,6 @@ internal fun scalingLists(
     }
   }
 
-/**
- * The video usability information up to its video signal type, with the fields after it left at zero.
- *
- * @param aspect The aspect ratio idc, 255 for an explicit sample aspect ratio, or null for none.
- * @param overscan The overscan appropriate flag, or null for no overscan information.
- * @param fullRange The video full range flag, or null for no video signal type.
- * @param color The primaries, transfer and matrix of a color description, or null for none.
- */
 internal fun vui(
   aspect: Int? = null,
   overscan: Boolean? = null,
@@ -234,12 +184,6 @@ internal fun vui(
     repeat(4) { flag(false) }
   }
 
-/**
- * An `hvcC` box for 4:2:0 eight bit samples holding [units], one array per unit typed from the unit's own header.
- *
- * [lengthSizeMinusOne] is one less than the width in bytes of the length ahead of each unit in the item data, 3 for
- * the four byte lengths most files use.
- */
 internal fun hvccOf(
   vararg units: ByteArray,
   lengthSizeMinusOne: Int = 3,
@@ -257,10 +201,6 @@ internal fun hvccOf(
 internal val VPS_NAL = byteArrayOf(0x40, 0x01, 0x0C, 0x01, 0xFF.toByte(), 0xFF.toByte())
 internal val PPS_NAL = byteArrayOf(0x44, 0x01, 0xC1.toByte(), 0x71, 0x81.toByte(), 0x12)
 
-/**
- * The video usability information the rewrite writes into a unit that has none, every flag clear but the video signal
- * type, which states [signal] with video format 5.
- */
 internal fun minimalVui(signal: CodestreamSignal): Bits.() -> Unit =
   {
     flag(false).flag(false)
@@ -268,13 +208,6 @@ internal fun minimalVui(signal: CodestreamSignal): Bits.() -> Unit =
     repeat(7) { flag(false) }
   }
 
-/**
- * Video usability information with every optional part present: an explicit sample aspect ratio, overscan, [signal]
- * when it is set, chroma sample locations, a default display window, timing with a picture order count rate and a
- * bitstream restriction, followed by the parameter set's extension flag unless [tail] is false.
- *
- * With [extension] the flag is set and a range extension follows it, every other extension flag clear.
- */
 internal fun fullVui(
   signal: CodestreamSignal?,
   videoFormat: Int = 2,

@@ -28,13 +28,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Bloom] lands in a real Apple export: what it reaches at each scope, and what stays clean.
- *
- * Every read here is of the glow, whose figure is large enough to survive an encoder, and is held against the signal
- * worked over the same read with no [Bloom]. How close each pixel lands to the signal is read off the kernels' own
- * output in the filters module.
- */
 class AppleBloomHardwareTest {
   private val exports = GlowExports("bloom")
 
@@ -122,7 +115,6 @@ class AppleBloomHardwareTest {
       withClue("the swatch read $bloomed against $plain") { abs(bloomed - plain) shouldBeLessThan WRITTEN_COLOUR_CODES }
     }
 
-  // A flat picture blurs to itself, so its glow is its own response.
   private fun glowOver(picture: Rgb): Rgb {
     val params = BloomParams.of(GLOW_ONLY)
     val response = BloomSignal.response(picture.r, picture.g, picture.b, params.threshold)

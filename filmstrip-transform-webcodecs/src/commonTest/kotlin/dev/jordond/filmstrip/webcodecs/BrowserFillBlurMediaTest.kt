@@ -29,14 +29,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The bars the browser draws for a [Fill.Blurred], read against [blurPlane] run by the fill's shared plan on the cover
- * crop of the clip.
- *
- * A wide clip sets the output, and a taller clip after it is contained with bars beside it. The tall clip is as wide
- * as the output, so its cover is a crop with no scale and its rows are the clip's own. The crop cuts through rows of
- * another grey, so a blur held at the cover crop's edge reads apart from one held at the clip's.
- */
 class BrowserFillBlurMediaTest {
   @Test
   fun aBlurredFillLandsOnTheSharedPlanMidFrameAndAtTheCoverCropEdge() =
@@ -93,7 +85,6 @@ class BrowserFillBlurMediaTest {
       }
     }
 
-  // An edge inside the left bar's cover between rows the crop keeps, and a darker grey on the rows it cuts.
   private fun tallAt(
     x: Int,
     y: Int,
@@ -131,13 +122,11 @@ class BrowserFillBlurMediaTest {
     const val WIDTH = 320
     const val HEIGHT = 180
 
-    // Twice the output's height, so it is contained 160 wide and its cover crops a quarter off the top and bottom.
     const val TALL_HEIGHT = 360
     const val CROP_TOP = 90
     const val EDGE = 40
     val BAR_COLUMNS = (0 until 80) + (240 until WIDTH)
 
-    // A sigma of 9 output pixels, which the plan boxes down by 2 onto whole pixels.
     const val RADIUS = 0.05f
     const val FRAMES = 12
     const val FRAME_RATE = 30
@@ -149,11 +138,8 @@ class BrowserFillBlurMediaTest {
     val MID = Rgb(130, 130, 130)
     val DARK = Rgb(30, 30, 30)
 
-    // Each eight bit target between the steps rounds once, and the read rounds once more, as for a GaussianBlur.
-    // Measured at 1.18 on headless Chrome.
     const val DRAWN_CODES = 2.0
 
-    // A blur of a 90 code edge at this sigma moves the columns beside it by far more.
     const val SHARP_SPREAD = 30.0
   }
 }

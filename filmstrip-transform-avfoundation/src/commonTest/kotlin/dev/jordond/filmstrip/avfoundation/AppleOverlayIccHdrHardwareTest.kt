@@ -33,13 +33,6 @@ import platform.Foundation.NSFileManager
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Color described overlay pictures drawn onto a kept HDR grade and read back out of the written file.
- *
- * A described badge is held to the codes [pictureLight] of its texel blends to over the fill, and the untagged badge to
- * [HdrOverlayCells.Cell.codes]. The light a described picture enters an HDR frame at is asserted with no encoder in the
- * effects module's Apple tests.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
   @Test
@@ -84,10 +77,6 @@ class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  /**
-   * Exports a clip of [source] cropped square over a fill of [BAR] with [badges] on the composition, keeping its
-   * [transfer] grade, and returns the written file and its size.
-   */
   private suspend fun exportedHdr(
     source: String,
     transfer: HdrTransfer,

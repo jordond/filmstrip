@@ -17,10 +17,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Reads the capabilities of a stand-in ffmpeg that lists `libopenh264` as its only video encoder, the way an LGPL
- * build on Linux does.
- */
 class OpenH264CapabilityTest {
   private val directory = Files.createTempDirectory("filmstrip-openh264").toFile()
   private val encodes = File(directory, "encodes")
@@ -56,7 +52,6 @@ class OpenH264CapabilityTest {
       rungs.forEach { it shouldContain "-c:v libopenh264 -profile:v $profile" }
     }
 
-  // Answers the toolchain lookup, lists only libopenh264 and writes down every encode it is asked for.
   private fun ffmpeg(): File =
     script(
       "ffmpeg",

@@ -25,14 +25,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Digicam] lands in a real Apple export: what it reaches at each scope, and what stays clean.
- *
- * Every read here is of the clip's push on a flat picture, whose figure is large enough to survive an encoder, and is
- * held against the signal worked over the same read with no [Digicam]. The halo and the noise are a pixel wide, which
- * an encoder does not keep, so how close each pixel lands to the signal is read off the kernels' own output in the
- * filters module.
- */
 class AppleDigicamHardwareTest {
   private val exports = GlowExports("digicam")
 
@@ -96,7 +88,6 @@ class AppleDigicamHardwareTest {
       withClue("the swatch read $drawn against $plain") { abs(drawn - plain) shouldBeLessThan WRITTEN_COLOUR_CODES }
     }
 
-  // A flat picture blurs to itself, so the halo leaves it where it was and the clip gain alone moves it.
   private fun pushed(picture: Rgb): Rgb {
     val params = DigicamParams.of(PUSH_ONLY)
     val at = { code: Double -> DigicamSignal.clipped(DigicamSignal.sharpened(code, code, params), params) }

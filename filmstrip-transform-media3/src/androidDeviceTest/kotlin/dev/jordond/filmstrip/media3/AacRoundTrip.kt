@@ -13,23 +13,12 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.fail
 
-/**
- * A stream of 16-bit PCM handed to an AAC encoder, every channel carrying the same samples.
- */
 internal data class AacStream(
   val frames: Int,
   val sampleRate: Int = 48_000,
   val channels: Int = 2,
 )
 
-/**
- * What an AAC encoder wrote for a stream.
- *
- * @property name The encoder's name.
- * @property config The AudioSpecificConfig it wrote.
- * @property access Its access units, in order.
- * @property encoderDelay The encoder delay its output format names.
- */
 internal class EncodedAac(
   val name: String,
   val config: ByteArray,
@@ -37,10 +26,6 @@ internal class EncodedAac(
   val encoderDelay: Int,
 )
 
-/**
- * Encodes [stream] through an encoder [factory] makes, feeding it the way media3 does, with [sampleAt] giving each
- * frame's sample.
- */
 internal fun encodeAac(
   stream: AacStream,
   factory: Codec.EncoderFactory,
@@ -62,7 +47,6 @@ internal fun encodeAac(
     val input = DecoderInputBuffer(DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_DISABLED)
     var fed = 0
     val deadline = System.nanoTime() + CODEC_BUDGET_NANOS
-    // Asked for an input buffer until the encoder ends, as media3 does.
     while (!codec.isEnded) {
       if (System.nanoTime() >= deadline) fail("the encoder never ended its stream on ${stream.frames} frames")
       if (codec.maybeDequeueInputBuffer(input)) {
@@ -89,10 +73,6 @@ internal fun encodeAac(
   }
 }
 
-/**
- * Every frame the platform's AAC decoder gives back for [encoded], first channel only, with nothing trimmed off its
- * head or its tail.
- */
 internal fun decodeAac(
   stream: AacStream,
   encoded: EncodedAac,

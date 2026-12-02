@@ -32,7 +32,6 @@ class ImageMeasureJvmTest {
       measured.format shouldBe "bmp"
     }
 
-  // ImageIO reports no orientation, so a file's tag has to come off the ranged read rather than the reader.
   @Test
   fun `a tagged jpeg on disk reports its stored bounds and its tag`() =
     runTest {
@@ -85,7 +84,6 @@ class ImageMeasureJvmTest {
       measureImage(ImageSource.of(temporaryDirectory.path)).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 
-  // The desktop has no content resolver, so only a URI naming a file can be opened.
   @Test
   fun `a uri that names no file is unreadable`() =
     runTest {

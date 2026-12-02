@@ -28,14 +28,6 @@ import kotlin.time.Duration
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
-/**
- * What a mixed timeline has to look like end to end, whatever the mixer does internally to build
- * it: one unbroken tone, no gap, no jump, and exactly as many frames as the timeline asked for.
- *
- * A mixer that renders the timeline in windows has to keep passing these. A window boundary that
- * drops a frame, repeats one, or restarts a resampler shows up as a dropout or a step here, and
- * neither is visible to a test that only counts samples or measures a peak.
- */
 class BrowserMixSeamMediaTest : BrowserMixCase() {
   @Test
   fun aMixedToneRunsUnbroken() =
@@ -46,9 +38,6 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
       assertUnbroken(samples)
     }
 
-  // The mixer resamples anything that does not already run at the output rate, which is the case a
-  // window boundary is most likely to damage: a resampler that restarts mid-tone carries none of
-  // its own history across.
   @Test
   fun aMixedToneResampledFromAnotherRateRunsUnbroken() =
     runTest {
@@ -58,11 +47,6 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
       assertUnbroken(samples)
     }
 
-  // Every window boundary is a place the mix can break, so the fixture is driven at a window far
-  // shorter than the one an export uses and crosses seven of them.
-  // What the windows add up to has to be what one pass would have produced. A resampler restarting
-  // at a boundary is allowed to differ slightly, so this compares against a tolerance rather than
-  // asserting the two are identical.
   @Test
   fun windowedAndOneShotAgree() =
     runTest {
@@ -77,11 +61,6 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
       withClue("windowed and one-shot mixes diverged by $worst") { (worst < MAX_DIVERGENCE) shouldBe true }
     }
 
-  // The mixer schedules a fade as automation inside each window it renders, so a window boundary is
-  // where the fade is handed over and where it breaks: a window that pins the curve at the curve's
-  // own start rather than at where the fade had reached restarts the fade in every window it opens.
-  // Dividing the faded mix by a flat one of the same fixture leaves the gain the node applied, with
-  // the tone, the codec and the resampler all divided back out.
   @Test
   fun aFadeCrossingWindowBoundariesFollowsItsCurve() =
     runTest {
@@ -159,14 +138,6 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
         ),
     )
 
-  /**
-   * Asserts the tone neither jumps nor drops out anywhere in the analysed span.
-   *
-   * A 440Hz tone at the output rate moves at most `2 * PI * 440 / rate` of its own amplitude
-   * between one frame and the next, so anything past [MAX_STEP] is a discontinuity rather than the
-   * signal. Block energy catches the other half: a gap reads as full amplitude either side of a
-   * block with almost none in it, which no step measured across a fade would notice.
-   */
   private fun assertUnbroken(samples: Float32Array) {
     val from = (ANALYSIS_MARGIN.toDouble(DurationUnit.SECONDS) * OUTPUT_RATE).roundToInt()
     val to = samples.length - from
@@ -188,15 +159,6 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
     }
   }
 
-  /**
-   * Asserts the gain the mix applied follows [fade] everywhere in the analysed span.
-   *
-   * [faded] and [flat] are the same fixture through the same windows, so the ratio of one block's
-   * energy to the other's is what the gain node contributed and nothing else. Every block is
-   * measured rather than only the ones on a boundary, which puts the assertion through the middle
-   * of each window as well as across its seams. The clip sits at the head of the timeline, so mix
-   * time and clip time are the same time here.
-   */
   private fun assertFollows(
     faded: Float32Array,
     flat: Float32Array,
@@ -239,16 +201,11 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
   private fun expectedFrames(): Int = framesOf(MIX_DURATION)
 
   private companion object {
-    // Well under the tone's own amplitude, and far under what a dropped or repeated frame costs.
     const val MAX_DIVERGENCE = 0.02f
 
-    // A fade that stays well clear of silence, so a block's energy is a reading of the gain rather
-    // than of what is left of the tone.
     const val FADE_FROM = 1f
     const val FADE_TO = 0.25f
 
-    // The analysed span runs 3.1s at a block every 20ms, so a run measuring far fewer than this
-    // went quiet somewhere rather than faded.
     const val MIN_MEASURED_BLOCKS = 100
   }
 }

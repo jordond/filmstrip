@@ -46,11 +46,6 @@ import kotlin.io.encoding.Base64
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * A picture named by a URI is read by each lowering, so an export draws what the URI holds when the export starts.
- *
- * The URIs answer through [routeFetch], which is what lets the bytes behind one change between a plan and its export.
- */
 class BrowserOverlayPictureAtExportMediaTest {
   @Test
   fun aPictureChangedAfterPlanningDrawsItsNewBytesAtTheirOwnSize() =
@@ -230,8 +225,6 @@ class BrowserOverlayPictureAtExportMediaTest {
     )
   }
 
-  // Prepares after the built-in resolver and takes its time, which holds open the window between a lowering's fetch and
-  // its resolve that a late answer to another lowering could land in.
   private class WideningResolver : EffectResolver {
     var millis = 0L
 

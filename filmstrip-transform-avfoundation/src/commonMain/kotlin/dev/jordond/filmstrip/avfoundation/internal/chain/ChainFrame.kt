@@ -26,26 +26,12 @@ import platform.CoreImage.CIVector
 import kotlin.math.PI
 import kotlin.math.roundToInt
 
-/**
- * Bakes the container's rotation into the pixels.
- *
- * Apple records orientation in the track's preferred transform, and the flag that applies it is
- * ignored the moment a video composition is set. `displaySize` is already the rotated frame, so
- * every effect after this measures against the frame it was resolved for.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.rotated(degrees: Int): CIImage {
   if (degrees % FULL_TURN == 0) return this
   return imageByApplyingTransform(CGAffineTransformMakeRotation(degrees * PI / STRAIGHT_ANGLE)).atOrigin()
 }
 
-/**
- * Lays the frame at [rect] in the output frame and composites it over the fill.
- *
- * The composite is not only for the bars a placement leaves. `finishWithImage` wants an image covering the whole
- * render rect, and a frame that lands a pixel short of one edge leaves AVFoundation to fill the difference with
- * whatever the buffer already held.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.fittedTo(
   size: Size,
@@ -62,14 +48,6 @@ internal fun CIImage.fittedTo(
   return laid.imageByCompositingOverImage(background)
 }
 
-/**
- * Scales this frame onto [rect], a fraction of an output frame of [size] measured from its top left, and cuts away
- * whatever lands outside that frame, with nothing composited behind it yet.
- *
- * Split out from [fittedTo] so a caller that has to grade the frame before the fill is drawn in can run this step on
- * its own, and paint the fill in only afterwards. Core Image takes the rect as it is, with no rounding to whole
- * pixels.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.laidAt(
   size: Size,
@@ -86,13 +64,6 @@ internal fun CIImage.laidAt(
   return laid.imageByCroppingToRect(CGRectMake(0.0, 0.0, width, height))
 }
 
-/**
- * Builds [canvas] out of this frame, the one entering the crop that makes it, with [bars] wherever the frame does not
- * reach.
- *
- * The canvas is as tall as this frame and as wide as [CanvasPlacement.aspect] makes it, the same frame the planner
- * measures every later effect against, and the frame lands at [CanvasPlacement.contentInCanvas].
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.inCanvas(
   canvas: CanvasPlacement,
@@ -118,11 +89,6 @@ internal fun CIImage.inCanvas(
       .imageByCroppingToRect(CGRectMake(0.0, 0.0, canvasWidth, canvasHeight))
   }
 
-/**
- * This canvas with black wherever its alpha leaves it open.
- *
- * `CIBlendWithAlphaMask` lerps on the mask's alpha, so a graded pixel at alpha zero adds none of its color.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.withBlackBars(): CIImage =
   imageByApplyingFilter(
@@ -133,8 +99,6 @@ internal fun CIImage.withBlackBars(): CIImage =
     ),
   ).imageByCroppingToRect(extent)
 
-// Maps an extent at x, y of width by height onto rect, a top-left fraction of a frame of frameWidth by frameHeight
-// whose origin sits at the bottom left the way Core Image measures it.
 @OptIn(ExperimentalForeignApi::class)
 private fun placing(
   x: Double,
@@ -152,20 +116,6 @@ private fun placing(
   CGAffineTransformMakeTranslation(frameWidth * rect.left, frameHeight * (1.0 - rect.bottom)),
 )
 
-/**
- * Blends this graded frame over [background], letting [mask]'s alpha decide where.
- *
- * `finishWithImage` wants an image covering the whole render rect, so the fill still has to be
- * composited in even when nothing shows it, just after the composition effects run instead of
- * before them. `CIBlendWithAlphaMask` lerps on the mask's alpha, so a graded pixel at alpha zero
- * adds none of its color to the background, the way every other backend's flatten discards it.
- *
- * The lerp reads the frame's straight color, so a translucent pixel's alpha is counted once, and the result is opaque
- * like the fill under it. Left translucent, the match out of the working space would read its color as premultiplied.
- *
- * A solid fill is an image of infinite extent, so it is cropped to [size] before the blend reads
- * it and the result covers the render rect rather than everything beyond it too.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.over(
   background: CIImage,
@@ -183,11 +133,6 @@ internal fun CIImage.over(
   return if (inCodes) blendedInCodes(cropped) { imageByCompositingOverImage(it) } else blend(cropped)
 }
 
-/**
- * Lowers a [Fill] to the image it paints, drawn from this frame where the fill needs one.
- *
- * [Fill.Solid] paints its own color and [Fill.Blurred] a blurred cover of this frame.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.fillImage(
   fill: Fill,
@@ -200,17 +145,6 @@ internal fun CIImage.fillImage(
     is Fill.Blurred -> blurredCover(size, arm, transfer, colorSpace)
   }
 
-/**
- * Scales this frame to cover [size], centred, crops it to the output frame and blurs it by the fill's [blurPlan].
- *
- * The blur runs on the cover crop, so the edge it holds is the crop's and not the frame's. An SDR frame is scaled and
- * blurred on the codes of its [colorSpace] and a frame on a kept [transfer] grade on its SDR signal, with the dim as a
- * gain there.
- * A frame with nothing in it covers with black.
- *
- * A frame with alpha is blurred weighted by that alpha, and the cover is then made opaque. The cover is the colour the
- * picture stands for and its alpha belongs to the sharp frame laid over it, so the cover never shows through twice.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.blurredCover(
   size: Size,
@@ -230,7 +164,6 @@ internal fun CIImage.blurredCover(
   return if (blur.dim <= 0f) blurred else blurred.dimmed(blur.dim)
 }
 
-// Sets the alpha to one. The filter works on the colour divided by its alpha, so a see through pixel keeps its colour.
 @OptIn(ExperimentalForeignApi::class)
 private fun CIImage.opaque(): CIImage =
   imageByApplyingFilter(
@@ -241,11 +174,6 @@ private fun CIImage.opaque(): CIImage =
     ),
   ).imageByCroppingToRect(extent)
 
-/**
- * This frame scaled to cover [size], centred and cropped to it, or null when the frame has nothing in it.
- *
- * The frame is clamped to its extent first, so the scale never reads transparent black past its edges.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.coverOf(size: Size): CIImage? {
   val width = size.width.toDouble()
@@ -265,13 +193,6 @@ internal fun CIImage.coverOf(size: Size): CIImage? {
     .imageByCroppingToRect(CGRectMake(0.0, 0.0, width, height))
 }
 
-/**
- * Darkens this image's color channels by [dim], leaving its alpha untouched.
- *
- * `CIColorMatrix` runs on linear light rather than on the encoded value a dim is defined against,
- * so the shared gain for a linear pipeline is what goes in here. Multiplying by the encoded gain
- * directly would land lighter than it was asked to.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.dimmed(dim: Float): CIImage {
   val scale = linearDimGain(dim).toDouble()
@@ -285,12 +206,9 @@ internal fun CIImage.dimmed(dim: Float): CIImage {
   )
 }
 
-// Clear over this image's own extent, so geometry measuring the frame still sees its size.
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.cleared(): CIImage = CIImage(color = CIColor.clearColor).imageByCroppingToRect(extent)
 
-// Core Image transforms about the coordinate origin, so a rotation pushes the extent into
-// negative space and it has to be brought back.
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.atOrigin(): CIImage =
   extent.useContents {
@@ -300,13 +218,6 @@ internal fun CIImage.atOrigin(): CIImage =
 private const val STRAIGHT_ANGLE = 180.0
 private const val FULL_TURN = 360
 
-/**
- * This frame's info with the input measured off [image], the frame an effect is really handed, rather than off the
- * clip's source in [attributes].
- *
- * The layout keeps its ratio to the input, so text laid out for the clip is drawn at the size it was laid out for. A
- * frame the size of the source hands back this info as it is.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun FrameInfo.measuring(
   image: CIImage,

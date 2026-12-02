@@ -11,10 +11,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Encodes mid-range colors into 8, 10 and 12-bit samples with the forward equations of ITU-T H.273 section 8.3,
- * written out here on their own, and checks [ycbcrToRgb] and [rgbMatrix] bring each one back.
- */
 class YcbcrToRgbTest {
   @Test
   fun `mid-range samples of every reading decode back at 8 10 and 12 bits`() {
@@ -97,7 +93,6 @@ class YcbcrToRgbTest {
     }
   }
 
-  // Half a code rounding each channel to a whole code, then up to a code and a half rounding Y, Cg and Co.
   @Test
   fun `YCgCo round trips on whole codes within two codes`() {
     for (bitDepth in BIT_DEPTHS) {
@@ -159,8 +154,6 @@ class YcbcrToRgbTest {
     assertFailsWith<IllegalArgumentException> { ycbcrReading(1, 1, 1).rgbMatrix(17, true) }
   }
 
-  // H.273 section 8.3 forward from red, green and blue in zero to one to rounded samples of bitDepth bits. YCgCo is
-  // built from whole red, green and blue codes, as H.273 builds it.
   private fun forward(
     reading: YcbcrReading,
     rgb: DoubleArray,
@@ -180,7 +173,6 @@ class YcbcrToRgbTest {
     return Triple(y, cb, cr)
   }
 
-  // H.273 section 8.3 forward to samples of bitDepth bits left unrounded, for every reading but YCgCo.
   private fun unrounded(
     reading: YcbcrReading,
     rgb: DoubleArray,
@@ -241,7 +233,6 @@ class YcbcrToRgbTest {
     const val MID_RANGE_CODES = 2.0
     const val CL_CUBE_CODES = 5.0
 
-    // Colors away from every end of the cube, so a reading that scales or weights a channel wrongly shows.
     val MID_RANGE =
       listOf(
         doubleArrayOf(0.3, 0.55, 0.7),

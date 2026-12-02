@@ -16,13 +16,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * How [nearestColor] names the color an encoder wrote from the codes it gave full green, which [SizeTier] a frame
- * size falls in, and how [MeasuredEncoderColor] keeps its measurements.
- *
- * The green codes are the eight-bit ones H.273's equations give full green, and each case reads them with a code or
- * two of encoder noise as well, the middle of the tolerance and not only its edge.
- */
 class EncoderColorProbeTest {
   @Test
   fun `each matrix and range is named from its own green`() {
@@ -144,7 +137,6 @@ class EncoderColorProbeTest {
     val BT601_LIMITED_GREEN = Triple(145, 54, 34)
     val BT709_LIMITED_GREEN = Triple(173, 42, 26)
 
-    // Full green through H.273 matrices 6 and 1 at limited range, and the same at full range.
     val GREENS =
       listOf(
         GreenCandidate(C.COLOR_SPACE_BT601, C.COLOR_RANGE_LIMITED) to BT601_LIMITED_GREEN,

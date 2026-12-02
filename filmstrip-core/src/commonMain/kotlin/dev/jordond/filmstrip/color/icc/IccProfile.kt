@@ -9,40 +9,13 @@ import dev.jordond.filmstrip.color.srgbToLinear
 import kotlin.math.abs
 import kotlin.math.pow
 
-// An ICC profile read down to what an RGB or grey picture needs, the color each stored texel stands for. Every
-// color comes out as XYZ in the profile connection space, which the ICC spec fixes at D50. A matrix and curves
-// profile, a grey profile and an `A2B1` table give the relative colorimetric color, and an `A2B0` table, which holds
-// the perceptual one, stands in for it when the profile has no `A2B1`.
-
-/**
- * The color an RGB or grey picture's stored channels stand for, as its embedded ICC profile defines it.
- *
- * Built by [parseIccProfile] from a matrix and three tone curves, from an `A2B1` or `A2B0` lookup table, or from a
- * grey tone curve.
- */
 internal sealed interface IccProfile {
-  /**
-   * Converts encoded channels in the range zero to one to XYZ in the D50 connection space, where the profile's white
-   * has a Y of one.
-   *
-   * The color is relative colorimetric, read from an `A2B1` table when the profile has one. An `A2B0` table, which
-   * holds the perceptual color, stands in for it when that is the only table.
-   *
-   * A grey profile reads [green], since a grey decode stores its one level on all three channels.
-   */
   fun toPcs(
     red: Double,
     green: Double,
     blue: Double,
   ): DoubleArray
 
-  /**
-   * Writes the XYZ [toPcs] gives for the eight bit codes packed in [rgb] into [pcs], red in bits 16 to 23, green in
-   * bits 8 to 15 and blue in the low byte.
-   *
-   * A matrix and curves profile and a grey profile read their curves from tables of all 256 codes, built once with the
-   * profile, so they evaluate no curve here.
-   */
   fun codesToPcs(
     rgb: Int,
     pcs: DoubleArray,
@@ -50,31 +23,14 @@ internal sealed interface IccProfile {
     toPcs(codeLevel(rgb, RED_SHIFT), codeLevel(rgb, GREEN_SHIFT), codeLevel(rgb, 0)).copyInto(pcs)
   }
 
-  /**
-   * Builds a reader that writes the XYZ [toPcs] gives for sixteen-bit samples, each read as the sample over 65535.
-   *
-   * When [tabulate] holds, a matrix and curves profile and a grey profile read their curves from tables of all 65536
-   * samples, built here and shared by channels with the same curve, so the reader evaluates no curve. A lookup table
-   * profile reads through [toPcs] either way.
-   */
   fun sampleReader(tabulate: Boolean): SampleReader =
     SampleReader { red, green, blue, pcs ->
       toPcs(red / MAX_SAMPLE, green / MAX_SAMPLE, blue / MAX_SAMPLE).copyInto(pcs)
     }
 
-  /**
-   * Whether this is sRGB at the precision the profile format stores it at.
-   *
-   * True for a matrix and curves profile whose colorants sit within one s15Fixed16 step of sRGB's and whose curves
-   * sit within one sixteen-bit step of the sRGB curve at every sample.
-   */
   val isSrgb: Boolean
 }
 
-/**
- * Writes the connection space XYZ of one color given as sixteen-bit samples, each in the range zero to 65535, into
- * the array it is handed.
- */
 internal fun interface SampleReader {
   fun read(
     red: Int,
@@ -84,12 +40,6 @@ internal fun interface SampleReader {
   )
 }
 
-/**
- * A tone curve from a `curv` or `para` tag, taking an encoded channel to linear light, both in the range zero to one.
- *
- * [Pq] and [HlgScene] stand for the HDR transfers a CICP description names. [Pq] reaches past one, since its light is
- * relative to [HDR_REFERENCE_WHITE_NITS] rather than to its peak.
- */
 internal sealed interface IccCurve {
   fun evaluate(x: Double): Double
 
@@ -97,27 +47,14 @@ internal sealed interface IccCurve {
     override fun evaluate(x: Double): Double = x.coerceIn(0.0, 1.0)
   }
 
-  /**
-   * The sRGB curve, evaluated through [srgbToLinear] so a description that names sRGB's transfer reads every level
-   * exactly where an untagged picture's does.
-   */
   data object Srgb : IccCurve {
     override fun evaluate(x: Double): Double = srgbToLinear(x.toFloat()).toDouble()
   }
 
-  /**
-   * The PQ curve, decoding a signal through [nitsFromPqSignal] to light where one is [HDR_REFERENCE_WHITE_NITS], so
-   * its peak lands at [dev.jordond.filmstrip.color.displayLightCeiling].
-   */
   data object Pq : IccCurve {
     override fun evaluate(x: Double): Double = nitsFromPqSignal(x) / HDR_REFERENCE_WHITE_NITS
   }
 
-  /**
-   * The HLG curve, decoding a signal through [sceneFromHlgSignal] to scene light where one is the nominal peak.
-   *
-   * It stops short of display light, since the opto-optical transfer after it reads all three channels at once.
-   */
   data object HlgScene : IccCurve {
     override fun evaluate(x: Double): Double = sceneFromHlgSignal(x)
   }
@@ -139,9 +76,6 @@ internal sealed interface IccCurve {
     }
   }
 
-  /**
-   * A `para` curve of [type] zero to four, holding the parameters g, a, b, c, d, e and f that type uses in order.
-   */
   class Parametric(
     private val type: Int,
     private val params: DoubleArray,
@@ -181,10 +115,6 @@ internal sealed interface IccCurve {
   }
 }
 
-/**
- * A matrix and curves profile whose [colorants] hold the D50 XYZ of red, green and blue in turn, X, Y and Z within
- * each, with a white of one.
- */
 internal class MatrixTrcProfile(
   private val colorants: DoubleArray,
   private val curves: List<IccCurve>,
@@ -267,11 +197,6 @@ internal class GreyProfile(
   override val isSrgb: Boolean = false
 }
 
-/**
- * A lookup table profile, run in the order an `mAB` tag lays it out: A curves, the color lookup table, M curves, the
- * matrix and then B curves. A `lut8` or `lut16` tag fills the A curves with its input tables and the B curves with its
- * output tables.
- */
 internal class LutProfile(
   private val aCurves: List<IccCurve>?,
   private val clut: Clut?,
@@ -306,11 +231,6 @@ internal class LutProfile(
     DoubleArray(3) { this[it].evaluate(values[it]) }
 }
 
-/**
- * A three input, three output color lookup table, interpolated trilinearly between its grid points.
- *
- * The first input varies slowest through [samples], as the ICC spec lays a table out.
- */
 internal class Clut(
   private val grid: IntArray,
   private val samples: IccSamples,
@@ -339,11 +259,6 @@ internal class Clut(
   }
 }
 
-/**
- * A table's stored entries, each a big-endian code [width] bytes wide, read as a level in the range zero to one.
- *
- * The codes stay as the profile stores them, and [get] divides one by the largest code of its width.
- */
 internal class IccSamples(
   private val codes: ByteArray,
   private val width: Int,
@@ -359,9 +274,6 @@ internal class IccSamples(
     }
 }
 
-/**
- * How a lookup table's output, in the range zero to one, encodes a connection space color.
- */
 internal enum class PcsEncoding {
   Xyz,
   Lab,
@@ -399,10 +311,6 @@ internal enum class PcsEncoding {
   }
 }
 
-/**
- * One curve read at sixteen-bit samples, from [table] when it holds all 65536 levels and by evaluating the curve when
- * it is null. Both give the same level for a sample.
- */
 private class SampleCurve(
   private val curve: IccCurve,
   private val table: DoubleArray?,
@@ -434,13 +342,8 @@ private fun codeLevel(
   shift: Int,
 ): Double = ((rgb shr shift) and CODE_MASK) / MAX_CODE
 
-/**
- * The connection space white, D50 as the ICC spec stores it in s15Fixed16.
- */
 internal val PCS_WHITE = doubleArrayOf(63190 / 65536.0, 1.0, 54061 / 65536.0)
 
-// sRGB's colorants adapted to D50, in s15Fixed16 steps, red, green and blue in turn and X, Y and Z within each. These
-// are the figures the sRGB profile most pictures embed carries.
 private val SRGB_COLORANTS = intArrayOf(28578, 14581, 912, 25241, 46981, 6362, 9376, 3972, 46799)
 
 internal const val S15_FIXED_16_ONE = 65536.0

@@ -22,7 +22,6 @@ public class CamcorderOsd(
 ) {
   internal val rate: Double = frameRate?.toDouble() ?: OsdParams.FALLBACK_FRAME_RATE
 
-  // The display holds still between ticks of OsdParams.STATE_CLOCK_MICROS, so every change lands on that clock.
   internal fun stateAt(time: Duration): OsdState = osdStateAt(spec, onStateClock(time.inWholeMicroseconds), rate)
 
   /**
@@ -34,12 +33,9 @@ public class CamcorderOsd(
     height: Int,
   ): OsdRaster = rasterOf(stateAt(time), width, height)
 
-  // The lines of the display whose last run is a frame count.
   internal val frameCountLines: List<Int> =
     spec.elements.indices.filter { (spec.elements[it] as? OsdElement.Counter)?.withFrames == true }
 
-  // The part of the display inside [window], a region of a [width] by [height] frame. The frame counts draw first and
-  // every other line over them, so where lines overlap a count the line wins.
   internal fun rasterOf(
     state: OsdState,
     width: Int,
@@ -55,7 +51,6 @@ public class CamcorderOsd(
     return raster
   }
 
-  // The pixels each line of [state] can touch, edge included, in the order the lines are declared.
   internal fun lineBounds(
     state: OsdState,
     width: Int,
@@ -75,8 +70,6 @@ public class CamcorderOsd(
     return bounds.map { checkNotNull(it) }
   }
 
-  // The pixels of a [width] by [height] frame any line that differs between [before] and [after] touches in either, or
-  // null when none of them touch the frame.
   internal fun changedRegion(
     before: OsdState,
     after: OsdState,
@@ -84,7 +77,6 @@ public class CamcorderOsd(
     height: Int,
   ): PixelRect? = changedRegion(before, lineBounds(before, width, height), after, lineBounds(after, width, height))
 
-  // The pixels the characters [chars] of line [line] can touch, edge included, counted along the line's whole text.
   internal fun charBounds(
     state: OsdState,
     width: Int,
@@ -110,7 +102,6 @@ public class CamcorderOsd(
     return checkNotNull(bounds)
   }
 
-  // Hands over each line of [state] with its index and where it lands, stacked in its corner in declared order.
   private inline fun placed(
     state: OsdState,
     layout: OsdLayout,
@@ -126,7 +117,6 @@ public class CamcorderOsd(
   }
 }
 
-// A region of a frame in pixels, [left] and [top] inside it and [right] and [bottom] past it.
 internal data class PixelRect(
   val left: Int,
   val top: Int,
@@ -136,15 +126,12 @@ internal data class PixelRect(
   val width: Int get() = right - left
   val height: Int get() = bottom - top
 
-  // True when no pixel of the frame is inside, as a region clamped to a frame is when it lies past an edge.
   val isEmpty: Boolean get() = width <= 0 || height <= 0
 
   fun union(other: PixelRect): PixelRect =
     PixelRect(min(left, other.left), min(top, other.top), max(right, other.right), max(bottom, other.bottom))
 }
 
-// The pixels any line that differs between two states touches in either of them, or null when none of them touch the
-// frame.
 internal fun changedRegion(
   before: OsdState,
   beforeBounds: List<PixelRect>,
@@ -157,7 +144,6 @@ internal fun changedRegion(
     .filterNot { it.isEmpty }
     .reduceOrNull(PixelRect::union)
 
-// A time in microseconds moved back onto the clock the display changes on.
 internal fun onStateClock(micros: Long): Duration =
   (micros.coerceAtLeast(0) / OsdParams.STATE_CLOCK_MICROS * OsdParams.STATE_CLOCK_MICROS).microseconds
 
@@ -203,7 +189,6 @@ public class OsdRaster internal constructor(
     }
   }
 
-  // Paints every pixel whose centre falls inside the dot, which is nearest sampling of the font grid at any size.
   private fun fill(
     origin: DotOrigin,
     gx: Int,
@@ -221,8 +206,6 @@ public class OsdRaster internal constructor(
   private fun firstPixel(edge: Double): Int = ceil(edge - PIXEL_CENTRE).toInt()
 }
 
-// Where a camcorder display sits in a frame, in pixels. Everything is a fraction of the frame, so two sizes of the same
-// shape land the same fractions.
 internal class OsdLayout(
   val dot: Double,
   val left: Double,
@@ -264,20 +247,17 @@ internal fun osdLayout(
   return OsdLayout(dot = dot, left = insetX, right = width - insetX, top = insetY, bottom = height - insetY)
 }
 
-// The top left of a line's first dot, and the size of a dot, in pixels.
 internal class DotOrigin(
   val x: Double,
   val y: Double,
   val dot: Double,
 )
 
-// How many dots wide a line is, without the gap after its last glyph.
 internal fun lineDots(line: OsdLine): Int {
   val glyphs = line.runs.sumOf { run -> run.text.sumOf { OsdFont.glyph(it).width + OsdParams.GLYPH_GAP_DOTS } }
   return max(0, glyphs - OsdParams.GLYPH_GAP_DOTS)
 }
 
-// A line's dots as colours, with HIDDEN where nothing is lit, and whether each lit dot takes an edge.
 private class LineDots(
   line: OsdLine,
 ) {
@@ -328,7 +308,6 @@ private class LineDots(
 
 private const val PIXEL_CENTRE = 0.5
 
-// The raster as RGBA bytes, top row first, the form a GL texture is uploaded from.
 internal fun OsdRaster.rgbaBytes(): ByteArray {
   val bytes = ByteArray(pixels.size * RGBA)
   pixels.forEachIndexed { index, argb ->
@@ -341,8 +320,6 @@ internal fun OsdRaster.rgbaBytes(): ByteArray {
   return bytes
 }
 
-// Draws [region] of [state] over the same pixels of [rgba], the RGBA bytes of a whole [width] by [height] frame, and
-// leaves every other pixel as it was.
 internal fun CamcorderOsd.redrawInto(
   rgba: ByteArray,
   state: OsdState,

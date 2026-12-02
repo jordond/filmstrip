@@ -71,18 +71,6 @@ public class FilterFragment
     public val readsCompositionClock: Boolean = false,
     @InternalFilmstripApi public val live: LiveBranches?,
   ) {
-    /**
-     * Builds a fragment with no live form.
-     *
-     * @param chain Nodes applied in order to the pad this effect receives.
-     * @param auxInputs Extra inputs this effect needs.
-     * @param merge The node that consumes the main pad and every [auxInputs] entry.
-     * @param sidecars Files this effect needs on disk before the graph runs.
-     * @param crop The region this effect works on.
-     * @param post Nodes applied in order after [merge] or [chain].
-     * @param branches A graph of its own this effect runs instead of [chain].
-     * @param readsCompositionClock Whether the nodes read `t` or `T` as composition time.
-     */
     public constructor(
       chain: List<FilterNode> = emptyList(),
       auxInputs: List<AuxInput> = emptyList(),
@@ -335,8 +323,6 @@ public class Sidecar(
   public val placeholder: String = "<sidecar-" + digest(bytes, extension) + ">"
 }
 
-// The leading bytes of a SHA-256 of the contents and the extension, spelled as hex, so two files a
-// graph reads never share a name.
 private fun digest(
   bytes: ByteArray,
   extension: String,

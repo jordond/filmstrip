@@ -29,12 +29,6 @@ import platform.ImageIO.kCGImagePropertyOrientation
 import platform.ImageIO.kCGImagePropertyPixelHeight
 import platform.ImageIO.kCGImagePropertyPixelWidth
 
-/**
- * `CGImageSourceCopyPropertiesAtIndex` answers from the file's metadata without decoding it, and
- * the orientation it reports is the EXIF tag a camera writes rather than one already applied.
- *
- * A URL-backed source is read lazily by ImageIO, so a path or a URI never pulls the whole file in.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
   withContext(Dispatchers.Default) {
@@ -64,10 +58,6 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
     }
   }
 
-/**
- * The trailing component of the uniform type identifier, so `public.jpeg` reads as `jpeg` the way
- * the other targets spell it.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun CGImageSourceRef.formatName(): String {
   val identifier = CGImageSourceGetType(this) ?: return ""

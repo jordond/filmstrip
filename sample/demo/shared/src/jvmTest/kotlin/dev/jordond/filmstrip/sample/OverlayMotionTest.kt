@@ -20,9 +20,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the text and the watermark move, checked against the animation the library builds from the same values.
- */
 class OverlayMotionTest {
   @Test
   fun `an overlay nobody touched has no animation and no sheet`() {

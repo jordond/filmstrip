@@ -117,22 +117,10 @@ public class TimelineZoom private constructor(
      */
     public fun of(step: Int): TimelineZoom = TimelineZoom(step.coerceIn(Steps), anchor = 1f)
 
-    /**
-     * How wide one second is drawn at the bottom of the ladder.
-     *
-     * An hour of source is a little over seven thousand content pixels there, which is the widest view worth offering:
-     * everything below it is narrower than a scroll bar.
-     */
     private const val BASE_PIXELS_PER_SECOND = 2f
 
-    /**
-     * The most a width converted from pixels to `Dp` and back can sit away from the whole pixel it started on.
-     */
     private const val PIXEL_ROUNDING_ERROR = 0.01f
 
-    /**
-     * The closest [Float] at or below this value, so a scale built from it cannot draw past what it was fitted to.
-     */
     private fun Double.toFloatRoundedDown(): Float {
       val nearest = toFloat()
       return if (nearest.toDouble() > this) Float.fromBits(nearest.toRawBits() - 1) else nearest

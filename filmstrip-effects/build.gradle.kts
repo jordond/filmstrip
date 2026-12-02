@@ -29,8 +29,6 @@ kotlin {
       implementation(projects.filmstripTestFixtures)
     }
 
-    // Tests that need ImageIO to write a HEVC image sequence, which the simulator does not. macOS runs them. An iPhone
-    // run takes them too and fails if its ImageIO writes no sequence.
     val appleHardwareTest = create("appleHardwareTest") { dependsOn(getByName("appleTest")) }
     macosArm64Test.get().dependsOn(appleHardwareTest)
     iosArm64Test.get().dependsOn(appleHardwareTest)
@@ -46,7 +44,6 @@ kotlin {
 
 bootIosSimulatorForTests()
 
-// ffmpeg-text-overlay: the JVM text raster is drawn the way a server draws it, with no display to reach.
 tasks.named<Test>("jvmTest") {
   systemProperty("java.awt.headless", "true")
 }

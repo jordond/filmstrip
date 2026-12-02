@@ -42,14 +42,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Rotate and Scale drawn through a real browser export and read back out of the written file.
- *
- * Every frame size comes from `frameAfter`, every fitted edge from `containScale` or `coverScale` and every overlay
- * rect from `placedOn` and `rectOn`, so a case measures the compositor against the shared geometry rather than against
- * a number of its own. The fixtures carry a different color in each quadrant or band, so a frame turned or fitted the
- * wrong way reads a different color.
- */
 class BrowserGeometryExportMediaTest {
   @Test
   fun eachQuarterTurnMovesTheQuadrantsCounterClockwise() =
@@ -67,8 +59,6 @@ class BrowserGeometryExportMediaTest {
       }
     }
 
-  // The crop is listed first and still runs on the turned frame, since rotation leads the canonical order. Cropping
-  // first would keep the source's top left quadrant, which is another color.
   @Test
   fun aCropAfterARotationCutsTheTurnedFrame() =
     runTest {
@@ -110,8 +100,6 @@ class BrowserGeometryExportMediaTest {
       }
     }
 
-  // A wide clip after a 4:3 one that sets the frame. Contain leaves bars above and below it, Crop cuts its sides, and
-  // Stretch fills the frame on both axes, so the edge band and the bar row read differently under each.
   @Test
   fun aScaleFitsAWideClipIntoTheFrameItsFitNames() =
     runTest {
@@ -174,9 +162,6 @@ class BrowserGeometryExportMediaTest {
       }
     }
 
-  // A tall turned clip contained in a wide frame leaves bars either side, and the blurred background covers them with
-  // the turned frame. The source's edge rows land on the turned frame's sides, so a background scaled or turned from
-  // the unturned frame reads another band in the bar.
   @Test
   fun aBlurredFillBehindATurnedClipCoversTheBarsWithTheTurnedFrame() =
     runTest {
@@ -223,7 +208,6 @@ class BrowserGeometryExportMediaTest {
       }
     }
 
-  // A clip overlay is placed on the clip's own frame, so a composition turn carries it to the turned corner.
   @Test
   fun aClipOverlayUnderACompositionRotationMovesToTheTurnedCorner() =
     runTest {
@@ -241,7 +225,6 @@ class BrowserGeometryExportMediaTest {
       val slot = written.lastIndex
       val frame = written[slot]
       val rect = badge.placedOn(BADGED_SIZE, BADGE_PNG).rectOn(BADGED_SIZE)
-      // One counter-clockwise quarter turn carries a source point (x, y) to (y, 1 - x).
       val turnedX = rect.middleY
       val turnedY = 1.0 - rect.middleX
 
@@ -334,8 +317,6 @@ private fun bandAt(x: Double): Rgb =
     else -> Rgb.Green
   }
 
-// Where a point of the turned frame was on the source, measured from the top left. One counter-clockwise quarter turn
-// brings the source's right edge to the top, so the output's top left came from the source's top right.
 private fun turned(
   turns: Int,
   x: Double,
@@ -346,7 +327,6 @@ private fun turned(
   return point
 }
 
-// Half the drawn quad's width and height as fractions of the output's, under the fit's own scale.
 private fun halfExtents(
   fit: Fit,
   drawn: Size,
@@ -361,7 +341,6 @@ private fun halfExtents(
   return (drawn.width * scale / output.width).toDouble() to (drawn.height * scale / output.height).toDouble()
 }
 
-// The banded clip's color at an output point, or the black fill where the fitted quad does not reach.
 private fun fittedAt(
   halfW: Double,
   halfH: Double,
@@ -387,13 +366,10 @@ private const val EDGE_BAND = 0.1
 private const val EDGE_PROBE = 0.03
 private const val BAR_PROBE = 0.0625
 
-// Banded the way bandedClip is but down its rows, so a quarter turn lays the bands across the turned frame's width.
 private val ROW_BANDED_SIZE = Size(128, 64)
 
-// A sigma of one output pixel, the least sigmaFor gives, so a probe a few pixels inside a band reads that band.
 private const val FINE_BLUR = 0.01f
 
-// The middle of the left bar and a point inside each edge band the cover scale lays across the bars.
 private val FILL_PROBES = listOf(0.05, 0.2, 0.95)
 private const val FILL_ROW = 0.5
 

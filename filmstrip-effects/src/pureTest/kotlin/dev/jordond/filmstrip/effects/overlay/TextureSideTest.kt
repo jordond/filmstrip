@@ -4,9 +4,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Where a raster stops fitting a texture side, and what a refusal past it names.
- */
 class TextureSideTest {
   @Test
   fun aRasterFitsAtTheSideAndNotOnePixelPastOnEitherSide() {

@@ -42,10 +42,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The seams the browser's animated atlas shares with the other backends: the turn a tag asks for, the limits it names,
- * the one atlas a picture named twice is drawn from and the grade an overlay lands on.
- */
 class WebAnimatedSeamsTest {
   @Test
   fun everyFrameOfATaggedApngIsInTheAtlasTurnedTheWayItsTagSays() =
@@ -77,8 +73,6 @@ class WebAnimatedSeamsTest {
       }
     }
 
-  // The atlas holds eight bits a channel, which is the browser's limit and not the file's, so a sixteen bit APNG is
-  // held as the code nearest each sample.
   @Test
   fun aSixteenBitSampleIsHeldAsTheNearestEightBitCode() {
     for (sample in 0..0xFFFF) {

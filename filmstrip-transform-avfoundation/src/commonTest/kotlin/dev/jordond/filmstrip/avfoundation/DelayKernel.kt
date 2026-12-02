@@ -3,12 +3,6 @@ package dev.jordond.filmstrip.avfoundation
 import dev.jordond.filmstrip.audio.AudioKernel
 import dev.jordond.filmstrip.export.AudioFormat
 
-/**
- * A kernel that hands back what it was given [frames] frames late, and reports that as its latency.
- *
- * A host that takes the latency out again leaves the stream where it was, so a test reads the same audio with and
- * without it.
- */
 internal class DelayKernel(
   format: AudioFormat,
   private val frames: Int,

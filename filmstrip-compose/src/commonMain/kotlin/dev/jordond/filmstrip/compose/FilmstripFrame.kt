@@ -60,12 +60,6 @@ public fun rememberFilmstripFrame(
   return holder.bitmap
 }
 
-/**
- * One decoded frame and the drawable form of it, swapped out as a whole.
- *
- * The image is closed only once its replacement is in place, since on some platforms the bitmap
- * draws from the image's own pixels.
- */
 private class FrameHolder {
   private var image: PlatformImage? = null
 

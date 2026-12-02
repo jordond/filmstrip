@@ -13,9 +13,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Where the carried binaries come from per platform, against directories standing in for javacpp's cache.
- */
 class BundledBinariesTest {
   private val scratch = Files.createTempDirectory("filmstrip-bundled-binaries").toFile()
 

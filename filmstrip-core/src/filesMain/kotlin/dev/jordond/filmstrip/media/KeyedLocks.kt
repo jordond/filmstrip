@@ -1,8 +1,5 @@
 package dev.jordond.filmstrip.media
 
-/**
- * One lock for each key in use, gone again once nobody holds or waits on it.
- */
 internal class KeyedLocks {
   private class Held {
     val lock = MediaBytesLock()
@@ -12,14 +9,8 @@ internal class KeyedLocks {
   private val guard = MediaBytesLock()
   private val held = HashMap<String, Held>()
 
-  /**
-   * How many keys have a lock right now.
-   */
   val size: Int get() = guarded { held.size }
 
-  /**
-   * Runs [block] with no other caller inside this for [key].
-   */
   fun <T> withLock(
     key: String,
     block: () -> T,

@@ -19,27 +19,6 @@ import org.gradle.process.ExecOperations
 import java.io.File
 import javax.inject.Inject
 
-/**
- * Pushes the clips a generate task just rolled to the bucket, then writes the manifest that pins them.
- *
- * Run by hand, never by a build, the same way `sample/media/upload.sh` is. Publishing is what makes
- * a fixture a fixed input, so it happens when somebody decides to change one.
- *
- * Objects are keyed by digest, so a clip whose bytes did not change republishes over the key it
- * already occupies and one that did change lands beside its predecessor. Nothing is deleted: an
- * older commit's manifest still names the object it was written against.
- *
- * Every fixture in [specs] has to be in [fixtures], and has to be bytes that were verified, before anything happens.
- * See [publishFixtures] for those checks, the build check and the order uploads and the manifest are written in.
- * [CheckWranglerTask] runs first, before anything is generated.
- *
- * The task declares no outputs, so Gradle runs it every time and a [noUpload] run never leaves a later upload up to
- * date.
- *
- * Only the fixtures in [specs] are uploaded and pinned. Any other file in [fixtures], such as a clip left behind by a
- * spec that was since removed, is skipped and named in the log. The generate task's own list, [generated], is not
- * named.
- */
 abstract class PublishTestMediaTask
   @Inject
   constructor(
@@ -68,9 +47,6 @@ abstract class PublishTestMediaTask
     @get:Option(option = "account", description = "Cloudflare account that owns the bucket.")
     abstract val account: Property<String>
 
-    /**
-     * Lets fixtures whose bytes changed on another ffmpeg build than the pinned one through, set by `-PrepinFixtures`.
-     */
     @get:Internal
     abstract val repin: Property<Boolean>
 
@@ -127,18 +103,6 @@ abstract class PublishTestMediaTask
     }
   }
 
-/**
- * Checks, uploads and pins the fixtures in [specs], returning the entries written to [manifest].
- *
- * Every fixture has to be in [directory] and verified against [manifest] or [generated], see [requireEveryFixture] and
- * [requireVerifiedFixtures]. When the build [generated] names is not the one [manifest] was pinned with, any fixture
- * whose bytes moved fails the call naming both builds and those files, unless [repin] is set. A manifest with no build
- * header is an unknown build, so it never matches.
- *
- * Each fixture goes to [upload] in name order, and [manifest] is rewritten under the generated build only after every
- * upload returned, so a failed upload leaves the old pins in place. A null [upload] writes the manifest without
- * uploading anything.
- */
 internal fun publishFixtures(
   specs: List<FixtureSpec>,
   directory: File,
@@ -163,10 +127,6 @@ internal fun publishFixtures(
   return entries
 }
 
-/**
- * Throws when [build] is not the build [pinned] names and any of [entries] holds bytes other than its pin, unless
- * [repin] is set. A fixture with no pin yet is new, not changed.
- */
 internal fun requireSameBuild(
   pinned: File,
   build: String?,
@@ -189,9 +149,6 @@ internal fun requireSameBuild(
   )
 }
 
-/**
- * Throws naming [tool] when no directory on [path] holds an executable of that name.
- */
 internal fun requireOnPath(
   tool: String,
   path: String,

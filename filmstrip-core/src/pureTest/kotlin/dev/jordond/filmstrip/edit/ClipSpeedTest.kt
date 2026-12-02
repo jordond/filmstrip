@@ -24,7 +24,6 @@ class ClipSpeedTest {
 
   private fun Duration.nanosFrom(other: Duration): Long = abs((this - other).inWholeNanoseconds)
 
-  // One rounding on the way out, scaled by speed on the way back, plus one on the way back itself.
   private fun roundTripBound(speed: Double): Long = ceil(speed).toLong() + 1
 
   @Test
@@ -54,7 +53,6 @@ class ClipSpeedTest {
 
   @Test
   fun `a speed of one is the identity with no rounding`() {
-    // Past what a Double holds to the nanosecond, so any trip through one would move it.
     val awkward = 2_600.hours + 1.nanoseconds
     awkward.inWholeNanoseconds.toDouble().toLong() shouldNotBe awkward.inWholeNanoseconds
     outputLengthOf(awkward, 1.0) shouldBe awkward

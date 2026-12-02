@@ -73,8 +73,6 @@ public class FakeExport internal constructor(
               if (finished) break
             }
           } finally {
-            // Only a run that had its turn clears what was sent, so statuses sent ahead of a collector survive one
-            // that left while it was still waiting.
             isRunning = false
             statuses = Channel(Channel.UNLIMITED)
             started = false

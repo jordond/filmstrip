@@ -10,10 +10,6 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.test.Test
 
-/**
- * Overlay placement, computed once in shared code so both backends land a watermark in the same
- * relative spot.
- */
 class OverlayGeometryTest {
   @Test
   fun scaleIsAFractionOfFrameWidthAndHeightFollowsTheImage() {
@@ -26,7 +22,6 @@ class OverlayGeometryTest {
   fun aTallImageStaysTall() {
     val placement = imageOverlay(scale = 0.1f).placedOn(LANDSCAPE, Size(50, 200))
 
-    // A quarter as wide as it is tall, before and after.
     placement.size shouldBe Size(192, 768)
   }
 
@@ -35,8 +30,6 @@ class OverlayGeometryTest {
     val landscape = imageOverlay(corner = Corner.TopStart).placedOn(LANDSCAPE, SQUARE_IMAGE)
     val portrait = imageOverlay(corner = Corner.TopStart).placedOn(PORTRAIT, SQUARE_IMAGE)
 
-    // Both frames are 1080 on their short side, so the inset is the same number of pixels in each
-    // even though it is a different fraction of each axis.
     assertClose(43.2f, landscape.frameAnchor.x * LANDSCAPE.width)
     assertClose(43.2f, landscape.frameAnchor.y * LANDSCAPE.height)
     assertClose(43.2f, portrait.frameAnchor.x * PORTRAIT.width)
@@ -56,10 +49,7 @@ class OverlayGeometryTest {
     corners.forEach { (corner, expected) ->
       val placement = imageOverlay(corner = corner).placedOn(LANDSCAPE, SQUARE_IMAGE)
 
-      // The overlay meets the frame at the matching point, which is what stops a corner watermark
-      // hanging half outside the frame.
       placement.overlayAnchor shouldBe expected
-      // The margin always moves the meeting point towards the middle, never past an edge.
       (placement.frameAnchor.x > 0f && placement.frameAnchor.x < 1f) shouldBe true
       (placement.frameAnchor.y > 0f && placement.frameAnchor.y < 1f) shouldBe true
       (abs(placement.frameAnchor.x - expected.x) > 0f) shouldBe true
@@ -85,10 +75,8 @@ class OverlayGeometryTest {
   fun textMeetsTheFrameAtTheSamePointInBoth() {
     val placement = TextOverlay("caption", anchor = Anchor.BottomCenter).placedOn(Size(300, 80))
 
-    // TextOverlay carries no margin, so the block's own bottom-centre sits on the frame's.
     placement.overlayAnchor shouldBe Anchor.BottomCenter
     placement.frameAnchor shouldBe Anchor.BottomCenter
-    // Rasterised at the size it will occupy, so nothing rescales it.
     placement.size shouldBe Size(300, 80)
   }
 
@@ -102,8 +90,6 @@ class OverlayGeometryTest {
 
   @Test
   fun `a rectangle is the overlay anchor brought to the frame anchor`() {
-    // Off-centre on both axes, a non-square overlay and a non-square frame, so an additive reading
-    // of the anchors and a multiplicative one give different answers.
     val placement =
       OverlayPlacement(
         size = Size(300, 100),
@@ -113,7 +99,6 @@ class OverlayGeometryTest {
 
     val rect = placement.rectOn(LANDSCAPE)
 
-    // 0.4 * 1920 - 0.25 * 300 = 693, and 0.3 * 1080 - 0.75 * 100 = 249.
     assertClose(693f, rect.left * LANDSCAPE.width)
     assertClose(249f, rect.top * LANDSCAPE.height)
     assertClose(993f, rect.right * LANDSCAPE.width)
@@ -150,7 +135,6 @@ class OverlayGeometryTest {
   fun `text sits its own block on the point it names`() {
     val rect = TextOverlay("caption").placedOn(Size(400, 80)).rectOn(Size(1280, 720))
 
-    // Bottom centre in both, so the block's bottom edge is the frame's and it is centred on width.
     assertClose(1f, rect.bottom)
     assertClose(440f, rect.left * 1280)
     assertClose(840f, rect.right * 1280)
@@ -158,8 +142,6 @@ class OverlayGeometryTest {
 
   @Test
   fun `a corner and margin survive a round trip through the frame anchor`() {
-    // Mid-range on both, on a frame whose axes are far enough apart that reading the margin off
-    // the wrong side would show.
     val margin = 0.037f
 
     Corner.entries.forEach { corner ->
@@ -181,8 +163,6 @@ class OverlayGeometryTest {
 
   @Test
   fun `a point off the diagonal takes the margin midway between the two insets`() {
-    // 0.1 of 1920 is 192 across and 0.2 of 1080 is 216 down, so the pair averages 204 pixels,
-    // which is 204 / 1080 of the shorter side.
     val inset = Anchor(0.1f, 0.2f).nearestCornerInset(LANDSCAPE)
 
     inset.corner shouldBe Corner.TopStart
@@ -225,7 +205,6 @@ class OverlayGeometryTest {
 
     val after = placement.animatedBy(OverlayFrame(scale = 2f)).rectOn(LANDSCAPE)
 
-    // Pinned at its bottom-end corner, so that corner holds still and the rest doubles inward.
     assertClose(before.right, after.right)
     assertClose(before.bottom, after.bottom)
     assertClose(2f * (before.right - before.left), after.right - after.left)

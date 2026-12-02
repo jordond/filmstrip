@@ -8,9 +8,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What the Apple driver says about a fill the kernels cannot draw.
- */
 class AppleFillLimitHardwareTest {
   private val prober = chainedProber(ComponentRegistry.Builder().build())
 

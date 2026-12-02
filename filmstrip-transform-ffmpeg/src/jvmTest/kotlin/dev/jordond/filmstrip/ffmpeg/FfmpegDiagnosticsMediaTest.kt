@@ -25,11 +25,6 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The two facts a desktop bug report is asked for that no return value carries.
- *
- * Skipped rather than failed when there is no ffmpeg, on the same terms as the export test.
- */
 class FfmpegDiagnosticsMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -99,8 +94,6 @@ class FfmpegDiagnosticsMediaTest {
       output.delete()
     }
 
-  // A host that installs ffmpeg after the first attempt recovers on the next call, and the toolchain
-  // that turned up is announced the same way a found one is.
   @Test
   fun `looks for a missing toolchain again and announces it once it turns up`() =
     runTest(timeout = TIMEOUT) {

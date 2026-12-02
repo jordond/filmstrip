@@ -43,14 +43,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The sync sample [syncSampleAtOrBefore] steps a cursor to, against every sample an asset reader hands back for the
- * same track.
- *
- * The reader walks the track in decode order and marks each sample a decoder can open on, so it is the reference for a
- * track whose frames are reordered. Each track is asked at every sample time and in the middle of every gap between
- * two.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SyncSampleTest {
   @Test
@@ -77,7 +69,6 @@ class SyncSampleTest {
       track.shouldAgreeWith(reference)
     }
 
-  // The frame shown just before the fixture's second sync sample sits a whole group of frames past the first.
   @Test
   fun `refuses a walk past more samples than its cap`() =
     runTest {
@@ -125,13 +116,11 @@ class SyncSampleTest {
       .tracksWithMediaType(AVMediaTypeVideo)
       .first() as AVAssetTrack
 
-  // A sample's time on the track's own timeline and whether a decoder could open on it.
   private data class ReaderSample(
     val at: Duration,
     val sync: Boolean,
   )
 
-  // Every sample the reader hands back, in decode order.
   @OptIn(BetaInteropApi::class)
   private fun readerSamplesOf(track: AVAssetTrack): List<ReaderSample> {
     val reader = AVAssetReader.assetReaderWithAsset(track.asset.shouldNotBeNull(), error = null).shouldNotBeNull()
@@ -157,7 +146,6 @@ class SyncSampleTest {
     return read
   }
 
-  // A sample is marked only when it is not a sync sample, so one carrying no attachments is one.
   private fun CMSampleBufferRef.isSyncSample(): Boolean {
     val attachments = CMSampleBufferGetSampleAttachmentsArray(this, createIfNecessary = false) ?: return true
     if (CFArrayGetCount(attachments) == 0L) return true

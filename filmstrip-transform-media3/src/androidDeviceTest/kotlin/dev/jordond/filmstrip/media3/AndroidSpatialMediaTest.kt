@@ -32,13 +32,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Where a [GaussianBlur] lands in a real media3 export: on a contained clip at each scope, and beside an overlay.
- *
- * The picture is a light half and a dark half, so a read across its middle tells a blur from a sharp frame, and every
- * blurred read is held against [blurPlane] over the plain export's own levels. How close each pixel of the blur lands
- * is read off the shader's own output in the effects module, so the reads here allow for what an encoder moves.
- */
 class AndroidSpatialMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -85,8 +78,6 @@ class AndroidSpatialMediaTest {
       }
     }
 
-  // The picture beside its own edge blurs by the shared plan with the bars counting for nothing, the picture's row
-  // beside a bar keeps the picture's level, and the bar reads the fill.
   private suspend fun assertContained(blurred: Composition) {
     val plan = probe.plan(contained(listOf(contain())))
     val frame = plan.output.size
@@ -146,8 +137,6 @@ class AndroidSpatialMediaTest {
     withClue("the bar read $bar against the fill's $fill") { abs(bar - fill) shouldBeLessThanOrEqual BAR_CODES }
   }
 
-  // The red of the swatch just inside its trailing edge, where a blur would take in the picture beside it, read off
-  // [edit] and then off [plain].
   private suspend fun swatchEdgeReads(
     edit: Composition,
     plain: Composition,
@@ -168,7 +157,6 @@ class AndroidSpatialMediaTest {
         .toDouble()
   }
 
-  // The shared plane averaged over the patch Written reads at the same point.
   private fun DoubleArray.patchAt(
     fx: Float,
     fy: Float,
@@ -224,7 +212,6 @@ class AndroidSpatialMediaTest {
   private companion object {
     val SOURCE = Size(640, 360)
 
-    // A square canvas over a landscape clip leaves a bar above and below the picture.
     val SQUARE = AspectRatio(1, 1)
     const val SIGMA = 0.05f
     const val LIGHT = 0.8
@@ -232,16 +219,13 @@ class AndroidSpatialMediaTest {
     const val SLATE = 0xFF2F4F6F.toInt()
     const val HALF = 0.5
 
-    // Far enough inside an edge for a whole read patch to land on the near side of it.
     const val EDGE_PX = 4
 
-    // Blue, which reads no red against a picture with plenty.
     const val SWATCH_COLOR = 0xFF0000FF.toInt()
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f
     const val PNG_QUALITY = 100
 
-    // What an encoder moves a flat read by, and a read of a gradient.
     const val ENCODER_CODES = 5.0
     const val BAR_CODES = 2.0
     const val SIGNAL_CODES = 8.0

@@ -45,12 +45,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Exports whose clips are cut to a size 4:2:0 cannot hold on its own chroma grid, read back from the written file.
- *
- * `crop` rounds an odd size down on such a frame unless it is exact, which left the plan a row or a column wider than
- * the frame ffmpeg wrote.
- */
 class FfmpegOddCropMediaTest : OddCropMediaCase() {
   @Test
   fun `a clip crop of odd height is written at the planned size with its last row`() =

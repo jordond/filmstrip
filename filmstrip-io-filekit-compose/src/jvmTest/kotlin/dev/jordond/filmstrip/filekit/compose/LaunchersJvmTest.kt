@@ -6,10 +6,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * What the desktop launchers are before anyone clicks anything. Nothing here opens a dialog, so
- * only the remembered value is under test.
- */
 class LaunchersJvmTest {
   @Test
   fun `there is no share sheet on the desktop`() =

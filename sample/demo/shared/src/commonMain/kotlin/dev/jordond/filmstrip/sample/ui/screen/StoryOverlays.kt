@@ -45,9 +45,6 @@ import dev.jordond.filmstrip.sample.ui.SwitchRow
 import dev.jordond.filmstrip.sample.visibleWindow
 import kotlin.math.roundToInt
 
-/**
- * How a story element is drawn on the stage, which is also what an export bakes.
- */
 @Composable
 internal fun StoryElementContent(element: StoryElement) {
   when (val content = element.content) {
@@ -74,10 +71,6 @@ internal fun StoryElementContent(element: StoryElement) {
   }
 }
 
-/**
- * Every story element over the stage, taking gestures only while [interactive]. The stage they sit on is given
- * the stories' overlay state, which is what bakes them for an export.
- */
 @Composable
 internal fun VideoStageScope.StoryElements(
   state: SampleAppState,
@@ -87,7 +80,6 @@ internal fun VideoStageScope.StoryElements(
   val colors = sampleHandleColors()
   val focus = remember { FocusRequester() }
   val selected = stories.selected
-  // An empty layer under the elements holds the keyboard while the tool is open, so the keys move the selected one.
   Box(
     Modifier
       .matchParentSize()
@@ -116,9 +108,6 @@ internal fun VideoStageScope.StoryElements(
   }
 }
 
-/**
- * The stories tool, adding text and stickers and setting the selected one's look and when it shows.
- */
 @Composable
 internal fun StoriesPanel(state: SampleAppState) {
   val stories = state.edit.stories
@@ -219,9 +208,6 @@ private fun StoryElement.scaled(scale: Float): StoryElement =
 private fun StoryElement.turned(degrees: Float): StoryElement =
   copy(transform = OverlayTransform(transform.center, transform.scale, degrees))
 
-/**
- * The theme's family for this face.
- */
 @Composable
 internal fun StoryFont.family(): FontFamily? =
   when (this) {

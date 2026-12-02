@@ -21,8 +21,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-// A probe suspends, so this is a cache only if a caller arriving mid-probe waits for the answer
-// rather than asking the prober the same question again.
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProbeCacheTest {
   @Test
@@ -74,8 +72,6 @@ class ProbeCacheTest {
       parked.await().shouldBeInstanceOf<ProbeResult.Success>().info shouldBe INFO
     }
 
-  // The cache keys on the source, and an image source is a value like any other, so two lengths of
-  // one photo stay two entries and the same length stays one.
   @Test
   fun `two lengths of the same still are two entries in the cache`() =
     runTest {
@@ -88,10 +84,6 @@ class ProbeCacheTest {
     }
 }
 
-/**
- * A prober that parks until it is told to answer, so one probe can be left in flight while a second
- * caller reaches the cache.
- */
 private class GatedProber : MediaProber {
   private val gates = mutableMapOf<MediaSource, CompletableDeferred<Unit>>()
 

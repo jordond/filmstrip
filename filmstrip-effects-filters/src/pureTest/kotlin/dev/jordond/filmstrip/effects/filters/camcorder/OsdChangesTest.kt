@@ -9,9 +9,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The states a [Camcorder] display runs through, which the ffmpeg route lays one frame each.
- */
 class OsdChangesTest {
   @Test
   fun `every change lands on the state clock where the display first differs`() {

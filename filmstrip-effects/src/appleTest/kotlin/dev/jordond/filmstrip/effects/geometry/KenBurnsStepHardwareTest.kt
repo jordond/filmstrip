@@ -33,17 +33,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the Apple lowering actually draws for a pan, read off the pixels.
- *
- * The frame is red on the left and blue on the right, and the pan travels from a window inside the
- * red half to one inside the blue half. How much red survives is therefore a direct reading of
- * which region was cut out, and it is compared against [regionAt] rather than against a copied
- * number, so a lowering that eased a curve of its own fails here.
- *
- * Measured away from both ends, which agree under every reading of the travel and so prove nothing
- * on their own, and on a curve as well as on a constant rate.
- */
 @OptIn(ExperimentalForeignApi::class)
 class KenBurnsStepHardwareTest {
   private val resolver = BuiltInEffectResolver()
@@ -55,13 +44,6 @@ class KenBurnsStepHardwareTest {
     listOf(0.0, 0.4, 0.5, 0.6, 1.0).forEach { fraction -> assertRegion(PAN, fraction, context) }
   }
 
-  /**
-   * The same reading on a pan paced by a curve.
-   *
-   * A lowering that interpolated the two regions itself instead of reading [regionAt] draws the
-   * straight-line position whatever curve it was handed, and at every fraction here the curve is
-   * further from that position than the reading's own slack.
-   */
   @Test
   fun `paces the region along the curve it was given`() {
     val context = renderingContext()
@@ -73,10 +55,6 @@ class KenBurnsStepHardwareTest {
     }
   }
 
-  /**
-   * A vertex transform on the other backend leaves the frame the size it arrived at, so this one
-   * has to as well. A pan that resized the frame would move the size stage.
-   */
   @Test
   fun `hands back a frame the size of the one it was given`() {
     val step = stepFor(PAN)
@@ -122,9 +100,6 @@ class KenBurnsStepHardwareTest {
     return CIImage(color = CIColor.redColor).imageByCroppingToRect(left).imageByCompositingOverImage(blue)
   }
 
-  /**
-   * The share of the drawn frame that came out of the red half.
-   */
   private fun redFraction(
     image: CIImage,
     context: CIContext,
@@ -156,13 +131,8 @@ class KenBurnsStepHardwareTest {
   private companion object {
     val FRAME = Size(400, 200)
 
-    /**
-     * Where the red half gives way to the blue one, as a fraction of the frame.
-     */
     const val BOUNDARY = 0.5f
 
-    // Both windows are a quarter of the frame wide and neither straddles the boundary, so at each
-    // end the frame is one flat color and every reading in between is a real measurement.
     val PAN =
       KenBurns(
         from = NormalizedRect(0f, 0f, 0.25f, 1f),
@@ -170,22 +140,17 @@ class KenBurnsStepHardwareTest {
         easing = Easing.Linear,
       )
 
-    // A window travelling exactly its own width, so the red left is the share of the travel still
-    // to come and every reading lands inside the travel rather than against a flat end.
     val CURVED_FROM = NormalizedRect(0.25f, 0f, 0.5f, 1f)
     val CURVED_TO = NormalizedRect(0.5f, 0f, 0.75f, 1f)
 
     val CURVES = Easing.entries.filter { it != Easing.Linear }
 
-    // Off the halfway point, which the symmetric curve rejoins the straight line at, and off the
-    // ends. The closest any curve comes to a straight line here is four times TOLERANCE away.
     val CURVED_FRACTIONS = listOf(0.25, 0.4, 0.6, 0.75)
 
     val SPAN_START = 2.seconds
     val SPAN_LENGTH = 4.seconds
     val SPAN = TimeRange.of(SPAN_START, SPAN_START + SPAN_LENGTH)
 
-    // One column of slack on each edge of a 400 wide frame, for where the boundary resamples.
     const val TOLERANCE = 0.02f
     const val CHANNELS = 4
     const val HALF_BYTE = 128

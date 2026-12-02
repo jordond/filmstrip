@@ -5,9 +5,6 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.parseFirstFrame
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Reading the frame count ffprobe prints after decoding a source's first video packets.
- */
 class FirstFrameTest {
   @Test
   fun aDecodedFrameIsWhole() {

@@ -16,21 +16,11 @@ import platform.CoreImage.kCIFormatRGBAf
 import kotlin.math.abs
 import kotlin.test.fail
 
-/**
- * A Core Image image rendered into float RGBA in linear sRGB, read a pixel at a time.
- *
- * Linear and unclamped, so a value reads back as the light Core Image computed rather than as an encoded code, and a
- * gain can be compared against the shared function that produced it. Rows come back in whatever order Core Image
- * writes them, so a caller only reads along a row it knows is symmetric top to bottom.
- */
 internal class LinearPixels(
   val width: Int,
   val height: Int,
   private val values: FloatArray,
 ) {
-  /**
-   * The premultiplied red, green, blue and alpha of the pixel at ([x], [y]).
-   */
   fun at(
     x: Int,
     y: Int,
@@ -44,9 +34,6 @@ internal class LinearPixels(
   }
 }
 
-/**
- * Renders the [width] by [height] rect at the origin of this image.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.linearPixels(
   width: Int,
@@ -71,9 +58,6 @@ internal fun CIImage.linearPixels(
   return LinearPixels(width, height, values)
 }
 
-/**
- * This image's extent as origin x, origin y, width and height.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.rect(): List<Double> = extent.useContents { listOf(origin.x, origin.y, size.width, size.height) }
 

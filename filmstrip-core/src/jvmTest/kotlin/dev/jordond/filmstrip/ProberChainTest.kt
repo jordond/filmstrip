@@ -13,10 +13,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-// Registered probers answer ahead of core's own, and the dispatch is common code. It is tested on
-// the JVM because that is the target whose platform prober is a deterministic decline. On Android
-// the same test would need a Context and a MediaMetadataRetriever, neither of which a host test
-// has.
 class ProberChainTest {
   private val source = MediaSource.of("/does/not/exist.mp4")
 
@@ -64,8 +60,6 @@ class ProberChainTest {
         .info.duration shouldBe 1_234.milliseconds
     }
 
-  // The prober registered last knows the most, so its reason is the one the caller sees even though
-  // the platform prober was consulted after it.
   @Test
   fun `the first failure is the one reported`() =
     runTest {

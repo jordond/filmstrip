@@ -57,12 +57,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Text burned in by the ffmpeg backend, read back out of the file and the preview where its plate lands.
- *
- * The plate is translucent grey over a flat letterbox bar, so every texel of its padding is the plate drawn source over
- * the bar and nothing else. Each expected value comes from the shared blend and the shared sampler.
- */
 class FfmpegTextOverlayMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -120,7 +114,6 @@ class FfmpegTextOverlayMediaTest {
       file.delete()
     }
 
-  // Where the plate's grey lands over the bar at [opacity] of its own alpha, as eight-bit codes.
   private fun expectedCodes(opacity: Float): List<Int> {
     val fill = FILL and BYTE_MASK
     return List(RGB) { OverlayPixels.sourceOver(fill, PLATE_GREY, opacity * PLATE_ALPHA / CODE_MAX) }
@@ -146,7 +139,6 @@ class FfmpegTextOverlayMediaTest {
     }
   }
 
-  // The plate's texel the preview frame at [at] carries, read off the RGBA frame the stream hands over.
   private suspend fun previewTexel(
     composition: Composition,
     at: Duration,
@@ -208,7 +200,6 @@ class FfmpegTextOverlayMediaTest {
   private companion object {
     const val TEXT = "Caption"
 
-    // A tenth of the frame's height, so the plate's padding is wide enough to read a probe inside it.
     const val FONT_SIZE = 0.1f
     const val PLATE_GREY = 0xC8
     const val PLATE_ALPHA = 0x40
@@ -222,14 +213,12 @@ class FfmpegTextOverlayMediaTest {
     val SDR_SPEC = ExportSpec(heightPx = 480)
     val HDR_SPEC = ExportSpec(heightPx = 480, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
 
-    // A square inside the plate's padding, clear of every glyph.
     const val PROBE_AT = 4
     const val PROBE_SIDE = 4
     const val PROBE_CENTRE = 8
 
     const val QUARTERS = 4
 
-    // Seven quarters of a second, past the window's close.
     const val LATE_QUARTERS = 7
     const val CODE_MAX = 255f
     const val BYTE_MASK = 0xFF

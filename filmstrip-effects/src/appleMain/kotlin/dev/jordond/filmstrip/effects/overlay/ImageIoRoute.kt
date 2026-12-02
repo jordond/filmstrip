@@ -14,28 +14,6 @@ import dev.jordond.filmstrip.picture.heif.heifWithExplicitCodestreamColor
 import dev.jordond.filmstrip.picture.pictureWithoutOrientationTag
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
 
-/**
- * How the picture in [bytes] is handed to ImageIO, from the [YcbcrCoding.reading] core reads out of it.
- *
- * A picture core reads no coding for, or whose color it does not know, is handed over through
- * [heifWithExplicitCodestreamColor]. Otherwise:
- * - A coding with a [YcbcrCoding.refusal] is refused with it.
- * - A reading that one of [IMAGE_IO_MATRICES] reads exactly is decoded through it. When that is not the matrix the
- * `nclx` names, such as 12 on BT.709 primaries, the codestream and the `nclx` are restated to it. The identity matrix
- * counts only for 4:4:4 samples at full range and a depth in [EVALUATED_DEPTHS], so a twelve-bit 4:4:4 picture under
- * it lands like any other reading through the remaining matrices.
- * - Any other reading on 4:4:4 samples at a depth in [EVALUATED_DEPTHS] is restated to the identity matrix at full
- * range and [PictureRoute.Evaluated]. That covers FCC 4, SMPTE 240M 7, YCgCo 8, BT.2020 constant luminance 10 and
- * 13, 12 on primaries no named matrix matches, and the identity matrix at limited range, which ImageIO hands out no
- * samples for.
- * - Any other reading lands through [nearestReadable] of [IMAGE_IO_MATRICES] without the identity matrix, restated in
- * the codestream and the `nclx`. It is degraded by [unreadMatrix] within [NearestMatrix.withinBound] and refused past
- * it.
- *
- * A restate that does not apply refuses the picture, since ImageIO would decode it through a matrix this cannot name.
- * So does an `irot`, `imir` and `clap` drop that is refused, with [UnturnedHeif.Refused.message], since ImageIO would
- * turn a picture core turns too.
- */
 internal fun imageIoRouteOf(bytes: ByteArray): PictureRoute {
   val coding =
     pictureYcbcrCoding(bytes)?.takeIf { it.colorKnown && it.codec != CodecKind.Other }
@@ -68,13 +46,6 @@ internal fun imageIoRouteOf(bytes: ByteArray): PictureRoute {
   }
 }
 
-/**
- * The picture in [bytes] handed to ImageIO through [heifWithExplicitCodestreamColor], or refused with
- * [UnturnedHeif.Refused.message] when its `irot`, `imir` and `clap` drop is refused.
- *
- * A JPEG, PNG, WebP or TIFF reaches ImageIO with its orientation tag written as 1 by [pictureWithoutOrientationTag],
- * so no decoder sees the turn [OverlayPixels] already lays the picture out by.
- */
 internal fun explicitRoute(bytes: ByteArray): PictureRoute =
   when (val heif = heifWithExplicitCodestreamColor(bytes)) {
     is UnturnedHeif.Refused -> heif.refusal()
@@ -99,29 +70,14 @@ public fun unreadMatrix(nearest: NearestMatrix): Degradation =
       "matrix ${nearest.matrix} instead, ${nearest.figures}.",
   )
 
-/**
- * What an overlay picture reports when Apple's HEIF decoder does not read its matrix and [nearest]'s, the nearest one
- * it reads, lands it past [NearestMatrix.withinBound].
- */
 internal fun pastBound(nearest: NearestMatrix): String =
   "Apple's HEIF decoder does not read this picture's matrix, and the nearest one it reads, matrix " +
     "${nearest.matrix}, would turn its YCbCr samples into RGB with ${nearest.figures}."
 
-/**
- * The matrix coefficients code points ImageIO decodes a HEIF through as ITU-T H.273 says, the identity matrix 0 only
- * at full range on 4:4:4 samples at a depth in [EVALUATED_DEPTHS] and 2 for unspecified as BT.601.
- */
 internal val IMAGE_IO_MATRICES: Set<Int> = setOf(0, 1, 2, 5, 6, 9)
 
-/**
- * The bit depths of a 4:4:4 picture whose stored samples ImageIO hands out under the identity matrix, each in a
- * buffer [evaluatedCodes] reads.
- */
 internal val EVALUATED_DEPTHS: Set<Int> = setOf(8, 10)
 
-/**
- * The reason a picture is refused when its codestream could not be restated to a matrix ImageIO reads.
- */
 internal const val UNRESTATED =
   "The picture's codestream could not be restated to a matrix Apple's HEIF decoder reads, so it would be turned " +
     "into RGB through a matrix filmstrip cannot name."

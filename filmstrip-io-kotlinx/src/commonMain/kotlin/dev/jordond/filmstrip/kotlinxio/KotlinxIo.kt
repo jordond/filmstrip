@@ -9,10 +9,6 @@ import kotlinx.io.Source
 import kotlinx.io.files.Path
 import kotlinx.io.readByteArray
 
-// There is no sink from a RawSink here. Every export engine writes to a location of its own
-// choosing, so to land an export in a RawSink, export to MediaSink.Temporary and copy the result
-// with SystemFileSystem.source(output).transferTo(yourSink).
-
 /**
  * Reads video from this path.
  *

@@ -17,18 +17,6 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.toFloat32Array
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
-/**
- * The GL objects a blurred fill needs to blur its cover by the fill's [BlurPlan].
- *
- * The cover is drawn into [coverFbo] at the output size, boxed down to the plan's size by [downProgram], blurred across
- * and then up by [SpatialBlur.GAUSSIAN_GLSL] in [blurProgram], and read back up to the output with linear filtering by
- * [upProgram], which divides by the blurred alpha and applies the dim. On a kept grade the cover holds linear display
- * light, [downProgram] carries it to the SDR signal it encodes to before it averages, the blur and the dim run on that
- * signal, and [upProgram] carries it back.
- *
- * @property smallWidth The width the plan blurs at.
- * @property smallHeight The height the plan blurs at.
- */
 internal class BlurPass(
   private val downProgram: JsAny,
   private val blurProgram: JsAny,
@@ -44,13 +32,6 @@ internal class BlurPass(
   private val acrossFbo: JsAny,
   private val acrossTexture: JsAny,
 ) {
-  /**
-   * Boxes down what the cover pass drew into [coverFbo], blurs it across and then up, dims it, and draws it into
-   * [target] at the [width] by [height] output, which it clears first. Leaves [target] bound and [upProgram] in use.
-   *
-   * The cover holds color premultiplied by alpha, so every pass writes what it computes with blending off. The last
-   * divides by the blurred alpha, which is what keeps a picture's level beside pixels with none.
-   */
   fun blurCoverOnto(
     gl: WebGl2,
     target: JsAny?,
@@ -74,9 +55,6 @@ internal class BlurPass(
     gl.enable(GL_BLEND)
   }
 
-  /**
-   * Deletes every program, texture and framebuffer this pass holds.
-   */
   fun release(gl: WebGl2) {
     listOf(coverFbo, downFbo, acrossFbo).forEach { gl.deleteFramebuffer(it) }
     listOf(coverTexture, downTexture, acrossTexture).forEach { gl.deleteTexture(it) }
@@ -110,11 +88,6 @@ internal class BlurPass(
   }
 }
 
-/**
- * The programs, textures and framebuffers a blurred fill needs, for a [width] by [height] output. Built once per
- * export and never touched again outside `BrowserCompositor.drawBackground`, so a [Fill.Solid] export never pays for
- * any of it.
- */
 internal fun buildBlurPass(
   gl: WebGl2,
   width: Int,
@@ -166,7 +139,6 @@ internal fun buildBlurPass(
   )
 }
 
-// Sets the figures SpatialBlur.signalGlsl reads, on a program that is in use.
 private fun uploadSignal(
   gl: WebGl2,
   program: JsAny,
@@ -175,7 +147,6 @@ private fun uploadSignal(
   signal.forEach { (name, value) -> gl.uniform1f(gl.getUniformLocation(program, name), value[0]) }
 }
 
-// A program over the full-screen quad, left in use with its frame on texture unit 0.
 private fun quadProgram(
   gl: WebGl2,
   fragment: String,
@@ -187,8 +158,6 @@ private fun quadProgram(
   return program
 }
 
-// Moves a texel between the light the cover holds and the signal the blur runs on, which is the identity for a cover
-// that already holds the signal.
 private fun signalSource(
   hdr: Boolean,
   gradeLight: String,
@@ -199,8 +168,6 @@ private fun signalSource(
     "vec3 toSignal(vec3 light) { return light; }\nvec3 fromSignal(vec3 signal) { return signal; }"
   }
 
-// Boxes the cover down to the plan's size with SpatialBlur.BOX_DOWN_GLSL, each texel read as the signal. The cover is
-// premultiplied by alpha, so a texel is taken to the signal on its straight colour and premultiplied again.
 private fun fillBoxDownShader(
   hdr: Boolean,
   gradeLight: String,
@@ -229,8 +196,6 @@ ${SpatialBlur.BOX_DOWN_GLSL.prependIndent("  ")}
   }
   """.trimIndent()
 
-// Reads the blurred frame back up with linear filtering, divides it by its alpha, dims its signal and takes it back to
-// the light the cover held. The cover it writes is opaque.
 private fun fillUpShader(
   hdr: Boolean,
   gradeLight: String,

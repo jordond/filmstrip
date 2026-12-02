@@ -33,13 +33,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.time.Duration
 
-/**
- * What a read of a [Crt] through the real browser compositor is made of.
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Crt], so what the fixture's encoder and the decoder did to it is in
- * the expected value as well.
- */
 abstract class BrowserCrtFixture {
   internal fun litAt(
     column: Int,
@@ -112,8 +105,6 @@ abstract class BrowserCrtFixture {
       scale = SWATCH_SCALE,
     )
 
-  // The largest gap between the frame and the signal over the middle of the picture and the curve's edges in both
-  // directions, in eight bit codes, with the source read off the picture with no Crt on it.
   internal fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -169,9 +160,6 @@ private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
 
-/**
- * The composition time [BrowserCrtFixture.drawn] reads its frame at, a few frames into the clip.
- */
 internal val DRAWN_READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private const val SPREAD_READS = 9
 private const val MIDDLE_READS = 6

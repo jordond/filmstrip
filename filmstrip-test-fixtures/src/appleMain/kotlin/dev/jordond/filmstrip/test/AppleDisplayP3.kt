@@ -43,17 +43,8 @@ import platform.ImageIO.CGImageDestinationCreateWithData
 import platform.ImageIO.CGImageDestinationFinalize
 import platform.ImageIO.kCGImageDestinationLossyCompressionQuality
 
-/**
- * Display P3 as Core Graphics describes it, and pictures ImageIO writes in it.
- *
- * [color] is the description a Display P3 picture lands through, and [picture] paints one flat color in Display P3
- * and has ImageIO encode it, so a test can hold a backend's draw of a real HEIC or JPEG to the shared light.
- */
 @OptIn(ExperimentalForeignApi::class)
 public object AppleDisplayP3 {
-  /**
-   * The color description of Core Graphics' Display P3 space, read from the ICC profile it gives that space.
-   */
   public fun color(): PictureColor {
     val space = checkNotNull(CGColorSpaceCreateWithName(kCGColorSpaceDisplayP3))
     val icc = checkNotNull(CGColorSpaceCopyICCData(space)) { "Display P3 has no ICC data" }
@@ -63,13 +54,6 @@ public object AppleDisplayP3 {
     return checkNotNull(pictureColorFromDecodedProfile(profile, RGB)) { "Display P3's profile is not RGB" }
   }
 
-  /**
-   * A picture of [size] painted the opaque Display P3 color [texel] and written by ImageIO as [type] at full
-   * quality, or null when ImageIO cannot write that type on this platform.
-   *
-   * @param type The uniform type identifier ImageIO writes, such as `public.heic` or `public.jpeg`.
-   * @param texel A packed RGB color, its alpha ignored.
-   */
   public fun picture(
     type: String,
     size: Size,
@@ -106,7 +90,6 @@ public object AppleDisplayP3 {
       return null
     }
 
-    // A real dictionary keyed by a string, since a bridged Kotlin map can reach ImageIO empty on iOS.
     val options = NSMutableDictionary()
     kCGImageDestinationLossyCompressionQuality?.let { key ->
       options.setValue(NSNumber.numberWithDouble(1.0), forKey = CFBridgingRelease(CFRetain(key)) as String)

@@ -14,58 +14,6 @@ import dev.jordond.filmstrip.picture.fixtures.iinf
 import dev.jordond.filmstrip.picture.fixtures.nclx
 import dev.jordond.filmstrip.picture.fixtures.sizedBox
 
-// Builds HEIC files around hand-built parameter sets, every box size and item location worked out from scratch.
-
-/**
- * A HEIC whose `hvcC` carries [sps], laid out so a file rewritten in place can be compared byte for byte with one
- * built around the rewritten units.
- *
- * The coded items hold a length prefixed slice, behind a video, [inBand] sequence and picture parameter set when
- * [inBand] is set. An `Exif` item sits in `mdat` after them and a `mime` item in an `idat` at the end of `meta`, so
- * both kinds of location move. With [grid] the primary item is a 2 by 2 `grid` whose descriptor sits in `idat` ahead
- * of the `mime` data, derived from four coded tiles, items 2 to 5, sharing one `hvcC` unless [tiles] gives a tile its
- * own.
- *
- * @property sps The sequence parameter sets of the `hvcC`, one array each.
- * @property nclx The primary item's `colr nclx`, or null for none.
- * @property profile Whether the primary item also has a `colr prof`.
- * @property large Whether `meta`, `iprp`, `ipco` and `mdat` use 64-bit sizes.
- * @property baseOffset Whether `iloc` gives each `mdat` item a base offset at the start of `mdat`'s payload.
- * @property ilocVersion The `iloc` version. Version 0 has no construction method, so the `mime` item moves to the end
- * of `mdat` and [grid] and [codedInIdat] are not allowed.
- * @property itemType The coded items' type.
- * @property trailing The type of an empty box after `mdat`, or null for none.
- * @property junk Bytes after every box that do not parse as one, or null for none.
- * @property mdatFirst Whether `mdat` comes ahead of `meta`, so its items sit before every change.
- * @property codedInIdat Whether the coded items sit in `idat` after the `mime` data, construction method 1.
- * @property openEnded Whether the last item in `idat` has an extent length of 0, running to the end of `idat`.
- * @property splitExtents Whether each coded item is split into two extents, the second holding its last four bytes.
- * @property lengthSizeMinusOne The `hvcC` field giving the width of the length ahead of each unit in the item data.
- * @property ilocBox An `iloc` box that replaces the one worked out from the layout, or null to keep it.
- * @property configuration A coding configuration box that replaces the `hvcC`, such as an `av1C`, or null to keep it.
- * @property coded The data each coded item holds in place of the units [payload] lays out, or null to keep them.
- * @property tiles What sets a tile of [grid] apart from the rest, keyed by its item id.
- * @property secondNclx A second `colr nclx` the primary item is associated with after [nclx], or null for none.
- * @property thumbnailNclx The `colr nclx` of a thumbnail, item 7, coded like the primary item and referring to it with
- * a `thmb` reference, or null for no thumbnail.
- * @property transforms Properties such as `irot` and `imir` added to `ipco` after the rest, before the thumbnail's.
- * @property transformed The items whose `ipma` entries list [transforms], right after their first association.
- * @property ipmaVersion The `ipma` version, 1 for 32-bit item ids.
- * @property wideIndex Whether `ipma` writes each property index in 15 bits rather than 7.
- * @property alphas How many alpha items, from item 10 on, are coded like the primary item with an `auxC` and an `auxl`
- * reference to it.
- * @property alphaTransforms Properties added to `ipco` after [transforms] that an alpha item in [transformed] lists in
- * their place, or null for it to list [transforms].
- * @property largeIpma Whether `ipma` uses a 64-bit size.
- * @property splitIpma Whether every entry after the first goes in a second `ipma` box.
- * @property nonEssential The property indices `ipma` writes without the essential bit.
- * @property onlyTransforms Whether the primary item lists [transforms] alone, or nothing when it is not in
- * [transformed].
- * @property irefVersion The `iref` version, 1 for 32-bit item ids.
- * @property auxiliaryType The payload of the `auxC` the [alphas] items share past its version and flags, the alpha URN
- * and a zero byte unless set. Another URN makes them auxiliary items of another kind.
- * @property emptyAlphaEntries Whether each of the [alphas] items has an `ipma` entry listing nothing.
- */
 internal class TestHeic(
   val sps: List<ByteArray>,
   val nclx: Cicp? = Cicp(1, 13, 1, true),
@@ -113,10 +61,6 @@ internal class TestHeic(
     require(!onlyTransforms || !grid) { "a grid lists its own associations" }
   }
 
-  /**
-   * The data each coded item holds. Every unit in it sits behind a length as wide as [lengthSizeMinusOne] gives, in
-   * the order the parameter sets come and then the slice.
-   */
   val payload: ByteArray = coded ?: laidOut(inBand)
 
   private fun laidOut(inBand: ByteArray?): ByteArray =
@@ -144,7 +88,6 @@ internal class TestHeic(
       if (ilocVersion == 0) add(Placed(MIME_ITEM, inIdat = false, MIME))
     }
 
-  // The data a coded item holds, its tile's own when tiles sets it apart.
   private fun dataOf(item: Int): ByteArray {
     val tile = tiles[item] ?: return payload
     return tile.coded ?: tile.inBand?.let(::laidOut) ?: payload
@@ -232,7 +175,6 @@ internal class TestHeic(
     return sizedBox("iprp", size, sizedBox("ipco", size, *properties.toTypedArray()), *ipmas)
   }
 
-  // An ipma box listing each item's property indices, essential unless nonEssential names them.
   private fun ipmaOf(entries: List<Pair<Int, List<Int>>>): ByteArray {
     val body =
       bytes {
@@ -250,7 +192,6 @@ internal class TestHeic(
     return sizedBox("ipma", if (largeIpma) BoxSize.Large else BoxSize.Exact, body)
   }
 
-  // A single item reference of type from item from to the items to lists, its ids as wide as irefVersion makes them.
   private fun reference(
     type: String,
     from: Int,
@@ -298,7 +239,6 @@ internal class TestHeic(
     return fullBox("iloc", ilocVersion, 0, body)
   }
 
-  // Where the item's data starts in its area, after every item placed ahead of it there.
   private fun offsetOf(item: Placed): Long =
     placed.takeWhile { it !== item }.filter { it.inIdat == item.inIdat }.sumOf { it.data.size.toLong() }
 
@@ -323,14 +263,6 @@ internal class TestHeic(
   }
 }
 
-/**
- * What sets one tile of a [TestHeic] grid apart from the rest, each part null to take the file's own.
- *
- * @property configuration The tile's own coding configuration box, such as an `hvcC` or `av1C`, in place of the one
- * the other tiles share.
- * @property inBand A sequence parameter set the tile's data carries in band, laid out the way [TestHeic.inBand] is.
- * @property coded The data the tile holds, in place of the units [TestHeic.payload] lays out.
- */
 internal class TestTile(
   val configuration: ByteArray? = null,
   val inBand: ByteArray? = null,

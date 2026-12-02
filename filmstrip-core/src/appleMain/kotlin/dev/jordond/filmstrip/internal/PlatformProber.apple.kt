@@ -89,8 +89,6 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
-// Reads metadata from AVURLAsset track properties, which are read-only AVFoundation symbols and so
-// stay inside core's layering row.
 @OptIn(ExperimentalForeignApi::class)
 internal actual class PlatformProber internal constructor(
   private val bytesRoot: String,
@@ -101,8 +99,6 @@ internal actual class PlatformProber internal constructor(
     withContext(Dispatchers.Default) {
       val url =
         when (val arm = source) {
-          // A still carries no container to open, and an asset made from one reports no tracks at
-          // all, so this is answered from the image's own header instead.
           is MediaSource.Image -> {
             return@withContext probeImage(arm).toSourceRead()
           }
@@ -115,8 +111,6 @@ internal actual class PlatformProber internal constructor(
           is MediaSource.Uri -> {
             NSURL.URLWithString(arm.uri)
           }
-          // AVURLAsset opens a URL, so the buffer is written to a file and probed as that file. The export that follows
-          // finds the same file rather than writing its own.
           is MediaSource.Bytes -> {
             try {
               withContext(Dispatchers.IO) { AppleScratch.urlFor(arm, bytesRoot) }
@@ -151,17 +145,13 @@ internal actual class PlatformProber internal constructor(
 
       val info =
         MediaInfo(
-          // AVFoundation takes its own priming off an AAC track rather than the delay its edit list names, so an
-          // audio-only file runs short of the length the movie header carries, the figure every backend reports.
           duration = withContext(Dispatchers.IO) { movieDurationAt(url) } ?: CMTimeGetSeconds(asset.duration).seconds,
           video = videoTrack?.toInfo(),
           audioTracks = audioTracks.toInfo(withContext(Dispatchers.IO) { trackHeadersAt(url) }),
-          // AVAsset runs a DRM check while it loads, so protection is known before any encode.
           isExportable = asset.exportable,
         )
 
       when {
-        // A track this system cannot play has no decoder here.
         videoTrack != null && !videoTrack.playable -> {
           noVideoDecoder(info, videoTrack.readFormat().codec.name)
         }
@@ -174,7 +164,6 @@ internal actual class PlatformProber internal constructor(
       }
     }
 
-  // AVFoundation has no default flag of its own, so an MP4's comes from the enabled flag in its track header.
   private fun List<AVAssetTrack>.toInfo(headers: List<TrackHeader>?): List<AudioTrackInfo> {
     val isMovie = any { it.isMovieTrack() }
     return mapIndexed { ordinal, track ->
@@ -194,12 +183,6 @@ internal actual class PlatformProber internal constructor(
     }
   }
 
-  /**
-   * Whether this track came out of an MP4 or QuickTime file.
-   *
-   * CoreMedia keeps the sample entry such a file describes a track with in the track's format description, and keeps
-   * none for a track of any other container. That reads alike for a file and for a URL only AVFoundation can open.
-   */
   private fun AVAssetTrack.isMovieTrack(): Boolean {
     val format = copyFormatDescription() ?: return false
     return try {
@@ -233,8 +216,6 @@ internal actual class PlatformProber internal constructor(
     )
   }
 
-  // nominalFrameRate is zero for some assets, not absent, so fall back to the minimum frame
-  // duration before giving up.
   private fun AVAssetTrack.frameRate(): Float? {
     val nominal = nominalFrameRate
     if (nominal > 0f) return nominal
@@ -242,8 +223,6 @@ internal actual class PlatformProber internal constructor(
     return if (seconds > 0.0) (1.0 / seconds).toFloat() else null
   }
 
-  // The preferred transform is the only place Apple records orientation, and the flag that applies
-  // it is ignored once a video composition is set, so the rotation has to be baked into the pixels.
   private fun AVAssetTrack.rotationDegrees(): Int =
     preferredTransform.useContents {
       val degrees = atan2(b, a) * DEGREES_PER_RADIAN
@@ -251,15 +230,6 @@ internal actual class PlatformProber internal constructor(
       QUARTER_TURNS.minByOrNull { abs(it - normalised) } ?: 0
     }
 
-  /**
-   * What a track's format description says about its codec and its color.
-   *
-   * @property codec What the track is encoded with.
-   * @property bitDepth Bits per color component, or null when the description does not say.
-   * @property colorSpace The color space the track is tagged with.
-   * @property hdrTransfer The HDR transfer function, or null for SDR and for untagged media.
-   * @property hasAlpha Whether the description says the track carries an alpha channel.
-   */
   private class TrackFormat(
     val codec: TrackCodec,
     val bitDepth: Int?,
@@ -269,13 +239,6 @@ internal actual class PlatformProber internal constructor(
     val hasAlpha: Boolean,
   )
 
-  /**
-   * Reads the codec and color of this track.
-   *
-   * One format description answers all four, so it is fetched once and released once, not per
-   * field. A track without one reads as entirely unknown, which is not a failure. There is just
-   * less to report about a source AVFoundation will not describe.
-   */
   private fun AVAssetTrack.readFormat(): TrackFormat {
     val format = copyFormatDescription() ?: return UNKNOWN_FORMAT
 
@@ -293,9 +256,6 @@ internal actual class PlatformProber internal constructor(
     }
   }
 
-  /**
-   * The codec's four-character code, which is its four bytes packed big-endian into a word.
-   */
   private fun CMFormatDescriptionRef.codec(): TrackCodec {
     val code = CMFormatDescriptionGetMediaSubType(this)
     val name =
@@ -305,16 +265,9 @@ internal actual class PlatformProber internal constructor(
         }
       }
 
-    // Padded to four characters with spaces, which 'aac ' is the one that turns up.
     return trackCodecOf(name.trim())
   }
 
-  /**
-   * Whether the description says the track carries an alpha channel.
-   *
-   * HEVC with alpha and ProRes 4444 files written by AVFoundation set the flag. A ProRes 4444 file from another writer
-   * can state the same thing only as a 32 bit depth, which is read as alpha for the two 4444 codes.
-   */
   private fun CMFormatDescriptionRef.carriesAlpha(): Boolean {
     val flagged = CMFormatDescriptionGetExtension(this, kCMFormatDescriptionExtension_ContainsAlphaChannel)
     if (flagged != null && CFGetTypeID(flagged) == CFBooleanGetTypeID() && CFBooleanGetValue(flagged.reinterpret())) {
@@ -332,12 +285,6 @@ internal actual class PlatformProber internal constructor(
     }
   }
 
-  /**
-   * Bits per color component, or null when the description does not carry it.
-   *
-   * CoreMedia fills this in from the HEVC configuration record and has no equivalent for H.264, so
-   * an HEVC track answers and an H.264 one never does.
-   */
   private fun CMFormatDescriptionRef.bitsPerComponent(): Int? {
     val value = CMFormatDescriptionGetExtension(this, kCMFormatDescriptionExtension_BitsPerComponent) ?: return null
     if (CFGetTypeID(value) != CFNumberGetTypeID()) return null
@@ -348,9 +295,6 @@ internal actual class PlatformProber internal constructor(
     }
   }
 
-  /**
-   * The color space the track is tagged with, or [ColorSpace.Unknown] when it carries no tag.
-   */
   private fun CMFormatDescriptionRef.colorSpace(): ColorSpace {
     val matrix = CMFormatDescriptionGetExtension(this, kCVImageBufferYCbCrMatrixKey)
     if (matrix != null) {
@@ -362,9 +306,6 @@ internal actual class PlatformProber internal constructor(
       }
     }
 
-    // Encoders that leave the matrix unspecified sometimes still write primaries, so they are worth
-    // a second look. They are never consulted when a matrix is present, since the two can disagree
-    // and the matrix is what a YCbCr conversion actually uses and what the other backends report.
     val primaries = CMFormatDescriptionGetExtension(this, kCVImageBufferColorPrimariesKey)
     return when {
       primaries.matches(kCVImageBufferColorPrimaries_ITU_R_709_2) -> ColorSpace.Bt709
@@ -383,13 +324,6 @@ internal actual class PlatformProber internal constructor(
     }
   }
 
-  /**
-   * Whether this extension value is the given CoreVideo constant.
-   *
-   * The constants and the values CoreMedia hands back are separate objects with the same contents,
-   * so comparing the pointers is always false. Comparing the strings is the comparison that holds,
-   * and `CFEqual` cannot be reached from Kotlin because cinterop marks it unimportable.
-   */
   private fun COpaquePointer?.matches(constant: CFStringRef?): Boolean {
     if (this == null || constant == null) return false
     if (CFGetTypeID(this) != CFStringGetTypeID()) return false
@@ -397,9 +331,6 @@ internal actual class PlatformProber internal constructor(
     return CFStringCompare(reinterpret(), constant, 0uL) == kCFCompareEqualTo
   }
 
-  /**
-   * Width of a stored pixel over its height, or `1f` when the track does not carry the ratio.
-   */
   private fun CMFormatDescriptionRef.pixelAspectRatio(): Float {
     val ratio = CMFormatDescriptionGetExtension(this, kCVImageBufferPixelAspectRatioKey) ?: return SQUARE
     if (CFGetTypeID(ratio) != CFDictionaryGetTypeID()) return SQUARE
@@ -412,12 +343,6 @@ internal actual class PlatformProber internal constructor(
     return horizontal.toFloat() / vertical
   }
 
-  /**
-   * Reads [field] off this audio track's stream description, or null when it carries none.
-   *
-   * The description belongs to the format description and is handed over unretained, so it is only
-   * valid inside the block.
-   */
   private fun <T> AVAssetTrack.streamDescription(field: (AudioStreamBasicDescription) -> T): T? {
     val format = copyFormatDescription() ?: return null
 
@@ -440,8 +365,8 @@ internal actual class PlatformProber internal constructor(
       )
 
     const val SQUARE = 1f
-    const val PRORES_4444 = 0x61703468u // ap4h
-    const val PRORES_4444_XQ = 0x61703478u // ap4x
+    const val PRORES_4444 = 0x61703468u
+    const val PRORES_4444_XQ = 0x61703478u
     const val PRORES_ALPHA_DEPTH = 32
     val MOVIE_SAMPLE_ENTRIES =
       listOf(

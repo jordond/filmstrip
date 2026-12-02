@@ -33,43 +33,11 @@ import platform.ImageIO.CGImageSourceGetType
 import platform.ImageIO.CGImageSourceRef
 import platform.posix.memcpy
 
-/**
- * Reads this source into Core Image. An image overlay whose picture is [PictureRead.Unreadable] here resolves as
- * unsupported, saying the image could not be decoded, and one refused resolves as unsupported with the reason.
- *
- * The source is read with no color management at all, as the codes it holds, and the color description it carries
- * goes along with them so the codes can be read as the color it gives them. A path or a uri is copied into memory
- * once, here, and both the codes and the description come from that copy, so a file removed, replaced or rewritten in
- * place later changes neither.
- *
- * A picture ImageIO decodes as a HEIF is handed to it the way [imageIoRouteOf] says, so it lands through the matrix
- * core reads it with, through its stored samples and core's evaluator, or through the nearest matrix ImageIO reads,
- * degraded by [unreadMatrix]. A picture that cannot land is unsupported with the reason [imageIoRouteOf] gives. Any
- * other picture goes through [heifWithExplicitCodestreamColor], which leaves all but an AVIF or HEIC as it is. The
- * color description always comes from the bytes as given.
- *
- * The codes come from [overlayCodes], and neither of its routes turns a picture by its orientation tag, a JPEG XL's
- * codestream orientation included. [OverlayPixels] lays them out by the orientation [pictureOrientationOf] reads out
- * of the bytes as given instead, so the picture draws the same way up as on every other backend. Neither route sees a
- * `clap` either, since the drop takes it off, and [OverlayPixels] cuts the codes to the rectangle [pictureCropOf]
- * reads before it turns them. Codes that rectangle does not lie within are refused with
- * [dev.jordond.filmstrip.picture.PictureCrop.refusalFor].
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun ImageSource.read(): PictureRead<OverlayPixels> = decodedPicture(encoded())
 
-/**
- * The bytes of [this] as one read gives them, or null when they cannot be read.
- */
 internal fun ImageSource.encoded(): ByteArray? = encodedRead().bytes
 
-/**
- * One read of the bytes of [this], refused past [ceiling] with the reason [pictureTooLargeToRead] gives.
- *
- * Read unmapped and copied, since a mapped file rewritten in place would change the bytes under a lazy decode.
- *
- * @param ceiling The most encoded bytes the read may hold, [PICTURE_PEAK_CEILING] by default.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): HeldBytes {
   val url =
@@ -80,12 +48,10 @@ internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): Held
     } ?: return HeldBytes(null)
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   if ((url.fileLength() ?: 0L) > ceiling) return tooLarge
-  // NSData's limit: a remote URL gives no length ahead of the read and no way to stop it, so it is only counted after.
   val data = NSData.dataWithContentsOfURL(url, options = 0u, error = null) ?: return HeldBytes(null)
   return if (data.length.toLong() > ceiling) tooLarge else HeldBytes(data.toByteArray())
 }
 
-// The length of the file this URL names, or null when it names none.
 @OptIn(ExperimentalForeignApi::class)
 private fun NSURL.fileLength(): Long? {
   if (!fileURL) return null
@@ -94,12 +60,6 @@ private fun NSURL.fileLength(): Long? {
   return (attributes?.get(NSFileSize) as? NSNumber)?.longLongValue
 }
 
-/**
- * Decodes one read of a picture, as [ImageSource.read] does, with null for a read that found nothing. An AVIF or HEIC
- * with a coded item [heifCodedSizeRefusal] names is unsupported with its sentence before any decoder sees it.
- *
- * @param asBitmap Whether every picture is decoded and copied by [overlayCodes] rather than left a recipe.
- */
 internal fun decodedPicture(
   bytes: ByteArray?,
   asBitmap: Boolean = false,
@@ -138,13 +98,6 @@ private fun decoded(
   return PictureRead.Read(pixels)
 }
 
-/**
- * The straight samples of the still WebP in [bytes], or null when ImageIO decodes none or its samples cannot be read.
- *
- * ImageIO decodes the still once and hands its alpha straight, so the samples read back through [StoredBands] are the
- * ones libwebp decodes. It is what [dev.jordond.filmstrip.picture.animated.compositeFrames] decodes each frame stored
- * as a still WebP with.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun stillSamplesOf(bytes: ByteArray): FrameSamples? =
   bytes.nsData().withImageSource { source ->
@@ -158,30 +111,9 @@ internal fun stillSamplesOf(bytes: ByteArray): FrameSamples? =
 
 private const val STILL_SAMPLES = 4
 
-/**
- * These bytes copied into an [NSData], the form ImageIO and Core Image read a picture from.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun ByteArray.nsData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
-/**
- * The encoded picture in this data as Core Image codes with no color space, [PictureRead.Unreadable] when it holds no
- * picture ImageIO or Core Image decodes.
- *
- * A HEIF ImageIO names `public.heic`, `public.heif`, `public.heics` or `public.avif` is decoded here, eagerly, by
- * ImageIO, and Core Image draws the samples [bitmapCodes] copies out of it, so it reads the same samples every time.
- * ImageIO converts the codestream's YCbCr to whole codes at the depth it decodes to, eight bits for an eight-bit
- * picture, ten for a ten-bit one and sixteen for a twelve-bit one. On the HEIC fixtures that puts an eight-bit sample
- * up to 1.38 codes from its ITU-T H.273 reading. Such a picture is refused with [bitmapCodes]'s reason when ImageIO
- * hands back samples it cannot copy out, which a grey HEIC with alpha and a twelve-bit HEIC at limited range do.
- *
- * Any other picture is a Core Image recipe that decodes the first time a context renders it. That includes a HEIF coded
- * with H.264, which ImageIO names `public.avci`. How Core Image decodes one, and whether it reads the same samples
- * every time, is unmeasured, since ImageIO writes no such HEIF to measure it with.
- *
- * With [asBitmap] every picture is decoded and copied the way a HEIF is, which a sprite sheet needs to cut its cells
- * from a bitmap.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun NSData.overlayCodes(asBitmap: Boolean = false): PictureRead<HeldCodes> =
   withImageSource { source ->
@@ -197,12 +129,6 @@ internal fun NSData.overlayCodes(asBitmap: Boolean = false): PictureRead<HeldCod
 private fun CGImageSourceRef.typeIdentifier(): String? =
   CGImageSourceGetType(this)?.let { CFBridgingRelease(CFRetain(it)) as? String }
 
-/**
- * How the encoded picture in [bytes] describes its color, or null when it is untagged. [data] holds the same bytes.
- *
- * The container's own description comes from [pictureColor]. A JPEG XL keeps its color inside the codestream, so
- * its description is the profile ImageIO decodes it with.
- */
 private fun colorOf(
   bytes: ByteArray,
   data: NSData,
@@ -228,8 +154,6 @@ private fun NSData.toByteArray(): ByteArray {
   return copy
 }
 
-// The uniform type identifier ImageIO names a JPEG XL by.
 private const val JPEG_XL = "public.jpeg-xl"
 
-// The uniform type identifiers ImageIO names a HEIF coded with HEVC or AV1 by.
 private val IMAGE_IO_DECODED = setOf("public.heic", "public.heif", "public.heics", "public.avif")

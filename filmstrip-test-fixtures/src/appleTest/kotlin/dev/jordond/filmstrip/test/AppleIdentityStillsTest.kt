@@ -30,12 +30,6 @@ import platform.ImageIO.CGImageSourceCreateWithData
 import platform.ImageIO.CGImageSourceGetPrimaryImageIndex
 import kotlin.test.Test
 
-/**
- * Holds the measurement [AppleStillSamples.evaluated] rests on, against ImageIO itself. Every 4:4:4 HEIC at eight and
- * ten bits whose `nclx` names a matrix Apple's decoder does not read exactly, at both ranges, is restated to the
- * identity matrix at full range in its codestream and `nclx`, and ImageIO hands its stored samples back as they are,
- * the red difference as red, luma as green and the blue difference as blue.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleIdentityStillsTest {
   @Test
@@ -60,8 +54,6 @@ class AppleIdentityStillsTest {
     withClue("Misses on $build:\n${misses.joinToString("\n")}") { misses.isEmpty() shouldBe true }
   }
 
-  // Red, green and blue at the centre of the bitmap ImageIO decodes bytes to, eight-bit RGBX or ten-bit RGB packed
-  // into little endian words with red highest, or null for any other layout.
   @OptIn(BetaInteropApi::class)
   private fun storedCentre(bytes: ByteArray): List<Int>? {
     val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
@@ -100,8 +92,6 @@ class AppleIdentityStillsTest {
   }
 
   private companion object {
-    // FCC, SMPTE 240M, YCgCo, BT.2020 constant luminance and the identity matrix itself, which at limited range ImageIO
-    // hands out no samples for.
     val UNREAD = listOf(0, 4, 7, 8, 10)
     const val TEXEL_BYTES = 4
     const val BYTE_BITS = 8

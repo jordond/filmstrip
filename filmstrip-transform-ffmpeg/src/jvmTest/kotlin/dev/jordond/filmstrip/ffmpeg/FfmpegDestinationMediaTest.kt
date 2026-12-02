@@ -38,12 +38,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * What the ffmpeg engine refuses before it spawns anything, and how a refusal reaches the caller as a status.
- *
- * Each export runs on a runtime of its own, so the count of spawned exports is this test's alone. Skipped rather than
- * failed when there is no ffmpeg, on the same terms as the export test.
- */
 class FfmpegDestinationMediaTest {
   private val fixture = FfmpegExportFixture()
   private val root: File = createTempDirectory("filmstrip-ffmpeg-destination").toFile()
@@ -106,7 +100,6 @@ class FfmpegDestinationMediaTest {
       runtime.streamSpawns shouldBe 0
     }
 
-  // The export lowers the overlay again, and placing it in pixels sizes the picture, so a missing one is refused there.
   @Test
   fun `names an overlay picture that went missing after planning`() =
     runTest(timeout = TIMEOUT) {
@@ -130,7 +123,6 @@ class FfmpegDestinationMediaTest {
       runtime.streamSpawns shouldBe 0
     }
 
-  // A regular file where the scratch directory should go is what a scratch directory that cannot be made looks like.
   @Test
   fun `reports a scratch directory it cannot make as a failure rather than throwing`() =
     runTest(timeout = TIMEOUT) {

@@ -32,10 +32,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How a chain of effect stages is folded, ordered and lowered through the resolver chain, and what each lowering
- * reports back.
- */
 class StageLoweringTest {
   @Test
   fun `a run of color effects lowers once and stands for every effect the caller wrote`() {
@@ -80,8 +76,6 @@ class StageLoweringTest {
     lowered.resolvedEffect.shouldNotBeNull()
   }
 
-  // A resolver ranked above the catalogue would lose its claim inside the ColorMatrix the fold makes, so the run folds
-  // around what it claims, and the resolution it already gave is kept rather than asked for again.
   @Test
   fun `a resolver ahead of the catalogue claims inside a run once and the run folds around it`() {
     val claimer = Recorder(claims = setOf(EffectIds.SEPIA))
@@ -204,9 +198,6 @@ class StageLoweringTest {
     effects: List<EffectSpec>,
   ): List<LoweredEffect> = lowering.lowerStages(listOf(effects), SIZE, SIZE, SPAN, loweringTarget())
 
-  /**
-   * Keeps every spec it is asked about and the attributes it was asked with, claiming only [claims] when it is set.
-   */
   private class Recorder(
     private val claims: Set<EffectId>? = null,
   ) : EffectResolver {

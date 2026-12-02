@@ -27,88 +27,30 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * What a backend says about its own file and preview to the short clip contract, on top of its [ClipParityBackend].
- *
- * Each backend implements this once and hands it to every short clip contract class.
- */
 interface ShortClipBackend : ClipParityBackend {
-  /**
-   * How many video samples the file [composition] exports to holds.
-   */
   suspend fun writtenFrameCount(composition: Composition): Long
 
-  /**
-   * A source running at [rate], with audio and at least a [MOVING_RUN] of picture at the fixture's rate.
-   */
   suspend fun sourceAt(rate: FrameRate): MediaSource
 
-  /**
-   * Whether every slot of a cell is read through the preview, for a backend whose read opens its own window on the
-   * source, which can land elsewhere than a read forward from the head.
-   */
   val readsEveryWindow: Boolean get() = false
 
-  /**
-   * The presentation times of the sync samples in [source], or null for a backend that cannot read them.
-   */
   suspend fun syncSampleTimes(source: MediaSource): List<Duration>? = null
 
-  /**
-   * Ends a cell built on a sync sample at [at] in the moving source, which holds its sync samples at [times] only.
-   *
-   * Fails by default. A backend whose encoder can't write a sync sample there overrides this to skip the cell, naming
-   * that encoder's limit.
-   */
   fun noSyncSampleAt(
     at: Duration,
     times: List<Duration>,
   ): Nothing = fail("the source holds no sync sample at $at, only at $times")
 
-  /**
-   * How far past a source frame's own time a read of a plain clip lands on that frame at [rate].
-   *
-   * A quarter of a frame, where picking the frame at or before a time and picking the nearest both read it. It names
-   * that backend's limit where it overrides this.
-   */
   fun frameReadLead(rate: FrameRate): Duration = rate.period / 4
 
-  /**
-   * Drops the file [composition] exported to after a cell that joins clips read the wrong frame from it, so the next
-   * read exports it again, and says whether it did.
-   *
-   * False by default, so a wrong frame fails the cell. A backend whose platform now and then hands its export a stale
-   * decoded picture at a seam overrides this, naming that limit, and the cell reads one fresh export.
-   */
   suspend fun forgetStaleSeamExport(composition: Composition): Boolean = false
 
-  /**
-   * Whether the file holds the primary's last frame over the slots a longer track runs past it, and the preview with
-   * it.
-   *
-   * A backend that writes no frame there overrides this and names that limit, and its file then holds the primary's
-   * own slots alone.
-   */
   val writesHeldTail: Boolean get() = true
 }
 
-/**
- * Reads one short clip cell on a backend, the file, the preview and how the two agree, each slot against the source
- * frame [nearestSourceFrame] picks for its [sourceTimeOfSlot].
- *
- * A slot the planner says a clip covers holds exactly one frame, in the preview and in the file, on every backend. The
- * cells are split by theme across [ShortClipSlotContractTest], [ShortClipEverySlotContractTest],
- * [ShortClipTieContractTest] and [ShortClipOffGridContractTest], so a backend runs each class and every cell with it.
- * Each test is one edit named for its cell, runs every side of it here, and reports each side that failed.
- *
- * Camel case test names, for the reason [PlayerEngineContractTest] gives.
- */
 abstract class ShortClipCellReader(
   backend: ShortClipBackend,
 ) : ShortClipBackend by backend {
-  /**
-   * Runs the cell [build] makes from [source], on a grid of [rate] from a source running at [sourceRate].
-   */
   internal fun assertCell(
     rate: FrameRate = frameRate,
     source: suspend () -> MediaSource = { movingSource() },
@@ -128,10 +70,6 @@ abstract class ShortClipCellReader(
     )
   }
 
-  /**
-   * The read of [slot] in [placed], the frame of a source at [sourceRate] nearest that slot's source time on a grid of
-   * [rate].
-   */
   internal fun readOf(
     placed: PlacedClip,
     slot: Long,
@@ -143,9 +81,6 @@ abstract class ShortClipCellReader(
       checkNotNull(nearestSourceFrame(sourceFrameTimes(sourceRate), sourceTimeAt(placed, slot, rate))).toLong(),
     )
 
-  /**
-   * The source time [slot] shows in [placed] on a grid of [rate].
-   */
   internal fun sourceTimeAt(
     placed: PlacedClip,
     slot: Long,
@@ -160,9 +95,6 @@ abstract class ShortClipCellReader(
       placed.runStart,
     )
 
-  /**
-   * The read of the last slot of the first clip of [run] and of the first slot of its last.
-   */
   internal fun neighbourReads(run: List<PlacedClip>): List<Read> =
     listOf(
       readOf(run.first(), outputSlotsOf(run.first().span, frameRate).last),
@@ -241,7 +173,6 @@ abstract class ShortClipCellReader(
     }
   }
 
-  // Which of the cell's source frames [frame] reads closest to, so a wrong frame is named.
   private fun closestOf(
     references: Map<Long, TestFrame>,
     frame: TestFrame,
@@ -253,8 +184,6 @@ abstract class ShortClipCellReader(
     return "closest to source frame $source of ${references.keys.sorted()} at $comparison"
   }
 
-  // The slots either side of the seam show different frames, in the file and the preview, and the file reads as the
-  // same run played as one clip over the slots around the seam.
   private suspend fun assertSeam(
     cell: Cell,
     shown: Map<Long, TestFrame>,
@@ -313,7 +242,6 @@ abstract class ShortClipCellReader(
     message = "$what is not the frame it should be",
   )
 
-  // Each source frame as a plain clip of the source shows it, read through [frameReadLead].
   private suspend fun referencesOf(
     scope: CoroutineScope,
     source: MediaSource,
@@ -337,14 +265,8 @@ abstract class ShortClipCellReader(
   }
 }
 
-/**
- * How long one short clip cell may run, every side of it included.
- */
 internal val SHORT_CLIP_BUDGET = 3.minutes
 
-/**
- * Every frame of a source at [rate] that holds a [MOVING_RUN] of picture, on its own time.
- */
 internal fun sourceFrameTimes(rate: FrameRate): List<Duration> {
   val frame = rate.period
   return (0..(checkNotNull(MOVING_RUN.duration) / frame).toInt()).map { frame * it }

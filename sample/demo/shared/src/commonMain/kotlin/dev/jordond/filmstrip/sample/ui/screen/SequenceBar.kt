@@ -48,17 +48,6 @@ import dev.jordond.filmstrip.sample.ui.TextKey
 import dev.jordond.filmstrip.sample.ui.asClock
 import dev.jordond.filmstrip.sample.ui.focusRing
 
-/**
- * The clips of the edit in the order they play, over the timeline.
- *
- * A chip selects its clip and brings the playhead onto it. The keys beside the chips move the selected clip one
- * place either way, drop it, and add another: a file, a picture, a colour or one of the built-in clips. The two
- * words at the start switch the strip between the whole edit and the selected clip. A clip that could not be
- * added says why under the row.
- *
- * @param onAddClip Opens the platform picker for a clip to append.
- * @param onAddImage Opens the platform picker for a picture to append.
- */
 @Composable
 internal fun SequenceBar(
   state: SampleAppState,
@@ -213,10 +202,6 @@ private fun ClipChip(
   }
 }
 
-/**
- * The key that appends a clip: a file, a picture, a colour or one of the built-in clips. It is off while a
- * built-in clip is downloading.
- */
 @Composable
 private fun AddKey(
   state: SampleAppState,

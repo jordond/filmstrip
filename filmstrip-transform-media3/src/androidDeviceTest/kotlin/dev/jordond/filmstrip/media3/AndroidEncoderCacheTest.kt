@@ -10,14 +10,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Every driver in a process reads one encoder capability answer.
- *
- * Two separately constructed drivers hand back the same codec lists, instance for instance, which is
- * what says the codec list was walked once rather than once per driver. The answer itself is derived
- * per driver from that read, because whether HDR survives depends on what the driver can draw. It runs
- * on a device because the host stubs answer nothing for MediaCodecList.
- */
 class AndroidEncoderCacheTest {
   @Test
   fun twoDriversShareOneCapabilityRead() =
@@ -45,7 +37,6 @@ class AndroidEncoderCacheTest {
       val second = driver.toneMapLimit(emptyList())
 
       second shouldBe first
-      // Below API 29 nothing is drawn, so nothing is asked.
       if (Build.VERSION.SDK_INT >=
         Build.VERSION_CODES.Q
       ) {
@@ -54,7 +45,6 @@ class AndroidEncoderCacheTest {
     }
 
   private companion object {
-    // Reading the capabilities never touches a source, so the driver only needs a prober to exist.
     val UNUSED_PROBER = MediaProber { error("the encoder probe must not read a source") }
   }
 }

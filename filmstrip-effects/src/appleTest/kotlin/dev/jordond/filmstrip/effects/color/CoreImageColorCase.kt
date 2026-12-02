@@ -33,10 +33,6 @@ import platform.CoreImage.kCIFormatRGBAf
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the Core Image colour suites share: the frames they draw a colour effect on, and the readers that turn a
- * rendered pixel back into codes.
- */
 @OptIn(ExperimentalForeignApi::class)
 abstract class CoreImageColorCase {
   internal val resolver = BuiltInEffectResolver()
@@ -61,7 +57,6 @@ abstract class CoreImageColorCase {
     spaceName: CFStringRef?,
   ): CIImage = flatIn(red, green, blue, CGColorSpaceCreateWithName(spaceName))
 
-  // Takes [space] over and releases it.
   internal fun flatIn(
     red: Float,
     green: Float,
@@ -77,10 +72,6 @@ abstract class CoreImageColorCase {
     return CIImage(color = color).imageByCroppingToRect(RECT)
   }
 
-  /**
-   * The first pixel of [image] in the frame's own BT.709 codes, as red, green, blue and alpha in the
-   * range zero to 255.
-   */
   internal fun read(
     image: CIImage,
     context: CIContext,
@@ -102,17 +93,12 @@ abstract class CoreImageColorCase {
       List(BYTES_PER_PIXEL) { channel -> pixels[channel].toInt() }
     }
 
-  /**
-   * The first pixel of [image] as float red, green and blue, in the space named by [spaceName] or in
-   * the context's working space when that is null. Either way a value of one is reference white.
-   */
   internal fun readLight(
     image: CIImage,
     context: CIContext,
     spaceName: CFStringRef? = null,
   ): FloatArray = readLight(image, context, spaceName?.let { CGColorSpaceCreateWithName(it) })
 
-  // Takes [space] over and releases it.
   internal fun readLight(
     image: CIImage,
     context: CIContext,
@@ -169,8 +155,6 @@ abstract class CoreImageColorCase {
         Duration.ZERO,
       )
 
-    // Mid-range on all three channels with no two alike, so a matrix that mixes the channels is
-    // told from one that scales them, and no channel runs out of range under any case here.
     val COLOR = CIColor.colorWithRed(0.4, 0.6, 0.8)
 
     val MIXED =

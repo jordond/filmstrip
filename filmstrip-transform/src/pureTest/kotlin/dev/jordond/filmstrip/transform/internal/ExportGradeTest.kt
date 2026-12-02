@@ -25,10 +25,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * A preview lowered at the grade [ExportPlanner.exportGradeOf] answers resolves to what the export writes, whatever
- * the preview's own frame asks for, and refuses what the export refuses.
- */
 class ExportGradeTest {
   private val fixture = PlannerFixture()
   private val noHdrEncoder = fixture.device(hdr = false)

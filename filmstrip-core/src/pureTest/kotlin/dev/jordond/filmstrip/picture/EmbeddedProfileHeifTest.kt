@@ -13,12 +13,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Reads the ICC profile out of synthetic AVIF and HEIF files.
- *
- * Each file is built box by box around a known profile, with other items, extra `ipma` boxes and grid tiles tagged
- * with different profiles, so a read that follows the wrong association returns the wrong bytes.
- */
 class EmbeddedProfileHeifTest {
   @Test
   fun `an avif profile belongs to the primary item`() {

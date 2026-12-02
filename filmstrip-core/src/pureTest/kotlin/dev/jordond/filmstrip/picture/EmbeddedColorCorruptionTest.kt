@@ -6,10 +6,6 @@ import dev.jordond.filmstrip.picture.fixtures.EMBEDDED_COLOR_CONTAINERS
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Overwrites random bytes of each of [EMBEDDED_COLOR_CONTAINERS] and pushes whatever description it reads through
- * [pictureLight] and [pictureSrgbCodes], so a corrupted profile that throws in the color maths is caught.
- */
 class EmbeddedColorCorruptionTest {
   @Test
   fun `a corrupted container never throws and its description always lands`() {

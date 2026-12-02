@@ -28,9 +28,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Which streams an output keeps, and the refusals that read only the shape of an edit and what its sources are.
- */
 class EditRefusalsTest {
   private val fixture = PlannerFixture()
 
@@ -162,7 +159,6 @@ class EditRefusalsTest {
       "the effect off the clip."
   }
 
-  // An effect any scope may hold stays legal on a looping track, so only the clip-only one is refused there.
   @Test
   fun `an effect any scope may hold is not refused on a looping track`() {
     val edit =

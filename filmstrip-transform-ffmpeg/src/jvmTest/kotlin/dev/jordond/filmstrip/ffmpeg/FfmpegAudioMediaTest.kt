@@ -39,15 +39,9 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Audio levels and fades, read back as decoded samples against the curves the plan resolved.
- */
 class FfmpegAudioMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // The whole point of AudioSpec.AudioOnly is the video track it does not write. Checking that
-  // audio survived would pass even if a video track rode along, so the real assertion is that
-  // the written file has none.
   @Test
   fun `exports audio only with no video track`() =
     runTest(timeout = TIMEOUT) {
@@ -76,16 +70,11 @@ class FfmpegAudioMediaTest {
         (success.info.duration in 1_800.milliseconds..2_300.milliseconds).shouldBeTrue()
       }
 
-      // Verified independently of the code under test.
       streamTypes(output.absolutePath) shouldBe listOf("audio")
 
       output.delete()
     }
 
-  // A ramping gain reaches ffmpeg as an expression rather than a number, so what has to be read
-  // back is the whole ramp. Every reading is compared against the same curve the graph was written
-  // from, at points inside the fade rather than only at its ends, since both ends read the same
-  // under a ramp that runs twice as fast as the one asked for.
   @Test
   fun `ramps a clip fade along the curve the plan resolved`() =
     runTest(timeout = TIMEOUT) {
@@ -94,9 +83,6 @@ class FfmpegAudioMediaTest {
       assertRamps(AudioLevel.Envelope(listOf(EnvelopePoint(Duration.ZERO, 0f), EnvelopePoint(FADE, 1f))))
     }
 
-  // A curve this long outruns what one volume node's expression can hold, so it reaches ffmpeg as a
-  // chain of them. Reading the ramp back is what proves the chain multiplies to the curve rather
-  // than to some coarser one, and that ffmpeg accepted every node in it.
   @Test
   fun `ramps a curve too long for one volume node along the same curve`() =
     runTest(timeout = TIMEOUT) {
@@ -106,13 +92,6 @@ class FfmpegAudioMediaTest {
       assertRamps(AudioLevel.Envelope(points))
     }
 
-  /**
-   * Exports the fixture at [level] and reads the written audio back against the curve [level]
-   * resolves to.
-   *
-   * Every reading is a ratio against the same clip's level at [REFERENCE_AT], scaled by what the
-   * curve says the gain there was, so the fixture's own amplitude never enters the assertion.
-   */
   private suspend fun assertRamps(level: AudioLevel) {
     val source = MediaSource.of(fixture.landscape.absolutePath)
     val length =
@@ -146,14 +125,6 @@ class FfmpegAudioMediaTest {
     output.delete()
   }
 
-  // The bed from the test above, ramped at both ends by the track builder's own fadeIn and fadeOut
-  // rather than by an envelope written out by hand. The track does not loop, so the two ramps sit
-  // inside one pass. What loops is covered next door, and what ramps is covered here.
-  //
-  // Volume sits under both fades, so the curve reaching the file is a constant multiplied by a ramp
-  // rather than either alone. Each reading is taken inside a ramp rather than at its ends, at a
-  // quarter and three quarters along, since the midpoint alone reads the same whether the fade ran
-  // forwards or backwards. The two fades are different lengths for the same reason.
   @Test
   fun `ramps a bed in and out along the fades the plan folded`() =
     runTest(timeout = TIMEOUT) {
@@ -186,12 +157,8 @@ class FfmpegAudioMediaTest {
       val tracks = fixture.plannedTracks(composition, spec, listOf(primarySource, bedSource))
       val primaryGain = tracks.first().onlyClip.gain
       val bedGain = tracks.last().onlyClip.gain
-      // Without this the fades could have been dropped before the plan and every reading below
-      // would agree with a flat curve, passing while proving nothing.
       withClue("the folded bed gain never ramps, so there is no fade to read") { bedGain.constant.shouldBeNull() }
 
-      // Where the ramps sit is derived from the bed's own length as the planner resolved it, so the
-      // readings follow the fades rather than pinning instants that a different fixture would move.
       val bedLength = bedGain.end - bedGain.start
       val readings =
         listOf(
@@ -242,28 +209,17 @@ class FfmpegAudioMediaTest {
   }
 
   private companion object {
-    // Half of the two-second fixture, so the curve still holds flat for a second afterwards.
     val FADE = 1_000.milliseconds
 
-    // Where the ramp is read back. Quarters of the fade, so what is asserted is the middle of the
-    // range as much as its ends, and every one of them lands inside both curves under test.
     val RAMP_READINGS = listOf(250.milliseconds, 500.milliseconds, 750.milliseconds, FADE)
 
-    // Where the reading every other one is scaled by comes from, clear of the fixture's own end.
     val REFERENCE_AT = 1_500.milliseconds
 
-    // Enough pinned points to outrun what one volume node's expression carries, laid close enough
-    // together to stay inside the two-second fixture.
     const val CHAINED_POINTS = 120
     val RAMP_STEP = 16.milliseconds
 
-    // How far a reading of the ramp may sit from the curve. What this separates is a fade of the
-    // wrong length or shape, which misses by a quarter of full scale at the points asserted.
     const val ENVELOPE_DRIFT = 0.03f
 
-    // Long enough that a measurement window sits well inside either ramp with room to spare, and
-    // different from each other so a fade in swapped for a fade out is not the same curve twice.
-    // Together they leave the three second bed a stretch at full level between them.
     val BED_FADE_IN = 1_200.milliseconds
     val BED_FADE_OUT = 900.milliseconds
   }

@@ -47,7 +47,6 @@ public fun OverlayCaptureHost(
     capturer.hosts += 1
     onDispose { capturer.hosts -= 1 }
   }
-  // The host's own draw reads this, so a capture can ask for a draw of the subtree it inserted.
   val redraw = remember { mutableIntStateOf(0) }
   Layout(
     content = { capturer.request?.let { pending -> key(pending) { Capture(pending, redraw) } } },
@@ -96,7 +95,6 @@ private fun Capture(
       pending.ready()
       drawn {
         repeat(SETTLE_FRAMES) { withFrameNanos {} }
-        // A frame does not promise a draw, so ask for one and wait until the content is recorded after ready.
         val asked = ++redraw.intValue
         recorded.first { it >= asked }
       }
@@ -106,13 +104,11 @@ private fun Capture(
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (failure: Throwable) {
-      // A failure belongs to the caller of the capture, never to the composition the host sits in.
       pending.result.completeExceptionally(failure)
     }
   }
 }
 
-// Frames stop for a host that is off screen, so the waits on the host's own frames and draws are bounded.
 private suspend fun drawn(wait: suspend () -> Unit) {
   withTimeoutOrNull(DRAW_TIMEOUT) { wait() } ?: throw OverlayBakeException(Reason.NotDrawn, NOT_DRAWN)
 }

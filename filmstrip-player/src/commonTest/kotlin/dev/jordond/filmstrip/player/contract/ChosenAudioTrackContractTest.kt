@@ -12,14 +12,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Which of a source's audio tracks a preview plays, heard by the tone each track of [ThreeAudio] carries.
- *
- * Every engine whose preview audio a test can read back runs this. Apple reads the preview's own composition through
- * its audio mix, and media3 keeps what its player hands the audio sink. The ffmpeg preview plays no audio, so it has
- * nothing to hear. A headless browser refuses to start audio at all, so the browser's preview is heard in webcodecs'
- * `BrowserAudioTrackMediaTest` instead, through the stream its preview plays.
- */
 abstract class ChosenAudioTrackContractTest(
   private val engine: PreviewAudioUnderTest,
 ) {
@@ -39,7 +31,6 @@ abstract class ChosenAudioTrackContractTest(
       assertHears(engine.heard(Clip(engine.source)), flagged, "the default track")
     }
 
-  // The chosen tone stands well clear of the other two, which a track mixed in or swapped for another would not.
   private fun assertHears(
     audio: HeardTone,
     id: AudioTrackId,
@@ -69,7 +60,6 @@ abstract class ChosenAudioTrackContractTest(
   private companion object {
     val TIMEOUT = 3.minutes
 
-    // Inside the fixture's two seconds, clear of a decoder's fade in and the tail.
     val READ_FROM = 500.milliseconds
     val READ_LENGTH = 1_000.milliseconds
     const val CLEAR_OF_THE_OTHERS = 10f
@@ -77,26 +67,12 @@ abstract class ChosenAudioTrackContractTest(
   }
 }
 
-/**
- * An engine whose preview audio a test can read back.
- *
- * @property source The `three_audio` fixture as this engine opens it.
- */
 interface PreviewAudioUnderTest {
   val source: MediaSource
 
-  /**
-   * What a preview of a composition holding only [clip] plays from its start.
-   */
   suspend fun heard(clip: Clip): HeardTone
 }
 
-/**
- * One channel of what a preview played.
- *
- * @property samples Each frame's sample, on the -1 to 1 scale.
- * @property sampleRate Frames a second.
- */
 class HeardTone(
   val samples: FloatArray,
   val sampleRate: Int,

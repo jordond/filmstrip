@@ -20,12 +20,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * An animated overlay drawn several times, with every core of the host kept busy, draws the same frames each time.
- *
- * The animation moves, resizes and fades the overlay on every frame, so a value landing one frame early or late on
- * either run changes that frame's hash.
- */
 class FfmpegOverlayDeterminismMediaTest {
   private val fixture = FfmpegExportFixture()
   private val frames = FilterFrames()
@@ -46,8 +40,6 @@ class FfmpegOverlayDeterminismMediaTest {
       assertSameFrames(fixture.hdr, COLOR_READ_HDR_SPEC)
     }
 
-  // Each run reads the frames the export's own graph hands its encoder, through the preview pump, since a video
-  // encoder is free to write the same frames differently on a loaded host.
   private suspend fun assertSameFrames(
     source: File,
     spec: ExportSpec,
@@ -73,9 +65,6 @@ class FfmpegOverlayDeterminismMediaTest {
     }
   }
 
-  // This test JVM's share of the cores spins while block runs, so the graph's threads are scheduled the way a loaded
-  // host schedules them. A run with several test JVMs splits the host between them, and spinning every core would
-  // starve the tests the other JVMs are running.
   private suspend fun <T> busy(block: suspend () -> T): T {
     val spinning = AtomicBoolean(true)
     val forks = System.getProperty(TEST_FORKS)?.toIntOrNull() ?: 1
@@ -101,17 +90,12 @@ class FfmpegOverlayDeterminismMediaTest {
   private companion object {
     const val RUNS = 3
 
-    // A kept grade draws every frame through the HDR overlay graph, about twenty times the SDR path's cost, so its
-    // three runs took 70 s of the shared two minutes on an ffmpeg 8 CI host.
     val KEPT_GRADE_TIMEOUT = 5.minutes
 
-    // How many test JVMs the build runs at once, set by -PtestForks.
     const val TEST_FORKS = "filmstrip.testForks"
 
-    // A second and a half at 30 fps, inside both fixtures.
     const val FRAMES = 45
 
-    // A new offset, size and opacity on every output frame, none of them a neighbour's.
     val JUMPY =
       OverlayAnimation { time ->
         val frame = (time.elapsed.inWholeMicroseconds * FRAMES_PER_SECOND / MICROS).toInt()

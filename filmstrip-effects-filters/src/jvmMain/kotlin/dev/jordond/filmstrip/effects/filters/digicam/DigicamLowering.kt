@@ -20,23 +20,6 @@ import dev.jordond.filmstrip.effects.filters.internal.WIDE_FORMAT
 import dev.jordond.filmstrip.effects.filters.internal.WIDE_FULL_SCALE
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * The filter graph that draws a [Digicam] on ffmpeg, every figure read from [DigicamSignal].
- *
- * The fragment opens by converting whatever it is handed to 8 bit limited range BT.709 4:2:0, keeping any alpha, and
- * on to `gbrap`, since the look works on red, green and blue. [GlowGraph.light] blurs the frame by
- * [DigicamSignal.blurPlan]'s kernel, a `mix` moves the frame away from that blur on sixteen bit planes, which is
- * [DigicamSignal.sharpened], and a `lutrgb` multiplies it by the clip gain and cuts it off at white, which is
- * [DigicamSignal.clipped]. The frame rounds once to a code after that.
- *
- * The noise is a map of [DigicamSignal.chromaAt] holding what each cell moves green, blue and red by at a weight of
- * one. A `lut2` weighs it by the luma of the frame under it and a second adds it to the frame, clamped the way
- * [DigicamSignal.noised] clamps. The map comes two ways with the same samples: as [FilterFragment.branches] a `geq`
- * draws it, and as [FilterFragment.live] [NoisePlanes] does and hands it over as a live input.
- *
- * The map and the luma it is weighed by hold eight bits, which is the most a live plane and a `lut2` take, and a test
- * pins how close the noise lands. A look with no noise reads no clock and has no live form.
- */
 internal fun digicamFragment(
   digicam: Digicam,
   frame: Size,
@@ -118,7 +101,6 @@ internal fun digicamFragment(
   )
 }
 
-// The frame sharpened against its blur and clipped, on sixteen bit planes at 256 a code, with after run on the result.
 private fun pushedBranches(
   params: DigicamParams,
   frame: Size,
@@ -135,7 +117,6 @@ private fun pushedBranches(
   if (params.haloGain <= 0.0) {
     return listOf(FilterBranch(listOf(FilterBranch.INPUT), toRgb + widened + clipped, listOf(PUSHED)))
   }
-  // The frame plus the gain times what it stands clear of its blur by. A mix holds a sum under zero at zero.
   val sharpen =
     FilterNode(
       "mix",
@@ -153,14 +134,11 @@ private fun pushedBranches(
     FilterBranch(listOf("near", "blur"), listOf(sharpen) + clipped, listOf(PUSHED))
 }
 
-// The size the noise map is made at, one pixel a cell, with a last cell the frame's edge cuts counted whole.
 internal fun noiseRaster(frame: Size): Size {
   val side = DigicamSignal.cellPx(frame.height)
   return Size((frame.width + side - 1) / side, (frame.height + side - 1) / side)
 }
 
-// A cell is a whole number of pixels wide, so a neighbour scale lays each on its pixels and a crop cuts the last. The
-// map leaves as gbrap, the format the luma it is weighed by holds.
 private fun Size.widen(frame: Size): List<FilterNode> {
   val side = DigicamSignal.cellPx(frame.height)
   val format = FilterNode("format", "pix_fmts" to RGB_FORMAT)
@@ -172,10 +150,6 @@ private fun Size.widen(frame: Size): List<FilterNode> {
   )
 }
 
-/**
- * Draws the noise map of a raster [width] by [height] cells under [seed] per tick, as three bands one under another
- * in the order `gbrp` holds its planes, at the codes [DigicamExpressions.noiseBand] writes.
- */
 internal class NoisePlanes(
   private val width: Int,
   private val height: Int,
@@ -204,18 +178,11 @@ internal class NoisePlanes(
   }
 }
 
-/**
- * Writes [DigicamSignal]'s functions as ffmpeg expressions.
- */
 internal object DigicamExpressions {
-  // DigicamSignal.tickAt of the frame's time.
   val clockTick =
     "floor((floor(T*$GRAIN_CLOCK_BASE+$GRAIN_CLOCK_ROUNDING)+$GRAIN_CLOCK_ROUNDING)/$GRAIN_CLOCK_BASE*" +
       "$NOISE_RATE+$GRAIN_TICK_MARGIN)"
 
-  /**
-   * The `colorchannelmixer` that puts a `gbrap16le` frame's BT.709 luma on each of its colour planes.
-   */
   fun luma(): FilterNode {
     val green = 1.0 - KR - KB
     return FilterNode(
@@ -228,9 +195,6 @@ internal object DigicamExpressions {
     )
   }
 
-  /**
-   * The `geq` that draws the noise map under [seed] on a frame of one pixel a cell, at the tick [tick] names.
-   */
   fun noiseMap(
     seed: Int,
     tick: String = clockTick,
@@ -243,15 +207,6 @@ internal object DigicamExpressions {
       "a" to "$FULL_SCALE",
     )
 
-  /**
-   * The expression [noiseMap] draws a plane with, what [DigicamSignal.noised] moves that plane by at a weight of one
-   * over the most it can, as an offset from mid scale.
-   *
-   * Registers 2 and 3 hold each draw's state for the frame, worked out on the row's first pixel, and the rest of the
-   * row only runs the end of each hash.
-   *
-   * @param band The plane, counted in the order `gbrp` holds them.
-   */
   fun noiseBand(
     band: Int,
     seed: Int,
@@ -271,12 +226,6 @@ internal object DigicamExpressions {
     return "$row;$cell;st(7,$move);$NOISE_MID_CODE+$NOISE_REACH*ld(7)"
   }
 
-  /**
-   * The `lut2` that turns a luma code and a [noiseMap] code into what [DigicamSignal.noised] moves a plane by in
-   * codes, as an offset from the middle of ten bits, which holds the largest move either way.
-   *
-   * @param stopsWithFrame Whether the frame ending ends this `lut2`, for a map that runs on past it.
-   */
   fun weighMoves(
     params: DigicamParams,
     stopsWithFrame: Boolean,
@@ -296,39 +245,29 @@ internal object DigicamExpressions {
     return FilterNode("lut2", *(if (stopsWithFrame) listOf("shortest" to "1") + planes else planes).toTypedArray())
   }
 
-  /**
-   * The `lut2` that adds a [weighMoves] offset to a `gbrap` frame, each plane held within its codes, and keeps the
-   * frame's alpha.
-   */
   fun landMoves(): FilterNode {
     val moved = "clip(x+y-$MOVE_MID,0,$FULL_SCALE)"
     return FilterNode("lut2", "d" to "8", "c0" to moved, "c1" to moved, "c2" to moved, "c3" to "x")
   }
 
-  // The planes in the order gbrp holds them.
   const val GREEN = 0
   const val BLUE = 1
   const val RED = 2
 }
 
-// What the green of a pixel moves by, over the most it can, when its chroma moves by cb and cr.
 internal fun greenOf(
   cb: Double,
   cr: Double,
 ): Double = -(KR * CR_TO_RED * cr + KB * CB_TO_BLUE * cb) / ((1.0 - KR - KB) * GREEN_REACH)
 
-// The most a chroma offset of one on both axes moves green by.
 internal const val GREEN_REACH = (KR * CR_TO_RED + KB * CB_TO_BLUE) / (1.0 - KR - KB)
 
-// The noise map's codes span this much either side of mid scale, and a move of nothing lands half a code above it so a
-// truncation rounds.
 internal const val NOISE_REACH = 127.0
 internal const val NOISE_MID = 128
 internal const val NOISE_MID_CODE = 128.5
 
 private const val FULL_SCALE = 255
 
-// A weighed move reaches past 127 codes either way, so it is held in ten bits around their middle.
 private const val MOVE_BITS = 10
 private const val MOVE_MID = 512
 

@@ -19,14 +19,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
-/**
- * How effect fragments lower: merging effects, crops laid back where they were cut, and what runs
- * after the merge.
- */
 class GraphFragmentLoweringTest : GraphLoweringCase() {
-  // A chain's input labels link to its first filter, so an effect bringing both a chain and a merge
-  // cannot have the chain written between the labels and the merge. ffmpeg refuses that graph
-  // outright, and nothing in the catalogue produces one today, so this builds the shape by hand.
   @Test
   fun `flushes a merging composition effect's chain onto its own pad`() {
     val merging =
@@ -49,9 +42,6 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     graph shouldContain "[vfx0pre][vfx0a0]overlay=x=0:y=0:format=yuv420:alpha=straight[vfx0]"
   }
 
-  // The branch closes on a setpts back to its own first frame, and says so, so that a preview can
-  // open the image at the scrub and have the move come back off before the merge lines the frames
-  // up. An export reads the image from zero, where the node changes nothing.
   @Test
   fun `rebases an overlay's own branch onto its first frame`() {
     val overlay =
@@ -77,8 +67,6 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     invocation.inputs.first().rebased shouldBe false
   }
 
-  // An effect contributing nothing ahead of its merge reads the pad it was handed, which is every
-  // overlay in the catalogue and leaves the graph they have always written unchanged.
   @Test
   fun `leaves a merging effect with no chain reading the pad it was handed`() {
     val overlay =
@@ -100,8 +88,6 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     graph shouldContain "[vfx0a0]overlay=x=0:y=0:format=yuv420:alpha=straight[vfx0]"
   }
 
-  // Pinned against the graph the lowering wrote before fragments could crop or run nodes after their
-  // merge, at both places a fragment is lowered, with and without a merge.
   @Test
   fun `a fragment with no crop and nothing after its merge lowers as it always has`() {
     val effects = listOf(compositionEffect(), chainedOverlay())

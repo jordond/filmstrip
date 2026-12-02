@@ -30,9 +30,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What a [Crt] does at each scope, next to bars and overlays, and over time, in the real browser compositor.
- */
 class BrowserCrtScopeMediaTest : BrowserCrtFixture() {
   @Test
   fun aCompositionCrtReachesTheBars() =
@@ -200,19 +197,14 @@ private const val SLATE_ARGB = 0xFF204060.toInt()
 private const val BAR_READ_OF_WIDTH = 8
 private const val SWATCH_CODE = 0x20
 
-// Bright enough that what the patterns and the gain leave on it clears the rounding.
 private const val PALE_SWATCH_ARGB = 0xFFE0E0E0.toInt()
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A read and the picture it is held against each round to one eight bit code. Measured at 0.53.
 private const val SIGNAL_CODES = 1.0
 
-// Well past SIGNAL_CODES, so a read landing inside it says the look is there.
 private const val EFFECT_CODES = 6.0
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1
 
-// What the encoder does to a flat frame under a soft pattern.
 private const val EXPORT_CODES = 6.0

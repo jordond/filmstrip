@@ -15,12 +15,6 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.toUint8Array
 import kotlinx.coroutines.await
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * An MP4 with one grey video track per entry of [sizes], in that order, and no audio.
- *
- * Only the track at [defaultIndex] is flagged as the default, so a reader that picks by disposition reads another
- * track than one that takes the first.
- */
 internal suspend fun makeClipWithVideoTracks(
   sizes: List<Size>,
   defaultIndex: Int,

@@ -19,10 +19,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * The data and decoder configuration of each coded image a HEIF grid or overlay is put together from, read back
- * through core against what the generator wrote.
- */
 class HeifCodedImagesTest {
   private val flat = ColorPictures.NCLX_BT709_LIMITED.thumbnail()
   private val edge = ColorPictures.NCLX_BT709_FULL_EDGE_CHROMA.thumbnail()
@@ -99,8 +95,6 @@ class HeifCodedImagesTest {
       heifCodedImages(bytes, grid.tiles)?.single()?.sample?.toList()
     }
     read(tile(3)) shouldBe List(3) { flat.codestream.toList() }.flatten()
-    // Each extent more grows the file by one iloc entry and the sample by one codestream, so the sample passes the
-    // file's size between the most extents that fit and one more.
     val entry = tile(2).size - tile(1).size
     val most = (tile(1).size - entry) / (flat.codestream.size - entry)
     withClue("the most that fit, $most") {
@@ -125,7 +119,6 @@ class HeifCodedImagesTest {
   private companion object {
     const val BOX_HEADER_BYTES = 8
 
-    // The most tiles a grid lists, 256 a side.
     const val MAX_GRID_TILES = 65536
   }
 }

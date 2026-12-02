@@ -10,13 +10,6 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.time.Duration
 
-/**
- * A composition whose audio is [clip]'s alone.
- *
- * A clip that covers an output frame at [frameRate] is the whole composition. One sped up far enough to cover none
- * would be refused as a primary, so it is heard on an audio track instead, under the first frame of [picture] on a
- * video track.
- */
 internal fun compositionHearing(
   clip: Clip,
   picture: MediaSource,

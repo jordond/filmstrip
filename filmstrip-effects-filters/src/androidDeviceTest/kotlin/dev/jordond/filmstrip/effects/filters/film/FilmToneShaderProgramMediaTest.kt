@@ -12,13 +12,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Reads the chain with the fade and the breath on against [FilmSignal.pixelAt].
- *
- * The input ramps across and down under a bright patch, in codes half floats hold exactly, so the tone is read on
- * dark codes and bright ones. Each test first checks that the tone moves the frame where it reads, so a seed that
- * draws next to nothing at its tick fails the test rather than passing it on nothing.
- */
 class FilmToneShaderProgramMediaTest {
   private val gl = FilmGlContext()
 
@@ -94,7 +87,6 @@ class FilmToneShaderProgramMediaTest {
     assertPixel(frame, inside, WIDTH, HEIGHT, wantedAt(inside, film, BETWEEN, WIDTH, HEIGHT, null), TOLERANCE)
   }
 
-  // Reads a grid over the patch and the ramp, after checking the tone moves the frame somewhere on it.
   private fun assertToneMatches(
     frame: FloatArray,
     film: Film,
@@ -175,15 +167,12 @@ class FilmToneShaderProgramMediaTest {
     }
   }
 
-  // The frame reads bottom up, the way GL hands it back.
   private fun indexOf(
     place: Pair<Int, Int>,
     width: Int,
     height: Int,
   ): Int = ((height - 1 - place.second) * width + place.first) * CHANNELS
 
-  // A bright patch in the upper left over a ramp across and down, every code a multiple of 1/1024 from a quarter up so
-  // half floats hold it exactly.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -213,7 +202,6 @@ class FilmToneShaderProgramMediaTest {
     const val BETWEEN = ON_KNOT + FilmTone.KNOT_TICKS / 2
     const val BAR_ROWS = 60
 
-    // A time inside the tick, clear of its opening.
     const val INTO_TICK = 0.01
     const val QUARTER = 256.0
     const val RAMP = 400.0
@@ -222,7 +210,6 @@ class FilmToneShaderProgramMediaTest {
     const val MOVED = 0.01
     const val TOLERANCE = 1e-4
 
-    // The halation and the last step each round to half float, 2^-11 from a half to one.
     const val CHAIN_TOLERANCE = 1e-3
     val PATCH = floatArrayOf(0.875f, 0.8125f, 0.75f)
   }

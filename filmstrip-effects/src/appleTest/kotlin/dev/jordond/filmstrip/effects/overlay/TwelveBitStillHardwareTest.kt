@@ -11,16 +11,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Twelve-bit 4:2:0 AVIF and HEIC stills read by the Apple overlay raster, under every matrix
- * [AppleStillSamples.twelveBit] covers and at both ranges.
- *
- * A still [AppleStillSamples.decoderMatrix] lands reads back at sixteen bits, deeper than eight, and within rounding of
- * its model. Its overlay resolves exactly when the landing is exact and degraded by [unreadMatrix] otherwise, the cause
- * ending on core's figures. A still refused before decoding is unsupported with core's reason or [pastBound], and a
- * HEIC ImageIO hands out no samples for is refused saying so. Every still that misses is one line of the failure, so
- * one run reports all of them.
- */
 class TwelveBitStillHardwareTest {
   @Test
   fun `every twelve bit still reads at sixteen bits where apple's decoder lands it or is refused`() {
@@ -115,9 +105,6 @@ class TwelveBitStillHardwareTest {
     return if (near) null else "$name read back $codes, where Apple's decodes of it are ${models.map { it.toList() }}"
   }
 
-  /**
-   * A twelve-bit still, its bytes, whether it is a HEIC and the `nclx` it carries.
-   */
   private class Still(
     val name: String,
     val bytes: ByteArray,

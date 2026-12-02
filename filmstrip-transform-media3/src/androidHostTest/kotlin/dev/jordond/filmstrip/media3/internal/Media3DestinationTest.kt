@@ -22,13 +22,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Where media3 is pointed for a path or a temporary sink, and how a file written to the cache is moved to a target
- * afterwards.
- *
- * A sink named by URI is parsed by Android's own `Uri`, which the host stubs do not answer, so its routing is checked
- * on a device.
- */
 class Media3DestinationTest {
   private val root: File = Files.createTempDirectory("media3-destination").toFile()
   private val resolver = mockk<ContentResolver>()
@@ -88,8 +81,6 @@ class Media3DestinationTest {
     error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>().message shouldBe SINK_PARENT_MISSING
   }
 
-  // The host's working directory is writable, so this only passes if the bare name is refused for Android's sake
-  // rather than read against wherever the test runs.
   @Test
   fun `a bare file name is refused because an app cannot write to the working directory`() {
     val error =

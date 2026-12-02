@@ -21,12 +21,7 @@ import java.awt.image.Raster
 import kotlin.test.Test
 import java.awt.color.ColorSpace as AwtColorSpace
 
-/**
- * The picture shapes the JDK read takes apart into stored samples: JPEG, palette, grey and sixteen-bit pictures.
- */
 class OverlayPictureShapeTest {
-  // The JDK tags a grey PNG as linear light, so a converted read lifts every mid grey. ffmpeg draws the stored samples,
-  // and so does the grade, which puts a grey texel where the same grey stored as RGB lands.
   @Test
   fun `a grey PNG on an HDR grade lands where the same grey stored as RGB does`() {
     val levels = intArrayOf(0, 64, 128, 192, 230, 255)
@@ -63,7 +58,6 @@ class OverlayPictureShapeTest {
     }
   }
 
-  // The JDK's JPEG reader converts through an APP2 profile on its own, so a read through it would convert twice.
   @Test
   fun `a tagged JPEG is read as the samples it stores rather than the JDK's conversion`() {
     val jpeg = jpegOf(blocksOf(TEXELS))
@@ -137,7 +131,6 @@ class OverlayPictureShapeTest {
     assertDrawnFrom(png, texels)
   }
 
-  // Every sample is a whole number of eight-bit steps, so the eight-bit form lands where the sixteen-bit one does.
   @Test
   fun `a tagged sixteen bit PNG of whole eight bit steps lands where those codes do`() {
     val codes = intArrayOf(0xFF, 0x80, 0x40, 0xFF, 0x20, 0xC0, 0x60, 0x80)
@@ -152,7 +145,6 @@ class OverlayPictureShapeTest {
     assertDrawnFrom(png, texels)
   }
 
-  // Samples that sit between eight-bit steps tell a sixteen-bit read from one cut to eight bits on the way.
   @Test
   fun `a tagged sixteen bit PNG lands on an HDR grade at its full depth`() {
     val samples = intArrayOf(0x8040, 0x4020, 0xC0A0, 0xFFFF, 0x1234, 0x9876, 0x5555, 0xFFFF)
@@ -187,7 +179,6 @@ class OverlayPictureShapeTest {
     }
   }
 
-  // A sixteen-bit RGBA PNG holding [samples], four to a texel in one row.
   private fun sixteenBitPng(samples: IntArray): ByteArray {
     val raster = Raster.createInterleavedRaster(DataBuffer.TYPE_USHORT, samples.size / 4, 1, 4, null)
     raster.setPixels(0, 0, samples.size / 4, 1, samples)
@@ -211,7 +202,6 @@ class OverlayPictureShapeTest {
   private fun bytesOf(values: IntArray): ByteArray = ByteArray(values.size) { values[it].toByte() }
 
   private companion object {
-    // Where a PNG's IHDR keeps its bit depth and color type, and the color types and depth written here.
     const val BIT_DEPTH = 24
     const val COLOR_TYPE = 25
     const val PALETTE = 3

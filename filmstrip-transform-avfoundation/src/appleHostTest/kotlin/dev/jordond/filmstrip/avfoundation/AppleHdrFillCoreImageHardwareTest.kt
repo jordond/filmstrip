@@ -18,17 +18,6 @@ import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Core Image's HLG decode of a mid-range fill bar on a kept grade, held to the light its own display mapping gives.
- *
- * BT.2100 scales HLG scene light to display light by the scene's luminance raised to the system gamma less one.
- * ColorSync, which Core Image converts through, raises the mean of that luminance and the largest channel instead.
- * A grey reads the same either way, and a saturated color reads brighter by one factor on every channel. The file's
- * codes carry the shared signal, which AppleHdrFillHardwareTest holds on macOS, so the bar matches a video pixel of
- * the same signal inside Core Image and on a display.
- *
- * The `appleHostTest` source set is shared by `macosArm64Test` and `iosSimulatorArm64Test`.
- */
 class AppleHdrFillCoreImageHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
@@ -53,8 +42,6 @@ class AppleHdrFillCoreImageHardwareTest {
       }
     }
 
-  // How far above the shared light Core Image reads [color], as a fraction of it. ColorSync's own display mapping,
-  // measured on macOS 26.6 by converting colors from its HLG space to linear BT.2020 with no video involved.
   private fun coreImageHlgDrift(color: Int): Float {
     val nits = authoredHdrNits(color)
     val scene = hlgSceneFromNits(DoubleArray(3) { nits[it].toDouble() })
@@ -69,12 +56,8 @@ class AppleHdrFillCoreImageHardwareTest {
     const val MID_RED = 0xFFCC3333.toInt()
     const val MID_GREEN = 0xFF33CC33.toInt()
 
-    // What a hardware encode at COLOR_READ_BITRATE leaves on the light of a flat color, largest on its dimmest channel.
-    // Measured up to 0.0074 over the three bars.
     const val ENCODE_TOLERANCE = 0.01f
 
-    // The simulator's encoder leaves the same bar lower, measured 6.58% to 7.25% where the mapping gives 7.76%.
-    // Pinned from both ends, so a change to the decode shows up whichever way it moves.
     val IOS_SIMULATOR_CORE_IMAGE_HLG_DRIFT = 0.064f..0.074f
   }
 }

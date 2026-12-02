@@ -13,13 +13,6 @@ import dev.jordond.filmstrip.effects.filters.internal.FULL_FRAME_VERTEX_SHADER
 import dev.jordond.filmstrip.effects.filters.internal.requireGles3
 import java.nio.ByteBuffer
 
-/**
- * Draws a [Lut] as one media3 pass running [LutShader] over its [LutAtlas].
- *
- * The planner tone maps an HDR source for a [Lut], so a frame processor in HDR here is a bug and is refused by name. A
- * context below OpenGL ES 3, or a table whose atlas does not fit the context's `MAX_TEXTURE_SIZE`, is the device's
- * limit and is refused by name too.
- */
 internal class LutEffect(
   private val lut: Lut,
 ) : GlEffect {
@@ -39,15 +32,11 @@ internal class LutEffect(
     return LutShaderProgram(lut)
   }
 
-  // Compared by value so a preview can tell a re-lowering that changed this pass from one that produced it again.
   override fun equals(other: Any?): Boolean = this === other || (other is LutEffect && lut == other.lut)
 
   override fun hashCode(): Int = lut.hashCode()
 }
 
-/**
- * Refuses a table of [size] grid points by name when its atlas does not fit [maxTextureSize].
- */
 internal fun requireLutFits(
   size: Int,
   maxTextureSize: Int,
@@ -55,9 +44,6 @@ internal fun requireLutFits(
   lutAtlasLimit(size, maxTextureSize)?.let { throw VideoFrameProcessingException(it) }
 }
 
-/**
- * Runs [LutShader] over a frame the same size as the input, with the atlas uploaded once for the life of the program.
- */
 internal class LutShaderProgram(
   lut: Lut,
 ) : BaseGlShaderProgram(false, TEXTURE_POOL_CAPACITY) {

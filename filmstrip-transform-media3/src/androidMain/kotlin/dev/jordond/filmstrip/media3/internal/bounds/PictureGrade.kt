@@ -60,14 +60,8 @@ public data class PictureGrade(
         ).build()
 }
 
-/**
- * The [PictureGrade] this item was laid with, or null for an item that is not a picture on an HDR grade.
- */
 internal val MediaItem.pictureGrade: PictureGrade? get() = localConfiguration?.tag as? PictureGrade
 
-/**
- * Passes every call on to [listener], with each format the loader reports recoloured to [color].
- */
 internal class RecoloredListener(
   private val listener: AssetLoader.Listener,
   private val color: ColorInfo,
@@ -82,12 +76,6 @@ internal class RecoloredListener(
   private fun Format.recolored(): Format = buildUpon().setColorInfo(color).build()
 }
 
-/**
- * Builds the frame processors an export runs, each one reading every picture as sRGB whatever colour its item reports.
- *
- * media3 reads a picture's pixels as sRGB anyway, and an HDR picture reported to it fails on its way into an HDR
- * output, so a [PictureGrade] has to reach the encoder without reaching the frame processor.
- */
 internal class SrgbPictureProcessors(
   private val factory: VideoFrameProcessor.Factory = DefaultVideoFrameProcessor.Factory.Builder().build(),
 ) : VideoFrameProcessor.Factory {
@@ -130,12 +118,6 @@ private class SrgbPictureProcessor(
   }
 }
 
-/**
- * Why media3 cannot lay a solid on a kept HDR grade on [sdkInt], or null when it can.
- *
- * media3 takes a picture onto an HDR output only when it carries a gainmap, and Android offers gainmaps from API 34.
- * See [gainmappedPictures].
- */
 internal fun gainmapLimit(sdkInt: Int): String? =
   if (sdkInt < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
     "media3 lays a solid on an HDR grade as a picture with a gainmap, which needs API 34, and this device runs " +
@@ -144,12 +126,6 @@ internal fun gainmapLimit(sdkInt: Int): String? =
     null
   }
 
-/**
- * Loads pictures the way media3's own image loader does, each one carrying a gainmap that changes none of its pixels.
- *
- * media3 refuses a picture on an HDR output unless it carries a gainmap, and a solid's pixels are painted over by its
- * first effect, so a neutral one is enough to let it through.
- */
 @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal fun gainmappedPictures(context: Context): BitmapLoader =
   NeutralGainmapLoader(

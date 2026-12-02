@@ -35,13 +35,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The end-to-end pass: real clips, real hardware encoders, a real file, read back with the same
- * prober a caller would use.
- *
- * Skipped when a fixture is not among the test APK's resources. The build downloads the published
- * clips into them, so the host needs no ffmpeg.
- */
 class AndroidExportMediaTest : AndroidExportCase() {
   @Test
   fun reportsWhatTheEncodersCanDo() =
@@ -98,14 +91,10 @@ class AndroidExportMediaTest : AndroidExportCase() {
       written.video?.displaySize?.height shouldBeCloseTo 240
     }
 
-  // The top of the encoder's range, which nothing else here reaches. A phone that cannot do 2160
-  // has to say so through the plan, never by writing something smaller in silence.
   @Test
   fun exportsAtFourKOrReportsTheClamp() =
     runTest(timeout = TIMEOUT) {
       val source = probe.fixture(CLIP_LONG)
-      // A software encoder will accept a 4K request and then write whatever it feels like, so the
-      // claim below is about hardware. The emulator is the case this skips.
       assumeTrue("this device has no hardware video encoder", hasHardwareEncoder())
 
       val verdict = probe.filmstrip.plan(composition(source), ExportSpec(heightPx = 2_160))
@@ -128,8 +117,6 @@ class AndroidExportMediaTest : AndroidExportCase() {
           }
         }
 
-      // Whatever the plan settled on is what has to come out, so a clamp is honoured and not
-      // merely announced.
       val written = export(plan)
       written.video?.displaySize?.height shouldBeCloseTo plan.output.size.height
     }
@@ -138,16 +125,10 @@ class AndroidExportMediaTest : AndroidExportCase() {
   fun cancellingLeavesNoPartialFile() =
     runTest(timeout = TIMEOUT) {
       val source = probe.fixture(CLIP_LONG)
-      // Not the cache. A destination the caller named is the one the guarantee is about, and an
-      // intermediate under cacheDir would be swept up whether or not the guarantee holds.
       val output = File(probe.context.filesDir, "cancelled.mp4")
       output.delete()
 
       val plan = probe.plan(composition(source), ExportSpec(heightPx = 360))
-      // Real time, not the test scheduler's: the point is to stop an export that is under way.
-      // Cancelled on Started, not after a fixed window, since a hardware encode outruns
-      // any window worth waiting for and a run that finished first would be checking that a
-      // successful export keeps its file, which is the opposite claim.
       withContext(Dispatchers.Default) {
         val started = CompletableDeferred<Unit>()
         val job =
@@ -157,9 +138,6 @@ class AndroidExportMediaTest : AndroidExportCase() {
             }
           }
         started.await()
-        // A path sink is written to directly, so there is a real file to remove. Waiting for it to
-        // turn up is what stops the assertion below passing on an export that had not opened its
-        // muxer yet, which would be a claim about nothing.
         withClue("the muxer never opened the file, so there was nothing to leave behind") {
           output.appears() shouldBe true
         }
@@ -175,8 +153,6 @@ class AndroidExportMediaTest : AndroidExportCase() {
       val file = probe.fixtureFile(CLIP)
       val source = MediaSource.ofBytes(file.readBytes(), FormatHint.Mp4)
 
-      // Both the probe and the lowering need this as a file, and both reach it through the same
-      // cache, so a buffer that plans is a buffer that encodes.
       val info = export(probe.plan(composition(source), ExportSpec()))
 
       info.duration shouldBeCloseTo probe.infoOf(MediaSource.of(file.path)).duration
@@ -211,7 +187,6 @@ class AndroidExportMediaTest : AndroidExportCase() {
       ?.any { it.isHardwareAccelerated == true } == true
 
   private companion object {
-    // How long the muxer gets to create the file, and how often it is looked for.
     val MUXER_OPENS = 10.seconds
     val POLL = 10.milliseconds
   }

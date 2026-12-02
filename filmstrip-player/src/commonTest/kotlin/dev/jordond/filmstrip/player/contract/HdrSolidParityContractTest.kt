@@ -29,15 +29,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Solids on a kept HDR grade, read through each backend's HDR preview read and its export.
- *
- * An opaque solid ahead of an HDR clip lands on the shared codes of its authored light, a translucent one lands where
- * it blends over the fill in display light, and at every read the preview matches the export. A backend with no HDR
- * encoder has no export to compare with and skips.
- *
- * Camel case test names, for the reason [PlayerEngineContractTest] gives.
- */
 internal abstract class HdrSolidParityContractTest(
   backend: HdrParityBackend,
 ) : HdrParityBackend by backend {
@@ -80,8 +71,6 @@ internal abstract class HdrSolidParityContractTest(
       withClue(misses.joinToString("\n")) { misses.shouldBeEmpty() }
     }
 
-  // Each cell is a solid of its colour with its opacity as the alpha, one span each ahead of the HDR clip. Every read is
-  // the middle of a flat solid, so the edit is laid on a small frame.
   @Test
   fun aTranslucentSolidBlendsOverTheFillInLight() =
     contractTest(HDR_BODY_TIMEOUT) { scope ->
@@ -166,20 +155,15 @@ internal abstract class HdrSolidParityContractTest(
     const val SOLID = AuthoredColors.MID_GREEN
     const val CENTRE = 0.5
 
-    // A point on the HDR fixture's lower strip whose row mirrored about the middle holds a bar about 200 luma codes
-    // darker, so a frame read upside down fails there. The strip is camera footage with grain of a few codes a pixel,
-    // which an encode moves by up to 12, so the read is held to ORIENTATION_TOLERANCE and the centre holds the codes.
     const val OFF_X = 0.328125
     const val OFF_Y = 0.796875
     const val ORIENTATION_TOLERANCE = 32
 
-    // Two pixels in from the edge, clear of any one-pixel scaling seam.
     const val CORNER = 2
     const val OPAQUE_ALPHA = 255
     const val ALPHA_SHIFT = 24
     const val RGB = 0xFFFFFF
 
-    // Each case exports once per transfer and fill, which a backend encoding on the host needs longer for.
     val HDR_BODY_TIMEOUT = 240_000.milliseconds
   }
 }

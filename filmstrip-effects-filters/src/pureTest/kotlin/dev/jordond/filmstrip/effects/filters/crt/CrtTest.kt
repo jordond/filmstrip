@@ -8,9 +8,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import kotlin.test.Test
 
-/**
- * What a [Crt] declares to the planner, and what its shader carries from the signal.
- */
 class CrtTest {
   @Test
   fun declaresItsPlaceBeneathOverlaysAndThatItNeedsSdr() {
@@ -61,7 +58,6 @@ class CrtTest {
     uniforms.getValue("uBarrelK")[0] shouldBe asUniform(CrtParams.of(Crt()).barrelK)
   }
 
-  // Through an array, since toFloat alone keeps the whole double on js and a uniform only has 32 bits.
   private fun asUniform(value: Double): Float = floatArrayOf(value.toFloat())[0]
 }
 

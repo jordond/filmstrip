@@ -14,10 +14,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/**
- * Runs children past a short deadline, so the stop a deadline sets off is shown to be the same `q`, then terminate
- * sequence a cancelled export goes through.
- */
 class ProcessDeadlineTest {
   private val directory = Files.createTempDirectory("filmstrip-process-deadline").toFile()
   private val pidFile = File(directory, "child.pid")
@@ -28,7 +24,6 @@ class ProcessDeadlineTest {
     directory.deleteRecursively()
   }
 
-  // sleep never reads its stdin, so it is only gone once the grace for `q` has passed and it was terminated.
   @Test
   fun `a child that ignores q is terminated once its grace has passed`() =
     runTest(timeout = TEST_TIMEOUT) {
@@ -53,8 +48,6 @@ class ProcessDeadlineTest {
       childIsGone()
     }
 
-  // The shell runs its sleep as a child of its own and keeps it, so the sleep holds the pipes after the shell is gone.
-  // Linux leaves a read on them blocked until the sleep ends.
   @Test
   fun `a child whose own child holds its pipes is stopped with it`() =
     runTest(timeout = TEST_TIMEOUT) {
@@ -80,7 +73,6 @@ class ProcessDeadlineTest {
       output.stdout.trim() shouldBe "listed"
     }
 
-  // The script writes its process id and then runs [body] as that same process.
   private fun script(body: String): File =
     File(directory, "child").apply {
       writeText("#!/bin/sh\necho $$ > '${pidFile.path}'\n$body\n")
@@ -99,7 +91,6 @@ class ProcessDeadlineTest {
     val GRACE = 500.milliseconds
     val TEST_TIMEOUT = 20.seconds
 
-    // The deadline, the stop's grace twice over and room for a loaded machine, and far short of the sleep.
     val HELD_PIPES_BOUND = 5.seconds
   }
 }

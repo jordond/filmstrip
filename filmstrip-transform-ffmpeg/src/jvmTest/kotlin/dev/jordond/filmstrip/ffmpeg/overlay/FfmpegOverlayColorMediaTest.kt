@@ -56,15 +56,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Overlay pictures that describe their color some way other than an ICC profile alone, drawn by this ffmpeg in the
- * color core gives them.
- *
- * Every [ColorPictures] PNG, the sixteen-bit PQ and HLG ones among them, is exported over a flat fill on an SDR, a PQ
- * and an HLG grade and held against [pictureSrgbCodes] and [pictureLight] through the nits blend. ffmpeg's own SDR
- * picture branch is pinned to ignore every color chunk, since the codes core gives a tagged picture reach it as an
- * untagged PNG. One preview frame checks the preview draws a `cICP` picture the way the export does.
- */
 class FfmpegOverlayColorMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -89,8 +80,6 @@ class FfmpegOverlayColorMediaTest {
       fixture.assertHdrLandings(landings(), HdrTransfer.Hlg, "filmstrip-color")
     }
 
-  // ffmpeg's PNG decoder tags a frame from cICP, gAMA, cHRM and sRGB but no stage of the branch converts on a tag, so
-  // the merged frame is byte for byte the untagged picture's. A build that starts converting on one fails here first.
   @Test
   fun `the SDR picture branch draws every color chunk the way it draws an untagged picture`() {
     if (!fixture.available()) return
@@ -135,7 +124,6 @@ class FfmpegOverlayColorMediaTest {
       assertNear(read, expected, "${picture.name} in a preview frame")
     }
 
-  // Every eight-bit and sixteen-bit PNG, with where core puts its texel.
   private fun landings(): List<ColorLanding> =
     ColorPictures.PNGS.map(::landingOf) + ColorPictures.HDR_PNGS.map(::landingOf)
 
@@ -153,8 +141,6 @@ class FfmpegOverlayColorMediaTest {
     return ColorLanding(picture.name, png, pictureSrgbCodes(color, texel).single(), pictureLight(color, texel))
   }
 
-  // The frame this ffmpeg merges [png] onto through the SDR picture branch the catalogue lowers, over a black [base],
-  // as the base format's raw planes. The branch is the one the catalogue lowers for the untagged picture.
   private fun branchOutput(
     png: ByteArray,
     base: String,
@@ -204,7 +190,6 @@ class FfmpegOverlayColorMediaTest {
   private companion object {
     const val RGBA = 4
 
-    // One picture per color chunk kind: cICP, gAMA alone, gAMA with cHRM, and an sRGB chunk.
     val CHUNK_KINDS =
       listOf(
         ColorPictures.CICP_DISPLAY_P3,
@@ -213,7 +198,6 @@ class FfmpegOverlayColorMediaTest {
         ColorPictures.SRGB_CHUNK,
       )
 
-    // An eight-bit BT.709 base and a ten-bit PQ BT.2020 one, as lavfi sources the size of the frame [SDR] lays out.
     val BASES =
       listOf(
         "color=c=black:s=640x360:r=25,format=yuv420p",

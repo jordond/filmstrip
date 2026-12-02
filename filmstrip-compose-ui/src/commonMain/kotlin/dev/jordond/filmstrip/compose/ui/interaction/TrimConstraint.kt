@@ -110,12 +110,6 @@ public sealed interface TrimConstraint {
 
 private fun TimeRange.endOr(duration: Duration): Duration = endExclusive ?: duration
 
-/**
- * The range with the moved end pulled back inside a length of `minimum..maximum` .
- *
- * The end that did not move stays where it is, so a handle dragged past its limit stops rather than pushing the other
- * one along.
- */
 private fun TimeRange.clampedTo(
   minimum: Duration,
   maximum: Duration,
@@ -127,8 +121,6 @@ private fun TimeRange.clampedTo(
 
   return when (handle) {
     TrimHandle.Start -> {
-      // The end is pushed out first where there is not enough room behind it for the shortest
-      // range, so the handle that moved is clamped against an end the minimum can actually fit.
       val end = endOr(duration).coerceIn(shortest, duration)
       val lowest = (end - longest).coerceAtLeast(Duration.ZERO)
       val highest = (end - shortest).coerceAtLeast(lowest)

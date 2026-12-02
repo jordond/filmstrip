@@ -26,9 +26,6 @@ class ArrowScrubGestureTest {
     val recorder = Recorder()
     val gesture = recorder.gesture()
 
-    // The reported position stays pinned at 10s throughout, the way a relaxed scrub's position
-    // does while a seek is still in flight. A repeat re-reading it would seek 11s three times
-    // instead of accumulating.
     gesture.advance(1.seconds, currentPosition = { 10.seconds }) { it }
     gesture.advance(1.seconds, currentPosition = { 10.seconds }) { it }
     gesture.advance(1.seconds, currentPosition = { 10.seconds }) { it }

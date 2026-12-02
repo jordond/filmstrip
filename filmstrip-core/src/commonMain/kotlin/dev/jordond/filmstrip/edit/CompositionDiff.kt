@@ -93,7 +93,6 @@ private fun Composition.timeline(): Timeline =
     },
   )
 
-// Kept apart from the timeline so a frame's revision, which hashes the timeline, ignores which audio track plays.
 private fun Composition.audioTracks(): List<List<AudioTrackId?>> =
   tracks.map { track ->
     track.clips.map { it.audioTrack }
@@ -165,8 +164,6 @@ private data class ClipRendering(
   val audioEffects: List<AudioEffectSpec>,
 )
 
-// A 64-bit multiplicative accumulator over each part's hashCode, so the revision has more headroom
-// than the 32 bits a single hashCode() call would leave a cache key this collision-sensitive.
 private const val HASH_SEED = -3750763034362895579L
 private const val HASH_MULTIPLIER = 1099511628211L
 

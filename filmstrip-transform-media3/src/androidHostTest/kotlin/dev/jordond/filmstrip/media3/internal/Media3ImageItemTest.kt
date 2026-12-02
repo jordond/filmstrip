@@ -46,14 +46,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a still lowers onto a media3 item.
- *
- * media3 asks three things of an image that it never asks of a video: a duration to hold it for, a
- * rate to hold it at, and a MIME type to choose its image loader by. Each of them is read off the
- * resolved clip here rather than decided in the backend, and none of it needs a decoder, so the
- * whole file runs on a host with `android.net.Uri` stubbed out.
- */
 class Media3ImageItemTest {
   @BeforeTest
   fun stubUri() {
@@ -79,8 +71,6 @@ class Media3ImageItemTest {
       .imageDurationMs shouldBe 3.seconds.inWholeMilliseconds
   }
 
-  // The trim is collapsed into the span before the plan is handed over, so a still whose span is
-  // shorter than the length it declares is held for the span and clipped by nothing.
   @Test
   fun `a trimmed still is held for its span and carries no clipping configuration`() {
     val composition = composition(clip(declared = 10.seconds, span = 4.seconds))
@@ -94,9 +84,6 @@ class Media3ImageItemTest {
     item.mediaItem.clippingConfiguration shouldBe MediaItem.ClippingConfiguration.UNSET
   }
 
-  // media3 counts its own image duration in whole milliseconds, which is its limit. A still's slots
-  // at 30 fps are never a whole number of them, so the field lands on the nearest, both ways. The
-  // length the still is laid out by is the exact one either way.
   @Test
   fun `a still's slots round media3's own millisecond field to the nearest`() {
     val down = outputSlotTime(31, FrameRate.of(30))
@@ -115,8 +102,6 @@ class Media3ImageItemTest {
       .imageDurationMs shouldBe 1067
   }
 
-  // media3 rejects a zero on that field, which is what a slot shorter than a millisecond would round
-  // down to, so the field is clamped to one.
   @Test
   fun `a still one slot shorter than a millisecond is lowered rather than rejected`() {
     val slot = outputSlotTime(1, FrameRate.of(SUB_MILLISECOND_RATE))
@@ -202,8 +187,6 @@ class Media3ImageItemTest {
       .effects shouldBe emptyList()
   }
 
-  // The rounded field never moves what comes after the still. A clip after one opens on its own
-  // first slot, read in the middle of the timeline where the error would have piled up.
   @Test
   fun `the clip after a still opens on its own first slot`() {
     val still = clip(declared = outputSlotTime(31, FrameRate.of(30)))
@@ -215,8 +198,6 @@ class Media3ImageItemTest {
     spans[1].start shouldBe outputSlotTime(outputSlotsOf(after.span, FrameRate.of(30)).first, FrameRate.of(30))
   }
 
-  // Read off the output rather than pinned to a number here, since the cadence a still is held at is
-  // the one the whole composition is encoded at and the planner is what settles it.
   @Test
   fun `a still is held at the rate the output was resolved to`() {
     val composition = composition(clip(), frameRate = FrameRate.of(24))
@@ -224,8 +205,6 @@ class Media3ImageItemTest {
     composition.firstItem().frameRate shouldBe composition.output.frameRate.wholeRateAtOrAbove
   }
 
-  // Neither a cached copy of a byte buffer nor a content:// reference is guaranteed to carry a file
-  // extension, and media3 falls back to guessing from one when the item names no type.
   @Test
   fun `the item names the format the still was read as`() {
     val composition = composition(clip(format = "png"))
@@ -237,8 +216,6 @@ class Media3ImageItemTest {
       .mimeType shouldBe "image/png"
   }
 
-  // A frame reader picks its path off this and nothing else, so a run of clips is laid out and the
-  // photo in the middle of it is the one that has to come back marked.
   @Test
   fun `only the photo in a run of clips is marked a still`() {
     val composition = composition(videoClip(), clip(span = 3.seconds), videoClip(), content = TrackContent.Video)
@@ -259,7 +236,6 @@ class Media3ImageItemTest {
     photo.covers(2.seconds + 500.milliseconds) shouldBe true
   }
 
-  // The gap is laid as a transparent still, and a reader that skipped it fell through to the clip after it.
   @Test
   fun `a readback inside a leading gap draws the gap's still rather than the clip after it`() {
     val composition = composition(videoClip(at = 1.seconds), content = TrackContent.Video, trackStart = 1.seconds)
@@ -326,9 +302,6 @@ class Media3ImageItemTest {
       path = path,
     )
 
-  /**
-   * A still declared for [declared] and laid for [span], reported the way core's probe reports one.
-   */
   private fun clip(
     declared: Duration = 3.seconds,
     span: Duration = declared,
@@ -346,9 +319,6 @@ class Media3ImageItemTest {
       sourceIndex = 0,
     )
 
-  /**
-   * A one second video clip, for the runs a still has to be told apart from.
-   */
   private fun videoClip(
     at: Duration = Duration.ZERO,
     hdrTransfer: HdrTransfer? = null,
@@ -385,10 +355,8 @@ class Media3ImageItemTest {
     )
 
   private companion object {
-    // A rate whose one slot is shorter than a millisecond.
     const val SUB_MILLISECOND_RATE = 3_000
 
-    // Halfway through a one second lead, and on the 30 fps grid.
     val IN_GAP = 500.milliseconds
   }
 }

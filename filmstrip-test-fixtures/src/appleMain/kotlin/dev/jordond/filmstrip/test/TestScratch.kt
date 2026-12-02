@@ -9,19 +9,8 @@ import platform.Foundation.NSProcessInfo
 import platform.Foundation.timeIntervalSinceDate
 import kotlin.time.Duration.Companion.days
 
-/**
- * The directory an Apple test process writes its files under, so two processes on one machine never share a name.
- *
- * Every process gets a directory of its own under [AppleScratch.defaultRoot]. Directories other processes left behind
- * are removed once they have gone a day without a change.
- */
 @OptIn(ExperimentalForeignApi::class)
 public object TestScratch {
-  /**
-   * This process's directory, with a trailing slash, created on the first read.
-   *
-   * Reading it also sweeps stale sibling directories from [AppleScratch.defaultRoot].
-   */
   public val directory: String by lazy {
     val root = AppleScratch.defaultRoot
     sweepStale(root, NSDate())
@@ -37,12 +26,6 @@ public object TestScratch {
     path
   }
 
-  /**
-   * Removes every directory under [root] that carries the test prefix and was last modified more than a day before
-   * [now].
-   *
-   * Anything else under [root] is left alone, and a directory that can't be read or removed is skipped.
-   */
   internal fun sweepStale(
     root: String,
     now: NSDate,

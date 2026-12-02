@@ -40,13 +40,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Plans read for their colour: which clip is tone mapped, what an HDR export keeps, and what a clip on SD
- * primaries writes.
- */
 class PlannerColorTest : PlannerCase() {
-  // Nothing here encodes HDR, so an untouched grade written into an 8-bit file is the washed-out
-  // frame the pixels decode to. The curve runs ahead of every effect, and only on the graded clip.
   @Test
   fun `tone-maps only the clip that carries a grade`() {
     val composition = Composition(listOf(Track(listOf(Clip(graded), Clip(landscape)))))
@@ -56,14 +50,11 @@ class PlannerColorTest : PlannerCase() {
     val matrix = TONE_MAP_BT2020_TO_BT709.red
     Regex("geq=").findAll(graph).count() shouldBe 1
     Regex("colorchannelmixer=rr=${matrix.r}:rg=${matrix.g}:rb=${matrix.b}").findAll(graph).count() shouldBe 1
-    // The tone-mapped clip's frames, and every frame the graph hands the encoder.
     Regex("setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv").findAll(graph).count() shouldBe 2
     graph shouldNotContain "zscale"
     graph shouldNotContain "tonemap"
   }
 
-  // A copy would already preserve this clip's grade untouched, so the rotation is what forces the
-  // tone map this test is actually about.
   @Test
   fun `reports the tone map it performs`() {
     val composition = Composition(listOf(Track(listOf(Clip(graded, effects = listOf(Rotate(90)))))))
@@ -74,9 +65,6 @@ class PlannerColorTest : PlannerCase() {
       listOf(AdjustmentKind.HdrToneMapped)
   }
 
-  // Without lut1d, geq and colorchannelmixer there is no curve to run, and claiming the tone map
-  // anyway would write the grade straight into an SDR file and call it done. The rotation rules out the copy that
-  // would otherwise have preserved the grade with no tone map needed at all.
   @Test
   fun `refuses a graded source on a build that cannot run the tone curve`() {
     val composition = Composition(listOf(Track(listOf(Clip(graded, effects = listOf(Rotate(90)))))))
@@ -88,10 +76,6 @@ class PlannerColorTest : PlannerCase() {
       "neither encode it nor tone-map it"
   }
 
-  // The device measured an HDR-capable encoder, so the grade rides straight through to it instead
-  // of being tone-mapped, and the codec ladder pins to the one profile that can carry it. A copy
-  // would preserve HDR without ever touching this code, so the source carries a codec this backend
-  // cannot copy and the plan is forced to actually encode.
   @Test
   fun `keeps hdr and writes the encoder's own pixel format when the device can encode it`() {
     val source = MediaSource.of("/clips/graded-mpeg2.mov")
@@ -111,8 +95,6 @@ class PlannerColorTest : PlannerCase() {
     invocation.filterGraph shouldContain "format=pix_fmts=${encoder.hdrPixelFormat}"
   }
 
-  // An HLG source is not PQ, and writing it as PQ would tag the file with a curve the pixels were
-  // never graded to.
   @Test
   fun `carries HLG rather than assuming PQ`() {
     val hlg = MediaSource.of("/clips/hlg.mov")

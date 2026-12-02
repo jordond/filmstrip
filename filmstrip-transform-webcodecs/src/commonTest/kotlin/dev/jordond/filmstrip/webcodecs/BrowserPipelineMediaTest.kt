@@ -31,10 +31,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 
-/**
- * The export loop on its own: what it encodes for a render, where each frame lands on the output
- * grid, and what it does when a run stops part way.
- */
 class BrowserPipelineMediaTest {
   @Test
   fun aRunEncodesEverySlotThePlanCountedOnTheSharedGrid() =
@@ -52,8 +48,6 @@ class BrowserPipelineMediaTest {
         .decodedFrames shouldBe result.encodedFrames
     }
 
-  // A track that opens late fills its lead slots with the fill alone before the first clip, and
-  // those slots count toward the same progress the clip carries on.
   @Test
   fun aLateTrackEncodesItsLeadAheadOfTheClip() =
     runTest {
@@ -75,7 +69,6 @@ class BrowserPipelineMediaTest {
         .decodedFrames shouldBe result.encodedFrames
     }
 
-  // The loop is Kotlin so a run can stop between frames, and one that stops writes nothing more.
   @Test
   fun aRunThatStopsBetweenFramesEncodesNoFurther() =
     runTest {
@@ -97,8 +90,6 @@ class BrowserPipelineMediaTest {
       reported shouldBe STOP_AT
     }
 
-  // Nothing has been drawn yet, so the only thing holding the sink open is the stream the first pull is
-  // waiting on.
   @Test
   fun aRunCancelledDuringItsFirstDecodeClosesTheStream() =
     runTest {
@@ -157,7 +148,6 @@ class BrowserPipelineMediaTest {
       closes shouldBe 1
     }
 
-  // No frame is drawn on an audio-only run, so nothing is reported against a frame count either.
   @Test
   fun anAudioOnlyRunMixesWithoutReportingProgress() =
     runTest {

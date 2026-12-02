@@ -20,12 +20,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The seek back to a held slot, with the player's thread run inline and media3's answers raised by hand.
- *
- * The player rests paused on [RESTING_MS], the millisecond the held slot floors to, which is the one seek media3
- * would skip.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3RepresentTest {
   @Test
@@ -109,8 +103,6 @@ class Media3RepresentTest {
       rig.seeks.target shouldBe null
     }
 
-  // media3 keeps playWhenReady on once it has ended, so a seek back would play the last slot out again. A player that
-  // dropped its late frames at the end rests on an earlier slot, and is still sent to the last one.
   @Test
   fun `a player that ran to its end is stopped before the seek back draws its last slot`() =
     runTest {
@@ -126,8 +118,6 @@ class Media3RepresentTest {
       verify(exactly = 0) { rig.player.seekTo(RESTING_MS) }
     }
 
-  // A play asked for right after the surface went reaches the player before the seek back is issued, which would take
-  // the playing player back to the slot it rested on.
   @Test
   fun `a seek back for a surface that went is dropped once the player was told to play`() =
     runTest {
@@ -218,7 +208,6 @@ class Media3RepresentTest {
       rig.seeks.target shouldBe null
     }
 
-  // media3's clock stops a slot or two behind the last frame it drew, and that frame is the one the playhead reports.
   @Test
   fun `a paused player is seeked back to the slot of the frame it shows and not to where its clock stopped`() =
     runTest {
@@ -237,7 +226,6 @@ class Media3RepresentTest {
       verify(exactly = 0) { rig.player.seekTo(RESTING_MS) }
     }
 
-  // The surface took its frame with it, and the clock the engine mirrors still reads from before the seek back.
   @Test
   fun `the playhead stays on the slot a paused player showed once the seek back for a lost surface has landed`() =
     runTest {
@@ -254,7 +242,6 @@ class Media3RepresentTest {
       rig.seeks.position() shouldBe SHOWN
     }
 
-  // A slow decoder leaves the frame on screen behind the clock, and the surface took what named it.
   @Test
   fun `a paused player whose clock reads past the frame it showed is seeked back to that frame`() =
     runTest {
@@ -272,9 +259,6 @@ class Media3RepresentTest {
       rig.seeks.position() shouldBe SHOWN
     }
 
-  /**
-   * A coordinator over a paused player, with every post run inline and frames reaching a surface.
-   */
   private class Rig(
     scope: TestScope,
     loaded: Boolean = true,
@@ -331,19 +315,14 @@ class Media3RepresentTest {
     const val RATE = 30
     val LENGTH = 3.seconds
 
-    // Slot 21 of a 30 fps edit starts on a whole millisecond, so the player rests on the slot's own time.
     const val RESTING_MS = 700L
 
-    // Slot 45, a second and a half in, which is also a whole millisecond.
     val ASKED = 1_500.milliseconds
 
-    // Slot 24, three slots on from where the clock stopped.
     val SHOWN = 800.milliseconds
 
-    // Slot 27, three slots past the frame shown.
     const val AHEAD_MS = 900L
 
-    // Slot 89, the last of the three seconds, which media3 is handed floored to its millisecond.
     const val LAST_SLOT_MS = 2_966L
   }
 }

@@ -14,9 +14,6 @@ import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
 
-/**
- * An overlay picture carried onto an HDR grade's signal by [hdrOverlayRaster], read back off the PNG it writes.
- */
 class HdrOverlayRasterTest {
   @Test
   fun `each texel's color lands at the signal its light is written at`() {
@@ -32,7 +29,6 @@ class HdrOverlayRasterTest {
     }
   }
 
-  // The color stays straight, so the graph decodes it to light apart from the alpha it reads as the blend's mask.
   @Test
   fun `alpha is widened to sixteen bits and leaves the color it rides on unmultiplied`() {
     val raster = rasterOf(StoredPicture(StoredSamples.Argb(TEXELS), ROW, null), HdrTransfer.Pq)
@@ -74,7 +70,6 @@ class HdrOverlayRasterTest {
   private companion object {
     const val OPAQUE = 0xFF shl 24
 
-    // A mid tone at three alphas, then the first color wholly transparent.
     val TEXELS = intArrayOf(0xFF1E90FF.toInt(), 0x80808080.toInt(), 0x4040A040, 0x001E90FF)
     val ROW = Size(TEXELS.size, 1)
   }

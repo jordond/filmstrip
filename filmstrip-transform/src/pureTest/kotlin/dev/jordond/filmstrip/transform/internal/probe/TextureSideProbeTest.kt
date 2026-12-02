@@ -4,9 +4,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * How a backend's longest texture side is read, kept and floored at what its graphics API promises.
- */
 class TextureSideProbeTest {
   @Test
   fun `a context that cannot be read answers the floor`() {

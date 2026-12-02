@@ -30,9 +30,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What media3 is handed for a blur and a vignette, and the figures their steps read a kept grade through.
- */
 class SpatialGlEffectHostTest {
   @Test
   fun aBlurAndAVignetteResolveToAPassCarryingTheKeptGrade() {
@@ -103,7 +100,6 @@ class SpatialGlEffectHostTest {
     uniforms.getValue("uCeiling").single() shouldBe domain.ceiling
   }
 
-  // The shader's toSignal, on the figures it is handed.
   private fun HdrColorMatrixUniforms.toSignal(light: Float): Double =
     (light.toDouble().pow(ootfGamma.toDouble()) / white).pow(1.0 / displayGamma)
 

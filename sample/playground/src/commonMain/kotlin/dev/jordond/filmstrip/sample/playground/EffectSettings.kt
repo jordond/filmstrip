@@ -21,9 +21,6 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.math.roundToInt
 
-/**
- * An aspect ratio the playground can crop to, with the label its chip shows and the constant the code listing names.
- */
 internal enum class CropChoice(
   val label: String,
   val aspect: AspectRatio?,
@@ -37,9 +34,6 @@ internal enum class CropChoice(
   Portrait("9:16", AspectRatio.Portrait, "AspectRatio.Portrait"),
 }
 
-/**
- * A Ken Burns move, the rectangle it starts on and the one it ends on.
- */
 internal enum class KenBurnsMove(
   val label: String,
   val from: NormalizedRect,
@@ -50,10 +44,6 @@ internal enum class KenBurnsMove(
   Pan("PAN", NormalizedRect(0f, 0.2f, 0.6f, 0.8f), NormalizedRect(0.4f, 0.2f, 1f, 0.8f)),
 }
 
-/**
- * One colour effect the playground has a slider for: its range, the value that leaves the frame alone and the call
- * that applies it.
- */
 internal enum class ColorControl(
   val label: String,
   val call: String,
@@ -68,9 +58,6 @@ internal enum class ColorControl(
   Invert("Invert", "invert", 0f..1f, 0f),
 }
 
-/**
- * A starting look, the colour values its chip sets. Anything it leaves out goes back to neutral.
- */
 internal enum class Look(
   val label: String,
   val values: Map<ColorControl, Float>,
@@ -85,10 +72,6 @@ internal enum class Look(
   Negative("NEGATIVE", mapOf(ColorControl.Invert to 1f)),
 }
 
-/**
- * The effects the playground applies to its clip. Every default leaves the frame as it was, and only the values that
- * differ from it reach the edit and the code listing.
- */
 internal data class EffectSettings(
   val rotation: Int = 0,
   val flipHorizontal: Boolean = false,
@@ -101,22 +84,13 @@ internal data class EffectSettings(
   val kenBurns: Boolean = false,
   val move: KenBurnsMove = KenBurnsMove.PushIn,
 ) {
-  /**
-   * The value [control] is set to, its neutral value when it was never moved.
-   */
   fun value(control: ColorControl): Float = color[control] ?: control.neutral
 
-  /**
-   * These settings with [control] at [value], dropping it from [color] when that is neutral.
-   */
   fun withColor(
     control: ColorControl,
     value: Float,
   ): EffectSettings = copy(color = if (value == control.neutral) color - control else color + (control to value))
 
-  /**
-   * These settings with every colour value taken from [look].
-   */
   fun withLook(look: Look): EffectSettings =
     copy(
       color =
@@ -126,16 +100,9 @@ internal data class EffectSettings(
         },
     )
 
-  /**
-   * Whether the colour values are exactly the ones [look] sets.
-   */
   fun showsLook(look: Look): Boolean = ColorControl.entries.all { value(it) == (look.values[it] ?: it.neutral) }
 }
 
-/**
- * The edit [settings] describe over [source], one clip with an effect for each value that is not a default, in the
- * order the code listing shows them.
- */
 @OptIn(ExperimentalFilmstripApi::class)
 internal fun effectsEdit(
   source: MediaSource,
@@ -165,9 +132,6 @@ internal fun effectsEdit(
     }
   }
 
-/**
- * Which stage of the plan an effect runs in, which also picks its colour in the chain strip.
- */
 internal enum class Stage(
   val label: String,
 ) {
@@ -176,18 +140,12 @@ internal enum class Stage(
   Motion("PAN & ZOOM"),
 }
 
-/**
- * One effect in the chain strip, the settings that remove it and its label.
- */
 internal data class ChainItem(
   val stage: Stage,
   val label: String,
   val without: EffectSettings,
 )
 
-/**
- * Every effect [settings] turn on, in the order the plan runs them.
- */
 internal fun chainOf(settings: EffectSettings): List<ChainItem> =
   buildList {
     if (settings.rotation !=
@@ -214,9 +172,6 @@ internal fun chainOf(settings: EffectSettings): List<ChainItem> =
     }
   }
 
-/**
- * The aspect and height of what [settings] produce, such as `OUT 9:16 · 720 TALL`.
- */
 internal fun outputLabel(settings: EffectSettings): String {
   val turned = settings.rotation % 180 != 0
   val aspect = settings.crop.aspect?.let { settings.crop.label } ?: if (turned) "9:16" else "16:9"
@@ -224,10 +179,6 @@ internal fun outputLabel(settings: EffectSettings): String {
   return "OUT $aspect · $height"
 }
 
-/**
- * The Kotlin that builds the same effects as [settings], one list of parts per line, in the order [effectsEdit] adds
- * them.
- */
 internal fun effectsCode(settings: EffectSettings): List<List<CodePart>> {
   fun call(
     name: String,
@@ -277,9 +228,6 @@ internal fun effectsCode(settings: EffectSettings): List<List<CodePart>> {
   }
 }
 
-/**
- * How [value] of [control] reads beside its slider, degrees for hue and a plain number otherwise.
- */
 internal fun valueLabel(
   control: ColorControl,
   value: Float,
@@ -293,7 +241,4 @@ private fun rectCode(rect: NormalizedRect): String =
       "${floatLiteral(rect.bottom)})"
   }
 
-/**
- * The listing for [settings] as plain text.
- */
 internal fun effectsCodeText(settings: EffectSettings): String = codeText(effectsCode(settings))

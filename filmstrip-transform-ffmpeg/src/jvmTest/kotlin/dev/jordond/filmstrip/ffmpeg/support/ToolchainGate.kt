@@ -14,15 +14,6 @@ import dev.jordond.filmstrip.test.encodesHdr
 import kotlinx.coroutines.runBlocking
 import kotlin.system.exitProcess
 
-/**
- * Why this host cannot run the ffmpeg suite, or null when it can.
- *
- * The toolchain is looked up the way the backend looks it up, so a missing ffmpeg or ffprobe, one below the floor or
- * one without the bitstream filter a copy ends on, is refused by the same check the library runs and named by its
- * message. A toolchain that passes must also write HDR, since every HDR test
- * reads the ten-bit encoder the floor build always carries. The message names the encoder the HDR probe reached, which
- * on a Mac is `hevc_videotoolbox` rather than libx265.
- */
 internal suspend fun suiteToolchainProblem(config: FfmpegConfig = FfmpegConfig()): String? {
   val located = ToolchainLocator(config, ProcessRunner()).toolchain()
   if (located is ToolchainResult.Unavailable) {
@@ -48,10 +39,6 @@ internal suspend fun suiteToolchainProblem(config: FfmpegConfig = FfmpegConfig()
     "Set $VARIABLE to an ffmpeg $FLOOR build whose HDR encoder works to run them."
 }
 
-/**
- * Exits non-zero naming the problem when [suiteToolchainProblem] finds one, so the build stops before a single test
- * runs.
- */
 fun main() {
   val problem = runBlocking { suiteToolchainProblem() } ?: return
   System.err.println(problem)

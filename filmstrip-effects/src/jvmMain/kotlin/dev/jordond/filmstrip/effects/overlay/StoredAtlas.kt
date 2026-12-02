@@ -11,19 +11,6 @@ import dev.jordond.filmstrip.picture.animated.FrameSamples
 import dev.jordond.filmstrip.picture.animated.compositeFrames
 import java.util.IdentityHashMap
 
-/**
- * Composites every frame of [read] and lays them out as the cells of one atlas picture.
- *
- * The frames are composited by core, and a frame stored as a still WebP is decoded by [decoder], all of them in one
- * [OverlayPictureDecoder.decodeAll] call. Each decoded frame is let go as it is composited, so the decoded frames and
- * the atlas are never both held in full beyond the copies the atlas needs. The atlas is eight bits a channel unless the
- * file stores sixteen.
- *
- * @return The atlas as a [StoredRead.Read] of the size [AnimatedFlipbookRead.Drawn.grid] gives, with the color the file
- * describes. [StoredRead.Unread] when a frame needs a decoder and there is none, and the decoder's own answer when it
- * cannot read, is stopped at its deadline or does not draw a frame. [StoredRead.Undrawn] with core's sentence when
- * a frame cannot be composited.
- */
 internal fun storedAtlas(
   read: AnimatedFlipbookRead.Drawn,
   decoder: OverlayPictureDecoder?,
@@ -63,8 +50,6 @@ internal fun storedAtlas(
   return StoredRead.Read(StoredPicture(samples, atlas, read.color))
 }
 
-// Decodes [stills] in one call and puts each picture in [decoded] under the bytes it came from, or answers the read
-// that stopped it. The call's own list of pictures is out of reach once this returns, so only [decoded] holds them.
 private fun decodedInto(
   decoded: IdentityHashMap<ByteArray, DecodedPicture>,
   stills: List<ByteArray>,
@@ -82,7 +67,6 @@ private fun decodedInto(
   return null
 }
 
-// The samples of a decoded frame in the form core composites, which a code of eight bits is scaled to by 257.
 private fun DecodedPicture.frameSamples(): FrameSamples =
   when (val stored = samples) {
     is StoredSamples.Argb -> {
@@ -101,7 +85,6 @@ private fun DecodedPicture.frameSamples(): FrameSamples =
     }
   }
 
-// The packed ARGB code of the texel at [index], each sample rounded to the nearest code of eight bits.
 private fun ShortArray.packedAt(index: Int): Int {
   val at = index * RGBA
   val alpha = code(this[at + 3])
@@ -113,39 +96,21 @@ private fun ShortArray.packedAt(index: Int): Int {
 
 private fun code(sample: Short): Int = ((sample.toInt() and WIDE) + WIDEN / 2) / WIDEN
 
-/**
- * What an animated picture's atlas is once it is ready for a graph.
- */
 internal sealed interface AnimatedGraph {
-  /**
-   * The graph opens [picture].
-   */
   class Ready(
     val picture: GraphPicture,
     val limits: List<Degradation> = emptyList(),
   ) : AnimatedGraph
 
-  /**
-   * The atlas cannot be made, for the reason [message] gives.
-   */
   class Refused(
     val message: String,
   ) : AnimatedGraph
 
-  /**
-   * The decode of the frames was stopped at its deadline.
-   */
   class Failed(
     val timedOut: FilmstripError.TimedOut,
   ) : AnimatedGraph
 }
 
-/**
- * The atlas of [read] as the picture the graph of a grade opens, an SDR grade through [sdrAtlasImage] and an HDR one
- * through [hdrOverlayRaster].
- *
- * The composited atlas is held only for the length of this call, so a caller keeps the finished form and nothing else.
- */
 internal fun animatedGraph(
   read: AnimatedFlipbookRead.Drawn,
   decoder: OverlayPictureDecoder?,
@@ -174,17 +139,10 @@ private const val UNREAD_ANIMATED =
     "decodes, and this catalogue was built without a picture decoder. Build the catalogue with the backend's picture " +
     "decoder, or use a GIF or an APNG."
 
-/**
- * Why an animated picture whose atlas is [size] cannot be opened by ffmpeg, which refuses a frame past its own limit.
- */
 internal fun animatedPastFrameLimit(size: Size): String =
   "The ${size.width}x${size.height} atlas of this animated picture is past ffmpeg's frame size limit, so ffmpeg " +
     "cannot open it. Use fewer frames or a smaller picture."
 
-/**
- * Why an animated picture whose atlas of [size] is held at [bytesPerTexel] bytes a texel is refused when a frame may
- * hold [ceiling] bytes at most.
- */
 internal fun animatedAtlasTooLarge(
   size: Size,
   bytesPerTexel: Int,

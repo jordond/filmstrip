@@ -48,23 +48,6 @@ import kotlin.js.JsAny
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * Reads a source's metadata with mediabunny, the same demuxer the export pipeline already opens
- * the source with.
- *
- * Registered the way `FfmpegProber` is, so `Filmstrip.probe()` and every backend that asks a
- * chained prober for a web source get a real audio track and, for HEVC, a real bit depth, rather
- * than the failure core's own platform prober answers with on a target that carries no demuxer.
- *
- * A source with video has its first key frame decoded, which adds a few milliseconds to a probe and more where the
- * browser starts a hardware decoder, about 160 ms for HEVC on a Mac. A codec the browser has no decoder for is refused
- * with [missingVideoDecoder] and a frame that does not decode with [undecodableSource]. Starting a decoder to tell the
- * two apart is stopped at [deadline] and refused as [FilmstripError.TimedOut], and so is the read of the key frame.
- *
- * @param deadline How long the key frame read and the decoder start may each wait.
- * @param firstSample Reads and decodes the first key frame of a track, or answers null when there is none.
- * @param decoderStarts Starts a decoder for a config and answers how it ended within the given time.
- */
 internal class BrowserProber(
   private val deadline: Duration = PROBE_DEADLINE_BASE,
   private val firstSample: suspend (InputVideoTrack) -> VideoSample? = ::firstSampleOf,
@@ -101,17 +84,10 @@ internal class BrowserProber(
     }
   }
 
-  // A track with no decoder config, or one this browser has no decoder for, is never decoded. A first sync sample that
-  // gives no frame is damaged only once a decoder for its config is known to start, since a browser can answer a config
-  // as supported and still have no decoder to run it.
   private suspend fun firstFrameOf(track: InputVideoTrack): FirstFrame {
     val config = awaitCatching { track.getDecoderConfig().await() }.getOrNull() ?: return FirstFrame.NoDecoder
     val supported = awaitCatching { VideoDecoder.isConfigSupported(config).await().supported }.getOrDefault(false)
     if (!supported) return FirstFrame.NoDecoder
-    // mediabunny gives getFirstKeyPacket and getSample no abort, so a read that outlives the deadline is only
-    // cancelled here. awaitOwned closes a sample that lands afterwards and the caller closes the reader, but the
-    // decode underneath may still run to its end.
-    // The deadline runs on the default dispatcher so it counts real time, where a test dispatcher skips its delays.
     val read =
       withContext(Dispatchers.Default) {
         withTimeoutOrNull(deadline) { SampleRead(awaitCatching { firstSample(track) }.getOrNull()) }
@@ -135,11 +111,6 @@ internal class BrowserProber(
 
   private enum class FirstFrame { Decodes, Damaged, NoDecoder, SampleExpired, DecoderStartExpired }
 
-  /**
-   * Reads what [file] carries, which is the same answer probing that file later gives.
-   *
-   * @return What the file carries, or null when it reads as neither video nor audio.
-   */
   suspend fun probe(file: EncodedFile): MediaInfo? {
     val reader = file.reader()
     return try {
@@ -149,9 +120,6 @@ internal class BrowserProber(
     }
   }
 
-  // The bitrate is the whole file's, so it describes a track only while that track is the only one. A file carrying
-  // both gives it to the video, which is the larger part of it by far, and leaves the audio's null rather than counting
-  // the same bytes twice. A source read through a stream has no byte count to work from.
   private suspend fun readInfo(
     reader: SourceReader,
     fileBytes: Long?,
@@ -218,8 +186,6 @@ internal class BrowserProber(
     )
   }
 
-  // For an MP4 mediabunny's default disposition is the enabled flag in the track header, and for Matroska the track's
-  // default flag. A track in a container with no such flag is never flagged.
   private suspend fun InputAudioTrack.toTrackInfo(
     id: AudioTrackId,
     bitrate: Bitrate?,
@@ -245,11 +211,6 @@ private suspend fun firstSampleOf(track: InputVideoTrack): VideoSample? {
   return VideoSampleSink(track).getSample(key.timestamp).awaitOwned { it?.close() }
 }
 
-/**
- * Bit depth for HEVC, read from the profile digit in the codecs parameter string: 1 and 3 are
- * eight-bit profiles, 2 is Main10. Every other codec has no depth findable this way, and answers
- * null here the same as it does on every other platform.
- */
 private fun hevcBitDepth(codecParameterString: String?): Int? {
   val profile =
     codecParameterString
@@ -264,10 +225,6 @@ private fun hevcBitDepth(codecParameterString: String?): Int? {
   }
 }
 
-/**
- * The fraction as a single number. A denominator of zero, which no real track reports, reads as
- * square so a bad file cannot hand back a non-finite ratio.
- */
 private fun Rational.toFloat(): Float = if (den == 0.0) 1f else (num / den).toFloat()
 
 private fun String?.toColorSpace(): ColorSpace =

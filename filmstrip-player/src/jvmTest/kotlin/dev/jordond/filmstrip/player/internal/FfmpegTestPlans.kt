@@ -14,12 +14,6 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * The fixture composition lowered for the preview the way the engine lowers it, once per test JVM.
- *
- * Resolving probes the fixture with the real toolchain, so the grid and the duration a test reads off it are the ones a
- * pump opened on it counts against.
- */
 internal fun fixturePlan(): PreviewPlan = FIXTURE_PLAN
 
 private val FIXTURE_PLAN: PreviewPlan by lazy {
@@ -32,11 +26,6 @@ private val FIXTURE_PLAN: PreviewPlan by lazy {
   }
 }
 
-/**
- * Opens whatever [open] hands back for each position a caller asks for, in place of spawning ffmpeg.
- *
- * Records every position it opened at, so a suite can tell whether a caller spawned at all.
- */
 internal class StreamPlanner(
   private val open: (at: Duration) -> PreviewStreamResult,
 ) : FfmpegPreviewPlanner(CONTRACT_COMPONENTS) {
@@ -49,15 +38,6 @@ internal class StreamPlanner(
   ): PreviewStreamResult = open(at).also { opened += at }
 }
 
-/**
- * A stream opened at [startPosition] that hands over [frames] frames and then ends with [status].
- *
- * Each frame's single byte is its index from the stream's head, so a test can tell which frame a caller kept. Once
- * closed it reads back no status, the way a process the caller killed does.
- *
- * @param readGate Holds the read after the last frame until it completes.
- * @param failure What the stream classifies a failed exit as, or null for one carrying the status and [stderr].
- */
 internal class IndexedStream(
   override val startPosition: Duration,
   private val frames: Int,

@@ -26,12 +26,6 @@ import kotlin.js.toJsString
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The browser mapping, and what releasing one of its sources frees.
- *
- * Whether a URL is still live is asked of the browser rather than of the string, since revoking is
- * the one thing about an object URL that leaves the string looking exactly the same.
- */
 class PlatformFilesWebTest {
   @Test
   fun aPickedFileReadsAsAnObjectUrl() =
@@ -69,7 +63,6 @@ class PlatformFilesWebTest {
       withClue("a released still should no longer be readable") { source.isReadable() shouldBe false }
     }
 
-  // Two picks are two URLs, so releasing one has to leave the other alone.
   @Test
   fun releasingOnePickLeavesAnotherPickReadable() =
     runTest {
@@ -130,17 +123,10 @@ class PlatformFilesWebTest {
     PlatformFile(WebFile.FileWrapper(BrowserFile(arrayOf<JsAny?>(CONTENT.toJsString()).toJsArray(), name)))
 
   private companion object {
-    /**
-     * What the file behind every pick here holds. Nothing reads the bytes, only whether they can
-     * still be reached.
-     */
     const val CONTENT = "filmstrip"
   }
 }
 
-/**
- * Enough of a fetch response to say whether the URL still names anything.
- */
 private external interface FetchResponse : JsAny {
   val ok: Boolean
 }

@@ -29,16 +29,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Seeks the desktop engine takes while it plays, each landing on a slot and then playing on to the end.
- *
- * The pump a seek opens can run out soon after, near the end of a composition or when its process fails, and the
- * seek still completes on its own slot before the end or the failure is reported.
- */
 class JvmSeekWhilePlayingMediaTest {
-  // Under an audio track that outlasts the video, the last slot holds the video's last frame like every other slot of
-  // the held tail. A seek to the end while playing shows that frame and lands on its slot rather than on the end,
-  // which no frame sits on, and playback then ends at the end.
   @Test
   fun `a seek to the end while playing lands on the last slot`() =
     contractTest { scope ->
@@ -70,8 +61,6 @@ class JvmSeekWhilePlayingMediaTest {
       }
     }
 
-  // Every slot of the held tail carries the video's last frame, so a seek into the middle of it while playing lands on
-  // its own slot. Playback then goes on from there through every slot the tail has left and ends at the end.
   @Test
   fun `a seek into the held tail while playing lands on its own slot and plays the tail out`() =
     contractTest { scope ->
@@ -101,7 +90,6 @@ class JvmSeekWhilePlayingMediaTest {
         registration.cancel()
 
         recorder.seekCompletions.last().position shouldBe landing
-        // The ticker reads the playhead between frames as well, so a slot repeats until the next one is up.
         val played = slotsPresented(positions.dropWhile { it != landing }, duration)
         played.filterIndexed { index, at -> index == 0 || played[index - 1] != at } shouldBe (slot..tail.last).toList()
         recorder.events
@@ -111,8 +99,6 @@ class JvmSeekWhilePlayingMediaTest {
       }
     }
 
-  // The seek's process fails because the source has gone from disk since the composition loaded. The seek still
-  // completes, on the slot it asked for since nothing moved the playhead off it, and only then is the failure reported.
   @Test
   fun `a seek whose process fails while playing lands on its own slot and fails`() =
     contractTest { scope ->
@@ -126,7 +112,6 @@ class JvmSeekWhilePlayingMediaTest {
         loaded.shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the first frame to land") { recorder.playhead != null }
         subject.engine.play()
-        // The pump already running holds the file open, so only the one the seek spawns finds it gone.
         source.delete() shouldBe true
         val before = recorder.seekCompletions.size
         subject.engine.seekTo(VANISHED_SEEK, SeekAccuracy.Exact)
@@ -146,23 +131,14 @@ class JvmSeekWhilePlayingMediaTest {
     }
 
   private companion object {
-    // The fixture runs 1.5s and the pump reads forward at about a millisecond a frame, so this is
-    // real time plus a cold spawn rather than a decode budget.
     val END_BUDGET = 30.seconds
 
-    // Inside the audio tail composition's held tail and clear of both its ends, part way into a frame period.
     val TAIL_SEEK = 1_210.milliseconds
 
-    // Well inside the clip and a third of the way into a frame period.
     val VANISHED_SEEK = 510.milliseconds
   }
 }
 
-/**
- * The fixture's video cut short of its audio, so the composition holds the video's last frame over the rest.
- *
- * The audio runs the whole [CLIP_LENGTH] and the video stops a third of the way short of it.
- */
 private fun jvmAudioTailComposition(): Composition {
   val source = MediaSource.of(jvmFixtureClip())
   return Composition(
@@ -174,9 +150,6 @@ private fun jvmAudioTailComposition(): Composition {
   )
 }
 
-/**
- * The video of [file] over [CLIP_LENGTH], on a track that drops its audio so the preview runs the filter graph.
- */
 private fun jvmVideoCompositionOf(file: File): Composition =
   Composition(
     tracks =
@@ -188,11 +161,6 @@ private fun jvmVideoCompositionOf(file: File): Composition =
       ),
   )
 
-/**
- * The output slots [composition] holds its video's last frame over, read off the lowering the engine plays.
- *
- * Fails the test when the preview refuses the composition.
- */
 private suspend fun heldTailIn(composition: Composition): LongRange =
   when (
     val result =

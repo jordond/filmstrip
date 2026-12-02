@@ -133,10 +133,6 @@ class FillOrderTest {
   }
 }
 
-/**
- * An effect that places itself in [EffectStage.Composite] the way an overlay does, with nothing to
- * draw, so a test can see where the planner and the fill order put one.
- */
 private class FakeOverlay(
   override val id: EffectId,
 ) : EffectSpec {

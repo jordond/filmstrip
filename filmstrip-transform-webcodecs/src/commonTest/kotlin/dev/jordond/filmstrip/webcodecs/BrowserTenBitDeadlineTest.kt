@@ -31,10 +31,6 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the plan's ten-bit check ends when its frame read is still waiting at the deadline, with an injected read so
- * nothing real decodes inside the window.
- */
 class BrowserTenBitDeadlineTest {
   @Test
   fun aFrameReadThatNeverSettlesFailsAsTimedOutRatherThanNotTenBit() =

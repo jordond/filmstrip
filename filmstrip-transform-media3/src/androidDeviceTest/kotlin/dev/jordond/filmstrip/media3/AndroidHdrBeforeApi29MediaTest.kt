@@ -16,12 +16,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 
-/**
- * Media3's own refusal to decode an HDR source below API 29, which the limits page names.
- *
- * The plan refuses every way of handling an HDR clip that decodes it there, with [hdrDrawLimit] as its reason, so
- * the export never starts and fails part way through.
- */
 class AndroidHdrBeforeApi29MediaTest {
   private val probe = Media3ExportProbe()
 
@@ -40,7 +34,6 @@ class AndroidHdrBeforeApi29MediaTest {
     }
 
   private companion object {
-    // Below the fixture's own 720, so the export re-encodes rather than copies.
     const val HEIGHT = 360
   }
 }

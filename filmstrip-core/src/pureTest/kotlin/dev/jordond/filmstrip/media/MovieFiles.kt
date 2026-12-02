@@ -6,8 +6,6 @@ import dev.jordond.filmstrip.test.MovieBoxes.fullBox
 import dev.jordond.filmstrip.test.MovieBoxes.u32
 import kotlin.time.Duration
 
-// Builders the movie length tests share, each laying out the boxes of a small MP4 field by field.
-
 internal fun movieFile(
   children: ByteArray,
   ahead: ByteArray = ByteArray(0),

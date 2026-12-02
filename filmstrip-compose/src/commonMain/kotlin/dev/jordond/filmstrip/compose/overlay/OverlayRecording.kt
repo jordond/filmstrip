@@ -38,7 +38,6 @@ internal class RecordedElement(
 
   var size: IntSize = IntSize.Zero
 
-  // The redraw request the content was last recorded after, and the one the element's place in the order was taken on.
   var recorded: Int = -1
   var ordered: Int = -1
   var order: Int = 0
@@ -77,7 +76,6 @@ public fun ComposedOverlayState.rememberRecording(
     state.recordings += recording
     onDispose {
       state.recordings -= recording
-      // A bake waiting on this element's draw looks again and finds it gone.
       state.draws.update { it + 1 }
     }
   }
@@ -100,7 +98,6 @@ public fun Modifier.overlayDrawOrder(recording: OverlayRecording?): Modifier =
     drawWithContent {
       val state = element.state
       val asked = state.redraw.intValue
-      // Only the first draw after a request counts, since that pass draws every element and a later one may not.
       if (asked > element.ordered) {
         element.ordered = asked
         element.order = ++state.orders

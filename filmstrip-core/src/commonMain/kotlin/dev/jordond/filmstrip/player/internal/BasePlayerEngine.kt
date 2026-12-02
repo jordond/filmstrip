@@ -123,11 +123,8 @@ public abstract class BasePlayerEngine(
       onLateFrame = { landed -> if (!chase.isSeeking) emitPosition(landed) },
     )
 
-  // Whether the shuttle running interrupted playback, which ending it starts again.
   private var resumeAfterShuttle = false
 
-  // Seeks taken during a shuttle. One waits for the next frame to be asked for, then rides on it and completes when
-  // it shows, so a frame asked for before the seek never completes it.
   private var waitingSeeks: List<Duration> = emptyList()
   private var ridingSeeks: List<Duration> = emptyList()
 
@@ -340,9 +337,6 @@ public abstract class BasePlayerEngine(
     isScrubbing = false
     onScrubbingChanged(false)
 
-    // Every seek taken during the scrub was relaxed to Nearest, so the frame on screen is a sync
-    // sample rather than the one under the finger. Settling is a fresh request and resolves like
-    // any other.
     val target = scrubTarget ?: return
     scrubTarget = null
     heldPlayhead = landingOf(target)
@@ -377,7 +371,6 @@ public abstract class BasePlayerEngine(
     finishShuttle(resume = resumeAfterShuttle)
   }
 
-  // Leaves the shuttle with the frame on screen as the playhead, then starts the transport when asked to.
   private fun finishShuttle(resume: Boolean) {
     pump.end()
     shuttleRate = null
@@ -394,8 +387,6 @@ public abstract class BasePlayerEngine(
     }
   }
 
-  // A seek taken while shuttling moves the shuttle and never reaches the chase. It completes on the next frame asked
-  // for, or straight away when the frame it asks for is the one showing.
   private fun seekShuttle(position: Duration) {
     val landing = landingOf(position)
     waitingSeeks = waitingSeeks + landing
@@ -430,8 +421,6 @@ public abstract class BasePlayerEngine(
     isReleased = true
     listeners = emptyList()
     onRelease()
-    // After onRelease, so a backend tears its platform down against the state it was left in rather
-    // than racing a cancellation through it.
     scope.cancel()
   }
 
@@ -442,9 +431,6 @@ public abstract class BasePlayerEngine(
    * failure never leaves a caller waiting on a completion that cannot come.
    */
   protected fun setStatus(status: PlaybackStatus) {
-    // The chase runs whether or not the axis moved. A backend that reaches Ready, is not yet
-    // seekable, and says Ready again once it is would otherwise leave a queued seek waiting
-    // forever behind an early return.
     val moved = this.status != status
     this.status = status
     if (moved) {
@@ -579,9 +565,6 @@ public abstract class BasePlayerEngine(
     position: Duration,
     resolution: SeekResolution,
   ) {
-    // Both resolutions emit. A superseded request never reached the platform, so its completion is
-    // synthesised, and a caller that waits for one before issuing the next seek would otherwise
-    // wedge on the first request a burst threw away.
     if (!chase.isSeeking) heldPlayhead = null
     if (resolution == SeekResolution.Landed) emitPosition(position)
     emitEvent(PlaybackEvent.SeekCompleted(position))
@@ -597,16 +580,12 @@ public abstract class BasePlayerEngine(
     if (next.isPlaying) ticker.start() else ticker.stop()
     syncHeldRedraw()
 
-    // A listener that changes an axis from inside onStateChanged re-enters here. The nested call
-    // records the newer snapshot and returns, and this loop delivers it, so no listener is left
-    // holding a state older than the one a sibling already saw.
     if (isPublishing) return
     isPublishing = true
     try {
       var delivered = next
       while (true) {
         val recipients = listeners
-        // Re-read on each call: a listener that cancelled during this dispatch stops hearing.
         recipients.forEach { if (it in listeners) it.onStateChanged(delivered) }
         if (snapshot == delivered) break
         delivered = snapshot
@@ -617,7 +596,6 @@ public abstract class BasePlayerEngine(
   }
 
   private companion object {
-    // Roughly display rate. positionFlow(tick) snaps this down to whatever a collector asked for.
     val DEFAULT_POSITION_TICK = 16.milliseconds
   }
 }

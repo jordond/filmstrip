@@ -78,21 +78,6 @@ import platform.CoreText.kCTTextAlignmentLeft
 import platform.CoreText.kCTTextAlignmentRight
 import kotlin.math.ceil
 
-/**
- * Draws [text] into an image sized to the glyphs it actually covers, laid out by [laidOutText].
- *
- * The raster is counted by [textRasterFits] before it is allocated, at [TEXT_TEXEL_BYTES] a texel with the band
- * [drawnBandBytes] gives, and one past [ceiling] is refused with the reason [textTooLargeToDraw] gives. One that fits
- * but that Core Graphics cannot make is refused with the reason [textAllocationFailed] gives. Text in a face whose
- * line stands taller than [CORE_TEXT_TALLEST_LINE], which Core Text measures as nothing at all, is refused with the
- * reason [textTooTallToLayOut] gives.
- *
- * @param frame The frame the text is drawn on, which every fraction in [style] is measured against.
- * @param ceiling The most bytes the raster may hold at its peak, [PICTURE_PEAK_CEILING] by default.
- * @param bitmapOf Makes the bitmap context a raster of the given width and height is drawn into, or null when it
- * cannot, which refuses the raster.
- * @return The drawn text, or why there is none.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun rasterizeText(
   text: String,
@@ -111,15 +96,6 @@ internal fun rasterizeText(
     }
   } ?: TextRaster.Empty
 
-/**
- * Lays [text] out in [style] on [frame] and hands [use] the framesetter, the range it covers, the block it measures in
- * whole pixels and how tall one line of its face stands from ascent to descent. Everything made here is released once
- * [use] returns. It gives null when the text, the frame or its face leaves nothing to lay out.
- *
- * Laid out in two passes. The first wraps at the authored maximum width and reports the width the text really used,
- * the second re-lays it in a box tight to that, so an alignment is measured against the text itself, not a width it
- * never reached. Both are as tall as [UNBOUNDED].
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun <T> laidOutText(
   text: String,
@@ -179,17 +155,6 @@ internal fun <T> laidOutText(
   return laidOut
 }
 
-/**
- * Renders the laid-out text into a bitmap and wraps it for Core Image as bare codes, or refuses it before [bitmapOf]
- * runs when the raster does not fit under [ceiling]. A bitmap [bitmapOf] cannot make, or one Core Graphics cannot copy
- * into an image, is refused with the reason [textAllocationFailed] gives.
- *
- * The bitmap holds sixteen bits a component, premultiplied and little endian, so a translucent texel keeps its
- * straight color to within one sixteen-bit step over its alpha.
- *
- * A bitmap context is already bottom-left with +Y up, which is the space CoreText draws in and the
- * space Core Image measures in, so nothing is flipped on the way through.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("LongParameterList")
 private fun draw(
@@ -239,10 +204,6 @@ private fun draw(
   return TextRaster.Drawn(pixels)
 }
 
-/**
- * A [width] by [height] bitmap context of [TEXT_TEXEL_BYTES] a texel, premultiplied and little endian, with rows
- * exactly as wide as their texels. It is null when Core Graphics cannot make one.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun textBitmap(
   width: Int,
@@ -263,13 +224,6 @@ internal fun textBitmap(
   return context
 }
 
-/**
- * The font [style] asks for, at the size its capitals stand [target] pixels tall.
- *
- * A style names a cap height, not an em size, so the same number reads as the same visual
- * weight whatever typeface it lands on. Cap height is measured on a probe-sized face and scaled
- * from there, since it is a ratio of the point size.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun fontFor(
   style: TextStyle,
@@ -281,8 +235,6 @@ private fun fontFor(
   CFRelease(probe)
 
   val plain = named(style.resolvedFontFamily, size) ?: return null
-  // Named weights below bold need a descriptor match, not a trait, and a family that has no
-  // medium answers with its regular anyway, so the closer of the two faces is the regular one.
   if (style.weight != FontWeight.Bold) return plain
 
   val bold =
@@ -311,9 +263,6 @@ private fun named(
   return font ?: CTFontCreateUIFontForLanguage(kCTFontUIFontSystem, size, null)
 }
 
-/**
- * The paragraph style carrying the alignment, or null when it could not be built.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun paragraphStyle(alignment: TextAlignment): CTParagraphStyleRef? =
   memScoped {
@@ -328,15 +277,6 @@ private fun paragraphStyle(alignment: TextAlignment): CTParagraphStyleRef? =
     CTParagraphStyleCreate(setting.ptr, 1u)
   }
 
-/**
- * The attribute dictionary CoreText lays the string out with.
- *
- * Built through `CFDictionaryCreate`. A Kotlin map will not do, since the attribute names are
- * `CFStringRef` constants and those do not bridge into a dictionary as keys. What comes back is a dictionary with
- * no recognised keys in it, and CoreText silently lays out with its defaults.
- *
- * [color] is the foreground color every glyph run is drawn in.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun attributesOf(
   font: CTFontRef,
@@ -368,14 +308,10 @@ private fun attributesOf(
       )
     }
 
-  // The dictionary retains what it holds, so this reference has done its job.
   CGColorRelease(ink)
   return attributes
 }
 
-/**
- * The color [argb] packs, in the same space the bitmap is drawn in so nothing is converted on the way.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun cgColorOf(argb: Int): CGColorRef? =
   memScoped {
@@ -409,24 +345,10 @@ private const val RGBA = 4
 private const val BYTE = 0xFF
 private const val FULL = 255.0
 
-// The height Core Text is asked to lay a block out in when the text should be as tall as it needs. CGFloat.MAX
-// overflows Core Text's layout arithmetic, so it never reads as unbounded. A block this tall is past every raster
-// ceiling, so text Core Text would cut off at it is refused by its size before it draws.
 private const val UNBOUNDED = 1_000_000_000.0
 
-/**
- * The tallest line, in pixels, Core Text lays out. A block holding a line any taller measures as nothing at all.
- *
- * This is Core Text's limit, not filmstrip's, measured on macOS and the iOS simulator with any height to lay the
- * block out in.
- */
 internal const val CORE_TEXT_TALLEST_LINE: Double = 10_000_000.0
 
-/**
- * The reason text is refused when one [line] of its face, in pixels, stands taller than [CORE_TEXT_TALLEST_LINE].
- *
- * It names Core Text, since the limit is Core Text's own and not a ceiling of filmstrip's.
- */
 internal fun textTooTallToLayOut(line: Long): String =
   "The text is too large to draw. A line of it stands $line pixels tall, and Core Text lays out no line taller " +
     "than ${CORE_TEXT_TALLEST_LINE.toLong()} pixels."

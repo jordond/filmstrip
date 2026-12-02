@@ -38,13 +38,6 @@ import platform.darwin.dispatch_get_main_queue
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * How often a preview item's failure is reported, and what a failed item does with a later play.
- *
- * A failed status comes from an item over a file that isn't there, the one way a test can make AVFoundation fail an
- * item, so everything after the status moves is the engine's real path. A stop short is posted on the item the way
- * AVFoundation posts it, which leaves a healthy item ready.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleItemFailureMediaTest {
   init {
@@ -86,10 +79,6 @@ class AppleItemFailureMediaTest {
       }
     }
 
-  /**
-   * The main queue is held so the notification lands while the item is still undecided, which leaves the status to
-   * move on its own read afterwards.
-   */
   @Test
   fun `an item that says it stopped short before it fails still fails once and moves the status`() =
     contractTest { scope ->
@@ -296,10 +285,6 @@ class AppleItemFailureMediaTest {
       }
     }
 
-  /**
-   * The stop is posted from the state change that starts the rebuild, while the old item is still watched. Its hop to
-   * the engine's dispatcher then lands behind the rest of the rebuild, on an engine holding a fresh item.
-   */
   @Test
   fun `a stop short that lands after its item was replaced is not reported`() =
     contractTest { scope ->
@@ -319,9 +304,6 @@ class AppleItemFailureMediaTest {
       }
     }
 
-  /**
-   * The main queue is held so the item names no error when its stop lands, which leaves the notification's to report.
-   */
   @Test
   fun `a stop short reports the platform's error and the later status read adds no failure`() =
     contractTest { scope ->
@@ -415,9 +397,6 @@ class AppleItemFailureMediaTest {
   private val ContractRecorder.failures: List<PlaybackError>
     get() = events.filterIsInstance<PlaybackEvent.Failed>().map { it.error }
 
-  /**
-   * Waits for [count] failures, then for the callbacks the last one raised to land, and checks no more came of them.
-   */
   private suspend fun ContractRecorder.awaitQuietFailures(
     count: Int,
     engine: AvPlayerEngine,

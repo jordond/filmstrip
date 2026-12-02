@@ -45,14 +45,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.fail
 
-/**
- * Holds [evaluatedImage] to core's evaluator on every texel of an image laid out each way ImageIO hands out stored
- * samples, with every texel its own color and every row padded past its texels, and to refusing any other layout.
- *
- * The result is sixteen-bit little endian RGBA, its alpha straight and kept from an eight-bit layout that stores one.
- * A picture whose result would not fit in a [Long] count of bytes, or whose peak passes the ceiling it is read under,
- * is refused before any of it is read. Every depth in [EVALUATED_DEPTHS] has a layout read.
- */
 @OptIn(ExperimentalForeignApi::class)
 class YcbcrBitmapTest {
   @Test
@@ -161,7 +153,6 @@ class YcbcrBitmapTest {
     }
   }
 
-  // The first texel of image whose result is not evaluator on its own samples, or null when every one is.
   private fun miss(
     name: String,
     image: CGImageRef,
@@ -194,8 +185,6 @@ class YcbcrBitmapTest {
     }
   }
 
-  // The sixteen-bit red, green, blue and alpha evaluator gives a texel whose red, green and blue hold the red
-  // difference, luma and blue difference, with its alpha kept when it is stored.
   private fun expected(
     evaluator: YcbcrEvaluator,
     texel: Texel,
@@ -206,9 +195,6 @@ class YcbcrBitmapTest {
     return rgb.map { (it * MAX).roundToInt() } + alpha
   }
 
-  /**
-   * One stored texel, red, green, blue and alpha at the image's depth.
-   */
   private data class Texel(
     val red: Int,
     val green: Int,
@@ -218,9 +204,6 @@ class YcbcrBitmapTest {
     fun toByteArray(): ByteArray = byteArrayOf(red.toByte(), green.toByte(), blue.toByte(), alpha.toByte())
   }
 
-  /**
-   * An eight-bit layout ImageIO may hand out, the bitmap info that names it and where it stores each channel.
-   */
   private class EightBitLayout(
     val name: String,
     val info: UInt,
@@ -228,8 +211,6 @@ class YcbcrBitmapTest {
     val bytes: (Texel) -> ByteArray,
   )
 
-  // An eight-bit texel each of the first five columns and three rows gives its own value on every channel, repeating
-  // past them.
   private fun texelOf(
     x: Int,
     y: Int,
@@ -240,23 +221,16 @@ class YcbcrBitmapTest {
     return Texel(10 + 40 * column + 7 * line, green, 30 + 20 * column + 60 * line, 64 + 45 * column)
   }
 
-  // A ten-bit texel each of the first five columns and three rows gives its own value on every channel.
   private fun tenBitTexelOf(
     x: Int,
     y: Int,
   ): Texel = Texel(40 + 160 * x + 30 * y, 900 - 100 * x - 150 * y, 120 + 80 * x + 240 * y, 0)
 
-  // A ten-bit texel packed into a little endian word, red highest and two unused bits above it.
   private fun packed(texel: Texel): ByteArray {
     val word = (texel.red shl 20) or (texel.green shl TEN) or texel.blue or (3 shl 30)
     return ByteArray(TEXEL) { (word shr (8 * it)).toByte() }
   }
 
-  /**
-   * A [width] by [height] image of [bitDepth]-bit samples laid out as [info] says, [row] bytes a row, each texel the
-   * four bytes [texel] gives and the bytes past them in a row set to 0xEE. Rows repeat every three, so [texel] is read
-   * for the first three only.
-   */
   private fun image(
     width: Int,
     height: Int,

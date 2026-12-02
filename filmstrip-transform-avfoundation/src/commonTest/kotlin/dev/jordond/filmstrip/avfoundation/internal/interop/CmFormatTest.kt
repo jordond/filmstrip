@@ -17,9 +17,6 @@ import platform.CoreMedia.kCMMediaType_Video
 import platform.Foundation.NSURL
 import kotlin.test.Test
 
-/**
- * The format hint a passthrough writer input is handed, read off the first track of a fixture clip.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CmFormatTest {
   @Test

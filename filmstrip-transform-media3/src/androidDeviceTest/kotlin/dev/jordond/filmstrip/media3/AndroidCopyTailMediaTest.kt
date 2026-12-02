@@ -18,10 +18,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a copy keeps of the last frame's length when the source's last frame lasts longer than the ones before it,
- * read off the written container against the source's own on every API level.
- */
 class AndroidCopyTailMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -46,8 +42,6 @@ class AndroidCopyTailMediaTest {
       }
     }
 
-  // The last frame is the source's second sync sample, so a snapped trim that opens on it copies that frame alone, and
-  // its length has to be counted from where the copy opens.
   @Test
   fun aSnappedCopyOfJustTheLastFrameKeepsItsLength() =
     runTest(timeout = TIMEOUT) {
@@ -69,8 +63,6 @@ class AndroidCopyTailMediaTest {
       videoTrackLength(copy) shouldBe LAST_FRAME_LASTS
     }
 
-  // A trim that starts inside the last frame, within snapWithin of the sync sample that frame is, opens the copy on that
-  // sample, and the frame's length is still counted from there.
   @Test
   fun aSnappedCopyStartingInsideTheLastFrameKeepsItsLength() =
     runTest(timeout = TIMEOUT) {
@@ -92,7 +84,6 @@ class AndroidCopyTailMediaTest {
       videoTrackLength(copy) shouldBe LAST_FRAME_LASTS
     }
 
-  // A container declaring a track length shorter than its samples must not cost the copy the samples past it.
   @Test
   fun aCopyOfASourceDeclaringALengthShorterThanItsSamplesKeepsEverySample() =
     runTest(timeout = TIMEOUT) {
@@ -111,8 +102,6 @@ class AndroidCopyTailMediaTest {
       videoSampleTimes(copy) shouldBe videoSampleTimes(declaring)
     }
 
-  // Rewrites the duration of every tkhd and mdhd box in place, whichever box version carries it. A tkhd counts in the
-  // mvhd's time scale and an mdhd in its own.
   private fun declareTrackLength(
     file: File,
     millis: Int,
@@ -120,7 +109,6 @@ class AndroidCopyTailMediaTest {
     val bytes = file.readBytes()
     val movieScale = boxesOf(bytes, "mvhd").single().let { (at, wide) -> timescaleOf(bytes, at, wide) }
     for ((at, wide) in boxesOf(bytes, "tkhd")) {
-      // After the version, two times, the track id and a reserved word.
       val value = millis.toLong() * movieScale / 1000
       if (wide) writeLong(bytes, at + 32, value) else writeInt(bytes, at + 24, value)
     }
@@ -131,7 +119,6 @@ class AndroidCopyTailMediaTest {
     file.writeBytes(bytes)
   }
 
-  // Where each box of type sits, by its type tag, and whether it is the wide version.
   private fun boxesOf(
     bytes: ByteArray,
     type: String,
@@ -142,7 +129,6 @@ class AndroidCopyTailMediaTest {
       .map { at -> at to (bytes[at + 4].toInt() == 1) }
   }
 
-  // The ticks a second an mvhd or mdhd at the tag counts in, after the version and two times.
   private fun timescaleOf(
     bytes: ByteArray,
     at: Int,
@@ -176,7 +162,6 @@ class AndroidCopyTailMediaTest {
     val INSIDE_LAST_FRAME = 20.milliseconds
     const val SHORT_COPY_SOURCE = "android_copy_tail_source.mp4"
 
-    // Longer than the 1/30 s frames before it, and not a whole number of milliseconds.
     val LAST_FRAME_LASTS = 50.milliseconds + 111.microseconds
   }
 }

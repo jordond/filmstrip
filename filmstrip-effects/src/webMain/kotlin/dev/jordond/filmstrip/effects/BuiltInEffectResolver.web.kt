@@ -127,18 +127,12 @@ public actual class BuiltInEffectResolver internal constructor(
     }
   }
 
-  // The matrix goes in as authored, in the encoded domain it was written against. A compositor
-  // rendering into an eight-bit canvas multiplies it straight into the sample, and one keeping a
-  // grade runs the shared arm of HDR_COLOR_MATRIX_GLSL around it, which moves the light into that
-  // same domain and back. Either way the entries the pass carries are the ones the caller wrote.
   private fun EffectSpec.toColorPass(): EffectResolution {
     val matrix = checkNotNull(colorMatrixOf(this)).toColumnMajor4x4()
 
     return resolved(WebGlPass(COLOR_MATRIX_PROGRAM, mapOf(COLOR_MATRIX to matrix)))
   }
 
-  // An overlay measures against the frame entering it, which is the clip's for a clip overlay and
-  // the output's for a composition one.
   private fun ImageOverlay.toOverlay(
     capabilities: RenderCapabilities,
     attributes: Attributes,
@@ -188,8 +182,6 @@ public actual class BuiltInEffectResolver internal constructor(
     }
   }
 
-  // The atlas was composited when the picture was decoded, whatever the page's texture side, so the side is held here.
-  // Each output frame draws the cell the file's own timeline names, through the same cell window a sprite sheet uses.
   private fun ImageOverlay.animatedOverlay(
     atlas: AnimatedAtlas,
     capabilities: RenderCapabilities,
@@ -209,8 +201,6 @@ public actual class BuiltInEffectResolver internal constructor(
     return EffectResolution.Resolved(PlatformEffect(WebGlOverlay(source, atlas.grid.size, drawAt, atlas.color)))
   }
 
-  // Laid out against the frame an export writes and only resampled to the frame entering it, so a
-  // preview breaks its lines on the same words.
   private fun TextOverlay.toOverlay(
     capabilities: RenderCapabilities,
     attributes: Attributes,
@@ -252,8 +242,6 @@ public actual class BuiltInEffectResolver internal constructor(
     return resolved(WebGlPass(TEXTURE_PROGRAM) { time -> regionAt(time, span).matrix() })
   }
 
-  // filmstrip measures from the top-left with +Y down. A GL texture measures from the bottom-left
-  // with +Y up, so the retained rect's bottom edge becomes the sampling origin.
   private fun NormalizedRect.matrix(): FloatArray =
     columnMajor(
       scaleU = width,
@@ -262,8 +250,6 @@ public actual class BuiltInEffectResolver internal constructor(
       offsetV = 1f - bottom,
     )
 
-  // A quarter turn swaps the frame's sides, so the output's u runs along the source's v. Each turn is a permutation of
-  // the unit square, read back from the output to the source, which is the inverse of the counter-clockwise turn.
   private fun Rotate.toPass(): EffectResolution {
     if (degrees.mod(QUARTER_TURN) != 0) return EffectResolution.Unsupported(id, OFF_QUARTER_TURN)
     return when (degrees.mod(FULL_TURN) / QUARTER_TURN) {
@@ -280,7 +266,6 @@ public actual class BuiltInEffectResolver internal constructor(
       FlipAxis.Vertical -> columnMajor(scaleU = 1f, scaleV = -1f, offsetU = 0f, offsetV = 1f)
     }
 
-  // A GLSL mat3 is column-major, and the third column carries the translation.
   private fun columnMajor(
     scaleU: Float,
     scaleV: Float,

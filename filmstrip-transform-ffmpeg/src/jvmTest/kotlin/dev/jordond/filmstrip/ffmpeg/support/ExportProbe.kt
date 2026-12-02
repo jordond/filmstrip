@@ -50,13 +50,8 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-// The readers the export suites share, which pull frames, pixels and samples out of a written file through ffmpeg.
-
 internal fun luminance(pixel: Triple<Int, Int, Int>): Int = pixel.first + pixel.second + pixel.third
 
-/**
- * The exported file's left channel, decoded by ffmpeg itself rather than by anything under test.
- */
 internal fun decodedAudio(path: String): FloatArray {
   val process =
     ProcessBuilder(
@@ -80,12 +75,6 @@ internal fun decodedAudio(path: String): FloatArray {
   return FloatArray(buffer.remaining()).also { buffer.get(it) }
 }
 
-/**
- * The level around [at], as the root mean square of the window centred on it.
- *
- * Root mean square rather than a peak because the fixture's tone runs at 440 Hz, and a window
- * short enough to follow a fade holds too few cycles for its largest sample to mean anything.
- */
 internal fun FloatArray.levelAt(at: Duration): Float {
   val centre = (at.toDouble(DurationUnit.SECONDS) * AUDIO_SAMPLE_RATE).toInt()
   val half = ENVELOPE_WINDOW_SAMPLES / 2
@@ -99,16 +88,6 @@ internal fun FloatArray.levelAt(at: Duration): Float {
 
 internal val ResolvedTrack.onlyClip: ResolvedClip get() = clips.single()
 
-/**
- * How much of [frequencyHz] the window opening at [at] carries.
- *
- * Measured by the analysis every backend's mix test shares, so four readings of one bed cannot
- * disagree about what they measured.
- *
- * The window is centred on [at] rather than opened there, because a reading taken across a ramp
- * is the mean gain over the window and a linear ramp's mean sits at its middle. Anchoring the
- * window's start instead would read a fade high by half the window's own rise.
- */
 internal fun FloatArray.toneAt(
   at: Duration,
   frequencyHz: Int,
@@ -121,12 +100,6 @@ internal fun FloatArray.toneAt(
     sampleRate = AUDIO_SAMPLE_RATE,
   )
 
-/**
- * Asserts [frames] holds [slots] frames, each presented on its own slot of the grid at [frameRate].
- *
- * ffprobe prints a time to six decimals, so a slot whose time is not a whole number of microseconds reads a
- * microsecond either side of the floored one.
- */
 internal fun assertOnTheGrid(
   frames: List<WrittenFrame>,
   slots: Long,
@@ -144,12 +117,6 @@ internal fun assertOnTheGrid(
   }
 }
 
-/**
- * Writes a clip of flat frames at [frameRate] for [length], with a tone under it for [sound] or no sound at all.
- *
- * Each frame's color names it: [blue] says which clip it came from, and red and green count its own index in tens
- * and units, so a frame read back out of an export says which source frame it is without a pixel comparison.
- */
 internal fun indexedClip(
   frameRate: FrameRate,
   length: Duration,
@@ -178,13 +145,6 @@ internal fun indexedClip(
   return target
 }
 
-/**
- * Every frame of [path] in presentation order, each averaged down to one color, with the time it is presented at.
- *
- * Decoded and probed by ffmpeg itself rather than by anything under test, and passed through as decoded so no frame
- * is duplicated or dropped on the way out. [middleOnly] averages the middle sixteenth of each frame instead, clear of
- * any corner an overlay is drawn in and of the bars a fill paints.
- */
 internal fun writtenFrames(
   path: String,
   middleOnly: Boolean = false,
@@ -261,16 +221,12 @@ internal fun writtenFrames(
   }
 }
 
-/**
- * One written frame, averaged down to a single color, and the time it is presented at.
- */
 internal data class WrittenFrame(
   val time: Duration,
   val red: Int,
   val green: Int,
   val blue: Int,
 ) {
-  // Which indexed clip wrote this frame and which of its frames it is, or null for a frame the fill wrote.
   val shown: Shown?
     get() {
       if (blue < INDEX_FLOOR) return null
@@ -281,27 +237,11 @@ internal data class WrittenFrame(
     }
 }
 
-/**
- * An indexed clip's frame: the clip by its blue, and the frame's own index inside it.
- */
 internal data class Shown(
   val blue: Int,
   val index: Int,
 )
 
-/**
- * The RGB value of one pixel of the frame presented at [at], read by asking ffmpeg itself to crop
- * the frame down to it.
- *
- * Cropped to 2x2 rather than 1x1: `crop` rounds a size that is not a multiple of yuv420p's
- * chroma subsampling down to zero unless told otherwise, and only the first pixel is read back.
- *
- * [at] puts `-ss` ahead of `-i`, so the decoder opens on the frame rather than reading its way
- * to it. An overlay is drawn on every frame of its run, and a read that only ever opens the file
- * says nothing about the rest of them.
- *
- * Verified independently of the code under test, the same way [ffprobe] is.
- */
 internal fun pixelAt(
   path: String,
   x: Int,
@@ -312,12 +252,6 @@ internal fun pixelAt(
   return Triple(pixels[0].toInt() and 0xFF, pixels[1].toInt() and 0xFF, pixels[2].toInt() and 0xFF)
 }
 
-/**
- * The mean RGB of a [side] by [side] square of the frame presented at [at].
- *
- * Averaged rather than sampled, because the fixtures carry seeded noise and a re-encode moves one
- * pixel by more than a step of the ramps these tests measure.
- */
 internal fun regionAverage(
   path: String,
   x: Int,
@@ -350,8 +284,6 @@ internal fun regionOf(
           "-i",
           path,
           "-vf",
-          // Crop rounds an odd x or y down to even on a subsampled format, so the frame is
-          // turned into RGB before the region is cut.
           "format=rgb24,crop=$side:$side:$x:$y",
           "-vframes",
           "1",
@@ -390,8 +322,6 @@ internal fun centreOf(
   frame: Size,
 ): Pair<Int, Int> = pointIn(rect.left + rect.width / 2, rect.top + rect.height / 2, frame)
 
-// Where a read has to open to land on one output frame. A read delivers the first frame at or
-// after where it is asked for, so this sits inside the period the frame before it occupies.
 internal fun opensOn(
   index: Int,
   plan: ExportPlan,
@@ -402,8 +332,6 @@ internal fun frameTime(
   rate: FrameRate,
 ): Duration = (index.toDouble() * rate.denominator / rate.numerator).seconds
 
-// Where the shared sampler and the shared placement put the overlay at one instant, which is what
-// the written file is read against rather than a rectangle this test works out for itself.
 internal fun drawnRect(
   spec: ImageOverlay,
   frame: Size,
@@ -424,20 +352,12 @@ internal fun drawnProbe(
   image: Size = OVERLAY_SIZE,
 ): Pair<Int, Int> = centreOf(drawnRect(spec, frame, span, at, image), frame)
 
-// Rounded down to an even pixel, since crop on a subsampled frame refuses an odd offset.
 internal fun pointIn(
   x: Float,
   y: Float,
   frame: Size,
 ): Pair<Int, Int> = (x * frame.width).toInt() / 2 * 2 to (y * frame.height).toInt() / 2 * 2
 
-/**
- * Whether the overlay covers [probe] at [at], read as a difference against the same export with
- * no overlay on it.
- *
- * Comparing two exports rather than naming a color is what keeps this honest wherever the
- * overlay lands: both files decode the same source frame, so everything but the overlay agrees.
- */
 internal fun drawnAt(
   bare: ExportedOverlay,
   marked: ExportedOverlay,

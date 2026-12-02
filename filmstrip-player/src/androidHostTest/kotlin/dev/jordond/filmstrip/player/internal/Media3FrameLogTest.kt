@@ -5,9 +5,6 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What the frame log keeps of the frames and drops media3 reports, and when it keeps nothing.
- */
 class Media3FrameLogTest {
   private var clock = 0L
   private val log = Media3FrameLog { clock }

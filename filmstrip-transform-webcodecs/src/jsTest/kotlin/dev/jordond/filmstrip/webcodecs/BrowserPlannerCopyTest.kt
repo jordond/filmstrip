@@ -25,16 +25,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * When the browser planner copies packets and when it transcodes.
- *
- * Covers untouched sources per codec, snapped openings and what blocks a copy.
- */
 class BrowserPlannerCopyTest : BrowserPlannerCase() {
-  // A trim used to force the encode path. A clip that lets the cut move back far enough to reach a
-  // sync sample stays on mediabunny's packet copy, and the window it copies opens on that sample
-  // rather than on the cut. The tolerance is taken between the two, since a copy that ignored it
-  // and one that always honoured it agree at either end.
   @Test
   fun aReachableOpeningCopiesFromTheSyncSampleRatherThanTheCut() {
     val clip = Clip(source("a"), trim = TimeRange(TRIM_START, TRIM_END), snapWithin = REACHES)
@@ -52,8 +43,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
     rendered.trimEndUs shouldBe TRIM_END.inWholeMicroseconds.toDouble()
   }
 
-  // The same opening, with a tolerance that does not reach it. The cut stays where it was asked
-  // for and the plan names the trim as what cost the copy.
   @Test
   fun anOpeningOutOfReachBlocksTheCopyAndLeavesTheCutAlone() {
     val clip = Clip(source("a"), trim = TimeRange(TRIM_START, TRIM_END), snapWithin = FALLS_SHORT)
@@ -71,8 +60,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
     render.clips.single().trimStartUs shouldBe TRIM_START.inWholeMicroseconds.toDouble()
   }
 
-  // Zero is the default, and it says the cut lands where it was asked for however close a sync
-  // sample sits to it.
   @Test
   fun aTrimLeftAtTheDefaultToleranceBlocksTheCopy() {
     val clip = Clip(source("a"), trim = TimeRange(TRIM_START, TRIM_END))
@@ -92,9 +79,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
       .trimStartUs shouldBe TRIM_START.inWholeMicroseconds.toDouble()
   }
 
-  // Snapping only saves the work it costs accuracy for on a copy. Anything that re-encodes decodes
-  // the leading group of pictures anyway, so the cut lands where it was asked whatever the
-  // tolerance allowed.
   @Test
   fun anEffectedClipTranscodesFromTheCutEvenWithAReachableOpening() {
     val clip =
@@ -118,8 +102,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
     render.clips.single().trimStartUs shouldBe TRIM_START.inWholeMicroseconds.toDouble()
   }
 
-  // Every HDR clip runs the shared tone curve before the composite, so a source this backend can
-  // neither encode nor copy is brought down to SDR, and the verdict says so.
   @Test
   fun hdrToneMapsByDefaultWhenItCanNeitherEncodeNorCopy() {
     val clip = Clip(source("a"))
@@ -132,9 +114,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
     render.clips.single().toneMapFrom shouldBe HdrTransfer.Hlg
   }
 
-  // ffmpeg and the mobile backends stream-copy an untouched clip straight through. This pipeline
-  // now can too: mediabunny reads the source's packets and writes them into a new container with
-  // no decode, draw or encode step, so a request for exactly what the source already is claims it.
   @Test
   fun untouchedCompositionClaimsACopy() {
     val composition =
@@ -145,8 +124,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
       .plan.estimate.isCopy shouldBe true
   }
 
-  // mediabunny's writer carries VP8 and Vorbis into mp4, which is more than the shared mp4 baseline
-  // the other backends read, so the divergence is this backend's to claim and to prove.
   @Test
   fun anUntouchedVp8ClipCopiesBecauseMediabunnyCarriesIt() {
     val clip = Clip(source("a"))
@@ -174,11 +151,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Copy
   }
 
-  // On a copy, ExportPlanner reports the source's own codec in output.videoCodec rather than the
-  // ladder's pick, and VideoCodec has entries webCodecString/muxCodecKey never encode. Planning
-  // must succeed rather than throw
-  // building fields an encode never runs, and render.videoEncoding has to say so rather than disagree
-  // with the mp4 a copy actually writes.
   @Test
   fun anUntouchedVp8OrAv1SourcePlansWithoutThrowing() {
     for ((codecName, expected) in listOf("vp8" to VideoCodec.Vp8, "av01" to VideoCodec.Av1)) {
@@ -197,8 +169,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
     }
   }
 
-  // muxerAccepts refusing a codec falls back to a normal transcode rather than a refusal or a broken
-  // copy. Audio is off here to isolate that fallback from anything about audio.
   @Test
   fun uncopyableCodecStillPlansTranscode() {
     val clip = Clip(source("a"))
@@ -221,8 +191,6 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
   }
 
   private companion object {
-    // The sync sample a copy would open on, four hundred milliseconds back from the cut, with a
-    // tolerance either side of that gap so neither answer is the one a broken snap gives anyway.
     val OPENING = 300.milliseconds
   }
 }

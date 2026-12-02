@@ -13,14 +13,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Overlays declared on the composition: drawn over a bar, blended at their own opacity, and drawn over the
- * gap before a late primary.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleCompositionOverlayExportHardwareTest : AppleOverlayExportCase() {
-  // A composition overlay is placed on the output frame, so one authored into a bar draws there and
-  // the fill keeps its own color everywhere else.
   @Test
   fun `draws a composition overlay over a solid bar`() =
     runTest(timeout = TIMEOUT) {
@@ -38,10 +32,6 @@ class AppleCompositionOverlayExportHardwareTest : AppleOverlayExportCase() {
       remove(box.path)
     }
 
-  // An SDR overlay blends on the buffer's own codes on every backend, and both colors land there as
-  // authored, so where a partial opacity lands is predicted from the two colors' own codes. Red's
-  // green and blue sit at zero, where sRGB's curve and BT.709's part company, so the case also says
-  // which of the two the blend ran on.
   @Test
   fun `blends a half opaque composition overlay with the bar under it`() =
     runTest(timeout = TIMEOUT) {
@@ -62,7 +52,6 @@ class AppleCompositionOverlayExportHardwareTest : AppleOverlayExportCase() {
       assertDrawsOverTheGap(cropped = true, "gap-overlay")
     }
 
-  // No geometry effect runs here, so nothing but the fill stands in for the picture the gap lacks.
   @Test
   fun `draws a composition overlay over the gap before a late primary with no geometry effect`() =
     runTest(timeout = TIMEOUT) {
@@ -110,10 +99,6 @@ class AppleCompositionOverlayExportHardwareTest : AppleOverlayExportCase() {
 
   private val NormalizedRect.middleX: Float get() = (left + right) / 2f
 
-  /**
-   * The color a source over draw of [overlay] at [opacity] leaves on this one, worked on sRGB's code
-   * values in `0..255` rather than on the buffer's own.
-   */
   private fun Triple<Int, Int, Int>.towards(
     overlay: Triple<Int, Int, Int>,
     opacity: Float,
@@ -125,9 +110,6 @@ class AppleCompositionOverlayExportHardwareTest : AppleOverlayExportCase() {
     return Triple(channel(first, overlay.first), channel(second, overlay.second), channel(third, overlay.third))
   }
 
-  /**
-   * The buffer codes a source over draw of [overlay] at [opacity] leaves on these, channel by channel.
-   */
   private fun FloatArray.towards(
     overlay: FloatArray,
     opacity: Float,

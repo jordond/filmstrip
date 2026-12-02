@@ -21,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-// Frames only come when the test clock moves, and the encode runs on a real thread, so this steps both.
 @OptIn(ExperimentalTestApi::class)
 internal suspend fun <T> ComposeUiTest.pumped(
   work: Deferred<T>,
@@ -42,13 +41,11 @@ internal suspend fun ComposeUiTest.pumpOnce() {
   withContext(Dispatchers.Default) { delay(1) }
 }
 
-// 200 by 60 dp, which is 600 by 180 layout pixels at the overlay layout density.
 @Composable
 internal fun Plate(color: Color) {
   Box(Modifier.size(200.dp, 60.dp).background(color))
 }
 
-// Stands in for a stage, which hosts the state's bakes beside the elements it draws.
 @OptIn(InternalFilmstripApi::class)
 @Composable
 internal fun TestStage(
@@ -61,7 +58,6 @@ internal fun TestStage(
   }
 }
 
-// Lays an element out the way the stage's own does, on the canvas for [output] and drawn through a turned layer.
 @OptIn(InternalFilmstripApi::class)
 @Composable
 internal fun TestElement(

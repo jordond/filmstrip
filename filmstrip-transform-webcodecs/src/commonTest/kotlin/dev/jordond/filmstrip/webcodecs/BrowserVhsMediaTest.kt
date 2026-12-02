@@ -45,14 +45,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * A [Vhs] drawn through the real browser compositor, read against [TapePictureSignal].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Vhs], so what the fixture's encoder and the decoder did to it is in
- * the expected value as well. Bars and swatches read the mean of the channels, since chroma noise moves one channel by
- * more than the lift a read looks for.
- */
 class BrowserVhsMediaTest : BrowserTapePictureFrames() {
   @Test
   fun aCompositionVhsLandsOnTheSignalAtAMidIntensity() =
@@ -139,7 +131,6 @@ class BrowserVhsMediaTest : BrowserTapePictureFrames() {
   @Test
   fun anExportWritesTheTapeAPreviewDraws() =
     runTest {
-      // Full strength, so the lift stands clear of what the encoder does to a black bar.
       val vhs = Vhs()
       val square = Crop(AspectRatio.Square, Fit.Contain)
       val composition = edit(Clip(greyClip()), listOf(square, vhs))
@@ -383,7 +374,6 @@ private const val WIDE_CROP_HEIGHT = 120
 private const val HDR_WIDTH = 128
 private const val HDR_HEIGHT = 96
 
-// Mid snow in a tall band that rolls through the frame once every two read times, so it sits mid frame at the read.
 private val SNOWY = Vhs(tracking = Tracking.Rolling(BrowserTapePictureFrames.READ_TIME * 2, height = 0.3f, snow = MID))
 
 private const val SLATE_ARGB = 0xFF204060.toInt()
@@ -395,11 +385,8 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// The mean of three rounded channels on a flat area. Measured at up to 0.96.
 private const val FLAT_CODES = 1.5
 
-// A fill through an eight bit canvas. Measured at zero codes off in the mean and one in a channel.
 private const val CLEAR_CODES = 1
 
-// What the encoder does to a bar lifted by 7.6 codes at full strength, so an unlifted bar still fails. Measured at 3.9.
 private const val EXPORT_CODES = 6.0

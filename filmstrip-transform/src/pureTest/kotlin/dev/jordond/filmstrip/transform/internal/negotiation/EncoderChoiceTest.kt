@@ -32,9 +32,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * The codecs, audio format, frame rate, HDR handling and frame an export settles on against what the device encodes.
- */
 class EncoderChoiceTest {
   private val fixture = PlannerFixture()
 
@@ -206,7 +203,6 @@ class EncoderChoiceTest {
     resolveAudioCodec(ExportSpec(), device, silent = false, graded = true).codec shouldBe AudioCodec.Auto
   }
 
-  // An export runs here and writes no audio, and the preview reads what it writes.
   @Test
   fun `a device with a video encoder and no audio encoder drops the audio with or without a grade`() {
     val device = fixture.device(audio = emptyList())
@@ -246,7 +242,6 @@ class EncoderChoiceTest {
     audioFormat(tracks, aac(listOf(32_000, 48_000), 2)) shouldBe AudioFormat(48_000, 2)
   }
 
-  // Both rates sit off the list, one nearer the rate below and one nearer the rate above.
   @Test
   fun `a rate the encoder does not list snaps to the nearest one it does`() {
     val rates = listOf(32_000, 44_100, 48_000)
@@ -345,14 +340,12 @@ class EncoderChoiceTest {
     MeasuredFrame(source).fittedTo(max, 2) shouldBe within
   }
 
-  // Rounding 1080 to the nearest multiple of 16 is 1088, past the maximum the frame already sat on.
   @Test
   fun `the height rounds down to the alignment so a frame on the maximum stays inside it`() {
     MeasuredFrame(Size(1920, 1080)).fittedTo(Size(1920, 1080), 16) shouldBe Size(1904, 1072)
     MeasuredFrame(Size(1000, 600)).fittedTo(null, 16) shouldBe Size(992, 592)
   }
 
-  // Each row is the exact width for the height, and the aligned frame nearest to it.
   @Test
   fun `the width follows the aspect to the nearest multiple of the alignment`() {
     MeasuredFrame(Size(68, 51), 4f / 3).fittedTo(null, 2) shouldBe Size(66, 50)
@@ -362,7 +355,6 @@ class EncoderChoiceTest {
     MeasuredFrame(Size(341, 192), 16f / 9).fittedTo(null, 2) shouldBe Size(342, 192)
   }
 
-  // A frame wider than its size says, so its width runs past the ceiling before the height does.
   @Test
   fun `a width that passes the ceiling leads and the height follows it`() {
     MeasuredFrame(Size(100, 100), 2f).fittedTo(Size(100, 100), 2) shouldBe Size(100, 50)

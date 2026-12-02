@@ -18,9 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration
 
-/**
- * A player whose state and playhead a test sets, on top of the one a filmstrip with no backend hands out.
- */
 @OptIn(InternalFilmstripApi::class)
 internal class FakePlayer(
   delegate: VideoPlayer,
@@ -32,9 +29,6 @@ internal class FakePlayer(
   var plays = 0
   val edits = mutableListOf<LoadedEdit>()
 
-  /**
-   * Holds each load open when set, the way a rebuild keeps a player busy, until it completes.
-   */
   var loadGate: CompletableDeferred<Unit>? = null
 
   override val state: StateFlow<PlayerState> = playerState
@@ -64,9 +58,6 @@ internal class FakePlayer(
     setPlayWhenReady(true)
   }
 
-  /**
-   * What a browser does when it stops playback on its own.
-   */
   fun platformPause() {
     setPlayWhenReady(false)
   }
@@ -89,8 +80,5 @@ internal data class LoadedEdit(
   val startAt: Duration?,
 )
 
-/**
- * A [FakePlayer] over [source], delegating to the player a filmstrip with no backend hands out.
- */
 internal fun fakePlayer(source: MediaSource): FakePlayer =
   FakePlayer(Filmstrip { autoRegister(false) }.preview(compositionOf { clip(source) }, PlayerConfig()))

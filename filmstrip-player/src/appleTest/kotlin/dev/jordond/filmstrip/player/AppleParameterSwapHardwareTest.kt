@@ -38,12 +38,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the item's own video output shows when an edit changes parameters only, which is what a player layer shows.
- *
- * The engine's readback draws its frames apart from the item, so it reads the new parameters whether or not the item
- * ever drew them. The output is fed by the item the way a layer is.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleParameterSwapHardwareTest {
   init {
@@ -132,7 +126,6 @@ class AppleParameterSwapHardwareTest {
 
     val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
     withEngine(engine) { recorder ->
-      // Full, so the output's frame is the size the export writes.
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine.awaitComposition(DIM_EDIT).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
@@ -146,8 +139,6 @@ class AppleParameterSwapHardwareTest {
     }
   }
 
-  // The output can hand over the frame it drew when it was attached before the seek's, so a frame shown anywhere but
-  // the held time is passed over.
   private suspend fun AVPlayerItemVideoOutput.awaitFrame(
     item: AVPlayerItem,
     what: String,
@@ -203,11 +194,9 @@ class AppleParameterSwapHardwareTest {
     const val ALPHA = 3
     const val BYTE_MASK = 0xFF
 
-    // Of 255, well past what two draws of one frame differ by.
     const val LEVEL_STEP = 20.0
     val HELD_AT: Duration = PROBE_POSITIONS.first()
 
-    // Wider than a frame, and narrower than the way from the start to the held time.
     val FRAME_SLACK: Duration = 100.milliseconds
     val DIM_EDIT = appleFixtureComposition(listOf(Brightness(DIM)))
     val BRIGHT_EDIT = appleFixtureComposition(listOf(Brightness(BRIGHT)))

@@ -1,8 +1,5 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
-// The GLSL ES 3.00 pass that lays a camcorder display over the frame, texel for texel. The display texture holds
-// CamcorderOsd's raster at the frame's own size with its top row first, and v runs up the picture, so the row read is
-// counted down from the top.
 internal object CamcorderShader {
   const val FRAME = "uFrame"
   const val DISPLAY = "uDisplay"

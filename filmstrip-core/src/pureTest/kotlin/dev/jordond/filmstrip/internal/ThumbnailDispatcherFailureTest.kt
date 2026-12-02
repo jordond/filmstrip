@@ -24,9 +24,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What [ThumbnailDispatcher] answers when no source claims a request, or the one that does produces no frame.
- */
 class ThumbnailDispatcherFailureTest {
   @Test
   fun aFrameNoSourceClaimsNamesThePlayerArtifactAndTheFactoriesAsked() =
@@ -81,7 +78,6 @@ class ThumbnailDispatcherFailureTest {
       asked shouldBe 0
     }
 
-  // The factory is asked once for the whole run, with the run's first request, so one source serves every position.
   @Test
   fun aStripAsksItsFactoryOnceWithTheFirstPositionAndTheCompositionsRevision() =
     runTest {

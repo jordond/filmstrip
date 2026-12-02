@@ -25,15 +25,7 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the browser engine lands a seek that waited on the preview.
- *
- * A relaxed seek reads the sync sample under the preview's lock before it lands. A test holds that read open until the
- * event it waits for has happened, or queues readbacks on the lock ahead of it so the landing waits for them to decode.
- */
 class WebSeekLandingTest {
-  // The landing is held until the rebuild released the old preview. It then has nothing to write, so the playhead
-  // stays on the slot the rebuild started at and the only completion is the one the chase gave when it dropped it.
   @Test
   fun `a seek landing that outlives a rebuild writes nothing`() =
     contractTest { scope ->
@@ -58,16 +50,12 @@ class WebSeekLandingTest {
         release.complete(Unit)
         engine.awaitQuietDone()
 
-        // A released preview answers the position itself rather than a sync sample before it.
         hold.answers shouldBe listOf(HELD_TARGET)
         engine.clockPosition shouldBe start
         recorder.seekCompletions.drop(seeks).map { it.position } shouldBe listOf(HELD_TARGET)
       }
     }
 
-  // The seek goes out from inside the edit's preview report, after the preview took the new parameters and before the
-  // edit moves to its start, so its landing is still to come when the edit lands. It writes nothing, and the seek
-  // completes where the edit put the playhead.
   @Test
   fun `a seek landing that outlives a parameter edit moved to a start writes nothing`() =
     contractTest { scope ->
@@ -100,9 +88,6 @@ class WebSeekLandingTest {
       }
     }
 
-  // The playhead sits past the wrap point with playback running, and the relaxed seek back into the range is held.
-  // Nothing wraps until it lands, the playhead reads the slot its target lands on meanwhile, and the lap after it lands
-  // on the range's first slot.
   @Test
   fun `no wrap is taken while a seek that is not a wrap is in flight`() =
     contractTest { scope ->
@@ -153,14 +138,12 @@ class WebSeekLandingTest {
         val held = entries.take(landed)
         held.filterIsInstance<PlaybackEvent.RangeLooped>().shouldBeEmpty()
         held.filterIsInstance<PlaybackEvent.Ended>().shouldBeEmpty()
-        // The landing reports its own reading just before its completion.
         val readings = held.filterIsInstance<Duration>()
         readings.lastOrNull() shouldBe landing
         val waiting = readings.dropLast(1)
         withClue("The hold ended after ${waiting.size} playhead readings.") {
           (waiting.size >= HELD_READINGS).shouldBeTrue()
         }
-        // The playhead holds the slot the target lands on until the seek lands, whatever the clock reads past the wrap.
         waiting.forEach { it shouldBe seekLandingOf(HELD_TARGET, duration, FrameRate.of(FIXTURE_FRAME_RATE)) }
         (entries[landed] as PlaybackEvent.SeekCompleted).position shouldBe landing
 
@@ -174,8 +157,6 @@ class WebSeekLandingTest {
       }
     }
 
-  // The readbacks are still queued when the fence starts, and the landing has to wait out every one of them. Once the
-  // fence returns, the hold has drained and the landing has written the playhead and reported once.
   @Test
   fun `the fence waits out a landing held behind readbacks`() =
     contractTest { scope ->
@@ -201,9 +182,6 @@ class WebSeekLandingTest {
       }
     }
 
-  // The second seek waits in the chase behind the held one and goes out only once that lands, which is after the fence
-  // has started. The second hold is taken before anything lands, so its readbacks queue for the preview's lock behind
-  // the first landing and ahead of the second. The fence still waits for the second landing.
   @Test
   fun `the fence waits out a landing chained while it waits`() =
     contractTest { scope ->
@@ -237,8 +215,6 @@ class WebSeekLandingTest {
       }
     }
 
-  // Play and pause back to back leave the transport start queued behind the pause. Once the fence has waited it out,
-  // the clock is still where it was before play, and stays there.
   @Test
   fun `a pause straight after play leaves the clock stopped`() =
     contractTest { scope ->
@@ -264,15 +240,6 @@ class WebSeekLandingTest {
     awaitStep("the engine to go quiet") { awaitQuiet() }
   }
 
-  /**
-   * A queue of readbacks that keeps the preview's lock busy, holding back every landing that queues for the lock after
-   * it.
-   *
-   * The positions alternate between the last frames of two groups of pictures, so every readback decodes a whole group
-   * from its sync sample rather than reading a frame the one before it left behind.
-   *
-   * @param readbacks How many readbacks to queue.
-   */
   private class PreviewHold(
     engine: BrowserPlayerEngine,
     readbacks: Int,
@@ -288,19 +255,12 @@ class WebSeekLandingTest {
     val drained: Boolean get() = results.all { it != null }
   }
 
-  /**
-   * Reads the sync sample a relaxed seek lands on and, once armed, holds the next read until the test lets it go.
-   *
-   * A held read takes the preview's lock only once it is let go, so whatever the test does meanwhile happens before
-   * the landing.
-   */
   private class HeldSyncSample {
     private var hold: CompletableDeferred<Unit>? = null
 
     var held: Boolean = false
       private set
 
-    // What each held read answered once it was let go.
     var answers: List<Duration> = emptyList()
       private set
 
@@ -318,9 +278,6 @@ class WebSeekLandingTest {
     }
   }
 
-  /**
-   * Seeks [engine] exactly to [target] from inside the next preview report once [armed], and only that once.
-   */
   private class SeekOnPreviewInfo(
     private val engine: BrowserPlayerEngine,
     private val target: Duration,
@@ -340,9 +297,6 @@ class WebSeekLandingTest {
     }
   }
 
-  /**
-   * Every event and playhead reading an engine delivers, in one list and in the order they arrived.
-   */
   private class EventLog : EngineListener {
     var entries: List<Any> = emptyList()
       private set
@@ -361,26 +315,22 @@ class WebSeekLandingTest {
   }
 
   private companion object {
-    // Only has to be queued ahead of the landing when the fence starts.
     const val FENCE_HOLD = 16
     const val HELD_READINGS = 3
 
     val HELD_TARGET: Duration = 1050.milliseconds
 
-    // Inside the second group of pictures, so it lands on that group's sync sample rather than the held one's.
     val CHAINED_TARGET: Duration = 700.milliseconds
     val HELD_SYNC_SAMPLE: Duration = FIXTURE_SYNC_INTERVAL * 2
     val REBUILD_START: Duration = 300.milliseconds
     val SWAP_START: Duration = 400.milliseconds
     val SHORTENED_LENGTH: Duration = 1400.milliseconds
 
-    // Two brightness amounts, so moving from one to the other is a parameter edit the preview takes in place.
     const val DIM = 0.4f
     const val BRIGHT = 1.4f
     val HOLD_POSITIONS: List<Duration> =
       listOf(CLIP_LENGTH - FIXTURE_FRAME_STEP, FIXTURE_SYNC_INTERVAL - FIXTURE_FRAME_STEP)
 
-    // Ends a third of a slot past a slot, well clear of the fixture's last one.
     val RANGE: TimeRange =
       TimeRange.of(600.milliseconds + FIXTURE_FRAME_STEP / 3, 1100.milliseconds + FIXTURE_FRAME_STEP / 3)
   }

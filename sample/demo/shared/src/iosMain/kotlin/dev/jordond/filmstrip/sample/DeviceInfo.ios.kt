@@ -30,13 +30,6 @@ public actual fun deviceInfo(): DeviceInfo {
   )
 }
 
-/**
- * What `uname` calls the machine, such as `iPhone16,1`.
- *
- * The marketing name is not readable at runtime, and on a simulator this reports the host's
- * architecture rather than the device being simulated, which is why the simulator name is
- * preferred over it where there is one.
- */
 private fun hardwareModel(): String =
   memScoped {
     val info = alloc<utsname>()

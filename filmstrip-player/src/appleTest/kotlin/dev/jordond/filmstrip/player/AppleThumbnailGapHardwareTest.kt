@@ -60,16 +60,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A strip frame and a preview frame read asked for inside a gap in the timeline, each of which has to be the frame the
- * export writes there.
- *
- * The export paints the composition's fill across a gap and draws the composition's overlays over it, so a frame there
- * reads the fill and the overlay rather than whichever clip sits nearest. Each frame is held to the export at the time
- * it came back, and read on its own against the colors the case authored, at positions taken off the overlay's own
- * placement. The authored fill and overlay are also read off the written file and the export's own readout, over a
- * still's frame as well as inside the gap.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleThumbnailGapHardwareTest {
   init {
@@ -180,10 +170,6 @@ class AppleThumbnailGapHardwareTest {
       }
     }
 
-  // The fill, the badge and a portrait still of the badge's own image, read over the still's frame and inside the gap
-  // off the written file's Y'CbCr codes, off the file the way the avfoundation authored color tests read it, off the
-  // export's BGRA readout, off a thumbnail and off a frame read. Every reading is printed as a table, and the fill and
-  // the badge land as their own codes on each.
   @Test
   fun `lands the fill and an overlay as their own codes on every read`() =
     contractTest(timeout = MEASURE_TIMEOUT) { scope ->
@@ -229,7 +215,6 @@ class AppleThumbnailGapHardwareTest {
         }
       println("Authored colors on Apple, the badge at $badgeRect and the bars out to $bar\n$table")
 
-      // A still is media and stays color managed, so only the fill and the overlay are held to their own codes.
       read.filterKeys { it.subject != STILL_SUBJECT }.forEach { (reading, surfaces) ->
         surfaces.forEach { (surface, codes) ->
           val label = "the ${reading.subject} over the ${reading.region} off the $surface"
@@ -304,7 +289,6 @@ class AppleThumbnailGapHardwareTest {
     return frames
   }
 
-  // The fixture clip waits GAP_LENGTH on its track, so the video opens on a gap the fill covers.
   private fun lateComposition(effects: List<EffectSpec> = emptyList()): Composition =
     Composition(
       tracks =
@@ -318,7 +302,6 @@ class AppleThumbnailGapHardwareTest {
       fill = Fill.Solid(MID_GREY),
     )
 
-  // The late fixture clip, then a portrait still of the badge's own image that leaves the fill in the bars.
   private fun stillComposition(mark: ImageOverlay): Composition =
     Composition(
       tracks =
@@ -372,12 +355,10 @@ class AppleThumbnailGapHardwareTest {
 
     val GAP_LENGTH = 1.seconds
 
-    // Inside the gap and on the fixture's 30fps grid, rather than at either end of the gap.
     val IN_GAP = 400.milliseconds
 
     val STILL_LENGTH = 1.seconds
 
-    // Inside the still that follows the fixture clip, on the same grid and clear of either end of its span.
     val IN_STILL = 3.seconds
 
     const val BADGE_NAME = "filmstrip-player-gap-badge.png"
@@ -389,22 +370,16 @@ class AppleThumbnailGapHardwareTest {
     const val STILL_SUBJECT = "still"
     val STILL = Size(180, 360)
 
-    // An export, two renders of it, two thumbnails and a preview, where the other cases each take one or two.
     val MEASURE_TIMEOUT = 3.seconds * 60
 
     const val HALF = 0.5f
 
-    // Close to the top start corner, clear of the edge row a resize can blend.
     const val CORNER_FRACTION = 0.05f
 
     const val FULL = 255.0
   }
 }
 
-/**
- * Asserts the color at a point, given as a fraction of this frame's width and height, sits within
- * [AuthoredColors.TOLERANCE] of [authored] on every channel.
- */
 private fun TestFrame.assertAuthored(
   fx: Float,
   fy: Float,

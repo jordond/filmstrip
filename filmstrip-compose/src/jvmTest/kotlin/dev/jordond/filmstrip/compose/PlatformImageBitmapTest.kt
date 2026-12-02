@@ -13,7 +13,6 @@ import kotlin.test.Test
 class PlatformImageBitmapTest {
   @Test
   fun `every pixel lands where it was in the image`() {
-    // Three wide, so a row stride that was off by one pixel would shift the middle column.
     val image =
       PlatformImage(
         BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB).apply {
@@ -70,7 +69,6 @@ class PlatformImageBitmapTest {
     const val YELLOW = 0xFFFFFF00.toInt()
     const val HALF_RED = 0x80FF0000.toInt()
 
-    // One 8-bit step, for a premultiplied read back to straight alpha.
     const val TOLERANCE = 1 / 255f
   }
 }

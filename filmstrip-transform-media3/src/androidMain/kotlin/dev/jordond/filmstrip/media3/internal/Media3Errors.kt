@@ -9,21 +9,6 @@ import dev.jordond.filmstrip.diagnostics.causeChainOf
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 import dev.jordond.filmstrip.media3.internal.failure.causeMessages
 
-/**
- * Classifies what media3 reported into filmstrip's own error model.
- *
- * The numeric codes are the stable part of the contract, so they are what this branches on. An
- * unrecognized one keeps its code rather than being flattened.
- *
- * The message is media3's own followed by the message of every cause under it, joined with colons. media3 only names
- * the stage that failed, such as "Muxer error", and the cause says what went wrong in it. A cause that repeats the
- * message above it is left out.
- *
- * @param codec The codec the plan asked for, named when the failure is about encoding.
- * @param sources What was being read, named when the failure is about the input. media3 does not say which source an
- * IO failure came from, so this is every source the export reads.
- * @param sink Where the output was going, named when the failure is about the destination.
- */
 internal fun ExportException.toFilmstripError(
   codec: VideoCodec,
   sources: String,
@@ -56,12 +41,6 @@ internal fun ExportException.toFilmstripError(
   }
 }
 
-/**
- * What media3 said about this failure, for the failure event an export reports.
- *
- * A codec failure carries the codec that was running, which side of it failed and the format it was configured with.
- * Any other failure carries only the code and the cause chain.
- */
 internal fun ExportException.platformFailure(): PlatformFailure =
   PlatformFailure(
     backend = MEDIA3_BACKEND,

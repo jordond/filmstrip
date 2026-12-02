@@ -51,13 +51,6 @@ import dev.jordond.filmstrip.sample.ui.Tokens
 import dev.jordond.filmstrip.sample.ui.drawTubeScanlines
 import dev.jordond.filmstrip.sample.ui.isCompactWidth
 
-/**
- * Everything between an edit and a file, laid out as the deck's blue setup menu: what to ask the encoder for, what this
- * device says it will actually do, and the run itself.
- *
- * A narrow pane keeps the verdict and the run on a strip under the rows, and one with the room gives them a column of
- * their own. The scene around it decides whether this is a bottom sheet or a dialog.
- */
 @Composable
 public fun ExportPane(
   state: SampleAppState,
@@ -158,9 +151,6 @@ private fun MenuHeader(
   }
 }
 
-/**
- * Two words either side of the menu's vector chevron, since the fonts hold no such glyph.
- */
 @Composable
 private fun MenuPath(
   from: String,
@@ -334,10 +324,6 @@ private fun SetupRows(
   }
 }
 
-/**
- * One line of the setup menu under a faint rule, its label above the values on a phone and in a column of
- * [labelWidth] on a wide window.
- */
 @Composable
 private fun SetupRow(
   label: String,

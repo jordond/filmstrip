@@ -26,13 +26,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [Film]'s fade and breath against the signal.
- *
- * The picture ramps across from a warm dark code to a cool bright one, so the tone is read on the middle of the code
- * range in every channel. Every test first checks that [FilmTone.toned] moves a mid code at the tick it reads, so a
- * seed that draws next to nothing there fails the test rather than passing it on nothing.
- */
 class FfmpegFilmToneMediaTest {
   private val draw = FilterFrames()
 
@@ -107,7 +100,6 @@ class FfmpegFilmToneMediaTest {
       val clip = draw.clipOf(WIDTH, HEIGHT, ::rampAt, listOf(crop, film))
       val frame = draw.frameAt(draw.composition(listOf(clip), fill = Fill.Solid(SLATE)), Duration.ZERO, FILM_READ_SLOT)
 
-      // A wide picture on a square canvas leaves a bar above and below, and the canvas is the clip's height a side.
       (0 until 3).forEach { channel ->
         withClue("channel $channel") {
           frame.channelAt(HEIGHT, HEIGHT / 2, BAR_ROW, channel).toDouble() shouldBe

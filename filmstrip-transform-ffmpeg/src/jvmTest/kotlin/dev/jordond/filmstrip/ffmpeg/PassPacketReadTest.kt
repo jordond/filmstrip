@@ -28,10 +28,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Lists a pass's packets through a stand-in ffprobe, so what the runtime does with a listing is checked without a
- * source to list.
- */
 class PassPacketReadTest {
   private val directory = Files.createTempDirectory("filmstrip-pass").toFile()
   private val runtime = FfmpegRuntime.unshared(FfmpegConfig())
@@ -43,8 +39,6 @@ class PassPacketReadTest {
     directory.deleteRecursively()
   }
 
-  // A listing that never ends stands in for a file carrying far more packets than its pass could. Both listings stop
-  // at the cap, and a pass nothing was proven for opens at the file's start and reads to its end.
   @Test
   fun `a listing past the cap is stopped and proves nothing`() =
     runTest {
@@ -64,7 +58,6 @@ class PassPacketReadTest {
       runtime.passProbeSpawns shouldBe 1
     }
 
-  // A list is read a line at a time, so it cannot name this file and the clip is refused before a probe runs.
   @Test
   fun `a looping clip whose path holds a line break is refused`() =
     runTest {
@@ -87,7 +80,6 @@ class PassPacketReadTest {
 
   private fun source(): File = File(directory, "source.mp4").apply { writeText("source") }
 
-  // A toolchain whose ffprobe runs [body] whatever it is asked.
   private fun toolchain(body: String): Toolchain {
     val ffprobe =
       File(directory, "ffprobe").apply {
@@ -107,7 +99,6 @@ class PassPacketReadTest {
     val OPENING = 1_200.milliseconds
     val END = 2.seconds
 
-    // A key picture packet showing at the pass's opening on the list's clock.
     const val KEY_PACKET = "video,0,0.2,0.2,0.04,K__"
   }
 }

@@ -6,24 +6,19 @@ import dev.jordond.filmstrip.effects.filters.internal.HASH_RANGE
 import kotlin.math.ceil
 import kotlin.math.max
 
-// One random stream per thing that gets drawn, clear of the other glitch streams.
 internal const val PASS_BLOCK_ROW = 40
 internal const val PASS_BLOCK_RUN = 41
 internal const val PASS_BLOCK_KIND = 42
 internal const val PASS_BLOCK_MOVE = 43
 
-// A block's side on the virtual raster, and how a row of blocks breaks.
 internal const val BLOCK_ROWS = 40
 internal const val RUN_MAX_BLOCKS = 12
 internal const val BLOCK_REACH = 3
 internal const val SMEAR_BELOW = 1 shl 23
 
-// The moves a displaced block can take, every offset within the reach but standing still.
 internal const val BLOCK_SPAN = 2 * BLOCK_REACH + 1
 internal const val BLOCK_MOVES = BLOCK_SPAN * BLOCK_SPAN - 1
 
-// A draw of n whole steps keeps the hash's top 16 bits, so its product with n stays inside 32 bits for any n under
-// 65536, in a shader's uint as much as here.
 internal const val STEP_DROP_BITS = 8
 internal const val STEP_KEEP_BITS = 16
 
@@ -144,9 +139,6 @@ public object GlitchBlocks {
     return (width + side - 1) / side
   }
 
-  /**
-   * A hash as one of [count] whole steps from 0, for any [count] under 65536.
-   */
   internal fun steps(
     hash: Int,
     count: Int,

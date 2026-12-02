@@ -9,20 +9,15 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// A spot of light lives for one run of LEAK_RUN_TICKS ticks, and LEAK_SPOTS of them run at once, each a share of a run
-// out of step with the one before it.
 internal const val LEAK_RUN_TICKS = 96
 internal const val LEAK_SPOTS = 2
 internal const val LEAK_STAGGER_TICKS = LEAK_RUN_TICKS / LEAK_SPOTS
 
-// The light at a spot's centre at a leak of 1 with its envelope open, before its tint.
 internal const val LEAK_LEVEL = 1.0
 
-// A spot's radius, in frame heights.
 internal const val LEAK_RADIUS_MIN = 0.7
 internal const val LEAK_RADIUS_MAX = 1.3
 
-// A spot sits on the left edge, the right edge or the top.
 internal const val LEAK_EDGES = 3
 internal const val LEAK_EDGE_LEFT = 0
 internal const val LEAK_EDGE_RIGHT = 1
@@ -32,7 +27,6 @@ internal const val PASS_LEAK_PLACE = 15
 internal const val PASS_LEAK_RADIUS = 16
 internal const val PASS_LEAK_TINT = 17
 
-// The warm tints a spot draws from, each as red, green and blue.
 internal val LEAK_TINTS: List<DoubleArray> =
   listOf(
     doubleArrayOf(1.0, 0.45, 0.12),

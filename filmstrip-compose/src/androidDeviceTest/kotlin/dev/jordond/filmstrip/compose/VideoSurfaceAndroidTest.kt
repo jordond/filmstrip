@@ -66,12 +66,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.geometry.Size as ComposeSize
 
-/**
- * The Android surface against a real window, where a `SurfaceView` is laid out and handed to media3.
- *
- * Every box here is sized in pixels rather than dp, so the view a test reads back is in the same unit as the rectangle
- * it is checked against.
- */
 @OptIn(ExperimentalTestApi::class)
 class VideoSurfaceAndroidTest {
   @Test
@@ -107,7 +101,6 @@ class VideoSurfaceAndroidTest {
       val expected = expectedSize(VideoContentScale.Crop)
       view.size() shouldBe expected
       offsetFromBox(view).shouldBeCentred(expected)
-      // The overflow is clipped, so the surface reports no more than the box upwards.
       onNodeWithTag(SURFACE).fetchSemanticsNode().size shouldBe BOX
     }
 
@@ -119,15 +112,10 @@ class VideoSurfaceAndroidTest {
       surfaceViews().single().size() shouldBe BOX
     }
 
-  /**
-   * A row that scrolls sideways leaves the width unbounded, so the fit comes off the height alone and a crop takes
-   * that same rectangle.
-   */
   @Test
   fun anUnboundedWidthSizesTheViewFromTheHeightAlone() =
     runAndroidComposeUiTest<ComponentActivity> {
       val engine = RecordingEngine(nativePlayer = IdlePlayer())
-      // A filmstrip built inside the content would open a new player each time the scale recomposes it.
       val filmstrip = filmstripWith(engine)
       var contentScale by mutableStateOf(VideoContentScale.Fit)
       setContent {
@@ -148,10 +136,6 @@ class VideoSurfaceAndroidTest {
       surfaceViews().single().size() shouldBe fit
     }
 
-  /**
-   * The first frame media3 draws into the view is what lifts the shutter, and a surface that leaves composition and
-   * comes back has to be attached again for the next one to arrive.
-   */
   @Test
   fun aMedia3PlayerRendersIntoTheSurfaceAndAgainOnceItReturns() =
     runAndroidComposeUiTest<ComponentActivity> {
@@ -213,12 +197,6 @@ class VideoSurfaceAndroidTest {
       surfaceViews().shouldBeEmpty()
     }
 
-  /**
-   * The reason to ask for a texture: the video is part of the window's own picture, so what is drawn over it blends.
-   *
-   * A copy of the window sees the video under a texture and only a hole under a `SurfaceView`. The frame is read once
-   * bare and once under a half white cover, and every pixel under the cover sits halfway to white.
-   */
   @Test
   fun aComposableOverATextureBlendsWithTheVideo() =
     runAndroidComposeUiTest<ComponentActivity> {
@@ -230,8 +208,6 @@ class VideoSurfaceAndroidTest {
       setContent {
         player = rememberFilmstripPlayer(filmstrip, composition)
         state = rememberVideoSurfaceState(player)
-        // At the foot of the window, clear of the host activity's action bar, which lies over the top of the window's
-        // own picture.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
           Box(Modifier.pixelSize(BOX).testTag(SURFACE)) {
             VideoSurface(player, Modifier.fillMaxSize(), type = VideoSurfaceType.Texture)
@@ -269,7 +245,6 @@ class VideoSurfaceAndroidTest {
       ) { error shouldBeLessThan BLEND_TOLERANCE }
     }
 
-  // The pixels of the window's own picture inside the rectangle the video is fitted to, a few pixels in from its edge.
   private fun AndroidComposeUiTest<ComponentActivity>.videoPixels(): IntArray {
     val window = activity?.window ?: fail("the host activity never started")
     val box = onNodeWithTag(SURFACE).fetchSemanticsNode().boundsInWindow
@@ -343,7 +318,6 @@ class VideoSurfaceAndroidTest {
   private fun expectedSize(contentScale: VideoContentScale): IntSize =
     videoRect(OUTPUT, BOX.toCompose(), contentScale).rounded()
 
-  // Within half a pixel of the exact centre, since a centred odd remainder lands on one side or the other.
   private fun IntSize.shouldBeCentred(size: IntSize) {
     width.toFloat() shouldBe ((BOX.width - size.width) / 2f plusOrMinus HALF_PIXEL)
     height.toFloat() shouldBe ((BOX.height - size.height) / 2f plusOrMinus HALF_PIXEL)
@@ -376,9 +350,6 @@ class VideoSurfaceAndroidTest {
     return Composition(listOf(Track(listOf(clip))))
   }
 
-  /**
-   * A media3 player that no filmstrip engine built, so the surface lays out a view for it and has nothing to attach.
-   */
   private class IdlePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
     override fun getState(): State = State.Builder().build()
 
@@ -396,16 +367,12 @@ class VideoSurfaceAndroidTest {
     val CHANNEL_SHIFTS = listOf(16, 8, 0)
     const val INSET = 4
 
-    // Past the 250 ms an emulator takes to composite what was drawn.
     const val COMPOSITED_MILLIS = 700L
 
-    // A hole reads one flat colour. The fixture's frame runs from dark to bright many times this.
     const val FLAT_SPREAD = 32
 
-    // A mean of a few codes covers the blend's rounding and the texture's filtering.
     const val BLEND_TOLERANCE = 6.0
 
-    // Square, so the 16:9 output letterboxes under a fit and overflows sideways under a crop.
     val BOX = IntSize(300, 300)
     val OUTPUT = Size(1920, 1080)
     val FIXTURE_FRAME = Size(640, 360)

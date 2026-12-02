@@ -15,11 +15,6 @@ import androidx.compose.ui.unit.dp
 private val FocusRingWidth = 3.dp
 private val FocusRingOffset = 3.dp
 
-/**
- * Draws the 3dp cyan focus ring 3dp outside the element while [interaction] reports focus.
- *
- * [inset] moves the ring in or out from there, for a part that already draws past its bounds.
- */
 public fun Modifier.focusRing(
   interaction: MutableInteractionSource,
   inset: Dp = 0.dp,

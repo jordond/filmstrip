@@ -8,10 +8,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Tests what the plane lanes factory writes. They cover the node's name and argument keys, the planes written in slot
- * order whatever order they are named in, the target list with its slots, and the inputs the factory refuses.
- */
 class PlaneLanesTest {
   @Test
   fun `the node carries the name, the planes and the format`() {

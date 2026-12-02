@@ -11,17 +11,12 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How [KernelChain] hosts kernels: the position each is handed, the latency it takes out, the swap, and the 16-bit
- * path. Every backend runs its kernels through this, so these are the figures they all agree on.
- */
 class KernelChainTest {
   @Test
   fun `a time lands on the nearest frame of the timeline`() {
     timelineFrameOf(1.seconds, 48_000) shouldBe 48_000L
     timelineFrameOf(1_500.milliseconds, 44_100) shouldBe 66_150L
     timelineFrameOf(2_750.milliseconds, 48_000) shouldBe audioFramesOf(2_750.milliseconds, 48_000)
-    // 30 microseconds is 1.44 frames at 48 kHz and 34 is 1.632, either side of the half.
     timelineFrameOf(30.microseconds, 48_000) shouldBe 1L
     timelineFrameOf(34.microseconds, 48_000) shouldBe 2L
   }
@@ -86,7 +81,6 @@ class KernelChainTest {
 
     out shouldBe ramp(40)
     chain.latencyFrames shouldBe 8
-    // The ramp's frame n sits at timeline frame 200 + n, and reaches this kernel five frames late.
     seen.pairs.filter { (position, _) -> position in 200L until 240L } shouldContainExactly
       List(40) { 200L + it to it + 1f }
     seen.pairs.first().first shouldBe 195L
@@ -140,7 +134,6 @@ class KernelChainTest {
 
     out.size shouldBe 200
     chain.latencyFrames shouldBe 8
-    // The frames the old kernel still held at the swap are lost with it, and everything after is where it belongs.
     out.subList(0, 92) shouldBe input.toList().subList(0, 92)
     out.subList(92, 100) shouldBe List(8) { 0f }
     out.subList(100, 200) shouldBe input.toList().subList(100, 200)
@@ -160,8 +153,6 @@ class KernelChainTest {
     out.size shouldBe 200
     chain.latencyFrames shouldBe 8
     out.subList(0, 100) shouldBe input.toList().subList(0, 100)
-    // The new kernel starts empty, so its first eight frames out are what it was primed with, and they are the ones
-    // left out.
     out.subList(100, 200) shouldBe input.toList().subList(100, 200)
   }
 
@@ -175,8 +166,6 @@ class KernelChainTest {
     chain.feed(ramp(10), splits = listOf(10)) shouldBe ramp(10)
   }
 
-  // What a seek costs is the kernel's own memory and nothing the chain adds: once the kernel has been handed as many
-  // frames as it remembers, the stream is the one an unbroken run plays.
   @Test
   fun `a stream is back to what an unbroken run plays once a kernel's memory has passed a reset`() {
     val input = ramp(1_000)
@@ -278,7 +267,6 @@ class KernelChainTest {
   private fun newMixedChain() =
     KernelChain(listOf(Delay(5, channels = 2), AddsPosition(), Gain(0.5f), Delay(11, channels = 2)), 2, start = 777)
 
-  // Feeds [input] in blocks of [splits] frames, then drains [drainBy] frames at a time, and answers everything out.
   private fun KernelChain.feed(
     input: FloatArray,
     splits: List<Int>,
@@ -321,7 +309,6 @@ class KernelChainTest {
     channels: Int = 1,
   ) = FloatArray(frames * channels)
 
-  // Frame n holds n + 1 on every channel, so no frame of it reads as silence.
   private fun ramp(
     frames: Int,
     channels: Int = 1,
@@ -366,7 +353,6 @@ class KernelChainTest {
     }
   }
 
-  // Delays the stream by its latency, the way a kernel that looks ahead does.
   private class Delay(
     frames: Int,
     private val channels: Int = 1,
@@ -396,7 +382,6 @@ class KernelChainTest {
     }
   }
 
-  // Adds what it was handed [memory] frames ago at half level, so it remembers exactly that many frames.
   private class Echo(
     private val memory: Int,
   ) : AudioKernel() {
@@ -422,7 +407,6 @@ class KernelChainTest {
     }
   }
 
-  // Records the position of every mono frame it is handed with the sample there, and every reset.
   private class RecordsPositions : AudioKernel() {
     val pairs = mutableListOf<Pair<Long, Float>>()
     val samples = mutableListOf<Float>()

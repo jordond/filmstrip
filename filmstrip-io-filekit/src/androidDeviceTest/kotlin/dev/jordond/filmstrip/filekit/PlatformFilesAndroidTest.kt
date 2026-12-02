@@ -13,12 +13,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The Android mapping, on a device because `Uri` is a framework type with no host implementation.
- *
- * A picked document is a content uri and a file the app already owns is a path, and media3 reads
- * and writes both, so neither arm is flattened onto the other.
- */
 class PlatformFilesAndroidTest {
   private val file = File("/data/local/tmp/filmstrip/clip.mp4")
   private val contentUri = Uri.parse(CONTENT)

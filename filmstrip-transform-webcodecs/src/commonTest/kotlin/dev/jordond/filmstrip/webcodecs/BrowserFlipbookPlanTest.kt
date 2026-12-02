@@ -48,13 +48,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the browser planner lowers sprite sheets and animated pictures: which cell of the one atlas each slot draws, and
- * what the planner refuses by name.
- */
 class BrowserFlipbookPlanTest {
-  // The flipbook picks the cell and the pass draws it, so the resolver carries the cell the shared timeline names on
-  // every slot it is asked about, read in the middle of a cycle and across the wrap into the second.
   @Test
   fun aSheetDrawsTheCellTheTimelineNamesForOneDuration() =
     runTest {
@@ -83,7 +77,6 @@ class BrowserFlipbookPlanTest {
       overlay.drawAt(CLIP_LENGTH - SHEET_FRAME).shouldNotBeNull().cell shouldBe cellOf(last)
     }
 
-  // One frame is one fixed cell, and a draw with no sheet names none.
   @Test
   fun aSheetOfOneFrameDrawsItsCellAndAPlainOverlayDrawsNone() =
     runTest {
@@ -101,7 +94,6 @@ class BrowserFlipbookPlanTest {
       plain.drawAt(Duration.ZERO).shouldNotBeNull().cell shouldBe null
     }
 
-  // The aspect and so the rect are the cell's, not the sheet's.
   @Test
   fun aSheetIsPlacedOnTheAspectOfItsCell() =
     runTest {
@@ -112,7 +104,6 @@ class BrowserFlipbookPlanTest {
         badge.placedOn(OUTPUT_FRAME, SpriteSheets.CELL).rectOn(OUTPUT_FRAME)
     }
 
-  // The sheet is uploaded whole, so the page's texture side is held against the sheet and not against a cell.
   @Test
   fun aSheetPastAnInjectedTextureSideIsRefusedByName() =
     runTest {
@@ -179,8 +170,6 @@ class BrowserFlipbookPlanTest {
       refused.message shouldContain "${SpriteSheets.UNDIVISIBLE.width}x${SpriteSheets.UNDIVISIBLE.height}"
     }
 
-  // The flipbook picks the cell and the pass draws it from the one atlas, so the resolver carries the cell of the
-  // shared grid that the file's own timeline names on every slot, read in the middle of a cycle and across the wrap.
   @Test
   fun anAnimatedPictureDrawsTheAtlasCellTheFilesTimelineNames() =
     runTest {
@@ -208,7 +197,6 @@ class BrowserFlipbookPlanTest {
       lowered.size shouldBe grid.size
     }
 
-  // The atlas is uploaded whole, so the page's texture side is held against the atlas and not against a frame.
   @Test
   fun anAnimatedPictureWhoseAtlasPassesAnInjectedTextureSideIsRefusedByName() =
     runTest {
@@ -283,8 +271,6 @@ class BrowserFlipbookPlanTest {
   private fun animatedGif(): ByteArray =
     AnimatedGifs.bytes(AnimatedPictures.COUNTER_CANVAS, AnimatedPictures.counterOps(12), loops = 0)
 
-  // Every slot of the clip, which is several passes of the durations, at a slot's own time and a third and two thirds
-  // of the way through it, since a time between slots is put on the slot grid before it picks a cell.
   private suspend fun assertCellsFollow(
     sheet: SpriteSheet,
     timeline: FrameTimeline,
@@ -325,7 +311,6 @@ class BrowserFlipbookPlanTest {
   private companion object {
     val SHEET_FRAME = 150.milliseconds
 
-    // An ftyp box whose major brand is `avis`, which is how an AVIF image sequence names itself.
     val ANIMATED_AVIF =
       byteArrayOf(0, 0, 0, 24) + "ftypavis".encodeToByteArray() + byteArrayOf(0, 0, 0, 0) +
         "avisavif".encodeToByteArray()

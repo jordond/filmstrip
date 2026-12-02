@@ -2,8 +2,6 @@ package dev.jordond.filmstrip.color
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 
-// The YCbCr equations of ITU-T H.273 section 8.3 in both directions, behind ycbcrToRgb, rgbMatrix and nearestReadable.
-
 /**
  * Decodes YCbCr samples of one bit depth at full or limited range to red, green and blue under one [YcbcrReading], as
  * [YcbcrReading.evaluator] prepares it.
@@ -53,10 +51,6 @@ public class YcbcrEvaluator internal constructor(
   }
 }
 
-/**
- * Where luma samples start and how far they span, and where chroma samples centre and how far they span, for samples
- * of one bit depth at full or limited range.
- */
 internal class SampleRange(
   val lumaFoot: Double,
   val lumaSpan: Double,
@@ -79,7 +73,6 @@ internal fun sampleRange(
   }
 }
 
-// The constant luminance inverse of H.273 section 8.3, with each difference's divisor picked by its sign.
 private fun YcbcrReading.ConstantLuminance.rgb(
   y: Double,
   cb: Double,
@@ -99,10 +92,6 @@ private fun YcbcrReading.ConstantLuminance.rgb(
   into[2] = blue
 }
 
-/**
- * The reach of a constant luminance reading's blue and red differences below zero, [nb] and [nr], and above it, [pb]
- * and [pr], each half the divisor H.273 section 8.3 gives that side.
- */
 internal class ConstantLuminanceDivisors(
   val nb: Double,
   val pb: Double,
@@ -118,7 +107,6 @@ internal fun YcbcrReading.ConstantLuminance.divisors(): ConstantLuminanceDivisor
     pr = 1 - oetf.encode(kr),
   )
 
-// The forward equations of H.273 section 8.3, to samples left unrounded.
 internal fun encode(
   reading: YcbcrReading,
   rgb: DoubleArray,
@@ -164,7 +152,6 @@ internal fun encode(
   }
 }
 
-// How a YcbcrEvaluator decodes, one matrix for a linear reading or the constant luminance inverse and its divisors.
 private sealed interface YcbcrDecoding {
   class Linear(
     val matrix: YcbcrMatrix,
@@ -176,7 +163,6 @@ private sealed interface YcbcrDecoding {
   ) : YcbcrDecoding
 }
 
-// The matrix a linear reading decodes samples of range with, or null for a constant luminance or refused one.
 internal fun linearMatrix(
   reading: YcbcrReading,
   range: SampleRange,
@@ -186,8 +172,6 @@ internal fun linearMatrix(
     else -> (ycbcrDecoding(reading, range) as? YcbcrDecoding.Linear)?.matrix
   }
 
-// The decode of a reading on samples of range. A linear one works on normalised luma and differences, folded onto the
-// samples' foot, middle and spans. A refused reading throws IllegalArgumentException with its reason.
 private fun ycbcrDecoding(
   reading: YcbcrReading,
   range: SampleRange,

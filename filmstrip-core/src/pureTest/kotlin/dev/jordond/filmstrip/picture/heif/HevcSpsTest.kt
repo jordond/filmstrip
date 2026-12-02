@@ -17,10 +17,6 @@ import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Reads the video signal out of hand-built HEVC sequence parameter sets, stepping over every field ahead of the video
- * usability information, and carries it from an `hvcC` into the YCbCr coding of a HEIC.
- */
 class HevcSpsTest {
   private val nothing = CodestreamSignal(null, null, null, null)
   private val bt2020 = CodestreamSignal(9, 16, 9, false)
@@ -258,8 +254,6 @@ class HevcSpsTest {
     }
   }
 
-  // The coding of an 8-bit 4:2:0 item beside BT.709 primaries and the sRGB transfer, the samples every hvcC and av1C
-  // here describe.
   private fun eightBit420(
     matrix: Int,
     fullRange: Boolean,
@@ -338,15 +332,6 @@ class HevcSpsTest {
       SpsShape(shortTermSets = { predictedChain(setFourEntries = 5) }, longTermPocs = listOf(3, 9), vui = bt2020Vui),
     )
 
-  // Seven sets, each predicted one deriving its deltas from the set before by H.265 equations 7-61 and 7-62:
-  // 0 explicit, s0 -1 -3 and s1 2
-  // 1 from 0 by -1, flags used, kept, dropped, used: s0 -1 -2 -4
-  // 2 from 1 by +2, all used: s0 -2 and s1 1 2, the deltas that land on 0 dropped
-  // 3 from 2 by -3, all used: s0 -1 -2 -3 -5, four deltas so set 4 writes five flag pairs
-  // 4 from 3 by +1, all dropped: empty
-  // 5 from 4 by +1, its one flag used: s1 1
-  // 6 explicit after a cleared prediction flag, empty
-  // Only the first [sets] are written, so set 4 can be the last one, with nothing after it to resynchronise on.
   private fun Bits.predictedChain(
     setFourEntries: Int,
     sets: Int = 7,
@@ -365,7 +350,6 @@ class HevcSpsTest {
     chain.take(sets).forEach { it() }
   }
 
-  // Each flag true for used by the current picture, false for kept as a delta only and null for dropped.
   private fun Bits.predicted(
     deltaRps: Int,
     flags: List<Boolean?>,
@@ -397,22 +381,16 @@ class HevcSpsTest {
     sets: Bits.() -> Unit,
   ) = SpsShape(ordering = listOf(Triple(buffering, 0, 0L)), shortTermSets = sets, vui = bt2020Vui)
 
-  // A one-picture set, then one predicted from it by deltaRps that keeps both its pictures.
   private fun predictedBy(deltaRps: Int): SpsShape {
     val sets: Bits.() -> Unit = { ue(2).explicit(listOf(-1), emptyList()).predicted(deltaRps, listOf(true, true)) }
     return SpsShape(shortTermSets = sets, vui = bt2020Vui)
   }
 
   private companion object {
-    // Delta coefficients spread over this few values write a few bits each rather than up to seventeen.
     const val NARROW_SPREAD = 8
   }
 }
 
-/**
- * Writes an explicit short-term set, [negative] descending from zero and [positive] ascending, each one used by the
- * current picture.
- */
 internal fun Bits.explicit(
   negative: List<Int>,
   positive: List<Int>,

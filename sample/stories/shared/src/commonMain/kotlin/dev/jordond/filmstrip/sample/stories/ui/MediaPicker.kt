@@ -35,11 +35,6 @@ import dev.jordond.filmstrip.sample.ui.Tokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/**
- * The first screen: pick the clip the story is built on, from the device or from the sample clips.
- *
- * @param onPicked Called with the clip once it is ready to play, and whether it came from the file picker.
- */
 @Composable
 internal fun MediaPicker(onPicked: (source: MediaSource, picked: Boolean) -> Unit) {
   val scope = rememberCoroutineScope()

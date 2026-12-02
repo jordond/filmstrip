@@ -20,13 +20,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Which codec, container and bitrate the browser planner settles on.
- *
- * Covers fallbacks down the ladder, strict asks and the audio codec each container takes.
- */
 class BrowserPlannerCodecTest : BrowserPlannerCase() {
-  // mediabunny is handed a number off the plan, never a Quality, which it would run as a quantizer instead.
   @Test
   fun encoderRunsAtThePlannedBitrate() {
     val lowering = lower(compositionOf(listOf(Clip(source("a")))), spec = videoSpec(heightPx = 720))
@@ -51,9 +45,6 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     verdict.adjustments.any { it.kind == AdjustmentKind.CodecFallback } shouldBe true
   }
 
-  // Proves this backend's own registered ladder, BROWSER_LADDER, not a copy of it: a device
-  // without H264 has to fall through to Vp9 before Hevc, so Auto resolving to Vp9 here means the
-  // real ladder the planner and this assertion share is still ordered [H264, Vp9, Hevc].
   @Test
   fun autoWalksThisBackendsOwnLadderToTheEncoderThatIsActuallyThere() {
     val clip = Clip(source("a"))
@@ -100,7 +91,6 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     lowering.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Opus
   }
 
-  // WebM carries no AAC, so a VP9 export writes Opus even where the browser encodes both.
   @Test
   fun vp9WithAacAndOpusListedPlansOpus() {
     val encoders = listOf(BROWSER_AAC_ENCODER, BROWSER_OPUS_ENCODER)
@@ -140,7 +130,6 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     render.container shouldBe Container.WebM
   }
 
-  // The video codec asked for writes no file here, so the container follows the audio and mp4 keeps AAC.
   @Test
   fun audioOnlyAskingForVp9KeepsAacOnAnAacOnlyDevice() {
     val lowering =

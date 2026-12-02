@@ -14,13 +14,6 @@ import dev.jordond.filmstrip.effects.filters.internal.requireGles3
 import java.nio.ByteBuffer
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * Draws a [Camcorder] as one media3 pass running [CamcorderShader] over the display [CamcorderOsd.rasterAt] draws.
- *
- * The planner tone maps an HDR source for a [Camcorder], so a frame processor in HDR here is a bug and is refused by
- * name. [CamcorderShader] is GLSL ES 3.00, which media3 can only link on an OpenGL ES 3 context, and a context below it
- * is refused by name too.
- */
 internal class CamcorderEffect(
   private val osd: CamcorderOsd,
 ) : GlEffect {
@@ -37,19 +30,12 @@ internal class CamcorderEffect(
     return CamcorderShaderProgram(osd)
   }
 
-  // Compared by value so a preview can tell a re-lowering that changed this pass from one that produced it again.
   override fun equals(other: Any?): Boolean =
     this === other || (other is CamcorderEffect && osd.spec == other.osd.spec && osd.rate == other.osd.rate)
 
   override fun hashCode(): Int = 31 * osd.spec.hashCode() + osd.rate.hashCode()
 }
 
-/**
- * Lays the display over a frame the same size as the input, uploading it whole once for each size and then only the
- * region [CamcorderOsd.changedRegion] names when what it shows changes.
- *
- * A frame's display comes from its presentation time alone, so a seek lands on what an export draws there.
- */
 internal class CamcorderShaderProgram(
   private val osd: CamcorderOsd,
 ) : BaseGlShaderProgram(false, TEXTURE_POOL_CAPACITY) {
@@ -153,7 +139,6 @@ internal class CamcorderShaderProgram(
     )
   }
 
-  // The one upload buffer holding [raster]'s RGBA bytes, grown only when a raster outgrows it.
   private fun filled(raster: OsdRaster): ByteBuffer {
     val bytes = raster.rgbaBytes()
     if (buffer.capacity() < bytes.size) buffer = ByteBuffer.allocateDirect(bytes.size)
@@ -165,7 +150,6 @@ internal class CamcorderShaderProgram(
   private companion object {
     const val TEXTURE_POOL_CAPACITY = 1
 
-    // A texture read with texelFetch alone, so nearest filtering with no mipmaps keeps it complete.
     fun displayTexture(): Int {
       val texture = IntArray(1)
       GLES20.glGenTextures(1, texture, 0)

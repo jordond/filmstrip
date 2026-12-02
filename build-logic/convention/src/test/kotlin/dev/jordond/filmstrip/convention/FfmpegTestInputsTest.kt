@@ -8,10 +8,6 @@ import java.nio.file.Files
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Builds a project whose test task calls [usesHostFfmpeg] and whose gate calls [usesHostFfmpegTools], against stub
- * ffmpegs that only answer the probes that read the build and stub ffprobes, and prints what the tasks declare.
- */
 class FfmpegTestInputsTest {
   private val project = Files.createTempDirectory("ffmpeg-inputs-project").toFile()
 

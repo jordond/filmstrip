@@ -30,15 +30,10 @@ import kotlinx.coroutines.flow.map
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A browser preview on a page with no `VideoDecoder` or no `AudioDecoder`, which is a real page with that global taken
-off it.
- */
 class WebNoDecoderPreviewTest {
   private val planner = BrowserPreviewPlanner(CONTRACT_COMPONENTS)
   private val unreadable = Composition(tracks = listOf(Track(listOf(Clip(MediaSource.Uri("blob:nothing"))))))
 
-  // Nothing can read this source, so anything but the named refusal means a probe ran first.
   @Test
   fun `a page with no decoder refuses by name before any probe`() =
     contractTest {
@@ -88,7 +83,6 @@ class WebNoDecoderPreviewTest {
       }
     }
 
-  // Nothing can read this source either, so anything but the named limit means a probe ran first.
   @Test
   fun `a thumbnail on a page with no decoder refuses by name before any probe`() =
     contractTest {

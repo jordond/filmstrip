@@ -89,14 +89,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the browser planner lowers overlays: which scope each one lands on, what the color folds read
- * from them, and what the planner says it can draw.
- */
 class BrowserOverlayPlanTest {
-  // A clip overlay measures against the clip's frame and a composition one against the output's. The
-  // second clip is narrower than the output the first one sets, so each rect says which frame it was
-  // placed on.
   @Test
   fun overlaysLandOnTheClipOrTheRenderByScope() =
     runTest {
@@ -198,8 +191,6 @@ class BrowserOverlayPlanTest {
       verdict.plan.parity shouldBe EffectParity.Exact
     }
 
-  // A kept grade draws both kinds of overlay rather than refusing them, on either transfer, and the render hands the
-  // compositor the transfer that maps them.
   @Test
   fun overlaysOnAKeptGradeResolveOnBothTransfers() =
     runTest {
@@ -220,7 +211,6 @@ class BrowserOverlayPlanTest {
       }
     }
 
-  // WebGL's texture side is this backend's own limit, read off the page by the probe the planner hands its resolvers.
   @Test
   fun aPngAsLongAsThePagesTextureSidePlansAndOnePastIsRefused() =
     runTest {

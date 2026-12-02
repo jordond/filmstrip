@@ -35,8 +35,6 @@ import kotlin.time.Duration.Companion.milliseconds
 internal actual class PlatformProber actual constructor() {
   actual suspend fun read(source: MediaSource): SourceRead =
     when (val arm = source) {
-      // A still carries no container to open, and the retriever throws a bare RuntimeException on
-      // an image file, so this is answered from the image's own header instead.
       is MediaSource.Image -> {
         probeImage(arm).toSourceRead()
       }
@@ -47,7 +45,6 @@ internal actual class PlatformProber actual constructor() {
         source.readContainer { setDataSource(arm.path) }
       }
       is MediaSource.Uri -> {
-        // A content:// URI resolves through the app's ContentResolver.
         val android = FilmstripContext.get()
         if (android == null) {
           SourceRead.Failed(
@@ -57,8 +54,6 @@ internal actual class PlatformProber actual constructor() {
           source.readContainer { setDataSource(android, Uri.parse(arm.uri)) }
         }
       }
-      // The retriever opens a path, so the buffer is written to the cache and probed as the file it
-      // landed on. The export that follows finds the same file rather than writing its own.
       is MediaSource.Bytes -> {
         when (val cached = arm.cached()) {
           is Cached.Failed -> SourceRead.Failed(cached.error)
@@ -67,17 +62,6 @@ internal actual class PlatformProber actual constructor() {
       }
     }
 
-  /**
-   * Reads this source once [open] has pointed a retriever at it.
-   *
-   * The retriever is built before [open] runs, so a source that fails to open is still released. A retriever whose
-   * media server is not allowed to read the file opens it anyway and reports no tracks, so a read that found no video
-   * and no audio fails as unreadable, with the extractor's own reason when it gave one.
-   *
-   * An MP4 or QuickTime file whose own track headers list a video track that neither the retriever nor an extractor
-   * that opened the file reports has a codec this device cannot handle, and is refused as missing a decoder. Any other
-   * container has no track list read here, so such a file reads as audio only or as unreadable.
-   */
   private suspend fun MediaSource.readContainer(open: MediaMetadataRetriever.() -> Unit): SourceRead =
     withContext(Dispatchers.IO) {
       val retriever = MediaMetadataRetriever()
@@ -110,22 +94,12 @@ internal actual class PlatformProber actual constructor() {
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (error: RuntimeException) {
-        // setDataSource throws a bare RuntimeException for a malformed or unsupported container.
         SourceRead.Failed(unreadable(error.message))
       } finally {
         retriever.release()
       }
     }
 
-  /**
-   * Opens the source a second time and pulls out the first video and audio track formats, then decodes the video
-   * track's first sample while the extractor is open.
-   *
-   * The retriever answers at the file level, so anything track-level has to come from here. These
-   * fields refine what the retriever already read, so a source the retriever could open stays a
-   * success with less detail when the extractor cannot open it. The extractor's reason is kept for
-   * a source the retriever read no track from either.
-   */
   private fun MediaSource.tracks(): TrackRead {
     val extractor = MediaExtractor()
     return try {
@@ -137,8 +111,6 @@ internal actual class PlatformProber actual constructor() {
           val context = FilmstripContext.get() ?: return TrackRead.Skipped
           extractor.setDataSource(context, Uri.parse(arm.uri), null)
         }
-        // A still names no container, and bytes reach the extractor as the path they were cached
-        // to rather than as themselves.
         is MediaSource.Bytes, is MediaSource.Image, is MediaSource.Solid -> {
           return TrackRead.Skipped
         }
@@ -154,22 +126,12 @@ internal actual class PlatformProber actual constructor() {
     } catch (unreadable: IOException) {
       TrackRead.Failed(unreadable.message)
     } catch (unopened: RuntimeException) {
-      // setDataSource can return having set no source for a content:// URI it could not open, which
-      // surfaces as IllegalStateException on the first read, not as a failure to open.
       TrackRead.Failed(unopened.message)
     } finally {
       extractor.release()
     }
   }
 
-  /**
-   * How long the source plays for by its MP4 or QuickTime movie header, what its track headers say and how many bytes
-   * [sampleTableOverrunOf] finds missing, each null when the file has none [movieDurationOf] and [trackHeadersOf] can
-   * read or it cannot be opened for random access.
-   *
-   * A URI is opened the way the retriever and the extractor open it, as an asset file descriptor, which can name a
-   * range of a larger file such as a resource packed into an APK. The walk reads that range alone.
-   */
   private suspend fun MediaSource.movieHeaders(): MovieHeaders =
     try {
       when (val arm = this) {
@@ -194,7 +156,6 @@ internal actual class PlatformProber actual constructor() {
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (unopened: RuntimeException) {
-      // A content:// URI the resolver cannot open throws SecurityException or IllegalArgumentException.
       MovieHeaders.None
     }
 
@@ -256,13 +217,9 @@ internal actual class PlatformProber actual constructor() {
         height = int(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT) ?: 0,
       )
     val pixelAspect = video?.pixelAspectRatio() ?: SQUARE
-    // Below API 28 the extractor reads no color off an MP4, and the retriever's color keys are API 30, so the sample
-    // entry's own description is what answers there.
     val signal = headers.tracks?.firstNotNullOfOrNull { it.signal }
 
     return MediaInfo(
-      // On API 30 the retriever reports an MP4 track's length ahead of its edit list, so an AAC track that opens on an
-      // encoder delay runs long by that delay. The movie header carries the edited length whatever the API level.
       duration = headers.duration ?: (long(MediaMetadataRetriever.METADATA_KEY_DURATION) ?: 0L).milliseconds,
       video =
         if (!hasVideo) {
@@ -273,8 +230,6 @@ internal actual class PlatformProber actual constructor() {
             displaySize = displaySizeOf(coded, rotation, pixelAspect),
             rotationDegrees = rotation,
             pixelAspectRatio = pixelAspect,
-            // The extractor rounds an MP4's rate to a whole number, so a 29.97 clip reads as 30 there. The sample
-            // table keeps the exact step.
             frameRate =
               headers.tracks?.firstOrNull { it.isVideo }?.frameRate
                 ?: video?.int(MediaFormat.KEY_FRAME_RATE)?.let { frameRateOf(it.toDouble()) },
@@ -285,21 +240,14 @@ internal actual class PlatformProber actual constructor() {
             bitrate =
               video?.int(MediaFormat.KEY_BIT_RATE)?.toLong()?.let(::Bitrate)
                 ?: long(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.let(::Bitrate),
-            // MediaCodec hands a video decoder's pictures back opaque and the extractor names no alpha track, so a
-            // codec's alpha is dropped here and the track reads as opaque.
             hasAlpha = false,
           )
         },
       audioTracks = if (hasAudio) audioTracksOf(tracks?.audio.orEmpty(), headers) else emptyList(),
-      // Protection surfaces at the decoder, so every source reads as exportable up front.
       isExportable = true,
     )
   }
 
-  /**
-   * The standard a `colr` box names, which is its primaries and its matrix together. A matrix that is not the one the
-   * primaries go with names no standard, the same answer the extractor gives for that pair.
-   */
   private fun CodestreamSignal.colorSpace(): ColorSpace? {
     val named =
       when (primaries) {
@@ -328,10 +276,6 @@ internal actual class PlatformProber actual constructor() {
       else -> null
     }
 
-  /**
-   * What the extractor made of a source: its tracks and what decoding the first video sample found, the reason
-   * it could not open it, or nothing when it was never asked.
-   */
   private sealed interface TrackRead {
     class Read(
       val tracks: SourceTracks,
@@ -345,39 +289,20 @@ internal actual class PlatformProber actual constructor() {
     data object Skipped : TrackRead
   }
 
-  /**
-   * The two track formats a probe cares about.
-   *
-   * @property video The first video track, or null when the source has none the extractor could
-   *   read.
-   * @property videoIndex Where [video] sits among the extractor's tracks.
-   * @property audio Every audio track, in the container's order.
-   */
   private class SourceTracks(
     val video: MediaFormat?,
     val videoIndex: Int?,
     val audio: List<MediaFormat>,
   )
 
-  /**
-   * Bits per color channel, or null when nothing in the track says.
-   *
-   * The profile is what carries this. Some vendor extractors publish the luma depth outright, and
-   * where they do it is authoritative, but AOSP only ever sets that key on audio tracks, so a
-   * stock device answers from the profile table or not at all. The clamp is what stops an audio
-   * sixteen from being read back as a video bit depth if the wrong format is ever handed in.
-   */
   private fun MediaFormat.bitDepth(): Int? {
     int(BITS_PER_SAMPLE)?.takeIf { it in PLAUSIBLE_DEPTHS }?.let { return it }
     val profile = int(MediaFormat.KEY_PROFILE) ?: return null
 
-    // Profile constants are numbered per codec, never globally. 2 is Main10 for HEVC and AV1 but
-    // Profile1 for VP9, so the MIME type has to choose the table.
     return when (string(MediaFormat.KEY_MIME)) {
       MediaFormat.MIMETYPE_VIDEO_HEVC -> HEVC_DEPTHS[profile]
       MediaFormat.MIMETYPE_VIDEO_AV1 -> AV1_DEPTHS[profile]
       MediaFormat.MIMETYPE_VIDEO_VP9 -> VP9_DEPTHS[profile]
-      // Every H.264 profile other than High 10 is eight bit.
       MediaFormat.MIMETYPE_VIDEO_AVC -> if (profile == MediaCodecInfo.CodecProfileLevel.AVCProfileHigh10) 10 else 8
       else -> null
     }
@@ -398,9 +323,6 @@ internal actual class PlatformProber actual constructor() {
       else -> null
     }
 
-  /**
-   * Width of a stored pixel over its height, or null when the track does not carry the ratio.
-   */
   private fun MediaFormat.pixelAspectRatio(): Float? {
     val width = int(SAR_WIDTH) ?: return null
     val height = int(SAR_HEIGHT)?.takeIf { it != 0 } ?: return null
@@ -415,10 +337,6 @@ internal actual class PlatformProber actual constructor() {
       else -> ColorSpace.Unknown
     }
 
-  /**
-   * [MediaFormat.getInteger] throws on a key the format does not carry, and the overload that
-   * takes a default is above this module's minimum.
-   */
   private fun MediaFormat.int(key: String): Int? = if (containsKey(key)) getInteger(key) else null
 
   private fun MediaFormat.string(key: String): String? = if (containsKey(key)) getString(key) else null
@@ -434,8 +352,6 @@ internal actual class PlatformProber actual constructor() {
     )
 
   private companion object {
-    // MediaFormat color keys and constants, inlined because MediaFormat declares them above
-    // minSdk. A device too old to have them never writes them, so the reads fall through.
     const val COLOR_STANDARD = "color-standard"
     const val COLOR_TRANSFER = "color-transfer"
     const val COLOR_TRANSFER_HLG = 7
@@ -445,7 +361,6 @@ internal actual class PlatformProber actual constructor() {
     const val COLOR_STANDARD_BT601_NTSC = 4
     const val COLOR_STANDARD_BT2020 = 6
 
-    // ITU-T H.273 code points, as a `colr` box and an HEVC parameter set number them.
     const val PRIMARIES_BT709 = 1
     const val PRIMARIES_BT601_PAL = 5
     const val PRIMARIES_BT601_NTSC = 6
@@ -459,13 +374,9 @@ internal actual class PlatformProber actual constructor() {
     const val TRANSFER_PQ = 16
     const val TRANSFER_HLG = 18
 
-    // KEY_PIXEL_ASPECT_RATIO_*, whose constants are above minSdk but whose keys every extractor
-    // has always written.
     const val SAR_WIDTH = "sar-width"
     const val SAR_HEIGHT = "sar-height"
 
-    // Not an AOSP key on a video track. Some vendor extractors set it, and the profile table is
-    // what answers on a stock one.
     const val BITS_PER_SAMPLE = "bits-per-sample"
 
     const val SQUARE = 1f
@@ -489,8 +400,6 @@ internal actual class PlatformProber actual constructor() {
         MediaCodecInfo.CodecProfileLevel.AV1ProfileMain10HDR10Plus to 10,
       )
 
-    // Profile 2 and 3 are ten or twelve bit and the profile alone cannot separate the two, so
-    // these are the common reading, not a guarantee.
     val VP9_DEPTHS =
       mapOf(
         MediaCodecInfo.CodecProfileLevel.VP9Profile0 to 8,

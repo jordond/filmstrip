@@ -7,9 +7,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertSame
 
-/**
- * What the umbrella artifact registers on a [Filmstrip], and where a caller's own registrations land.
- */
 class AllBackendsTest {
   @Test
   fun `all backends registers the player and this target's export backend`() {
@@ -56,7 +53,4 @@ class AllBackendsTest {
   }
 }
 
-/**
- * The name the export backend this target bundles reports itself under.
- */
 internal expect val DEFAULT_TRANSFORM_BACKEND: String

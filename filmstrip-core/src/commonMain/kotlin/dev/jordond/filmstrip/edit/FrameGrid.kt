@@ -54,9 +54,6 @@ public fun outputSlotTime(
   return (if (slot < 0) -micros else micros).microseconds
 }
 
-// floor((a * b + add) / divisor) for a, b and add at or above zero and a positive divisor. The product can pass a Long
-// at a rate read off a fine time scale, so it is carried in two halves and divided bit by bit, saturating at
-// Long.MAX_VALUE.
 private fun mulAddDiv(
   a: Long,
   b: Long,

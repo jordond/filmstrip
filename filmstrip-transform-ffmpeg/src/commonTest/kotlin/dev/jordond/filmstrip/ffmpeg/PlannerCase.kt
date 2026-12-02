@@ -29,10 +29,6 @@ import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the ffmpeg planner suites share: the sources, the build capabilities a plan is made against, and the
- * helpers that plan a composition and read the result.
- */
 abstract class PlannerCase {
   internal val landscape = MediaSource.of("/clips/landscape.mp4")
   internal val portrait = MediaSource.of("/clips/portrait.mp4")

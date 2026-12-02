@@ -11,10 +11,6 @@ import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
 import kotlin.test.Test
 
-/**
- * Runs the toolchain lookup against a script that prints an ffmpeg version banner and nothing else, so the floor is
- * checked against what a real `ffmpeg -version` call hands back.
- */
 class ToolchainFloorTest {
   @Test
   fun `an ffmpeg below 8_0 is refused naming its version and the floor`() =
@@ -71,8 +67,6 @@ class ToolchainFloorTest {
       error.message shouldContain "ffmpeg 8.0 or newer"
     }
 
-  // Looks up a stand-in ffmpeg whose banner names [version], printing a libavformat line at the major and minor of
-  // [libavformat] when given, and listing [bitstreamFilters] when asked for them.
   private suspend fun locate(
     version: String,
     libavformat: Pair<Int, Int>? = null,

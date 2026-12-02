@@ -6,8 +6,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 class TexelAffineTest {
-  // Every shown texel of a picture wider than it is tall, the middle ones included, so a map that only agreed on the
-  // corners a turn and a mirror share would fail.
   @Test
   fun everyShownTexelCentreLandsOnTheCentreOfTheStoredTexelSourceOfNames() {
     for (orientation in PictureOrientation.entries) {

@@ -92,7 +92,6 @@ class SdrSourceColorHardwareTest {
 
   private fun temporaryPath(name: String): String = TestScratch.directory + "filmstrip-sdr-limit-$name.mp4"
 
-  // The middle of the first of the clip's eight bars, in the BT.709 codes it reads as.
   private fun CIImage.firstBar(): Rgb {
     val bar =
       extent.useContents { CGRectMake(origin.x, origin.y, size.width / BARS, size.height) }
@@ -121,7 +120,6 @@ class SdrSourceColorHardwareTest {
     const val BT709 = 1
     const val BT601 = 6
 
-    // One 8-bit chroma step of the clip's H.264, measured at 1.1 codes against the same frame's honest read.
     const val SD_FRAME_CODES = 2.0
     val MATRIX_601 = AVVideoYCbCrMatrix_ITU_R_601_4.orEmpty()
     val STILL_COLOR = Triple(170, 120, 90)

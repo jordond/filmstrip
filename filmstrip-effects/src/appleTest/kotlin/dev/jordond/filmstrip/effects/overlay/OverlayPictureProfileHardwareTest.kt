@@ -41,14 +41,6 @@ import platform.Foundation.writeToFile
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Color described pictures decoded by the Apple overlay raster and read back as the image each frame kind draws.
- *
- * ICC tagged pictures, opaque and at half alpha, and every [ColorPictures] PNG enter an SDR frame at the codes
- * [pictureSrgbCodes] gives their texel and an HDR frame at the signal [pictureLight] puts it at, each read through the
- * description core reads out of the same bytes. Nothing here needs an encoder, so the HDR answer is asserted on every
- * Apple target.
- */
 @OptIn(ExperimentalForeignApi::class)
 class OverlayPictureProfileHardwareTest {
   @Test
@@ -104,7 +96,6 @@ class OverlayPictureProfileHardwareTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
   }
 
-  // Every PNG reads its description out of chunks other than an ICC profile, or an iCCP that wins over them.
   @Test
   fun `a png described by its chunks enters an sdr frame at the shared srgb codes`() {
     val context = renderingContext(floatFormat = true)
@@ -143,7 +134,6 @@ class OverlayPictureProfileHardwareTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
   }
 
-  // Each description has to move the texel, or a backend ignoring it would pass the cases above.
   @Test
   fun `every png not described as srgb moves its texel`() {
     ColorPictures.PNGS.filter { it !in SRGB_BY_DESIGN }.forEach { picture ->
@@ -203,7 +193,6 @@ class OverlayPictureProfileHardwareTest {
     }
   }
 
-  // The file is gone before the picture is first drawn, so the description has to come from what decode read.
   @Test
   fun `a path keeps the description it was decoded with after the file is removed`() {
     val png = IccPictures.DISPLAY_P3.pngOf(RASTER)
@@ -215,8 +204,6 @@ class OverlayPictureProfileHardwareTest {
     assertDescribedAs(pictureColor(png), pixels.color, "the removed path")
   }
 
-  // Rewritten in place, the same file under the same path, so a decode that mapped it would read the new bytes or fault
-  // on the truncate.
   @Test
   fun `a path keeps the picture it was decoded with after the file is rewritten in place`() {
     val png = IccPictures.DISPLAY_P3.pngOf(RASTER)
@@ -278,10 +265,8 @@ class OverlayPictureProfileHardwareTest {
     const val HALF_ALPHA = 0x80000000.toInt()
     const val RGB_MASK = 0xFFFFFF
 
-    // Colors a description other than the expected one draws somewhere else.
     val PROBES = intArrayOf(0xFFC08040.toInt(), 0xFFFF0000.toInt(), 0xFF00FF00.toInt(), AuthoredColors.MID_GREY)
 
-    // ICC tagged pictures, opaque and at half alpha, so the premultiply is read too.
     val ICC_CASES: List<Triple<String, ByteArray, Int>> =
       listOf(IccPictures.DISPLAY_P3, IccPictures.LINEAR_SRGB).flatMap { picture ->
         val half = (picture.texel and RGB_MASK) or HALF_ALPHA
@@ -296,7 +281,6 @@ class OverlayPictureProfileHardwareTest {
         )
       }
 
-    // Every eight-bit chunk described PNG opaque, and the cICP Display P3 one at half alpha too.
     val PNG_CASES: List<Triple<String, ByteArray, Int>> =
       ColorPictures.PNGS.map { Triple("$it", it.pngOf(RASTER), it.texel) } +
         ColorPictures.CICP_DISPLAY_P3.let { picture ->

@@ -3,13 +3,6 @@ package dev.jordond.filmstrip.ffmpeg.support
 import io.kotest.matchers.shouldBe
 import java.io.File
 
-/**
- * A ProRes 4444 clip of [width] by [height] and [seconds] long, flat [red], [green] and [blue] with every pixel at
- * [alpha] out of 255, written as `yuva444p12le` the way a ProRes 4444 file carries alpha.
- *
- * The source is generated here from a lavfi colour and never stored, so the pixel the tests read is exactly what the
- * arguments say.
- */
 internal fun proRes4444Clip(
   width: Int,
   height: Int,
@@ -20,11 +13,6 @@ internal fun proRes4444Clip(
   seconds: Int = 1,
 ): File = proRes4444Of("color=c=${lavfiColour(red, green, blue, alpha)}:s=${width}x$height:r=30:d=$seconds")
 
-/**
- * Like [proRes4444Clip], with the left half in one colour and the right half in another, both at [alpha].
- *
- * A blurred fill mixes the halves, so a pixel over it reads a cover that differs from the clip's own colour.
- */
 internal fun proRes4444TwoTone(
   width: Int,
   height: Int,
@@ -38,12 +26,6 @@ internal fun proRes4444TwoTone(
   return proRes4444Of("$a;$b;[l][r]hstack")
 }
 
-/**
- * Like [proRes4444Clip], with the left half opaque in [colour] and the right half clear and black.
- *
- * A blur that does not weigh its pixels by alpha mixes the clear half's black into the cover, so a pixel over the clear
- * half reads darker than the colour beside it.
- */
 internal fun proRes4444HalfClear(
   width: Int,
   height: Int,

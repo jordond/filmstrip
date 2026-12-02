@@ -17,9 +17,6 @@ import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.kCGBitmapByteOrder32Little
 import kotlin.time.Duration
 
-/**
- * The frame [generator] gives at [time], drawn into plain BGRA with no colour matching on the way.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("DEPRECATION")
 internal fun generatedCodeFrame(

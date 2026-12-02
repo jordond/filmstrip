@@ -12,18 +12,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Negotiation is shared, but the ladder each engine tries `Auto` against is not. This asserts that
- * a device offering more than one codec resolves `Auto` to what *that engine's* ladder finds first,
- * not to some order every engine agrees on, because they do not.
- *
- * The ladders below are local copies, not read from the backends: this module cannot depend on
- * `filmstrip-transform-media3`, `-avfoundation`, `-ffmpeg` or `-webcodecs`, they depend on it. So
- * this test locks negotiation's behaviour given a ladder, and records what each engine's ladder is
- * expected to be. It cannot catch one of those backends changing its own ladder; `-avfoundation` and
- * `-ffmpeg` carry their own test against their real, registered ladder for that, and `-media3` would
- * too if it had a host test source set to put one in.
- */
 class CrossEngineLadderTest {
   private val fixture = PlannerFixture()
 
@@ -44,9 +32,6 @@ class CrossEngineLadderTest {
 
   @Test
   fun `without h264 each ladder falls back to what it tries next`() {
-    // media3, AVFoundation and ffmpeg agree here by coincidence, not because the ladder is shared
-    // code: none of them ever offers Vp9. WebCodecs' ladder tries Vp9 before Hevc, so the one
-    // engine whose ladder actually differs is the one that resolves differently.
     val device = fixture.device(video = listOf(VideoCodec.Hevc, VideoCodec.Vp9).map(fixture::encoder))
 
     resolvedCodec(media3Ladder, device) shouldBe VideoCodec.Hevc
@@ -66,8 +51,6 @@ class CrossEngineLadderTest {
         .planner(
           resolvers = emptyList(),
           ladder = ladder,
-          // This test is about what the ladder resolves an encode to, not what a copy would carry
-          // across untouched, so the composition is forced onto the transcode path.
           muxerAccepts = { false },
         ).negotiate(composition, Ask(ExportSpec(), device, fixture.infos(composition)))
     return export.verdict

@@ -31,17 +31,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where the desktop engine wraps a loop range and stops a playback range.
- *
- * Both end on the last output slot the range carries, counted on the same grid the pump writes its frames to, rather
- * than on the first frame whose time falls past the range's end. A loop range the composition ends inside of wraps
- * once the composition's last slot has played.
- */
 class JvmRangeEndMediaTest {
-  // A loop range plays the slots it carries and then wraps to the first of them, pass after pass. One range ends three
-  // tenths of the way into a frame period, so the slot that period opens on sits before its end and is still not one of
-  // its slots, and the other ends three fifths of the way in, where that slot is its last.
   @Test
   fun `a loop range plays exactly the slots it carries on every pass`() =
     contractTest { scope ->
@@ -72,9 +62,6 @@ class JvmRangeEndMediaTest {
       }
     }
 
-  // A playback range whose end is the composition's own plays on through the last slot the composition carries and
-  // stops there. One composition ends three tenths of the way into a frame period, so the slot that period opens on is
-  // past its last, and the other ends three fifths of the way in, where that slot is its last.
   @Test
   fun `a playback range ending at the composition's end plays through its last slot`() =
     contractTest { scope ->
@@ -111,8 +98,6 @@ class JvmRangeEndMediaTest {
       }
     }
 
-  // A loop range with no end stops where the composition does. Playback runs on through the last slot the composition
-  // carries and wraps from there to the range's first, pass after pass, and never ends.
   @Test
   fun `a loop range with no end wraps after the composition's last slot`() =
     contractTest { scope ->
@@ -121,8 +106,6 @@ class JvmRangeEndMediaTest {
       }
     }
 
-  // A loop range ending at or past the composition's end is held to it, so the pump runs out on the composition's last
-  // slot with no frame past the range's. Playback wraps there instead of ending.
   @Test
   fun `a loop range ending at or past the composition's end wraps after its last slot`() =
     contractTest { scope ->
@@ -132,9 +115,6 @@ class JvmRangeEndMediaTest {
       }
     }
 
-  // A pump running out only wraps a loop range the composition ends inside once it has shown the composition's last
-  // slot. Here every pump stops in the middle of the range, the way a process failing on the same frame each time
-  // would, so playback ends as any failed pump does rather than wrapping onto the same failure pass after pass.
   @Test
   fun `a loop range the composition ends inside ends when its pump stops short of the last slot`() =
     contractTest { scope ->
@@ -178,10 +158,6 @@ class JvmRangeEndMediaTest {
       }
     }
 
-  /**
-   * Plays a [length] composition from the start of the loop range [rangeOf] builds out of its duration, and checks two
-   * passes each play from the range's first slot through the composition's last and then wrap, with no end reported.
-   */
   private suspend fun assertWrapsAtTheEnd(
     scope: CoroutineScope,
     length: Duration,
@@ -220,37 +196,21 @@ class JvmRangeEndMediaTest {
   }
 
   private companion object {
-    // The fixture runs 1.5s and the pump reads forward at about a millisecond a frame, so this is
-    // real time plus a cold spawn or two rather than a decode budget.
     val PLAY_BUDGET = 30.seconds
 
-    // How far past the composition's end a loop range that overruns it ends.
     val PAST_THE_END = 500.milliseconds
 
-    // A third of the way into a frame period and three quarters of the way into one.
     val ROUNDS_DOWN = 510.milliseconds
     val ROUNDS_UP = 525.milliseconds
 
-    // A composition or a range that ends three tenths of the way into a frame period, so the slot that period opens on
-    // is not one it carries.
     val ROUNDS_DOWN_END = 1_010.milliseconds
 
-    // A composition or a range that ends three fifths of the way into a frame period, so its last slot is the one that
-    // period rounds up to.
     val ROUNDS_UP_END = 1_020.milliseconds
 
-    // Where a pump that stops early shows its last frame, well inside a loop range from ROUNDS_DOWN and clear of the
-    // composition's last slot.
     val STOPS_AFTER = 900.milliseconds
   }
 }
 
-/**
- * Splits [slots] into the passes a loop played, one run of consecutive slots each.
- *
- * A slot that repeats is the ticker reading the playhead again between frames, so it stays in its pass. Any other slot
- * that is not one past the one before it starts a new pass.
- */
 private fun passesOf(slots: List<Long>): List<List<Long>> {
   val passes = mutableListOf<MutableList<Long>>()
   slots.forEach { slot ->
@@ -264,12 +224,6 @@ private fun passesOf(slots: List<Long>): List<List<Long>> {
   return passes
 }
 
-/**
- * Opens the pumps a real preview would, each of which stops after the frame on [stopsAfter] as though its process
- * failed on the next one.
- *
- * Counts every pump it opens, so a suite can tell whether the engine spawned another.
- */
 private class StoppingPlanner(
   val stopsAfter: Long,
 ) : FfmpegPreviewPlanner(CONTRACT_COMPONENTS) {
@@ -294,11 +248,6 @@ private class StoppingPlanner(
   }
 }
 
-/**
- * The frames of [stream] up to and including the one on [lastSlot] of the grid at [frameRate], and then nothing.
- *
- * Slots are counted from the stream's start position, one per frame, the way the engine counts them.
- */
 private class StoppingStream(
   private val stream: PreviewStream,
   frameRate: FrameRate,

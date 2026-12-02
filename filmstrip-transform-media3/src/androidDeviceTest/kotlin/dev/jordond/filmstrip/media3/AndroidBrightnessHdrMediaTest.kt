@@ -38,18 +38,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Brightness on an export that keeps its grade, on real media3.
- *
- * The gain assertions are the contract: media3 holds PQ as display light and HLG as scene light, so
- * the same factor reaches the color matrix as two different numbers, both taken from the shared
- * functions. They run on a device rather than on the host because building an `RgbAdjustment` calls
- * into `android.opengl.Matrix`.
- *
- * The pixel arm is directional only. `MediaMetadataRetriever` tone-maps an HDR frame on the way out
- * and never says how, so what a code value there means is not something to assert an exact figure
- * against.
- */
 class AndroidBrightnessHdrMediaTest {
   private val probe = Media3ExportProbe()
   private val resolver = BuiltInEffectResolver()
@@ -87,12 +75,6 @@ class AndroidBrightnessHdrMediaTest {
     matrix[GREEN] shouldBeNear matrix[BLUE]
   }
 
-  // The arm that says a brightness effect on a kept grade reaches the encoder and lands in the
-  // right direction.
-  //
-  // Two dimmed exports rather than one against an untouched reference. The retriever's tone map
-  // clips a bright pixel to white, and the fixture's centre is bright enough that an untouched
-  // frame and a halved one both come back saturated.
   @Test
   fun dimmingFurtherDarkensAKeptGrade() =
     runTest(timeout = TIMEOUT) {
@@ -120,8 +102,6 @@ class AndroidBrightnessHdrMediaTest {
       withClue("a brightness on a kept grade wrote an SDR file") { (video.hdrTransfer != null) shouldBe true }
     }
 
-  // HLG is the arm where the backends disagree about what linear means, so it gets an export of its
-  // own rather than resting on the PQ one and the gain assertions above.
   @Test
   fun dimmingFurtherDarkensAKeptHlgGrade() =
     runTest(timeout = TIMEOUT) {
@@ -182,8 +162,6 @@ class AndroidBrightnessHdrMediaTest {
     source: MediaSource,
     factor: Float,
   ): File {
-    // The effect is carried at every factor, one at 1f included, so the reference frame came out of
-    // the same encoder rather than off the copy path.
     val composition = Composition(listOf(Track(listOf(Clip(source)))), listOf(Brightness(factor)))
     return probe.export(composition, ExportSpec(hdr = HdrMode.KeepHdr))
   }
@@ -217,7 +195,6 @@ class AndroidBrightnessHdrMediaTest {
     const val GAIN_GAP = 0.05f
     const val BLACK_CEILING = 36
 
-    // The diagonal of media3's column-major 4x4 color matrix.
     const val RED = 0
     const val GREEN = 5
     const val BLUE = 10

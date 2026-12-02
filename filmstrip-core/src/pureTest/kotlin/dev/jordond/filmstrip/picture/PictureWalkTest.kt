@@ -12,8 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
 class PictureWalkTest {
-  // The read cancels the coroutine walking it, so the walk's next read is never asked for and the cancellation is not
-  // taken for a malformed picture.
   @Test
   fun aWalkWhoseCoroutineIsCancelledAsksForNoMoreReads() =
     runTest {
@@ -37,7 +35,6 @@ class PictureWalkTest {
       reads shouldBe 1
     }
 
-  // Every byte of the file is its own offset, so a byte taken from the extra the reader hands back reads as JUNK.
   @Test
   fun aReaderThatHandsBackMoreThanItWasAskedForIsHeldToWhatItWasAsked() =
     runTest {

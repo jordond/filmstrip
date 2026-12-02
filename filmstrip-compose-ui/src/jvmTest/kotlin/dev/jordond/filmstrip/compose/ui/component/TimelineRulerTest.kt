@@ -18,10 +18,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every ruler here is drawn 400 pixels wide over black, on a density of one, with red ticks and labels that draw
- * nothing. At 20 pixels a second the default 56 pixel spacing settles on five second ticks, 100 pixels apart.
- */
 @OptIn(ExperimentalComposeUiApi::class)
 class TimelineRulerTest {
   @Test
@@ -40,7 +36,6 @@ class TimelineRulerTest {
   fun `a scrolled ruler starts at the tick the scroll has reached and draws it shifted back`() {
     val scale = TimelineScale(60.seconds, PIXELS_PER_SECOND)
 
-    // 250 pixels in is half way through the third interval, so the 10s tick sits 50 pixels off screen.
     val ruler = drawRuler(scale, scrollPx = 250f)
 
     ruler.labels shouldBe listOf(10.seconds, 15.seconds, 20.seconds, 25.seconds, 30.seconds)
@@ -112,7 +107,6 @@ class TimelineRulerTest {
         allocN32Pixels(WIDTH_PX, HEIGHT_PX)
         image.readPixels(this)
       }
-    // A label is asked for once per tick on every draw, so the ticks of one draw are the distinct ones.
     return DrawnRuler(bitmap, labels.distinct(), intervals)
   }
 
@@ -121,7 +115,6 @@ class TimelineRulerTest {
     val labels: List<Duration>,
     val intervals: Set<Duration>,
   ) {
-    // A hairline on a whole pixel boundary is blended across the two columns either side of it.
     fun isTickAt(x: Int): Boolean =
       listOf(x - 1, x).filter { it in 0 until WIDTH_PX }.any { Color(bitmap.getColor(it, TICK_ROW)) != Color.Black }
   }
@@ -131,7 +124,6 @@ class TimelineRulerTest {
     const val HEIGHT_PX = 28
     const val PIXELS_PER_SECOND = 20f
 
-    // Near the bottom, inside the tick and below where any label would sit.
     const val TICK_ROW = 26
   }
 }

@@ -32,14 +32,6 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How Android's text raster stores a translucent plate and translucent text.
- *
- * The raster lays the plate and the text's straight colors into sixteen-bit samples by the glyphs' coverage, so every
- * plate texel is read against the [straightSampleTolerance] bound at color equal to its alpha and at color apart
- * from it. Translucent text is read against the shared blend, [platedSamples] of the coverage the same text draws at
- * full alpha in its own color.
- */
 class TextPlateRasterMediaTest {
   @Test
   fun aTranslucentPlateStoresItsAuthoredStraightColor() {
@@ -48,7 +40,6 @@ class TextPlateRasterMediaTest {
       val alpha = codeOf(plate, ALPHA_SHIFT)
 
       val authored = channelsOf(plate)
-      // The alpha is stored as it is, the way an opaque texel's color is, so it never divides by itself.
       val tolerances =
         authored.indices.map { channel ->
           straightSampleTolerance(if (channel == ALPHA) OPAQUE else alpha)
@@ -78,9 +69,6 @@ class TextPlateRasterMediaTest {
     }
   }
 
-  // Android shapes the coverage of a glyph it draws from a mask by the color it is drawn in, so text is covered in its
-  // own color, apart from white's, and laid at its alpha by that coverage. A device that stops keying the mask skips
-  // here, and that skip is what to look for.
   @Test
   fun translucentTextIsCoveredInItsOwnColor() {
     val white = alphasOf(drawnText(TextStyle(fontSize = SMALL, color = WHITE), WORDS))
@@ -115,7 +103,6 @@ class TextPlateRasterMediaTest {
     }
   }
 
-  // The codes media3 draws a plate from on an HDR frame are the ones the shared mapping gives its authored color.
   @Test
   fun aTranslucentPlateReachesMedia3AtItsAuthoredColorsHdrCodes() {
     for (plate in PLAN_PLATES) {
@@ -163,8 +150,6 @@ class TextPlateRasterMediaTest {
     }
   }
 
-  // Text that fits under the picture ceiling but not under its share of the Java heap is refused at that share,
-  // Android's own limit, whatever heap the device gives the app.
   @Test
   fun textPastItsShareOfTheHeapButUnderThePictureCeilingIsRefusedAtTheShare() {
     val ceiling = textCeiling(SMALL_HEAP)
@@ -183,7 +168,6 @@ class TextPlateRasterMediaTest {
     refused.reason shouldBe textTooLargeToDraw(size.width.toLong(), size.height.toLong(), TEXT_TEXEL_BYTES, ceiling)
   }
 
-  // Android ends the allocation with an error rather than a null, which refuses the text by its own reason.
   @Test
   fun aBitmapAndroidCannotAllocateRefusesTheTextByName() {
     val style = TextStyle(color = TEXT, backgroundColor = PLATE)
@@ -224,7 +208,6 @@ class TextPlateRasterMediaTest {
   @Test
   fun aBitmapTheTextFailsToDrawIntoIsRecycled() {
     var made: Bitmap? = null
-    // A canvas refuses an immutable bitmap, so drawing the text into one throws.
     val immutable = { width: Int, height: Int ->
       val drawable = textBitmap(width, height)
       drawable.copy(Bitmap.Config.ARGB_8888, false).also {
@@ -242,8 +225,6 @@ class TextPlateRasterMediaTest {
     }
   }
 
-  // Thousands of lines lay out to a raster many times the ceiling, which the resolver refuses by name rather than try
-  // to allocate.
   @Test
   fun textPastTheCeilingResolvesUnsupportedByName() {
     val style = TextStyle(backgroundColor = PLATE)
@@ -256,8 +237,6 @@ class TextPlateRasterMediaTest {
       textTooLargeToDraw(size.width.toLong(), size.height.toLong(), TEXT_TEXEL_BYTES, textCeiling())
   }
 
-  // Preview and export resolve text through the same resolver, so the bitmap media3 is handed here is the one a
-  // preview frame draws. It holds straight eight-bit codes, and each lands on the plate's own code.
   @Test
   fun aPreviewDrawsATranslucentPlateAtItsAuthoredCodes() {
     for (plate in PLAN_PLATES) {
@@ -276,7 +255,6 @@ class TextPlateRasterMediaTest {
 
   private val unmade = { _: Int, _: Int -> throw Unmade() }
 
-  // The size text lays out to, read off the bitmap it asks for, which is never made.
   private fun measured(
     text: String,
     style: TextStyle = TextStyle(),
@@ -292,8 +270,6 @@ class TextPlateRasterMediaTest {
     return withClue("the text laid out to nothing") { asked.shouldNotBeNull() }
   }
 
-  // Glyph bytes in the ink's own codes at the coverage solid text drew, laid padding texels in from every edge.
-  // Coverage is drawn at full alpha whatever the text's alpha, so these are the bytes the same text draws at any alpha.
   private fun glyphBytes(
     solid: TextSamples,
     ink: Int,
@@ -317,7 +293,6 @@ class TextPlateRasterMediaTest {
       rasterizeText(text, style, FRAME, ANY_SIDE).shouldBeInstanceOf<TextRaster.Drawn<TextSamples>>()
     }.pixels
 
-  // How much of a texel of text drawn at full alpha over no plate the glyphs cover, as an eight-bit code.
   private fun coverageAt(
     solid: TextSamples,
     index: Int,
@@ -353,11 +328,9 @@ class TextPlateRasterMediaTest {
   private companion object {
     val FRAME = Size(1280, 720)
 
-    // Color equal to alpha, and color apart from it so a swapped channel reads off.
     val PLAN_PLATES = listOf(0x80808080.toInt(), 0x40C8C8C8)
     val PLATE = PLAN_PLATES.last()
 
-    // Text alphas apart from each other and from the ends, so a dropped text alpha moves the blend.
     val TEXT_ALPHAS = listOf(0xFF, 0x80, 0x40)
     val SHIFTS = listOf(16, 8, 0, 24)
 
@@ -388,17 +361,12 @@ class TextPlateRasterMediaTest {
 
     val TALL_TEXT = "Filmstrip ".repeat(20_000)
 
-    // A 64 MiB heap, small enough that the text past its share lays out quickly on any device.
     const val SMALL_HEAP = 64L shl 20
 
-    // A texture side no raster here reaches, so only what a test is about refuses it.
     const val ANY_SIDE = Int.MAX_VALUE
 
-    // What textRasterFits counts a texel at, the samples, the band and the floats.
     val PEAK_TEXEL_BYTES = TEXT_TEXEL_BYTES + FLOAT_TEXEL_BYTES + checkNotNull(textBandBytes(1, 1))
 
-    // Black, which a mask keyed to white covers least, and a mid color apart in every channel. Both cover apart from
-    // white on API 30 and 36.
     val INKS = listOf(0xFF000000.toInt(), 0xFF3060C0.toInt())
 
     const val WHITE = 0xFFFFFFFF.toInt()
@@ -406,7 +374,6 @@ class TextPlateRasterMediaTest {
     const val TEXT = 0xFFC8C8C8.toInt()
     const val BIG = 0.3f
 
-    // Small enough that Android draws the glyphs from masks, where a capital at BIG is drawn from its outline.
     const val SMALL = 0.04f
     const val WORDS = "Hamburgefonts"
     const val CHANNELS = 4

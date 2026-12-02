@@ -13,12 +13,6 @@ import kotlin.time.Duration
 
 internal class WebHdrSolidParityMediaTest : HdrSolidParityContractTest(WebHdrParity)
 
-/**
- * The browser's side of the suites that hold a kept HDR grade's preview to its export.
- *
- * The export is read back through a reader that never saw the encoder, decoded at ten bits and packed by the same pass
- * the export's planes come off, so a code read here is the code the file holds where its chroma blocks agree.
- */
 internal object WebHdrParity : HdrParityBackend, ClipParityBackend by WebClipParity {
   private val exports = mutableMapOf<Composition, WebExport>()
 

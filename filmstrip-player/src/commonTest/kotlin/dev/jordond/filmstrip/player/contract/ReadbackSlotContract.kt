@@ -14,28 +14,11 @@ import kotlinx.coroutines.test.TestResult
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * Where a frame read back at a position lands, run by [PlayerEngineContractTest] on every backend.
- *
- * A frame read at a position belongs to the slot [outputSlotOf] names for it, at every position in the slot. A backend
- * that turns the position into its own clock must not round it into the next slot, so the last microsecond before the
- * half way point is read as well as the slot's own time, a point inside its first half and the half way point itself.
- *
- * @param createEngine Builds a fresh engine holding no composition.
- * @param fixture The composition each case reads from.
- * @param rate The output frame rate [fixture] lands on.
- */
 internal class ReadbackSlotContract(
   private val createEngine: (CoroutineScope) -> EngineUnderTest,
   private val fixture: Composition,
   private val rate: FrameRate,
 ) {
-  /**
-   * Seeks exactly to each position of three slots spread over the fixture and reads a frame back at it.
-   *
-   * The frame's stamp rounds to the slot the position names, so a readback that lands on the half way point while
-   * asked for the microsecond before it is caught.
-   */
   fun aFrameReadAtAPositionIsOfItsSlot(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
@@ -60,7 +43,6 @@ internal class ReadbackSlotContract(
       }
     }
 
-  // The slot's own time, a point inside its first half, the microsecond before the half way point and that point.
   private fun positionsIn(slot: Long): List<Duration> {
     val start = outputSlotTime(slot, rate)
     val half = firstMicrosecondOf(slot + 1)
@@ -68,7 +50,6 @@ internal class ReadbackSlotContract(
     return listOf(start, start + (half - start) / 2, half - 1.microseconds, half)
   }
 
-  // The earliest whole microsecond outputSlotOf sends to [slot], which is the half way point before it.
   private fun firstMicrosecondOf(slot: Long): Duration =
     ((2 * slot - 1) * rate.denominator * MICROS_PER_SECOND + 2L * rate.numerator - 1)
       .div(

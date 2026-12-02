@@ -30,10 +30,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * What the browser planner suites share: the capabilities they plan against and the compositions they
- * plan.
- */
 abstract class BrowserPlannerCase {
   internal val planner = BrowserPlanner(listOf(BuiltInEffectResolver()))
 
@@ -49,7 +45,6 @@ abstract class BrowserPlannerCase {
   internal fun transcodeSpec(audioCodec: AudioCodec): ExportSpec =
     ExportSpec(heightPx = 720, videoCodec = VideoCodec.H264, audioCodec = audioCodec)
 
-  // One clip of a source that carries audio, running well past a single mix window by default.
   internal fun mixExport(
     spec: ExportSpec = transcodeSpec(AudioCodec.Aac),
     duration: Duration = 30.minutes,
@@ -115,7 +110,6 @@ abstract class BrowserPlannerCase {
     )
   }
 
-  // Column-major on both sides, so a row lands at a stride of four, the layout the uniform takes.
   internal fun compositionOf(
     clips: List<Clip>,
     effects: List<EffectSpec> = emptyList(),
@@ -173,12 +167,8 @@ abstract class BrowserPlannerCase {
     )
 
   internal companion object {
-    // Opens a window up to the shared TRIM_END inside the fabricated source's two seconds, clear of
-    // both its ends, so a lowering that dropped one bound cannot land on the same answer by accident.
     val TRIM_START = 700.milliseconds
 
-    // The fabricated sources case 3 of the looping suite is probed with, both longer than the trims
-    // taken out of them.
     val LOOP_SOURCE = 3_000.milliseconds
     val UNDER_SOURCE = 12_000.milliseconds
     val REACHES = 600.milliseconds

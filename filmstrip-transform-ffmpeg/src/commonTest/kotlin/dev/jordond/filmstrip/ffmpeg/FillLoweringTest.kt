@@ -60,7 +60,6 @@ class FillLoweringTest {
       "overlay=shortest=1:format=yuv420:alpha=straight,format=pix_fmts=yuv420p"
   }
 
-  // The codes come from the shared HDR light, so this reads them off it rather than off a number.
   @Test
   fun `a kept grade writes one frame of the fill's ten bit codes and loops it`() {
     for (transfer in HdrTransfer.entries) {
@@ -116,7 +115,6 @@ class FillLoweringTest {
     val graph = flattened(Fill.Solid(MID_GREEN), HdrTransfer.Pq, pixelFormat = "yuv420p10le", clipAlpha = 0x80)
 
     graph shouldContain "maskedmerge"
-    // The only overlay left lays a fully clear copy of the frames on the fill, to cut the fill to their length.
     Regex("overlay").findAll(graph).count() shouldBe 1
     graph shouldContain "lut=a=0"
   }
@@ -168,13 +166,6 @@ class FillLoweringTest {
       "[0:v]null[read];[read]setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc[graded]"
   }
 
-  /**
-   * The chain that lays the frame read off `read` over the pad [fill] writes, failing when no chain reads them in that
-   * order.
-   *
-   * Pad labels the flatten makes up for itself are matched rather than spelled out, so only `read`, the pad this test
-   * hands in, is named.
-   */
   private fun String.fillUnderRead(fill: String): String {
     val pad =
       withClue("no chain writes $fill") {
@@ -205,7 +196,6 @@ class FillLoweringTest {
     return graph.build(out)
   }
 
-  // A solid of [alpha] stands in for any clip, since the flatten reads only whether a clip carries alpha.
   private fun trackOf(alpha: Int): ResolvedTrack {
     val solid = MediaSource.Solid((alpha shl 24) or (MID_GREEN and 0xFFFFFF), 1.seconds)
     val clip =
@@ -223,7 +213,6 @@ class FillLoweringTest {
     return ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = listOf(clip))
   }
 
-  // The flatten reads the output frame, the fill and the grade, so nothing else here is filled in.
   private fun negotiated(
     fill: Fill,
     hdrTransfer: HdrTransfer?,
@@ -258,12 +247,9 @@ class FillLoweringTest {
   }
 
   private companion object {
-    // Halfway up the green channel and well off either end of the other two, so a code read off the
-    // wrong channel or clamped to a range end would not land on the same answer.
     val MID_GREEN = 0xFF308020.toInt()
     val BLACK = 0xFF000000.toInt()
 
-    // MID_GREEN at alpha 0x80, which lands on 32896 of 65535.
     val HALF_GREEN = 0x80308020.toInt()
   }
 }

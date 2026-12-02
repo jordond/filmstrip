@@ -58,12 +58,6 @@ import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernel's own output, with no encoder in the way, against [TapePictureSignal].
- *
- * A frame goes in and comes out in the codes of the BT.709 buffer, the way the chain hands it over and takes it back.
- * Rows of a render come back from the top.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("UNCHECKED_CAST")
 class VhsCoreImageHardwareTest {
@@ -145,7 +139,6 @@ class VhsCoreImageHardwareTest {
     }
   }
 
-  // At 1080 every ninth row lands on an exact multiple of the virtual rows, which a float's rounding can land under.
   @Test
   fun `a row on an exact multiple of the virtual rows lands on the signal`() {
     val vhs = Vhs(intensity = 0.5f)
@@ -196,9 +189,6 @@ class VhsCoreImageHardwareTest {
     }
   }
 
-  // Straight colour, opaque on the left half and half alpha on the right, handed over premultiplied the way Core Image
-  // holds it. A read between the two halves mixes them on Core Image's own weight, so the columns either side of the
-  // step land within SAMPLER_WEIGHT_STEP and the rest of the row at the tolerance.
   @Test
   fun `a half alpha step lands on the signal in straight colour`() {
     val vhs = Vhs(intensity = 0.5f)
@@ -214,7 +204,6 @@ class VhsCoreImageHardwareTest {
 
     READ_ROWS.forEach { y ->
       val row = TapePictureSignal.virtualRow(y, HEIGHT)
-      // The column whose read lands between the last opaque column and the first half alpha one.
       val straddles = ceil(STEP_COLUMN - 1 + TapePictureSignal.rowShift(vhs.seed, tick, row, params) * WIDTH).toInt()
       val step = straddles - STEP_READS..straddles + STEP_READS
       (READ_COLUMNS.filter { it !in step } + step).forEach { column ->
@@ -258,9 +247,6 @@ class VhsCoreImageHardwareTest {
     }
   }
 
-  // An 8 bit target rounds the sum of the picture, the noise and the grade, so noise under half a code still tips the
-  // codes it reaches. Rows of a picture with no change down the column differ by their grain and their jitter. A slope
-  // keeps a fraction near every rounding, where a flat picture could sit out of the noise's reach.
   @Test
   fun `luma grain under half a code tips the rounded sum`() {
     val code = { column: Int -> (GRAIN_RAMP_LOW + column / GRAIN_RAMP_PIXELS_PER_CODE) / FULL_CODE }
@@ -303,7 +289,6 @@ class VhsCoreImageHardwareTest {
     }
   }
 
-  // Core Image runs a kernel over anything a later composite asks for, whatever extent it was given.
   @Test
   fun `nothing is drawn past the frame`() {
     val output =
@@ -352,8 +337,6 @@ class VhsCoreImageHardwareTest {
     refused.specId shouldBe Hi8.ID
   }
 
-  // The first seed, row and column where a dropout of the look [lookOf] builds is in the middle of its fall at the read
-  // time, on a frame [height] tall.
   private fun midFall(
     height: Int,
     lookOf: (Int) -> TapeLook,
@@ -407,7 +390,6 @@ class VhsCoreImageHardwareTest {
   private fun edgeTexel(column: Int): DoubleArray =
     DoubleArray(RGB) { (if (column < WIDTH / 2) EDGE_LEFT else EDGE_RIGHT)[it].toDouble() }
 
-  // Picture between the two canvas edges, clear either side.
   @Suppress("UNUSED_PARAMETER")
   private fun canvas(
     column: Int,
@@ -426,7 +408,6 @@ class VhsCoreImageHardwareTest {
   }
 
   private companion object {
-    // Mid snow in a tall band that rolls through the frame once every two read times, so it sits mid frame at the read.
     val SNOWY = Vhs(tracking = Tracking.Rolling((2 * SECONDS).seconds, height = 0.3f, snow = 0.5f))
 
     const val SEEDS = 200

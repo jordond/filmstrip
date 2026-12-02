@@ -32,12 +32,7 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The clip speed contract on ffmpeg, where the preview and the export share one graph. The export side has been through
- * libx264 and back, so the comparison takes the same thresholds [JvmPixelContractMediaTest] does.
- */
 class JvmClipSpeedParityMediaTest : ClipSpeedParityContractTest(JvmClipParity) {
-  // Loading a composition presents slot 0, and a read of the next slot must not be answered from it.
   @Test
   fun aReadAtTheSlotBesideTheOneShowingRendersItsOwnFrame() =
     contractTest { scope ->
@@ -63,9 +58,6 @@ class JvmClipSpeedParityMediaTest : ClipSpeedParityContractTest(JvmClipParity) {
     }
 }
 
-/**
- * ffmpeg's side of the suites that hold a clip's preview to its export.
- */
 internal object JvmClipParity : ClipParityBackend {
   private val moving = mutableMapOf<FrameRate, MediaSource>()
 
@@ -86,12 +78,8 @@ internal object JvmClipParity : ClipParityBackend {
       config = PlayerConfig(),
     )
 
-  // This backend refuses a pan, so the moving source is drawn by ffmpeg itself rather than exported.
   override suspend fun movingSource(): MediaSource = movingSourceAt(FIXTURE_RATE)
 
-  /**
-   * A moving source drawn by ffmpeg at [rate], written once per rate.
-   */
   fun movingSourceAt(rate: FrameRate): MediaSource = moving.getOrPut(rate) { drawMovingSource(rate) }
 
   override suspend fun exportedSource(composition: Composition): MediaSource =

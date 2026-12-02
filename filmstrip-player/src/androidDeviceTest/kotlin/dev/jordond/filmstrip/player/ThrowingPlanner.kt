@@ -6,12 +6,6 @@ import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
 
-/**
- * A planner that throws instead of refusing.
- *
- * Planning reaches a prober, a resolver and a device query, none of which promise to answer with a
- * refusal rather than an exception. This is what a device under load produced.
- */
 internal class ThrowingPlanner : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
   override suspend fun plan(
     composition: Composition,

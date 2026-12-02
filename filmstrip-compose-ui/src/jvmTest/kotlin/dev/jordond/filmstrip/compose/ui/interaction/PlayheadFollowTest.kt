@@ -46,8 +46,6 @@ class PlayheadFollowTest {
       position = 30.seconds
       waitForIdle()
 
-      // 30s at 16px per second is 480 content px, which is past the band the playhead may sit in,
-      // so the strip recentres on it half a viewport short.
       listState.stripScrollPx(GRID) shouldBe 280f
     }
 
@@ -62,8 +60,6 @@ class PlayheadFollowTest {
         strip(listState)
       }
 
-      // 12.5s is 200 content px, which is the middle of the viewport rather than either edge of
-      // the band, so nothing needs to move.
       position = 12.5.seconds
       waitForIdle()
 
@@ -143,8 +139,6 @@ class PlayheadFollowTest {
         strip(listState)
       }
 
-      // The player's 12.5s is the timeline's 32.5s once the trim start is added, which is 520
-      // content px rather than the 200 that would have needed no scroll at all.
       position = 12.5.seconds
       waitForIdle()
 
@@ -162,16 +156,12 @@ class PlayheadFollowTest {
         strip(listState)
       }
 
-      // The same 480 content px that recentres an enabled follow.
       position = 30.seconds
       waitForIdle()
 
       listState.stripScrollPx(GRID) shouldBe 0f
     }
 
-  /**
-   * A bare row over [GRID], laid out so a scroll on [listState] has real content to act on.
-   */
   @Composable
   private fun strip(listState: LazyListState) {
     val density = LocalDensity.current
@@ -188,9 +178,6 @@ class PlayheadFollowTest {
   private companion object {
     val DURATION = 60.seconds
 
-    /**
-     * 60s at the fourth step of the ladder, which is 16px per second and 960 content pixels.
-     */
     val GRID = StripGrid(TimelineZoom.of(3).scaleFor(DURATION), tileWidthPx = 46)
   }
 }

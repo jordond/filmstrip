@@ -40,13 +40,6 @@ import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * AVIF and HEIC stills whose primary item is an `iovl`, decoded by this ffmpeg.
- *
- * Each canvas is three inputs wide and two high, with three copies of one flat still placed so that some of the canvas
- * shows its fill, including texels in the middle column. A texel an input covers holds what the still alone decodes
- * to, and one none covers holds the canvas color within [PICTURE_DRIFT].
- */
 class FfmpegPictureOverlayMediaTest {
   private val fixture = FfmpegExportFixture()
   private val directory = createTempDirectory("filmstrip-overlay").toFile()
@@ -99,7 +92,6 @@ class FfmpegPictureOverlayMediaTest {
   fun `a later input lands over an earlier one where they overlap across two runs`() {
     if (!fixture.available()) return
     val edge = EDGE.thumbnail()
-    // An av1C that differs only in its presentation delay, which no decoder reads, so the edge input runs on its own.
     val delayed = edge.configuration.copyOf().also { it[AV1C_DELAY] = PRESENTATION_DELAY }
     val pictures = listOf(FLAT.thumbnail(), HeifThumbnail(edge.itemType, delayed, edge.codestream, edge.size))
     val side = pictures.first().size.width
@@ -264,7 +256,6 @@ class FfmpegPictureOverlayMediaTest {
     for (x in listOf(0, 3 * side / 2, 3 * side - 1)) withClue("x $x") { assertFill(texel(drawn, x, side / 2)) }
   }
 
-  // A JPEG's samples are full range, which its decoded frames carry and a raw canvas does not.
   @Test
   fun `an untagged grid of JPEG tiles reads at the colors of its tiles decoded alone`() {
     if (!fixture.available()) return
@@ -294,7 +285,6 @@ class FfmpegPictureOverlayMediaTest {
     }
   }
 
-  // A flat [color] JPEG [side] texels square, 4:4:4 so no tile edge blurs its chroma, as this ffmpeg encodes it.
   private fun jpegOf(
     color: String,
     side: Int,
@@ -326,8 +316,6 @@ class FfmpegPictureOverlayMediaTest {
       )
     val overlayAlpha =
       HeifOverlays.overlay("avif", tile, listOf(0 to 0), Size(8, 8), nclx = picture.nclx, alpha = AlphaPlanes.avif())
-    // Each picture and how many children read it: one a run of its color, one for its canvas, and the same again for
-    // an alpha put together, or one for an alpha coded as one image.
     val pictures =
       mapOf(
         "an overlay" to (overlay("avif", picture, listOf(0 to 0), Size(8, 8)) to 2),
@@ -366,8 +354,6 @@ class FfmpegPictureOverlayMediaTest {
     directory.deleteRecursively()
   }
 
-  // [picture] as an overlay of three copies on a canvas three of them wide and two high, checked at an input's corner,
-  // the middle of the canvas, the fill beside it and the fill below it.
   private fun assertOverlay(
     name: String,
     brand: String,
@@ -422,40 +408,30 @@ class FfmpegPictureOverlayMediaTest {
   private companion object {
     val decoder = FfmpegPictureDecoder(hostFfmpeg)
 
-    // A saturated orange, so a fill painted through another matrix than the picture's lands well off it.
     val FILL = listOf(230, 120, 30)
     val FILL_WIDE = FILL.map { it * WIDE_PER_BYTE } + WIDE
 
-    // Two flat stills that decode to colors far apart, so an input drawn in the other's place reads off it.
     val FLAT = ColorPictures.NCLX_BT709_LIMITED
     val EDGE = ColorPictures.NCLX_BT709_FULL_EDGE_CHROMA
     const val WIDE_PER_BYTE = 257
 
-    // A gray alpha canvas between clear and opaque, so a canvas painted clear or opaque reads off it.
     const val ALPHA_GRAY = 128
 
-    // An alpha canvas color whose channels differ, so a canvas painted from one channel or through another matrix
-    // reads off the luma its codestream codes it as.
     val ALPHA_COLOR = listOf(0xC000, 0x3000, 0x9000, WIDE)
     const val WIDE = 65535
 
-    // Half of full scale in sixteen bits, which ffmpeg paints at the nearest eight-bit code.
     const val HALF_ALPHA = 0x8000
 
-    // Where an av1C box keeps its initial presentation delay, past its eight byte header, and a delay to set there.
     const val AV1C_DELAY = 11
     const val PRESENTATION_DELAY: Byte = 0x10
 
-    // Two mid colors far from grey, so a range read wrong moves every channel, and an empty jpgC box.
     val JPEG_COLORS = listOf("0xC07050", "0x3080B0")
     val JPGC = byteArrayOf(0, 0, 0, 8) + "jpgC".encodeToByteArray()
     const val HALF_ALPHA_BYTE = 0x80
 
-    // What ahead of an input's -i names it: an elementary stream's format, or the size of a raw canvas.
     val STREAM_FORMATS = setOf("hevc", "obu", "mjpeg")
     val CANVAS_SIZE = Regex("""\d+x\d+""")
 
-    // Three hundred inputs over a mosaic of twenty columns, with one cell in the middle left to the fill.
     const val MOSAIC_INPUTS = 300
     const val MOSAIC_COLUMNS = 20
     const val MOSAIC_ROWS = 16

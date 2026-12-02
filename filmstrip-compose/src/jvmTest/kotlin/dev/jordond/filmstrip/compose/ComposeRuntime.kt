@@ -11,14 +11,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 
-/**
- * A composition with nothing under it, driven a frame at a time.
- *
- * Enough runtime to compose, to start effects and to hand out frames, which is what the ordering
- * rules in this module are about. Nothing here draws, so no UI toolkit is needed to run it.
- *
- * @param scope The test's scope, whose scheduler drives both the recomposer and the effects.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ComposeRuntime(
   private val scope: TestScope,
@@ -32,17 +24,11 @@ internal class ComposeRuntime(
     scope.runCurrent()
   }
 
-  /**
-   * Composes [content] and settles it.
-   */
   fun setContent(content: @Composable () -> Unit) {
     composition.setContent(content)
     settle()
   }
 
-  /**
-   * Runs everything queued and hands out frames until nothing is left moving.
-   */
   fun settle() {
     repeat(FRAMES) {
       Snapshot.sendApplyNotifications()

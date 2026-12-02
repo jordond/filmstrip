@@ -55,8 +55,6 @@ kotlin {
   }
 }
 
-// A page cannot read a file off disk, so the fixture both sides of the protocol test against reaches the wasm test as
-// a generated constant.
 val protocolFixture = layout.projectDirectory.file("protocol.fixture.json")
 val generatedFixture = layout.buildDirectory.dir("generated/protocolFixture")
 val generateProtocolFixture =
@@ -79,7 +77,6 @@ kotlin.sourceSets.named("wasmJsTest") {
   kotlin.srcDir(generateProtocolFixture)
 }
 
-// LandingSnippetTest reads the landing page's snippet, which Gradle can't otherwise see is an input of it.
 val landingSnippet =
   rootProject.layout.projectDirectory.file(
     "internal/docs-samples/src/commonMain/kotlin/dev/jordond/filmstrip/docs/landing/Landing.kt",

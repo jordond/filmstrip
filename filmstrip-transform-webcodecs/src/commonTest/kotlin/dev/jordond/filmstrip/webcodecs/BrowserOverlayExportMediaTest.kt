@@ -54,13 +54,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Overlays drawn into a real browser export and read back out of the written file.
- *
- * Every rect comes from `placedOn` and `rectOn`, every opacity from `frameAt`, and every authored color
- * from [AuthoredColors], so a case measures the compositor against the shared functions rather than
- * against a number of its own.
- */
 class BrowserOverlayExportMediaTest {
   @Test
   fun aCornerWatermarkCoversItsRectAndLeavesTheFarCorner() =
@@ -78,9 +71,6 @@ class BrowserOverlayExportMediaTest {
       )
     }
 
-  // Both ends of a ramp agree whether the opacity is added or multiplied in, so it is read at a quarter
-  // and three quarters. The two colors it blends are read off the same file, the clip where the fade
-  // has not started and the badge where it has finished.
   @Test
   fun aFadeInLandsAtTheSharedOpacityInsideItsRamp() =
     runTest {
@@ -148,8 +138,6 @@ class BrowserOverlayExportMediaTest {
       )
     }
 
-  // A composition overlay is placed on the output frame, so one authored into a bar draws there and
-  // the fill keeps its own color everywhere else.
   @Test
   fun aCompositionOverlayDrawsOverASolidBar() =
     runTest {
@@ -168,8 +156,6 @@ class BrowserOverlayExportMediaTest {
       assertReads(FILL, frame.around(1.0 - BAR / 2, 0.5), "the far bar", AuthoredColors.TOLERANCE)
     }
 
-  // An SDR overlay blends on the frame's own codes on every backend, and both colors land there as
-  // authored, so where a partial opacity lands is predicted from the two colors' own codes.
   @Test
   fun aHalfOpaqueCompositionOverlayBlendsWithTheBarOnItsCodes() =
     runTest {
@@ -199,8 +185,6 @@ class BrowserOverlayExportMediaTest {
       assertReads(FILL, frame.around(0.5, 0.5), "the gap where the picture will be", AuthoredColors.TOLERANCE)
     }
 
-  // Half the badge is pushed off the clip's own frame, so that half must not land in the bar beside it.
-  // The half still on the clip is read too, or a badge that never drew would pass.
   @Test
   fun aClipOverlayPushedOffItsClipIsCutAtTheClipsEdge() =
     runTest {
@@ -216,7 +200,6 @@ class BrowserOverlayExportMediaTest {
 
       val frame = exported(letterboxed(clipEffects = listOf(badge))).last()
 
-      // The picture spans the output's full height, so a clip's y is the output's y and only x moves.
       assertReads(
         OVERLAY,
         frame.around(BAR + rect.right * PICTURE / 2, rect.middleY),
@@ -231,8 +214,6 @@ class BrowserOverlayExportMediaTest {
       )
     }
 
-  // A blurred fill has no color of its own, so the bar is read against the same export without the
-  // overlay. Every other backend blurs the frame after the clip's chain has run, overlays included.
   @Test
   fun aBlurredFillsBarMovesTowardALargeClipOverlay() =
     runTest {
@@ -255,8 +236,6 @@ class BrowserOverlayExportMediaTest {
       }
     }
 
-  // The held tail draws the last covered slot again, overlays included, so a fade that would still be
-  // rising at the tail's own time reads as it did on that slot.
   @Test
   fun anOverlayOverAHeldTailHoldsWithTheLastCoveredSlot() =
     runTest {
@@ -291,15 +270,12 @@ class BrowserOverlayExportMediaTest {
       val rect = badge.placedOn(frames.first().size, PNG).rectOn(frames.first().size)
       val closing = frames[tail.first.toInt() - 1].around(rect.middleX, rect.middleY)
 
-      // The last slot is read too, since the fade has barely moved by the first and would pass either way.
       for (slot in listOf(tail.first, tail.last)) {
         val held = frames[slot.toInt()].around(rect.middleX, rect.middleY)
         assertReads(closing, held, "held slot $slot of $tail", HELD_TOLERANCE)
       }
     }
 
-  // The preview composites through the export's own compositor, so a frame read inside the ramp is the
-  // pixel the file carries for that slot, give or take the encoder's trip.
   @Test
   fun aPreviewFrameMidFadeMatchesTheExportsPixel() =
     runTest {
@@ -334,9 +310,6 @@ class BrowserOverlayExportMediaTest {
       }
     }
 
-  /**
-   * One clip [WIDTH] by [HEIGHT] painted blue, opening at [start].
-   */
   private suspend fun single(
     clipEffects: List<EffectSpec> = emptyList(),
     effects: List<EffectSpec> = emptyList(),
@@ -354,10 +327,6 @@ class BrowserOverlayExportMediaTest {
     )
   }
 
-  /**
-   * A landscape clip that sets the output frame, then a blue portrait one letterboxed into it over
-   * [fill]. Every case reads the portrait clip, which is the file's last frame.
-   */
   private suspend fun letterboxed(
     clipEffects: List<EffectSpec> = emptyList(),
     effects: List<EffectSpec> = emptyList(),
@@ -432,22 +401,18 @@ class BrowserOverlayExportMediaTest {
     val LATE_START = 400.milliseconds
     const val HALF = 0.5f
 
-    // A portrait clip a quarter as wide as the output, so each bar is three eighths of it.
     val PORTRAIT = Size(64, 128)
     val PICTURE = PORTRAIT.width.toDouble() / PORTRAIT.height * HEIGHT / WIDTH
     val BAR = (1.0 - PICTURE) / 2
     const val CLIP_BADGE_SCALE = 0.5f
 
-    // Three seconds of bed under a primary of one.
     const val BED_FRAMES = 75
     val BED_LENGTH = 3.seconds
 
     val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(FRAME_RATE))
 
-    // Every held slot goes through the encoder again.
     const val HELD_TOLERANCE = 8f
 
-    // How much closer to the overlay a bar has to read before it counts as having moved.
     const val BLUR_SHIFT = 12
 
     const val RGBA_CHANNELS = 4

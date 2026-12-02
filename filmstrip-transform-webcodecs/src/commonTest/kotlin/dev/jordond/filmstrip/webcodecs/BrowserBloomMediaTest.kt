@@ -42,13 +42,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A [Bloom] drawn through the real browser compositor, read against [BloomSignal.bloomed] over [BloomSignal.glow].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Bloom], so what the fixture's encoder and the decoder did to it is
- * in the expected value as well.
- */
 class BrowserBloomMediaTest {
   @Test
   fun aCompositionBloomLandsOnTheSignalAtMidControls() =
@@ -262,7 +255,6 @@ class BrowserBloomMediaTest {
     audio = AudioSpec.Remove,
   )
 
-  // Bright on the left and grey on the right, with a warm tint so the glow carries a colour.
   private suspend fun edgeClip(
     width: Int = WIDTH,
     height: Int = HEIGHT,
@@ -274,8 +266,6 @@ class BrowserBloomMediaTest {
   private suspend fun brightClip(): MediaSource.Bytes =
     MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
 
-  // The largest gap between the frame and the signal over every pixel a step apart, in eight bit codes, with the glow
-  // worked out from the picture with no Bloom on it.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -338,12 +328,8 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A read that stands clear of rounding one sigma past a bright edge.
 private const val GLOW_CODES = 2.0
 
-// A read and the picture it is held against each round to one eight bit code, and the blur targets each hold eight
-// bits under the gain.
 private const val SIGNAL_CODES = 1.5
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

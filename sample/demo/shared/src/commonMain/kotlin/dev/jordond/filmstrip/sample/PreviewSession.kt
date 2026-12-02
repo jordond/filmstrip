@@ -28,17 +28,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The live preview of the edit and the transport that drives it.
- *
- * It opens a player over whatever [composition] returns, keeps the playhead, and runs a clock of its own while no
- * player is open so the timeline still moves.
- *
- * @param composition Builds the edit the player renders, or null while there is nothing to play.
- * @param spec The export settings the preview is opened with.
- * @param duration How long the edit runs.
- * @param frameRate The frame rate a frame step falls back on, or null when nothing says.
- */
 @Stable
 public class PreviewSession internal constructor(
   private val filmstrip: Filmstrip,
@@ -54,27 +43,15 @@ public class PreviewSession internal constructor(
   var playing: Boolean by mutableStateOf(false)
     private set
 
-  /**
-   * The preview player over the current edit, or null while no preview screen is showing.
-   */
   var player: VideoPlayer? by mutableStateOf(null)
     private set
 
-  /**
-   * Where the preview player is in its lifecycle.
-   */
   var playerStatus: PlaybackStatus by mutableStateOf(PlaybackStatus.Idle)
     private set
 
-  /**
-   * Why the preview cannot play, or null while it can.
-   */
   var previewError: PlaybackError? by mutableStateOf(null)
     private set
 
-  /**
-   * The frame the composition outputs, as the preview reports it, or null until it has.
-   */
   var previewOutput: Size? by mutableStateOf(null)
     private set
 
@@ -89,10 +66,6 @@ public class PreviewSession internal constructor(
 
   private var previewCapState: Int? by mutableStateOf(null)
 
-  /**
-   * The most the preview renders tall, or null for the composition's own height. Changing it reopens the player,
-   * since a player keeps the policy it was opened with.
-   */
   var previewCap: Int?
     get() = previewCapState
     set(value) {
@@ -111,21 +84,12 @@ public class PreviewSession internal constructor(
   private val durationSeconds: Float
     get() = duration().inWholeMilliseconds / 1000f
 
-  /**
-   * What a preview is opened with: the export's spec, and the height cap when one is set.
-   */
   fun playerConfig(): PlayerConfig =
     PlayerConfig(
       qualityPolicy = previewCap?.let(PreviewQualityPolicy::CapHeight) ?: PreviewQualityPolicy.Full,
       exportSpec = spec(),
     )
 
-  /**
-   * Opens a player over the current edit, replacing whatever was open.
-   *
-   * The preview screen calls this on the way in and [stop] on the way out, so the player
-   * lives exactly as long as the surface it draws into.
-   */
   fun start() {
     val composition = composition() ?: return
     stop()
@@ -137,9 +101,6 @@ public class PreviewSession internal constructor(
     applyLoopRange()
   }
 
-  /**
-   * Closes the player and drops everything derived from it.
-   */
   fun stop() {
     reloadJob?.cancel()
     reloadJob = null
@@ -198,9 +159,6 @@ public class PreviewSession internal constructor(
     player?.endScrub()
   }
 
-  /**
-   * Whether the player open now can shuttle, which is what the shuttle keys are shown for.
-   */
   val canShuttle: Boolean
     get() = player?.features?.supports(PlayerFeature.Shuttle) == true
 
@@ -228,8 +186,6 @@ public class PreviewSession internal constructor(
   }
 
   private fun observe(open: VideoPlayer) {
-    // Events first, because they are edge-triggered with no replay and the player starts loading
-    // the composition it was built with the moment it exists.
     previewJobs =
       listOf(
         scope.launch { open.events.collect(::onPlaybackEvent) },
@@ -242,8 +198,6 @@ public class PreviewSession internal constructor(
         },
         scope.launch {
           open.positionFlow(POSITION_TICK).collect { position ->
-            // The player's own duration once it has loaded, so the clamp agrees with what it is
-            // actually playing rather than with a bound this recomputes from the edit on its own.
             val bound = (open.state.value.duration ?: duration()).inWholeMilliseconds / 1000f
             positionSeconds = (position.inWholeMilliseconds / 1000f).coerceIn(0f, bound)
           }
@@ -269,9 +223,6 @@ public class PreviewSession internal constructor(
     recorder.record(event.label(), event.detail() + ("playWhenReady" to wanted.toString()))
   }
 
-  /**
-   * Hands the edit to the open player, debounced so one drag issues one rebuild.
-   */
   internal fun reload() {
     val open = player ?: return
     reloadJob?.cancel()
@@ -293,9 +244,6 @@ public class PreviewSession internal constructor(
     open.setLoopRange(if (loopingState && end > Duration.ZERO) TimeRange(Duration.ZERO, end) else null)
   }
 
-  /**
-   * Advances a local playhead while no player is open, so the timeline still moves.
-   */
   private fun startLocalClock() {
     if (playing || durationSeconds <= 0f) return
     playing = true
@@ -339,18 +287,12 @@ public class PreviewSession internal constructor(
   }
 }
 
-/**
- * How a status reads in the session log.
- */
 private fun PlaybackStatus.label(): String =
   when (this) {
     is PlaybackStatus.Error -> "Error(${error::class.simpleName ?: "unknown"})"
     else -> this::class.simpleName ?: "unknown"
   }
 
-/**
- * The log label for an event, namespaced the way the rest of the session log is.
- */
 private fun PlaybackEvent.label(): String =
   when (this) {
     is PlaybackEvent.Ended -> "player.ended"
@@ -365,9 +307,6 @@ private fun PlaybackEvent.label(): String =
     else -> "player.event"
   }
 
-/**
- * The fields of an event worth carrying into a bug report.
- */
 private fun PlaybackEvent.detail(): Map<String, String> =
   when (this) {
     is PlaybackEvent.Ended -> {

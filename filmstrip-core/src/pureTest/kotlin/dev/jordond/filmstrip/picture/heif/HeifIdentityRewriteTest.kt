@@ -10,12 +10,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Rewrites hand-built HEICs and AVIFs landing with the identity matrix, checking it is stated as 0 on 4:4:4 samples and
- * that every other layout is given back as it was, with or without an `nclx` and with or without paired primaries.
- */
 class HeifIdentityRewriteTest {
-  // A HEIC whose hvcC names chromaFormat around sps, a silent SPS of that layout unless one is given.
   private fun heic(
     chromaFormat: Int,
     nclx: Cicp?,
@@ -150,11 +145,8 @@ class HeifIdentityRewriteTest {
 
     val IDENTITY_NCLX = listOf(Cicp(1, 13, 0, true), Cicp(9, 16, 0, false), Cicp(2, 2, 0, true))
 
-    // The av1C marker and version, then profile 0 with 4:2:0 samples at 8 bits.
     val AV1C_420 = byteArrayOf(0x81.toByte(), 0x0D, 0x0C, 0)
 
-    // An av1C naming chroma subsampled vertically alone, which AV1 has no layout for, and one cut off after its
-    // profile byte.
     val VERTICAL_AV1C = byteArrayOf(0x81.toByte(), 0x4D, 0x64, 0)
     val SHORT_AV1C = byteArrayOf(0x81.toByte(), 0x4D)
   }

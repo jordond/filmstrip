@@ -15,11 +15,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-// Everything a listener sees is confined to one dispatcher, and the main one is where a host's
-// surface already is. The player keeps a looper of its own behind that, because media3 confines
-// every call and callback to one. Without a Context the engine built fails every load with
-// MISSING_CONTEXT, so a host that disabled App Startup and never called Filmstrip(context) hears
-// about the missing install rather than about a missing backend.
 internal actual fun createPlayerEngine(
   config: PlayerConfig,
   components: FilmstripComponents,
@@ -34,7 +29,6 @@ internal actual fun createPlayerEngine(
   )
 }
 
-// Fails every request with MISSING_CONTEXT without a Context, for the same reason the engine does.
 internal actual fun createThumbnailSource(
   request: ThumbnailRequest,
   components: FilmstripComponents,

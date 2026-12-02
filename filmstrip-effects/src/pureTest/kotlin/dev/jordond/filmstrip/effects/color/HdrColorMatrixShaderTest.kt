@@ -9,13 +9,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
-/**
- * The figures both backends read a kept grade through, and the body they both compile.
- *
- * A backend holding display light normalised against reference white passes one for white, which is
- * what leaves the two transfer functions reading the frame the same way. Only the ceiling still
- * parts them there, because that is the format's own limit rather than the pipeline's.
- */
 class HdrColorMatrixShaderTest {
   @Test
   fun `a backend holding display light at reference white reads both transfers the same way`() {
@@ -29,8 +22,6 @@ class HdrColorMatrixShaderTest {
     }
   }
 
-  // The ceiling is where the format runs out rather than where the pipeline normalises, so it stays
-  // per transfer however the light reaches the shader.
   @Test
   fun `the ceiling still parts the two transfers`() {
     val pq = HdrTransfer.Pq.hdrColorMatrixUniforms(white = 1f, holdsSceneLight = false)
@@ -48,8 +39,6 @@ class HdrColorMatrixShaderTest {
     uniforms.ootfGamma shouldBe HLG_SYSTEM_GAMMA.toFloat()
   }
 
-  // Both callers paste this into a shader of their own, so it has to be a function block and
-  // nothing else.
   @Test
   fun `the shared body is one function with no entry point of its own`() {
     HDR_COLOR_MATRIX_GLSL.contains("vec3 filmstripGradeHdr(") shouldBe true

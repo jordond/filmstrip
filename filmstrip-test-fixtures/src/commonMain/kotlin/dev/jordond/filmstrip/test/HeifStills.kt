@@ -2,34 +2,7 @@ package dev.jordond.filmstrip.test
 
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * Writes the HEIF stills [ColorPictures] holds, AVIF and HEIC, around a codestream the caller already has.
- *
- * The file is `ftyp`, then `meta`, then `mdat` holding every item's data. `meta` names the primary item, which is
- * either one coded item or a `grid` of coded tiles, locates each item in `mdat` through `iloc`, and gives each an
- * `ispe` size, a three channel `pixi`, the caller's decoder configuration and any `colr` boxes. A thumbnail, when
- * there is one, is the first item in the file and points at the primary item through an `iref thmb`. An alpha plane,
- * when there is one, follows the primary item and its tiles, laid out the same way, and points at the primary item
- * through an `iref auxl`.
- */
 public object HeifStills {
-  /**
-   * A HEIF file holding [codestream] as its primary item, as the bytes of the file.
-   *
-   * The item's properties are associated in the order `ispe`, `pixi`, [configuration], then a `colr prof` for [profile]
-   * and a `colr nclx` for [nclx]. Only the configuration is marked essential.
-   *
-   * @param brand The four letter major brand, `avif` or `heic`, also listed as compatible beside `mif1` and `miaf`.
-   * @param itemType The coded item's four letter type, `av01` or `hvc1`.
-   * @param configuration The whole decoder configuration box, such as an `av1C` or `hvcC`.
-   * @param codestream The coded image the item's data holds.
-   * @param size The image's width and height.
-   * @param nclx The code points of a `colr nclx` box, or null for none.
-   * @param profile The ICC profile of a `colr prof` box, or null for none.
-   * @param bitDepth The bits per channel `pixi` declares.
-   * @param thumbnail A thumbnail item written ahead of the primary item, or null for none.
-   * @param alpha An alpha item written after the primary item, or null for none.
-   */
   public fun still(
     brand: String,
     itemType: String,
@@ -70,34 +43,6 @@ public object HeifStills {
     )
   }
 
-  /**
-   * A HEIF file whose primary item is a `grid` of [columns] by [rows] copies of one coded tile, cropped to [size], as
-   * the bytes of the file.
-   *
-   * The grid item comes first, after any [thumbnail], with an `ispe` of [size], a three channel `pixi` and a `colr
-   * nclx` for [nclx]. Each tile is a hidden item of [itemType] with an `ispe` of [tileSize], the same `pixi` and the
-   * essential [configuration], and an `iref` derives the grid from them in rows. Every tile holds its own copy of
-   * [tile] in `mdat`.
-   *
-   * @param brand The four letter major brand, `avif` or `heic`, also listed as compatible beside `mif1` and `miaf`.
-   * @param itemType The tiles' four letter type, `av01` or `hvc1`.
-   * @param configuration The whole decoder configuration box every tile shares, such as an `av1C` or `hvcC`.
-   * @param tile The coded image each tile's data holds.
-   * @param tileSize Each tile's width and height.
-   * @param columns How many tiles each row of the grid holds.
-   * @param rows How many rows of tiles the grid holds.
-   * @param size The width and height the assembled tiles are cropped to, all of them by default.
-   * @param nclx The code points of the grid item's `colr nclx` box, or null for none.
-   * @param bitDepth The bits per channel `pixi` declares.
-   * @param thumbnail A thumbnail item written ahead of the grid item, or null for none.
-   * @param alpha The alpha plane of each tile in rows, written as a grid of the same layout and size after the tiles,
-   * or null for none. The configuration and premultiplication are the first plane's.
-   * @param images The coded image each tile in rows holds in place of [tile], each with its own configuration in place
-   * of [configuration], or null for [tile] in every one. Each is sized [tileSize] whatever size it records.
-   * @param tileExtents How many times `iloc` lists each tile's one extent, so a reader that joins every extent reads
-   * the tile's data that many times over.
-   * @throws IllegalArgumentException When [tileExtents] is not from 1 to 65535.
-   */
   public fun grid(
     brand: String,
     itemType: String,
@@ -172,8 +117,6 @@ public object HeifStills {
     payload: ByteArray,
   ): ByteArray = int32(BOX_HEADER_BYTES + payload.size) + type.encodeToByteArray() + payload
 
-  // A HEIF file of [items], the first of them its primary item, with [thumbnail] ahead of them as the item that takes
-  // the first id. Each item's data sits in mdat in item order, and [derivations] join the thumbnail's thmb in iref.
   internal fun heif(
     brand: String,
     primaryProperties: List<ByteArray>,
@@ -255,11 +198,9 @@ public object HeifStills {
 
   internal fun uInt16(value: Int): ByteArray = byteArrayOf((value ushr 8).toByte(), value.toByte())
 
-  // One-based ipco indices for the item's properties, the third of them, its configuration, marked essential.
   private fun HeifAlphaPlane.associations(vararg indices: Int): ByteArray =
     ByteArray(indices.size) { (if (it == 2) ESSENTIAL or indices[it] else indices[it]).toByte() }
 
-  // The ispe of [size] and the one channel pixi the item carries.
   internal fun HeifAlphaPlane.properties(size: Size): List<ByteArray> =
     listOf(
       fullBox("ispe", int32(size.width) + int32(size.height)),
@@ -271,7 +212,6 @@ public object HeifStills {
     return fullBox("auxC", type.encodeToByteArray() + byteArrayOf(0))
   }
 
-  // The auxl from [alpha] to [color], and the prem from [color] to [alpha] when the color is premultiplied.
   internal fun HeifAlphaPlane.references(
     alpha: Int,
     color: Int,
@@ -292,8 +232,6 @@ public object HeifStills {
     return joined
   }
 
-  // One item of the file: its id, type and data, and the one-based ipco indices of its properties with the essential
-  // ones flagged.
   internal class Item(
     val id: Int,
     val type: String,
@@ -313,28 +251,10 @@ public object HeifStills {
   private const val MAX_GRID_SIDE = 256
   private const val EIGHT_BITS: Byte = 8
 
-  // Four byte extent offsets and lengths, and no base offset.
   private const val OFFSET_AND_LENGTH_SIZES: Byte = 0x44
   private const val FULL_RANGE_FLAG: Byte = 0x80.toByte()
 }
 
-/**
- * An eight-by-eight AVIF still painted one flat color, as the color boxes it carries and the samples its codestream
- * decodes to.
- *
- * It carries no expected value. The codestream is 4:2:0 unless [configuration] says otherwise and stores the same
- * luma and chroma at every sample, so its color depends on its matrix and range as well as its primaries and transfer.
- *
- * @property name What the description is, for test messages.
- * @property nclx The code points of a `colr nclx` box, or null for none.
- * @property profile The ICC profile of a `colr prof` box, or null for none.
- * @property ycbcr The luma, blue difference and red difference codes every sample decodes to.
- * @param fullCodestream The codestream, as hex, a picture at full range holds. It decodes to [ycbcr].
- * @param limitedCodestream The codestream, as hex, a picture at limited range holds. It decodes to [ycbcr].
- * @param ownCodestream The codestream, as hex, the picture holds whatever [nclx] says, or null to pick by range.
- * @param configuration The `av1C` payload, as hex, matching the codestream's profile and subsampling.
- * @property bitDepth The bits per channel the codestream stores, which `pixi` declares.
- */
 public class AvifPicture internal constructor(
   override val name: String,
   override val nclx: CicpTag?,
@@ -346,20 +266,9 @@ public class AvifPicture internal constructor(
   private val configuration: String = AV1_CONFIGURATION,
   internal val bitDepth: Int = 8,
 ) : HeifPicture {
-  /**
-   * The AV1 codestream the picture's item holds, a sequence header and one frame.
-   *
-   * Unless the picture holds a codestream of its own, its sequence header carries no color description and its range
-   * bit matches [nclx], full when there is no `nclx` box.
-   */
   override fun codestream(): ByteArray =
     (ownCodestream ?: if (nclx?.fullRange == false) limitedCodestream else fullCodestream).hex()
 
-  /**
-   * The picture as the bytes of an AVIF file, built by [HeifStills.still].
-   *
-   * @param thumbnail A thumbnail item the file carries ahead of the picture, or null for none.
-   */
   override fun bytes(thumbnail: HeifThumbnail?): ByteArray =
     HeifStills.still(
       brand = "avif",
@@ -373,13 +282,6 @@ public class AvifPicture internal constructor(
       thumbnail = thumbnail,
     )
 
-  /**
-   * The picture as a two-by-two grid of its codestream, with [nclx] on the grid item, built by [HeifStills.grid].
-   *
-   * It is sixteen pixels a side and leaves out [profile].
-   *
-   * @param thumbnail A thumbnail item the file carries ahead of the grid, or null for none.
-   */
   override fun gridBytes(thumbnail: HeifThumbnail?): ByteArray =
     HeifStills.grid(
       brand = "avif",
@@ -392,9 +294,6 @@ public class AvifPicture internal constructor(
       thumbnail = thumbnail,
     )
 
-  /**
-   * The picture's coded item at eight pixels a side, for another HEIF still to carry as its thumbnail.
-   */
   override fun thumbnail(): HeifThumbnail =
     HeifThumbnail("av01", HeifStills.box("av1C", configuration.hex()), codestream(), AVIF_SIZE)
 
@@ -403,24 +302,10 @@ public class AvifPicture internal constructor(
   internal companion object {
     val AVIF_SIZE = Size(8, 8)
 
-    // The codestreams and configuration come from ffmpeg 6.1.1 with libaom, on Ubuntu 24.04:
-    //   ffmpeg -f lavfi -i "color=c=black:s=8x8,format=yuv420p,geq=lum=128:cb=96:cr=176" -frames:v 1 \
-    //     -color_range pc -c:v libaom-av1 -aom-params lossless=1 -still-picture 1 -f avif flat.avif
-    // with -color_range tv for the limited one. Each is the mdat payload of its file, and the configuration is the
-    // file's av1C payload, Main profile 4:2:0 with no config OBUs. Decoding either back with ffmpeg gives 128, 96 and
-    // 176 at every sample, and the two differ only in the sequence header's color range bit.
     const val FULL_CODESTREAM = "0a051808bf6c42320c10000002dd90816283ea9354"
     const val LIMITED_CODESTREAM = "0a051808bf6c02320c10000002dd90816283ea9354"
     const val AV1_CONFIGURATION = "81000c00"
 
-    // The codestreams for pictures that carry their own come from libaom 3.15.1's aomenc on macOS, from the same
-    // flat frame:
-    //   aomenc --limit=1 --lossless=1 --obu --color-primaries=bt709 --transfer-characteristics=srgb \
-    //     --matrix-coefficients=bt709 -o bt709.obu flat420.y4m
-    //   aomenc --limit=1 --lossless=1 --obu --i444 --profile=1 -o identity.obu flat444.y4m
-    // where flat420.y4m is an 8x8 C420jpeg frame and flat444.y4m an 8x8 C444 frame with XCOLORRANGE=FULL. Each is its
-    // file without the leading temporal delimiter, and the 4:4:4 configuration is the av1C payload for profile 1 with
-    // no subsampling. Decoding either back with ffmpeg 9.0.2 gives 128, 96 and 176 at every sample.
     const val BT709_LIMITED_CODESTREAM = "0a081808bfec80868082320c10000002dd90816283ea9354"
     const val IDENTITY_444_CODESTREAM = "0a053808bfec90320d100000062b9092e03662d8fc33"
     const val IDENTITY_444_CONFIGURATION = "81200000"

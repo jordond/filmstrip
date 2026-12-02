@@ -17,12 +17,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
-/**
- * Saves the frame under the playhead as a picture, and holds how the last save went.
- *
- * The still is rendered from the edit the export runs, so it is the frame the export would write there. Where it
- * lands follows the target: a file on Android, Apple and the JVM, a download in a browser.
- */
 @Stable
 public class FrameGrab(
   private val renderer: FrameRenderer,
@@ -43,9 +37,6 @@ public class FrameGrab(
   private var job: Job? = null
   private var generation = 0
 
-  /**
-   * Renders [composition] at [at] and writes it in [format]. A save still running is dropped for the new one.
-   */
   public fun save(
     composition: Composition,
     at: Duration,
@@ -53,8 +44,6 @@ public class FrameGrab(
     job?.cancel()
     saved = null
     failure = null
-    // cancel() does not wait, so a dropped save's finally lands after the next one has started. Only the save that
-    // still owns the flag clears it.
     val owner = ++generation
     saving = true
     job =
@@ -76,9 +65,6 @@ public class FrameGrab(
       }
   }
 
-  /**
-   * Forgets the last save, which a new source or a closed project does.
-   */
   public fun clear() {
     job?.cancel()
     generation++

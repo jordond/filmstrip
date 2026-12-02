@@ -2,13 +2,6 @@ package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * An opaque RGBA PNG of [size], its deflate stream left stored rather than compressed, with [color] written between
- * its header and its image data.
- *
- * Every channel is white at eight bits, or [sixteenBitSample] at sixteen bits with alpha opaque when one is given.
- * [texels] paints each pixel instead, eight-bit RGBA row by row from the top left.
- */
 internal fun pngOf(
   size: Size,
   color: ByteArray = ByteArray(0),
@@ -45,9 +38,6 @@ internal fun pngOf(
     chunk("IEND", ByteArray(0))
 }
 
-/**
- * The signature and `IHDR` of a [width] by [height] RGBA PNG at [depth] bits, with no image data after them.
- */
 internal fun pngHeaderOnly(
   width: Int,
   height: Int,
@@ -56,9 +46,6 @@ internal fun pngHeaderOnly(
   byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) +
     chunk("IHDR", int32(width) + int32(height) + byteArrayOf(depth.toByte(), 6, 0, 0, 0))
 
-/**
- * A PNG chunk of [type] holding [data], led by its length and closed by its CRC.
- */
 internal fun chunk(
   type: String,
   data: ByteArray,

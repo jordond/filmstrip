@@ -34,11 +34,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads a [Lut] on ffmpeg against [CubeLut.at] of the same picture drawn plain, in 8 bit limited codes.
- *
- * Reads spread over a ramp at mid-range codes, on luma and on both chroma planes, each to its own measured limit.
- */
 @OptIn(InternalFilmstripApi::class)
 class FfmpegLutMediaTest {
   private val draw = FilterFrames()
@@ -53,7 +48,6 @@ class FfmpegLutMediaTest {
       assertLanded(frame, plain, CURVED)
     }
 
-  // 4:2:0 holds one chroma sample over four pixels, so each channel is read as RGBA with that spread on top of luma's.
   @Test
   fun `every channel reads like the table`() =
     runBlocking<Unit> {
@@ -107,7 +101,6 @@ class FfmpegLutMediaTest {
       assertLanded(frame, plain, CURVED)
     }
 
-  // The table holds green at r*g*b on two points, which tetrahedral reads as the smallest of the three at this code.
   @Test
   fun `the table reads trilinearly and not tetrahedrally`() =
     runBlocking<Unit> {
@@ -220,7 +213,6 @@ class FfmpegLutMediaTest {
   fun `a clip lut lands on the table from a ten bit source`() =
     runBlocking<Unit> { assertClipScopeReadsTable("yuv420p10le", "tv") }
 
-  // Film and CRT open on the same conversion as a Lut, so these two read its range and matrix for all three looks.
   @Test
   fun `a clip lut lands on the table from a full range source`() =
     runBlocking<Unit> { assertClipScopeReadsTable("yuv420p", "pc") }
@@ -271,7 +263,6 @@ class FfmpegLutMediaTest {
       abs(written.channelAt(WIDTH, x, y, 1) - preview.channelAt(WIDTH, x, y, 1)) shouldBeLessThan EXPORT_CODES
     }
 
-  // A picture ending ahead of its sound holds its last frame over the slots left, and the look holds with it.
   @Test
   fun `a clip lut runs under a held tail`() =
     runBlocking<Unit> {
@@ -359,7 +350,6 @@ class FfmpegLutMediaTest {
     channel: Int,
   ): Float = (plain.channelAt(width, x, y, channel) / FULL).toFloat()
 
-  // What a tetrahedral read of the r*g*b table gives on the colour a plain frame holds, which is its smallest channel.
   private fun cubeAtTetrahedral(
     plain: ByteArray,
     width: Int,
@@ -390,8 +380,6 @@ class FfmpegLutMediaTest {
     const val BAR_CODES = 2
     const val EXPORT_CODES = 8
 
-    // Worst measured on ffmpeg 8.0.1 x86_64 over this class: 1.72 on luma, 1.17 on chroma, 2.59 on a channel read as
-    // RGBA.
     const val LUT_CODES = 2.0
     const val LUT_CHROMA_CODES = 1.5
     const val LUT_CHANNEL_CODES = 3.0

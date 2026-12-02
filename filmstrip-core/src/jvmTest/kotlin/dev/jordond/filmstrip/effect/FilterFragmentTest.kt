@@ -6,9 +6,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
-/**
- * What a fragment is equal by, and what it holds when a resolver names only the older fields.
- */
 class FilterFragmentTest {
   private val merge = FilterNode("overlay")
   private val crop = FilterCrop(width = "64", height = "32", x = "8", y = "4")

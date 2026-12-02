@@ -97,8 +97,6 @@ public fun VideoStageScope.OverlayHandle(
     if (!enabled) {
       Modifier
     } else {
-      // The gesture sits on the layer filling the stage rather than on the box, which moves out from under the finger
-      // as the host applies each report and loses the drag with it.
       Modifier.pointerInput(contentRect) {
         var origin = Anchor.Center
         var total = Offset.Zero
@@ -150,12 +148,6 @@ public fun VideoStageScope.OverlayHandle(
   }
 }
 
-/**
- * [proposed] held where the overlay stays on the frame.
- *
- * The point the overlay anchors to stays inside the frame and so does the overlay's own centre, so the furthest a drag
- * can push an overlay is a corner, where a quarter of it is still drawn.
- */
 internal fun OverlayPlacement.heldOnFrame(
   proposed: Anchor,
   output: Size,
@@ -171,10 +163,6 @@ internal fun OverlayPlacement.heldOnFrame(
   )
 }
 
-/**
- * [this] inside both `0f..1f` and [low]`..`[high], or the middle of what is left where the two do not overlap, which
- * is an overlay drawn larger than the frame it sits on.
- */
 private fun Float.heldWithin(
   low: Float,
   high: Float,
@@ -208,7 +196,4 @@ private const val OUTLINE_WIDTH = 1.5f
 private const val BRACKET_WIDTH = 3f
 private const val HALF = 0.5f
 
-/**
- * How much of the box's shorter side a bracket arm may take, so a small overlay is not drawn as four crossing arms.
- */
 private const val BRACKET_LIMIT = 3f

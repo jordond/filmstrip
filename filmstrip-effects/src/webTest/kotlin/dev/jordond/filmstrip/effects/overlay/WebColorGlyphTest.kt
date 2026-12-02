@@ -14,13 +14,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * How the browser's text raster draws a color font's glyphs, read against the same text drawn on one plain canvas.
- *
- * The glyphs come from `colr-glyphs.ttf`, a COLRv0 font the test server hands out, so no system emoji font is needed.
- * Every texel the plain canvas covers fully is inside a glyph and must keep the font's color, and only texels at a
- * glyph's edge may take the text color.
- */
 class WebColorGlyphTest {
   @Test
   fun aColorGlyphKeepsItsOwnColorsInsideAndTheInkOnlyAtItsEdges() =
@@ -43,7 +36,6 @@ class WebColorGlyphTest {
       }
     }
 
-  // The plain canvas lays its fill's alpha over a color glyph, which the raster does with the text alpha.
   @Test
   fun aTranslucentTextColorModulatesTheColorGlyph() =
     runTest {
@@ -121,8 +113,6 @@ class WebColorGlyphTest {
     }
   }
 
-  // Draws the glyphs through rasterizeText, then the same line in the same font at the same baseline on one plain
-  // canvas in the text color, over the plate when there is one.
   private fun drawnColor(
     text: Int,
     plate: Int?,
@@ -160,8 +150,6 @@ class WebColorGlyphTest {
 
   private fun inkSample(channel: Int): Int = sampleOfCode((INK ushr SHIFTS[channel]) and BYTE)
 
-  // An eight-bit canvas stores a color premultiplied, so it reads back up to 255 over its alpha codes apart, plus the
-  // code it rounds to.
   private fun straightBound(alpha: Int): Int = sampleOfCode(TOP_CODE / alpha + 1)
 
   private fun withAlpha(
@@ -177,7 +165,6 @@ class WebColorGlyphTest {
   private fun Int.hex(): String = toUInt().toString(HEX)
 
   private companion object {
-    // A mid grey the palette sits far from in some channel, so only a texel of almost no coverage reads as ink.
     const val INK = 0xFF808080.toInt()
     const val PLATE = 0xFF204060.toInt()
     const val HALF = 0x80

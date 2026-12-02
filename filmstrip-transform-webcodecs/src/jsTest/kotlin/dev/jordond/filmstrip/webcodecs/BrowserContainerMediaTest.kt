@@ -13,10 +13,6 @@ import kotlinx.coroutines.test.runTest
 import org.khronos.webgl.Int8Array
 import kotlin.test.Test
 
-/**
- * The browser writes the container the plan names, read back off the file's leading bytes. mediabunny 1.66.5 has a
- * MOV muxer, so MOV is written rather than refused.
- */
 class BrowserContainerMediaTest : BrowserExportCase() {
   @Test
   fun `an h264 export asked for mov writes quicktime`() =
@@ -51,7 +47,6 @@ class BrowserContainerMediaTest : BrowserExportCase() {
     return Int8Array(buffer).unsafeCast<ByteArray>()
   }
 
-  // The major brand of an ISO file, or the EBML magic of a WebM one, as text.
   private fun leadOf(bytes: ByteArray): String =
     if (bytes[0] == 0x1A.toByte()) EBML else bytes.copyOfRange(8, 12).decodeToString()
 

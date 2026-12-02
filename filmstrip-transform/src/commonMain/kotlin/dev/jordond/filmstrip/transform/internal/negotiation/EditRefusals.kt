@@ -16,18 +16,11 @@ import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 
-/**
- * Which of the output's streams survive what the composition and the spec ask for.
- */
 internal class Streams(
   val keepVideo: Boolean,
   val keepAudio: Boolean,
 )
 
-/**
- * What each scope asks for can cancel out: an audio-only output over a video-only track, or a
- * kept-audio output over a source that carries none, leaves no track to write.
- */
 internal fun streamsOf(
   edit: Composition,
   spec: ExportSpec,
@@ -40,10 +33,6 @@ internal fun streamsOf(
   )
 }
 
-/**
- * The first refusal that reads only the shape of [edit] and what each source is, before anything
- * is sized or encoded, or null when there is none.
- */
 internal fun structuralRefusal(
   edit: Composition,
   spec: ExportSpec,
@@ -89,16 +78,10 @@ internal fun structuralRefusal(
     }
   }
 
-  // A clip-only effect reads where a frame sits inside the run it is drawn over. A track effect and
-  // a composition-level geometry effect are lowered by fanning onto each clip on the backends that
-  // have no pass of their own to run them in, so the same declaration would draw one run on one
-  // engine and a run per clip on another.
   val misplaced =
     (edit.effects + edit.tracks.flatMap { it.effects }).firstOrNull { it.scope == EffectScope.ClipOnly }
   if (misplaced != null) return FilmstripError.UnsupportedEffect(misplaced.id, CLIP_ONLY_SCOPE)
 
-  // A looping track lays its clips down again from the top, so a clip on one holds more than one
-  // slot on the timeline and there is no single run for a clip-only effect to measure against.
   val looped =
     edit.tracks
       .filter { it.looping }
@@ -108,9 +91,6 @@ internal fun structuralRefusal(
   return null
 }
 
-/**
- * A refusal of the composition itself for [problem], worded by [message], on the track and clip it names.
- */
 internal fun invalid(
   problem: CompositionProblem,
   message: String,
@@ -128,9 +108,6 @@ internal const val NO_AUDIO_TO_WRITE =
   "An audio-only export needs its audio written, and this device encodes none the file can carry, so there is " +
     "nothing to write."
 
-/**
- * Whether this track still writes something once the output's audio and video have been settled.
- */
 private fun Track.contributes(
   keepAudio: Boolean,
   keepVideo: Boolean,

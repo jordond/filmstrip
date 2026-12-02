@@ -28,7 +28,6 @@ class VideoEncoderSettingsTest {
     videoEncoderSettings(planned, null).bitrate.toLong() shouldBe planned.bitsPerSecond
   }
 
-  // media3's VideoEncoderSettings takes the bitrate as an Int.
   @Test
   fun `a rate past media3's Int bitrate is held at Int MAX_VALUE`() {
     videoEncoderSettings(Bitrate(Long.MAX_VALUE), null).bitrate shouldBe Int.MAX_VALUE

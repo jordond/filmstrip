@@ -31,13 +31,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.DurationUnit
 
-/**
- * Exports and previews at an NTSC rate, read back through clips whose every frame is its own color.
- *
- * Every slot is checked, not just the ends, against the frame the shared grid and the shared nearest frame rule pick.
- * The file's times are read against the grid within a microsecond, since mediabunny writes MP4 at the rate's own time
- * scale and the decoder reports microseconds.
- */
 class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
   @Test
   fun aWholeRateClipExportedAtAnNtscRateShowsTheNearestFrameOnEverySlot() =
@@ -82,7 +75,6 @@ class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
       info.video.shouldNotBeNull().frameRate shouldBe NtscClip.RATE
     }
 
-  // Half the fixture's height, so the export transcodes rather than copies the source's own frames through.
   @Test
   fun anNtscSourceExportsOnItsOwnGrid() =
     runTest(timeout = TIMEOUT) {
@@ -107,8 +99,6 @@ class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // Exports [composition] at [rate] and checks the file lands on the grid with the expected frame on every slot, then
-  // draws the preview on every slot against the same frames.
   private suspend fun assertNearestOnEverySlot(
     what: String,
     composition: Composition,
@@ -160,8 +150,6 @@ class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
     }
   }
 
-  // A one and a half second 30 fps clip whose frame k is a red and blue pair no other frame has, far enough from every
-  // other pair to survive two encodes, at a [green] that tells clips apart.
   private suspend fun indexedClip(green: Int): MediaSource.Bytes =
     MediaSource.Bytes(
       makeClip(width = WIDTH, height = HEIGHT, frames = INDEXED_FRAMES, frameRate = FrameRate.of(FRAME_RATE)) { k, _ ->
@@ -171,16 +159,11 @@ class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
 
   private fun OutputFrame.center(): Rgb = at(x = 0.5, y = 0.5)
 
-  // The source frame whose decoded color is closest to [color], so a frame reads back as its source frame through the
-  // encoder's loss.
   private fun List<Pair<Shown, Rgb>>.nearest(color: Rgb): Shown =
     minBy { (_, known) ->
       abs(known.red - color.red) + abs(known.green - color.green) + abs(known.blue - color.blue)
     }.first
 
-  /**
-   * One source frame, named by the clip it comes from and its index in that clip.
-   */
   private data class Shown(
     val source: MediaSource,
     val frame: Int,
@@ -201,7 +184,6 @@ class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
     const val NTSC_HALF_HEIGHT = 120
     val NTSC = MediaSource.Uri("/base/kotlin/${NtscClip.FILE_NAME}")
 
-    // 1.010 s is 30.27 slots at 30000/1001, so the cut sits between two slots and rounds down onto one.
     val BETWEEN_SLOTS = 1_010.milliseconds
     val SECOND_LENGTH = 1_000.milliseconds
   }

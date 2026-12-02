@@ -212,7 +212,6 @@ class OverlayCaptureTest {
     return capturer
   }
 
-  // Where the plate's centre lands inside a raster that starts at [left] and [top].
   private fun plateMiddleX(left: Int): Int = (TURNED.center.x * OUTPUT.width).roundToInt() - left
 
   private fun plateMiddleY(top: Int): Int = (TURNED.center.y * OUTPUT.height).roundToInt() - top
@@ -228,12 +227,10 @@ class OverlayCaptureTest {
     val TURNED = OverlayTransform(Anchor(0.3f, 0.6f), scale = 1.5f, rotationDegrees = 30f)
     val HALF_RED = Color(0x80FF0000)
 
-    // 200 by 60 dp at the layout density of 3.
     val PLATE_PX = IntSize(600, 180)
     const val LATE_FRAMES = 6
     const val READY_FAILED = "the font did not load"
 
-    // One eight-bit step, for a premultiplied raster read back straight.
     const val STEP = 1.5f / 255f
     val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     const val IHDR_WIDTH = 16

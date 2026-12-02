@@ -66,10 +66,6 @@ public actual fun VideoSurface(
   )
 }
 
-/**
- * A view whose backing layer is the player layer, so the layer tracks the view's bounds without a
- * resize hook of its own.
- */
 @OptIn(BetaInteropApi::class, ExperimentalForeignApi::class)
 private class PlayerLayerView : UIView(frame = CGRectZero.readValue()) {
   val playerLayer: AVPlayerLayer get() = layer as AVPlayerLayer

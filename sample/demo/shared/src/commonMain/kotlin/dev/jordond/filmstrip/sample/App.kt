@@ -53,7 +53,6 @@ fun App(state: SampleAppState) {
           if (picked != null) state.addImage(picked.source, picked.file.name)
         }
 
-      // The stage on the editor records into this, and the export pane over it bakes from it.
       val overlays = rememberComposedOverlayState()
       val compact = isCompactWidth()
       val sheetStrategy = remember { BottomSheetSceneStrategy<SampleRoute>() }
@@ -112,9 +111,6 @@ fun App(state: SampleAppState) {
   }
 }
 
-/**
- * A sheet at the bottom edge where the window is narrow, a centred dialog where it is not.
- */
 private fun overlayMetadata(
   compact: Boolean,
   dismissible: Boolean,

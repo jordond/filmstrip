@@ -20,12 +20,6 @@ import kotlin.math.floor
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernels' weave, flicker, dust, scratches and gate against [FilmSignal.pixelAt], every pixel of a frame.
- *
- * The codes a pixel is held against are the frame's own, read off the frame moved by [FilmSignal.weaveAt] between its
- * four nearest pixels and held at the edge.
- */
 @OptIn(ExperimentalForeignApi::class)
 class FilmGateCoreImageHardwareTest {
   @Test
@@ -75,8 +69,6 @@ class FilmGateCoreImageHardwareTest {
     withClue("the same time draws the same picture") { again.contentEquals(first) shouldBe true }
   }
 
-  // Core Image does not hold a small frame to the region it asks for, so the region itself is read here, against
-  // every weave a run of ticks reaches and the pixel past it a read between two pixels takes.
   @Test
   fun `the source region of a tile holds every weaved read under it`() {
     val seed = Film.DEFAULT_SEED
@@ -113,7 +105,6 @@ class FilmGateCoreImageHardwareTest {
 
     for (y in 0 until TILE) {
       for (x in 0 until TILE) {
-        // A bitmap row runs from the top, of the tile here and of the frame there, and the tile sits at the bottom.
         val wholeAt = ((HEIGHT - TILE_Y - TILE + y) * WIDTH + TILE_X + x) * FILM_CHANNELS
         val tileAt = (y * TILE + x) * FILM_CHANNELS
         withClue("row $y column $x") {
@@ -192,7 +183,6 @@ class FilmGateCoreImageHardwareTest {
       }
     val glow = FilmSignal.halationGlow(width, height) { x, y -> moved[y * width + x] }
     val frame = drawn(film, quartered(width, height), width, height)
-    // The blur's limit reaches the frame through the gain, on top of the float reads' own rounding.
     val tolerance = BLUR_CODES * params.halationGain / FULL + TOLERANCE
 
     var worst = 0.0
@@ -220,7 +210,6 @@ class FilmGateCoreImageHardwareTest {
     withClue("the worst pixel of a ${width}x$height frame landed $worst off") { worst shouldBeLessThan tolerance }
   }
 
-  // The four pixels around x, y read between, each held at the frame's edge.
   private fun between(
     width: Int,
     height: Int,
@@ -241,8 +230,6 @@ class FilmGateCoreImageHardwareTest {
     }
   }
 
-  // A bright patch in the upper left and lower right quarters, which sits on the middle of the response's ramp, over
-  // a midtone, so the weave moves an edge on both axes.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -277,7 +264,6 @@ class FilmGateCoreImageHardwareTest {
     const val ALPHA = 3
     const val FULL = 255.0
 
-    // Tick 615, half way between two weave knots so a read rides the ease, and one dust lands on at both sizes.
     const val SECONDS = 25.0 + 15.0 / 24.0
     val TICK = FilmSignal.grainTickAt(SECONDS)
     const val OWN_SEED = 2
@@ -290,11 +276,9 @@ class FilmGateCoreImageHardwareTest {
     const val REGION_TICKS = 1000
     const val MAX_TEXTURE = 4096
 
-    // A read that tells a weave from rounding, and a gain that tells a flicker from none.
     const val MIN_WEAVE_PX = 0.02
     const val MIN_FLICKER = 0.005
 
-    // Core Image's Gaussian is Core Image's own limit. It lands about one code off the plan's kernel on a patch.
     const val BLUR_CODES = 2.0
     val CLEAR_BLACK = floatArrayOf(0f, 0f, 0f, 0f)
     val PATCH = doubleArrayOf(0.875, 0.8125, 0.75)

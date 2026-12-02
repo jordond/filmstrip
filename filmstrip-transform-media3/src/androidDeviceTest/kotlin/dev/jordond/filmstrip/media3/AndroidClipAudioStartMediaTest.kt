@@ -26,12 +26,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Where a source frame lands in a media3 export of a trimmed clip, read off a click.
- *
- * A steady tone is loud from wherever a trim opens, so it cannot say which source frame a clip opened on. The click
- * fixture is silent but for one frame, and that frame belongs at the output time core's own figures give it.
- */
 class AndroidClipAudioStartMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -65,7 +59,6 @@ class AndroidClipAudioStartMediaTest {
       assertClickLands(CLIP_SPEED_RANGE.endInclusive)
     }
 
-  // A uri reads a `#` as the start of a fragment, so a path opened as one would name another file.
   @Test
   fun aTrimmedClipWhoseFileNameReadsAsAUriPlacesItsAudioOnTheSharedTime() =
     runTest(timeout = TIMEOUT) {
@@ -77,8 +70,6 @@ class AndroidClipAudioStartMediaTest {
       }
     }
 
-  // The clip names the second audio track. The decoy before it is the same audio relabelled to another rate, so units
-  // read off it sit on another grid.
   @Test
   fun aClipFromASourceWithTwoAudioTracksOpensOnTheTrackItNames() =
     runTest(timeout = TIMEOUT) {
@@ -112,9 +103,6 @@ class AndroidClipAudioStartMediaTest {
     source: MediaSource = probe.fixture(CLICK),
   ) {
     val readings = readingsOf(speed, source)
-    // Sonic's limit: it stretches by repeating or dropping whole pitch periods, and a frame moves with the start of its
-    // period. Slowed, the period plays 1 / speed times, so the frame's first copy can land up to 1 / speed - 1 periods
-    // early. Sped up, a dropped period can move it by one.
     val period = readings.first().sampleRate / SONIC_MINIMUM_PITCH_HZ
     val tolerance = if (speed == 1.0) CLICK_TOLERANCE.toDouble() else period * maxOf(1.0, 1 / speed - 1)
     val off = readings.filter { abs(it.frames) > tolerance }
@@ -138,7 +126,6 @@ class AndroidClipAudioStartMediaTest {
       Reading(start, peak - expected, audio.sampleRate)
     }
 
-  // How far one trim put the click from where it belongs, in output frames.
   private class Reading(
     val start: Duration,
     val frames: Long,
@@ -162,18 +149,14 @@ class AndroidClipAudioStartMediaTest {
     const val URI_LIKE_NAME = "clip #1.mp4"
     const val DECOY_RATE = 44_100
 
-    // Where the fixture's click sits, partway into an AAC access unit of 1024 frames at 48 kHz.
     val CLICK_AT = 310.milliseconds
     val TRIM_LENGTH = 350.milliseconds
 
-    // Two starts inside the first access unit, two inside a later one, and one on a unit's own start.
     val TRIM_STARTS =
       listOf(Duration.ZERO, 10.milliseconds, 200.milliseconds, 210.milliseconds, 192.milliseconds)
 
-    // The AAC encoder rings around a click, so its peak can move by a few frames each time it is encoded.
     const val CLICK_TOLERANCE = 8
 
-    // The lowest pitch media3's Sonic searches for, which sets the longest period it repeats.
     const val SONIC_MINIMUM_PITCH_HZ = 65
   }
 }

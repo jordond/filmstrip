@@ -21,12 +21,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a pass listing proves about real files, and what it costs.
- *
- * A window in the middle of an MP4 lands on a key frame and is cut at both ends. A transport stream's seek does not
- * land, so its pass opens at the file's start.
- */
 class FfmpegPassProbeMediaTest {
   private val fixture = FfmpegExportFixture()
   private val transport = File(fixture.fixtures, "three_audio_ts.ts")
@@ -53,7 +47,6 @@ class FfmpegPassProbeMediaTest {
       runtime.passProbeSpawns shouldBe 1
     }
 
-  // The sound's listing is its own, so the picture's window over the same file spawns once more.
   @Test
   fun `a sound in an mp4 lands and is cut just past its last packet under the end`() =
     runTest(timeout = TIMEOUT) {
@@ -126,10 +119,8 @@ class FfmpegPassProbeMediaTest {
     val TRANSPORT_REL_IN = 1.seconds
     val TRANSPORT_END = 1_800.milliseconds
 
-    // The outpoint is a decode time, which sits a few frames under the time the same packet shows at.
     val DECODE_LEAD = 200.milliseconds
 
-    // The longest an AAC frame runs, at 1024 samples and the lowest rate a fixture uses.
     val AUDIO_FRAME = 50.milliseconds
   }
 }

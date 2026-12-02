@@ -7,9 +7,6 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
 
-/**
- * When the player standing is put in media3's scrubbing mode, with the player's thread run inline.
- */
 class Media3ScrubModeTest {
   private val set = mutableListOf<Boolean>()
   private val handler =

@@ -30,13 +30,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * AVIF stills whose primary item is an `iovl` of inputs deeper than eight bits, decoded by this ffmpeg.
- *
- * Each canvas is two inputs wide with one twelve-bit still at its left, so the right half shows the fill. A texel the
- * input covers holds the sixteen-bit codes the still alone decodes to, and one it does not holds the fill's own
- * sixteen-bit codes.
- */
 class FfmpegPictureOverlayDeepMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -109,14 +102,12 @@ class FfmpegPictureOverlayDeepMediaTest {
 
   private fun bytes(vararg values: Int): List<Byte> = values.map { it.toByte() }
 
-  // One twelve-bit still at the left of a canvas twice its width, painted [fill].
   private fun overlay(fill: List<Int>): ByteArray {
     val input = AvifColorPictures.twelveBit(NCLX).thumbnail()
     val side = input.size.width
     return HeifOverlays.overlay("avif", input, listOf(0 to 0), Size(2 * side, side), fill, NCLX)
   }
 
-  // The red, green, blue and alpha codes at [x] and [y] of [decoded], which must have come back at sixteen bits.
   private fun texel(
     decoded: DecodedPicture,
     x: Int,
@@ -133,10 +124,8 @@ class FfmpegPictureOverlayDeepMediaTest {
   private companion object {
     val decoder = FfmpegPictureDecoder(hostFfmpeg)
 
-    // BT.709 primaries and matrix with the sRGB transfer at limited range, so the fill's codes are its own.
     val NCLX = CicpTag(1, 13, 1, false)
 
-    // A fill no channel of which is an eight-bit code widened, so a canvas painted at eight bits reads off it.
     val FILL = listOf(0x1234, 0x8081, 0xC0DE)
     const val ALPHA = 0x8000
     const val WIDE = 65535
@@ -145,8 +134,6 @@ class FfmpegPictureOverlayDeepMediaTest {
     const val RGB = 3
     const val RGBA = 4
 
-    // ffmpeg's swscale limit: a YCbCr source past eight bits lands in sixteen-bit RGB short of full scale, up to four
-    // ten-bit codes, on top of PICTURE_DRIFT eight-bit codes of its integer conversion.
     const val WIDE_SHORTFALL = 4 * 64 + PICTURE_DRIFT * WIDE_PER_BYTE
   }
 }

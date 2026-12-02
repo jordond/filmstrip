@@ -44,9 +44,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The export a player stands in for, on a flat PQ clip written here at a mid-range grey.
- */
 class FfmpegExportSpecMediaTest {
   @Test
   fun `a tone map spec brings a live preview onto the shared curve and a bitrate change rebuilds nothing`() =
@@ -107,7 +104,6 @@ class FfmpegExportSpecMediaTest {
           }
         }
 
-        // The strip frame of the same spec is the frame the preview shows.
         val strip = thumbnail.image.toRgba8888()
         thumbnail.image.close()
         val stripCentre = 4 * (frame.size.height / 2 * frame.size.width + frame.size.width / 2)
@@ -127,7 +123,6 @@ class FfmpegExportSpecMediaTest {
       clip.delete()
     }
 
-  // FFV1 is lossless and native to ffmpeg, so every build this backend supports writes it and the grey stays put.
   private fun writeFlatPq(codes: IntArray): File {
     val file = File.createTempFile("filmstrip-export-spec", ".mkv").also { it.delete() }
     val graph =
@@ -159,7 +154,6 @@ class FfmpegExportSpecMediaTest {
     const val NITS = 500.0
     const val MAX_CODE = 255.0
 
-    // What every backend's tone map meets against the shared curve, in 8-bit codes.
     const val CURVE_CODES = 2.0
     val POSITION = 200.milliseconds
     val TIMEOUT = 3.minutes

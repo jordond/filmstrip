@@ -31,10 +31,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The encode-and-mux half of the export, fed frames directly and read back through a demuxer that
- * never saw it.
- */
 class BrowserEncoderMediaTest {
   @Test
   fun everyFrameAddedReadsBackFromTheFinishedFile() =
@@ -68,8 +64,6 @@ class BrowserEncoderMediaTest {
       verified.decodedFrames shouldBe FRAMES.toLong()
     }
 
-  // The render names no audio format, so the encoder opened no audio track and a mix handed to it
-  // has nowhere to go.
   @Test
   fun aMixHandedToARenderWithNoAudioIsDropped() =
     runTest {
@@ -103,8 +97,6 @@ class BrowserEncoderMediaTest {
       }
     }
 
-  // Two asks far apart, so an encoder left on its own rate lands outside the tolerance of one of them. The mix is
-  // noise, since an encoder spends no more than a quiet track needs. The file holds nothing but the audio track.
   @Test
   fun anAudioOnlyFileLandsNearThePlannedAudioBitrate() =
     runTest {
@@ -137,8 +129,6 @@ class BrowserEncoderMediaTest {
       encoder.cancel()
     }
 
-  // Bytes are not proof of a file, so a buffer the demuxer refuses has to fail both read-backs
-  // rather than throw out of them.
   @Test
   fun aBufferTheDemuxerRefusesFailsVerification() =
     runTest {
@@ -196,7 +186,6 @@ class BrowserEncoderMediaTest {
     const val BITS_PER_BYTE = 8.0
     const val MICROS_PER_SECOND = 1_000_000.0
 
-    // How far a measured file may sit from the planned audio bitrate, as a fraction of it.
     const val TOLERANCE = 0.15
     const val JUNK_BYTES = 64
   }

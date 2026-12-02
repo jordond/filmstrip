@@ -24,13 +24,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A preview read as far into a clip's item as the clip sits into the timeline shows the frame from there.
- *
- * A frame reader answers with the first frame it decodes when that frame's time is the one it is asked for. The second
- * clip here opens [OPENING] into the timeline, so a read [OPENING] into its item asks for the time its first frame
- * would carry on the composition's clock.
- */
 class AndroidSpanStartReadMediaTest {
   @Test
   fun aReadAsFarIntoTheItemAsTheClipStartsShowsThatFrame() =

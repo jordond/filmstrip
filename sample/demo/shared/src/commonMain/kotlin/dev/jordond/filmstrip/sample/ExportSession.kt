@@ -21,16 +21,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/**
- * The plan and the export of the edit, and what came back from each.
- *
- * @param release Hands back an export's output once the session has moved past it.
- * @param composition Builds the edit to plan, or null while there is nothing to export.
- * @param spec The export settings a plan is asked for.
- * @param overlays Bakes the story elements into overlays on the output frame it is given, empty when there are none.
- * @param onStart Runs as an export begins, before anything is written.
- * @param onSucceeded Runs once an export has finished and been probed.
- */
 @Stable
 public class ExportSession internal constructor(
   private val filmstrip: Filmstrip,
@@ -84,15 +74,9 @@ public class ExportSession internal constructor(
     clearExported()
     exportFailure = null
     exportProgress = null
-    // Running a plan emits no ExportStatus.Adjusted, since the verdict this plan came from already
-    // carried the list. Reading it off the verdict is what puts the tone map in front of whoever
-    // pressed export rather than only in the diagnostics report.
     exportAdjustments = (verdict as? Verdict.Degraded)?.adjustments.orEmpty()
     onStart()
 
-    // The flag is flipped here rather than inside the coroutine, and cleared only by the run that
-    // still owns it. cancel() above does not wait, so a superseded run's finally lands after the
-    // replacement has started and would otherwise report the new export as finished.
     val generation = ++exportGeneration
     exporting = true
     exportJob =
@@ -118,8 +102,6 @@ public class ExportSession internal constructor(
               }
               is ExportStatus.Success -> {
                 exported = status
-                // What the backend gave up on once it had the real encoders is only on Success, so
-                // this is the list rather than an addition to it.
                 exportAdjustments = status.adjustments
                 saveExport(status.output)
                 exportedInfo = status.output.toSourceOrNull()?.let { filmstrip.probe(it) }
@@ -155,9 +137,6 @@ public class ExportSession internal constructor(
     exportedInfo = null
   }
 
-  /**
-   * Drops the plan and the export, which is what an edit or a new clip invalidates.
-   */
   internal fun reset() {
     verdict = null
     clearExported()

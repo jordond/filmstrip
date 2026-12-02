@@ -9,34 +9,7 @@ import dev.jordond.filmstrip.test.HeifStills.int32
 import dev.jordond.filmstrip.test.HeifStills.joined
 import dev.jordond.filmstrip.test.HeifStills.uInt16
 
-/**
- * Writes HEIF stills whose primary item is an `iovl`, an image overlay, around a codestream the caller already has.
- *
- * The file is laid out the way [HeifStills] lays out a grid. The overlay item comes first, with an `ispe` of its
- * canvas, a three channel `pixi` and any `colr nclx`. Each input is a hidden item holding its own copy of one coded
- * image, with that image's `ispe`, the same `pixi` and its essential configuration, and an `iref dimg` derives the
- * overlay from them in order. A nested input is a hidden `grid` item of one tile instead, its tile written after every
- * input.
- */
 public object HeifOverlays {
-  /**
-   * A HEIF file whose primary item draws one coded image at each of [offsets] over a canvas of [canvas] painted
-   * [fill], as the bytes of the file.
-   *
-   * @param brand The four letter major brand, `avif` or `heic`, also listed as compatible beside `mif1` and `miaf`.
-   * @param input The coded image every input holds unless [images] says otherwise.
-   * @param offsets Where each input's top left sits from the canvas's top left, in the order they are drawn.
-   * @param canvas The canvas's width and height.
-   * @param fill The canvas color as red, green, blue and alpha, each from 0 to 65535.
-   * @param nclx The code points of the overlay item's `colr nclx` box, or null for none.
-   * @param wide Whether the overlay's sizes and offsets are written in 32 bits rather than 16.
-   * @param images The coded image each input holds, one for each of [offsets], [input] for all of them by default.
-   * @param nested The indices of the inputs written as a `grid` item of one tile, the tile holding the input's image.
-   * @param alpha An alpha plane drawn the same way, an `iovl` alpha item with one copy of the plane at each of
-   * [alphaOffsets] over the same canvas painted [alphaFill], written after every other item, or null for none.
-   * @param alphaFill The alpha item's canvas color as red, green, blue and alpha, each from 0 to 65535.
-   * @param alphaOffsets Where each copy of the alpha plane sits, [offsets] by default.
-   */
   public fun overlay(
     brand: String,
     input: HeifThumbnail,

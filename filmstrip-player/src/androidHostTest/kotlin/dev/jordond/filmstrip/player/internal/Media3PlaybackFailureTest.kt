@@ -22,13 +22,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * What a media3 playback failure says about itself on the failure event.
- *
- * A [PlaybackException] stamps itself with `SystemClock.elapsedRealtime()`, which the host's android.jar does not
- * implement, so the clock is stubbed out. A renderer failure builds its message through `TextUtils`, stubbed the same
- * way.
- */
 class Media3PlaybackFailureTest {
   @BeforeTest
   fun stubClock() {

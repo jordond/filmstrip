@@ -120,10 +120,6 @@ class TimelineKeysUiTest {
 
       onRoot().performKeyInput {
         keyDown(Key.DirectionRight)
-        // Past the 500ms an OS starts repeating a held key at, so this is a burst of several
-        // KeyDowns with no KeyUp between them, not one press. `ArrowScrubGestureTest` and
-        // `ArrowIdleSettleTest` pin down the exact start-once, settle-once state machine this
-        // exercises; what this proves is that Compose's own key repeat actually reaches it.
         advanceEventTime(650L)
         keyUp(Key.DirectionRight)
       }
@@ -131,7 +127,6 @@ class TimelineKeysUiTest {
 
       starts shouldBeGreaterThan 0
       ends shouldBeGreaterThan 0
-      // The initial press plus at least a couple of the 50ms repeats after 500ms.
       seeks.size shouldBeGreaterThan 2
     }
 

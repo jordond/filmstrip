@@ -16,13 +16,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every edit that would put a gap on the video track, planned against a backend that can copy.
- *
- * A copy writes the source's own samples and runs no frame of its own, so it has no fill to paint across a gap and no
- * pass to draw overlays over one. A backend's copy path lays no gap and a preview of it has no gap to read back, which
- * holds only while the planner never copies an edit that has one. Each case names the copy blocker that turns it away.
- */
 class CopyGapTest {
   private val fixture = PlannerFixture()
 

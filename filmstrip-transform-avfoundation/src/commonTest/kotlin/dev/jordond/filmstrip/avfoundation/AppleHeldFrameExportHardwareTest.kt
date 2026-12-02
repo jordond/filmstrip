@@ -43,20 +43,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports whose picture ends before its slot or its sound does, read for the frame held over the gap.
- *
- * Each case exports through the real encoder and reads the written sample times and frames.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleHeldFrameExportHardwareTest : AppleExportCase() {
-  /**
-   * A looping clip whose track runs part of a slot past its last frame, laid again on every pass.
-   *
-   * The clip is 26 frames at 25 fps held until 1.030 s, which is 25.75 slots, so a pass that rounds up runs on past
-   * the clip's own end. That slot holds the clip's last frame, read inside the part past the end as well, and the next
-   * pass still opens on its own slot.
-   */
   @Test
   fun `holds a looping clip's last frame when a pass runs past its end`() =
     runTest(timeout = TIMEOUT) {
@@ -98,14 +86,6 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       remove(offGrid)
     }
 
-  /**
-   * A clip whose picture ends a whole slot before its sound does, laid twice from just short of half a slot in.
-   *
-   * The picture runs 1.000 s inside a 1.005 s movie. From 19 ms at 25 fps the first pass covers 26 slots, so its last
-   * slot lies wholly past the picture. The clip's last frame holds from its own slot to the end of the pass, nothing is
-   * written off the grid, and the second pass, which fits inside the picture, opens on its own slot. A thumbnail
-   * rendered from the same lowering shows the held frame as well.
-   */
   @Test
   fun `holds a clip's last frame over a whole slot when its sound outlasts its picture`() =
     runTest(timeout = TIMEOUT) {
@@ -171,16 +151,6 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       remove(offGrid)
     }
 
-  /**
-   * A primary whose picture ends seconds before the audio track under it does.
-   *
-   * The clip is 26 frames at 25 fps held until 1.030 s, so its last slot shows its last frame, and the bed runs the
-   * composition to five seconds, then to 0.3 of a slot past that, where the audio outlasts the last slot. The video
-   * track writes one frame a slot up to the last slot and no further, and every frame in the tail is the one the
-   * primary's last slot wrote. A badge fading in over longer than the clip runs is caught part way, and it stays that
-   * way over the tail rather than carrying on or dropping out with the clip. A thumbnail of the same lowering shows the
-   * held frame too.
-   */
   @Test
   fun `holds the primary's last frame to the end under a longer audio track`() =
     runTest(timeout = TIMEOUT) {
@@ -251,10 +221,6 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       remove(offGrid)
     }
 
-  /**
-   * An SD clip draws on the clock, and that clock runs on while the audio does. Audio ending under half a slot past the
-   * last one gets no frame of its own, so the file holds one frame a slot and all of the audio.
-   */
   @Test
   fun `stops on the last slot when sound outlasts an sd clip by under half a slot`() =
     runTest(timeout = TIMEOUT) {
@@ -292,9 +258,6 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       remove(sd)
     }
 
-  /**
-   * Asserts the [mediaType] track of the file at [path] ends at [end], to within one tick of the backend's timescale.
-   */
   private fun assertTrackEndsAt(
     path: String,
     mediaType: String?,
@@ -311,21 +274,16 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
   }
 
   private companion object {
-    // A third of a slot past the clip at 30 fps.
     val SD_BED_RUN = 1_011.milliseconds
 
     val HELD_RUN = 5.seconds
     val HELD_RUN_PAST_SLOT = 5_012.milliseconds
 
-    // A badge in the top corner of the square off-grid clip, fading in over longer than that clip runs, and where its
-    // middle lands. Well clear of the centre the frame index is read at.
     const val BADGE_SCALE = 0.4f
     val BADGE_FADE = 4.seconds
     const val BADGE_X = 0.24f
     const val BADGE_Y = 0.15f
 
-    // How far the badge has to move its pixel from the frame under it to count as drawn, and how close two held
-    // readings of it have to be, both summed over three channels.
     const val BADGE_VISIBLE = 24
     const val BADGE_HELD = 9
   }

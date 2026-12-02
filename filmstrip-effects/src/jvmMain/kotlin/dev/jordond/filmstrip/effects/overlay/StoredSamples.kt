@@ -39,14 +39,6 @@ public sealed interface StoredSamples {
   ) : StoredSamples
 }
 
-/**
- * The texels as the picture stores them, or null for a color model that is neither RGB, grey nor a palette.
- *
- * A palette's entries are stored codes, so a palette picture is read through them. Every other RGB or grey picture is
- * read off its raster, so neither a profile the JDK honours nor the linear light the JDK tags every grey PNG with moves
- * a sample. A picture whose bands are eight bits or fewer comes back as [StoredSamples.Argb], and a deeper one as
- * [StoredSamples.Rgba16], each band scaled from its own depth.
- */
 internal fun BufferedImage.storedSamples(): StoredSamples? {
   val model = colorModel
   if (model is IndexColorModel) return StoredSamples.Argb(getRGB(0, 0, width, height, null, 0, width))
@@ -99,10 +91,6 @@ internal val StoredSamples.texelCount: Int
       is StoredSamples.Rgba16 -> rgba.size / RGBA
     }
 
-/**
- * The color of the texel at [index] with its alpha left out, as one key that tells apart every color the samples
- * can hold.
- */
 internal fun StoredSamples.colorKey(index: Int): Long =
   when (this) {
     is StoredSamples.Argb -> {
@@ -114,18 +102,12 @@ internal fun StoredSamples.colorKey(index: Int): Long =
     }
   }
 
-/**
- * The alpha of the texel at [index] as a sixteen-bit sample.
- */
 internal fun StoredSamples.wideAlpha(index: Int): Int =
   when (this) {
     is StoredSamples.Argb -> (argb[index] ushr ALPHA_SHIFT) * WIDE_MAX / BYTE_MAX
     is StoredSamples.Rgba16 -> wide(index * RGBA + 3).toInt()
   }
 
-/**
- * The texels at [indices], in that order and each made opaque.
- */
 internal fun StoredSamples.opaqueAt(indices: IntArray): StoredSamples =
   when (this) {
     is StoredSamples.Argb -> {
@@ -141,18 +123,12 @@ internal fun StoredSamples.opaqueAt(indices: IntArray): StoredSamples =
     }
   }
 
-/**
- * The linear BT.2020 display light [pictureLight] gives these samples under [color], four floats per texel.
- */
 internal fun StoredSamples.light(color: PictureColor?): FloatArray =
   when (this) {
     is StoredSamples.Argb -> pictureLight(color, argb)
     is StoredSamples.Rgba16 -> pictureLight(color, rgba)
   }
 
-/**
- * The sRGB codes [pictureSrgbCodes] gives these samples under [color], one packed ARGB color per texel.
- */
 internal fun StoredSamples.srgbCodes(color: PictureColor?): IntArray =
   when (this) {
     is StoredSamples.Argb -> pictureSrgbCodes(color, argb)

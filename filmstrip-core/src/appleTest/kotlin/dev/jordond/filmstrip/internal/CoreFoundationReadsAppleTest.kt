@@ -37,7 +37,6 @@ class CoreFoundationReadsAppleTest {
       properties.intValue(kCGImagePropertyOrientation).shouldBeNull()
     }
 
-  // The value comes back as an untyped pointer, so a string read as a number would be garbage rather than an error.
   @Test
   fun aValueThatIsNotANumberReadsAsNothing() =
     withProperties { properties ->

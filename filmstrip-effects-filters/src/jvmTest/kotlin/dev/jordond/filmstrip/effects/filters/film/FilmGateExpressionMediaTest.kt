@@ -14,11 +14,6 @@ import kotlin.math.floor
 import kotlin.math.min
 import kotlin.test.Test
 
-/**
- * Runs the weave, flicker and marks expressions through ffmpeg's own `geq` and reads them back against [FilmSignal].
- *
- * The ffmpeg is [hostFfmpeg], the one the build declares as this suite's input.
- */
 class FilmGateExpressionMediaTest {
   @Test
   fun `the geq weave and flicker land on weaveAt and flickerAt at a mid tick`() {
@@ -67,7 +62,6 @@ class FilmGateExpressionMediaTest {
     val read = rgba(FilmExpressions.light(params, weaves = true, tones = false, tick = "$WEAVE_TICK"))
     val offset = FilmSignal.weaveAt(params.seed, WEAVE_TICK, params.weave)
 
-    // Whichever column of the pair the weave reads across into the other mixes them, and shows the opaque one's blue.
     withClue("the read has to reach a tenth of a pixel across for this to tell") {
       (abs(offset[0] * WIDTH) > 0.1) shouldBe true
     }
@@ -79,7 +73,6 @@ class FilmGateExpressionMediaTest {
 
   @Test
   fun `a marks plane equals the geq and holds dust from dustAt`() {
-    // The last frame's cells are two pixels across, so its dust is drawn on the cells and widened.
     listOf(Size(320, 180), Size(1920, 1080), Size(640, 2160)).forEach { frame ->
       val params = FilmParams.of(Film(dust = 1f))
       val tick = markedTick(params, frame)
@@ -174,7 +167,6 @@ class FilmGateExpressionMediaTest {
     grain.planeAt(TICK).contentEquals(GrainPlanes(1280, 720).at(TICK)) shouldBe false
   }
 
-  // The first tick from TICK where a speck and a scratch both land on the frame.
   private fun markedTick(
     params: FilmParams,
     frame: Size,
@@ -190,8 +182,6 @@ class FilmGateExpressionMediaTest {
         }
     }
 
-  // The source's colour and alpha as codes: an edge down the middle in red, an edge across the middle in green, a ramp
-  // across, and clear columns at the right.
   private fun sourceAt(
     x: Int,
     y: Int,
@@ -203,7 +193,6 @@ class FilmGateExpressionMediaTest {
     return doubleArrayOf(red, green, blue, alpha)
   }
 
-  // FilmSignal's woven read in codes: the four pixels around the moved place, held at the edge, mixed premultiplied.
   private fun woven(
     x: Int,
     y: Int,
@@ -232,7 +221,6 @@ class FilmGateExpressionMediaTest {
     }
   }
 
-  // Runs the geq over the source on gbrap and hands back red, green, blue and alpha planes in that order.
   private fun rgba(node: FilterNode): DoubleArray {
     val input = ByteArray(WIDTH * HEIGHT * 4)
     GBRAP_CHANNELS.forEachIndexed { slot, channel ->
@@ -298,16 +286,13 @@ class FilmGateExpressionMediaTest {
 
     const val TICK = 3597
 
-    // Between two of the weave's knots, so its ease is mid way, where it moves the frame over a pixel down.
     const val WEAVE_TICK = 4269
     const val SEARCH_TICKS = 2_400
     const val FULL = 255.0
     const val BLUE = 2
 
-    // gbrap holds green, blue, red and alpha, as indices into red, green, blue and alpha.
     val GBRAP_CHANNELS = listOf(1, 2, 0, 3)
 
-    // A geq rounds its result to the nearest code.
     const val ROUNDING = 0.5 + 1e-6
   }
 }

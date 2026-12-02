@@ -18,29 +18,6 @@ import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.picture.animated.AnimatedCopies
 import dev.jordond.filmstrip.picture.pictureColor
 
-/**
- * Lowers [spec] onto a filter graph fragment that draws it over the frames it merges onto.
- *
- * The picture is read for the grade it lands on and placed by [ImageOverlay.placedOn] against its shown size, then
- * drawn by [lowered]. A picture that describes its color is drawn on an SDR grade from the sRGB codes its description
- * gives it, through [sdrOverlayImage], an AVIF or HEIC from its decode, and any other untagged one from its own bytes.
- * On an HDR grade the picture is decoded and blended in linear display light instead. [decoder] decodes every picture
- * this needs decoded, so the texels are the ones the toolchain draws, and a picture decoded anyway is sized from that
- * decode. One that was not is sized by the frame [decoder] checks it yields. Without a decoder the JDK reads them all,
- * and [shownSize] reads the size off the header. A picture this process cannot read, one that yields no frame, or an
- * animation that cannot be driven at all, is refused before the graph is built. A decode stopped at its deadline fails
- * with the [FilmstripError.TimedOut] it was stopped with.
- *
- * A GIF, an APNG or an animated WebP is drawn as one atlas of its frames, composited by core and cut into cells by the
- * graph the way a sprite sheet is. [atlases] holds the atlas a lowering built, so one picture named by several overlays
- * is composited and decoded once.
- *
- * @param read The picture's bytes as this lowering read them, or the refusal when this process cannot read them.
- *
- * @return The fragment, [EffectResolution.Degraded] by each limit the decode of its picture reports, or
- * [EffectResolution.Unsupported] when the picture or its animation cannot be lowered here, or [EffectResolution.Failed]
- * when its decode was stopped at its deadline.
- */
 internal fun filterGraphOverlay(
   spec: ImageOverlay,
   attributes: Attributes,
@@ -114,8 +91,6 @@ internal fun filterGraphOverlay(
   return PlacedPicture(spec, opened, placement, spec.opacity, drawn.limits, cells.flipbook()).lowered(attributes)
 }
 
-// An animated picture is one atlas of its frames, drawn the way a sprite sheet is. The atlas is built for the grade the
-// overlay lands on, and only once for every overlay of a lowering that names the picture.
 private fun ImageOverlay.animatedOverlay(
   read: AnimatedFlipbookRead.Drawn,
   attributes: Attributes,
@@ -131,7 +106,6 @@ private fun ImageOverlay.animatedOverlay(
   val transfer = attributes.hdrTransfer
   val bytesPerTexel = if (transfer == null) SDR_TEXEL_BYTES else HDR_TEXEL_BYTES
   val atlas = read.grid.size
-  // ffmpeg's own limit on a frame's size, which an atlas within the byte ceiling can still pass.
   if (!sheetWithinFrameLimit(atlas, frameLimit)) return refused(animatedPastFrameLimit(atlas))
   if (!sheetFits(atlas, bytesPerTexel, ceiling)) return refused(animatedAtlasTooLarge(atlas, bytesPerTexel, ceiling))
   val built = atlases.valueFor(image, transfer) { animatedGraph(read, decoder, transfer) }
@@ -145,7 +119,6 @@ private fun ImageOverlay.animatedOverlay(
   return PlacedPicture(this, ready.picture, placement, opacity, ready.limits, read.flipbook).lowered(attributes)
 }
 
-// What an overlay's picture is cut into: nothing for a picture drawn whole, or the cells of its sprite sheet.
 private sealed interface Cells {
   object Whole : Cells
 
@@ -165,7 +138,6 @@ private fun ImageOverlay.cellsOf(
   frameLimit: Long,
 ): Cells {
   val sheet = sheet ?: return Cells.Whole
-  // ffmpeg's own limit on a frame's size, which a sheet within the byte ceiling can still pass.
   if (!sheetWithinFrameLimit(shown, frameLimit)) return Cells.Refused(sheetPastFrameLimit(shown))
   if (!sheetFits(shown, bytesPerTexel, ceiling)) {
     return Cells.Refused(sheetTooLargeToDraw(shown, bytesPerTexel, ceiling))
@@ -181,17 +153,6 @@ private fun Cells.drawnSize(shown: Size): Size = if (this is Cells.Sheet) flipbo
 
 private fun Cells.flipbook(): Flipbook? = (this as? Cells.Sheet)?.flipbook
 
-/**
- * Lowers this picture onto a filter graph fragment that draws it over the frames it merges onto.
- *
- * Every size and position is the pixels [drawnRect] reads off [PlacedPicture.placement], or off each frame's placement
- * when the overlay is animated. A [GraphPicture.Opened] picture is scaled and merged with `overlay`, whose `format` the
- * backend sets for the frame it draws on, along with the grid that puts `x` and `y` on. A [GraphPicture.Graded] one is
- * blended in linear display light by [gradedOverlay].
- *
- * @return The fragment, [EffectResolution.Degraded] by each of [PlacedPicture.limits], or
- * [EffectResolution.Unsupported] when the animation cannot be driven here.
- */
 internal fun PlacedPicture.lowered(attributes: Attributes): EffectResolution {
   val drawnRange = effect.drawnRangeWithin(attributes.span)
   val still = drawnRect(placement, attributes.inputSize)
@@ -213,9 +174,6 @@ internal fun PlacedPicture.lowered(attributes: Attributes): EffectResolution {
   }
 }
 
-// An animated picture is drawn by expressions of each frame's own time, one for each property that moves, and a
-// property that holds is written as its one value. geq reads the frame size it was configured at, so an opacity that
-// moves is applied ahead of a size that moves, on the picture at its own size, and after a size that holds.
 private fun PlacedPicture.openedOverlay(
   attributes: Attributes,
   drawnRange: TimeRange,
@@ -241,17 +199,12 @@ private fun PlacedPicture.openedOverlay(
     buildList {
       addAll(orientationNodes(picture.orientation))
       if (flipbook != null && rate != null) addAll(cellNodes(flipbook, animated, rate, attributes.span, SDR_RGBA))
-      // A size that moves is read by a scale already handed RGBA and asked for RGBA, so no converter sits after it. A
-      // converter there is configured at the first frame's size and pins every frame to it.
       if (sized) add(FilterNode("format", "pix_fmts" to SDR_RGBA))
       if (fadesFirst) addAll(opacity)
       add(scaleNode(width, height, rate))
       add(FilterNode("format", "pix_fmts" to SDR_RGBA))
       if (!fadesFirst) addAll(opacity)
       windowGate(drawnRange, attributes.span, rate)?.let { add(it) }
-      // ffmpeg's own limit, and only where the size moves. The converter ffmpeg inserts to bring the picture to the
-      // format the overlay runs in is a scale pinned to the size it was configured at, and it silently undoes a size
-      // read per frame. A scale of its own input's size, re-read every frame, carries the new size past it.
       if (sized) add(FilterNode("scale", PER_FRAME_SIZE))
     }
 
@@ -259,8 +212,6 @@ private fun PlacedPicture.openedOverlay(
     buildList {
       add(FilterArgument("x", x.on(mergeClockOf(rate))))
       add(FilterArgument("y", y.on(mergeClockOf(rate))))
-      // What overlay does once the image branch ends: hand the main frame on undrawn. The branch
-      // is looped for as long as the one it merges onto, so nothing reaches it.
       add(FilterArgument("eof_action", "pass"))
       if (!x.held || !y.held) add(FilterArgument("eval", "frame"))
     }
@@ -271,7 +222,6 @@ private fun PlacedPicture.openedOverlay(
   )
 }
 
-// A sheet is opened once and repeated by the graph, since the demuxer would decode it again for every output frame.
 internal fun repeatOf(flipbook: Flipbook?): StillRepeat =
   if (flipbook ==
     null
@@ -281,17 +231,8 @@ internal fun repeatOf(flipbook: Flipbook?): StillRepeat =
     StillRepeat.Graph
   }
 
-// A held series is written as its value and never reads a clock, so one with no rate to key on is still written.
 private fun mergeClockOf(rate: FrameRate?): String = rate?.let(::mergeFrameClock).orEmpty()
 
-/**
- * The nodes that lay a picture opened as stored out the way [orientation] shows it, ahead of the scale so the overlay's
- * width is the shown picture's.
- *
- * Each value maps to the permutation [PictureOrientation.sourceOf] reads. `transpose` turns a quarter turn, clockwise
- * at `clock` and anticlockwise at `cclock`, and its `_flip` forms mirror top to bottom after the turn. `hflip` mirrors
- * left to right and `vflip` top to bottom. Every node moves whole texels, so the picture keeps every sample.
- */
 internal fun orientationNodes(orientation: PictureOrientation): List<FilterNode> =
   when (orientation) {
     PictureOrientation.Normal -> emptyList()
@@ -306,14 +247,11 @@ internal fun orientationNodes(orientation: PictureOrientation): List<FilterNode>
 
 private fun ImageOverlay.refused(message: String): EffectResolution = EffectResolution.Unsupported(id, message)
 
-// A scale of its own input's size, re-read on every frame.
 private val PER_FRAME_SIZE =
   listOf(FilterArgument("w", "iw"), FilterArgument("h", "ih"), FilterArgument("eval", "frame"))
 
-// Eight-bit RGBA, the format an SDR overlay's picture is drawn from, and the planar form geq reads it in.
 private const val SDR_RGBA = "rgba"
 
-// The bytes ffmpeg holds a texel of a decoded sheet in, which is rgba for an SDR grade and rgba64le for an HDR one.
 private const val SDR_TEXEL_BYTES = 4
 private const val HDR_TEXEL_BYTES = 8
 private val SDR_PLANES = OpacityPlanes("gbrap", SDR_RGBA)

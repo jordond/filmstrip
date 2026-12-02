@@ -28,13 +28,6 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The kernels of every span at the format a tap was prepared for, and the buffer a block is run through them in.
- *
- * AVFoundation places each block a tap hands back at the time of the source it asked for, and a player hands a tap no
- * source past that block. So the kernels run on the block alone and every frame goes back the moment it comes, which
- * plays a track late by what its kernels hold back. That is AVFoundation's limit.
- */
 internal class TapStage private constructor(
   private val format: AudioFormat,
   private val planar: Boolean,
@@ -50,8 +43,6 @@ internal class TapStage private constructor(
     }
   private val chains = Array(spans.size) { index -> chainOf(spans[index].effects, starts[index]) }
 
-  // The effects each span and the mix are running, which a swap is compared with. Only the thread that swaps reads
-  // or writes them.
   private val effects = Array(spans.size) { spans[it].effects }
   private var mixEffects = mix?.effects.orEmpty()
 
@@ -62,19 +53,12 @@ internal class TapStage private constructor(
 
   private val mixChain = mix?.let { chainOf(it.effects, 0) }
 
-  // The mix's effects run over silence beside the track's own audio, on a track that leaves their own sound out.
   private val silentChain = mix?.takeUnless { it.carriesAdditive }?.let { chainOf(it.effects, 0) }
   private val silence = if (silentChain != null) FloatArray(maxFrames * channels) else EMPTY
 
-  // The timeline frame the next block opens on when the track plays on without a seek, and the span its last frame
-  // was in.
   private var next = Long.MIN_VALUE
   private var current = -1
 
-  /**
-   * Swaps in the kernels and gains of [spans] where a span opens on the frame a standing one does, and the kernels of
-   * [mix]. Effects that are the ones already running keep their kernels.
-   */
   fun swap(
     spans: List<TapSpan>,
     mix: TapMix?,
@@ -98,11 +82,6 @@ internal class TapStage private constructor(
     gains = curves
   }
 
-  /**
-   * Reads the source of the next [frames] frames into [buffers] and leaves what the spans make of it there.
-   *
-   * @return how many frames [buffers] now holds, or a negative number when AVFoundation handed over no source.
-   */
   fun run(
     tap: MTAudioProcessingTapRef?,
     frames: Int,
@@ -121,8 +100,6 @@ internal class TapStage private constructor(
     return read
   }
 
-  // Runs each of the [frames] frames in [buffers], which open at the timeline frame [opens], through the span it sits
-  // in and applies the span's gain to what its kernels wrote. Audio outside every span stays as it was read.
   private fun spanned(
     buffers: CPointer<AudioBufferList>,
     opens: Long,
@@ -147,8 +124,6 @@ internal class TapStage private constructor(
     }
   }
 
-  // Runs the mix's effects over the [frames] frames the spans left in [buffers], which open at the timeline frame
-  // [opens].
   private fun mixed(
     buffers: CPointer<AudioBufferList>,
     frames: Int,
@@ -163,7 +138,6 @@ internal class TapStage private constructor(
     load(buffers, 0, frames)
     chain.process(block, frames)
     silentChain?.let { silent ->
-      // What the effects write over silence is taken away again, on a track that leaves it out.
       silence.fill(0f, 0, frames * channels)
       silent.process(silence, frames)
       for (index in 0 until frames * channels) block[index] -= silence[index]
@@ -200,7 +174,6 @@ internal class TapStage private constructor(
     return timelineFrameOf(whole.seconds + rest.nanoseconds, format.sampleRate)
   }
 
-  // Puts [frames] frames of [input] from [from] at the head of the block.
   private fun load(
     input: CPointer<AudioBufferList>,
     from: Int,
@@ -239,10 +212,6 @@ internal class TapStage private constructor(
     private const val NANOS_PER_SECOND = 1_000_000_000L
     private const val NO_SOURCE = -1
 
-    /**
-     * The stage for [format], or null when it is not the 32-bit float PCM a tap is documented to process in, in which
-     * case the track's audio passes through.
-     */
     fun of(
       spans: List<TapSpan>,
       mix: TapMix?,
@@ -265,12 +234,6 @@ internal class TapStage private constructor(
   }
 }
 
-/**
- * Reads the source audio of the next [frames] frames into [buffers], leaving how many came, their flags and their
- * time range in this scratch.
- *
- * @return false when AVFoundation handed over nothing.
- */
 internal fun TapScratch.read(
   tap: MTAudioProcessingTapRef?,
   frames: Int,

@@ -44,13 +44,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An overlay picture's bytes, and the codes or samples it stores when they are known ahead of decoding.
- *
- * @property name What the picture is called in a failure message.
- * @property bytes The picture's file.
- * @property stored The picture's stored texel, or null when only the browser's own decode can tell.
- */
 internal class OverlayPicture(
   val name: String,
   val bytes: ByteArray,
@@ -59,17 +52,10 @@ internal class OverlayPicture(
   override fun toString(): String = name
 }
 
-/**
- * Every picture the overlay tests draw, each painted one texel all over.
- *
- * The eight-bit ones are an untagged PNG, two PNGs at half alpha, a PNG per ICC profile and per other color
- * description, and the AVIFs. The sixteen-bit ones are the HDR PNGs and their samples written untagged.
- */
 internal object OverlayPictures {
   val PNG = Size(8, 8)
   val PIXELS = PNG.width * PNG.height
 
-  // Half alpha on the untagged texel and on Display P3's, which reach the compositor unpremultiplied.
   private val HALF_ALPHA_UNTAGGED = halfAlpha(ColorPictures.TEXEL)
   private val HALF_ALPHA_P3 = halfAlpha(IccPictures.DISPLAY_P3.texel)
 
@@ -85,7 +71,6 @@ internal object OverlayPictures {
       ColorPictures.PNGS.map { eightBit(it.name, it.pngOf(PNG), it.texel) } +
       ColorPictures.AVIFS.map { OverlayPicture("AVIF ${it.name}", it.bytes(), stored = null) }
 
-  // The HDR pictures' own samples, written with no color chunk at all.
   private val UNTAGGED_SAMPLES = ColorPictures.CICP_PQ.texel
 
   val SIXTEEN_BIT_PICTURES: List<OverlayPicture> =
@@ -107,11 +92,6 @@ internal object OverlayPictures {
   ) = OverlayPicture(name, bytes, StoredTexel.SixteenBit(samples))
 }
 
-/**
- * The one texel a test picture is painted with, as the picture stores it before any color conversion.
- *
- * Either form answers through the shared functions, so an expected code is never copied in by hand.
- */
 internal sealed interface StoredTexel {
   fun srgbCodes(color: PictureColor?): Int
 
@@ -136,11 +116,6 @@ internal sealed interface StoredTexel {
   }
 }
 
-/**
- * One picture drawn at one opacity over a fill, with the texel it stores and the color its bytes describe.
- *
- * Each reading the tests compare against is worked out here from the shared functions.
- */
 internal class OverlayCell(
   val picture: OverlayPicture,
   val spec: ImageOverlay,
@@ -148,42 +123,21 @@ internal class OverlayCell(
   val color: PictureColor?,
   val stored: StoredTexel,
 ) {
-  // The texel's own alpha and the overlay's opacity together.
   private val alpha: Float = (stored.srgbCodes(color) ushr ALPHA_SHIFT) / MAX_CODE.toFloat() * opacity
 
-  /**
-   * Whether the picture is blended with the fill under it rather than covering it.
-   *
-   * A texel short of opaque blends, and so does an opacity under one.
-   */
   val translucent: Boolean get() = alpha < 1f
 
-  /**
-   * The sRGB codes the picture lands on over [fill], blended on the frame's own codes by its alpha and the opacity.
-   */
   fun sdrCodes(fill: Int): IntArray {
     val over = AuthoredColors.channelsOf(stored.srgbCodes(color))
     val under = AuthoredColors.channelsOf(fill)
     return IntArray(3) { OverlayPixels.sourceOver(under[it], over[it], alpha) }
   }
 
-  /**
-   * The light the picture lands on over [fill], blended in linear display light by its alpha and the opacity.
-   */
   fun nits(fill: Int): FloatArray {
     val texel = stored.light(color)
     return OverlayPixels.hdrSourceOver(authoredHdrNits(fill), texel.copyOf(3), texel[3] * opacity)
   }
 
-  /**
-   * The eight-bit codes a kept grade's preview shows for the picture over [fill], before they are rounded.
-   *
-   * Every buffer on the way holds half floats: the overlay's premultiplied texel, the fill the frame is cleared to and
-   * the blend of the two. Each is rounded to its nearest half float here as it is stored, a tie going up when [tiesUp]
-   * is set and to even otherwise, then the blend is clamped at reference white and put through the SDR display curve.
-   * [asUntagged] reads the stored texel as though the picture carried no color, which is where a compositor that
-   * dropped [color] would put it.
-   */
   fun presentedLevels(
     fill: Int,
     asUntagged: Boolean = false,
@@ -201,11 +155,6 @@ internal class OverlayCell(
     }
   }
 
-  /**
-   * [presentedLevels] rounded to the codes the preview's eight-bit canvas holds.
-   *
-   * Takes the same arguments and reads the same buffers.
-   */
   fun presented(
     fill: Int,
     asUntagged: Boolean = false,
@@ -215,13 +164,6 @@ internal class OverlayCell(
   override fun toString(): String = "$picture at $opacity"
 }
 
-/**
- * [value] rounded to its nearest IEEE 754 half float, the way a float lands in an RGBA16F texel.
- *
- * A half float keeps eleven significant bits, so its step is the value's power of two over 1024, and never smaller
- * than 2^-24 where the format runs out of exponent. Every value here is far inside the largest half float. A value
- * exactly halfway between two half floats goes to the larger one when [tiesUp] is set and to the even one otherwise.
- */
 internal fun halfFloat(
   value: Float,
   tiesUp: Boolean = false,
@@ -235,13 +177,6 @@ internal fun halfFloat(
   return (if (value < 0f) -rounded else rounded).toFloat()
 }
 
-/**
- * The packed ARGB codes at the middle of the overlay the browser resolver makes of [bytes], decoded with no color
- * conversion.
- *
- * They are read back through a WebGL2 framebuffer the way the compositor reads a raster, so an AVIF Chrome lands
- * through another matrix than its own is read the way it is drawn.
- */
 internal suspend fun decodedCodeOf(bytes: ByteArray): Int {
   val spec = ImageOverlay(ImageSource.ofBytes(bytes), Corner.TopStart)
   val resolver = BuiltInEffectResolver()
@@ -261,11 +196,6 @@ internal suspend fun decodedCodeOf(bytes: ByteArray): Int {
   return (code(offset + 3) shl 24) or (code(offset) shl 16) or (code(offset + 1) shl 8) or code(offset + 2)
 }
 
-/**
- * Straight [texels] as the compositor uploads them on a kept grade.
- *
- * Each is held where [compositorLightOf] puts its light, then multiplied by its alpha.
- */
 internal fun premultiplied(texels: FloatArray): FloatArray {
   val out = texels.copyOf()
   for (offset in out.indices step 4) {
@@ -275,29 +205,14 @@ internal fun premultiplied(texels: FloatArray): FloatArray {
   return out
 }
 
-/**
- * Straight RGBA codes, four bytes a texel, packed into ARGB ints.
- *
- * The inverse of [rgbaOf].
- */
 internal fun argbOf(codes: ByteArray): IntArray =
   IntArray(codes.size / 4) { index ->
     val channel = { at: Int -> codes[index * 4 + at].toInt() and 0xFF }
     (channel(3) shl 24) or (channel(0) shl 16) or (channel(1) shl 8) or channel(2)
   }
 
-/**
- * A packed ARGB int as the four RGBA bytes a texture is uploaded with.
- *
- * The inverse of [argbOf].
- */
 internal fun rgbaOf(argb: Int): List<Byte> = listOf(argb ushr 16, argb ushr 8, argb, argb ushr 24).map { it.toByte() }
 
-/**
- * Three texels of straight RGBA codes whose channels sit well inside the range.
- *
- * A conversion that only held at black and white would miss them.
- */
 internal fun midRangeCodes(): ByteArray =
   listOf(ColorPictures.TEXEL, AuthoredColors.MID_GREY, AuthoredColors.MID_GREEN)
     .flatMap { argb -> AuthoredColors.channelsOf(argb) + (argb ushr 24) }

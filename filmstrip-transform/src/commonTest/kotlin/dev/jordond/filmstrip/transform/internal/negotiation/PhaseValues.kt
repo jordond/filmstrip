@@ -14,9 +14,6 @@ import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlin.time.Duration
 
-// The outcome of each negotiation phase built by hand, so a test hands one phase exactly what the phases ahead of it
-// settled on. Rendered with Software, which no target's catalogue claims, so a lowering reads the same on every target.
-
 internal fun loweringTarget(
   outputSize: Size = Size(1920, 1080),
   frameRate: FrameRate = FrameRate.of(30),

@@ -24,11 +24,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The frame time expressions an animated overlay is drawn by, read back frame by frame the way ffmpeg reads them.
- */
 class OverlayFrameTimeTest {
-  // Every index of the series is read, so a run's first frame, its last and the ones between are all covered.
   @Test
   fun `a series reads back its own value on every frame`() {
     val values = listOf(5, 5, 5, -12, -12, 40, 7, 7, 7, 7, 0, 3, 3)
@@ -67,8 +63,6 @@ class OverlayFrameTimeTest {
     }
   }
 
-  // A slide that settles part way through the span, so the middle of the ramp, both of its ends and the value it holds
-  // after it are all read, against what the shared sampler answers on each frame.
   @Test
   fun `every frame of a ramp reads what the shared sampler answers for it`() {
     val spec = ImageOverlay(PICTURE, Corner.BottomEnd, animation = slideIn(OverlayOffset(SLIDE, -SLIDE), RAMP))
@@ -76,7 +70,6 @@ class OverlayFrameTimeTest {
     assertAgreesWithSampler(spec, sdr())
   }
 
-  // A value that jumps every frame, so a frame read with its neighbour's value cannot pass.
   @Test
   fun `every frame of a jumpy animation reads what the shared sampler answers for it`() {
     val jumpy =
@@ -155,7 +148,6 @@ class OverlayFrameTimeTest {
     index: Int,
   ): Double = evaluateFrameTime(runs.on(branchFrameClock(FrameRate.of(RATE))), index * (1.0 / RATE))
 
-  // A frame whose left edge carries value, so a series of plain numbers reads through runsOf.
   private fun sampledAt(
     index: Int,
     value: Int,
@@ -190,7 +182,6 @@ class OverlayFrameTimeTest {
     val RAMP = 900.milliseconds
     val SPAN_LENGTH = 2.seconds
 
-    // Off the frame grid, so the span's first slot is not at its start.
     val LATE_START = 1010.milliseconds
 
     const val OPACITY_STEP = 13

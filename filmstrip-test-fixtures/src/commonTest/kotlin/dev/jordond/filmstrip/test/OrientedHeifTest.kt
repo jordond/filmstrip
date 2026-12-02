@@ -9,13 +9,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The `irot` and `imir` properties [OrientedPictures.taggedHeif] writes, read back from the boxes of each file.
- *
- * It tags the stills [HeifStills] writes and files laid out by hand with the box versions, wide associations, base
- * offsets and `idat` items those stills never use. Each tagged file is checked to carry the new properties on its
- * primary item alone, and every item's data to still sit where `iloc` says.
- */
 class OrientedHeifTest {
   @Test
   fun taggedHeifAppendsIrotAndImirOnThePrimaryItem() {
@@ -120,7 +113,6 @@ class OrientedHeifTest {
     val associations: Map<Int, List<Int>>,
   )
 
-  // The ipco properties and ipma associations of [heif], each association as stored, its essential bit included.
   private fun heifProperties(heif: ByteArray): HeifProperties {
     val children = heif.childrenOf(heifBoxes(heif).named("meta"), fullBox = true)
     val iprp = heif.childrenOf(children.named("iprp"))
@@ -149,7 +141,6 @@ class OrientedHeifTest {
     )
   }
 
-  // Each item's data as iloc locates it, every extent joined, from the file or from idat by construction method.
   private fun itemData(heif: ByteArray): Map<Int, List<Byte>> {
     val children = heif.childrenOf(heifBoxes(heif).named("meta"), fullBox = true)
     val iloc = children.named("iloc")
@@ -182,11 +173,6 @@ class OrientedHeifTest {
     return data.toMap()
   }
 
-  // A HEIF file laid out by hand. The primary item's data sits in mdat in two extents, and a second item's sits in
-  // idat when [idat] is set and after the primary item's otherwise. With [baseOffsetSize] set, each mdat item's base
-  // offset is where mdat's payload starts when [baseInMdat] is set and 0 otherwise. An ipma version 1 with an iloc
-  // version 2 gives both items ids past 16 bits. With [largeMdat] set, mdat carries its size in eight bytes after its
-  // type, as ImageIO writes it.
   private data class HeifLayout(
     val ipmaVersion: Int = 0,
     val wide: Boolean = false,

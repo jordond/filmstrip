@@ -30,12 +30,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What [TapePictureEffect] refuses by name before media3 builds its pass: a context below OpenGL ES 3 and a frame
- * processor in HDR. An EGL implementation may hand back a newer context than asked for, and the real context test skips
- * there. Also what makes two of them equal, which is how a preview tells a re-lowering that changed the pass from one
- * that produced it again.
- */
 class TapePictureEffectLimitsTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
 

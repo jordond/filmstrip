@@ -6,10 +6,6 @@ import java.nio.file.Files
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * What the test lane suites share: the throwaway build they write, and the helpers that run it and read
- * which classes each task keeps.
- */
 abstract class TestLanesCase {
   internal val project = Files.createTempDirectory("lanes-project").toFile()
 

@@ -29,15 +29,6 @@ import dev.jordond.filmstrip.sample.stories.StoryTool
 import dev.jordond.filmstrip.sample.ui.Tokens
 import kotlin.math.roundToInt
 
-/**
- * The share sheet: starts the export, shows how far along it is, and says where it ended, saved or refused.
- *
- * Closing it stops an export that is still running.
- *
- * @param editor The session being exported.
- * @param preview Holds the edit and the export. With none the sheet has nothing to export and draws nothing.
- * @param overlays What bakes the elements the stage draws.
- */
 @Composable
 internal fun ExportSheet(
   editor: StoryEditor,
@@ -87,9 +78,6 @@ internal fun ExportSheet(
   }
 }
 
-/**
- * What the sheet says for [phase].
- */
 internal fun exportLine(phase: ExportPhase): String =
   when (phase) {
     ExportPhase.Idle -> "The text, stickers and drawing are burned into the video."

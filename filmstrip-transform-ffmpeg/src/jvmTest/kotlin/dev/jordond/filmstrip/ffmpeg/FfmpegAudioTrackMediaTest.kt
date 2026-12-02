@@ -35,15 +35,11 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The audio tracks of a source with three of them, as ffprobe reads them and as an export plays the one a clip chose.
- */
 class FfmpegAudioTrackMediaTest {
   private val fixture = FfmpegExportFixture()
   private val threeAudio = File(fixture.fixtures, ThreeAudio.FILE_NAME)
   private val source = MediaSource.of(threeAudio.absolutePath)
 
-  // The ids 5, 9 and 12 are no track's place, so they can only come off the track headers.
   @Test
   fun `the probe names the tracks of a gapped fixture by their track headers`() =
     runTest(timeout = TIMEOUT) {
@@ -142,7 +138,6 @@ class FfmpegAudioTrackMediaTest {
     if (finished is ExportStatus.Failure) error(finished.error.message)
   }
 
-  // The chosen tone stands well clear of the other two, which a track mixed in or swapped for another would not.
   private fun assertHears(
     audio: FloatArray,
     id: AudioTrackId,

@@ -30,12 +30,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Where an audio effect's kernel runs in an AVFoundation export, read off [TimelineBursts].
- *
- * The bursts sit on the composition timeline, so one heard where it belongs was made by a kernel handed the right
- * timeline position, and its level says whether the clip's own level ran after the effect or before it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleAudioEffectMediaTest {
   private val filmstrip =
@@ -45,8 +39,6 @@ class AppleAudioEffectMediaTest {
     }
   private val source = MediaSource.of(fixture(TONE))
 
-  // The second clip opens between two bursts, trimmed from past the source's start, so a kernel counting from the
-  // clip or from the source would put its burst somewhere else.
   @Test
   fun aTrackEffectLaysItsBurstsOnTheTimelineAcrossTrimmedClips() =
     runTest(timeout = TIMEOUT) {
@@ -73,8 +65,6 @@ class AppleAudioEffectMediaTest {
       audio.shouldHearBursts(0..2, LOUD * QUARTER)
     }
 
-  // The effect writes past full scale and the clip's level brings it back under. A render that clamped the effect's
-  // samples would hand the level a flattened tone, which reads about a fifth quieter.
   @Test
   fun aClipEffectPastFullScaleReachesTheClipsLevelWhole() =
     runTest(timeout = TIMEOUT) {
@@ -92,7 +82,6 @@ class AppleAudioEffectMediaTest {
 
       val audio = exportedAudio(Composition(listOf(Track(listOf(clip)))))
 
-      // The fade is a quarter of the way up at the middle of the first burst's reading and done by the third burst.
       withClue("the burst under the start of the fade") { audio.burst(0) shouldBeLessThan LOUD * QUARTER }
       audio.shouldHearBursts(2..2, LOUD)
     }
@@ -109,8 +98,6 @@ class AppleAudioEffectMediaTest {
       audio.shouldHearBursts(0..2, LOUD)
     }
 
-  // A tap ahead of the time stretch would have its bursts stretched with the clip, twice as long and twice as far
-  // apart.
   @Test
   fun aSlowedClipKeepsItsEffectOnTheTimeline() =
     runTest(timeout = TIMEOUT) {
@@ -127,8 +114,6 @@ class AppleAudioEffectMediaTest {
       audio.shouldHearBursts(0..2, LOUD)
     }
 
-  // The clip's audio is rendered with its effects run over it and their latency taken out, so each burst opens on
-  // the frame it opens on without the delay.
   @Test
   fun aClipEffectWithLatencyKeepsItsBurstsOnTheirFrames() =
     runTest(timeout = TIMEOUT) {
@@ -143,8 +128,6 @@ class AppleAudioEffectMediaTest {
       audio.onsets() shouldBe expected.onsets()
     }
 
-  // The delay hands the source's own sound on and its host takes the delay out, so the rendered clip holds what the
-  // clip lays with no effect at all, sample for sample. A render that opened off the trim would move the tone.
   @Test
   fun aClipWithAnEffectKeepsItsSourcesSoundOnItsFrames() =
     runTest(timeout = TIMEOUT) {
@@ -158,8 +141,6 @@ class AppleAudioEffectMediaTest {
       expected.indices.maxOf { abs(expected[it] - audio[it]) } shouldBeLessThan SAME_SOUND
     }
 
-  // The bed's second pass opens between two bursts and its third on the last one. A pass rendered from the frame
-  // another pass opens on would put its bursts somewhere else.
   @Test
   fun aLoopingTracksEffectLaysItsBurstsOnEveryPass() =
     runTest(timeout = TIMEOUT) {
@@ -177,8 +158,6 @@ class AppleAudioEffectMediaTest {
       audio.shouldHearBursts(0..2, LOUD)
     }
 
-  // The delay is taken out again by its host, so the clip's bursts come through the mix effect where they were laid
-  // and as loud as the clip's level left them.
   @Test
   fun aClipEffectIsHeardThroughAMixEffectWithLatency() =
     runTest(timeout = TIMEOUT) {
@@ -203,8 +182,6 @@ class AppleAudioEffectMediaTest {
       audio.samples.size shouldBe exportedAudio(plain).samples.size
     }
 
-  // The bed ends a third of the way in and the picture track lays no audio, so most of the timeline has no audio
-  // track under it. The composition's effect runs over all of it.
   @Test
   fun aCompositionEffectRunsPastTheEndOfTheLastAudioTrack() =
     runTest(timeout = TIMEOUT) {
@@ -252,7 +229,6 @@ class AppleAudioEffectMediaTest {
 
   private fun clip(level: AudioLevel): Clip = Clip(source, TRIM, audio = level)
 
-  // The frame each run of sound opens on, a run being closed by a stretch of silence.
   private fun AudioProbe.onsets(): List<Int> {
     val onsets = mutableListOf<Int>()
     var quiet = QUIET_RUN
@@ -288,7 +264,6 @@ class AppleAudioEffectMediaTest {
     const val QUARTER = 0.25f
     const val OVER = 1.5f
 
-    // A hundredth of what the tone moves by when it lands one frame off.
     const val SAME_SOUND = 1e-4f
     const val LATENCY_FRAMES = 480
     const val AUDIBLE = 0.05f

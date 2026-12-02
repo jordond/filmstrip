@@ -11,13 +11,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * What a `SurfaceView` shows on every slot of a held sample, against the export of that slot.
- *
- * The clip pans, so each slot of a hold is a picture of its own in the export. A paused preview rests on a slot by a
- * seek, a step or a scrub, and has to draw that slot, whichever of a hold's slots it is. Playing on from a hold has to
- * draw its sample again, and every picture it draws has to be a slot of the clip, in order.
- */
 class AndroidHeldSlotPreviewMediaTest {
   @Test
   fun aSeekIntoAHoldDrawsThatSlotAtHalfSpeed() = onHeldSurface(Case.Half) { rig -> rig.seekAndShow(rig.repeatSlot()) }
@@ -37,7 +30,6 @@ class AndroidHeldSlotPreviewMediaTest {
   @Test
   fun aSeekIntoTheHoldAtTheStartOfTheClipDrawsThatSlot() = onHeldSurface(Case.Half) { rig -> rig.seekAndShow(1) }
 
-  // The opening sample of a quarter speed clip holds slots 0 to 3, the millisecond a fresh player rests on.
   @Test
   fun aSeekIntoEachOfTheOpeningHoldsAtAQuarterSpeedDrawsThatSlot() =
     onHeldSurface(Case.Quarter) { rig ->
@@ -86,8 +78,6 @@ class AndroidHeldSlotPreviewMediaTest {
       rig.shouldShow(rig.repeatSlot())
     }
 
-  // A scrub and then a seek into the middle of a slowed clip end its audio stream before a frame of it was queued, as
-  // media3 reconfigures the item, and a play from there has to move the clock on through the rest of the clip.
   @Test
   fun aPlayAfterAScrubAndASeekIntoASlowedClipMovesTheClockOn() =
     onHeldSurface(Case.Half) { rig ->
@@ -107,8 +97,6 @@ class AndroidHeldSlotPreviewMediaTest {
       }
     }
 
-  // The play is asked for right behind the seek, so the seek is handed to media3 once the player is playing and has
-  // no slot of the hold to be pinned to.
   @Test
   fun aSeekIntoAHoldFollowedByAPlayDrawsTheSlotsAfterIt() =
     onHeldSurface(Case.Half) { rig ->
@@ -120,7 +108,6 @@ class AndroidHeldSlotPreviewMediaTest {
       rig.shouldHavePlayedOn(pictures, from = slot, reported = rig.reportedSlot(), seekLanding = true)
     }
 
-  // A pause that rested on a repeat left only that slot drawn, so playing on from it has to decode the sample again.
   @Test
   fun aPlayFromAPausedRepeatDrawsTheSlotsAfterIt() =
     onHeldSurface(Case.Half) { rig ->
@@ -131,9 +118,6 @@ class AndroidHeldSlotPreviewMediaTest {
       rig.shouldHavePlayedOn(pictures, from = slot, reported = rig.reportedSlot())
     }
 
-  // Every step of a scrub is one seek. A step onto a later slot of the hold the surface rests on is onto the
-  // millisecond media3 already rests on, which still has to draw that slot. Each step is waited on until its seek has
-  // completed, and the surface is watched all the way through for a picture of the sample before the hold.
   @Test
   fun aScrubAcrossAHoldDrawsEachSlotWithoutShowingTheSampleBefore() =
     onHeldSurface(Case.Half) { rig ->
@@ -212,8 +196,6 @@ class AndroidHeldSlotPreviewMediaTest {
       rig.redrawnShows(rig.firstSlot(), brighter)
     }
 
-  // The redraw after a slider move replays the sample through the chain, which has to draw the slot the player rests
-  // on and not the first one the sample is written on.
   @Test
   fun aParameterChangedWhilePausedOnARepeatRedrawsThatRepeat() =
     onHeldSurface(Case.Half) { rig ->
@@ -225,5 +207,4 @@ class AndroidHeldSlotPreviewMediaTest {
     }
 }
 
-// How many slots past the seek a play has to carry the clock, half a second of the slowed clip.
 private const val PLAYED_ON = 15

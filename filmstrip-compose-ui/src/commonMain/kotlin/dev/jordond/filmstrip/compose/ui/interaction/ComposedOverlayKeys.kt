@@ -93,7 +93,6 @@ internal class ComposedOverlayKeysNode(
   override fun onKeyEvent(event: KeyEvent): Boolean {
     val next = stepFor(event) ?: return false
     if (event.type == KeyEventType.KeyDown) onTransformChange(next)
-    // The key up of a bound key is taken too, so a host does not see half a press.
     return event.type == KeyEventType.KeyDown || event.type == KeyEventType.KeyUp
   }
 

@@ -11,64 +11,27 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The first channel of audio a backend wrote or played, on the -1 to 1 scale.
- *
- * @property samples One value per frame.
- * @property sampleRate The rate [samples] run at.
- */
 class HeardSound(
   val samples: FloatArray,
   val sampleRate: Int,
 )
 
-/**
- * What [measureSeam] read at the join of two clips of one tone.
- *
- * @property quietRun The longest run around the seam that sat near silence, which is a gap in the sound.
- * @property phaseStep How far the tone after the seam sits ahead of the tone before it, folded to half a period either
- *   way. Positive is sound skipped and negative is sound repeated.
- */
 class SeamMeasure(
   val quietRun: Duration,
   val phaseStep: Duration,
 )
 
-/**
- * The most a seam may break the tone, as one backend's limit.
- *
- * @property quietRun The longest silence at the seam.
- * @property phaseStep The largest step in the tone's phase, as a time.
- */
 class SeamBound(
   val quietRun: Duration,
   val phaseStep: Duration,
 )
 
-/**
- * The bound a seam is held to unless a backend names a limit of its own: no more silence than four frames of 48 kHz
- * audio, and the tone picked up again within one.
- */
 val SHARED_SEAM_BOUND = SeamBound(quietRun = 1.seconds * 4 / 48_000, phaseStep = 1.seconds / 48_000)
 
-/**
- * The pitch of the tone every fixture's audio carries.
- */
 const val TONE_HZ = 440
 
-/**
- * One AAC access unit at 48 kHz, the smallest piece of sound an AAC decoder gives back.
- */
 val AAC_ACCESS_UNIT: Duration = 1.seconds * 1_024 / 48_000
 
-/**
- * Measures the join at [seamAt] in [heard], which holds one [TONE_HZ] sine across it.
- *
- * The tone's phase is read over a window of whole periods either side of the seam, each against the same absolute
- * clock, so a continuous tone reads the same phase on both sides and sound skipped or repeated at the seam reads as a
- * step. A step is only known to within a period, so a loss longer than that is told apart by [SeamMeasure.quietRun] or
- * by the length of what played.
- */
 fun measureSeam(
   heard: HeardSound,
   seamAt: Duration,
@@ -101,7 +64,6 @@ private class TonePhase(
   val amplitude: Float,
 )
 
-// The phase of the tone over [length] frames from [from], on the clock of the whole run so two windows compare.
 private fun phaseOver(
   samples: FloatArray,
   from: Int,
@@ -130,6 +92,4 @@ private const val PHASE_PERIODS = 16
 private const val QUIET_LEVEL = 0.05f
 private const val MICROS_PER_SECOND = 1_000_000L
 
-// Far enough from the seam that a gap or a repeat sits between the windows, and not so far that a window leaves the
-// clip.
 private val PHASE_CLEARANCE = 25.milliseconds

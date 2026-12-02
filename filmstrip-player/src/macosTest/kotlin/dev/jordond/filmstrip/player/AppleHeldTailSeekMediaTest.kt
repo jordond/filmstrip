@@ -28,14 +28,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Where a seek into the held tail on the AVFoundation engine reports it landed.
- *
- * The primary is a short cut of the fixture under an audio track that runs well past it, so the picture holds the
- * primary's last frame from [heldTail]'s first slot to the end. On this backend that tail is one frame stretched over
- * the whole run, and every slot in it shows the same picture, so a seek anywhere inside it lands on the slot it asked
- * for rather than on the slot the stretch opens on.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleHeldTailSeekMediaTest {
   init {
@@ -91,10 +83,6 @@ class AppleHeldTailSeekMediaTest {
       }
     }
 
-  /**
-   * A time a third of a frame into the slot halfway along the tail, so it sits well away from the slot the stretch
-   * opens on and from the end, and off the slot's own start.
-   */
   private fun midTail(resolved: ResolvedComposition): Duration {
     val tail = resolved.heldTail
     val middle = tail.first + (tail.last - tail.first) / 2

@@ -33,10 +33,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the snow a [Vhs] tracking band lays over a clip through the compositor, ahead of the encoder, against
- * [TapePictureSignal.snowAt].
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleVhsSnowHardwareTest {
   private val components =
@@ -46,7 +42,6 @@ class AppleVhsSnowHardwareTest {
       .addEffectResolver(FilterEffectResolver())
       .build()
 
-  // Snow is a streak a few pixels to a cell, so the read's mean is held against the signal at every pixel it covers.
   @Test
   fun `snow in the middle of a rolling band lands on the signal through the compositor`() =
     runTest(timeout = TIMEOUT) {
@@ -59,8 +54,6 @@ class AppleVhsSnowHardwareTest {
       assertSnowRead(ExportSpec(heightPx = SNOW_SMALL_HEIGHT), "small")
     }
 
-  // Reads a snowy band mid frame on a flat BT.709 clip, rendered ahead of the encoder at [spec]'s size, against the
-  // signal at that size, and against the same band with no snow so the read tells the snow apart.
   private suspend fun assertSnowRead(
     spec: ExportSpec,
     name: String,
@@ -92,7 +85,6 @@ class AppleVhsSnowHardwareTest {
     remove(source)
   }
 
-  // The signal at every pixel of the square a CodeFrame read covers at the centre, on a flat picture.
   private fun signalOverRead(
     vhs: Vhs,
     width: Int,
@@ -133,10 +125,8 @@ class AppleVhsSnowHardwareTest {
     const val CENTRE = 0.5f
     const val MAX_CODE = 255.0
 
-    // Mid-range, with green holding the frame up.
     val SD_FLAT = listOf(Triple(51, 166, 64))
 
-    // A band that rolls through the frame once a second sits mid frame at half a second, frame 15.
     const val SNOW = 0.5f
     val SNOWY = Vhs(tracking = Tracking.Rolling(1.seconds, height = 0.3f, snow = SNOW))
     val CLEAN_BAND = Vhs(tracking = Tracking.Rolling(1.seconds, height = 0.3f, snow = 0f))

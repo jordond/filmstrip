@@ -18,14 +18,6 @@ import java.awt.image.BufferedImage
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The size and positions an animated overlay is drawn at on the ffmpeg graph, for a picture tagged with each of the
- * eight orientations.
- *
- * The graph turns the picture at the head of its branch, so every size and position its expressions carry is the
- * turned picture's. Each tagged picture is drawn the same way as an untagged one stored at the size
- * [PictureOrientation.orientedSize] gives it.
- */
 class OverlayOrientedAnimationTest {
   @Test
   fun `an animated overlay is drawn at the size of its picture turned`() {
@@ -40,7 +32,6 @@ class OverlayOrientedAnimationTest {
     }
   }
 
-  // The scale that sizes the picture and the merge that places it, which carry everything the slide moves.
   private fun drawnBy(png: ByteArray): List<FilterNode> {
     val spec =
       ImageOverlay(ImageSource.ofBytes(png), Corner.BottomEnd, animation = slideIn(OverlayOffset(0f, SLIDE), 1.seconds))

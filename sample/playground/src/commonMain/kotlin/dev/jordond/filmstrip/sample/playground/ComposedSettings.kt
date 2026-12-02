@@ -3,9 +3,6 @@ package dev.jordond.filmstrip.sample.playground
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.geometry.Anchor
 
-/**
- * The two elements the composed overlays sample lays over the clip.
- */
 internal enum class ComposedElement(
   val label: String,
   val variable: String,
@@ -14,10 +11,6 @@ internal enum class ComposedElement(
   Badge("REC BADGE", "badge"),
 }
 
-/**
- * What the composed overlays sample shows: the caption's text, where each element sits, which one the sliders move and
- * whether the clip plays the live elements or the pictures baked from them.
- */
 internal data class ComposedSettings(
   val text: String = "Day one",
   val caption: OverlayTransform = DEFAULT_CAPTION,
@@ -25,18 +18,12 @@ internal data class ComposedSettings(
   val selected: ComposedElement = ComposedElement.Caption,
   val baked: Boolean = false,
 ) {
-  /**
-   * The transform of [element].
-   */
   fun transformOf(element: ComposedElement): OverlayTransform =
     when (element) {
       ComposedElement.Caption -> caption
       ComposedElement.Badge -> badge
     }
 
-  /**
-   * These settings with [element] moved to [transform].
-   */
   fun with(
     element: ComposedElement,
     transform: OverlayTransform,
@@ -53,10 +40,6 @@ internal data class ComposedSettings(
   }
 }
 
-/**
- * A summary of [settings] for the status line, naming the mouse and keyboard controls once a [mouse] has been seen
- * over the picture.
- */
 internal fun composedSummary(
   settings: ComposedSettings,
   mouse: Boolean,
@@ -67,9 +50,6 @@ internal fun composedSummary(
     else -> "LIVE · DRAG PINCH TURN"
   }
 
-/**
- * The Kotlin that places and bakes the elements of [settings].
- */
 internal fun composedCode(settings: ComposedSettings): List<List<CodePart>> =
   buildList {
     ComposedElement.entries.forEach { element ->

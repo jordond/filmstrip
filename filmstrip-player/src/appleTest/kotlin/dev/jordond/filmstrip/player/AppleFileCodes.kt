@@ -37,9 +37,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An RGB reading in eight-bit code values, unrounded so a table of them shows where a channel sits between two codes.
- */
 internal data class Codes(
   val red: Float,
   val green: Float,
@@ -50,9 +47,6 @@ internal data class Codes(
   private fun Float.shown(): String = ((this * TENTHS).toInt() / TENTHS).toString()
 }
 
-/**
- * The average color of a [PATCH] square centred on ([xFraction], [yFraction]) of this RGBA frame, read as it sits.
- */
 internal fun TestFrame.codesAt(
   xFraction: Float,
   yFraction: Float,
@@ -65,12 +59,6 @@ internal fun TestFrame.codesAt(
   return Codes(sums[0] / PATCH_AREA, sums[1] / PATCH_AREA, sums[2] / PATCH_AREA)
 }
 
-/**
- * The codes the file at [path] holds at [position], read off its decoded Y'CbCr planes with no color matching.
- *
- * The luma and chroma samples of a [PATCH] square are averaged and carried to R'G'B' through the BT.709 video range
- * matrix an SDR export is written with, so what comes back is the codes the encoder was handed.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun fileCodesAt(
   path: String,
@@ -116,12 +104,6 @@ private fun CVPixelBufferRef.planeCodesAt(
   return Codes(codes[0], codes[1], codes[2])
 }
 
-/**
- * The file at [path] read the way the avfoundation authored color tests read it, as buffer codes.
- *
- * An image generator decodes the frame at [position], it is drawn into device RGB, a [PATCH] square is averaged, and
- * the result is color matched from device RGB into the BT.709 code space an SDR buffer is written in.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("DEPRECATION")
 internal fun probeCodesAt(

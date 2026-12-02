@@ -20,10 +20,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Measures the encoder ladder through a stand-in ffmpeg whose first encode never finishes, under a short deadline, so
- * a rung stopped at its deadline is shown to fail the capabilities read naming it and to be measured again next time.
- */
 class CapabilityDeadlineTest {
   private val directory = Files.createTempDirectory("filmstrip-capability-deadline").toFile()
   private val pidFile = File(directory, "ffmpeg.pid")
@@ -66,8 +62,6 @@ class CapabilityDeadlineTest {
       runtime.capabilityMeasures shouldBe 2
     }
 
-  // Answers the toolchain lookup at once and lists only libx264. The first encode writes its process id and then
-  // becomes the sleep, and every one after it succeeds.
   private fun ffmpeg(): File =
     script(
       "ffmpeg",
@@ -97,7 +91,6 @@ class CapabilityDeadlineTest {
     val DEADLINE = 300.milliseconds
     val GRACE = 200.milliseconds
 
-    // Past the deadline and the stop's grace, and short of the stand-in's sleep.
     val TEST_TIMEOUT = 20.seconds
   }
 }

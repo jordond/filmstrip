@@ -17,7 +17,6 @@ import platform.Foundation.writeToFile
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-// The clip is written atomically, so a file that exists is a file that finished downloading.
 public actual suspend fun loadPreset(preset: SamplePreset): MediaSource {
   val files = NSFileManager.defaultManager
   val directory = NSTemporaryDirectory() + CACHE_DIRECTORY

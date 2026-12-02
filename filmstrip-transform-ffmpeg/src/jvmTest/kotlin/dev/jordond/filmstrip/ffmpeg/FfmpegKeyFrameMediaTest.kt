@@ -22,12 +22,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Where an ffmpeg export writes its key frames against the spacing its plan settled on.
- *
- * The software encoders hold the spacing exactly. The VideoToolbox ones read it as a ceiling and add key frames of
- * their own, so a file one of them wrote is only held to going no longer than the spacing between two.
- */
 class FfmpegKeyFrameMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -88,7 +82,6 @@ class FfmpegKeyFrameMediaTest {
     output.delete()
   }
 
-  // The name of the encoder this build writes [codec] with, or null when it has none.
   private suspend fun encoderFor(codec: VideoCodec): String? =
     fixture.filmstrip
       .capabilities()
@@ -97,8 +90,6 @@ class FfmpegKeyFrameMediaTest {
       .encoderFor(codec)
       ?.encoderName
 
-  // The index of every key frame on the video stream in the order the frames are shown, and how many packets the
-  // stream holds.
   private fun keyFramesOf(file: File): Pair<List<Int>, Int> {
     val process =
       ProcessBuilder(

@@ -185,7 +185,6 @@ class StoryOverlaysTest {
       }
     }
 
-  // A stage the shape of the output with the stories on it, the way the demo's preview holds them.
   private fun ComposeUiTest.stateOnStage(): SampleAppState {
     val state = SampleAppState(Filmstrip { autoRegister(false) }, scope = CoroutineScope(Dispatchers.Unconfined))
     setContent {

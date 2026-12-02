@@ -31,12 +31,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [Film] straight off the preview pump against [FilmSignal], with no encoder in the
- * way, and what it reaches at each scope.
- *
- * The picture is flat columns on either side of an edge, which a lossless clip holds exactly.
- */
 class FfmpegFilmMediaTest {
   private val draw = FilterFrames()
 
@@ -184,7 +178,6 @@ class FfmpegFilmMediaTest {
       val frame = frameOf(draw.composition(listOf(clip), listOf(crop, film), Fill.Solid(BLACK)))
 
       val plan = FilmSignal.halationBlurPlan(HEIGHT)
-      // The picture fills the square's width, so bars run above and below it.
       val picture = HEIGHT * HEIGHT / WIDTH
       val barTop = (HEIGHT - picture) / 2
       val inBar = barTop - (plan.sigmaPx * plan.factor).toInt()
@@ -201,10 +194,6 @@ class FfmpegFilmMediaTest {
       }
     }
 
-  // The glow takes each pixel's light weighed by its alpha, so where the clip's alpha ramps up from clear it glows far
-  // less than a glow taken from the straight colour would. The look's frame lands on the black fill by its alpha. The
-  // plain clip lands on it the same way, so its straight colour is the opaque side of its flat colour and its alpha is
-  // read where the clip hands it to the fill.
   @Test
   fun `a clip film after a contain crop glows on the signal where its alpha ramps`() =
     runBlocking<Unit> {
@@ -262,7 +251,6 @@ class FfmpegFilmMediaTest {
 
   private fun slotTime(slot: Int): Duration = (slot.toDouble() / FILTER_RATE).seconds
 
-  // A bright side on the response's ramp over a midtone. A column's codes, from the fraction of the width it sits at.
   private fun edgeAt(x: Double): DoubleArray = if (x < 0.5) PATCH.copyOf() else GROUND.copyOf()
 
   private companion object {
@@ -276,11 +264,9 @@ class FfmpegFilmMediaTest {
     const val FULL_HD_WIDTH = 1920
     const val FULL_HD_HEIGHT = 1080
 
-    // The span of a frame whose cells are one pixel, which a span of a whole number of cells divides.
     val FULL_HD_SPAN = FilmSignal.grainCellSpan(FULL_HD_WIDTH, FULL_HD_HEIGHT)
     const val SQUARE_BAR_READ = 16
 
-    // Plane codes either side of a chroma edge, all of it inside the RGB gamut and under the response's low threshold.
     const val EDGE_LUMA = 80
     val EDGE_CB = listOf(102, 170)
     val EDGE_CR = listOf(150, 110)
@@ -288,17 +274,14 @@ class FfmpegFilmMediaTest {
 
     const val BAR_CODES = 3.0
 
-    // How far a read through RGBA sits from the glow one sigma into a bar.
     const val BAR_GLOW_CODES = 2.5
 
     val PATCH = doubleArrayOf(0.875, 0.8125, 0.75)
     val GROUND = doubleArrayOf(0.375, 0.5, 0.25)
     val BRIGHT = DoubleArray(3) { FilmSignal.HALATION_FULL_LUMA }
 
-    // Bright enough to glow with green under full scale, so the glow green takes reads.
     val EDGE_GLOW = doubleArrayOf(1.0, 0.85, 0.3)
 
-    // The alphas read across the ramp, clear of either end, and how many columns at least hold one.
     val RAMP_READS = 0.55..0.9
     const val RAMP_COLUMNS = 20
     const val BLACK = 0xFF000000.toInt()

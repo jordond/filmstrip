@@ -28,9 +28,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where an item's [SlotRepeat] is laid, in an export, in a player and in what a frame reader runs.
- */
 class SlotRepeatLoweringTest {
   private val bounds = samplesAt(sourceRate = 30, seconds = 4)
 
@@ -112,7 +109,6 @@ class SlotRepeatLoweringTest {
     effects.videoEffects.filterIsInstance<SlotRepeat>() shouldBe emptyList()
   }
 
-  // media3's limit: with no samples read there is no slot to name a repeat for.
   @Test
   fun `an export of a slowed item whose samples were never read lays no repeat`() {
     val clip = resolvedClip(30, 1.seconds, speed = 0.5)
@@ -148,8 +144,6 @@ class SlotRepeatLoweringTest {
       .shouldBeInstanceOf<SlotRepeat>()
   }
 
-  // A player holds a still for its length in whole milliseconds, so after many of one slot's length the clip it came
-  // before starts earlier than the exact lengths say. An export lays by the exact lengths.
   @Test
   fun `a player keys an item by the lengths it holds the stills before it for`() {
     val stills = (0 until STILLS).map { still(at = outputSlotTime(it.toLong(), FrameRate.of(30))) }
@@ -189,8 +183,6 @@ class SlotRepeatLoweringTest {
     )
   }
 
-  // A frame reader draws the one frame it is asked for, so it never repeats it, and it moves that frame onto the slot
-  // asked for instead.
   @Test
   fun `a reader draws a slot a held sample is shown on at that slot's own time`() {
     val clip = resolvedClip(30, 1.seconds, speed = 0.5)
@@ -270,7 +262,6 @@ class SlotRepeatLoweringTest {
   }
 
   private companion object {
-    // Enough one slot stills for the whole milliseconds they are held for to drift past a quarter of a slot.
     const val STILLS = 40
     const val SLOT_MILLISECONDS = 33L
     const val MICROS_PER_MILLISECOND = 1_000L

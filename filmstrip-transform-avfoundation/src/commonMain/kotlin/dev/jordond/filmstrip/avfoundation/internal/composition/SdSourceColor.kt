@@ -37,46 +37,18 @@ import platform.Foundation.create
 import platform.Foundation.dictionaryWithObject
 import platform.Foundation.numberWithUnsignedInt
 
-/**
- * The colour an SDR clip's frames decode with when SD primaries or an SD matrix is part of it, as ITU-T H.273 code
- * points.
- *
- * @property primaries The color primaries code point.
- * @property transfer The transfer characteristics code point.
- * @property matrix The matrix coefficients code point.
- */
 internal data class SdSourceColor(
   val primaries: Int,
   val transfer: Int,
   val matrix: Int,
 ) {
-  /**
-   * Whether the primaries are SMPTE C's or EBU's, which sit outside BT.709.
-   */
   val hasSdPrimaries: Boolean get() = primaries in SD_PRIMARIES
 
-  /**
-   * Whether the matrix is BT.601's.
-   */
   val hasSdMatrix: Boolean get() = matrix in SD_MATRICES
 
-  /**
-   * The matrix taking linear light on these primaries to linear light on BT.709's, or null on primaries that are not
-   * SD.
-   */
   val primariesToBt709: DoubleArray? = if (hasSdPrimaries) sdPrimariesToBt709(primaries) else null
 }
 
-/**
- * The SD colour this asset's first video track decodes with, or null when it decodes with none.
- *
- * A track tagged with primaries, transfer and matrix answers from its format description. Anything else takes what
- * VideoToolbox fills in on the first frame, the colour the clip plays with on this OS, which costs one frame's decode.
- * A track with no tags at all and a side past [UNTAGGED_READ_LONGEST_SIDE] skips that frame and reads as having none. A
- * frame that cannot be read also gives null.
- *
- * @param longestSide The longer of the track's width and height.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun AVAsset.sdSourceColor(longestSide: Int): SdSourceColor? {
   val track = tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack ?: return null
@@ -100,12 +72,6 @@ private fun AVAssetTrack.formatTags(): ColorTags {
   }
 }
 
-/**
- * What the first frame AVFoundation decodes from [track] says of its colour, or null when no frame reads.
- *
- * The reader's settings are a real dictionary, since a bridged Kotlin map is not one once it crosses into Apple's media
- * APIs.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private fun AVAsset.firstFrameTags(track: AVAssetTrack): ColorTags? {
   val reader = AVAssetReader.assetReaderWithAsset(this, error = null) ?: return null
@@ -130,9 +96,6 @@ private fun AVAsset.firstFrameTags(track: AVAssetTrack): ColorTags? {
   }
 }
 
-/**
- * The code points a format description or a frame names, each null when it names nothing.
- */
 private data class ColorTags(
   val primaries: Int? = null,
   val transfer: Int? = null,
@@ -187,7 +150,6 @@ private fun CFTypeRef?.codePoint(toCode: (CFStringRef?) -> Int): Int? {
 
 private const val UNSPECIFIED_CODE_POINT = 2
 
-// A bound on which clips decode a frame here. What the frame says still decides the colour.
 private const val UNTAGGED_READ_LONGEST_SIDE = 1024
 
 private val SD_MATRICES = setOf(5, 6)

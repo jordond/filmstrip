@@ -24,14 +24,6 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
 
-/**
- * The player built when nothing installed a [FilmstripContext].
- *
- * Every load fails with [FilmstripContext.MISSING_CONTEXT] and puts playback in the error state, so a preview names
- * the missing install rather than a missing backend. The transport has nothing to drive and ignores every call.
- *
- * @param parent The scope this engine's own is a child of.
- */
 internal class MissingContextPlayerEngine(
   parent: CoroutineScope,
 ) : BasePlayerEngine(parent) {
@@ -89,10 +81,6 @@ internal class MissingContextPlayerEngine(
   override fun setExportSpec(spec: ExportSpec): Unit = Unit
 }
 
-/**
- * The thumbnail source built when nothing installed a [FilmstripContext], which fails every request with
- * [FilmstripContext.MISSING_CONTEXT].
- */
 internal object MissingContextThumbnailSource : ThumbnailSource {
   private val failure =
     FrameResult.Failure(

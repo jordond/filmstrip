@@ -34,12 +34,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Where the browser draws each clip's quad, which has to be exactly where the shared placement puts the clip.
- */
 class BrowserClipPlacementMediaTest {
-  // The crop's canvas is portrait, so drawing the content over the whole canvas would stretch it. The content is
-  // letterboxed inside the canvas instead and the bars above and below it are the fill's.
   @Test
   fun aLetterboxingCropLetterboxesTheClipRatherThanStretchingIt() =
     runTest {
@@ -53,7 +48,6 @@ class BrowserClipPlacementMediaTest {
       clip.hasBars shouldBe true
     }
 
-  // Four by five into the first clip's sixteen by nine frame, where the clip's own sides land between whole pixels.
   @Test
   fun aSecondClipIsPlacedUnderItsOwnFit() =
     runTest {
@@ -73,8 +67,6 @@ class BrowserClipPlacementMediaTest {
       render.clips.first().hasBars shouldBe false
     }
 
-  // The rect crop reads the canvas the letterboxing crop makes, bars included. Both are written on the composition and
-  // run inside the clip's own draw, so the canvas is built there with the content where the shared placement puts it.
   @Test
   fun aCompositionRectCropAfterALetterboxingCropBuildsTheCanvas() =
     runTest {
@@ -99,8 +91,6 @@ class BrowserClipPlacementMediaTest {
         listOf(content.left, 1f - content.bottom, content.right, 1f - content.top)
     }
 
-  // Each letterboxing crop a rect crop reads builds a canvas, and the composite pass builds at most MAX_CANVASES of
-  // them in its one shader. A clip past that is refused with the limit named.
   @Test
   fun aClipBuildingMoreCanvasesThanTheCompositeHoldsIsRefusedByName() =
     runTest {
@@ -121,8 +111,6 @@ class BrowserClipPlacementMediaTest {
       }
     }
 
-  // A stretching crop nothing reads is folded into the clip's drawn rect, so the frame its chain leaves is the square
-  // the crop before it cut. The blurred cover is that frame under the shared cover scale, not the source or the canvas.
   @Test
   fun aStretchedClipsBlurredCoverIsTheFrameItsChainLeaves() =
     runTest {
@@ -146,8 +134,6 @@ class BrowserClipPlacementMediaTest {
       clip.coverHalfH shouldBe leaves.height * cover / output.height
     }
 
-  // A cut of a 640 by 360 clip that is 640 by 359.44 pixels, so the whole pixels it keeps are the planner's to say. The
-  // browser draws the clip across the frame the plan reports, with no bar, however the plan aligned that frame.
   @Test
   fun aClipCropToAFrameThatIsNotWholeFillsTheFrameThePlanReports() =
     runTest {
@@ -167,9 +153,6 @@ class BrowserClipPlacementMediaTest {
       }
     }
 
-  // The canvas's aspect and the frame's height make the frame the browser renders, whichever clip is first, and it is
-  // the frame the plan sizes. The first clip's quad spans the frame's edges where the plan's placement does, so no row
-  // or column of the frame is left over or short. The pairs are the shapes an app's compositions failed on.
   @Test
   fun aCanvasCropAndAScaleRenderTheFrameOfTheAspectWhicheverClipComesFirst() =
     runTest {
@@ -228,8 +211,6 @@ class BrowserClipPlacementMediaTest {
     val PORTRAIT = Size(32, 40)
     val GREY = Rgb(128, 128, 128)
 
-    // The app's shapes. Its 4K clip is 1080p here: a headless browser has no H.264 encoder for a 4K frame, which the
-    // plan asks it about at the first clip's size, and the shape is the same 16:9.
     val APP_PAIRS = listOf(listOf(Size(180, 320), Size(320, 180)), listOf(Size(1920, 1080), Size(640, 480)))
     const val SLATE = 0xFF204060.toInt()
     const val FRAMES = 2

@@ -34,15 +34,6 @@ import kotlin.coroutines.resume
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * The frame an export of [composition] draws at [position], for an edit showing the fixture clip
- * there.
- *
- * This is [appleExportFrame] on any machine where AVFoundation's reader and image generator are
- * handed the same source frame. Where they are not, the export's own lowering is drawn through an
- * image generator instead, so the comparison still holds the preview's graph to the export's graph
- * without also measuring how the two AVFoundation paths convert the clip's color.
- */
 internal suspend fun appleFixtureExportFrame(
   composition: Composition,
   position: Duration,
@@ -54,14 +45,6 @@ internal suspend fun appleFixtureExportFrame(
   return av.composition.generateFrame(filter, position)
 }
 
-/**
- * Whether AVFoundation converts the fixture clip's color one way for a reader and another way for
- * an image generator.
- *
- * Measured once per process, through an untouched video composition that runs no filmstrip code
- * and tags its output Rec.709 the way an SDR export does. When the two disagree it is printed, so a
- * run that took the generator path says so.
- */
 private suspend fun fixtureColorSplits(): Boolean {
   colorSplit?.let { return it }
 
@@ -74,12 +57,6 @@ private suspend fun fixtureColorSplits(): Boolean {
       actual = asset.generateFrame(untouched, position),
     )
 
-  // AVFoundation's limit, not filmstrip's. The fixture carries no color tags, so VideoToolbox guesses SMPTE-C primaries
-  // and a BT.601 matrix for it. Under a composition naming Rec.709, macOS relabels that frame and iOS converts it, and
-  // filmstrip's own lowering draws such a clip through its compositor. This composition runs none of that. Apple
-  // silicon draws it the same on both paths. The macOS 26 VM behind GitHub's runners has no hardware color converter,
-  // and there the reader converts the gamut while the generator only swaps the matrix. This untouched composition
-  // measured 23.0 dB and SSIM 0.924 apart on it.
   val splits = comparison.psnrDb < DEFAULT_MIN_PSNR_DB || comparison.ssim < DEFAULT_MIN_SSIM
   if (splits) {
     println(
@@ -93,9 +70,6 @@ private suspend fun fixtureColorSplits(): Boolean {
 
 private var colorSplit: Boolean? = null
 
-/**
- * A video composition over [asset] that hands every frame back untouched, rendered to Rec.709.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun untouchedComposition(asset: AVAsset): AVMutableVideoComposition =
   AVMutableVideoComposition
@@ -107,13 +81,6 @@ private fun untouchedComposition(asset: AVAsset): AVMutableVideoComposition =
       setColorYCbCrMatrix(AVVideoYCbCrMatrix_ITU_R_709_2)
     }
 
-/**
- * The frame an image generator draws from this asset at [position], through [composition].
- *
- * Both tolerances are pinned to zero, so the frame is the one a reader hands back at the same time.
- *
- * @param timeout How long the draw may take before the test fails.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("DEPRECATION")
 internal suspend fun AVAsset.generateFrame(

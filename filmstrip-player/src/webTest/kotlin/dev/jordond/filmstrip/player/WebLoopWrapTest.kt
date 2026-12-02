@@ -24,16 +24,7 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Where the browser engine lands a loop wrap when the loop range changes under it, and what it reads while the wrap's
- * start is still on its way to the audio graph.
- *
- * A wrap's seek lands on the engine's dispatcher after the lap is reported, so a listener that moves the range when it
- * hears the lap always moves it while the wrap is in flight.
- */
 class WebLoopWrapTest {
-  // The new range sits in the middle of the old one, so its first slot is neither end of the old range. The wrap onto
-  // the old range moves on to it, reports that as its landing, and counts one lap rather than two.
   @Test
   fun `a wrap in flight when the loop range changes lands on the new range`() =
     contractTest { scope ->
@@ -95,8 +86,6 @@ class WebLoopWrapTest {
       }
     }
 
-  // The wrap's start is held where it starts the audio graph, which goes on sounding past the wrap point until then, so
-  // anything read off the graph in the meantime is past the landing.
   @Test
   fun `a wrap on the audio clock reads its landing until the graph starts there`() =
     contractTest { scope ->
@@ -149,9 +138,6 @@ class WebLoopWrapTest {
       }
     }
 
-  /**
-   * Moves the loop range once, from inside the report of the first lap.
-   */
   private class RangeMover(
     private val move: () -> Unit,
   ) : EngineListener {
@@ -171,8 +157,6 @@ class WebLoopWrapTest {
   }
 
   private companion object {
-    // Both ranges end a third of a slot past a slot and sit well clear of the fixture's last one. The new one is the
-    // middle of the old one.
     val OLD_RANGE: TimeRange =
       TimeRange.of(600.milliseconds + FIXTURE_FRAME_STEP / 3, 1100.milliseconds + FIXTURE_FRAME_STEP / 3)
     val NEW_RANGE: TimeRange =

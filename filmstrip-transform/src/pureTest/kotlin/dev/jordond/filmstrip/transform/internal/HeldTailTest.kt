@@ -23,10 +23,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The slots every backend holds the primary's last frame over, and the frame count the video track closes on, read off
- * compositions the planner laid itself.
- */
 class HeldTailTest {
   private val fixture = PlannerFixture()
 
@@ -43,8 +39,6 @@ class HeldTailTest {
     }
   }
 
-  // At 25 fps the primary ends a quarter of a slot past slot 25 and the bed a sixth of one past slot 125, so a tail
-  // measured from the clip's own length rather than the slot its pass ends on would open or close a slot out.
   @Test
   fun `a held tail opens on the slot the primary's last pass ends on`() {
     val laid = negotiate(underBed(fixture.clip(duration = 1_010.milliseconds), bed = 5_006.milliseconds))
@@ -54,8 +48,6 @@ class HeldTailTest {
     laid.heldTail.last + 1 shouldBe outputSlotOf(5_006.milliseconds, FrameRate.of(GRID_RATE))
   }
 
-  // Read slot by slot rather than at the two ends, so a tail that skipped or doubled a slot anywhere in its middle
-  // shows up here.
   @Test
   fun `the lead the passes and the held tail fill the video track between them`() {
     val primary =
@@ -96,8 +88,6 @@ class HeldTailTest {
     laid.videoSlots shouldBe outputSlotOf(1.seconds, FrameRate.of(GRID_RATE))
   }
 
-  // Case three of the looping suite: the primary repeats under a longer audio-only track, so its last pass is cut
-  // on the composition's end.
   @Test
   fun `a looping primary leaves no tail`() {
     val primary = Track(listOf(fixture.clip(duration = 3.seconds, trim = LoopingCases.VIDEO_TRIM)), looping = true)

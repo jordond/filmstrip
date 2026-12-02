@@ -27,28 +27,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.paintsFillAfterEffects
 import dev.jordond.filmstrip.transform.internal.videoSlots
 import kotlin.time.Duration
 
-/**
- * Writes the graph.
- *
- * One input per clip in declaration order, then one per overlay image, then one per silence filler.
- * Every clip is normalized to the output frame before it is joined, because `concat` demands
- * uniform inputs, and every audio branch is normalized to one sample format for the same reason.
- * Each clip's picture is cut to the output slots its span covers, so every clip opens on the slot
- * its own start lands on. Its sound is cut at its own exact times. Where an audio track runs past the
- * primary, the primary's last finished frame is held to the composition's end.
- *
- * @param hdrPixelFormat The format a kept grade is written in, from [hdrPixelFormatFor], or null
- *   for an output that carries none.
- * @param sdColors The sources on SD primaries, and the colour each decodes with.
- * @param keepsSdColor Whether a plan of one SD colour can keep it, so nothing it draws reads or names a colour.
- * @param tailFormatSources The sources that already decode to the format a clip's tail ends on.
- * @param readsLivePlanes Whether a fragment carrying [dev.jordond.filmstrip.effect.FilterFragment.live] runs that form.
- * @param liveForm This plan's form that reads live planes, handed through on the invocation.
- * @param liveFallback Why this plan draws its maps with its graph, handed through on the invocation.
- * @param copyVideoPackets How many video packets a copy bounding its end writes, from
- *   [dev.jordond.filmstrip.transform.internal.copy.copyPrefixOf]. Null when they were not read.
- * @param loopedReads The list each clip [loopedAsks] names reads its picture off, by the clip's source index.
- */
 internal class GraphLowering(
   private val negotiated: ResolvedComposition,
   hdrPixelFormat: String?,
@@ -71,18 +49,12 @@ internal class GraphLowering(
 
   private val graph = FilterGraphBuilder()
 
-  // Every file the graph's nodes reach for by placeholder, gathered as the fragments carrying them
-  // are consumed.
   private val sidecars = mutableListOf<Sidecar>()
 
-  // The pixel format every clip's tail is pinned to, so concat sees uniform inputs. Falls back to
-  // yuv420p whenever there is no grade to carry or the resolved encoder has no HDR profile.
   private val pixelFormat: String = writtenPixelFormat(hdrPixelFormat)
 
   private val laidColor = LaidColor(negotiated, sdColors, keepsSdColor)
 
-  // A look runs a graph of its own, which is where a plan's time goes, so its decoders give their threads and the
-  // frames each one holds to it. Fragment chains, a LUT's among them, keep the decoder ffmpeg sizes.
   private val runsLook: Boolean =
     (tracks.flatMap { track -> track.clips.flatMap { it.effects } } + negotiated.compositionEffects)
       .any { it.effect.fragment.laysBranches }
@@ -90,10 +62,6 @@ internal class GraphLowering(
   private val clipBranches =
     ClipBranches(negotiated, graph, inputs, bytesRoot, loopedReads, if (runsLook) LOOK_DECODER_THREADS else null)
 
-  // The source time composition time zero maps to, for a caller windowing this graph with an input
-  // seek. Only a single clip on a track that opens with the composition can be windowed: a concat's
-  // later branches and a tpad lead both count from a timeline the seek has already moved, so a
-  // graph carrying either has to be read forward from the start instead.
   private val windowedClip: ResolvedClip? =
     tracks
       .firstOrNull()
@@ -102,16 +70,9 @@ internal class GraphLowering(
       ?.first()
   private val seekBase: Duration? = windowedClip?.start
 
-  // The composition effects either side of a color fill. Overlays run over it, so they draw on the
-  // bars and gaps as well as the picture. Everything else runs under it and never reaches it.
   private val effectsUnderFill = negotiated.effectsUnderFill
   private val effectsOverFill = negotiated.effectsOverFill
 
-  // Held back when an effect under the fill could actually see it, or a clip effect after a canvas could grade that
-  // canvas's bars, or on a kept grade, where the fill has to land on codes a pad color cannot name and only the
-  // flatten writes them. Otherwise the graph this writes is pixel-identical to the undeferred one, so keeping that
-  // simpler graph then is a cost optimisation, not a divergence. An SDR composition carrying only overlays paints the
-  // fill straight in and never goes through an alpha format.
   private val deferFill: Boolean =
     negotiated.paintsFillAfterEffects &&
       (
@@ -119,16 +80,8 @@ internal class GraphLowering(
           negotiated.anyClipHasAlpha
       )
 
-  // The format a clip's tail actually ends on. Alpha is what marks a pixel the fill has not painted
-  // yet, so every clip carries it through concat and the effects under the fill while the fill is
-  // deferred. A composition filter that cannot carry an alpha channel would flatten that marker to
-  // opaque before the flatten ever sees it, but every filter this backend's own effect chain lowers
-  // to can.
   private val tailPixelFormat: String = if (deferFill) alphaPixelFormat(pixelFormat) else pixelFormat
 
-  // The color a pad or tpad frame renders where there is nothing there yet: transparent while the
-  // fill is deferred, so the flatten can tell an empty pixel from one it painted itself. The fill's
-  // own color otherwise, since nothing under the fill runs after it to need telling apart.
   private val padColor: String = if (deferFill) transparentColor() else fillColor(negotiated.fill)
 
   private val hoistedLook: FilterFragment? by lazy {
@@ -170,8 +123,6 @@ internal class GraphLowering(
       seekKeepsEarlierFrames = windowedClip?.retimes(frameRate) ?: false,
       videoSlots = videoLabel?.let { negotiated.videoSlots },
       heldTail = if (videoLabel == null) LongRange.EMPTY else negotiated.heldTail,
-      // Two clips carrying the same grade lower to the same file, and a placeholder names its
-      // contents, so the one path serves both references.
       sidecars = sidecars.distinct(),
       liveForm = liveForm,
       liveFallback = liveFallback,
@@ -180,7 +131,6 @@ internal class GraphLowering(
 
   private fun buildVideo(): String {
     val primary = tracks.first()
-    // A clip covering no output slot lays no picture at all. Its sound is exact, so it still plays.
     val segments =
       primary.clips.mapIndexedNotNull { index, clip ->
         slotsOf(clip).takeIf { it > 0 }?.let { slots ->
@@ -189,15 +139,6 @@ internal class GraphLowering(
       }
     check(segments.isNotEmpty()) { "The primary covers no output slot, which the planner refuses before it lowers." }
 
-    // concat stamps its frames in microseconds, where a slot is rarely a whole number of them, so every frame after
-    // the join, and every slot a lead's tpad steps from there, lands a little early. A flatten onto a fill on the
-    // exact grid would then drop the last slot. Every join is restamped onto the output frame's own time base so each
-    // frame sits on its slot whatever runs after it.
-    //
-    // ffmpeg's limit, not the plan's: a filter writes its frames into a pool on its own link, and the pool keeps every
-    // buffer it handed out until the graph closes. Frames waiting on the encoder would grow the pools of every clip's
-    // branch in turn, so the join copies each frame into one pool of its own and a branch keeps only the few its own
-    // filters work on.
     var current =
       if (segments.size == 1) {
         segments.single()
@@ -217,8 +158,6 @@ internal class GraphLowering(
       current = "vhoist".also { graph.branches(current, look, it, Duration.ZERO, liveChain) }
     }
 
-    // The gap ahead of a late track is the slots its start covers, so the first clip opens on the slot
-    // its start lands on.
     val lead = outputSlotOf(primary.start, frameRate)
     if (lead > 0) {
       val padded = "vlead"
@@ -228,9 +167,6 @@ internal class GraphLowering(
           FilterNode(
             "tpad",
             "start" to lead.toString(),
-            // A gap has no frame of its own to blur, so it falls back to the same pad color
-            // every other empty region uses: the fill's own, or transparent while that color is
-            // still waiting for composition effects to run.
             "color" to padColor,
           ),
         ),
@@ -239,9 +175,6 @@ internal class GraphLowering(
       current = padded
     }
 
-    // Composition Color, Spatial and Composite effects run once, after the join. Only Geometry has
-    // to be fanned onto each clip, and the negotiator already did that. The effects under the fill
-    // run first, then a deferred fill is painted in, then the overlays draw on the opaque frame.
     val transfer = negotiated.hdrTransfer
     current = compositionEffects(effectsUnderFill, current, firstIndex = 0)
     if (deferFill) {
@@ -254,8 +187,6 @@ internal class GraphLowering(
       if (negotiated.compositionEffects.isNotEmpty()) current = graph.restateGrade(current, "vgrade", transfer)
     }
 
-    // A terminal chain, so the mapped pad has a name of its own and the composition's duration is
-    // enforced in the graph rather than trusted from the inputs.
     val out = "vout"
     val tags = if (laidColor.writesBt709) listOf(bt709Tags()) else emptyList()
     val trim = FilterNode("trim", "end" to formatSeconds(duration.seconds()))
@@ -263,19 +194,12 @@ internal class GraphLowering(
     return out
   }
 
-  /**
-   * Runs [effects] over [read] in order and returns the pad the last one wrote.
-   *
-   * Each effect writes a pad numbered from [firstIndex], so the effects either side of the fill
-   * number on from each other and no two share a label.
-   */
   private fun compositionEffects(
     effects: List<ResolvedEffect>,
     read: String,
     firstIndex: Int,
   ): String {
     var current = read
-    // Every clip's tail ends on the subsampled tail format, so the joined frame does too.
     var grid = ChromaGrid.Subsampled
     effects.forEachIndexed { offset, resolved ->
       val fragment = resolved.effect.fragment
@@ -290,10 +214,6 @@ internal class GraphLowering(
       } else if (merge == null) {
         graph.chain(listOf(current), (fragment.chain + fragment.post).ifEmpty { listOf(NULL_VIDEO) }, label)
       } else {
-        // A chain's input labels link to its first filter, so anything this effect contributes
-        // ahead of the merge goes onto a pad of its own rather than between the labels and the
-        // merge that reads them. An effect contributing nothing reads the pad it was handed, which
-        // is every overlay in the catalogue and leaves their graphs as they were.
         val input =
           if (fragment.chain.isEmpty()) {
             current
@@ -309,13 +229,6 @@ internal class GraphLowering(
     return current
   }
 
-  /**
-   * One clip's whole video branch, from its input pad to the pad the concat reads.
-   *
-   * Effects accumulate into a single chain until one of them brings inputs of its own. An overlay
-   * cannot be spelled inline the way a crop can, so the nodes waiting at that point are flushed onto
-   * a pad the merge reads alongside the images it composites.
-   */
   private fun buildClip(
     clip: ResolvedClip,
     index: Int,
@@ -327,21 +240,15 @@ internal class GraphLowering(
     val clockOrigin = clip.readClockOrigin(frameRate)
     val pending = clip.readAt(frameRate).toMutableList()
 
-    // Ahead of every effect, and only on the clips that carry a grade. A composition can mix an HDR
-    // clip with an SDR one, and running the curve over the SDR clip would change a frame that was
-    // already right.
     val transfer = clip.info.video?.hdrTransfer
     if (negotiated.hdr == ResolvedHdr.ToneMap && transfer != null) {
       val toneMap = toneMapFragment(transfer)
       sidecars += toneMap.sidecars
       pending += toneMap.chain
     }
-    // Ahead of every effect too, so an effect reads the same signal on every clip of a plan written BT.709.
     if (laidColor.writesBt709) sdColors[clip.source]?.let { pending += it.toBt709Nodes(clip.decodedFrame) }
-    // A source decodes to 4:2:0 as far as the graph can tell, so every figure is snapped until a format says otherwise.
     var grid = ChromaGrid.Subsampled.after(pending)
 
-    // Under a blurred fill a canvas's bars stay clear for the clip's effects and turn black once they have run.
     val blackBars = negotiated.fill is Fill.Blurred && clip.placement.canvases.isNotEmpty()
 
     val clipEffects = if (hoistedLook == null) clip.effects else emptyList()
@@ -376,7 +283,6 @@ internal class GraphLowering(
       val merge = fragment.merge
       if (merge == null) {
         pending += fragment.post
-        // The canvas crop removes no pixels, so its canvas is built here for the effects after it that read it.
         val canvas = clip.canvasEffectIndices.indexOf(effectIndex)
         if (canvas >= 0) {
           val placed = clip.placement.canvases[canvas]
@@ -387,10 +293,6 @@ internal class GraphLowering(
         }
         return@forEachIndexed
       }
-      // A chain's input labels are linked to its first filter, so the nodes waiting here cannot sit
-      // between the labels and the merge that reads them: ffmpeg refuses the graph with "More input
-      // link labels specified for filter 'trim' than it has inputs". They go onto a pad of their
-      // own instead, and the merge reads that pad alongside the images it composites.
       val prepared = "v${index}m${merged}pre"
       graph.chain(listOf(pad), pending.ifEmpty { listOf(NULL_VIDEO) }, prepared)
       pending.clear()
@@ -426,7 +328,6 @@ internal class GraphLowering(
     label: String,
   ): List<String> = graph.auxPads(inputs, auxInputs, label)
 
-  // Declares one live input and writes its stamped frames to the pad a fragment reads it from.
   private val liveChain: ((LiveInput, Duration, String) -> Unit)? =
     { input: LiveInput, origin: Duration, output: String ->
       val index = inputs.size
@@ -434,7 +335,6 @@ internal class GraphLowering(
       graph.chain(listOf("$index:v"), liveInputNodes(input, index), output)
     }.takeIf { readsLivePlanes }
 
-  // How many output slots a clip's span covers, which is how many frames its picture is cut to.
   private fun slotsOf(clip: ResolvedClip): Long = clip.pictureSlots(frameRate)
 
   private companion object {
@@ -443,6 +343,5 @@ internal class GraphLowering(
   }
 }
 
-// Whether any clip builds a canvas, whose bars stay clear until the fill is painted in so no clip effect grades them.
 private val ResolvedComposition.buildsCanvas: Boolean
   get() = tracks.any { track -> track.clips.any { it.placement.readsCanvas } }

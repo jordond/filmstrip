@@ -11,18 +11,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.time.Duration
 
-/**
- * Runs each [WebGlPass] that carries steps over a whole frame, with each step's fragment source linked once per
- * [WebGlPass.programKey] and step name. One key handed two sources for a step is refused, since the second would draw
- * through the first.
- *
- * A frame is read from one texture and written to another target with blending off, so alpha comes through as the
- * shader writes it. Every step reads and writes straight color, so a chain over [PassFrames] holding premultiplied
- * color takes the alpha out of the frame before its first pass and puts it back after its last. Each draw hands the
- * output viewport and the blending back, so the compositor's own draws find the state they left, and the compositor
- * puts its own program back after a run. The targets between a pass's steps come from a pool of [hdr] frames, held
- * until that pass ends. Each table a step reads comes from [tables].
- */
 internal class ShaderPass(
   private val gl: WebGl2,
   private val buffer: JsAny,
@@ -36,15 +24,8 @@ internal class ShaderPass(
   private var straighten: JsAny? = null
   private var premultiply: JsAny? = null
 
-  /**
-   * The texture of every table held right now.
-   */
   val tableTextures: List<JsAny> get() = tables.textures
 
-  /**
-   * Runs [passes] over the frame [frames] holds, one after the other, and answers the texture the last one wrote, which
-   * holds color the way [frames] does.
-   */
   fun run(
     passes: List<WebGlPass>,
     frames: PassFrames,
@@ -58,10 +39,6 @@ internal class ShaderPass(
     return frames.read(width, height).texture
   }
 
-  /**
-   * Runs [passes] over the straight color frame [frames] holds, one after the other, with the last one writing
-   * [target] in straight color too.
-   */
   fun runOnto(
     passes: List<WebGlPass>,
     frames: PassFrames,
@@ -75,9 +52,6 @@ internal class ShaderPass(
     runSteps(passes.last(), frames.read(width, height).texture, target, width, height, compositionTime)
   }
 
-  /**
-   * Deletes every program this pass has linked and every frame in its pool.
-   */
   fun release() {
     programs.values.forEach { gl.deleteProgram(it.program) }
     programs.clear()
@@ -88,9 +62,6 @@ internal class ShaderPass(
     tables.forget()
   }
 
-  /**
-   * Deletes every table uploaded so far, for a plan that replaced this one.
-   */
   fun forgetTables() {
     tables.forget()
   }
@@ -109,7 +80,6 @@ internal class ShaderPass(
     }
   }
 
-  // Draws the frame [frames] reads through [program] into the one it writes, and makes that the one it reads.
   private fun convert(
     program: JsAny,
     frames: PassFrames,
@@ -281,28 +251,12 @@ internal class ShaderPass(
   }
 }
 
-/**
- * How a frame holds its color against its alpha.
- */
 internal enum class FrameAlpha {
-  /**
-   * Color as it is, with alpha beside it.
-   */
   Straight,
 
-  /**
-   * Color multiplied by alpha, the way a draw blended over a clear frame leaves it.
-   */
   Premultiplied,
 }
 
-/**
- * A pair of frames a chain of passes reads and writes in turn, which follow the size asked for and are allocated the
- * first time each is asked for.
- *
- * [hdr] allocates them at half float, which is the light a kept grade holds. [alpha] is how the frame the chain starts
- * from holds its color, and how the frame it answers holds it.
- */
 internal class PassFrames(
   private val gl: WebGl2,
   private val hdr: Boolean,
@@ -311,32 +265,20 @@ internal class PassFrames(
   private val frames = arrayOfNulls<PassFrame>(2)
   private var reading = 0
 
-  /**
-   * The frame the next pass reads, which the composite draws into first.
-   */
   fun read(
     width: Int,
     height: Int,
   ): PassFrame = frameAt(reading, width, height)
 
-  /**
-   * The frame the next pass writes.
-   */
   fun write(
     width: Int,
     height: Int,
   ): PassFrame = frameAt(1 - reading, width, height)
 
-  /**
-   * Makes the frame just written the one the next pass reads.
-   */
   fun swap() {
     reading = 1 - reading
   }
 
-  /**
-   * Deletes both frames.
-   */
   fun release() {
     frames.forEach { frame ->
       if (frame != null) {
@@ -366,9 +308,6 @@ internal class PassFrames(
   }
 }
 
-/**
- * One target of a [PassFrames], whose [texture] is +Y-up like every other texture here.
- */
 internal class PassFrame(
   val texture: JsAny,
   val framebuffer: JsAny,
@@ -376,12 +315,6 @@ internal class PassFrame(
   val height: Int,
 )
 
-/**
- * The targets a pass's steps write ahead of the last one, reused across steps and frames.
- *
- * A frame handed back is kept and a later ask for any size takes it, resized if it has to be, so the pool never holds
- * more frames than the longest chain.
- */
 private class StepFramePool(
   private val gl: WebGl2,
   private val hdr: Boolean,
@@ -447,7 +380,6 @@ internal val PASS_VERTEX_SHADER =
   }
   """.trimIndent()
 
-// Reads the texel under each pixel unfiltered, since a conversion draws at the frame's own size.
 private fun conversionFragment(body: String): String =
   """
   #version 300 es

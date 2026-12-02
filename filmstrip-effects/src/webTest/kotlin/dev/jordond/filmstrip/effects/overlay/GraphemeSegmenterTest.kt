@@ -4,9 +4,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The browser's `Intl.Segmenter` as the text wrap reaches it, splitting a word into graphemes.
- */
 class GraphemeSegmenterTest {
   @Test
   fun aBaseLetterKeepsItsMarksAndEveryCodeUnitFindsTheGraphemeHoldingIt() {

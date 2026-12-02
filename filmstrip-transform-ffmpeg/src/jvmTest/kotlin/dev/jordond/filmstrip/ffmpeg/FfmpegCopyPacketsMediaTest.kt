@@ -21,14 +21,9 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A copy that ends before its source does, planned through an ffprobe that reads the source but cannot list its
- * packets.
- */
 class FfmpegCopyPacketsMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // Nothing is left to count the video by, so the copy is refused naming why rather than run to its input bound.
   @Test
   fun `refuses a copy ending before its source when its packets cannot be read`() =
     runTest(timeout = TIMEOUT) {
@@ -54,7 +49,6 @@ class FfmpegCopyPacketsMediaTest {
     }
 
   private companion object {
-    // Inside the long fixture's twelve seconds, so the copy ends before its source does.
     val WINDOW_END = 1_010.milliseconds
   }
 }

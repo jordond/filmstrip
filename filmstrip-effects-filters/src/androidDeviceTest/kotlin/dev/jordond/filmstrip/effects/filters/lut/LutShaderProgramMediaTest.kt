@@ -25,12 +25,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Reads the shader's own output, with no encoder in the way, against [CubeLut.at].
- *
- * The input is a ramp whose codes half floats hold exactly, drawn into a 32 bit float target, so a read resolves the
- * table to well under one 8 bit code. A device with no float color target skips, since 8 bits cannot read 1e-4.
- */
 @OptIn(InternalFilmstripApi::class)
 class LutShaderProgramMediaTest {
   private var display = EGL14.EGL_NO_DISPLAY
@@ -183,7 +177,6 @@ class LutShaderProgramMediaTest {
     return worst
   }
 
-  // Runs red and blue opposite ways and green down, at steps a half float holds exactly.
   private fun opaqueRamp(
     column: Int,
     row: Int,

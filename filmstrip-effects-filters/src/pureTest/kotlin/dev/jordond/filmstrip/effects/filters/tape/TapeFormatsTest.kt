@@ -19,9 +19,6 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What a [Betamax] and a [Hi8] declare to the planner, and the builders that describe them.
- */
 class TapeFormatsTest {
   @Test
   fun `each format carries its own id`() {
