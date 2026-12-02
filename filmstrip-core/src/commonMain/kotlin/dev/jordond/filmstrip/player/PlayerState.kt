@@ -191,6 +191,24 @@ public sealed interface PlaybackError {
   }
 
   /**
+   * A filmstrip artifact on the classpath was built for another version than the core it runs on, so the preview has
+   * nothing registered to play with.
+   *
+   * @property artifact The Maven coordinate of the first mismatched artifact, in name order.
+   * @property artifactVersion The version [artifact] was built for.
+   * @property coreVersion The version of the core that is running.
+   */
+  @Poko
+  public class VersionMismatch(
+    public val artifact: String,
+    public val artifactVersion: String,
+    public val coreVersion: String,
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "version_mismatch"
+  }
+
+  /**
    * An external program the preview drives was not found, is too old to use, or was built without a part the edit
    * needs.
    *

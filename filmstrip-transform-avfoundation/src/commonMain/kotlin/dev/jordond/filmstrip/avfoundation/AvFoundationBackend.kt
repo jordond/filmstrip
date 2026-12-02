@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation
 
+import dev.jordond.filmstrip.FilmstripBuild
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripRegistrar
 import dev.jordond.filmstrip.FilmstripRegistrars
@@ -17,6 +18,7 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
+import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 
 /**
@@ -32,6 +34,10 @@ public fun FilmstripBuilder.avFoundationBackend(): FilmstripBuilder = install(Av
 
 internal class AvFoundationRegistrar : FilmstripRegistrar {
   override val id: RegistrarId = RegistrarId("filmstrip-transform-avfoundation")
+
+  override fun version(): String = FilmstripBuild.COMPILED_VERSION
+
+  override fun transformVersion(): String = compiledTransformVersion()
 
   override fun register(builder: FilmstripBuilder) {
     builder

@@ -30,9 +30,9 @@ internal enum class Layer(
   // preview frame through the player. Declared below Player, since an enum entry cannot name one that comes later.
   Binaries(setOf(Core, Effects, Transform, Backend), mayTestWith = setOf(Player)),
 
-  // Fakes a consumer's tests run against. It reaches the player for the half of an engine with no platform in it.
+  // Fakes a consumer's tests run against, over core alone so a test classpath gets no backend.
   // Declared above the layers that test with it, since an enum entry cannot name one that comes later.
-  Testing(setOf(Core, Effects, Transform, Backend, Player)),
+  Testing(setOf(Core)),
   Compose(setOf(Core, Effects, Transform, Backend, Player), mayTestWith = setOf(Testing)),
   ComposeUi(setOf(Core, Effects, Transform, Backend, Player, Compose)),
   Umbrella(setOf(Core, Effects, Transform, Backend, Player)),
@@ -43,6 +43,12 @@ internal enum class Layer(
   IoCompose(setOf(Core, Io)),
   Fixtures(setOf(Core)),
 }
+
+/**
+ * Published projects that hold no code, so they sit on no layer and any module may depend on them. The BOM is one,
+ * since every published module takes it as a platform.
+ */
+private val UNLAYERED: Set<String> = setOf(":filmstrip-bom")
 
 /**
  * The layer every module sits on, one line each. [configureArchitectureGuards] fails on a `:filmstrip` project that
@@ -67,7 +73,7 @@ private val LAYERS: Map<String, Layer> =
     ":filmstrip-io-filekit-compose" to Layer.IoCompose,
     ":filmstrip-io-kotlinx" to Layer.Io,
     ":filmstrip-io-okio" to Layer.Io,
-    ":filmstrip-test" to Layer.Fixtures,
+    ":filmstrip-test-fixtures" to Layer.Fixtures,
     ":filmstrip-testing" to Layer.Testing,
   )
 
@@ -119,7 +125,7 @@ private val FORBIDDEN_EXTERNALS: Map<Layer, Set<String>> =
     Layer.Io to COMPOSE + "androidx.media3",
     Layer.IoCompose to setOf("androidx.media3"),
     Layer.Fixtures to COMPOSE,
-    Layer.Testing to COMPOSE,
+    Layer.Testing to COMPOSE + "androidx.media3",
   )
 
 /**
@@ -265,9 +271,9 @@ private val CHECKED_SUFFIXES =
 fun Project.configureArchitectureGuards() {
   require(this == rootProject) { "configureArchitectureGuards() must be applied to the root project" }
 
-  val unlayered = subprojects.map { it.path }.filter { it.startsWith(":filmstrip") && it !in LAYERS }
-  require(unlayered.isEmpty()) {
-    "Missing from LAYERS in build-logic Layering.kt: ${unlayered.sorted().joinToString()}"
+  val missing = subprojects.map { it.path }.filter { it.startsWith(":filmstrip") && it !in LAYERS && it !in UNLAYERED }
+  require(missing.isEmpty()) {
+    "Missing from LAYERS in build-logic Layering.kt: ${missing.sorted().joinToString()}"
   }
 
   LAYERS.forEach { (path, module) ->
@@ -295,6 +301,7 @@ fun Project.configureArchitectureGuards() {
         moduleName.set(path)
         layer.set(module.name)
         layers.set(LAYERS.mapValues { it.value.name })
+        unlayered.set(UNLAYERED)
         allowedLayers.set(module.mayDependOn.map(Layer::name))
         allowedTestLayers.set((module.mayDependOn + module.mayTestWith + Layer.Fixtures).map(Layer::name))
         forbiddenExternals.set(FORBIDDEN_EXTERNALS[module].orEmpty())

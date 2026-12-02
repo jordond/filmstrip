@@ -47,7 +47,7 @@ kotlin {
     }
 
     commonTest.dependencies {
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
       implementation(projects.filmstripEffectsFilters)
     }
 
@@ -55,7 +55,7 @@ kotlin {
       kotlin.srcDir("src/commonTest/kotlin/dev/jordond/filmstrip/player/contract")
       dependencies {
         implementation(kotlin("test"))
-        implementation(projects.filmstripTest)
+        implementation(projects.filmstripTestFixtures)
         implementation(projects.filmstripEffectsFilters)
         implementation(libs.kotest.assertions)
         implementation(libs.kotlinx.coroutines.test)

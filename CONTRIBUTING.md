@@ -14,8 +14,9 @@ JDK 17 or newer, and macOS for the Apple targets.
 ## Module layering
 
 Layering is one ladder, `core -> effects -> transform -> backends -> player -> compose -> compose-ui`, and a module
-may depend on any rung below its own. `filmstrip` sits over the player. The io adapters and `filmstrip-test` branch
-off core instead: `core -> {io-filekit -> io-filekit-compose, io-okio, io-kotlinx, test}`. The build enforces it:
+may depend on any rung below its own. `filmstrip` sits over the player. The io adapters, `filmstrip-testing` and
+`filmstrip-test-fixtures` branch off core instead: `core -> {io-filekit -> io-filekit-compose, io-okio, io-kotlinx,
+testing, test-fixtures}`. `filmstrip-bom` holds no code and sits outside the ladder. The build enforces it:
 `check` runs a resolved-dependency guard on every module, plus an import guard where one is needed.
 
 Each backend lowers an edit for both export and preview. The player owns playback and drives that preview lowering
@@ -63,7 +64,7 @@ The clips the export and player suites read are not in the repository. Each modu
 anonymously, checks the digest, and caches the clip under `~/.gradle/filmstrip/test-media`, so one download serves
 every module, branch and worktree on the machine. A clip whose bytes do not match its row fails the build.
 
-The pictures the core, effects and io suites read are built in Kotlin by `filmstrip-test`, so they need nothing
+The pictures the core, effects and io suites read are built in Kotlin by `filmstrip-test-fixtures`, so they need nothing
 downloaded.
 
 ### Adding or changing a fixture
@@ -116,7 +117,8 @@ to a branch when the fix is not in the tag. A patch release replaces its minor's
 
 Tag the commit and publish a GitHub release. The tag is the version: the publish workflow passes it
 as `ORG_GRADLE_PROJECT_VERSION_NAME`, so no file in the repo records a released version.
-`VERSION_NAME` in `gradle.properties` only names local builds and is never published.
+`VERSION_NAME` in `gradle.properties` only names local builds and is never published. `filmstrip-bom` publishes with
+the rest at the same version and needs no step of its own.
 
 The media lane gates the publish. A release whose commit already has a green `Media` run publishes without running
 the lane again, so dispatch `Media` on the commit and cut the release once it is green. To publish a release that is

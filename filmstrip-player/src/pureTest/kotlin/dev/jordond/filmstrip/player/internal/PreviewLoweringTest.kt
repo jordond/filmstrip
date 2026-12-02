@@ -235,6 +235,8 @@ class PreviewLoweringTest {
         FilmstripError.SourceUnreadable("a.mp4", MESSAGE) to PlaybackError.SourceUnreadable(MESSAGE),
         FilmstripError.SourceNotExportable(MESSAGE) to PlaybackError.SourceNotExportable(MESSAGE),
         FilmstripError.BackendMissing("artifact", MESSAGE) to PlaybackError.BackendMissing("artifact", MESSAGE),
+        FilmstripError.VersionMismatch("artifact", "1", "2", MESSAGE) to
+          PlaybackError.VersionMismatch("artifact", "1", "2", MESSAGE),
         FilmstripError.ToolchainMissing("ffmpeg", "6.1", MESSAGE) to
           PlaybackError.ToolchainMissing("ffmpeg", "6.1", MESSAGE),
         FilmstripError.Underlying(PLATFORM_CODE, MESSAGE) to PlaybackError.Underlying(PLATFORM_CODE, MESSAGE),

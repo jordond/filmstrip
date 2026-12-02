@@ -251,6 +251,27 @@ public sealed interface FilmstripError {
   }
 
   /**
+   * A filmstrip artifact on the classpath was built for another version than the core it runs on.
+   *
+   * Its components were never registered, so an instance holding one answers every call with this error. The fix is in
+   * the build file: give every filmstrip artifact one version, or import `filmstrip-bom`.
+   *
+   * @property artifact The Maven coordinate of the first mismatched artifact, in name order.
+   * @property artifactVersion The version [artifact] was built for.
+   * @property coreVersion The version of the core that is running.
+   * @property message A human-readable description naming every mismatched artifact and its version.
+   */
+  @Poko
+  public class VersionMismatch(
+    public val artifact: String,
+    public val artifactVersion: String,
+    public val coreVersion: String,
+    override val message: String,
+  ) : FilmstripError {
+    override val code: String get() = "version_mismatch"
+  }
+
+  /**
    * An external program this backend drives was not found, is too old to use, or was built without a part the edit
    * needs.
    *

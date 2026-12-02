@@ -78,7 +78,7 @@ abstract class ForbiddenImportsTask : DefaultTask() {
           appendLine("Forbidden imports in ${moduleName.get()} (${violations.size}):")
           violations.forEach { appendLine("  $it") }
           appendLine()
-          if (testOnly) appendLine("Tests write their files under TestScratch.directory from filmstrip-test.")
+          if (testOnly) appendLine("Tests write their files under TestScratch.directory from filmstrip-test-fixtures.")
           appendLine("See LAYERS in build-logic Layering.kt for the layering contract.")
         },
       )

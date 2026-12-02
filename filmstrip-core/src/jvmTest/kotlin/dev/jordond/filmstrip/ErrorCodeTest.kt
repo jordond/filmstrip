@@ -33,6 +33,7 @@ class ErrorCodeTest {
       FilmstripError.SinkUnwritable("a", M),
       FilmstripError.UnsupportedStillFormat(StillFormat.Webp, M),
       FilmstripError.BackendMissing("a", M),
+      FilmstripError.VersionMismatch("a", "1", "2", M),
       FilmstripError.ToolchainMissing("ffmpeg", null, M),
       FilmstripError.TimedOut("probe", 1.seconds, M),
       FilmstripError.OverlayBakeFailed(FilmstripError.OverlayBakeFailed.Reason.NotDrawn, M),
@@ -47,6 +48,7 @@ class ErrorCodeTest {
       PlaybackError.DecoderUnavailable(M),
       PlaybackError.SourceNotExportable(M),
       PlaybackError.BackendMissing("a", M),
+      PlaybackError.VersionMismatch("a", "1", "2", M),
       PlaybackError.ToolchainMissing("ffmpeg", null, M),
       PlaybackError.ContextMissing(M),
       PlaybackError.Underlying(null, M),
@@ -84,6 +86,7 @@ class ErrorCodeTest {
         "source_unreadable",
         "source_not_exportable",
         "backend_missing",
+        "version_mismatch",
         "toolchain_missing",
         "context_missing",
         "underlying",
@@ -106,6 +109,7 @@ class ErrorCodeTest {
       is FilmstripError.SinkUnwritable -> "sink_unwritable"
       is FilmstripError.UnsupportedStillFormat -> "unsupported_still_format"
       is FilmstripError.BackendMissing -> "backend_missing"
+      is FilmstripError.VersionMismatch -> "version_mismatch"
       is FilmstripError.ToolchainMissing -> "toolchain_missing"
       is FilmstripError.TimedOut -> "timed_out"
       is FilmstripError.OverlayBakeFailed -> "overlay_bake_failed"
@@ -120,6 +124,7 @@ class ErrorCodeTest {
       PlaybackError.DecoderUnavailable::class.java to "decoder_unavailable",
       PlaybackError.SourceNotExportable::class.java to "source_not_exportable",
       PlaybackError.BackendMissing::class.java to "backend_missing",
+      PlaybackError.VersionMismatch::class.java to "version_mismatch",
       PlaybackError.ToolchainMissing::class.java to "toolchain_missing",
       PlaybackError.ContextMissing::class.java to "context_missing",
       PlaybackError.Underlying::class.java to "underlying",

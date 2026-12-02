@@ -19,7 +19,7 @@ kotlin {
 
     commonTest.dependencies {
       implementation(projects.filmstripEffectsFilters)
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
       implementation(libs.kotlinx.coroutines.test)
     }
 

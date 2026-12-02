@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.edit.FilmstripDsl
 import dev.jordond.filmstrip.effect.EffectResolver
 import dev.jordond.filmstrip.export.ExportEngineFactory
 import dev.jordond.filmstrip.internal.DefaultFilmstrip
+import dev.jordond.filmstrip.internal.MismatchedFilmstrip
+import dev.jordond.filmstrip.internal.VersionSkew
 import dev.jordond.filmstrip.media.MediaProberFactory
 import dev.jordond.filmstrip.player.PlayerEngineFactory
 import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
@@ -43,6 +45,7 @@ public class FilmstripBuilder private constructor(
 ) {
   private val registry: ComponentRegistry.Builder = ComponentRegistry.Builder()
   private val installed = mutableSetOf<RegistrarId>()
+  private val skews = mutableListOf<VersionSkew>()
   private var options = mutableMapOf<OptionKey<*>, Any>()
   private var autoRegister = true
 
@@ -65,14 +68,20 @@ public class FilmstripBuilder private constructor(
   /**
    * Has every build run [registrar], unless one with the same id was installed ahead of it.
    *
-   * It runs where this call sits among the builder's other registrations, once for each build.
+   * It runs where this call sits among the builder's other registrations, once for each build. A registrar built for
+   * another filmstrip version, or over a `filmstrip-transform` built for one, is never run. The instance built then
+   * answers every call with [FilmstripError.VersionMismatch].
    *
    * @param registrar The artifact's registrar.
    * @return This builder.
    */
   @InternalFilmstripApi
   public fun install(registrar: FilmstripRegistrar): FilmstripBuilder =
-    step { if (installed.add(registrar.id)) registrar.register(this) }
+    step {
+      if (!installed.add(registrar.id)) return@step
+      val skew = registrar.skew()
+      if (skew == null) registrar.register(this) else skews += skew
+    }
 
   /**
    * Sets the value a registrar reads for [key], replacing any earlier one.
@@ -192,18 +201,30 @@ public class FilmstripBuilder private constructor(
    * Builds the configured [Filmstrip].
    *
    * Unless [autoRegister] turned it off, every discovered artifact this builder did not install is added behind what
-   * it registered.
+   * it registered. When any artifact was refused for its version, the instance answers every call with
+   * [FilmstripError.VersionMismatch].
    */
-  public fun build(): Filmstrip = DefaultFilmstrip(components())
-
-  internal fun components(): ComponentRegistry {
-    val recorded = steps ?: return assembled(autoRegister)
-    val built = FilmstripBuilder(null)
-    recorded.forEach { built.it() }
-    return built.assembled(autoRegister)
+  public fun build(): Filmstrip {
+    val skews = mutableListOf<VersionSkew>()
+    val components = components(skews)
+    if (skews.isEmpty()) return DefaultFilmstrip(components)
+    return MismatchedFilmstrip(components, skews.distinctBy { it.artifact }.sortedBy { it.artifact })
   }
 
-  private fun assembled(discovers: Boolean): ComponentRegistry {
+  internal fun components(): ComponentRegistry = components(mutableListOf())
+
+  private fun components(skews: MutableList<VersionSkew>): ComponentRegistry {
+    val recorded = steps ?: return assembled(autoRegister, skews)
+    val built = FilmstripBuilder(null)
+    recorded.forEach { built.it() }
+    return built.assembled(autoRegister, skews)
+  }
+
+  private fun assembled(
+    discovers: Boolean,
+    skews: MutableList<VersionSkew>,
+  ): ComponentRegistry {
+    skews += this.skews
     val own = registry.build()
     if (!discovers) return own
     val discovered = FilmstripRegistrars.discovered().filterNot { it.id in installed }
@@ -214,7 +235,18 @@ public class FilmstripBuilder private constructor(
     seed.installed += installed
     seed.options = options
     discovered.forEach { seed.install(it) }
+    skews += seed.skews
     return own.layeredOver(seed.registry.build())
+  }
+
+  // The registrar's own build is checked first, so a registrar from another release is named under its own coordinate
+  // even when its transform differs too.
+  private fun FilmstripRegistrar.skew(): VersionSkew? {
+    val own = version()
+    if (own != FilmstripVersion.name) return VersionSkew("$GROUP:${id.value}", own)
+    val transform = transformVersion() ?: return null
+    if (transform != FilmstripVersion.name) return VersionSkew("$GROUP:filmstrip-transform", transform)
+    return null
   }
 
   // Recorded on a caller's builder for every build to run, and run at once on the builder a build made.
@@ -222,4 +254,8 @@ public class FilmstripBuilder private constructor(
     apply {
       if (steps == null) action() else steps.add(action)
     }
+
+  private companion object {
+    const val GROUP = "dev.jordond.filmstrip"
+  }
 }

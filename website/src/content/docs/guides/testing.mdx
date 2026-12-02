@@ -19,7 +19,8 @@ export const build = `kotlin {
 }`
 
 `filmstrip-testing` has a fake `VideoPlayer`, a fake `Filmstrip` and builders for the values they hand back. They run in
-common tests on every target, with no backend registered, no file read and no real time passing.
+common tests on every target, with no backend registered, no file read and no real time passing. The artifact depends
+on core alone, so nothing else lands on a test classpath.
 
 <Code code={catalog} lang="toml" title="gradle/libs.versions.toml" />
 

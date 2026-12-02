@@ -51,6 +51,7 @@ rootProject.name = "filmstrip-root"
 
 include(
   ":filmstrip",
+  ":filmstrip-bom",
   ":filmstrip-core",
   ":filmstrip-effects",
   ":filmstrip-effects-filters",
@@ -63,7 +64,7 @@ include(
   ":filmstrip-player",
   ":filmstrip-compose",
   ":filmstrip-compose-ui",
-  ":filmstrip-test",
+  ":filmstrip-test-fixtures",
   ":filmstrip-testing",
   ":filmstrip-io-filekit",
   ":filmstrip-io-filekit-compose",

@@ -1,3 +1,3 @@
 # Module filmstrip-io-filekit-compose
 
-FileKit dialog launchers that hand back a `MediaSource`, `ImageSource` or `MediaSink`: pick, save, share.
+Dialog launchers over FileKit's `filekit-dialogs-compose` that hand back a `MediaSource`, `ImageSource` or `MediaSink`: pick, save, share. Brings `filmstrip-io-filekit`.

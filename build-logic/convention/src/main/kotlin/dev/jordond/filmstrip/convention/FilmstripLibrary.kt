@@ -29,6 +29,8 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
  *   variant for older browsers, which is why a js-only consumer cannot take the wasmJs artifact.
  * @param jvm The JVM desktop target. It produces no framework, so it costs the Apple surface
  *   nothing, and it is what the parity harness and the ffmpeg export backend run on.
+ * @param published Whether the module ships to Maven Central. An unpublished module has no ABI dump
+ *   and no publication.
  */
 internal fun Project.configureFilmstripLibrary(
   android: Boolean = true,
@@ -36,9 +38,10 @@ internal fun Project.configureFilmstripLibrary(
   macOs: Boolean,
   web: Boolean,
   jvm: Boolean,
+  published: Boolean = true,
 ) {
   extensions.configure<KotlinMultiplatformExtension> {
-    configureShared(this@configureFilmstripLibrary)
+    configureShared(this@configureFilmstripLibrary, published)
 
     if (android) configureAndroid(this@configureFilmstripLibrary)
     if (apple) configureApple(this@configureFilmstripLibrary, macOs)
@@ -48,7 +51,7 @@ internal fun Project.configureFilmstripLibrary(
 
   configureIosFloor()
   if (web) configureBrowserTests()
-  configurePublishing()
+  if (published) configurePublishing()
 }
 
 /**
@@ -59,7 +62,7 @@ internal fun Project.configureFilmstripLibrary(
  */
 internal fun Project.configureFilmstripJvmLibrary() {
   extensions.configure<KotlinMultiplatformExtension> {
-    configureShared(this@configureFilmstripJvmLibrary)
+    configureShared(this@configureFilmstripJvmLibrary, published = true)
     jvm()
   }
 
@@ -67,15 +70,20 @@ internal fun Project.configureFilmstripJvmLibrary() {
 }
 
 @OptIn(ExperimentalAbiValidation::class)
-private fun KotlinMultiplatformExtension.configureShared(project: Project) {
+private fun KotlinMultiplatformExtension.configureShared(
+  project: Project,
+  published: Boolean,
+) {
   explicitApi()
   jvmToolchain(project.intVersion("jvmTarget"))
   applyDefaultHierarchyTemplate()
 
-  abiValidation {
-    filters {
-      exclude {
-        annotatedWith.add("dev.jordond.filmstrip.InternalFilmstripApi")
+  if (published) {
+    abiValidation {
+      filters {
+        exclude {
+          annotatedWith.add("dev.jordond.filmstrip.InternalFilmstripApi")
+        }
       }
     }
   }

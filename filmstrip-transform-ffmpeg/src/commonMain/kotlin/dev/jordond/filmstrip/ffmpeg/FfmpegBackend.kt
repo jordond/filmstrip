@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.FilmstripBuild
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripComponents
 import dev.jordond.filmstrip.FilmstripError
@@ -15,6 +16,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.FfmpegExportEngine
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegProber
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.failure.FFMPEG_BACKEND
+import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 
 /**
  * Registers the ffmpeg backend, so `probe`, `plan`, `export` and `capabilities` work on the desktop.
@@ -58,6 +60,10 @@ private val FFMPEG_CONFIG = OptionKey<FfmpegConfig>("ffmpeg")
 
 internal class FfmpegRegistrar : FilmstripRegistrar {
   override val id: RegistrarId = RegistrarId("filmstrip-transform-ffmpeg")
+
+  override fun version(): String = FilmstripBuild.COMPILED_VERSION
+
+  override fun transformVersion(): String = compiledTransformVersion()
 
   override fun register(builder: FilmstripBuilder) {
     // One runtime behind both, so resolving the binaries, probing a clip and measuring the encoder ladder happen once
