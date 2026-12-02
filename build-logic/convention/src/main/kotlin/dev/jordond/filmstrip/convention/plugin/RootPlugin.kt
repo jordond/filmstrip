@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.convention.plugin
 
 import dev.jordond.filmstrip.convention.configureArchitectureGuards
 import dev.jordond.filmstrip.convention.configureBuildLogicSpotless
+import dev.jordond.filmstrip.convention.configureCommentRatchet
 import dev.jordond.filmstrip.convention.configureCompileTests
 import dev.jordond.filmstrip.convention.configureComposeUiTestCheck
 import dev.jordond.filmstrip.convention.configureIosTestModules
@@ -21,6 +22,7 @@ class RootPlugin : Plugin<Project> {
     target.configureBuildLogicSpotless()
     target.configureArchitectureGuards()
     target.configurePublishedModulesCheck()
+    target.configureCommentRatchet()
     target.configureYarnResolutions()
 
     // Registered by the Compose plugin, which the sample modules apply directly rather than
