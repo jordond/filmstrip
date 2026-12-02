@@ -42,12 +42,12 @@ private val subclassMarker =
  * Every public enum and sealed type outside `@InternalFilmstripApi` carries exactly one of [CLOSED_SENTENCE] and
  * [OPEN_SENTENCE] in its KDoc. A closed set is an enum or a sealed type. An open set is a non-sealed interface marked
  * `@SubclassOptInRequired(InternalFilmstripApi::class)`. When the library switches on it, it also has a sealed view
- * named with [VIEW_SUFFIX] and marked `@InternalFilmstripApi`, with no supertype and one marked arm per nested member
- * of the same name. The type declares an abstract `fun arm()` returning the view, and every member overrides it to
- * return its own arm, all marked `@InternalFilmstripApi` and `@HiddenFromObjC`. A `when` that names a member of a
- * viewed type must switch on `.arm()` instead, see [unviewedDispatches]. [viewSources] holds this module's and every library module's main sources, so a
- * backend sees the views core declares. No main source compares a `TrackContent` by equality, see
- * [trackContentEqualities].
+ * in the same file, named with [VIEW_SUFFIX] and marked `@InternalFilmstripApi`, with no supertype and one marked arm
+ * per nested member of the same name. The type declares an abstract `fun arm()` returning the view, and every member
+ * overrides it to return its own arm, all marked `@InternalFilmstripApi` and `@HiddenFromObjC`. A `when` that names a
+ * member of a viewed type must switch on `.arm()` instead, see [unviewedDispatches]. [viewSources] holds this module's
+ * and every library module's main sources, so a backend sees the views core declares. No main source compares a
+ * `TrackContent` by equality, see [trackContentEqualities].
  */
 @CacheableTask
 abstract class OpenClosedTask : DefaultTask() {
@@ -151,8 +151,13 @@ private fun viewViolations(
   code: String,
 ): List<String> {
   val viewName = set.name + VIEW_SUFFIX
-  val view = declarations.firstOrNull { it.parent === set.parent && it.name == viewName } ?: return emptyList()
   val lines = code.lines()
+  val view = declarations.firstOrNull { it.parent === set.parent && it.name == viewName }
+  if (view == null) {
+    val declaresArm = armFunctions(lines, set, declarations).any { !it.isOverride }
+    if (!declaresArm) return emptyList()
+    return listOf("${set.line}: ${set.name} declares arm() but $viewName is not in its file")
+  }
   val where = "${view.line}: $viewName"
   val members = declarations.filter { it.parent === set && set.name in it.supertypes }
   val arms = declarations.filter { it.parent === view }

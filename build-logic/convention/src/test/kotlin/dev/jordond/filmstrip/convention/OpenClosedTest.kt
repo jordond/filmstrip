@@ -179,6 +179,12 @@ class OpenClosedTest {
   }
 
   @Test
+  fun `a view declared outside its type's file fails`() {
+    val source = openViewed.substringBefore("\n\n@InternalFilmstripApi\npublic sealed interface CodecArm")
+    openClosedViolations(source).single() shouldBe "8: Codec declares arm() but CodecArm is not in its file"
+  }
+
+  @Test
   fun `a view that is not sealed fails`() {
     openClosedViolations(openViewed.replace("public sealed interface CodecArm", "public interface CodecArm"))
       .single() shouldBe "29: CodecArm is not a sealed interface"
