@@ -13,6 +13,20 @@ import { MIN_IOS, MIN_MACOS, TESTED_BROWSERS, versions } from '../../../lib/vers
 | Compose Multiplatform, for the Compose modules | {versions.composeMultiplatform} |
 | JDK | {versions.jdk} or later |
 
+## Compatibility
+
+Keep every filmstrip artifact on one version. The BOM does that for you. Declarations marked `@InternalFilmstripApi`
+are for filmstrip's own modules, can change in any release, and only work when every artifact matches.
+
+`@ExperimentalFilmstripApi` marks an API that can change or be removed in a minor release, and you opt in to use it.
+It's on these, each waiting on one change:
+
+| API | Waits on |
+| --- | --- |
+| `KenBurns`, `kenBurns`, `regionAt` | The desktop backend drawing a pan that moves over time |
+| `MediaSource.Image`, `MediaSource.ofImage`, `image` on a composition and on a track | The desktop backend exporting a still, which it refuses today |
+| The two Android `PlatformEffect` constructors | media3 marking `Effect` and `TextureOverlay` stable |
+
 ## Platforms
 
 | Platform | Minimum | Export and preview run on |
