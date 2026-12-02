@@ -82,6 +82,7 @@ public sealed interface CopyPrefix {
    * @property shown The counted frames presented on the grid, in runs the same way as [runs]. A preview of the copy
    * shows these, since the references a copy writes past the grid fall outside the composition it previews.
    */
+  @InternalFilmstripApi
   public class Packets(
     public val count: Int,
     public val runs: List<CopyRun>,
@@ -100,12 +101,14 @@ public sealed interface CopyPrefix {
    * no frame it knows to stop on. The planner blocks such a copy with
    * [dev.jordond.filmstrip.export.CopyBlocker.SourceUntimed].
    */
+  @InternalFilmstripApi
   public data object Untimed : CopyPrefix
 
   /**
    * Every packet has a presentation time and none lands on the copy's grid, so the count would be zero and the copy
    * would write no video. The planner refuses such a copy with [NONE_ON_GRID_COPY].
    */
+  @InternalFilmstripApi
   public data object NoneOnGrid : CopyPrefix
 }
 

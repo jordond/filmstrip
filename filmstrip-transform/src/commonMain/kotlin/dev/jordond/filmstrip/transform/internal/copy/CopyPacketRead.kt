@@ -18,6 +18,7 @@ public sealed interface CopyPacketRead {
   /**
    * The packets in decode order.
    */
+  @InternalFilmstripApi
   public class Read(
     public val packets: List<CopyPacket>,
   ) : CopyPacketRead
@@ -25,6 +26,7 @@ public sealed interface CopyPacketRead {
   /**
    * The packets could not be listed, and [reason] says why in words a caller reads.
    */
+  @InternalFilmstripApi
   public class Failed(
     public val reason: String,
   ) : CopyPacketRead
@@ -33,6 +35,7 @@ public sealed interface CopyPacketRead {
    * The read of [operation] was still running at [deadline] and was stopped, and [reason] says so in words a caller
    * reads.
    */
+  @InternalFilmstripApi
   public class Expired(
     public val operation: String,
     public val deadline: Duration,
@@ -48,6 +51,7 @@ public sealed interface CopyAsk {
   /**
    * The ask to negotiate, with the copy's packets read in when it has a window to read them over.
    */
+  @InternalFilmstripApi
   public class Asked(
     public val ask: Ask,
   ) : CopyAsk
@@ -55,6 +59,7 @@ public sealed interface CopyAsk {
   /**
    * The copy's packets could not be read, so the export is refused before it is negotiated.
    */
+  @InternalFilmstripApi
   public class Refused(
     public val error: FilmstripError,
   ) : CopyAsk

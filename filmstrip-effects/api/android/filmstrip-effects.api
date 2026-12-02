@@ -8,9 +8,6 @@ public final class dev/jordond/filmstrip/effects/BuiltInEffectResolverKt {
 	public static final fun builtInEffects (Ldev/jordond/filmstrip/FilmstripBuilder;)Ldev/jordond/filmstrip/FilmstripBuilder;
 }
 
-public final class dev/jordond/filmstrip/effects/StepShaderProgram$Companion {
-}
-
 public final class dev/jordond/filmstrip/effects/color/Brightness : dev/jordond/filmstrip/effect/EffectSpec {
 	public fun <init> (F)V
 	public fun equals (Ljava/lang/Object;)Z

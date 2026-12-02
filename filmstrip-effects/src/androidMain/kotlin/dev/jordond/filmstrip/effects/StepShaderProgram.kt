@@ -125,6 +125,7 @@ public class StepShaderProgram(
   /**
    * Holds the name a [GlStep] reads the frame entering the program by.
    */
+  @InternalFilmstripApi
   public companion object {
     /**
      * What a [GlStep] names the frame the whole program starts from in [GlStep.reads].

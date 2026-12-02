@@ -56,6 +56,7 @@ private fun KotlinMultiplatformExtension.configureShared(
       filters {
         exclude {
           annotatedWith.add("dev.jordond.filmstrip.InternalFilmstripApi")
+          byNames.add("**.ComposableSingletons.**")
         }
       }
     }

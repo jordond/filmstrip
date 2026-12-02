@@ -25,6 +25,7 @@ public class ContainerSupport(
   public val pick: (VideoCodec?, AudioCodec, Boolean) -> Container,
   public val limit: (Container, VideoCodec?, Boolean) -> String? = { _, _, _ -> null },
 ) {
+  @InternalFilmstripApi
   public companion object {
     /**
      * An engine that writes MP4 and nothing else.
