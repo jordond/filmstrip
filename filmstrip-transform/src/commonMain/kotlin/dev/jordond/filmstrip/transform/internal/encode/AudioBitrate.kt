@@ -8,7 +8,6 @@ import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.export.VideoRate
-import dev.jordond.filmstrip.internal.unlisted
 
 /**
  * The audio bitrate an export encodes [codec] at, for the channel count of [format], or null when [codec] takes none.
@@ -58,7 +57,6 @@ public fun audioBitrateRangeOf(
       AudioCodec.None,
       AudioCodec.Auto,
       -> return null
-      AudioCodec.Unlisted -> unlisted()
     }
   return low * channelCount..high * channelCount
 }

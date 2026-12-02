@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.internal.unlisted
 
 /**
  * Where a finished export or still ended up.
@@ -11,7 +10,6 @@ import dev.jordond.filmstrip.internal.unlisted
  * as the [File] it resolved to, and a browser, which has no filesystem, answers with an [ObjectUrl] or a [Download].
  *
  * Only filmstrip builds one. A test makes its own with the `test…Output` functions from `filmstrip-testing`.
- *
  */
 public sealed interface MediaOutput {
   /**
@@ -65,13 +63,6 @@ public sealed interface MediaOutput {
     constructor(
       public val fileName: String,
     ) : MediaOutput
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [MediaOutput]
-   * needs an `else`.
-   */
-  @InternalFilmstripApi
-  public class Unlisted private constructor() : MediaOutput
 }
 
 /**
@@ -80,10 +71,9 @@ public sealed interface MediaOutput {
  * @return The source the written file is read from, or null for a [MediaOutput.Download], which the page cannot read.
  */
 public fun MediaOutput.toSourceOrNull(): MediaSource? =
-  when (this) {
-    is MediaOutput.File -> MediaSource.Path(path)
-    is MediaOutput.Uri -> MediaSource.Uri(uri)
-    is MediaOutput.ObjectUrl -> MediaSource.Uri(url)
+  when (val arm = this) {
+    is MediaOutput.File -> MediaSource.Path(arm.path)
+    is MediaOutput.Uri -> MediaSource.Uri(arm.uri)
+    is MediaOutput.ObjectUrl -> MediaSource.Uri(arm.url)
     is MediaOutput.Download -> null
-    is MediaOutput.Unlisted -> unlisted()
   }

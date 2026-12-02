@@ -67,7 +67,10 @@ internal actual suspend fun writeStill(
       StillWrite.Success(MediaOutput.ObjectUrl(URL.createObjectURL(blob)))
     }
     is MediaSink.Path -> {
-      val name = arm.path.substringAfterLast('/').ifBlank { arm.path }
+      val name =
+        arm.path
+          .substringAfterLast('/')
+          .ifBlank { arm.path }
       downloadBlob(blob, name)
       StillWrite.Success(MediaOutput.Download(name))
     }

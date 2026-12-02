@@ -283,5 +283,4 @@ internal val Container.fileType: String?
       Container.Mp4 -> AVFileTypeMPEG4
       Container.Mov -> AVFileTypeQuickTimeMovie
       Container.WebM -> error("AVAssetWriter writes no WebM.")
-      is Container.Unlisted -> unlisted()
     }

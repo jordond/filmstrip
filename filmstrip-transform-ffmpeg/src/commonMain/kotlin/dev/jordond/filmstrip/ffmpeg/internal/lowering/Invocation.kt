@@ -14,7 +14,6 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.PACKET_DROP_FILTER
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.internal.ratioText
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
@@ -442,7 +441,6 @@ private val Container.muxerName: String
       Container.Mp4 -> "mp4"
       Container.Mov -> "mov"
       Container.WebM -> "webm"
-      is Container.Unlisted -> unlisted()
     }
 
 private fun Invocation.audioArguments(): List<String> =

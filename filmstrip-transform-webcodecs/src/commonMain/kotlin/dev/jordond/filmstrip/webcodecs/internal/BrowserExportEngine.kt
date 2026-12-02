@@ -279,7 +279,10 @@ public class BrowserExportEngine internal constructor(
         // A browser has no directories to write into, so only the last segment survives, as the name the download is
         // saved under. That is the browser's limit, and it is why the parent is never checked here the way
         // sinkParentRefusal checks it on every backend with a filesystem.
-        val name = arm.path.substringAfterLast('/').ifBlank { arm.path }
+        val name =
+          arm.path
+            .substringAfterLast('/')
+            .ifBlank { arm.path }
         file.download(name)
         MediaOutput.Download(name)
       }

@@ -25,7 +25,6 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.toSourceOrNull
@@ -368,9 +367,9 @@ internal class TransformerRun(
   }
 
   private fun MediaOutput.describe(): String =
-    when (this) {
-      is MediaOutput.Uri -> uri
-      else -> destination.path
+    when (val arm = this) {
+      is MediaOutput.Uri -> arm.uri
+      is MediaOutput.File, is MediaOutput.ObjectUrl, is MediaOutput.Download -> destination.path
     }
 
   private sealed interface Outcome {

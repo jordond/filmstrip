@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.okio
 
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.FormatHint
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaOutput
@@ -48,10 +47,9 @@ public fun Path.toMediaSink(): MediaSink = MediaSink.of(toString())
  * @return The written file's path, or null when the output is not a file.
  */
 public fun MediaOutput.toPathOrNull(): Path? =
-  when (this) {
-    is MediaOutput.File -> path.toPath()
+  when (val arm = this) {
+    is MediaOutput.File -> arm.path.toPath()
     is MediaOutput.Uri, is MediaOutput.ObjectUrl, is MediaOutput.Download -> null
-    is MediaOutput.Unlisted -> unlisted()
   }
 
 /**

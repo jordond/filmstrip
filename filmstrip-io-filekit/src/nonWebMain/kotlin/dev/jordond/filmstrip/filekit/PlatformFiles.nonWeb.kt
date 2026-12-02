@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.filekit
 
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
@@ -17,11 +16,10 @@ import io.github.vinceglb.filekit.PlatformFile
  * @throws IllegalStateException on a [MediaOutput.ObjectUrl] or [MediaOutput.Download], which only a browser reports.
  */
 public fun MediaOutput.toPlatformFile(): PlatformFile =
-  when (this) {
-    is MediaOutput.File -> platformFileAt(path)
-    is MediaOutput.Uri -> platformFileOf(uri)
+  when (val arm = this) {
+    is MediaOutput.File -> platformFileAt(arm.path)
+    is MediaOutput.Uri -> platformFileOf(arm.uri)
     is MediaOutput.ObjectUrl, is MediaOutput.Download -> error("A browser output names no file on this platform.")
-    is MediaOutput.Unlisted -> unlisted()
   }
 
 internal expect fun platformFileAt(path: String): PlatformFile

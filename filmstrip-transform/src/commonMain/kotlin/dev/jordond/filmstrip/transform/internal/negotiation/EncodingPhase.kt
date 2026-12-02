@@ -85,7 +85,7 @@ internal fun encodingOf(
       when (val rate = spec.videoRate) {
         is VideoRate.Fixed -> rate.bitrate
         is VideoRate.Quality -> resolveVideoBitrate(rate.tier, video.codec, outputSize, frameRate)
-        else -> resolveVideoBitrate(DEFAULT_QUALITY, video.codec, outputSize, frameRate)
+        VideoRate.Auto -> resolveVideoBitrate(DEFAULT_QUALITY, video.codec, outputSize, frameRate)
       }
     }
   val maxBitrate = encoder?.maxBitrate?.takeIf { asked != null && asked.bitsPerSecond > it.bitsPerSecond }

@@ -38,11 +38,4 @@ public sealed interface VideoRate {
       require(bitrate.bitsPerSecond > 0) { "A fixed video bitrate has to be positive, got $bitrate." }
     }
   }
-
-  /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [VideoRate] needs an
-   * `else`.
-   */
-  @InternalFilmstripApi
-  public class Unlisted private constructor() : VideoRate
 }
