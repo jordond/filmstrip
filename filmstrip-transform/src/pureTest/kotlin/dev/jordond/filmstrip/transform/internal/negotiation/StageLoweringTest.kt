@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.effects.spatial.Vignette
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.CONVERTS_IT
 import dev.jordond.filmstrip.transform.internal.FakeResolver
@@ -169,14 +170,14 @@ class StageLoweringTest {
       SIZE,
       SIZE,
       SPAN,
-      loweringTarget(output, 24, HdrTransfer.Hlg),
+      loweringTarget(output, FrameRate.of(24), HdrTransfer.Hlg),
     )
     val hdr = recorder.attributes.getValue(EffectIds.SEPIA)
-    lowering.lowerStages(listOf(listOf(Brightness(0.5f))), SIZE, SIZE, SPAN, loweringTarget(output, 24))
+    lowering.lowerStages(listOf(listOf(Brightness(0.5f))), SIZE, SIZE, SPAN, loweringTarget(output, FrameRate.of(24)))
     val sdr = recorder.attributes.getValue(EffectIds.BRIGHTNESS)
 
     hdr.outputSize shouldBe output
-    hdr.frameRate shouldBe 24f
+    hdr.frameRate shouldBe FrameRate.of(24)
     hdr.span shouldBe SPAN
     hdr.hdrTransfer shouldBe HdrTransfer.Hlg
     hdr.colorSpace shouldBe ColorSpace.Bt2020

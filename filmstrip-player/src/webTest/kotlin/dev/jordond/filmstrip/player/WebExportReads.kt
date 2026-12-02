@@ -9,6 +9,9 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
@@ -41,7 +44,7 @@ internal suspend fun webExportFrame(
  */
 internal class WebExport(
   val url: String,
-  val frameRate: Int,
+  val frameRate: FrameRate,
 )
 
 /**
@@ -52,11 +55,14 @@ internal class WebExport(
  */
 internal suspend fun webExported(
   composition: Composition,
-  frameRate: Int? = null,
+  frameRate: FrameRate? = null,
   hdr: HdrMode = HdrMode.Auto,
 ): WebExport {
   val plan =
-    exportPlanOf(composition, ExportSpec(frameRate = frameRate, bitrate = PREVIEW_PARITY_EXPORT_BITRATE, hdr = hdr))
+    exportPlanOf(
+      composition,
+      ExportSpec(frameRate = frameRate, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE), hdr = hdr),
+    )
   val statuses = CONTRACT_FILMSTRIP.export(plan, MediaSink.Uri("")).toList()
   statuses.filterIsInstance<ExportStatus.Failure>().firstOrNull()?.let {
     fail("the export failed: ${it.error.message}")
@@ -64,7 +70,7 @@ internal suspend fun webExported(
   val success =
     statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()
       ?: fail("the export produced ${statuses.map { it::class.simpleName }}")
-  val url = (success.output as? MediaSink.Uri)?.uri ?: fail("the export handed back ${success.output}")
+  val url = (success.output as? MediaOutput.ObjectUrl)?.url ?: fail("the export handed back ${success.output}")
   return WebExport(url, plan.output.frameRate)
 }
 

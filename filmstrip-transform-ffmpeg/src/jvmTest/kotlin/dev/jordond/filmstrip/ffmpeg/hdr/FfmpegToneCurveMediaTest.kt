@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.canToneMap
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.ffmpegTag
@@ -92,7 +93,7 @@ class FfmpegToneCurveMediaTest {
     val verdict =
       fixture.filmstrip.plan(
         composition,
-        ExportSpec(hdr = HdrMode.ToneMapToSdr, bitrate = COLOR_READ_BITRATE),
+        ExportSpec(hdr = HdrMode.ToneMapToSdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
       )
     fixture.exported(verdict.shouldBeInstanceOf<Verdict.Capable>().plan, output)
     // The preview takes the grade off the export it stands in for, so its own frame spec asks for nothing.

@@ -32,12 +32,12 @@ public final class dev/jordond/filmstrip/filekit/compose/Saver_nonWebKt {
 }
 
 public abstract interface class dev/jordond/filmstrip/filekit/compose/ShareLauncher {
-	public abstract fun launch (Ldev/jordond/filmstrip/media/MediaSink;)V
+	public abstract fun launch (Ldev/jordond/filmstrip/media/MediaOutput;)V
 	public abstract fun launch (Lio/github/vinceglb/filekit/PlatformFile;)V
 }
 
 public final class dev/jordond/filmstrip/filekit/compose/Share_mobileKt {
-	public static final fun launch (Lio/github/vinceglb/filekit/dialogs/compose/ShareResultLauncher;Ldev/jordond/filmstrip/media/MediaSink;)V
+	public static final fun launch (Lio/github/vinceglb/filekit/dialogs/compose/ShareResultLauncher;Ldev/jordond/filmstrip/media/MediaOutput;)V
 	public static final fun rememberShareLauncher (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/filekit/compose/ShareLauncher;
 }
 

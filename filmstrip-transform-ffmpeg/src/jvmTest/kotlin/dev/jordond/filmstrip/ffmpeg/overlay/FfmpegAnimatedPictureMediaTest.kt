@@ -9,13 +9,12 @@ import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.overlay.DecodedPicture
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
-import dev.jordond.filmstrip.effects.overlay.OverlayPictureDecode
-import dev.jordond.filmstrip.effects.overlay.OverlayPictureDecoder
 import dev.jordond.filmstrip.effects.overlay.OverlayPictureRead
 import dev.jordond.filmstrip.effects.overlay.StoredSamples
 import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.picture.FfmpegPictureDecoder
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_BITRATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
@@ -29,7 +28,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
-import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.FrameTimeline
@@ -88,7 +87,7 @@ class FfmpegAnimatedPictureMediaTest {
         )
       for ((name, bytes) in files) {
         for (rate in RATES) {
-          withClue("$name at $rate fps") { assertCounters(overlayOf(bytes), rate) }
+          withClue("$name at $rate fps") { assertCounters(overlayOf(bytes), FrameRate.of(rate)) }
         }
       }
     }
@@ -99,7 +98,11 @@ class FfmpegAnimatedPictureMediaTest {
       val bytes = AnimatedGifs.bytes(AnimatedPictures.COUNTER_CANVAS, AnimatedPictures.counterOps(), loops = 0)
       val spec = overlayOf(bytes)
       for (rate in listOf(30, 60)) {
-        assertCounters(spec, rate, source = SheetReads.backdrop(30, CLIP_LENGTH * 2)) { source ->
+        assertCounters(
+          spec,
+          FrameRate.of(rate),
+          source = SheetReads.backdrop(FrameRate.of(30), CLIP_LENGTH * 2),
+        ) { source ->
           compositionOf {
             clip(MediaSource.of(source.absolutePath)) { speed(2.0) }
             effects { add(spec) }
@@ -138,7 +141,11 @@ class FfmpegAnimatedPictureMediaTest {
       val plan =
         fixture.plannedRun(
           composition,
-          ExportSpec(hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE, frameRate = 30),
+          ExportSpec(
+            hdr = HdrMode.KeepHdr,
+            videoRate = VideoRate.Fixed(COLOR_READ_BITRATE),
+            frameRate = FrameRate.of(30),
+          ),
         )
       val output = File(root, "pq.mp4")
       fixture.exported(plan, output)
@@ -148,10 +155,12 @@ class FfmpegAnimatedPictureMediaTest {
       val start = spec.drawnRangeWithin(span).start
       var read = 0
       SheetReads.forEachLuma(output.absolutePath, size, bytesPerSample = 2) { slot, luma ->
-        val rect = drawnRect(spec, size, span, outputSlotTime(slot.toLong(), 30), AnimatedPictures.COUNTER_CANVAS)
+        val rect =
+          drawnRect(spec, size, span, outputSlotTime(slot.toLong(), FrameRate.of(30)), AnimatedPictures.COUNTER_CANVAS)
         val cell = cellOf(rect, size) { x, y -> luma16(luma, y * size.width + x) }
         withClue("slot $slot on the PQ grade") {
-          CounterCells.indexOf(snapped(cell, PQ_DARK, PQ_LIGHT)) shouldBe timeline.frameOnSlot(start, slot.toLong(), 30)
+          CounterCells.indexOf(snapped(cell, PQ_DARK, PQ_LIGHT)) shouldBe
+            timeline.frameOnSlot(start, slot.toLong(), FrameRate.of(30))
         }
         read++
       }
@@ -285,7 +294,7 @@ class FfmpegAnimatedPictureMediaTest {
       layoutSize = FRAME,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange.of(Duration.ZERO, CLIP_LENGTH),
       opaque = NormalizedRect.Full,
       previewClock = null,
@@ -304,8 +313,8 @@ class FfmpegAnimatedPictureMediaTest {
    */
   private suspend fun assertCounters(
     spec: ImageOverlay,
-    rate: Int,
-    source: File = SheetReads.backdrop(SOURCE_RATE, CLIP_LENGTH),
+    rate: FrameRate,
+    source: File = SheetReads.backdrop(FrameRate.of(SOURCE_RATE), CLIP_LENGTH),
     build: (File) -> Composition = {
       compositionOf {
         clip(MediaSource.of(it.absolutePath))
@@ -313,7 +322,7 @@ class FfmpegAnimatedPictureMediaTest {
       }
     },
   ) {
-    val output = File(root, "counters-$rate-${System.nanoTime()}.mp4")
+    val output = File(root, "counters-${rate.numerator}-${rate.denominator}-${System.nanoTime()}.mp4")
     val plan = fixture.plannedRun(build(source), ExportSpec(frameRate = rate))
     fixture.exported(plan, output)
     source.delete()
@@ -343,7 +352,7 @@ class FfmpegAnimatedPictureMediaTest {
     ops: List<Op>,
   ) {
     val spec = overlayOf(bytes)
-    val source = SheetReads.backdrop(SOURCE_RATE, CLIP_LENGTH)
+    val source = SheetReads.backdrop(FrameRate.of(SOURCE_RATE), CLIP_LENGTH)
     val output = File(root, "hostile-${System.nanoTime()}.mp4")
     val plan =
       fixture.plannedRun(
@@ -351,7 +360,7 @@ class FfmpegAnimatedPictureMediaTest {
           clip(MediaSource.of(source.absolutePath))
           effects { add(spec) }
         },
-        ExportSpec(frameRate = SOURCE_RATE, bitrate = COLOR_READ_BITRATE),
+        ExportSpec(frameRate = FrameRate.of(SOURCE_RATE), videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
       )
     fixture.exported(plan, output)
     source.delete()
@@ -363,10 +372,11 @@ class FfmpegAnimatedPictureMediaTest {
     val shown = mutableSetOf<Int>()
     var widest = 0
     SheetReads.forEachFrame(output.absolutePath, size) { slot, rgb ->
-      val frame = timeline.frameOnSlot(start, slot.toLong(), SOURCE_RATE)
+      val frame = timeline.frameOnSlot(start, slot.toLong(), FrameRate.of(SOURCE_RATE))
       shown += frame
       val texel = SheetReads.packed(rgb, size.width, RGB)
-      val rect = drawnRect(spec, size, span, outputSlotTime(slot.toLong(), SOURCE_RATE), AnimatedPictures.CANVAS)
+      val rect =
+        drawnRect(spec, size, span, outputSlotTime(slot.toLong(), FrameRate.of(SOURCE_RATE)), AnimatedPictures.CANVAS)
       val under = texel(size.width - 1, size.height - 1)
       val painted = canvases[frame]
       val worst = worstGap(painted, AnimatedPictures.CANVAS, rect, size, texel, under)

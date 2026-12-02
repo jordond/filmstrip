@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.animated.AnimatedRead
 import dev.jordond.filmstrip.picture.animated.animatedPictureOf
@@ -82,7 +83,7 @@ class AppleAnimatedPicturePreviewHardwareTest {
           val canvas = overlay.placedOn(frame.size, AnimatedPictures.COUNTER_CANVAS).rectOn(frame.size)
           val read = withClue("the frame at $target holds no counter") { frame.counterIn(canvas).shouldNotBeNull() }
           withClue("the frame shown for $displayed after a seek to $target") {
-            read shouldBe timeline.frameAt(Duration.ZERO, displayed, RATE)
+            read shouldBe timeline.frameAt(Duration.ZERO, displayed, FrameRate.of(RATE))
           }
           shown += read
         }

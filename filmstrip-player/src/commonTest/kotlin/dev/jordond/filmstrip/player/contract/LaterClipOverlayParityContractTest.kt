@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.effects.overlay.frameWithin
 import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.ReadbackFrame
@@ -27,7 +28,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * An animated caption scoped to the second of two clips, seeked to on every backend.
@@ -100,7 +100,7 @@ abstract class LaterClipOverlayParityContractTest(
     shown: ReadbackFrame,
   ) {
     val frame = comparedPart(shown.asTestFrame())
-    val sourceFrame = 1.seconds / frameRate
+    val sourceFrame = frameRate.period
     val halves = if (previewReadSlack > Duration.ZERO) 2 else 0
     val exported: TestFrame =
       (-halves..halves)

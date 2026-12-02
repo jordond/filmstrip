@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.ffmpeg.internal.probe.AudioStart
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -239,5 +240,5 @@ internal fun ResolvedComposition.loopedAsks(): List<LoopedAsk> {
 /**
  * How many output slots this clip's span covers at [frameRate], which is how many frames its picture is cut to.
  */
-internal fun ResolvedClip.pictureSlots(frameRate: Int): Long =
+internal fun ResolvedClip.pictureSlots(frameRate: FrameRate): Long =
   outputSlotsOf(span, frameRate).let { if (it.isEmpty()) 0 else it.last - it.first + 1 }

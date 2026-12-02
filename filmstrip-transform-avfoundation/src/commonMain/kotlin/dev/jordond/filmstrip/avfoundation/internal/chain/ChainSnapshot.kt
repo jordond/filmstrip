@@ -52,7 +52,7 @@ internal class ChainSnapshot(
       layoutSize = resolved.layoutSize,
       colorSpace = if (encodesHdr) ColorSpace.Bt2020 else ColorSpace.Bt709,
       hdrTransfer = encodedTransfer,
-      frameRate = output.frameRate.toFloat(),
+      frameRate = output.frameRate,
       span = compositionSpan,
       previewClock = resolved.previewClock,
       opaque = NormalizedRect.Full,

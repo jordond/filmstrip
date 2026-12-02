@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.PREVIEW_PIXEL_FORMAT
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.writtenPixelFormat
 import dev.jordond.filmstrip.ffmpeg.support.BYTE
@@ -25,6 +26,7 @@ import dev.jordond.filmstrip.ffmpeg.support.rawFrames
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestFrame
@@ -140,7 +142,7 @@ class FfmpegPreviewFormatMediaTest {
           assertShownAsWritten(
             frames.composition(listOf(hdr), effects),
             HDR_SLOTS,
-            ExportSpec(hdr = HdrMode.KeepHdr, bitrate = HIGH_BITRATE),
+            ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(HIGH_BITRATE)),
             HDR_FLOOR,
           )
         }
@@ -156,13 +158,13 @@ class FfmpegPreviewFormatMediaTest {
         for ((speed, trim) in HDR_SPEEDS) {
           val sped = Clip(media, trim, speed = speed)
           val length = outputLengthOf(checkNotNull(trim.duration), speed)
-          val slots = HDR_SPED_SLOTS.filter { outputSlotTime(it.toLong(), FILTER_RATE) < length }
+          val slots = HDR_SPED_SLOTS.filter { outputSlotTime(it.toLong(), FrameRate.of(FILTER_RATE)) < length }
           for (effects in listOf(emptyList(), listOf<EffectSpec>(caption))) {
             withClue("$file at $speed") {
               assertShownAsWritten(
                 frames.composition(listOf(sped), effects),
                 slots,
-                ExportSpec(hdr = HdrMode.KeepHdr, bitrate = HIGH_BITRATE),
+                ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(HIGH_BITRATE)),
                 HDR_FLOOR,
               )
             }
@@ -194,13 +196,13 @@ class FfmpegPreviewFormatMediaTest {
   private suspend fun assertShownAsWritten(
     edit: Composition,
     slots: List<Int> = SLOTS,
-    spec: ExportSpec = ExportSpec(bitrate = HIGH_BITRATE),
+    spec: ExportSpec = ExportSpec(videoRate = VideoRate.Fixed(HIGH_BITRATE)),
     floor: EncoderLoss = SDR_FLOOR,
   ) {
     val size = frames.invocationOf(edit).output.size
     val exported = frames.exportedFrames(edit, slots, spec)
     for ((slot, written) in slots.zip(exported)) {
-      val shown = frames.frames(edit, frameTime(slot, FILTER_RATE), 1, spec).single()
+      val shown = frames.frames(edit, frameTime(slot, FrameRate.of(FILTER_RATE)), 1, spec).single()
 
       withClue("slot $slot") {
         compareFrames(written.framed(size), shown.framed(size)).psnrDb shouldBeGreaterThanOrEqual floor.minPsnrDb

@@ -5,10 +5,6 @@ package dev.jordond.filmstrip.webcodecs.internal.interop
 
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
-import kotlin.js.JsArray
-import kotlin.js.JsBoolean
-import kotlin.js.JsNumber
-import kotlin.js.JsString
 import kotlin.js.Promise
 import kotlin.js.definedExternally
 
@@ -122,6 +118,11 @@ internal external class BufferTarget : JsAny {
  * The MP4 container.
  */
 internal external class Mp4OutputFormat : JsAny
+
+/**
+ * The QuickTime container.
+ */
+internal external class MovOutputFormat : JsAny
 
 /**
  * The WebM container, for VP9.

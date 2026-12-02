@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3.internal.bounds
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -32,7 +33,7 @@ class ClipReadsTest {
 
   @Test
   fun aWindowOpensAtTheEarliestTimeAnyClipOverItReads() {
-    val reads = listOf(head, playsOn, standalone).readsFrom(30)
+    val reads = listOf(head, playsOn, standalone).readsFrom(FrameRate.of(30))
 
     reads.getValue(window) shouldBe playsOn.sourceReadAtItsFirstSlot()
     (reads.getValue(window) < 585.milliseconds) shouldBe true
@@ -41,13 +42,13 @@ class ClipReadsTest {
   @Test
   fun aWindowOpensAtTheSameTimeWhicheverClipOverItComesLast() {
     listOf(listOf(playsOn, standalone), listOf(standalone, playsOn)).forEach { clips ->
-      clips.readsFrom(30).getValue(window) shouldBe playsOn.sourceReadAtItsFirstSlot()
+      clips.readsFrom(FrameRate.of(30)).getValue(window) shouldBe playsOn.sourceReadAtItsFirstSlot()
     }
   }
 
   @Test
   fun aWindowOfAClipThatPlaysOnFromNothingOpensAtItsTrimStart() {
-    val reads = listOf(head, standalone).readsFrom(30)
+    val reads = listOf(head, standalone).readsFrom(FrameRate.of(30))
 
     reads.getValue(window) shouldBe 585.milliseconds
     reads.getValue(ClipWindow(source, 110.milliseconds, 585.milliseconds)) shouldBe 110.milliseconds
@@ -73,7 +74,7 @@ class ClipReadsTest {
               displaySize = FRAME,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

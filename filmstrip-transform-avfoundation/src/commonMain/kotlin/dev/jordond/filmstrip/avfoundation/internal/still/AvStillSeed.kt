@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.avfoundation.internal.chain.CoreImageChain
 import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TIMESCALE
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.media.FrameRate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.AVFoundation.AVAssetTrack
@@ -79,7 +80,7 @@ internal sealed interface SeedAttempt {
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun stillSeed(
-  frameRate: Int,
+  frameRate: FrameRate,
   root: String = AppleScratch.defaultRoot,
 ): StillSeed? {
   val lock = seedLockFor(frameRate)
@@ -102,7 +103,7 @@ internal fun stillSeed(
  */
 @OptIn(ExperimentalForeignApi::class)
 private fun seedAsset(
-  frameRate: Int,
+  frameRate: FrameRate,
   root: String,
 ): AVURLAsset? {
   val path = stillSeedPath(frameRate, root)
@@ -121,7 +122,7 @@ private fun seedAsset(
  */
 @OptIn(ExperimentalForeignApi::class)
 private fun openSeed(
-  frameRate: Int,
+  frameRate: FrameRate,
   root: String,
 ): AVURLAsset? {
   val asset =
@@ -140,9 +141,9 @@ private fun openSeed(
  * One name per rate, so [root] holds at most one seed per rate no matter how often the library runs.
  */
 internal fun stillSeedPath(
-  frameRate: Int,
+  frameRate: FrameRate,
   root: String = AppleScratch.defaultRoot,
-): String = root + SEED_NAME + frameRate + SEED_EXTENSION
+): String = root + SEED_NAME + frameRate.numerator + "-" + frameRate.denominator + SEED_EXTENSION
 
 /**
  * The seed movie for [frameRate], read from [stillSeedPath] under [root] and written there first when
@@ -152,7 +153,7 @@ internal fun stillSeedPath(
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun stillSeedAsset(
-  frameRate: Int,
+  frameRate: FrameRate,
   root: String = AppleScratch.defaultRoot,
 ): SeedAttempt {
   val path = stillSeedPath(frameRate, root)
@@ -165,7 +166,7 @@ internal fun stillSeedAsset(
  * One lock a rate, so a write spending its whole budget on a cold encoder holds up nothing but
  * later lowerings at that same rate.
  */
-internal fun seedLockFor(frameRate: Int): NSLock = withSeeds { seedLocks.getOrPut(frameRate) { NSLock() } }
+internal fun seedLockFor(frameRate: FrameRate): NSLock = withSeeds { seedLocks.getOrPut(frameRate) { NSLock() } }
 
 /**
  * Runs [block] holding the lock that every read and write of [seeds] and [seedLocks] goes through.
@@ -186,7 +187,7 @@ private val tableLock = NSLock()
 
 private val seeds = mutableMapOf<String, AVURLAsset?>()
 
-private val seedLocks = mutableMapOf<Int, NSLock>()
+private val seedLocks = mutableMapOf<FrameRate, NSLock>()
 
 /**
  * The asset at [path] when it is a finished seed for [frameRate], or null when it is not.
@@ -198,7 +199,7 @@ private val seedLocks = mutableMapOf<Int, NSLock>()
 @OptIn(ExperimentalForeignApi::class)
 private fun finishedSeed(
   path: String,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): AVURLAsset? {
   if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return null
 
@@ -225,7 +226,7 @@ private fun finishedSeed(
 @OptIn(ExperimentalForeignApi::class)
 private fun writeStillSeed(
   path: String,
-  frameRate: Int,
+  frameRate: FrameRate,
   root: String,
 ): SeedAttempt {
   val staging = root + STAGING_NAME + NSUUID().UUIDString() + SEED_EXTENSION
@@ -241,6 +242,6 @@ private const val SEED_NAME = "filmstrip-still-seed-"
 private const val STAGING_NAME = SEED_NAME + "staging-"
 private const val SEED_EXTENSION = ".mov"
 
-// A rate is a whole number of frames a second, so a seed reading further than this from the cadence
-// its name claims was cut at some other rate.
+// A seed holds a whole number of frames, so one reading further than this from the cadence its name
+// claims was cut at some other rate.
 private const val HALF_FRAME = 0.5

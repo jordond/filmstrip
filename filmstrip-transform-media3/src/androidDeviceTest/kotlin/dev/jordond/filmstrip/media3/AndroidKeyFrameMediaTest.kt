@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
 import io.kotest.assertions.withClue
@@ -52,7 +53,9 @@ class AndroidKeyFrameMediaTest {
   @Test
   fun anIntervalBetweenTwoFramesWritesTheSharedCount() =
     runTest(timeout = TIMEOUT) {
-      assertSpacing(ExportSpec(videoCodec = VideoCodec.H264, frameRate = 25, keyFrameInterval = 500.milliseconds))
+      assertSpacing(
+        ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(25), keyFrameInterval = 500.milliseconds),
+      )
     }
 
   @Test

@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
+import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.MAX_STILL_FRAME
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.videoCodecOf
@@ -49,10 +51,11 @@ internal fun encodingOf(
 ): Phase<Encoding> {
   val spec = ask.spec
   val sourceCodec = videoCodecOf(framing.firstVideo.codec.kind)
+  val container = spec.container.takeIf { streams.keepVideo }
   val video =
-    resolveVideoCodec(spec, ask.device, grade.encodesHdr, ladder, hdrLadder, sourceCodec)
+    resolveVideoCodec(spec, ask.device, grade.encodesHdr, ladder, hdrLadder, sourceCodec, container)
       ?: CodecChoice((if (grade.encodesHdr) hdrLadder else ladder).first(), null).takeIf { ask.writesNoFile }
-      ?: return Phase.Refused(FilmstripError.NoEncoder(spec.videoCodec, NO_ENCODER))
+      ?: return Phase.Refused(noEncoderFor(spec, ask, grade, ladder, hdrLadder, sourceCodec))
   val encoder = ask.device.encoderFor(video.codec)
   val copies = grade.path == ExportPath.Copy
   val requested = framing.requested
@@ -79,7 +82,11 @@ internal fun encodingOf(
     if (copies || !streams.keepVideo) {
       null
     } else {
-      spec.bitrate ?: resolveVideoBitrate(spec.quality ?: DEFAULT_QUALITY, video.codec, outputSize, frameRate)
+      when (val rate = spec.videoRate) {
+        is VideoRate.Fixed -> rate.bitrate
+        is VideoRate.Quality -> resolveVideoBitrate(rate.tier, video.codec, outputSize, frameRate)
+        VideoRate.Auto -> resolveVideoBitrate(DEFAULT_QUALITY, video.codec, outputSize, frameRate)
+      }
     }
   val maxBitrate = encoder?.maxBitrate?.takeIf { asked != null && asked.bitsPerSecond > it.bitsPerSecond }
 
@@ -144,5 +151,21 @@ private fun bitrateClamp(
 }
 
 private const val SIZE_ALIGNMENT = 2
+
+// A container that leaves no codec the device encodes is what refuses, when the device would encode one without it.
+private fun noEncoderFor(
+  spec: ExportSpec,
+  ask: Ask,
+  grade: Grade,
+  ladder: List<VideoCodec>,
+  hdrLadder: List<VideoCodec>,
+  sourceCodec: VideoCodec?,
+): FilmstripError {
+  val container = spec.container
+  val unfiltered = resolveVideoCodec(spec, ask.device, grade.encodesHdr, ladder, hdrLadder, sourceCodec)
+  if (container == null || unfiltered == null) return FilmstripError.NoEncoder(spec.videoCodec, NO_ENCODER)
+  val video = if (grade.encodesHdr) "HDR video" else "video"
+  return FilmstripError.UnsupportedContainer(container, "$container carries no codec this device encodes $video with.")
+}
 
 private const val NO_ENCODER = "This device has no encoder for the requested codec."

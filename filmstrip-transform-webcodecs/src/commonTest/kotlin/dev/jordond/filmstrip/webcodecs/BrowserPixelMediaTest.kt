@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.filters.pixel.PixelPalette
 import dev.jordond.filmstrip.effects.filters.pixel.PixelSignal
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
 import io.kotest.assertions.withClue
@@ -70,7 +71,11 @@ class BrowserPixelMediaTest : BrowserCrtFixture() {
       val preview = previewOf(composition, SPEC)
       try {
         looks.forEachIndexed { index, look ->
-          val frame = preview.frameAt(outputSlotTime(index * CLIP_FRAMES + READ_SLOT, FRAME_RATE)).shouldNotBeNull()
+          val frame =
+            preview
+              .frameAt(
+                outputSlotTime(index * CLIP_FRAMES + READ_SLOT, FrameRate.of(FRAME_RATE)),
+              ).shouldNotBeNull()
           withClue("clip $index") { worstCodes(frame, picture, look) shouldBeLessThan SIGNAL_CODES }
         }
       } finally {

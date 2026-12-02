@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.support.FILTER_RATE
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.channelAt
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.string.shouldContain
@@ -110,7 +111,7 @@ class FfmpegEffectClockMediaTest {
       val plan = draw.composition(listOf(draw.clipOf(WIDTH, HEIGHT, { GREY }, listOf(ChainClockRamp))))
 
       WINDOW_SLOTS.forEach { slot ->
-        val frame = draw.frames(plan, outputSlotTime(slot.toLong(), FILTER_RATE), 1).single()
+        val frame = draw.frames(plan, outputSlotTime(slot.toLong(), FrameRate.of(FILTER_RATE)), 1).single()
         val read = frame.channelAt(WIDTH, WIDTH / 2, HEIGHT / 2, 0)
         val expected = fullCodeAt(slot)
         withClue("slot $slot read $read, expected $expected") {
@@ -156,7 +157,7 @@ class FfmpegEffectClockMediaTest {
 
   // The code the ramp paints on the slot's own time.
   private fun codeAt(slot: Int): Int {
-    val seconds = outputSlotTime(slot.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS)
+    val seconds = outputSlotTime(slot.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS)
     return (LUMA_BLACK + (seconds - RAMP_OPENS) * RAMP_SLOPE).roundToInt()
   }
 

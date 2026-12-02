@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.AudioLowering
@@ -25,6 +26,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
@@ -397,9 +399,11 @@ class AudioLoweringTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = format,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,

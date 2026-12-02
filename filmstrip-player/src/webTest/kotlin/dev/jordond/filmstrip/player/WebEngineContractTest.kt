@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.EngineUnderTest
 import dev.jordond.filmstrip.player.contract.FailingItem
 import dev.jordond.filmstrip.player.contract.Interruption
@@ -80,7 +81,7 @@ class WebEngineContractTest : PlayerEngineContractTest() {
 
   override val claimsLiveParameterRedraw: Boolean = true
 
-  override val fixtureFrameRate: Int = FIXTURE_FRAME_RATE
+  override val fixtureFrameRate: FrameRate = FrameRate.of(FIXTURE_FRAME_RATE)
 
   // A relaxed seek lands on the sync sample at or before the target, which is never further back than this.
   override val relaxedSeekTolerance: Duration = FIXTURE_SYNC_INTERVAL
@@ -204,7 +205,8 @@ class WebEngineContractTest : PlayerEngineContractTest() {
           subject.engine.seekTo(at, SeekAccuracy.Exact)
           awaitContract("the seek to $at to complete") { recorder.seekCompletions.size > seeked }
 
-          val landing = outputSlotTime(outputSlotOf(at, FIXTURE_FRAME_RATE) + 1, FIXTURE_FRAME_RATE)
+          val landing =
+            outputSlotTime(outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE)) + 1, FrameRate.of(FIXTURE_FRAME_RATE))
           val stepped = recorder.seekCompletions.size
           subject.engine.stepFrames(1)
           awaitContract("the frame step from $at to complete") { recorder.seekCompletions.size > stepped }
@@ -231,9 +233,11 @@ class WebEngineContractTest : PlayerEngineContractTest() {
         val duration = recorder.lastState.duration ?: fail("The engine reported no duration to loop within.")
 
         val range = TimeRange.of(LOOP_START, LOOP_END)
-        val wrap = loopWrapOf(range, duration, FIXTURE_FRAME_RATE) ?: fail("The loop range $range has nothing to loop.")
+        val wrap =
+          loopWrapOf(range, duration, FrameRate.of(FIXTURE_FRAME_RATE))
+            ?: fail("The loop range $range has nothing to loop.")
         wrap.reachesEnd shouldBe false
-        val firstSlot = outputSlotTime(wrap.firstSlot, FIXTURE_FRAME_RATE)
+        val firstSlot = outputSlotTime(wrap.firstSlot, FrameRate.of(FIXTURE_FRAME_RATE))
         subject.engine.setLoopRange(range)
 
         val seeks = recorder.seekCompletions.size
@@ -316,13 +320,14 @@ class WebEngineContractTest : PlayerEngineContractTest() {
 
     // A third of a slot past the slot nearest anchor and a third short of it, so one rounds down to it and one up.
     fun eitherSideOf(anchor: Duration): List<Duration> {
-      val slot = outputSlotOf(anchor, FIXTURE_FRAME_RATE)
-      val last = outputSlotOf(CLIP_LENGTH, FIXTURE_FRAME_RATE) - 1
+      val slot = outputSlotOf(anchor, FrameRate.of(FIXTURE_FRAME_RATE))
+      val last = outputSlotOf(CLIP_LENGTH, FrameRate.of(FIXTURE_FRAME_RATE)) - 1
       check(slot in 1 until last - 1) { "Slot $slot and the one after it are not strictly inside the fixture." }
-      val time = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+      val time = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
       return listOf(time + FIXTURE_FRAME_STEP / 3, time - FIXTURE_FRAME_STEP / 3)
     }
 
-    fun slotTimeOf(at: Duration): Duration = outputSlotTime(outputSlotOf(at, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+    fun slotTimeOf(at: Duration): Duration =
+      outputSlotTime(outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
   }
 }

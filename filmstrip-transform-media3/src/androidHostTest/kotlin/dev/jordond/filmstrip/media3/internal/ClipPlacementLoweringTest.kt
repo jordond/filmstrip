@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.AspectRatio
@@ -23,6 +24,7 @@ import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -194,9 +196,11 @@ class ClipPlacementLoweringTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,
@@ -226,7 +230,7 @@ class ClipPlacementLoweringTest {
               displaySize = size,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

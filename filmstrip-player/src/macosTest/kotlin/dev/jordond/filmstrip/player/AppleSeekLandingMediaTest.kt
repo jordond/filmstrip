@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -44,8 +45,8 @@ class AppleSeekLandingMediaTest {
 
       // A tolerant seek can settle on either side of the request, so the slot is read off where the item settled.
       val reported = recorder.seekCompletions.last().position
-      reported shouldBe slotTime(outputSlotOf(engine.itemTime(), FIXTURE_FRAME_RATE))
-      slotTime(outputSlotOf(reported, FIXTURE_FRAME_RATE)) shouldBe reported
+      reported shouldBe slotTime(outputSlotOf(engine.itemTime(), FrameRate.of(FIXTURE_FRAME_RATE)))
+      slotTime(outputSlotOf(reported, FrameRate.of(FIXTURE_FRAME_RATE))) shouldBe reported
 
       engine.drainCallbacks()
       recorder.playhead shouldBe reported
@@ -69,7 +70,7 @@ class AppleSeekLandingMediaTest {
   @Test
   fun `a seek to the duration lands on the last slot`() =
     withLoadedEngine { engine, recorder ->
-      val last = slotTime(outputSlotOf(CLIP_LENGTH, FIXTURE_FRAME_RATE) - 1)
+      val last = slotTime(outputSlotOf(CLIP_LENGTH, FrameRate.of(FIXTURE_FRAME_RATE)) - 1)
       engine.seekAndAwait(recorder, CLIP_LENGTH, SeekAccuracy.Exact)
 
       recorder.seekCompletions.last().position shouldBe last
@@ -95,7 +96,7 @@ class AppleSeekLandingMediaTest {
   fun `a pause past the middle of a slot reports the next slot and moves the picture on to it`() =
     withLoadedEngine { engine, recorder ->
       val from = PROBE_POSITIONS.first()
-      val slot = outputSlotOf(from, FIXTURE_FRAME_RATE)
+      val slot = outputSlotOf(from, FrameRate.of(FIXTURE_FRAME_RATE))
       val next = slotTime(slot + 1)
       engine.seekAndAwait(recorder, from, SeekAccuracy.Exact)
 
@@ -110,9 +111,9 @@ class AppleSeekLandingMediaTest {
       withClue("The clock read $stopping as the pause was made, past the middle of slot $slot.") {
         (stopping < next) shouldBe true
         recorder.playhead shouldBe next
-        outputSlotOf(engine.itemTime(), FIXTURE_FRAME_RATE) shouldBe slot + 1
+        outputSlotOf(engine.itemTime(), FrameRate.of(FIXTURE_FRAME_RATE)) shouldBe slot + 1
         val read = engine.readback.awaitFrame(next)
-        outputSlotOf(read.presentationTime, FIXTURE_FRAME_RATE) shouldBe slot + 1
+        outputSlotOf(read.presentationTime, FrameRate.of(FIXTURE_FRAME_RATE)) shouldBe slot + 1
       }
     }
 
@@ -120,7 +121,7 @@ class AppleSeekLandingMediaTest {
   fun `a pause before the middle of a slot reports the clock and leaves the picture`() =
     withLoadedEngine { engine, recorder ->
       val from = PROBE_POSITIONS.first()
-      val slot = outputSlotOf(from, FIXTURE_FRAME_RATE)
+      val slot = outputSlotOf(from, FrameRate.of(FIXTURE_FRAME_RATE))
       engine.seekAndAwait(recorder, from, SeekAccuracy.Exact)
 
       engine.play()
@@ -131,7 +132,7 @@ class AppleSeekLandingMediaTest {
       val stopped = engine.itemTime()
 
       withClue("The clock stopped at $stopped, short of the middle of slot $slot.") {
-        outputSlotOf(stopped, FIXTURE_FRAME_RATE) shouldBe slot
+        outputSlotOf(stopped, FrameRate.of(FIXTURE_FRAME_RATE)) shouldBe slot
         recorder.playhead shouldBe stopped
       }
     }
@@ -149,7 +150,7 @@ class AppleSeekLandingMediaTest {
         engine.drainCallbacks()
 
         val rested = engine.itemTime()
-        val settled = slotTime(outputSlotOf(rested, FIXTURE_FRAME_RATE))
+        val settled = slotTime(outputSlotOf(rested, FrameRate.of(FIXTURE_FRAME_RATE)))
         withClue("The clock came to rest at $rested.") {
           recorder.playhead shouldBeIn listOf(rested, settled)
         }
@@ -179,7 +180,7 @@ class AppleSeekLandingMediaTest {
   private fun AvPlayerEngine.itemTime(): Duration =
     platformPlayer.currentItem?.currentTime()?.toDuration() ?: fail("the player holds no item")
 
-  private fun slotTime(slot: Long): Duration = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+  private fun slotTime(slot: Long): Duration = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
 
   private companion object {
     // Slow enough that the clock spends most of a second in each slot, so the wait sees it inside the stretch it waits

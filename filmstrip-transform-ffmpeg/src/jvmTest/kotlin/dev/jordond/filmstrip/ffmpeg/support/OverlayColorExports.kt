@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.CODE_TOLERANCE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_BITRATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_HDR_SPEC
@@ -64,7 +65,13 @@ internal suspend fun FfmpegExportFixture.assertSdrLandings(
   landings.chunked(CORNERS.size).forEachIndexed { batch, pictures ->
     val overlays = overlaysOf(pictures)
     val exported =
-      exportedOverFill(landscape, overlays, BAR_FILL, ExportSpec(bitrate = COLOR_READ_BITRATE), "$name-sdr-$batch")
+      exportedOverFill(
+        landscape,
+        overlays,
+        BAR_FILL,
+        ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
+        "$name-sdr-$batch",
+      )
     pictures.zip(overlays).forEach { (picture, overlay) ->
       val (x, y) = probeOf(overlay, exported)
       val read =

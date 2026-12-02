@@ -3,6 +3,9 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 import dev.jordond.filmstrip.effect.FilterArgument
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.periodText
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -22,7 +25,7 @@ internal fun tailNodes(
   outputSize: Size,
   rect: PixelRect,
   padColor: String,
-  frameRate: Int,
+  frameRate: FrameRate,
   pixelFormat: String,
   slots: Long,
   grid: ChromaGrid,
@@ -115,7 +118,7 @@ private val EIGHT_BIT_420 = setOf("yuv420p", "yuva420p")
  * else.
  */
 internal fun trailingNodes(
-  frameRate: Int,
+  frameRate: FrameRate,
   pixelFormat: String,
   slots: Long,
 ): List<FilterNode> =
@@ -130,8 +133,8 @@ internal fun trailingNodes(
     // unchanged. setpts truncates to whole ticks, so the move is a slot rounded up to the next tick,
     // which on a time base coarser than a slot is one tick. Any time past the slot only holds the
     // last frame, which the clones after fps do anyway.
-    FilterNode("setpts", "expr" to "PTS+eq(PTS,PREV_INPTS)*ceil(1/($frameRate*TB))"),
-    FilterNode("fps", "fps" to frameRate.toString()),
+    FilterNode("setpts", "expr" to "PTS+eq(PTS,PREV_INPTS)*ceil(${frameRate.periodText}/TB)"),
+    FilterNode("fps", "fps" to frameRate.ratioText),
     FilterNode("tpad", "stop_mode" to "clone", "stop" to HELD_FRAMES.toString()),
     FilterNode("trim", "end_frame" to slots.toString()),
     FilterNode("setpts", "expr" to "PTS-STARTPTS"),

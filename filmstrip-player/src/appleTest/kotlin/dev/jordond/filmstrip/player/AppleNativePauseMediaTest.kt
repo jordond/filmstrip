@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -47,8 +48,8 @@ class AppleNativePauseMediaTest {
   fun `a native pause inside a loop range plays no further lap`(): TestResult =
     stopsWithThePlayer(
       TimeRange.of(
-        outputSlotTime(LOOP_FIRST_SLOT, FIXTURE_FRAME_RATE),
-        outputSlotTime(LOOP_END_SLOT, FIXTURE_FRAME_RATE),
+        outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)),
+        outputSlotTime(LOOP_END_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)),
       ),
     )
 
@@ -82,7 +83,8 @@ class AppleNativePauseMediaTest {
           engine.platformPlayer.currentItem
             ?.currentTime()
             ?.toDuration() ?: fail("the player holds no item")
-        outputSlotOf(stoppedAt, FIXTURE_FRAME_RATE) shouldBe outputSlotOf(clock, FIXTURE_FRAME_RATE)
+        outputSlotOf(stoppedAt, FrameRate.of(FIXTURE_FRAME_RATE)) shouldBe
+          outputSlotOf(clock, FrameRate.of(FIXTURE_FRAME_RATE))
 
         val lapsMark = recorder.events.size
         val positionsMark = recorder.playheads.size

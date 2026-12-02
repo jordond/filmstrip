@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -17,9 +18,9 @@ import kotlin.time.Duration.Companion.microseconds
 @InternalFilmstripApi
 public class CamcorderOsd(
   public val spec: Camcorder,
-  frameRate: Float?,
+  frameRate: FrameRate?,
 ) {
-  internal val rate: Double = frameRate?.toDouble()?.takeIf { it > 0.0 } ?: OsdParams.FALLBACK_FRAME_RATE
+  internal val rate: Double = frameRate?.toDouble() ?: OsdParams.FALLBACK_FRAME_RATE
 
   // The display holds still between ticks of OsdParams.STATE_CLOCK_MICROS, so every change lands on that clock.
   internal fun stateAt(time: Duration): OsdState = osdStateAt(spec, onStateClock(time.inWholeMicroseconds), rate)

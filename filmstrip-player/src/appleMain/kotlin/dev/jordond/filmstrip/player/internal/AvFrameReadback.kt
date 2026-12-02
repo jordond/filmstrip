@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
@@ -77,7 +78,7 @@ internal class AvFrameReadback(
   private val composition: () -> AvComposition?,
   private val policy: () -> PreviewQualityPolicy,
   private val renderScale: () -> Float,
-  private val frameRate: () -> Int?,
+  private val frameRate: () -> FrameRate?,
   private val deadline: Duration = AV_READBACK_DEADLINE,
   private val generate: FrameGeneration = ::generateFrame,
 ) : PreviewFrameReadback {

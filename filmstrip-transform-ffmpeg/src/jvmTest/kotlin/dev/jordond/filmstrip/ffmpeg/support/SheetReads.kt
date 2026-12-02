@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.test.SpriteSheets
@@ -60,7 +61,7 @@ internal object SheetReads {
     spec: ImageOverlay,
     span: TimeRange,
     slot: Long,
-    rate: Int,
+    rate: FrameRate,
   ): Int = timelineOf(checkNotNull(spec.sheet)).frameOnSlot(spec.drawnRangeWithin(span).start, slot, rate)
 
   /**
@@ -215,7 +216,7 @@ internal object SheetReads {
    * A flat clip long enough to export [length] of at [rate], with nothing on it the sheet could be mistaken for.
    */
   fun backdrop(
-    rate: Int,
+    rate: FrameRate,
     length: Duration,
   ): File = indexedClip(rate, length, blue = BACKDROP_BLUE)
 

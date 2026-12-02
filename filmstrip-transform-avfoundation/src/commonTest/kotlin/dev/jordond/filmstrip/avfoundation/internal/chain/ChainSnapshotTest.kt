@@ -4,11 +4,13 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
@@ -57,15 +59,15 @@ class ChainSnapshotTest {
 
   @Test
   fun `the frame rate is the output's own`() {
-    snapshot(encodesHdr = false, frameRate = 24).compositionAttributes.frameRate shouldBe 24f
+    snapshot(encodesHdr = false, frameRate = FrameRate.of(24)).compositionAttributes.frameRate shouldBe FrameRate.of(24)
   }
 
   private fun snapshot(
     encodesHdr: Boolean,
-    frameRate: Int = 30,
+    frameRate: FrameRate = FrameRate.of(30),
   ): ChainSnapshot = ChainSnapshot(resolved(frameRate), spans = emptyList(), encodesHdr = encodesHdr)
 
-  private fun resolved(frameRate: Int): ResolvedComposition =
+  private fun resolved(frameRate: FrameRate): ResolvedComposition =
     ResolvedComposition(
       tracks = emptyList(),
       compositionEffects = emptyList(),
@@ -78,6 +80,8 @@ class ChainSnapshotTest {
           frameRate = frameRate,
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = LAYOUT,
       fill = Fill.Black,

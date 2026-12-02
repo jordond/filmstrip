@@ -16,9 +16,12 @@ import dev.jordond.filmstrip.effects.color.then
 import dev.jordond.filmstrip.effects.color.toColumnMajor4x4
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
+import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.earliestReadTime
 import dev.jordond.filmstrip.transform.internal.geometry.coverScale
@@ -34,8 +37,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.drawnRect
 import dev.jordond.filmstrip.transform.internal.resolve.effectsOverFill
 import dev.jordond.filmstrip.transform.internal.resolve.effectsUnderFill
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
-import dev.jordond.filmstrip.webcodecs.internal.interop.MP4
-import dev.jordond.filmstrip.webcodecs.internal.interop.containerFor
 import dev.jordond.filmstrip.webcodecs.internal.interop.muxCodecKey
 import dev.jordond.filmstrip.webcodecs.internal.interop.webCodecString
 import kotlin.math.roundToInt
@@ -53,11 +54,12 @@ import kotlin.time.DurationUnit
  * @property videoEncoding The video encoder [BrowserEncoder] opens, or null on an audio-only render and on a
  * [dev.jordond.filmstrip.export.ExportPath.Copy] render, which never opens one. [BrowserStreamCopy] always writes mp4
  * regardless of what a copy's source codec would map to.
- * @property container The container the file is written in, from [containerFor]. A copy is always mp4, since
+ * @property container The container the file is written in, as the plan resolved it. A copy is always MP4, since
  * [BrowserStreamCopy] writes nothing else.
  * @property audioCodec The codec the plan writes audio with, [AudioCodec.None] when it writes none.
  * @property audioFormat The format the composition's audio is normalised to, or null when there is
  * none to mix.
+ * @property audioBitrate The audio bitrate the plan settled on, or null when no audio is encoded.
  * @property mixAudioEffects The composition's audio effects, run on the finished mix in this order.
  * @property audioTracks Every track of the negotiated composition, video and audio-only alike, for
  * [BrowserAudioMix] to mix. [clips] carries only the primary track's video.
@@ -79,11 +81,11 @@ internal class BrowserRender(
   val writesVideo: Boolean,
   val clips: List<RenderedClip>,
   val duration: Duration,
-  val frameRate: Int,
+  val frameRate: FrameRate,
   val width: Int,
   val height: Int,
   val videoEncoding: VideoEncoding?,
-  val container: String,
+  val container: Container,
   val audioCodec: AudioCodec,
   val bitrate: Int,
   val keyFrameSpacing: Int,
@@ -91,6 +93,7 @@ internal class BrowserRender(
   val estimatedFrames: Long,
   val adjustments: List<Adjustment>,
   val audioFormat: AudioFormat?,
+  val audioBitrate: Int?,
   val audioTracks: List<ResolvedTrack>,
   val fill: Fill,
   val hdrTransfer: HdrTransfer?,
@@ -103,7 +106,7 @@ internal class BrowserRender(
    * How long one output slot runs in microseconds at [frameRate]. Every pass that walks the output frame by frame
    * steps on by this, and it is the duration each encoded frame carries.
    */
-  val stepUs: Double = MICROS_PER_SECOND / frameRate
+  val stepUs: Double = MICROS_PER_SECOND / frameRate.toDouble()
 
   /**
    * Where output [slot] sits on the composition timeline in microseconds at [frameRate], read off the shared grid.
@@ -187,7 +190,7 @@ internal fun browserRenderOf(
       } else {
         null
       },
-    container = if (encodes) containerFor(videoCodec, plan.output.audioCodec, plan.hdrTransfer != null) else MP4,
+    container = plan.output.container,
     audioCodec = plan.output.audioCodec,
     // Handed to mediabunny as an Int, since a Kotlin Long is no JS number. No encoder takes a rate near the cap.
     bitrate =
@@ -213,6 +216,7 @@ internal fun browserRenderOf(
     estimatedFrames = leadFrames + clips.sumOf { it.frames + it.heldFrames },
     adjustments = plan.adjustments,
     audioFormat = plan.output.audioFormat,
+    audioBitrate = plan.output.audioBitrateAsInt(),
     audioTracks = plan.tracks,
     mixAudioEffects = plan.mixAudioEffects,
     fill = plan.fill,
@@ -236,7 +240,7 @@ private fun renderedClip(
   heldFrames: Long,
   toneMaps: Boolean,
   fill: Fill,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): RenderedClip {
   resolved.effects.requireDrawable()
   val raw = track.clips[resolved.sourceIndex]
@@ -318,11 +322,11 @@ private fun audioOnlyRender(plan: ResolvedComposition): BrowserRender =
     writesVideo = false,
     clips = emptyList(),
     duration = plan.duration,
-    frameRate = 0,
+    frameRate = plan.output.frameRate,
     width = 0,
     height = 0,
     videoEncoding = null,
-    container = containerFor(null, plan.output.audioCodec),
+    container = plan.output.container,
     audioCodec = plan.output.audioCodec,
     bitrate = 0,
     keyFrameSpacing = 0,
@@ -330,12 +334,16 @@ private fun audioOnlyRender(plan: ResolvedComposition): BrowserRender =
     estimatedFrames = 0,
     adjustments = plan.adjustments,
     audioFormat = plan.output.audioFormat,
+    audioBitrate = plan.output.audioBitrateAsInt(),
     audioTracks = plan.tracks,
     mixAudioEffects = plan.mixAudioEffects,
     fill = plan.fill,
     hdrTransfer = null,
     compositionOverlays = emptyList(),
   )
+
+// Handed to mediabunny as an Int, since a Kotlin Long is no JS number. No audio codec's range comes near the cap.
+private fun OutputFormat.audioBitrateAsInt(): Int? = audioBitrate?.bitsPerSecond?.toInt()
 
 private fun List<ResolvedEffect>.textureMatrix(): TextureMatrix = TextureMatrix.of(map { it.effect.pass })
 

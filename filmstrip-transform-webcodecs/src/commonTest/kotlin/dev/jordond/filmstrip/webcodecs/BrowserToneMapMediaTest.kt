@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -318,13 +319,19 @@ class BrowserToneMapMediaTest {
 
     val TONE_MAP =
       ExportSpec(
-        bitrate = MEASURING_BITRATE,
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
         videoCodec = VideoCodec.H264,
         audioCodec = AudioCodec.None,
         hdr = HdrMode.ToneMapToSdr,
       )
-    val KEEP = ExportSpec(bitrate = MEASURING_BITRATE, audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
-    val AUTO = ExportSpec(bitrate = MEASURING_BITRATE, videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None)
+    val KEEP =
+      ExportSpec(videoRate = VideoRate.Fixed(MEASURING_BITRATE), audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
+    val AUTO =
+      ExportSpec(
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
+        videoCodec = VideoCodec.H264,
+        audioCodec = AudioCodec.None,
+      )
 
     val PQ_PATCHES =
       listOf(

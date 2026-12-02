@@ -21,9 +21,11 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.media3ExportEngine
@@ -213,7 +215,13 @@ internal suspend fun export(
 ): File {
   val engine = media3ExportEngine(CONTRACT_COMPONENTS)
   val plan =
-    when (val verdict = engine.plan(composition, ExportSpec(bitrate = PREVIEW_PARITY_EXPORT_BITRATE, hdr = hdr))) {
+    when (
+      val verdict =
+        engine.plan(
+          composition,
+          ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE), hdr = hdr),
+        )
+    ) {
       is Verdict.Capable -> verdict.plan
       is Verdict.Degraded -> verdict.plan
       is Verdict.Incapable -> fail("the export refused the fixture: ${verdict.reasons.map { it.message }}")
@@ -223,7 +231,7 @@ internal suspend fun export(
   if (finished is ExportStatus.Failure) fail("the export failed: ${finished.error.message}")
   val success = finished as? ExportStatus.Success ?: fail("the export ended on $finished")
   return when (val output = success.output) {
-    is MediaSink.Path -> File(output.path)
+    is MediaOutput.File -> File(output.path)
     else -> fail("a finished export resolves to a real path, and gave $output")
   }
 }

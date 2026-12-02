@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_OPUS_ENCODER
@@ -98,7 +99,7 @@ internal fun greyFrame(
   index: Int,
   width: Int = 64,
   height: Int = 64,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
 ): VideoSample {
   val pixels = ByteArray(width * height * 4) { if (it % 4 == 3) -1 else GREY }
   return VideoSample(
@@ -107,8 +108,8 @@ internal fun greyFrame(
       .put("format", "RGBA")
       .put("codedWidth", width)
       .put("codedHeight", height)
-      .put("timestamp", index.toDouble() / frameRate)
-      .put("duration", 1.0 / frameRate)
+      .put("timestamp", index.toDouble() / frameRate.toDouble())
+      .put("duration", 1.0 / frameRate.toDouble())
       .build(),
   )
 }

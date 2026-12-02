@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.color.createCodeSpace
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeLessThan
@@ -294,7 +295,7 @@ class PixelCoreImageHardwareTest {
       layoutSize = size,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange(0.seconds, 4.seconds),
       opaque = NormalizedRect.Full,
       previewClock = null,

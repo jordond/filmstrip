@@ -4,6 +4,7 @@ import android.net.Uri
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -95,7 +96,7 @@ class MissingContextTest {
     runTest {
       val written = writeStill(BYTES, MediaSink.Temporary, StillFormat.Png).shouldBeInstanceOf<StillWrite.Success>()
 
-      val path = written.output.shouldBeInstanceOf<MediaSink.Path>().path
+      val path = written.output.shouldBeInstanceOf<MediaOutput.File>().path
       try {
         path shouldStartWith File(System.getProperty("java.io.tmpdir").shouldNotBeNull()).path
         File(path).readBytes().toList() shouldBe BYTES.toList()

@@ -38,8 +38,8 @@ internal fun drift(
       return "The written file's video codec is ${video.codec.name}, and the plan asked for ${expected.videoCodec}."
     }
     val actual = video.frameRate
-    if (actual != null && abs(actual - expected.frameRate) > FRAME_RATE_TOLERANCE) {
-      return "The written file runs at $actual fps, and the plan asked for ${expected.frameRate}."
+    if (actual != null && abs(actual.toDouble() - expected.frameRate.toDouble()) > FRAME_RATE_TOLERANCE) {
+      return "The written file runs at $actual, and the plan asked for ${expected.frameRate}."
     }
   }
   expected.audioFormat?.let { planned ->

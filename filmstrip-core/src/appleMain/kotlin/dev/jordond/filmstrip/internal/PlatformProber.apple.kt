@@ -223,7 +223,7 @@ internal actual class PlatformProber internal constructor(
       displaySize = displaySizeOf(coded, rotation, format.pixelAspectRatio),
       rotationDegrees = rotation,
       pixelAspectRatio = format.pixelAspectRatio,
-      frameRate = frameRate(),
+      frameRate = frameRate()?.let { frameRateOf(it.toDouble()) },
       codec = format.codec,
       bitDepth = format.bitDepth,
       colorSpace = format.colorSpace,

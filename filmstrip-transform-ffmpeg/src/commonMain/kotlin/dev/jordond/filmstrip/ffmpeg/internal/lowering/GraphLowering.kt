@@ -11,8 +11,8 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.DEFAULT_BYTES_ROOT
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.internal.periodText
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.negotiation.takesSquarePixels
@@ -206,7 +206,7 @@ internal class GraphLowering(
           val concat = FilterNode("concat", "n" to segments.size.toString(), "v" to "1", "a" to "0")
           graph.chain(
             segments,
-            listOf(concat, FilterNode("copy"), FilterNode("settb", "expr" to "1/$frameRate")),
+            listOf(concat, FilterNode("copy"), FilterNode("settb", "expr" to frameRate.periodText)),
             label,
           )
         }

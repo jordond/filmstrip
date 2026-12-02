@@ -11,6 +11,7 @@ val browserFixtures =
     name = "browser",
     specs =
       listOf(
+        SharedFixtures.Ntsc,
         SharedFixtures.ThreeAudio,
         SharedFixtures.ThreeAudioGapped,
         SharedFixtures.ThreeAudioMatroska,

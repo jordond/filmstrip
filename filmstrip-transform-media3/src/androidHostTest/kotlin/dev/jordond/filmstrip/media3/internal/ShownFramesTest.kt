@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -43,12 +44,12 @@ class ShownFramesTest {
       val step = MICROS_PER_SECOND / rate
       val onset =
         (0L..Long.MAX_VALUE).first { slot ->
-          outputSlotTime(slot, rate).inWholeMicroseconds - slot * step + SKIPPED >= step
+          outputSlotTime(slot, FrameRate.of(rate)).inWholeMicroseconds - slot * step + SKIPPED >= step
         }
-      val clip = clipOf(rate, outputSlotTime(onset + RUN_PAST, rate) * SPEED)
+      val clip = clipOf(FrameRate.of(rate), outputSlotTime(onset + RUN_PAST, FrameRate.of(rate)) * SPEED)
       val samples = (0L until (onset + RUN_PAST + 2) * SKIP_EVERY).map { (it * MICROS_PER_SECOND / rate).microseconds }
       val bounds = FrameBounds(samples, samples.last() + (MICROS_PER_SECOND / rate).microseconds)
-      val frames = checkNotNull(ShownFrames.of(clip, bounds, rate))
+      val frames = checkNotNull(ShownFrames.of(clip, bounds, FrameRate.of(rate)))
       val mapper = SpeedProviderMapper(SlotPace(frames, SPEED))
 
       val decoded =
@@ -62,10 +63,13 @@ class ShownFramesTest {
           if (keeps) tick = if (tick < 0) written + step else tick + step
           keeps
         }
-      val expected = outputSlotsOf(clip.span, rate).map { outputSlotTime(it, rate).inWholeMicroseconds }
+      val expected =
+        outputSlotsOf(clip.span, FrameRate.of(rate)).map {
+          outputSlotTime(it, FrameRate.of(rate)).inWholeMicroseconds
+        }
 
       withClue("at $rate fps") {
-        outputSlotTime(onset, rate) shouldBeGreaterThan past
+        outputSlotTime(onset, FrameRate.of(rate)) shouldBeGreaterThan past
         kept.take(onset.toInt() + 1) shouldBe expected.take(onset.toInt() + 1)
         kept[onset.toInt() + 1] shouldNotBe expected[onset.toInt() + 1]
       }
@@ -74,27 +78,27 @@ class ShownFramesTest {
 
   @Test
   fun `a source slower than the output repeats each sample on the slots after the one it is written on`() {
-    assertRepeatsFillEverySlot(sourceRate = 24, rate = 30, speed = 1.0)
+    assertRepeatsFillEverySlot(sourceRate = 24, rate = FrameRate.of(30), speed = 1.0)
   }
 
   @Test
   fun `a source slower than an off grid output repeats on the slots its samples fall short of`() {
-    assertRepeatsFillEverySlot(sourceRate = 24, rate = 25, speed = 1.0)
+    assertRepeatsFillEverySlot(sourceRate = 24, rate = FrameRate.of(25), speed = 1.0)
   }
 
   @Test
   fun `a clip slowed to half repeats each sample on every slot it holds`() {
-    assertRepeatsFillEverySlot(sourceRate = 30, rate = 30, speed = 0.5)
+    assertRepeatsFillEverySlot(sourceRate = 30, rate = FrameRate.of(30), speed = 0.5)
   }
 
   @Test
   fun `a clip slowed inside the range repeats each sample on every slot it holds`() {
-    assertRepeatsFillEverySlot(sourceRate = 30, rate = 25, speed = 0.7)
+    assertRepeatsFillEverySlot(sourceRate = 30, rate = FrameRate.of(25), speed = 0.7)
   }
 
   @Test
   fun `a clip that shows each sample once repeats none`() {
-    val frames = framesOf(sourceRate = 30, rate = 30, speed = 1.0).first
+    val frames = framesOf(sourceRate = 30, rate = FrameRate.of(30), speed = 1.0).first
 
     frames.repeatsUs shouldBe emptyMap()
   }
@@ -103,7 +107,7 @@ class ShownFramesTest {
   // the shared rule says shows the sample written before it.
   private fun assertRepeatsFillEverySlot(
     sourceRate: Int,
-    rate: Int,
+    rate: FrameRate,
     speed: Double,
   ) {
     val (frames, clip, samples) = framesOf(sourceRate, rate, speed)
@@ -129,18 +133,18 @@ class ShownFramesTest {
 
   private fun framesOf(
     sourceRate: Int,
-    rate: Int,
+    rate: FrameRate,
     speed: Double,
   ): Triple<ShownFrames, ResolvedClip, List<Duration>> {
     val length = 1.seconds
-    val clip = clipOf(sourceRate, length, speed)
+    val clip = clipOf(FrameRate.of(sourceRate), length, speed)
     val samples = (0L..sourceRate * 2L).map { (it * MICROS_PER_SECOND / sourceRate).microseconds }
     val bounds = FrameBounds(samples, samples.last() + (MICROS_PER_SECOND / sourceRate).microseconds)
     return Triple(checkNotNull(ShownFrames.of(clip, bounds, rate)), clip, samples)
   }
 
   private fun clipOf(
-    rate: Int,
+    rate: FrameRate,
     length: Duration,
     speed: Double = SPEED,
   ): ResolvedClip =
@@ -155,7 +159,7 @@ class ShownFramesTest {
               displaySize = FRAME,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = rate.toFloat(),
+              frameRate = rate,
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

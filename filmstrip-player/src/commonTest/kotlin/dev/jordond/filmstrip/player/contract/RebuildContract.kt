@@ -5,6 +5,8 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.SetCompositionResult
@@ -19,7 +21,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestResult
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
@@ -35,7 +36,7 @@ import kotlin.time.TimeSource
 internal class RebuildContract(
   private val createEngine: (CoroutineScope) -> EngineUnderTest,
   private val fixture: Composition,
-  private val rate: Int,
+  private val rate: FrameRate,
 ) {
   /**
    * Plays from the start of the composition, rebuilds it, and checks the playhead never steps back and makes no more
@@ -302,11 +303,11 @@ internal class RebuildContract(
 internal fun offGrid(
   duration: Duration,
   fraction: Double,
-  rate: Int,
+  rate: FrameRate,
   thirds: Int,
 ): Duration {
   val slot = outputSlotOf(duration * fraction, rate)
   val last = outputSlotOf(duration, rate) - 1
   check(slot in 1 until last) { "Slot $slot is not strictly inside $duration at $rate fps." }
-  return outputSlotTime(slot, rate) + (1.seconds / rate / 3) * thirds
+  return outputSlotTime(slot, rate) + (rate.period / 3) * thirds
 }

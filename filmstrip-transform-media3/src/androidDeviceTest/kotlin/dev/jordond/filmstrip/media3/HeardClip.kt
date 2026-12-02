@@ -5,9 +5,10 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * A composition whose audio is [clip]'s alone.
@@ -19,9 +20,9 @@ import kotlin.time.Duration.Companion.seconds
 internal fun compositionHearing(
   clip: Clip,
   picture: MediaSource,
-  frameRate: Int = DEFAULT_FRAME_RATE,
+  frameRate: FrameRate = FrameRate.of(DEFAULT_FRAME_RATE),
 ): Composition {
-  val frame = 1.seconds / frameRate
+  val frame = frameRate.period
   if (checkNotNull(clip.duration) >= frame) return Composition(listOf(Track(listOf(clip))))
   val still = Clip(picture, TimeRange.of(Duration.ZERO, frame))
   return Composition(

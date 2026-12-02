@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.resolve.flatGain
 import dev.jordond.filmstrip.transform.internal.runLengthOf
@@ -106,7 +107,7 @@ private const val PRIMARY_LAYS_NOTHING = "The primary track starts at or after t
 
 private fun primaryCoversNoFrame(
   run: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): String =
-  "The primary track's video runs $run, starting and ending on the same output frame at $frameRate fps, so " +
+  "The primary track's video runs $run, starting and ending on the same output frame at $frameRate, so " +
     "it covers none."

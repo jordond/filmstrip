@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.avfoundation.internal.laidPlan
 import dev.jordond.filmstrip.avfoundation.internal.laidTrack
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -218,7 +219,7 @@ internal class WriterSessionRig(
       outcome = outcome,
       queue = queue,
       composition = composition(),
-      clockFrameRate = clockFrameRate,
+      clockFrameRate = clockFrameRate?.let { FrameRate.of(it) },
       videoSlots = videoSlots,
       copyVideoPackets = null,
       failure = { error, side ->

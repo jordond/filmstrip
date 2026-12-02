@@ -30,7 +30,9 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.FlipAxis
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.AuthoredColors
@@ -94,8 +96,8 @@ class BrowserOverlayExportMediaTest {
       val under = frames.first().around(rect.middleX, rect.middleY)
       val over = frames.last().around(rect.middleX, rect.middleY)
       for (at in listOf(RAMP / 4, RAMP * 3 / 4)) {
-        val slot = outputSlotOf(at, FRAME_RATE)
-        val opacity = badge.frameAt(outputSlotTime(slot, FRAME_RATE), span).shouldNotBeNull().opacity
+        val slot = outputSlotOf(at, FrameRate.of(FRAME_RATE))
+        val opacity = badge.frameAt(outputSlotTime(slot, FrameRate.of(FRAME_RATE)), span).shouldNotBeNull().opacity
         val drawn = frames[slot.toInt()].around(rect.middleX, rect.middleY)
         assertReads(under.towards(over, opacity), drawn, "slot $slot at $opacity", OverlayPixels.ENCODED_TOLERANCE)
       }
@@ -260,8 +262,14 @@ class BrowserOverlayExportMediaTest {
     runTest {
       val badge = ImageOverlay(IMAGE, Corner.TopEnd, animation = fade(inDuration = BED_LENGTH))
       val primary =
-        makeClip(width = WIDTH, height = HEIGHT, frames = FRAME_RATE, frameRate = FRAME_RATE, color = Rgb.Blue)
-      val bed = makeClip(width = WIDTH, height = HEIGHT, frames = BED_FRAMES, frameRate = FRAME_RATE)
+        makeClip(
+          width = WIDTH,
+          height = HEIGHT,
+          frames = FRAME_RATE,
+          frameRate = FrameRate.of(FRAME_RATE),
+          color = Rgb.Blue,
+        )
+      val bed = makeClip(width = WIDTH, height = HEIGHT, frames = BED_FRAMES, frameRate = FrameRate.of(FRAME_RATE))
       val composition =
         Composition(
           tracks =
@@ -304,10 +312,10 @@ class BrowserOverlayExportMediaTest {
 
       try {
         for (at in listOf(RAMP / 4, RAMP * 3 / 4)) {
-          val slot = outputSlotOf(at, FRAME_RATE)
+          val slot = outputSlotOf(at, FrameRate.of(FRAME_RATE))
           val drawn =
             withClue("no preview frame at $at") {
-              preview.frameAt(outputSlotTime(slot, FRAME_RATE)).shouldNotBeNull()
+              preview.frameAt(outputSlotTime(slot, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
             }
           val column = (rect.middleX * drawn.size.width).toInt()
           val row = (rect.middleY * drawn.size.height).toInt()
@@ -336,7 +344,8 @@ class BrowserOverlayExportMediaTest {
     start: Duration = Duration.ZERO,
     fill: Fill = Fill.Black,
   ): Composition {
-    val clip = makeClip(width = WIDTH, height = HEIGHT, frames = frames, frameRate = FRAME_RATE, color = Rgb.Blue)
+    val clip =
+      makeClip(width = WIDTH, height = HEIGHT, frames = frames, frameRate = FrameRate.of(FRAME_RATE), color = Rgb.Blue)
     return Composition(
       tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip), effects = clipEffects)), start = start)),
       effects = effects,
@@ -355,13 +364,19 @@ class BrowserOverlayExportMediaTest {
     fill: Fill = Fill.Solid(AuthoredColors.MID_GREY),
   ): Composition {
     val landscape =
-      makeClip(width = WIDTH, height = HEIGHT, frames = SHORT_FRAMES, frameRate = FRAME_RATE, color = Rgb.Green)
+      makeClip(
+        width = WIDTH,
+        height = HEIGHT,
+        frames = SHORT_FRAMES,
+        frameRate = FrameRate.of(FRAME_RATE),
+        color = Rgb.Green,
+      )
     val portrait =
       makeClip(
         width = PORTRAIT.width,
         height = PORTRAIT.height,
         frames = SHORT_FRAMES,
-        frameRate = FRAME_RATE,
+        frameRate = FrameRate.of(FRAME_RATE),
         color = Rgb.Blue,
       )
     return Composition(
@@ -388,7 +403,7 @@ class BrowserOverlayExportMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = (statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()).shouldNotBeNull()
-    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri))
+    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url))
   }
 
   private fun engine(): BrowserExportEngine =
@@ -427,7 +442,7 @@ class BrowserOverlayExportMediaTest {
     const val BED_FRAMES = 75
     val BED_LENGTH = 3.seconds
 
-    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FRAME_RATE)
+    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(FRAME_RATE))
 
     // Every held slot goes through the encoder again.
     const val HELD_TOLERANCE = 8f

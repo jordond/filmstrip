@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.EngineUnderTest
 import dev.jordond.filmstrip.player.contract.FailingItem
@@ -53,7 +54,7 @@ class JvmEngineContractMediaTest : PlayerEngineContractTest() {
 
   override val claimsLiveParameterRedraw: Boolean = false
 
-  override val fixtureFrameRate: Int = FIXTURE_RATE
+  override val fixtureFrameRate: FrameRate = FIXTURE_RATE
 }
 
 /**

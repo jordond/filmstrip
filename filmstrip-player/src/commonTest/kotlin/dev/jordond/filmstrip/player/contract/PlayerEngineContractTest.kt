@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.SeekAccuracy
@@ -99,7 +100,7 @@ abstract class PlayerEngineContractTest {
   /**
    * The output frame rate [fixture] plays at, which is the grid every seek into it lands on.
    */
-  protected abstract val fixtureFrameRate: Int
+  protected abstract val fixtureFrameRate: FrameRate
 
   /**
    * One clip with no effect on it that keeps its audio, which is the plan that leaves the copy path on its first

@@ -49,7 +49,6 @@ import dev.jordond.filmstrip.effects.overlay.fitsTextureSide
 import dev.jordond.filmstrip.effects.overlay.flipbookOver
 import dev.jordond.filmstrip.effects.overlay.flipbookRefusal
 import dev.jordond.filmstrip.effects.overlay.frameWithin
-import dev.jordond.filmstrip.effects.overlay.gridRate
 import dev.jordond.filmstrip.effects.overlay.named
 import dev.jordond.filmstrip.effects.overlay.picturePastTextureSide
 import dev.jordond.filmstrip.effects.overlay.placedOn
@@ -164,7 +163,7 @@ public actual class BuiltInEffectResolver internal constructor(
     var cellAt: (Duration) -> PictureCrop? = { null }
     if (sheet != null) {
       val drawnStart = drawnRangeWithin(attributes.span).start
-      val rate = checkNotNull(attributes.gridRate)
+      val rate = checkNotNull(attributes.frameRate)
       when (val read = sheet.flipbookOver(shown)) {
         is FlipbookRead.Refused -> {
           return EffectResolution.Unsupported(id, read.message)
@@ -200,7 +199,7 @@ public actual class BuiltInEffectResolver internal constructor(
       atlas.read.refusalFor(sheet != null, capabilities.maxTextureSize)
         ?: flipbookRefusal(attributes, ANIMATED_NO_GRID)
     if (refusal != null) return EffectResolution.Unsupported(id, refusal)
-    val rate = checkNotNull(attributes.gridRate)
+    val rate = checkNotNull(attributes.frameRate)
     val drawnStart = drawnRangeWithin(attributes.span).start
     val drawAt =
       drawnBy(placedOn(attributes.inputSize, atlas.grid.cell), attributes) { time ->

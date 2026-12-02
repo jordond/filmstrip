@@ -39,6 +39,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.sample.ExportOptions
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.ui.Chip
@@ -288,7 +289,7 @@ private fun SetupRows(
   }
   SetupRow("Frame rate", labelWidth) {
     ChipGroup(
-      options = listOf("Source" to null, "24" to 24, "30" to 30, "60" to 60),
+      options = listOf("Source" to null, "24" to FrameRate.of(24), "30" to FrameRate.of(30), "60" to FrameRate.of(60)),
       selected = options.frameRate,
       enabled = !busy,
       onSelect = {

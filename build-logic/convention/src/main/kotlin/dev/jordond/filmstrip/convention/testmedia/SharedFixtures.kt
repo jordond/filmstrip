@@ -88,4 +88,11 @@ object SharedFixtures {
       transfer = FixtureTransfer.Pq,
       patch = FixturePatch.Graded,
     )
+
+  /**
+   * Two seconds of H.264 with AAC at 30000/1001, the NTSC rate a phone or a camcorder records at, so a test can check
+   * that a prober reports the ratio and that an export at the source's own rate repeats no frame.
+   */
+  val Ntsc: FixtureSpec =
+    FixtureSpec("ntsc_2997", 320, 240, 30000, 2.0, 48000, 2, bitrateKbps = 500, frameRateDenominator = 1001)
 }

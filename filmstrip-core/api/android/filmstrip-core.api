@@ -129,13 +129,6 @@ public final class dev/jordond/filmstrip/CompositionProblem$PrimaryTrackEmpty : 
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/jordond/filmstrip/CompositionProblem$SpecConflict : dev/jordond/filmstrip/CompositionProblem {
-	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$SpecConflict;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/jordond/filmstrip/CompositionProblem$StrictRefused : dev/jordond/filmstrip/CompositionProblem {
 	public fun <init> (Ldev/jordond/filmstrip/export/AdjustmentKind;)V
 	public fun equals (Ljava/lang/Object;)Z
@@ -377,6 +370,16 @@ public final class dev/jordond/filmstrip/FilmstripError$UnpreviewableEffect : de
 	public fun getCode ()Ljava/lang/String;
 	public fun getMessage ()Ljava/lang/String;
 	public final fun getSpecId-M7MrD_4 ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/FilmstripError$UnsupportedContainer : dev/jordond/filmstrip/FilmstripError {
+	public fun <init> (Ldev/jordond/filmstrip/export/Container;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode ()Ljava/lang/String;
+	public final fun getContainer ()Ldev/jordond/filmstrip/export/Container;
+	public fun getMessage ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1021,7 +1024,7 @@ public final class dev/jordond/filmstrip/edit/TrackContent : java/lang/Enum {
 
 public final class dev/jordond/filmstrip/effect/Attributes {
 	public final fun getColorSpace ()Ldev/jordond/filmstrip/media/ColorSpace;
-	public final fun getFrameRate ()Ljava/lang/Float;
+	public final fun getFrameRate ()Ldev/jordond/filmstrip/media/FrameRate;
 	public final fun getHdrTransfer ()Ldev/jordond/filmstrip/media/HdrTransfer;
 	public final fun getInputSize ()Ldev/jordond/filmstrip/geometry/Size;
 	public final fun getLayoutSize ()Ldev/jordond/filmstrip/geometry/Size;
@@ -1256,6 +1259,35 @@ public final class dev/jordond/filmstrip/export/AudioFormat {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class dev/jordond/filmstrip/export/Container {
+}
+
+public final class dev/jordond/filmstrip/export/Container$Mov : dev/jordond/filmstrip/export/Container {
+	public static final field INSTANCE Ldev/jordond/filmstrip/export/Container$Mov;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/export/Container$Mp4 : dev/jordond/filmstrip/export/Container {
+	public static final field INSTANCE Ldev/jordond/filmstrip/export/Container$Mp4;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/export/Container$WebM : dev/jordond/filmstrip/export/Container {
+	public static final field INSTANCE Ldev/jordond/filmstrip/export/Container$WebM;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/export/ContainerKt {
+	public static final fun fileExtension (Ldev/jordond/filmstrip/export/Container;Z)Ljava/lang/String;
+	public static synthetic fun fileExtension$default (Ldev/jordond/filmstrip/export/Container;ZILjava/lang/Object;)Ljava/lang/String;
+}
+
 public final class dev/jordond/filmstrip/export/CopyBlocker : java/lang/Enum {
 	public static final field AudioCodecNamed Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field AudioSpecChanged Ldev/jordond/filmstrip/export/CopyBlocker;
@@ -1306,6 +1338,11 @@ public final class dev/jordond/filmstrip/export/ExportEstimate {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/jordond/filmstrip/export/ExportFlowsKt {
+	public static final fun awaitFinished (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun awaitFinished$default (Lkotlinx/coroutines/flow/Flow;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class dev/jordond/filmstrip/export/ExportPath : java/lang/Enum {
 	public static final field Copy Ldev/jordond/filmstrip/export/ExportPath;
 	public static final field Transcode Ldev/jordond/filmstrip/export/ExportPath;
@@ -1330,29 +1367,31 @@ public final class dev/jordond/filmstrip/export/ExportPlan {
 public final class dev/jordond/filmstrip/export/ExportSpec {
 	public static final field Companion Ldev/jordond/filmstrip/export/ExportSpec$Companion;
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/Integer;Ldev/jordond/filmstrip/codec/Bitrate;Ldev/jordond/filmstrip/export/VideoQuality;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/export/HdrMode;ZLkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/Integer;Ldev/jordond/filmstrip/codec/Bitrate;Ldev/jordond/filmstrip/export/VideoQuality;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/export/HdrMode;ZLkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ldev/jordond/filmstrip/export/VideoRate;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/codec/Bitrate;Ldev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/export/Container;Ldev/jordond/filmstrip/export/HdrMode;ZLkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ldev/jordond/filmstrip/export/VideoRate;Ldev/jordond/filmstrip/codec/VideoCodec;Ldev/jordond/filmstrip/codec/AudioCodec;Ldev/jordond/filmstrip/codec/Bitrate;Ldev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/export/Container;Ldev/jordond/filmstrip/export/HdrMode;ZLkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudioBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;
 	public final fun getAudioCodec ()Ldev/jordond/filmstrip/codec/AudioCodec;
-	public final fun getBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;
-	public final fun getFrameRate ()Ljava/lang/Integer;
+	public final fun getContainer ()Ldev/jordond/filmstrip/export/Container;
+	public final fun getFrameRate ()Ldev/jordond/filmstrip/media/FrameRate;
 	public final fun getHdr ()Ldev/jordond/filmstrip/export/HdrMode;
 	public final fun getHeightPx ()Ljava/lang/Integer;
 	public final fun getKeyFrameInterval-FghU774 ()Lkotlin/time/Duration;
-	public final fun getQuality ()Ldev/jordond/filmstrip/export/VideoQuality;
 	public final fun getStrict ()Z
 	public final fun getVideoCodec ()Ldev/jordond/filmstrip/codec/VideoCodec;
+	public final fun getVideoRate ()Ldev/jordond/filmstrip/export/VideoRate;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun withAudioBitrate-TI80gRc (Ldev/jordond/filmstrip/codec/Bitrate;)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withAudioCodec (Ldev/jordond/filmstrip/codec/AudioCodec;)Ldev/jordond/filmstrip/export/ExportSpec;
-	public final fun withBitrate-TI80gRc (Ldev/jordond/filmstrip/codec/Bitrate;)Ldev/jordond/filmstrip/export/ExportSpec;
-	public final fun withFrameRate (Ljava/lang/Integer;)Ldev/jordond/filmstrip/export/ExportSpec;
+	public final fun withContainer (Ldev/jordond/filmstrip/export/Container;)Ldev/jordond/filmstrip/export/ExportSpec;
+	public final fun withFrameRate (Ldev/jordond/filmstrip/media/FrameRate;)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withHdr (Ldev/jordond/filmstrip/export/HdrMode;)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withHeightPx (Ljava/lang/Integer;)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withKeyFrameInterval-BwNAW2A (Lkotlin/time/Duration;)Ldev/jordond/filmstrip/export/ExportSpec;
-	public final fun withQuality (Ldev/jordond/filmstrip/export/VideoQuality;)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withStrict (Z)Ldev/jordond/filmstrip/export/ExportSpec;
 	public final fun withVideoCodec (Ldev/jordond/filmstrip/codec/VideoCodec;)Ldev/jordond/filmstrip/export/ExportSpec;
+	public final fun withVideoRate (Ldev/jordond/filmstrip/export/VideoRate;)Ldev/jordond/filmstrip/export/ExportSpec;
 }
 
 public final class dev/jordond/filmstrip/export/ExportSpec$Companion {
@@ -1406,7 +1445,7 @@ public final class dev/jordond/filmstrip/export/ExportStatus$Success : dev/jordo
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdjustments ()Ljava/util/List;
 	public final fun getInfo ()Ldev/jordond/filmstrip/media/MediaInfo;
-	public final fun getOutput ()Ldev/jordond/filmstrip/media/MediaSink;
+	public final fun getOutput ()Ldev/jordond/filmstrip/media/MediaOutput;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1441,10 +1480,12 @@ public final class dev/jordond/filmstrip/export/InertReason : java/lang/Enum {
 
 public final class dev/jordond/filmstrip/export/OutputFormat {
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudioBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;
 	public final fun getAudioCodec ()Ldev/jordond/filmstrip/codec/AudioCodec;
 	public final fun getAudioFormat ()Ldev/jordond/filmstrip/export/AudioFormat;
 	public final fun getBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;
-	public final fun getFrameRate ()I
+	public final fun getContainer ()Ldev/jordond/filmstrip/export/Container;
+	public final fun getFrameRate ()Ldev/jordond/filmstrip/media/FrameRate;
 	public final fun getKeyFrameSpacing ()Ljava/lang/Integer;
 	public final fun getSize ()Ldev/jordond/filmstrip/geometry/Size;
 	public final fun getVideoCodec ()Ldev/jordond/filmstrip/codec/VideoCodec;
@@ -1502,6 +1543,32 @@ public final class dev/jordond/filmstrip/export/VideoQuality : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/export/VideoQuality;
 	public static fun values ()[Ldev/jordond/filmstrip/export/VideoQuality;
+}
+
+public abstract interface class dev/jordond/filmstrip/export/VideoRate {
+}
+
+public final class dev/jordond/filmstrip/export/VideoRate$Auto : dev/jordond/filmstrip/export/VideoRate {
+	public static final field INSTANCE Ldev/jordond/filmstrip/export/VideoRate$Auto;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/export/VideoRate$Fixed : dev/jordond/filmstrip/export/VideoRate {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBitrate-UsMNHD8 ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/export/VideoRate$Quality : dev/jordond/filmstrip/export/VideoRate {
+	public fun <init> (Ldev/jordond/filmstrip/export/VideoQuality;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTier ()Ldev/jordond/filmstrip/export/VideoQuality;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/jordond/filmstrip/geometry/Anchor {
@@ -1722,6 +1789,22 @@ public final class dev/jordond/filmstrip/media/FramePlays$Times : dev/jordond/fi
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/jordond/filmstrip/media/FrameRate {
+	public static final field Companion Ldev/jordond/filmstrip/media/FrameRate$Companion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDenominator ()I
+	public final fun getNumerator ()I
+	public fun hashCode ()I
+	public final fun toDouble ()D
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/FrameRate$Companion {
+	public final fun ntsc (I)Ldev/jordond/filmstrip/media/FrameRate;
+	public final fun of (II)Ldev/jordond/filmstrip/media/FrameRate;
+	public static synthetic fun of$default (Ldev/jordond/filmstrip/media/FrameRate$Companion;IIILjava/lang/Object;)Ldev/jordond/filmstrip/media/FrameRate;
+}
+
 public abstract interface class dev/jordond/filmstrip/media/FrameResult {
 }
 
@@ -1793,6 +1876,41 @@ public final class dev/jordond/filmstrip/media/MediaInfo {
 	public fun hashCode ()I
 	public final fun isExportable ()Z
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/jordond/filmstrip/media/MediaOutput {
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutput$Download : dev/jordond/filmstrip/media/MediaOutput {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFileName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutput$File : dev/jordond/filmstrip/media/MediaOutput {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutput$ObjectUrl : dev/jordond/filmstrip/media/MediaOutput {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutput$Uri : dev/jordond/filmstrip/media/MediaOutput {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/media/MediaOutputKt {
+	public static final fun toSourceOrNull (Ldev/jordond/filmstrip/media/MediaOutput;)Ldev/jordond/filmstrip/media/MediaSource;
 }
 
 public abstract interface class dev/jordond/filmstrip/media/MediaSink {
@@ -1922,7 +2040,7 @@ public final class dev/jordond/filmstrip/media/TrackCodec {
 }
 
 public final class dev/jordond/filmstrip/media/VideoTrackInfo {
-	public synthetic fun <init> (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/geometry/Size;IFLjava/lang/Float;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/geometry/Size;IFLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBitDepth ()Ljava/lang/Integer;
 	public final fun getBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;
@@ -1930,7 +2048,7 @@ public final class dev/jordond/filmstrip/media/VideoTrackInfo {
 	public final fun getCodedSize ()Ldev/jordond/filmstrip/geometry/Size;
 	public final fun getColorSpace ()Ldev/jordond/filmstrip/media/ColorSpace;
 	public final fun getDisplaySize ()Ldev/jordond/filmstrip/geometry/Size;
-	public final fun getFrameRate ()Ljava/lang/Float;
+	public final fun getFrameRate ()Ldev/jordond/filmstrip/media/FrameRate;
 	public final fun getHasAlpha ()Z
 	public final fun getHdrTransfer ()Ldev/jordond/filmstrip/media/HdrTransfer;
 	public final fun getPixelAspectRatio ()F
@@ -2514,7 +2632,7 @@ public final class dev/jordond/filmstrip/still/StillResult$Failure : dev/jordond
 public final class dev/jordond/filmstrip/still/StillResult$Success : dev/jordond/filmstrip/still/StillResult {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFormat ()Ldev/jordond/filmstrip/still/StillFormat;
-	public final fun getOutput ()Ldev/jordond/filmstrip/media/MediaSink;
+	public final fun getOutput ()Ldev/jordond/filmstrip/media/MediaOutput;
 	public final fun getSize ()Ldev/jordond/filmstrip/geometry/Size;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

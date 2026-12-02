@@ -7,6 +7,7 @@ import android.media.MediaMuxer
 import android.net.Uri
 import androidx.media3.inspector.MediaExtractorCompat
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
 import dev.jordond.filmstrip.player.contract.ShortClipBackend
@@ -30,7 +31,7 @@ import kotlin.time.Duration.Companion.microseconds
 internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by AndroidClipParity {
   // media3's limit: the player's getFrame hands back the frame at or after the whole millisecond it is given, so a read
   // past a frame's own time lands on the next one.
-  override fun frameReadLead(rate: Int): Duration = Duration.ZERO
+  override fun frameReadLead(rate: FrameRate): Duration = Duration.ZERO
 
   override suspend fun forgetStaleSeamExport(composition: Composition): Boolean =
     staleSeamExportsHappen && forgetAndroidExport(composition)
@@ -80,9 +81,9 @@ internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by Andro
     fail("the source holds no sync sample at $at, only at $times")
   }
 
-  override suspend fun sourceAt(rate: Int): MediaSource {
+  override suspend fun sourceAt(rate: FrameRate): MediaSource {
     val moving = movingSource().shouldBeInstanceOf<MediaSource.Path>()
-    val target = File(contractContext().cacheDir, "short-clip-$rate.mp4")
+    val target = File(contractContext().cacheDir, "short-clip-${rate.numerator}-${rate.denominator}.mp4")
     val extractor = MediaExtractorCompat().apply { setDataSource(Uri.fromFile(File(moving.path)), 0L) }
     val muxer = MediaMuxer(target.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     try {
@@ -97,7 +98,14 @@ internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by Andro
         val size = extractor.readSampleData(buffer, 0)
         if (size < 0) break
         val track = extractor.sampleTrackIndex
-        val time = if (track == video) extractor.sampleTime * FIXTURE_FRAME_RATE / rate else extractor.sampleTime
+        val time =
+          if (track ==
+            video
+          ) {
+            extractor.sampleTime * FIXTURE_FRAME_RATE * rate.denominator / rate.numerator
+          } else {
+            extractor.sampleTime
+          }
         info.set(0, size, time, extractor.sampleFlags)
         muxer.writeSampleData(written.getValue(track), buffer, info)
         extractor.advance()

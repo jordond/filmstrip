@@ -6,11 +6,17 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.internal.PlanFixtures.EDIT
+import dev.jordond.filmstrip.player.internal.PlanFixtures.PLAN
+import dev.jordond.filmstrip.player.internal.PlanFixtures.resolvedAt
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -21,7 +27,8 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlannedHeldRedrawTest {
   private val scope = TestScope()
-  private val engine = PlanRecordingEngine(scope, RecordingPlanner())
+  private val planner = RecordingPlanner()
+  private val engine = PlanRecordingEngine(scope, planner)
 
   @Test
   fun `an effect that redraws while held is found at every scope and not when it is inert`() {
@@ -76,6 +83,20 @@ class PlannedHeldRedrawTest {
     scope.runCurrent()
     engine.heldRedraws shouldBe drawn
   }
+
+  @Test
+  fun `a paused preview at an NTSC rate redraws once a slot of that rate`() {
+    val ntsc = FrameRate.ntsc(30)
+    planner.answer = { PlanResult.Ready(PLAN.copyAt(ntsc)) }
+    engine.redrawsHeld = true
+    load(edit(mix = listOf(Moving())))
+
+    engine.redrawInterval() shouldBe ntsc.period
+    engine.redrawInterval() shouldNotBe FrameRate.of(30).period
+  }
+
+  private fun PreviewPlan.copyAt(frameRate: FrameRate): PreviewPlan =
+    PreviewPlan(resolvedAt(ResolvedHdr.ToneMap, frameRate), info, spec, layoutSize)
 
   private fun load(composition: Composition) {
     engine.setComposition(SetCompositionRequest(composition)) { }

@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.transform.internal.copy.CopyAsk
 import dev.jordond.filmstrip.transform.internal.copy.withCopyPackets
 import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReadResult
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReads
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -32,6 +33,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
  * @param supportsCopy Whether this driver can copy a stream across without an encoder.
  * @param muxerAccepts Whether this driver's muxer will take a source's streams without re-encoding them.
  * @param copyLimit The blocker a limit of this driver's own puts on copying a source, or null when it has none.
+ * @param containers The containers this driver writes and the one it picks when the spec asks for none.
  */
 @InternalFilmstripApi
 public class PlannedExportEngine(
@@ -44,6 +46,7 @@ public class PlannedExportEngine(
   supportsCopy: Boolean,
   muxerAccepts: (MediaInfo) -> Boolean,
   copyLimit: (MediaInfo) -> CopyBlocker? = { null },
+  containers: ContainerSupport,
 ) : LoweringExportEngine() {
   private val planner =
     ExportPlanner(
@@ -59,6 +62,7 @@ public class PlannedExportEngine(
       toneMapLimit = backend::toneMapLimit,
       solidGradeLimit = backend::solidGradeLimit,
       fillLimit = backend::fillLimit,
+      containers = containers,
     )
 
   private val reads =

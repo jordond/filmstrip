@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.contractTest
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -22,9 +23,9 @@ class WebFileReadbackMediaTest {
       val base = webFixtureComposition()
       val oneFrame = base.withClips(base.clips.map { it.withTrim(TimeRange.of(Duration.ZERO, 1.seconds / FAST_RATE)) })
 
-      val file = webExported(oneFrame, frameRate = FAST_RATE)
+      val file = webExported(oneFrame, frameRate = FrameRate.of(FAST_RATE))
 
-      file.frameRate shouldBe FAST_RATE
+      file.frameRate shouldBe FrameRate.of(FAST_RATE)
       webFileFrame(file, Duration.ZERO).size shouldBe FIXTURE_FRAME
     }
 

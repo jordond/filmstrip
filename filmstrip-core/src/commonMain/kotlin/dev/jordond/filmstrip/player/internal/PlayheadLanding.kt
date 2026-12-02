@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 
 /**
@@ -14,7 +15,7 @@ import kotlin.time.Duration
 public fun seekLandingOf(
   at: Duration,
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Duration {
   val last = (outputSlotOf(duration, frameRate) - 1).coerceAtLeast(0)
   return outputSlotTime(outputSlotOf(at, frameRate).coerceIn(0, last), frameRate)
@@ -29,7 +30,7 @@ public fun frameStepLanding(
   from: Duration,
   frames: Int,
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Duration? {
   val landing = outputSlotTime(outputSlotOf(from, frameRate) + frames, frameRate)
   return landing.takeIf { it >= Duration.ZERO && it <= duration }
@@ -45,7 +46,7 @@ public fun frameStepLanding(
 @InternalFilmstripApi
 public fun shuttleBoundsOf(
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
   playbackRange: TimeRange?,
 ): ClosedRange<Duration> {
   val span =
@@ -88,14 +89,12 @@ public class LoopWrap(
  *
  * A range whose start lands past the composition's last slot, which every range starting at or past [duration] does,
  * has nothing to loop and gives null.
- *
- * @throws IllegalArgumentException when [frameRate] is zero or negative.
  */
 @InternalFilmstripApi
 public fun loopWrapOf(
   range: TimeRange,
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): LoopWrap? {
   val compositionLast = outputSlotOf(duration, frameRate) - 1
   val first = outputSlotOf(range.start, frameRate)

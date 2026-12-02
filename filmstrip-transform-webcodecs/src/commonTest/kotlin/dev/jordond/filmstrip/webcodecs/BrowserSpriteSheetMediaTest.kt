@@ -21,7 +21,9 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.FrameTimeline
@@ -121,9 +123,9 @@ class BrowserSpriteSheetMediaTest {
         val slots = listOf(40L, 3L, 29L, 12L, 0L, 33L, 7L)
         val seen = mutableListOf<Int>()
         for (slot in slots) {
-          val time = outputSlotTime(slot, FRAME_RATE)
+          val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
           val frame = withClue("no preview frame at $time") { preview.frameAt(time).shouldNotBeNull() }
-          val expected = timeline.frameOnSlot(drawnStart, slot, FRAME_RATE)
+          val expected = timeline.frameOnSlot(drawnStart, slot, FrameRate.of(FRAME_RATE))
           withClue("slot $slot at $time") { indexIn(frame.read(), placedRect(overlay, frame.size)) shouldBe expected }
           seen += expected
         }
@@ -175,7 +177,7 @@ class BrowserSpriteSheetMediaTest {
     val seen = mutableListOf<Int>()
     withClue("the file holds frames") { frames.isNotEmpty() shouldBe true }
     for ((slot, frame) in frames.withIndex()) {
-      val expected = timeline.frameOnSlot(drawnStart, slot.toLong(), FRAME_RATE)
+      val expected = timeline.frameOnSlot(drawnStart, slot.toLong(), FrameRate.of(FRAME_RATE))
       val rect = placedRect(overlay, Size(frame.width, frame.height))
 
       withClue("slot $slot") { indexIn(frame.read(), rect) shouldBe expected }
@@ -196,12 +198,12 @@ class BrowserSpriteSheetMediaTest {
     val drawnStart = drawnStartOf(overlay)
     val slotsOf =
       (0L until CLIP_FRAMES)
-        .groupBy { timeline.frameOnSlot(drawnStart, it, FRAME_RATE) }
+        .groupBy { timeline.frameOnSlot(drawnStart, it, FrameRate.of(FRAME_RATE)) }
         .mapValues { (_, slots) -> slots[slots.size / 2] }
     val preview = previewOf(overlay)
     try {
       return slotsOf.map { (cell, slot) ->
-        val time = outputSlotTime(slot, FRAME_RATE)
+        val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
         val frame = withClue("no preview frame at $time") { preview.frameAt(time).shouldNotBeNull() }
         Region(cell, frame.read().regionIn(placedRect(overlay, frame.size)))
       }
@@ -225,7 +227,7 @@ class BrowserSpriteSheetMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = (statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()).shouldNotBeNull()
-    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri))
+    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url))
   }
 
   private suspend fun previewOf(overlay: ImageOverlay): BrowserPreview {
@@ -236,7 +238,13 @@ class BrowserSpriteSheetMediaTest {
 
   private suspend fun compositionOf(overlay: ImageOverlay): Composition {
     val clip =
-      makeClip(width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES.toInt(), frameRate = FRAME_RATE, color = Rgb.Blue)
+      makeClip(
+        width = WIDTH,
+        height = HEIGHT,
+        frames = CLIP_FRAMES.toInt(),
+        frameRate = FrameRate.of(FRAME_RATE),
+        color = Rgb.Blue,
+      )
     return Composition(
       tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))))),
       effects = listOf(overlay),
@@ -367,6 +375,6 @@ class BrowserSpriteSheetMediaTest {
     const val RED_SHIFT = 16
     const val GREEN_SHIFT = 8
 
-    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FRAME_RATE)
+    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(FRAME_RATE))
   }
 }

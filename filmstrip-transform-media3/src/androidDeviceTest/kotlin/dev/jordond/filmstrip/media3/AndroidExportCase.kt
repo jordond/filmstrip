@@ -8,9 +8,12 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.toSourceOrNull
 import dev.jordond.filmstrip.test.LoopingCases
 import dev.jordond.filmstrip.test.ToneAnalysis.MEASURED_GAIN_TOLERANCE
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -172,7 +175,7 @@ abstract class AndroidExportCase {
     plan: ExportPlan,
   ) {
     val rate = plan.output.frameRate
-    val frame = (MILLIS_PER_SECOND / rate).milliseconds
+    val frame = rate.period
     val accessUnit = AAC_UNIT_SAMPLES.seconds / decoded.sampleRate
     withClue(
       "the file runs ${written.duration} and decodes ${decoded.duration} of audio, where the plan is " +
@@ -222,12 +225,8 @@ abstract class AndroidExportCase {
 
   internal fun composition(clip: Clip) = Composition(listOf(Track(listOf(clip))))
 
-  internal fun MediaSink.asSource(): MediaSource =
-    when (val arm = this) {
-      is MediaSink.Path -> MediaSource.of(arm.path)
-      is MediaSink.Uri -> MediaSource.ofUri(arm.uri)
-      is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
-    }
+  internal fun MediaOutput.asSource(): MediaSource =
+    toSourceOrNull() ?: throw AssertionError("a finished export on Android is a file or a uri, and gave $this")
 
   internal infix fun Duration.shouldBeCloseTo(expected: Duration) =
     withClue("expected about $expected, got $this") {
@@ -271,8 +270,6 @@ abstract class AndroidExportCase {
     // Long enough to hold every tone in a window without reaching a pass boundary, and a whole
     // number of cycles of both frequencies so neither leaks into the other's reading.
     val LOOP_WINDOW = 200.milliseconds
-
-    const val MILLIS_PER_SECOND = 1_000
 
     // The samples one AAC access unit carries, divided by the rate the decode ran at to give media3
     // its own limit on how far past the plan a file may run, which is the only allowance made.

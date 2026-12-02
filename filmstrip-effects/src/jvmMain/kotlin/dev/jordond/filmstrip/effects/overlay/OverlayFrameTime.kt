@@ -5,6 +5,8 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.WINDOW_CLOCK
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.picture.PictureCrop
 import java.util.Locale
 
@@ -59,7 +61,7 @@ internal fun OverlayEffect.animationRefusal(
 ): String? =
   when {
     animation == null -> null
-    attributes.gridRate == null -> ANIMATION_NO_GRID
+    attributes.frameRate == null -> ANIMATION_NO_GRID
     drawnRange.endExclusive == null -> ANIMATION_NO_END
     else -> null
   }
@@ -87,7 +89,7 @@ internal fun PlacedPicture.sampledFrames(
   drawnRange: TimeRange,
 ): Sampling {
   if (effect.animation == null && flipbook == null) return Sampling.Still
-  val rate = attributes.gridRate ?: return Sampling.Refused(ANIMATION_NO_GRID)
+  val rate = attributes.frameRate ?: return Sampling.Refused(ANIMATION_NO_GRID)
   val end = drawnRange.endExclusive ?: return Sampling.Refused(ANIMATION_NO_END)
   val span = attributes.span
   val firstSlot = outputSlotOf(span.start, rate)
@@ -187,12 +189,12 @@ internal fun opacityValue(frame: OverlayFrame): String = String.format(Locale.RO
  * preview, so the index is the one the sampler drew for. `t` times the rate lands just off a whole number, so it is
  * rounded.
  */
-internal fun branchFrameClock(rate: Int): String = "round(t*$rate)"
+internal fun branchFrameClock(rate: FrameRate): String = "round(t*${rate.ratioText})"
 
 /**
  * The frame index `geq` reads on an overlay's own branch, which is [branchFrameClock] off the filter's `T`.
  */
-internal fun branchPlaneClock(rate: Int): String = "round(T*$rate)"
+internal fun branchPlaneClock(rate: FrameRate): String = "round(T*${rate.ratioText})"
 
 /**
  * The frame index `overlay` reads off the frame it merges onto, at [rate] frames a second.
@@ -200,7 +202,8 @@ internal fun branchPlaneClock(rate: Int): String = "round(T*$rate)"
  * That frame's clock restarts where a preview window opens, so the window's own slot, read from [WINDOW_CLOCK], is
  * added back. On an export the window opens at zero and adds nothing.
  */
-internal fun mergeFrameClock(rate: Int): String = "round(t*$rate)+round($WINDOW_CLOCK*$rate)"
+internal fun mergeFrameClock(rate: FrameRate): String =
+  "round(t*${rate.ratioText})+round($WINDOW_CLOCK*${rate.ratioText})"
 
 /**
  * Six decimals, which is where an opacity stops moving a code at sixteen bits.

@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -156,18 +157,42 @@ class AndroidImageExportMediaTest {
   fun theClipAfterAStillOpensOnItsOwnFirstSlot() =
     runTest(timeout = TIMEOUT) {
       val source = probe.fixture(CLIP)
-      val held = outputSlotTime(STILL_SLOTS, FRAME_RATE)
+      val held = outputSlotTime(STILL_SLOTS, FrameRate.of(FRAME_RATE))
       val edit = composition(Clip(stillSource(held)), Clip(source, trim = TimeRange.of(Duration.ZERO, 1.seconds)))
 
-      val written = exported(probe.plan(edit, ExportSpec(frameRate = FRAME_RATE)))
+      val written = exported(probe.plan(edit, ExportSpec(frameRate = FrameRate.of(FRAME_RATE))))
 
       val times = videoSampleTimes(written.file)
       withClue("one sample for each slot: $times") {
-        times.size.toLong() shouldBe outputSlotOf(held + 1.seconds, FRAME_RATE)
+        times.size.toLong() shouldBe outputSlotOf(held + 1.seconds, FrameRate.of(FRAME_RATE))
       }
       times.forEachIndexed { slot, time ->
-        withClue("sample $slot is off its slot: $times") { time shouldBe outputSlotTime(slot.toLong(), FRAME_RATE) }
+        withClue("sample $slot is off its slot: $times") {
+          time shouldBe
+            outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))
+        }
       }
+    }
+
+  /**
+   * A still held a second at 30000/1001, followed by a clip.
+   *
+   * media3 generates a picture's frames at a whole rate, so the still and the clip after it are read sample by sample
+   * against the NTSC grid.
+   */
+  @Test
+  fun aStillHeldASecondAtAnNtscRateWritesASampleOnEverySlot() =
+    runTest(timeout = TIMEOUT) {
+      val rate = FrameRate.ntsc(FRAME_RATE)
+      val edit =
+        composition(
+          Clip(stillSource(1.seconds)),
+          Clip(probe.fixture(CLIP), trim = TimeRange.of(Duration.ZERO, 1.seconds)),
+        )
+
+      val written = exported(probe.plan(edit, ExportSpec(frameRate = rate)))
+
+      assertOnTheSlots(videoSampleTimes(written.file), (0 until outputSlotOf(2.seconds, rate)).toList(), rate)
     }
 
   /**

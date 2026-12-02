@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
@@ -22,7 +23,6 @@ import kotlinx.coroutines.withContext
 import platform.Foundation.NSFileManager
 import kotlin.test.Test
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -51,13 +51,19 @@ class AppleUnlikeRateMediaTest {
     val source = TestScratch.directory + "filmstrip-apple-unlike-$name.mov"
     val length = 1.seconds * FRAMES / sourceRate
     withContext(Dispatchers.Default) {
-      writeOffGridClip(source, frameRate = sourceRate, frames = FRAMES, endsAt = length)
+      writeOffGridClip(source, frameRate = FrameRate.of(sourceRate), frames = FRAMES, endsAt = length)
     }
     val output = TestScratch.directory + "filmstrip-apple-unlike-$name.mp4"
     val composition = compositionOf { clip(MediaSource.of(source)) { trim(TimeRange.of(Duration.ZERO, length)) } }
 
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, ExportSpec(frameRate = RATE), MediaSink.of(output)).toList()
+      val statuses =
+        filmstrip
+          .export(
+            composition,
+            ExportSpec(frameRate = FrameRate.of(RATE)),
+            MediaSink.of(output),
+          ).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -66,9 +72,9 @@ class AppleUnlikeRateMediaTest {
 
     val times = sampleTimesOf(output)
     withClue("$sourceRate fps at $RATE wrote ${times.size} frames: $times") {
-      times.size.toLong() shouldBe outputSlotOf(length, RATE)
+      times.size.toLong() shouldBe outputSlotOf(length, FrameRate.of(RATE))
       times.forEachIndexed { index, time ->
-        ((time - outputSlotTime(index.toLong(), RATE)).absoluteValue <= SLOT_ROUNDING).shouldBeTrue()
+        ((time - outputSlotTime(index.toLong(), FrameRate.of(RATE))).absoluteValue <= SLOT_ROUNDING).shouldBeTrue()
       }
     }
     NSFileManager.defaultManager.removeItemAtPath(source, error = null)

@@ -4,10 +4,16 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
+import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.CAP_HEIGHT
+import dev.jordond.filmstrip.player.CLIP_LENGTH
 import dev.jordond.filmstrip.player.FIXTURE_FRAME
+import dev.jordond.filmstrip.player.FIXTURE_FRAME_RATE
 import dev.jordond.filmstrip.player.FIXTURE_FRAME_STEP
 import dev.jordond.filmstrip.player.PROBE_POSITIONS
 import dev.jordond.filmstrip.player.PlaybackError
@@ -38,6 +44,7 @@ import platform.Foundation.NSError
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class AvFrameReadbackMediaTest {
   init {
@@ -68,6 +75,23 @@ class AvFrameReadbackMediaTest {
       frame.pixels.size shouldBe FIXTURE_FRAME.width * FIXTURE_FRAME.height * CHANNELS
       frame.renderScale shouldBe SCALE
       frame.colorSpace shouldBe ColorSpace.Bt709
+    }
+
+  // A position a third of a slot past the middle slot at 30000/1001, whose time is no whole number of microseconds.
+  // The frame comes back at that slot's time to within a tick of the composition's timescale, which is closer than a
+  // read on the 30 fps grid lands.
+  @Test
+  fun `a paused readback at an NTSC rate reads the slot the position lands on`() =
+    contractTest { scope ->
+      val rate = FrameRate.ntsc(FIXTURE_FRAME_RATE)
+      val av = appleExportLowering(appleFixtureComposition(), ExportSpec(frameRate = rate)).toAvComposition()
+      val slot = outputSlotOf(CLIP_LENGTH / 2, rate)
+      val position = outputSlotTime(slot, rate) + FIXTURE_FRAME_STEP / 3
+
+      val frame = read(readback(scope, av, frameRate = rate), position).frame
+
+      outputSlotOf(frame.presentationTime, rate) shouldBe slot
+      (frame.presentationTime - outputSlotTime(slot, rate)).absoluteValue shouldBeLessThan COMPOSITION_TICK
     }
 
   @Test
@@ -185,8 +209,9 @@ class AvFrameReadbackMediaTest {
     policy: PreviewQualityPolicy = PreviewQualityPolicy.Full,
     scale: Float = 1f,
     deadline: Duration = AV_READBACK_DEADLINE,
+    frameRate: FrameRate? = null,
     generate: FrameGeneration = ::generateFrame,
-  ): AvFrameReadback = AvFrameReadback(scope, { av }, { policy }, { scale }, { null }, deadline, generate)
+  ): AvFrameReadback = AvFrameReadback(scope, { av }, { policy }, { scale }, { frameRate }, deadline, generate)
 
   // One answer from the real generator, decoded before any deadline runs so a stand-in can hand it back on time.
   private suspend fun generatedAnswer(
@@ -231,5 +256,8 @@ class AvFrameReadbackMediaTest {
     const val SCALE = 0.75f
     const val CHANNELS = 4
     val SHORT_DEADLINE = 300.milliseconds
+
+    // AVFoundation's limit: the lowering counts composition time in 3600 ticks a second.
+    val COMPOSITION_TICK = 1.seconds / 3600
   }
 }

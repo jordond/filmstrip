@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.tenBitCodesAt
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
@@ -144,9 +146,11 @@ class FfmpegX265NarrowFrameMediaTest {
           videoCodec = VideoCodec.Hevc,
           audioCodec = AudioCodec.None,
           bitrate = COLOR_READ_BITRATE,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       videoEncoder = "libx265",
       duration = 1.seconds,

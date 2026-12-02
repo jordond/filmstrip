@@ -6,10 +6,12 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_OPUS_ENCODER
@@ -30,7 +32,8 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     val lowering = lower(compositionOf(listOf(Clip(source("a")))), spec = videoSpec(heightPx = 720))
     val plan = lowering.verdict.shouldBeInstanceOf<Verdict.Capable>().plan
 
-    plan.output.bitrate shouldBe resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30)
+    plan.output.bitrate shouldBe
+      resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30))
     lowering.graph
       .shouldNotBeNull()
       .bitrate
@@ -78,7 +81,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     lowering.graph
       .shouldNotBeNull()
-      .container shouldBe "webm"
+      .container shouldBe Container.WebM
   }
 
   @Test
@@ -107,7 +110,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
 
     auto.verdict.shouldBeInstanceOf<Verdict.Capable>()
     auto.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Opus
-    auto.graph.shouldNotBeNull().container shouldBe "webm"
+    auto.graph.shouldNotBeNull().container shouldBe Container.WebM
     val fallback =
       aac.verdict
         .shouldBeInstanceOf<Verdict.Degraded>()
@@ -125,7 +128,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
 
     lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     lowering.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Aac
-    lowering.graph.shouldNotBeNull().container shouldBe "mp4"
+    lowering.graph.shouldNotBeNull().container shouldBe Container.Mp4
   }
 
   @Test
@@ -134,7 +137,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
 
     val render = lowering.graph.shouldNotBeNull()
     render.audioCodec shouldBe AudioCodec.Opus
-    render.container shouldBe "webm"
+    render.container shouldBe Container.WebM
   }
 
   // The video codec asked for writes no file here, so the container follows the audio and mp4 keeps AAC.
@@ -146,6 +149,6 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     val render = lowering.graph.shouldNotBeNull()
     render.audioCodec shouldBe AudioCodec.Aac
-    render.container shouldBe "mp4"
+    render.container shouldBe Container.Mp4
   }
 }

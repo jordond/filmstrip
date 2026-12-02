@@ -1,9 +1,6 @@
 package dev.jordond.filmstrip
 
 import dev.jordond.filmstrip.audio.AudioEffectSpec
-import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.Bitrate
-import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
@@ -15,8 +12,6 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.export.HdrMode
-import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
@@ -29,7 +24,6 @@ import dev.jordond.filmstrip.still.StillSpec
 import dev.jordond.filmstrip.style.FontWeight
 import dev.jordond.filmstrip.style.TextAlignment
 import dev.jordond.filmstrip.style.TextStyle
-import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -79,25 +73,12 @@ class ValueCopiesTest {
       OutputFrame.Fixed(Size(640, 480)),
     )
 
-  private val exportSpec =
-    ExportSpec(
-      720,
-      Bitrate.mbps(3),
-      VideoQuality.Low,
-      VideoCodec.Hevc,
-      AudioCodec.Aac,
-      24,
-      HdrMode.KeepHdr,
-      true,
-      2.seconds,
-    )
-
   private val textStyle =
     TextStyle(0.1f, "Serif", FontWeight.Bold, 0xFF00FF00.toInt(), 0x80000000.toInt(), TextAlignment.Start, 0.5f)
 
   private val stillSpec = StillSpec(StillFormat.Png, 50, 480)
 
-  private val playerConfig = PlayerConfig(PreviewQualityPolicy.CapHeight(360), exportSpec)
+  private val playerConfig = PlayerConfig(PreviewQualityPolicy.CapHeight(360), ExportSpec(heightPx = 720))
 
   private val request = SetCompositionRequest(composition, 1.seconds, true)
 
@@ -277,119 +258,6 @@ class ValueCopiesTest {
   }
 
   @Test
-  fun exportSpecCopiesChangeOneFieldEach() {
-    val s = exportSpec
-    copiesOf(
-      s,
-      s.withHeightPx(null) to
-        ExportSpec(
-          null,
-          s.bitrate,
-          s.quality,
-          s.videoCodec,
-          s.audioCodec,
-          s.frameRate,
-          s.hdr,
-          s.strict,
-          s.keyFrameInterval,
-        ),
-      s.withBitrate(null) to
-        ExportSpec(
-          s.heightPx,
-          null,
-          s.quality,
-          s.videoCodec,
-          s.audioCodec,
-          s.frameRate,
-          s.hdr,
-          s.strict,
-          s.keyFrameInterval,
-        ),
-      s.withQuality(VideoQuality.Medium) to
-        ExportSpec(
-          s.heightPx,
-          s.bitrate,
-          VideoQuality.Medium,
-          s.videoCodec,
-          s.audioCodec,
-          s.frameRate,
-          s.hdr,
-          s.strict,
-          s.keyFrameInterval,
-        ),
-      s.withVideoCodec(VideoCodec.H264) to
-        ExportSpec(
-          s.heightPx,
-          s.bitrate,
-          s.quality,
-          VideoCodec.H264,
-          s.audioCodec,
-          s.frameRate,
-          s.hdr,
-          s.strict,
-          s.keyFrameInterval,
-        ),
-      s.withAudioCodec(AudioCodec.Auto) to
-        ExportSpec(
-          s.heightPx,
-          s.bitrate,
-          s.quality,
-          s.videoCodec,
-          AudioCodec.Auto,
-          s.frameRate,
-          s.hdr,
-          s.strict,
-          s.keyFrameInterval,
-        ),
-      s.withFrameRate(60) to
-        ExportSpec(
-          s.heightPx,
-          s.bitrate,
-          s.quality,
-          s.videoCodec,
-          s.audioCodec,
-          60,
-          s.hdr,
-          s.strict,
-          s.keyFrameInterval,
-        ),
-      s.withHdr(HdrMode.ToneMapToSdr) to
-        ExportSpec(
-          s.heightPx,
-          s.bitrate,
-          s.quality,
-          s.videoCodec,
-          s.audioCodec,
-          s.frameRate,
-          HdrMode.ToneMapToSdr,
-          s.strict,
-          s.keyFrameInterval,
-        ),
-      s.withStrict(false) to
-        ExportSpec(
-          s.heightPx,
-          s.bitrate,
-          s.quality,
-          s.videoCodec,
-          s.audioCodec,
-          s.frameRate,
-          s.hdr,
-          false,
-          s.keyFrameInterval,
-        ),
-      s.withKeyFrameInterval(null) to
-        ExportSpec(s.heightPx, s.bitrate, s.quality, s.videoCodec, s.audioCodec, s.frameRate, s.hdr, s.strict, null),
-    )
-  }
-
-  @Test
-  fun presetsCopyLikeAnyOtherSpec() {
-    ExportSpec.Upload.withHeightPx(720) shouldBe
-      ExportSpec(heightPx = 720, bitrate = Bitrate.mbps(4), videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
-    ExportSpec.Upload.heightPx shouldBe 1080
-  }
-
-  @Test
   fun textStyleCopiesChangeOneFieldEach() {
     val s = textStyle
     copiesOf(
@@ -458,18 +326,6 @@ class ValueCopiesTest {
       r.withStartAt(null) to SetCompositionRequest(r.composition, null, r.playWhenReady),
       r.withPlayWhenReady(false) to SetCompositionRequest(r.composition, r.startAt, false),
     )
-  }
-
-  private fun <T> copiesOf(
-    receiver: T,
-    vararg rows: Pair<T, T>,
-  ) {
-    val before = receiver.toString()
-    rows.forEach { (copy, expected) ->
-      copy shouldBe expected
-      (copy == receiver) shouldBe false
-    }
-    receiver.toString() shouldBe before
   }
 
   private class Effect(

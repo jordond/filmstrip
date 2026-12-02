@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.common.util.GlUtil
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.PictureCrop
@@ -35,7 +36,7 @@ internal class CellBitmaps(
   val cell: Size,
   private val flipbook: Flipbook,
   private val drawnStart: Duration,
-  private val rate: Int,
+  private val rate: FrameRate,
   private val luminance: Map<PictureCrop, Float> = emptyMap(),
 ) {
   /**
@@ -44,7 +45,7 @@ internal class CellBitmaps(
    */
   fun timedAs(
     drawnStart: Duration,
-    rate: Int,
+    rate: FrameRate,
   ): CellBitmaps = CellBitmaps(bitmaps, cell, flipbook, drawnStart, rate, luminance)
 
   /**
@@ -285,7 +286,7 @@ internal sealed interface AnimatedCellsRead {
 internal fun AnimatedFlipbookRead.Drawn.cellsFor(
   transfer: HdrTransfer?,
   drawnStart: Duration,
-  rate: Int,
+  rate: FrameRate,
 ): AnimatedCellsRead {
   val canvas = picture.shown
   val bitmaps = LinkedHashMap<PictureCrop, Bitmap>(picture.frames.size)

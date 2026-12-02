@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.picturePeakBytes
@@ -378,7 +379,7 @@ class TextPlateRasterMediaTest {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 1.seconds),
         opaque = NormalizedRect.Full,
         previewClock = null,

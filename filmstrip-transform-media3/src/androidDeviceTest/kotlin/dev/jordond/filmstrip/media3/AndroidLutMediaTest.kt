@@ -19,7 +19,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
@@ -129,7 +129,7 @@ class AndroidLutMediaTest {
 
       val finished = probe.finish(probe.plan(looked, spec))
 
-      val path = finished.output.shouldBeInstanceOf<MediaSink.Path>().path
+      val path = finished.output.shouldBeInstanceOf<MediaOutput.File>().path
       withClue("the export kept an HDR transfer") {
         probe
           .infoOf(MediaSource.of(path))

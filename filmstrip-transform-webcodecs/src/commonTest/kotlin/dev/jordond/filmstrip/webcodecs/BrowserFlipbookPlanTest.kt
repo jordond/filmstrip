@@ -1,49 +1,21 @@
 package dev.jordond.filmstrip.webcodecs
 
-import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.capability.DeviceCapabilities
-import dev.jordond.filmstrip.capability.EffectParity
-import dev.jordond.filmstrip.capability.VideoEncoderCapability
-import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.edit.AudioSpec
-import dev.jordond.filmstrip.edit.Clip
-import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.Attributes
-import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effect.EffectResolution
-import dev.jordond.filmstrip.effect.EffectResolver
-import dev.jordond.filmstrip.effect.EffectSpec
-import dev.jordond.filmstrip.effect.RenderApi
-import dev.jordond.filmstrip.effect.RenderCapabilities
-import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.effect.WebGlOverlay
-import dev.jordond.filmstrip.effects.BuiltInEffectResolver
-import dev.jordond.filmstrip.effects.color.Sepia
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.SpriteSheet
-import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
-import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.effects.overlay.frameAt
 import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
-import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.export.HdrMode
-import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
-import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
-import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.MediaInfo
-import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.VideoTrackInfo
-import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.picture.animated.ANIMATED_AVIF_REFUSED
@@ -52,11 +24,7 @@ import dev.jordond.filmstrip.picture.animated.animatedPictureOf
 import dev.jordond.filmstrip.picture.animated.atlasGrid
 import dev.jordond.filmstrip.test.AnimatedGifs
 import dev.jordond.filmstrip.test.AnimatedPictures
-import dev.jordond.filmstrip.test.AuthoredColors
-import dev.jordond.filmstrip.test.OverlayPixels
 import dev.jordond.filmstrip.test.SpriteSheets
-import dev.jordond.filmstrip.transform.internal.LoweredExport
-import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.ATTRIBUTES
 import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.CLIP_LENGTH
 import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.FRAME_RATE
@@ -69,10 +37,6 @@ import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.compositionOf
 import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.lower
 import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.preparedResolver
 import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.webGl
-import dev.jordond.filmstrip.webcodecs.internal.BrowserPlanner
-import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
-import dev.jordond.filmstrip.webcodecs.internal.browserMaxTextureSide
-import dev.jordond.filmstrip.webcodecs.internal.browserParityOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -235,7 +199,7 @@ class BrowserFlipbookPlanTest {
       for (slot in 0 until CLIP_LENGTH.inWholeMilliseconds * FRAME_RATE / MILLIS) {
         for (inside in listOf(0.0, 1.0 / 3, 2.0 / 3)) {
           val time = ((slot + inside) / FRAME_RATE).seconds
-          val index = picture.timeline.frameAt(drawnStart, time, FRAME_RATE)
+          val index = picture.timeline.frameAt(drawnStart, time, FrameRate.of(FRAME_RATE))
           seen += index
           withClue("slot $slot at $time") { lowered.drawAt(time).shouldNotBeNull().cell shouldBe grid.cells[index] }
         }
@@ -333,7 +297,7 @@ class BrowserFlipbookPlanTest {
     for (slot in 0 until slots) {
       for (inside in listOf(0.0, 1.0 / 3, 2.0 / 3)) {
         val time = ((slot + inside) / FRAME_RATE).seconds
-        val index = timeline.frameAt(drawnStart, time, FRAME_RATE)
+        val index = timeline.frameAt(drawnStart, time, FrameRate.of(FRAME_RATE))
         seen += index
         withClue("slot $slot at $time") { overlay.drawAt(time).shouldNotBeNull().cell shouldBe cellOf(index) }
       }

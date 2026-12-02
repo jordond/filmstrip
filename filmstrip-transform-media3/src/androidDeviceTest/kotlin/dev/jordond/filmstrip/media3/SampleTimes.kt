@@ -9,10 +9,15 @@ import androidx.media3.inspector.MediaExtractorCompat
 import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Mp4Muxer
 import androidx.media3.muxer.SeekableMuxerOutput
+import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The presentation time of every video sample [file] carries, earliest first.
@@ -31,6 +36,29 @@ internal fun videoSampleTimes(file: File): List<Duration> =
       }
     }.sorted().map { it.microseconds }
   }
+
+/**
+ * Asserts [times] carries one sample for each of [slots] at [rate], each within one tick of its slot's time.
+ *
+ * The muxer writes video on a 90 kHz clock, so a slot that is no whole number of its ticks is stored on the tick next
+ * to it and read back up to one tick away.
+ */
+internal fun assertOnTheSlots(
+  times: List<Duration>,
+  slots: List<Long>,
+  rate: FrameRate,
+) {
+  withClue("the file carries ${times.size} samples for ${slots.size} slots: $times") { times.size shouldBe slots.size }
+  times.zip(slots).forEach { (time, slot) ->
+    val expected = outputSlotTime(slot, rate)
+    withClue("the sample at $time is more than a tick off slot $slot at $expected: $times") {
+      ((time - expected).absoluteValue <= MUXER_TICK) shouldBe true
+    }
+  }
+}
+
+// One tick of the 90 kHz clock media3's muxer writes video on.
+private val MUXER_TICK = 1.seconds / 90_000
 
 /**
  * How long [file]'s video track runs, as its container records it.

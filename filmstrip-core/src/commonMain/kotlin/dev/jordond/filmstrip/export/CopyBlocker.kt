@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.export
 
 import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -80,8 +79,8 @@ public enum class CopyBlocker {
   HeightSet,
 
   /**
-   * [ExportSpec.bitrate] names a rate or [ExportSpec.quality] names a tier, which only an encoder can
-   * deliver.
+   * [ExportSpec.videoRate] is something other than [VideoRate.Auto], a fixed rate or a quality tier, or
+   * [ExportSpec.audioBitrate] is set. Only an encoder can deliver either.
    */
   BitrateSet,
 
@@ -141,7 +140,7 @@ public enum class CopyBlocker {
   SourceUntimed,
 
   /**
-   * The muxer will not take this source's streams without re-encoding them.
+   * The muxer, or the container the spec asks for, will not take this source's streams without re-encoding them.
    */
   MuxerRefusesSource,
 

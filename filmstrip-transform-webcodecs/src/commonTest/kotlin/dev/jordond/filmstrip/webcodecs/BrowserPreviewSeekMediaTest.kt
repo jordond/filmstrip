@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.heldTail
 import io.kotest.assertions.withClue
@@ -62,7 +63,7 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
 
         val seek = preview.syncSampleAt(position)
 
-        seek shouldBe outputSlotTime(outputSlotOf(keyAt, FRAME_RATE), FRAME_RATE)
+        seek shouldBe outputSlotTime(outputSlotOf(keyAt, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
       } finally {
         preview.release()
       }
@@ -88,7 +89,7 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
             .first()
             .clips
             .last()
-        val opens = outputSlotTime(outputSlotOf(laid.span.start, FRAME_RATE), FRAME_RATE)
+        val opens = outputSlotTime(outputSlotOf(laid.span.start, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
         val inClip = laid.span.start + frameTime(GAP_PROBE)
 
         val seek = preview.syncSampleAt(inClip)
@@ -119,23 +120,35 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
         val middle = (tail.first + tail.last) / 2
         val third = frameTime(1) / 3
 
-        val roundsDown = outputSlotTime(middle, FRAME_RATE) + third
+        val roundsDown = outputSlotTime(middle, FrameRate.of(FRAME_RATE)) + third
         val down = preview.syncSampleAt(roundsDown)
-        withClue("a relaxed seek to $roundsDown left slot $middle") { down shouldBe outputSlotTime(middle, FRAME_RATE) }
+        withClue("a relaxed seek to $roundsDown left slot $middle") {
+          down shouldBe
+            outputSlotTime(middle, FrameRate.of(FRAME_RATE))
+        }
         val landed = withClue("no preview frame at $down") { preview.frameAt(down).shouldNotBeNull() }
-        landed.presentationTime shouldBe outputSlotTime(middle, FRAME_RATE)
+        landed.presentationTime shouldBe outputSlotTime(middle, FrameRate.of(FRAME_RATE))
 
-        val roundsUp = outputSlotTime(middle, FRAME_RATE) - third
-        withClue("the probe at $roundsUp is not on slot $middle") { outputSlotOf(roundsUp, FRAME_RATE) shouldBe middle }
+        val roundsUp = outputSlotTime(middle, FrameRate.of(FRAME_RATE)) - third
+        withClue("the probe at $roundsUp is not on slot $middle") {
+          outputSlotOf(roundsUp, FrameRate.of(FRAME_RATE)) shouldBe
+            middle
+        }
         val up = preview.syncSampleAt(roundsUp)
         withClue("a relaxed seek to $roundsUp moved forward to $up") { (up <= roundsUp) shouldBe true }
-        withClue("a relaxed seek to $roundsUp left slot $middle") { outputSlotOf(up, FRAME_RATE) shouldBe middle }
+        withClue("a relaxed seek to $roundsUp left slot $middle") {
+          outputSlotOf(up, FrameRate.of(FRAME_RATE)) shouldBe
+            middle
+        }
 
-        val opening = outputSlotTime(tail.first, FRAME_RATE)
+        val opening = outputSlotTime(tail.first, FrameRate.of(FRAME_RATE))
         withClue("a relaxed seek to the tail's first slot moved") { preview.syncSampleAt(opening) shouldBe opening }
 
         val end = preview.syncSampleAt(preview.resolved.duration)
-        withClue("a relaxed seek to the duration left the tail") { end shouldBe outputSlotTime(tail.last, FRAME_RATE) }
+        withClue("a relaxed seek to the duration left the tail") {
+          end shouldBe
+            outputSlotTime(tail.last, FrameRate.of(FRAME_RATE))
+        }
       } finally {
         preview.release()
       }
@@ -156,8 +169,8 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
             .first()
             .clips
             .single()
-        val opens = outputSlotTime(outputSlotOf(laid.span.start, FRAME_RATE), FRAME_RATE)
-        val lastCovered = outputSlotTime(tail.first - 1, FRAME_RATE)
+        val opens = outputSlotTime(outputSlotOf(laid.span.start, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
+        val lastCovered = outputSlotTime(tail.first - 1, FrameRate.of(FRAME_RATE))
 
         withClue("a relaxed seek to $lastCovered missed the sync sample") {
           preview.syncSampleAt(lastCovered) shouldBe opens
@@ -188,7 +201,7 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
 
         val seek = preview.syncSampleAt(past)
 
-        seek shouldBe outputSlotTime(outputSlotOf(landing, FRAME_RATE), FRAME_RATE)
+        seek shouldBe outputSlotTime(outputSlotOf(landing, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
       } finally {
         preview.release()
       }
@@ -199,7 +212,12 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
    * of its own so a frame past that second is still a color a channel can hold.
    */
   private suspend fun secondKeyFrameClip(): ByteArray =
-    makeClip(width = WIDTH, height = HEIGHT, frames = KEY_FRAME_FRAMES, frameRate = FRAME_RATE) { index, _ ->
+    makeClip(
+      width = WIDTH,
+      height = HEIGHT,
+      frames = KEY_FRAME_FRAMES,
+      frameRate = FrameRate.of(FRAME_RATE),
+    ) { index, _ ->
       keyed(index)
     }
 

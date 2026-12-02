@@ -11,13 +11,16 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
@@ -108,7 +111,7 @@ class PreviewLoweringTest {
   fun `every lowering takes the grade of the export and a frame spec without its settings`() =
     runTest {
       val resolver = RecordingResolve(answer = ExportGrade.Settled(ResolvedHdr.ToneMap))
-      val export = ExportSpec(hdr = HdrMode.ToneMapToSdr, bitrate = Bitrate.mbps(8))
+      val export = ExportSpec(hdr = HdrMode.ToneMapToSdr, videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
 
       lowerAtHeight(EDIT, MID_HEIGHT, export, resolver.grade, resolve = resolver.resolve)
         .shouldBeInstanceOf<PlanResult.Ready<HeightLowering>>()
@@ -428,9 +431,11 @@ class PreviewLoweringTest {
             videoCodec = VideoCodec.H264,
             audioCodec = AudioCodec.Aac,
             bitrate = null,
-            frameRate = 30,
+            frameRate = FrameRate.of(30),
             audioFormat = null,
             keyFrameSpacing = null,
+            audioBitrate = null,
+            container = Container.Mp4,
           ),
         layoutSize = NATURAL,
         fill = Fill.Black,

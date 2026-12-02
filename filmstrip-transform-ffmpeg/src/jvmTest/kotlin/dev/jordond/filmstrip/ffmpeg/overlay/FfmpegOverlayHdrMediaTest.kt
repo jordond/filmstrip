@@ -63,6 +63,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 
 /**
  * Image overlays on a kept HDR grade, read back as ten-bit codes against where the shared HDR light puts each color.
@@ -181,7 +182,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
       val size = exported.plan.output.size
       val span = TimeRange.of(Duration.ZERO, exported.plan.duration)
       val rate = exported.plan.output.frameRate
-      val index = (RAMP * rate).inWholeSeconds.toInt() / 2
+      val index = (RAMP.toDouble(DurationUnit.SECONDS) * rate.toDouble()).toInt() / 2
       val middle = frameTime(index, rate)
       val opened = drawnRect(growing, size, span, Duration.ZERO)
       val grown = drawnRect(growing, size, span, middle)
@@ -263,7 +264,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
     val span = TimeRange.of(Duration.ZERO, exported.plan.duration)
 
     val rate = exported.plan.output.frameRate
-    val frames = (RAMP * rate).inWholeSeconds.toInt()
+    val frames = (RAMP.toDouble(DurationUnit.SECONDS) * rate.toDouble()).toInt()
 
     for (index in listOf(frames / 4, frames * 3 / 4)) {
       val opacity = fading.frameAt(frameTime(index, rate), span).shouldNotBeNull().opacity

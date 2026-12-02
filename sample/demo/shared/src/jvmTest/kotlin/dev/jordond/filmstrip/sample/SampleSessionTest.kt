@@ -7,13 +7,13 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.TrackCodec
@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.testing.testExportSuccess
+import dev.jordond.filmstrip.testing.testObjectUrlOutput
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -176,7 +177,7 @@ class SampleSessionTest {
 
   @Test
   fun `an export is released once the session moves past it`() {
-    val released = mutableListOf<MediaSink>()
+    val released = mutableListOf<MediaOutput>()
     val state =
       SampleAppState(
         filmstrip =
@@ -193,26 +194,26 @@ class SampleSessionTest {
         scope = CoroutineScope(Dispatchers.Unconfined),
         release = { released += it },
       )
-    val output = MediaSink.ofUri("blob:one")
+    val output = testObjectUrlOutput("blob:one")
 
     fun finished() = testExportSuccess(output, MediaInfo(5.seconds, null, emptyList(), true))
     state.onPicked(FIRST, "first.mp4")
 
     state.exports.exported = finished()
     state.onEditChanged()
-    released shouldBe listOf<MediaSink>(output)
+    released shouldBe listOf<MediaOutput>(output)
     state.exports.exported.shouldBeNull()
 
     state.onEditChanged()
-    released shouldBe listOf<MediaSink>(output)
+    released shouldBe listOf<MediaOutput>(output)
 
     state.exports.exported = finished()
     state.onPicked(SECOND, "second.mp4")
-    released shouldBe listOf<MediaSink>(output, output)
+    released shouldBe listOf<MediaOutput>(output, output)
 
     state.exports.exported = finished()
     state.closeProject()
-    released shouldBe listOf<MediaSink>(output, output, output)
+    released shouldBe listOf<MediaOutput>(output, output, output)
   }
 
   @Test
@@ -424,7 +425,7 @@ class SampleSessionTest {
         displaySize = Size(1280, 720),
         rotationDegrees = 0,
         pixelAspectRatio = 1f,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         codec = TrackCodec("avc1", CodecKind.Other),
         bitDepth = null,
         colorSpace = ColorSpace.Bt709,

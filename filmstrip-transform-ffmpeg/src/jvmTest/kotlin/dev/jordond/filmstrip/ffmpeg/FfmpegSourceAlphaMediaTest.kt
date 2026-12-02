@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_BITRATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
@@ -149,7 +150,13 @@ class FfmpegSourceAlphaMediaTest {
     val output = File.createTempFile("filmstrip-source-alpha", ".mp4").also { it.deleteOnExit() }
     output.delete()
     val plan =
-      when (val verdict = fixture.filmstrip.plan(composition, ExportSpec(bitrate = COLOR_READ_BITRATE))) {
+      when (
+        val verdict =
+          fixture.filmstrip.plan(
+            composition,
+            ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
+          )
+      ) {
         is Verdict.Capable -> verdict.plan
         is Verdict.Degraded -> verdict.plan
         is Verdict.Incapable -> error(verdict.reasons.joinToString { it.message })

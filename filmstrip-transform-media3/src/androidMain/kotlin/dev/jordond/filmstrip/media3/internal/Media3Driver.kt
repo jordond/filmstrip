@@ -7,10 +7,12 @@ import androidx.media3.transformer.Composition
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.DeviceCapabilities
+import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
@@ -154,7 +156,8 @@ internal class Media3Driver(
         return Preparation.Failed(failure.error)
       }
 
-    return when (val destination = resolveDestination(android, to)) {
+    val extension = resolved.output.container.fileExtension(audioOnly = resolved.audio == AudioSpec.AudioOnly)
+    return when (val destination = resolveDestination(android, to, extension)) {
       is DestinationResult.Failed -> Preparation.Failed(destination.error)
       is DestinationResult.Ready -> Preparation.Ready(android, composition, destination.destination)
     }

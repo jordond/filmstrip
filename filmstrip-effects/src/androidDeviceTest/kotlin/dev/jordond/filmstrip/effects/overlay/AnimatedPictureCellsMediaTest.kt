@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PictureOrientation
@@ -64,12 +65,19 @@ class AnimatedPictureCellsMediaTest {
   fun theOverlayAnswersTheLuminanceOfTheFrameItDraws() {
     val ops = AnimatedPictures.SHARED
     val drawn = readOf(ops).shouldBeInstanceOf<AnimatedFlipbookRead.Drawn>()
-    val made = drawn.cellsFor(HdrTransfer.Pq, Duration.ZERO, RATE).shouldBeInstanceOf<AnimatedCellsRead.Made>()
+    val made =
+      drawn
+        .cellsFor(
+          HdrTransfer.Pq,
+          Duration.ZERO,
+          FrameRate.of(RATE),
+        ).shouldBeInstanceOf<AnimatedCellsRead.Made>()
     val luminance =
       drawn.grid.cells
         .withIndex()
         .associate { (index, cell) -> cell to 1f + index }
-    val cells = CellBitmaps(made.cells.bitmaps, drawn.grid.cell, drawn.flipbook, Duration.ZERO, RATE, luminance)
+    val cells =
+      CellBitmaps(made.cells.bitmaps, drawn.grid.cell, drawn.flipbook, Duration.ZERO, FrameRate.of(RATE), luminance)
     val spec = ImageOverlay(ImageSource.ofBytes(ByteArray(0)), Corner.TopStart)
     val span = TimeRange.of(Duration.ZERO, drawn.picture.timeline.cycle * 3)
     val overlay =
@@ -85,7 +93,7 @@ class AnimatedPictureCellsMediaTest {
 
     var millis = 0L
     while (millis < (span.endExclusive ?: Duration.ZERO).inWholeMilliseconds) {
-      val frame = drawn.flipbook.frameAt(Duration.ZERO, millis.milliseconds, RATE)
+      val frame = drawn.flipbook.frameAt(Duration.ZERO, millis.milliseconds, FrameRate.of(RATE))
       withClue("at $millis ms") { overlay.getOverlaySettings(millis * 1000).hdrLuminanceMultiplier shouldBe 1f + frame }
       millis += STEP_MILLIS
     }
@@ -186,7 +194,7 @@ class AnimatedPictureCellsMediaTest {
       val orientation = PictureOrientation.ofExif(exif)
       val bytes = OrientedAnimations.apng(exif)
       val drawn = animatedRead(bytes, AnimatedCopies.Media3).shouldBeInstanceOf<AnimatedFlipbookRead.Drawn>()
-      val made = drawn.cellsFor(null, Duration.ZERO, RATE).shouldBeInstanceOf<AnimatedCellsRead.Made>()
+      val made = drawn.cellsFor(null, Duration.ZERO, FrameRate.of(RATE)).shouldBeInstanceOf<AnimatedCellsRead.Made>()
 
       withClue("exif $exif") {
         made.cells.cell shouldBe orientation.orientedSize(canvas)
@@ -226,7 +234,7 @@ class AnimatedPictureCellsMediaTest {
 
     b shouldBeSameInstanceAs a
     for ((crop, bitmap) in a.cells.bitmaps) b.cells.bitmaps.getValue(crop) shouldBeSameInstanceAs bitmap
-    a.cells.timedAs(Duration.ZERO, RATE).bitmaps shouldBeSameInstanceAs a.cells.bitmaps
+    a.cells.timedAs(Duration.ZERO, FrameRate.of(RATE)).bitmaps shouldBeSameInstanceAs a.cells.bitmaps
   }
 
   private fun attributes(): Attributes =
@@ -236,7 +244,7 @@ class AnimatedPictureCellsMediaTest {
       layoutSize = Size(320, 180),
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = RATE.toFloat(),
+      frameRate = FrameRate.of(RATE),
       span = TimeRange.of(Duration.ZERO, 3.seconds),
       opaque = NormalizedRect.Full,
       previewClock = null,
@@ -246,7 +254,7 @@ class AnimatedPictureCellsMediaTest {
   private fun madeFrom(ops: List<Op>): AnimatedCellsRead.Made =
     readOf(ops)
       .shouldBeInstanceOf<AnimatedFlipbookRead.Drawn>()
-      .cellsFor(transfer = null, drawnStart = Duration.ZERO, rate = RATE)
+      .cellsFor(transfer = null, drawnStart = Duration.ZERO, rate = FrameRate.of(RATE))
       .shouldBeInstanceOf<AnimatedCellsRead.Made>()
 
   private fun readOf(ops: List<Op>): AnimatedFlipbookRead {

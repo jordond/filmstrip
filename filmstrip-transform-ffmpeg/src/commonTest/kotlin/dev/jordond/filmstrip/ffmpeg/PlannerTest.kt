@@ -33,6 +33,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OrientedPictures
@@ -65,7 +66,7 @@ class PlannerTest : PlannerCase() {
     val plan = capablePlan(composition, ExportSpec(heightPx = 720))
 
     plan.output.size shouldBe Size(404, 720)
-    plan.output.frameRate shouldBe 30
+    plan.output.frameRate shouldBe FrameRate.of(30)
     plan.effectOrder.map { it.spec.id } shouldBe listOf(EffectIds.CROP)
   }
 
@@ -160,7 +161,7 @@ class PlannerTest : PlannerCase() {
     val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos)).graph!!
 
     val image = invocation.inputs[2]
-    image.loopFrameRate shouldBe 30f
+    image.loopFrameRate shouldBe FrameRate.of(30)
     image.durationSeconds shouldBe 4.0 + 1.0 / 30f
   }
 
@@ -188,8 +189,8 @@ class PlannerTest : PlannerCase() {
     val (open, shut) = withClue(graph) { gate.find(graph).shouldNotBeNull() }.destructured
     // A bound is compared against a frame's own time on the branch, so the frames it lets through
     // run from the first whose time reaches the one bound to the first whose time reaches the other.
-    ceil(open.toDouble() * 30).toLong() shouldBe outputSlotOf(1.seconds, 30)
-    ceil(shut.toDouble() * 30).toLong() shouldBe outputSlotOf(2.seconds, 30)
+    ceil(open.toDouble() * 30).toLong() shouldBe outputSlotOf(1.seconds, FrameRate.of(30))
+    ceil(shut.toDouble() * 30).toLong() shouldBe outputSlotOf(2.seconds, FrameRate.of(30))
   }
 
   // A composition overlay merges onto the joined timeline, so its branch has to cover both clips
@@ -424,7 +425,8 @@ class PlannerTest : PlannerCase() {
         .shouldNotBeNull()
         .arguments(toolchain(), FfmpegConfig(), listOf("/clips/landscape.mp4"), emptyList(), "/out.mp4")
 
-    plan.output.bitrate shouldBe resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30)
+    plan.output.bitrate shouldBe
+      resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30))
     arguments[arguments.indexOf("-b:v") + 1] shouldBe
       plan.output.bitrate
         ?.bitsPerSecond

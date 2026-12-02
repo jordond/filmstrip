@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
@@ -117,7 +118,7 @@ internal class ContractFakeEngine(
 
     if (change != CompositionDiff.Equal) {
       if (request.startAt == null && change == CompositionDiff.Structural) {
-        playhead = heldPosition(playhead, duration, FAKE_FRAME_RATE, loopRange, isPlayWanted)
+        playhead = heldPosition(playhead, duration, FrameRate.of(FAKE_FRAME_RATE), loopRange, isPlayWanted)
       }
       emitPosition(playhead)
       setDuration(duration)
@@ -156,8 +157,11 @@ internal class ContractFakeEngine(
    * Clamped to the slots the laid down clips cover, so a seek past the end lands on the last one.
    */
   override fun landingOf(target: Duration): Duration {
-    val last = (outputSlotOf(platformDuration ?: Duration.ZERO, FAKE_FRAME_RATE) - 1).coerceAtLeast(0)
-    return outputSlotTime(outputSlotOf(target, FAKE_FRAME_RATE).coerceIn(0, last), FAKE_FRAME_RATE)
+    val last = (outputSlotOf(platformDuration ?: Duration.ZERO, FrameRate.of(FAKE_FRAME_RATE)) - 1).coerceAtLeast(0)
+    return outputSlotTime(
+      outputSlotOf(target, FrameRate.of(FAKE_FRAME_RATE)).coerceIn(0, last),
+      FrameRate.of(FAKE_FRAME_RATE),
+    )
   }
 
   override fun onPlay() {
@@ -192,7 +196,7 @@ internal class ContractFakeEngine(
   }
 
   override fun shuttleBounds(): ClosedRange<Duration>? =
-    platformDuration?.let { shuttleBoundsOf(it, FAKE_FRAME_RATE, playbackRange) }
+    platformDuration?.let { shuttleBoundsOf(it, FrameRate.of(FAKE_FRAME_RATE), playbackRange) }
 
   override fun setQualityPolicy(policy: PreviewQualityPolicy): Unit = Unit
 
@@ -206,19 +210,19 @@ internal class ContractFakeEngine(
    */
   private fun advance() {
     val length = platformDuration ?: return
-    val next = outputSlotOf(playhead, FAKE_FRAME_RATE) + 1
+    val next = outputSlotOf(playhead, FrameRate.of(FAKE_FRAME_RATE)) + 1
     val range = loopRange
-    val wrap = range?.let { loopWrapOf(it, length, FAKE_FRAME_RATE) }
+    val wrap = range?.let { loopWrapOf(it, length, FrameRate.of(FAKE_FRAME_RATE)) }
     when {
       range != null && wrap != null && next > wrap.lastSlot -> {
-        seekToWrap(outputSlotTime(wrap.firstSlot, FAKE_FRAME_RATE))
+        seekToWrap(outputSlotTime(wrap.firstSlot, FrameRate.of(FAKE_FRAME_RATE)))
         emitEvent(PlaybackEvent.RangeLooped(range))
       }
-      next >= outputSlotOf(length, FAKE_FRAME_RATE) -> {
+      next >= outputSlotOf(length, FrameRate.of(FAKE_FRAME_RATE)) -> {
         end(length)
       }
       else -> {
-        playhead = outputSlotTime(next, FAKE_FRAME_RATE)
+        playhead = outputSlotTime(next, FrameRate.of(FAKE_FRAME_RATE))
       }
     }
   }

@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8Speed
 import dev.jordond.filmstrip.effects.filters.tape.TapeStock
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -56,8 +57,8 @@ class OsdStateTest {
   fun `a frame count at 120 fps pads to three digits so a mid second line keeps its width`() {
     val counter = OsdElement.Counter(withFrames = true)
     val spec = Camcorder(listOf(counter))
-    val early = CamcorderOsd(spec, HIGH_RATE.toFloat()).stateAt(40.milliseconds).lines.single()
-    val middle = CamcorderOsd(spec, HIGH_RATE.toFloat()).stateAt(900.milliseconds).lines.single()
+    val early = CamcorderOsd(spec, FrameRate.of(HIGH_RATE.toInt())).stateAt(40.milliseconds).lines.single()
+    val middle = CamcorderOsd(spec, FrameRate.of(HIGH_RATE.toInt())).stateAt(900.milliseconds).lines.single()
 
     counterText(counter, 500.milliseconds.inWholeMicroseconds, HIGH_RATE) shouldBe "0:00:00:060"
     lineDots(middle) shouldBe lineDots(early)
@@ -160,7 +161,7 @@ class OsdStateTest {
     shouldThrow<IllegalArgumentException> { OsdElement.Label("hello") }.message shouldContain "'h'"
   }
 
-  private fun osd(spec: Camcorder) = CamcorderOsd(spec, NTSC.toFloat())
+  private fun osd(spec: Camcorder) = CamcorderOsd(spec, FrameRate.ntsc(30))
 
   private fun lineText(
     spec: Camcorder,

@@ -5,8 +5,8 @@ package dev.jordond.filmstrip.export
  *
  * Each tier resolves to one bitrate at plan time, the same on every backend, and that is what
  * [OutputFormat.bitrate] reports. The reference rate is 3 Mbps for a 1080p H.264 frame at 30 fps, and it scales with
- * the frame's pixel count, the codec and any frame rate above 30. A transcode that names neither a bitrate nor a tier
- * runs at [High].
+ * the frame's pixel count, the codec and any frame rate above 30. An export asks for a tier through
+ * [VideoRate.Quality], and one left on [VideoRate.Auto] transcodes at [High].
  */
 public enum class VideoQuality {
   /**
@@ -25,8 +25,8 @@ public enum class VideoQuality {
   Medium,
 
   /**
-   * The fourth tier, at about 2.04 times the reference rate for a frame. A transcode that names no bitrate runs at
-   * this tier.
+   * The fourth tier, at about 2.04 times the reference rate for a frame. A transcode on [VideoRate.Auto] runs at this
+   * tier.
    */
   High,
 

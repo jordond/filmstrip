@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeMonotonicallyIncreasing
 import io.kotest.matchers.collections.shouldHaveAtLeastSize
@@ -84,7 +85,7 @@ class AndroidShuttleMediaTest {
       shown shouldHaveAtLeastSize MIN_SHUTTLE_FRAMES
       shown.shouldBeMonotonicallyIncreasing()
       // A position listener hears whole ticks, so a slot is told apart from a time between two by its millisecond.
-      val grid = (0..LAST_SLOT).map { outputSlotTime(it.toLong(), RATE).inWholeMilliseconds.milliseconds }
+      val grid = (0..LAST_SLOT).map { outputSlotTime(it.toLong(), FrameRate.of(RATE)).inWholeMilliseconds.milliseconds }
       withClue("a shuttle frame landed between two slots") {
         shown.filter { it !in grid } shouldBe emptyList()
       }

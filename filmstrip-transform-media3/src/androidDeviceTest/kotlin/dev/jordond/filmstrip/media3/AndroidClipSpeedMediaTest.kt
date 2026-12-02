@@ -11,6 +11,8 @@ import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
@@ -171,7 +173,7 @@ class AndroidClipSpeedMediaTest {
     speed: Double,
   ): LoudRun {
     val clip = Clip(probe.fixture(SHORT), trim, speed = speed)
-    val file = exported(compositionHearing(clip, probe.fixture(SHORT), OUTPUT_RATE))
+    val file = exported(compositionHearing(clip, probe.fixture(SHORT), FrameRate.of(OUTPUT_RATE)))
     val audio = decodeAudio(file)
     file.delete()
     return LoudRun(
@@ -217,12 +219,13 @@ class AndroidClipSpeedMediaTest {
 
     val times = videoSampleTimes(file)
     val ends = videoTrackLength(file)
-    val lastSlotEnds = outputSlotTime(videoSlotsOf(length, OUTPUT_RATE), OUTPUT_RATE)
+    val lastSlotEnds = outputSlotTime(videoSlotsOf(length, FrameRate.of(OUTPUT_RATE)), FrameRate.of(OUTPUT_RATE))
     withClue("speed $speed video ran to $ends of a clip whose slots end at $lastSlotEnds") {
       ((ends - lastSlotEnds).absoluteValue <= TRACK_END_TOLERANCE).shouldBeTrue()
     }
     withClue("speed $speed did not write a frame on every slot: $times") {
-      times shouldBe (0L until videoSlotsOf(length, OUTPUT_RATE)).map { outputSlotTime(it, OUTPUT_RATE) }
+      times shouldBe
+        (0L until videoSlotsOf(length, FrameRate.of(OUTPUT_RATE))).map { outputSlotTime(it, FrameRate.of(OUTPUT_RATE)) }
     }
 
     val audio = decodeAudio(file)
@@ -258,7 +261,7 @@ class AndroidClipSpeedMediaTest {
     val finished = statuses.last()
     if (finished is ExportStatus.Failure) throw AssertionError("export failed: ${finished.error.message}")
     val written = finished.shouldBeInstanceOf<ExportStatus.Success>().output
-    return File(written.shouldBeInstanceOf<MediaSink.Path>().path)
+    return File(written.shouldBeInstanceOf<MediaOutput.File>().path)
   }
 
   private companion object {

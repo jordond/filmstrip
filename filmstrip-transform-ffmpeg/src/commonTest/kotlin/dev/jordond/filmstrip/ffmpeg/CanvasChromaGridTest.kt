@@ -29,6 +29,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -151,7 +152,7 @@ class CanvasChromaGridTest {
           displaySize = size,
           rotationDegrees = 0,
           pixelAspectRatio = 1f,
-          frameRate = 30f,
+          frameRate = FrameRate.of(30),
           codec = trackCodecOf("avc1"),
           bitDepth = 8,
           colorSpace = ColorSpace.Bt709,

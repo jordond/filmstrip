@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.internal.toMediaMs
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
@@ -114,13 +115,13 @@ class AndroidSurfacePixelMediaTest {
       realTime {
         val composition = androidPannedClipComposition()
         // One on from a slot that sits on a whole millisecond, so its own time falls between two.
-        val slot = outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FIXTURE_FRAME_RATE) + 1
-        val landing = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+        val slot = outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FrameRate.of(FIXTURE_FRAME_RATE)) + 1
+        val landing = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
         withClue("the probe slot sits on a whole millisecond") { landing.toMediaMs().milliseconds shouldNotBe landing }
 
-        val before = androidExportFrame(composition, outputSlotTime(slot - 1, FIXTURE_FRAME_RATE))
+        val before = androidExportFrame(composition, outputSlotTime(slot - 1, FrameRate.of(FIXTURE_FRAME_RATE)))
         val exported = androidExportFrame(composition, landing)
-        val after = androidExportFrame(composition, outputSlotTime(slot + 1, FIXTURE_FRAME_RATE))
+        val after = androidExportFrame(composition, outputSlotTime(slot + 1, FrameRate.of(FIXTURE_FRAME_RATE)))
         // Neighbours that matched each other would let a surface a slot off pass as this one.
         assertFramesDiffer(exported, before, SEEK_MIN_PSNR_DB, SEEK_MIN_SSIM, "slot $slot exports like the one before")
         assertFramesDiffer(exported, after, SEEK_MIN_PSNR_DB, SEEK_MIN_SSIM, "slot $slot exports like the one after")

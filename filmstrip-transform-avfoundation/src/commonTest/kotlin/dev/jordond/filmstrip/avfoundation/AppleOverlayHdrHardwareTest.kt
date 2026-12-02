@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
@@ -26,6 +27,7 @@ import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -224,7 +226,7 @@ class AppleOverlayHdrHardwareTest {
           overlays.forEach { add(it) }
         }
       }
-    val spec = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+    val spec = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     val plan =
       when (val verdict = filmstrip.plan(composition, spec)) {
         is Verdict.Capable -> verdict.plan
@@ -238,7 +240,7 @@ class AppleOverlayHdrHardwareTest {
       finished
         .shouldBeInstanceOf<ExportStatus.Success>()
         .output
-        .shouldBeInstanceOf<MediaSink.Path>()
+        .shouldBeInstanceOf<MediaOutput.File>()
         .path
 
     try {

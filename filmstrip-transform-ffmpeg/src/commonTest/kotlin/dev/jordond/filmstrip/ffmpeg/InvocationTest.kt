@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
@@ -17,8 +18,10 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.ffmpegEncoders
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -56,7 +59,43 @@ class InvocationTest {
   // the file without saying so.
   @Test
   fun `a plan with an unencodable audio codec is refused rather than encoded as aac`() {
-    assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.Opus) }
+    assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.Vorbis) }
+  }
+
+  @Test
+  fun `encodes opus with libopus`() {
+    audioArgumentsFor(AudioCodec.Opus).after("-c:a") shouldBe "libopus"
+  }
+
+  // The sink is named .mp4 in every case, so only the plan can pick the muxer.
+  @Test
+  fun `names the muxer the plan resolved and moves the moov atom only where there is one`() {
+    val mp4 = audioArgumentsFor(AudioCodec.Aac)
+    mp4.after("-f") shouldBe "mp4"
+    mp4.after("-movflags") shouldBe "+faststart"
+
+    val mov = audioArgumentsFor(AudioCodec.Aac, container = Container.Mov)
+    mov.after("-f") shouldBe "mov"
+    mov.after("-movflags") shouldBe "+faststart"
+
+    val webm = audioArgumentsFor(AudioCodec.Opus, container = Container.WebM)
+    webm.after("-f") shouldBe "webm"
+    webm.shouldNotContain("-movflags")
+  }
+
+  @Test
+  fun `encodes audio at the plan's audio bitrate`() {
+    val stereo = AudioFormat(sampleRate = 48_000, channelCount = 2)
+    for (asked in listOf(Bitrate.kbps(96), Bitrate.kbps(256))) {
+      val planned = resolveAudioBitrate(ExportSpec(audioBitrate = asked), AudioCodec.Aac, stereo, null)
+
+      audioArgumentsFor(AudioCodec.Aac, planned).after("-b:a") shouldBe planned?.bitsPerSecond.toString()
+    }
+  }
+
+  @Test
+  fun `hands alac no audio bitrate`() {
+    audioArgumentsFor(AudioCodec.Alac).shouldNotContain("-b:a")
   }
 
   // -preset belongs to x264 and x265. VideoToolbox warns that the AVOption went unused and encodes
@@ -151,7 +190,7 @@ class InvocationTest {
 
   @Test
   fun `every encoder is held to the plan's key frame spacing`() {
-    val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), 30)
+    val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), FrameRate.of(30))
     val encoders =
       listOf(
         VideoCodec.H264 to "libx264",
@@ -271,9 +310,11 @@ class InvocationTest {
             videoCodec = VideoCodec.H264,
             audioCodec = AudioCodec.None,
             bitrate = PLANNED_BITRATE,
-            frameRate = 30,
+            frameRate = FrameRate.of(30),
             audioFormat = null,
             keyFrameSpacing = null,
+            audioBitrate = null,
+            container = Container.Mp4,
           ),
         videoEncoder = "libx264",
         duration = 2.seconds,
@@ -339,9 +380,11 @@ class InvocationTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       videoEncoder = null,
       duration = 2.seconds,
@@ -349,7 +392,11 @@ class InvocationTest {
       copyAudioTrack = audioTrack,
     ).arguments(TOOLCHAIN, FfmpegConfig(), listOf("/fixtures/a.mp4"), emptyList(), "/out.mp4")
 
-  private fun audioArgumentsFor(codec: AudioCodec): List<String> =
+  private fun audioArgumentsFor(
+    codec: AudioCodec,
+    audioBitrate: Bitrate? = null,
+    container: Container = Container.Mp4,
+  ): List<String> =
     Invocation(
       inputs = listOf(InputSpec(InputSource.OfPath("/fixtures/a.mp4"))),
       filterGraph = "[0:a]anull[a]",
@@ -361,9 +408,11 @@ class InvocationTest {
           videoCodec = VideoCodec.Auto,
           audioCodec = codec,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
           keyFrameSpacing = null,
+          audioBitrate = audioBitrate,
+          container = container,
         ),
       videoEncoder = null,
       duration = 2.seconds,
@@ -388,9 +437,11 @@ class InvocationTest {
           videoCodec = codec,
           audioCodec = AudioCodec.None,
           bitrate = bitrate,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = keyFrameSpacing,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       videoEncoder = encoder,
       duration = 2.seconds,
@@ -400,7 +451,7 @@ class InvocationTest {
   private companion object {
     const val CUBE = "LUT_3D_SIZE 2"
 
-    val PLANNED_BITRATE = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30)
+    val PLANNED_BITRATE = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30))
 
     // A colon in the directory, because that is the character a filter graph reads as the end of an
     // argument.

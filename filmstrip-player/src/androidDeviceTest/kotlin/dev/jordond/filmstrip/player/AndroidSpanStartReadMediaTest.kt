@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -38,12 +39,12 @@ class AndroidSpanStartReadMediaTest {
       for (speed in listOf(1.0, SPED_UP)) {
         val second = Clip(moving, TimeRange.of(Duration.ZERO, 1.seconds), speed = speed)
         val edit = Composition(listOf(Track(listOf(Clip(moving, TimeRange.of(Duration.ZERO, OPENING)), second))))
-        val slot = outputSlotOf(OPENING + outputLengthOf(OPENING, speed), FIXTURE_FRAME_RATE)
-        val at = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+        val slot = outputSlotOf(OPENING + outputLengthOf(OPENING, speed), FrameRate.of(FIXTURE_FRAME_RATE))
+        val at = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
 
         val shown = previewFrame(AndroidClipParity.createEngine(scope), edit, at)
         withClue("at $speed the preview at slot $slot landed at ${shown.presentationTime}") {
-          outputSlotOf(shown.presentationTime, FIXTURE_FRAME_RATE) shouldBe slot
+          outputSlotOf(shown.presentationTime, FrameRate.of(FIXTURE_FRAME_RATE)) shouldBe slot
         }
         assertFramesSimilar(
           expected = AndroidClipParity.comparedPart(AndroidClipParity.exportFrame(edit, at)),

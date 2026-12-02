@@ -13,6 +13,8 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.hdrPixelFormatFor
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.periodText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.geometry.backgroundGain
 import dev.jordond.filmstrip.transform.internal.geometry.blurPlan
@@ -41,7 +43,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   fun `the same color reaches the gap a late-starting track leaves`() {
     val graph = graphFor(fill = Fill.Solid(0xFFFF0000.toInt()), trackStart = 500.milliseconds)
 
-    graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, 30)}:color=0xff0000"
+    graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, FrameRate.of(30))}:color=0xff0000"
   }
 
   // A gap has no frame of its own to blur, so it falls back to black rather than reaching for a
@@ -50,7 +52,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   fun `a blurred fill leaves the gap black`() {
     val graph = graphFor(fill = Fill.Blurred(), trackStart = 500.milliseconds)
 
-    graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, 30)}:color=0x000000"
+    graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, FrameRate.of(30))}:color=0x000000"
   }
 
   @Test
@@ -159,7 +161,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
       val (luma, cb, cr) = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
 
       graph shouldContain containedTail("black@0")
-      graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, 30)}:color=black@0"
+      graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, FrameRate.of(30))}:color=black@0"
       graph shouldContain "format=pix_fmts=yuv420p10le,lutyuv=y=$luma:u=$cb:v=$cr"
       graph shouldContain "overlay=shortest=1"
       graph shouldNotContain "0x308020"
@@ -227,7 +229,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
     val graph =
       graphFor(fill = Fill.Blurred(), trackStart = 500.milliseconds, compositionEffects = listOf(compositionEffect()))
 
-    graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, 30)}:color=black@0"
+    graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, FrameRate.of(30))}:color=black@0"
     graph shouldContain "format=pix_fmts=yuva420p"
     graph shouldContain "color=c=0x000000:s=1920x1080:r=30"
     graph shouldContain "overlay=shortest=1"
@@ -268,7 +270,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
       )
 
     graph shouldContain containedTail("0xff0000")
-    graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, 30)}:color=0xff0000"
+    graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, FrameRate.of(30))}:color=0xff0000"
     graph shouldContain "overlay=x=0:y=0"
     graph shouldNotContain "yuva420p"
     graph shouldNotContain "black@0"
@@ -280,13 +282,13 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   @Test
   fun `closes a blurred tail on the slots its span covers`() {
     val laid = gridTrack(listOf(OFF_GRID_LENGTH))
-    val slots = outputSlotsOf(laid.clips.single().span, GRID_RATE).count()
+    val slots = outputSlotsOf(laid.clips.single().span, FrameRate.of(GRID_RATE)).count()
 
     val graph = gridInvocationFor(laid, fill = Fill.Blurred()).filterGraph
 
     graph shouldContain
       "overlay=x=${blurredAt().first}:y=${blurredAt().second}:format=yuv420:alpha=straight,setsar=r=1," +
-      "setpts=expr=PTS+eq(PTS\\,PREV_INPTS)*ceil(1/($GRID_RATE*TB))," +
+      "setpts=expr=PTS+eq(PTS\\,PREV_INPTS)*ceil(${FrameRate.of(GRID_RATE).periodText}/TB)," +
       "fps=fps=$GRID_RATE,tpad=stop_mode=clone:stop=2,trim=end_frame=$slots,"
   }
 

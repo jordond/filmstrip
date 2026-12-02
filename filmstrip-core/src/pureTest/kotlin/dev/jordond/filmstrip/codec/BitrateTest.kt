@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.codec
 
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
@@ -61,8 +62,10 @@ class BitrateTest {
 
   @Test
   fun `a rate held by an export spec takes part in its equality`() {
-    ExportSpec(bitrate = Bitrate.kbps(2_500)) shouldBe ExportSpec(bitrate = Bitrate(2_500_000))
-    ExportSpec(bitrate = Bitrate.kbps(2_500)) shouldNotBe ExportSpec(bitrate = Bitrate.kbps(2_501))
-    ExportSpec(bitrate = Bitrate.kbps(2_500)) shouldNotBe ExportSpec(bitrate = null)
+    ExportSpec(videoRate = VideoRate.Fixed(Bitrate.kbps(2_500))) shouldBe
+      ExportSpec(videoRate = VideoRate.Fixed(Bitrate(2_500_000)))
+    ExportSpec(videoRate = VideoRate.Fixed(Bitrate.kbps(2_500))) shouldNotBe
+      ExportSpec(videoRate = VideoRate.Fixed(Bitrate.kbps(2_501)))
+    ExportSpec(videoRate = VideoRate.Fixed(Bitrate.kbps(2_500))) shouldNotBe ExportSpec(videoRate = VideoRate.Auto)
   }
 }

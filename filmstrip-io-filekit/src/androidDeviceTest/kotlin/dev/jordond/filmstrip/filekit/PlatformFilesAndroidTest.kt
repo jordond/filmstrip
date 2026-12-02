@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.filekit
 
 import android.net.Uri
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.github.vinceglb.filekit.AndroidFile
@@ -43,8 +44,8 @@ class PlatformFilesAndroidTest {
   @Test
   fun pathSinkComesBackAsAFile() {
     val wrapper =
-      MediaSink
-        .of(file.path)
+      MediaOutput
+        .File(file.path)
         .toPlatformFile()
         .androidFile
         .shouldBeInstanceOf<AndroidFile.FileWrapper>()
@@ -55,8 +56,8 @@ class PlatformFilesAndroidTest {
   @Test
   fun contentUriSinkComesBackAsAUri() {
     val wrapper =
-      MediaSink
-        .ofUri(CONTENT)
+      MediaOutput
+        .Uri(CONTENT)
         .toPlatformFile()
         .androidFile
         .shouldBeInstanceOf<AndroidFile.UriWrapper>()
@@ -65,8 +66,8 @@ class PlatformFilesAndroidTest {
   }
 
   @Test
-  fun temporarySinkHasNoFile() {
-    assertFailsWith<IllegalStateException> { MediaSink.temporary().toPlatformFile() }
+  fun browserOutputHasNoFile() {
+    assertFailsWith<IllegalStateException> { MediaOutput.Download("clip.mp4").toPlatformFile() }
   }
 
   private companion object {

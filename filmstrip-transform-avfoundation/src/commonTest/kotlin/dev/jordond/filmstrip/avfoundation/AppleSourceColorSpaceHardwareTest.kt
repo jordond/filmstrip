@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.color.colorMatrixOf
 import dev.jordond.filmstrip.effects.color.transform
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
@@ -266,7 +267,7 @@ class AppleSourceColorSpaceHardwareTest {
 
   private companion object {
     val TIMEOUT = 2.seconds * 60
-    val SPEC = ExportSpec(heightPx = 180, bitrate = COLOR_READ_BITRATE)
+    val SPEC = ExportSpec(heightPx = 180, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     val CLIP = 1.seconds
     const val FRAMES = 30
     const val WIDTH = 320

@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.effects.UNKNOWN_HALF_FLOAT_SPACE
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
@@ -303,7 +304,7 @@ class HalfFloatCurveMediaTest {
         layoutSize = FRAME,
         colorSpace = dev.jordond.filmstrip.media.ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 1.seconds),
         opaque = NormalizedRect.Full,
         previewClock = null,

@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
 import dev.jordond.filmstrip.transform.internal.copy.CopyPrefix
 import dev.jordond.filmstrip.transform.internal.copy.copyPrefixOf
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -243,6 +244,7 @@ class ExportDriverTest {
     ladder = listOf(VideoCodec.H264, VideoCodec.Hevc),
     supportsCopy = true,
     muxerAccepts = { true },
+    containers = ContainerSupport.Mp4Only,
   )
 }
 

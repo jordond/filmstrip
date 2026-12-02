@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.style.TextStyle
 import io.kotest.assertions.withClue
@@ -79,7 +80,7 @@ abstract class WebOverlayCase {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = hdrTransfer,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = SPAN,
         opaque = NormalizedRect.Full,
         previewClock = null,

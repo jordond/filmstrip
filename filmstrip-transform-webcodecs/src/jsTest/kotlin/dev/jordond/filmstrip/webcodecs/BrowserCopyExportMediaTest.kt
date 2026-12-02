@@ -9,6 +9,8 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -37,7 +39,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
     runTest {
       // Each frame is a shade brighter than the one before, so the first frame of the export says
       // which source frame the trim actually started from.
-      val bytes = makeClip(frames = 60, frameRate = 30) { index, _ -> Rgb(index * RAMP_STEP, 0, 0) }
+      val bytes = makeClip(frames = 60, frameRate = FrameRate.of(30)) { index, _ -> Rgb(index * RAMP_STEP, 0, 0) }
       val composition =
         Composition(
           tracks =
@@ -111,7 +113,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
       withClue("the cut moved with no tolerance to move it") { resolved.start shouldBe TRIM_START }
       withClue("the cut was reported as opening on a sync sample") { resolved.startsAtKeyFrame shouldBe false }
 
-      val plan = planWith(engine, composition, ExportSpec(bitrate = MEASURING_BITRATE))
+      val plan = planWith(engine, composition, ExportSpec(videoRate = VideoRate.Fixed(MEASURING_BITRATE)))
       withClue("a cut off a sync sample is not copyable") { plan.path shouldBe ExportPath.Transcode }
       withClue("the plan blamed ${plan.copyBlockedBy} for re-encoding") {
         (CopyBlocker.TrimNotOnSyncSample in plan.copyBlockedBy) shouldBe true
@@ -132,7 +134,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
       val bytes =
         makeClipWithAudio(
           frames = SNAPPED_FRAMES,
-          frameRate = SNAPPED_FRAME_RATE,
+          frameRate = FrameRate.of(SNAPPED_FRAME_RATE),
           keyFrameSeconds = SNAPPED_KEY_FRAME_SECONDS,
         )
       val composition = snappedComposition(bytes, SNAP_WITHIN)
@@ -254,7 +256,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
   private suspend fun rampClip(): ByteArray =
     makeClip(
       frames = SNAPPED_FRAMES,
-      frameRate = SNAPPED_FRAME_RATE,
+      frameRate = FrameRate.of(SNAPPED_FRAME_RATE),
       keyFrameSeconds = SNAPPED_KEY_FRAME_SECONDS,
     ) { index, _ ->
       Rgb(index * RAMP_STEP, 0, 0)
@@ -305,7 +307,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
     engine: BrowserExportEngine,
     bytes: ByteArray,
   ): Ramp {
-    val spec = ExportSpec(bitrate = MEASURING_BITRATE, frameRate = SNAPPED_FRAME_RATE)
+    val spec = ExportSpec(videoRate = VideoRate.Fixed(MEASURING_BITRATE), frameRate = FrameRate.of(SNAPPED_FRAME_RATE))
     val plan = planWith(engine, compositionOf(MediaSource.Bytes(bytes)), spec)
     withClue("the reference ramp was meant to be re-encoded") { plan.path shouldBe ExportPath.Transcode }
     return rampOf(outputOf(exportWith(engine, plan)))

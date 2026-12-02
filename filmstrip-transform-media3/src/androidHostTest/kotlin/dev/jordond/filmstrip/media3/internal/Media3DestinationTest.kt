@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.SINK_NEEDS_FULL_PATH
 import dev.jordond.filmstrip.media.SINK_PARENT_MISSING
@@ -50,6 +51,7 @@ class Media3DestinationTest {
       resolveDestination(
         context,
         MediaSink.Path(path),
+        "mp4",
       ).shouldBeInstanceOf<DestinationResult.Ready>().destination
 
     destination.path shouldBe path
@@ -59,7 +61,12 @@ class Media3DestinationTest {
   fun `a path whose directory is missing is refused before media3 starts`() {
     val path = File(root, "missing/out.mp4").path
 
-    val error = resolveDestination(context, MediaSink.Path(path)).shouldBeInstanceOf<DestinationResult.Failed>().error
+    val error =
+      resolveDestination(
+        context,
+        MediaSink.Path(path),
+        "mp4",
+      ).shouldBeInstanceOf<DestinationResult.Failed>().error
 
     val unwritable = error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
     unwritable.sink shouldBe path
@@ -71,7 +78,12 @@ class Media3DestinationTest {
     val taken = written("taken")
     val path = File(taken, "out.mp4").path
 
-    val error = resolveDestination(context, MediaSink.Path(path)).shouldBeInstanceOf<DestinationResult.Failed>().error
+    val error =
+      resolveDestination(
+        context,
+        MediaSink.Path(path),
+        "mp4",
+      ).shouldBeInstanceOf<DestinationResult.Failed>().error
 
     error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>().message shouldBe SINK_PARENT_MISSING
   }
@@ -84,6 +96,7 @@ class Media3DestinationTest {
       resolveDestination(
         context,
         MediaSink.Path("out.mp4"),
+        "mp4",
       ).shouldBeInstanceOf<DestinationResult.Failed>().error
 
     val unwritable = error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
@@ -94,13 +107,29 @@ class Media3DestinationTest {
   @Test
   fun `a temporary sink is a fresh file in the cache`() {
     val destination =
-      resolveDestination(context, MediaSink.temporary()).shouldBeInstanceOf<DestinationResult.Ready>().destination
+      resolveDestination(
+        context,
+        MediaSink.temporary(),
+        "mp4",
+      ).shouldBeInstanceOf<DestinationResult.Ready>().destination
     val file = File(destination.path)
 
     file.parentFile shouldBe root
     file.name shouldStartWith "filmstrip-"
     file.name shouldEndWith ".mp4"
     withClue("the scratch file was not created") { file.exists() shouldBe true }
+  }
+
+  @Test
+  fun `a temporary sink is named with the extension it is handed`() {
+    val destination =
+      resolveDestination(
+        context,
+        MediaSink.temporary(),
+        "m4a",
+      ).shouldBeInstanceOf<DestinationResult.Ready>().destination
+
+    destination.path shouldEndWith ".m4a"
   }
 
   @Test
@@ -115,6 +144,7 @@ class Media3DestinationTest {
       resolveDestination(
         missingCache,
         MediaSink.temporary(),
+        "mp4",
       ).shouldBeInstanceOf<DestinationResult.Failed>().error
 
     error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>().sink shouldBe gone.path
@@ -127,22 +157,27 @@ class Media3DestinationTest {
       resolveDestination(
         context,
         MediaSink.Path(path),
+        "mp4",
       ).shouldBeInstanceOf<DestinationResult.Ready>().destination
 
-    val sink = destination.publish().shouldBeInstanceOf<Media3Destination.PublishResult.Success>().sink
+    val output = destination.publish().shouldBeInstanceOf<Media3Destination.PublishResult.Success>().output
 
-    sink shouldBe MediaSink.Path(path)
+    output shouldBe MediaOutput.File(path)
     withClue("publishing a path removed the export") { File(path).exists() shouldBe true }
   }
 
   @Test
   fun `a temporary sink publishes as the scratch file it was written to`() {
     val destination =
-      resolveDestination(context, MediaSink.temporary()).shouldBeInstanceOf<DestinationResult.Ready>().destination
+      resolveDestination(
+        context,
+        MediaSink.temporary(),
+        "mp4",
+      ).shouldBeInstanceOf<DestinationResult.Ready>().destination
 
-    val sink = destination.publish().shouldBeInstanceOf<Media3Destination.PublishResult.Success>().sink
+    val output = destination.publish().shouldBeInstanceOf<Media3Destination.PublishResult.Success>().output
 
-    sink shouldBe MediaSink.Path(destination.path)
+    output shouldBe MediaOutput.File(destination.path)
     withClue("publishing a temporary sink removed the export") { File(destination.path).exists() shouldBe true }
   }
 
@@ -152,9 +187,9 @@ class Media3DestinationTest {
     val out = ByteArrayOutputStream()
     every { resolver.openOutputStream(TARGET) } returns out
 
-    val sink = toTarget(scratch).publish().shouldBeInstanceOf<Media3Destination.PublishResult.Success>().sink
+    val output = toTarget(scratch).publish().shouldBeInstanceOf<Media3Destination.PublishResult.Success>().output
 
-    sink shouldBe REPORTED
+    output shouldBe REPORTED
     out.toByteArray().toList() shouldBe BYTES.toList()
     withClue("the scratch file was left behind") { scratch.exists() shouldBe false }
   }
@@ -224,7 +259,7 @@ class Media3DestinationTest {
   private companion object {
     val TARGET: Uri = mockk()
     val TARGET_STRING = TARGET.toString()
-    val REPORTED = MediaSink.Uri("content://media/external/video/media/42")
+    val REPORTED = MediaOutput.Uri("content://media/external/video/media/42")
     val BYTES = ByteArray(4_096) { (it % 251).toByte() }
   }
 }

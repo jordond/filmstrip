@@ -6,11 +6,13 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -51,7 +53,7 @@ internal fun resolvedClip(
             displaySize = FRAME_SIZE,
             rotationDegrees = 0,
             pixelAspectRatio = 1f,
-            frameRate = sourceRate.toFloat(),
+            frameRate = FrameRate.of(sourceRate),
             codec = trackCodecOf("avc1"),
             bitDepth = 8,
             colorSpace = ColorSpace.Bt709,
@@ -88,7 +90,7 @@ internal fun samplesAt(
  */
 internal fun resolvedTrack(
   clips: List<ResolvedClip>,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): ResolvedComposition =
   ResolvedComposition(
     tracks = listOf(ResolvedTrack(content = TrackContent.Video, looping = false, start = Duration.ZERO, clips = clips)),
@@ -102,6 +104,8 @@ internal fun resolvedTrack(
         frameRate = frameRate,
         audioFormat = null,
         keyFrameSpacing = null,
+        audioBitrate = null,
+        container = Container.Mp4,
       ),
     layoutSize = FRAME_SIZE,
     fill = Fill.Black,

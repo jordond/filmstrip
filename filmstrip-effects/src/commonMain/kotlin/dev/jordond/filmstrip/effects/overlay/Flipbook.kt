@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.picture.animated.AtlasGrid
@@ -28,7 +29,7 @@ internal class Flipbook(
   fun frameOnSlot(
     drawnStart: Duration,
     slot: Long,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Int = timeline.frameOnSlot(drawnStart, slot, frameRate)
 
   /**
@@ -37,7 +38,7 @@ internal class Flipbook(
   fun frameAt(
     drawnStart: Duration,
     compositionTime: Duration,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Int = timeline.frameAt(drawnStart, compositionTime, frameRate)
 
   /**
@@ -46,7 +47,7 @@ internal class Flipbook(
   fun cellOnSlot(
     drawnStart: Duration,
     slot: Long,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): PictureCrop = cells[frameOnSlot(drawnStart, slot, frameRate)]
 
   /**
@@ -55,7 +56,7 @@ internal class Flipbook(
   fun cellAt(
     drawnStart: Duration,
     compositionTime: Duration,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): PictureCrop = cells[frameAt(drawnStart, compositionTime, frameRate)]
 }
 
@@ -121,7 +122,7 @@ internal fun SpriteSheet.flipbookOver(shown: Size): FlipbookRead {
 internal fun flipbookRefusal(
   attributes: Attributes,
   refusal: String = FLIPBOOK_NO_GRID,
-): String? = if (attributes.gridRate == null) refusal else null
+): String? = if (attributes.frameRate == null) refusal else null
 
 internal fun sheetNotDivisible(
   sheet: SpriteSheet,

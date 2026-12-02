@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -327,7 +328,7 @@ class BrowserSdColorMediaTest {
         videoCodec = VideoCodec.H264,
         audioCodec = AudioCodec.None,
         heightPx = CLIP_HEIGHT / 2,
-        bitrate = MEASURING_BITRATE,
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
       )
   }
 }

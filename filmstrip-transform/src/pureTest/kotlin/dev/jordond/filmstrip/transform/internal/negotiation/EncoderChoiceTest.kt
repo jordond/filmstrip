@@ -9,16 +9,18 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
-import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
@@ -171,55 +173,6 @@ class EncoderChoiceTest {
   }
 
   @Test
-  fun `a codec the container does not carry falls to the next encoder it does`() {
-    val device = fixture.device(audio = listOf(AAC, OPUS))
-    val opusOnly = { codec: AudioCodec -> codec == AudioCodec.Opus }
-
-    val auto = resolveAudioCodec(ExportSpec(), device, silent = false, carried = opusOnly)
-    val aac = resolveAudioCodec(ExportSpec(audioCodec = AudioCodec.Aac), device, silent = false, carried = opusOnly)
-
-    auto.codec shouldBe AudioCodec.Opus
-    auto.fallback.shouldBeNull()
-    val message = "This export's container does not carry Aac, so Opus is used instead."
-    aac.fallback.shouldNotBeNull().adjustment shouldBe Adjustment(AdjustmentKind.CodecFallback, "Aac", "Opus", message)
-  }
-
-  @Test
-  fun `a container that carries none of the device's codecs drops the audio`() {
-    val choice = resolveAudioCodec(ExportSpec(), fixture.device(audio = listOf(AAC)), false, carried = { false })
-
-    choice.codec shouldBe AudioCodec.None
-    choice.fallback
-      .shouldNotBeNull()
-      .adjustment.kind shouldBe AdjustmentKind.AudioDropped
-  }
-
-  // The webm file a VP9 export writes takes Opus only, and this device encodes AAC alone.
-  @Test
-  fun `a container that drops the audio is named with the video codec that chose it`() {
-    val vp9 = listOf(VideoCodec.Vp9)
-    val planner =
-      fixture.planner(
-        ladder = vp9,
-        containerCarries = { video, audio, _ -> video != VideoCodec.Vp9 || audio == AudioCodec.Opus },
-        containerName = { video, _ -> if (video == VideoCodec.Vp9) "webm" else "mp4" },
-      )
-    val edit = composition(fixture.clip(audioRate = 48_000))
-    val device = fixture.device(video = listOf(fixture.encoder(VideoCodec.Vp9)))
-
-    val verdict =
-      planner
-        .negotiate(edit, Ask(ExportSpec(videoCodec = VideoCodec.Vp9), device, fixture.infos(edit)))
-        .verdict
-        .shouldBeInstanceOf<Verdict.Degraded>()
-
-    val message =
-      "The webm file this Vp9 export writes carries no codec this device encodes audio with, so the export is " +
-        "written without audio."
-    verdict.adjustments.single() shouldBe Adjustment(AdjustmentKind.AudioDropped, "Auto", "None", message)
-  }
-
-  @Test
   fun `muted audio a device cannot encode is left out without a drop`() {
     val spec = ExportSpec(audioCodec = AudioCodec.Aac)
     val noEncoder = resolveAudioCodec(spec, fixture.device(audio = emptyList()), silent = false, audible = false)
@@ -325,14 +278,16 @@ class EncoderChoiceTest {
   }
 
   @Test
-  fun `the asked rate wins then the source's rounded rate and the encoder's ceiling holds either`() {
-    resolveFrameRate(ExportSpec(frameRate = 24), 59.94f, null) shouldBe 24
-    resolveFrameRate(ExportSpec(), 29.97f, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), 0f, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), null, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), 59.94f, 48) shouldBe 48
-    resolveFrameRate(ExportSpec(frameRate = 120), null, 60) shouldBe 60
-    resolveFrameRate(ExportSpec(frameRate = 120), null, 0) shouldBe 120
+  fun `the asked rate wins then the source's own rate and the encoder's ceiling holds either`() {
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(24)), FrameRate.ntsc(60), null) shouldBe FrameRate.of(24)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(30), null) shouldBe FrameRate.ntsc(30)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(60), 60) shouldBe FrameRate.ntsc(60)
+    resolveFrameRate(ExportSpec(), FrameRate.of(2997, 100), null) shouldBe FrameRate.ntsc(30)
+    resolveFrameRate(ExportSpec(), FrameRate.of(1, 3), null) shouldBe FrameRate.of(30)
+    resolveFrameRate(ExportSpec(), null, null) shouldBe FrameRate.of(30)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(60), 48) shouldBe FrameRate.of(48)
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(120)), null, 60) shouldBe FrameRate.of(60)
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(120)), null, 0) shouldBe FrameRate.of(120)
   }
 
   @Test
@@ -440,12 +395,24 @@ class EncoderChoiceTest {
         ask,
         framingOf(clip, infos.getValue(clip.source)),
         gradeOf(path = ExportPath.Copy),
-        encodingOf(SIZE, frameRate = 30),
+        encodingOf(SIZE, frameRate = FrameRate.of(30)),
         CodecChoice(AudioCodec.Opus, null),
         fixture.resolve(edit).tracks,
+        Container.Mp4,
       )
 
-    format shouldBe OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, 30, AudioFormat(37_800, 2), null)
+    format shouldBe
+      OutputFormat(
+        SIZE,
+        VideoCodec.Hevc,
+        AudioCodec.Aac,
+        null,
+        FrameRate.of(30),
+        AudioFormat(37_800, 2),
+        null,
+        null,
+        Container.Mp4,
+      )
   }
 
   @Test
@@ -463,23 +430,39 @@ class EncoderChoiceTest {
         ask,
         framing,
         gradeOf(),
-        encodingOf(SIZE, frameRate = 25),
+        encodingOf(SIZE, frameRate = FrameRate.of(25)),
         CodecChoice(AudioCodec.Aac, null),
         tracks,
+        Container.Mp4,
       )
     val silent =
       outputFormatOf(
         ask,
         framing,
         gradeOf(),
-        encodingOf(SIZE, frameRate = 25),
+        encodingOf(SIZE, frameRate = FrameRate.of(25)),
         CodecChoice(AudioCodec.None, null),
         tracks,
+        Container.Mp4,
       )
 
-    encoded shouldBe OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, 25, AudioFormat(44_100, 1), null)
+    val mono = AudioFormat(44_100, 1)
+    val audioBitrate = resolveAudioBitrate(ask.spec, AudioCodec.Aac, mono, null)
+    encoded shouldBe
+      OutputFormat(
+        SIZE,
+        VideoCodec.H264,
+        AudioCodec.Aac,
+        null,
+        FrameRate.of(25),
+        mono,
+        null,
+        audioBitrate,
+        Container.Mp4,
+      )
     silent.audioCodec shouldBe AudioCodec.None
     silent.audioFormat.shouldBeNull()
+    silent.audioBitrate.shouldBeNull()
   }
 
   private fun tracksOf(vararg clips: Clip): List<ResolvedTrack> = fixture.resolve(composition(*clips)).tracks

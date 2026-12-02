@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.asTestFrame
@@ -55,7 +56,8 @@ class AndroidClipSpeedPreviewMediaTest {
       val moving = movingSource()
       withEngine(subject.engine) { recorder ->
         CASES.forEach { (speed, target) ->
-          val landing = outputSlotTime(outputSlotOf(target, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+          val landing =
+            outputSlotTime(outputSlotOf(target, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
 
           subject.engine.awaitComposition(reference(moving)).shouldBeInstanceOf<SetCompositionResult.Success>()
           awaitContract("the plain clip to be presentable") { recorder.lastState.hasComposition }
@@ -155,9 +157,13 @@ class AndroidClipSpeedPreviewMediaTest {
     target: Duration,
     speed: Double,
   ): Duration {
-    val slot = outputSlotOf(target, FIXTURE_FRAME_RATE)
-    val frames = (0 until outputSlotOf(CLIP_LENGTH, FIXTURE_FRAME_RATE)).map { outputSlotTime(it, FIXTURE_FRAME_RATE) }
-    val reached = sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, speed, slot, FIXTURE_FRAME_RATE, Duration.ZERO)
+    val slot = outputSlotOf(target, FrameRate.of(FIXTURE_FRAME_RATE))
+    val frames =
+      (0 until outputSlotOf(CLIP_LENGTH, FrameRate.of(FIXTURE_FRAME_RATE))).map {
+        outputSlotTime(it, FrameRate.of(FIXTURE_FRAME_RATE))
+      }
+    val reached =
+      sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, speed, slot, FrameRate.of(FIXTURE_FRAME_RATE), Duration.ZERO)
     return frames[checkNotNull(nearestSourceFrame(frames, reached))]
   }
 

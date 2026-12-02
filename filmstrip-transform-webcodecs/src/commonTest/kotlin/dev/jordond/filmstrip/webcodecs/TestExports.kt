@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.fail
@@ -70,4 +71,4 @@ internal suspend fun exportOf(
  * The file an export wrote to a [MediaSink.Uri], read back as a source.
  */
 internal fun outputOf(success: ExportStatus.Success): MediaSource =
-  MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri)
+  MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url)

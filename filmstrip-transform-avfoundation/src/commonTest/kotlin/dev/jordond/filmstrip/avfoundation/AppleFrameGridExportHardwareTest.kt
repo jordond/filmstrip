@@ -8,8 +8,10 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.copy.CopyPrefix
 import dev.jordond.filmstrip.transform.internal.copy.copyPrefixOf
@@ -61,12 +63,17 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
           }
 
         val output = temporaryPath("off-grid-seam")
-        filmstrip.exportOrFail(composition, ExportSpec(frameRate = FIXTURE_RATE, heightPx = 240), output)
+        filmstrip.exportOrFail(composition, ExportSpec(frameRate = FrameRate.of(FIXTURE_RATE), heightPx = 240), output)
 
-        assertOnTheGrid(sampleTimesOf(output), length + 1.seconds, FIXTURE_RATE, "a first clip of $length")
-        val seam = outputSlotOf(length, FIXTURE_RATE)
-        val closing = outputSlotTime(seam - 1, FIXTURE_RATE)
-        val opening = outputSlotTime(seam, FIXTURE_RATE)
+        assertOnTheGrid(
+          sampleTimesOf(output),
+          length + 1.seconds,
+          FrameRate.of(FIXTURE_RATE),
+          "a first clip of $length",
+        )
+        val seam = outputSlotOf(length, FrameRate.of(FIXTURE_RATE))
+        val closing = outputSlotTime(seam - 1, FrameRate.of(FIXTURE_RATE))
+        val opening = outputSlotTime(seam, FrameRate.of(FIXTURE_RATE))
         val fromFirst = frameOf(first, closing)
         val fromSecond = frameOf(second)
         assertShows(frameOf(output, closing), fromFirst, fromSecond, "the first clip's last slot at $closing")
@@ -98,12 +105,17 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
           }
 
         val output = temporaryPath("off-grid-start")
-        filmstrip.exportOrFail(composition, ExportSpec(frameRate = FIXTURE_RATE, heightPx = 240), output)
+        filmstrip.exportOrFail(composition, ExportSpec(frameRate = FrameRate.of(FIXTURE_RATE), heightPx = 240), output)
 
-        assertOnTheGrid(sampleTimesOf(output), start + 2.seconds, FIXTURE_RATE, "a primary starting at $start")
-        val opening = outputSlotOf(start, FIXTURE_RATE)
+        assertOnTheGrid(
+          sampleTimesOf(output),
+          start + 2.seconds,
+          FrameRate.of(FIXTURE_RATE),
+          "a primary starting at $start",
+        )
+        val opening = outputSlotOf(start, FrameRate.of(FIXTURE_RATE))
         (0L..opening).forEach { slot ->
-          val at = outputSlotTime(slot, FIXTURE_RATE)
+          val at = outputSlotTime(slot, FrameRate.of(FIXTURE_RATE))
           val spread = spreadOf(frameOf(output, at))
           val carriesPicture = spread >= picture * PICTURE_SPREAD_FLOOR
           withClue(
@@ -173,7 +185,14 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val offGrid = TestScratch.directory + "filmstrip-apple-copy-short-picture.mov"
       withContext(Dispatchers.Default) {
-        writeOffGridClip(offGrid, OFF_GRID_RATE, SHORT_FRAMES, SHORT_PICTURE, COPY_SOUND, encodesAudio = true)
+        writeOffGridClip(
+          offGrid,
+          FrameRate.of(OFF_GRID_RATE),
+          SHORT_FRAMES,
+          SHORT_PICTURE,
+          COPY_SOUND,
+          encodesAudio = true,
+        )
       }
 
       val composition = compositionOf { clip(MediaSource.of(offGrid)) }
@@ -200,7 +219,12 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val source = TestScratch.directory + "filmstrip-apple-copy-whole-tick.mov"
       withContext(Dispatchers.Default) {
-        writeOffGridClip(source, WHOLE_TICK_RATE, INDEXED_FRAMES, 1.seconds * INDEXED_FRAMES / WHOLE_TICK_RATE)
+        writeOffGridClip(
+          source,
+          FrameRate.of(WHOLE_TICK_RATE),
+          INDEXED_FRAMES,
+          1.seconds * INDEXED_FRAMES / WHOLE_TICK_RATE,
+        )
       }
 
       val composition = compositionOf { clip(MediaSource.of(source)) }
@@ -227,7 +251,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
   @Test
   fun `writes every frame on its own time at a rate the timescale divides`() =
     runTest(timeout = TIMEOUT) {
-      assertWritesEveryFrameOnItsSlot(WHOLE_TICK_RATE, SLOT_ROUNDING, "whole-tick-rate")
+      assertWritesEveryFrameOnItsSlot(FrameRate.of(WHOLE_TICK_RATE), SLOT_ROUNDING, "whole-tick-rate")
     }
 
   /**
@@ -240,7 +264,48 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
   @Test
   fun `writes every frame on its slot at a rate the timescale does not divide`() =
     runTest(timeout = TIMEOUT) {
-      assertWritesEveryFrameOnItsSlot(UNEVEN_RATE, MEDIA_TICK, "uneven-rate")
+      assertWritesEveryFrameOnItsSlot(FrameRate.of(UNEVEN_RATE), MEDIA_TICK, "uneven-rate")
+    }
+
+  /**
+   * A clip at 30000/1001 and a still held a second after it, exported at that rate. The still's frames are cut from
+   * the seed movie, so the seed has to be written on the NTSC grid too.
+   */
+  @Test
+  fun `writes every frame on its slot at an NTSC rate with a still held a second`() =
+    runTest(timeout = TIMEOUT) {
+      assertWritesEveryFrameOnItsSlot(FrameRate.ntsc(30), MEDIA_TICK, "ntsc-rate", still = 1.seconds)
+    }
+
+  /**
+   * The NTSC fixture with no rate asked for, at half its height so the export transcodes. The plan keeps the source's
+   * rate and the file carries one frame on each of its slots.
+   */
+  @Test
+  fun `exports an NTSC source on its own grid when no rate is asked for`() =
+    runTest(timeout = TIMEOUT) {
+      val composition = compositionOf { clip(MediaSource.of(fixture(NtscClip.FILE_NAME))) }
+      val spec = ExportSpec(heightPx = NTSC_HALF_HEIGHT)
+      val plan = filmstrip.plan(composition, spec).shouldBeInstanceOf<Verdict.Capable>().plan
+      plan.path shouldBe ExportPath.Transcode
+      plan.output.frameRate shouldBe NtscClip.RATE
+
+      val output = temporaryPath("ntsc-source")
+      val written = loopExported(composition, spec, output)
+      val times = sampleTimesOf(output)
+      remove(output)
+
+      written.video?.frameRate shouldBe NtscClip.RATE
+      val slots = outputSlotOf(NtscClip.DURATION, NtscClip.RATE)
+      withClue("the export wrote ${times.size} frames where the grid holds $slots: $times") {
+        times.size.toLong() shouldBe slots
+      }
+      times.forEachIndexed { index, time ->
+        val slot = outputSlotTime(index.toLong(), NtscClip.RATE)
+        withClue("frame $index was written at $time, off its slot at $slot") {
+          ((time - slot).absoluteValue <= MEDIA_TICK).shouldBeTrue()
+        }
+      }
     }
 
   /**
@@ -250,19 +315,25 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
    * too.
    */
   private suspend fun assertWritesEveryFrameOnItsSlot(
-    frameRate: Int,
+    frameRate: FrameRate,
     tolerance: Duration,
     name: String,
+    still: Duration = STILL_RUN,
   ) {
     val written = TestScratch.directory + "filmstrip-apple-$name.mov"
     withContext(Dispatchers.Default) {
-      writeOffGridClip(written, frameRate, INDEXED_FRAMES, 1.seconds * INDEXED_FRAMES / frameRate)
+      writeOffGridClip(
+        written,
+        frameRate,
+        INDEXED_FRAMES,
+        1.seconds * INDEXED_FRAMES * frameRate.denominator / frameRate.numerator,
+      )
     }
 
     val composition =
       compositionOf {
         clip(MediaSource.of(written))
-        image(ImageSource.of(photoFile()), STILL_RUN)
+        image(ImageSource.of(photoFile()), still)
       }
     val spec = ExportSpec(frameRate = frameRate)
     val resolved = resolved(composition, spec)
@@ -327,6 +398,9 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
   private companion object {
     // The fixtures' own rate, asked for by the cases that count frames, so every frame written is one the source holds.
     const val FIXTURE_RATE = 30
+
+    // Half the NTSC fixture's height, so the export transcodes rather than copies the source's own frames through.
+    const val NTSC_HALF_HEIGHT = 120
 
     // A trim end 0.3 of a frame past a frame of the fixture, and sound running 0.75 of a slot past a picture, both of
     // which a copy keeps exactly.

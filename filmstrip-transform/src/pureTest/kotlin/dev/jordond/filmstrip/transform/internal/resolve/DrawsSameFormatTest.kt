@@ -4,9 +4,11 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effects.color.Brightness
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
@@ -45,7 +47,7 @@ class DrawsSameFormatTest {
 
   @Test
   fun `a moved frame rate is another format`() {
-    plan().drawsSameFormatAs(plan().withOutput(frameRate = 24)) shouldBe false
+    plan().drawsSameFormatAs(plan().withOutput(frameRate = FrameRate.of(24))) shouldBe false
   }
 
   @Test
@@ -73,7 +75,7 @@ class DrawsSameFormatTest {
 
   private fun ResolvedComposition.withOutput(
     size: Size = output.size,
-    frameRate: Int = output.frameRate,
+    frameRate: FrameRate = output.frameRate,
     videoCodec: VideoCodec = output.videoCodec,
     audioCodec: AudioCodec = output.audioCodec,
     bitrate: Bitrate? = output.bitrate,
@@ -88,6 +90,8 @@ class DrawsSameFormatTest {
           frameRate = frameRate,
           audioFormat = output.audioFormat,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
     )
 

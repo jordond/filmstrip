@@ -26,11 +26,14 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.pictureColor
@@ -379,9 +382,23 @@ class BrowserOverlayIccMediaTest {
   ): Composition {
     val clip =
       if (transfer == null) {
-        makeClip(width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES, frameRate = FRAME_RATE, color = Rgb.Blue)
+        makeClip(
+          width = WIDTH,
+          height = HEIGHT,
+          frames = CLIP_FRAMES,
+          frameRate = FrameRate.of(FRAME_RATE),
+          color = Rgb.Blue,
+        )
       } else {
-        makeHdrClip(transfer, width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES, frameRate = FRAME_RATE) { PICTURE }
+        makeHdrClip(
+          transfer,
+          width = WIDTH,
+          height = HEIGHT,
+          frames = CLIP_FRAMES,
+          frameRate = FrameRate.of(FRAME_RATE),
+        ) {
+          PICTURE
+        }
       }
     return Composition(
       tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))), start = LATE_START)),
@@ -407,7 +424,7 @@ class BrowserOverlayIccMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = (statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()).shouldNotBeNull()
-    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri)
+    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url)
   }
 
   private fun codeDistance(
@@ -458,7 +475,8 @@ class BrowserOverlayIccMediaTest {
     val LATE_START = 200.milliseconds
 
     // The middle of the gap, on the output's own frame grid.
-    val GAP_TIME: Duration = outputSlotTime(outputSlotOf(LATE_START / 2, FRAME_RATE), FRAME_RATE)
+    val GAP_TIME: Duration =
+      outputSlotTime(outputSlotOf(LATE_START / 2, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
 
     // The clip after the gap. The overlays never sit over it, so its light only has to be a legal grade.
     val PICTURE = floatArrayOf(120f, 180f, 75f)
@@ -472,12 +490,17 @@ class BrowserOverlayIccMediaTest {
     const val CELL_HEIGHT = 0.24f
     const val HALF = 0.5f
 
-    val SDR_SPEC = ExportSpec(bitrate = MEASURING_BITRATE, audioCodec = AudioCodec.None, frameRate = FRAME_RATE)
+    val SDR_SPEC =
+      ExportSpec(
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
+        audioCodec = AudioCodec.None,
+        frameRate = FrameRate.of(FRAME_RATE),
+      )
     val HDR_SPEC =
       ExportSpec(
-        bitrate = MEASURING_BITRATE,
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
         audioCodec = AudioCodec.None,
-        frameRate = FRAME_RATE,
+        frameRate = FrameRate.of(FRAME_RATE),
         hdr = HdrMode.KeepHdr,
       )
 

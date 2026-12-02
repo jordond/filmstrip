@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -175,8 +176,8 @@ class FfmpegOverlayHdrHoldMediaTest {
 
   private fun framesIn(
     length: Duration,
-    rate: Int,
-  ): Int = (length.toDouble(DurationUnit.SECONDS) * rate).roundToInt()
+    rate: FrameRate,
+  ): Int = (length.toDouble(DurationUnit.SECONDS) * rate.toDouble()).roundToInt()
 
   private fun overlay(
     color: Int,

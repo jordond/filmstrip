@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.pictureColor
@@ -160,7 +161,7 @@ class AndroidThumbnailGapMediaTest {
       val thumbnail = source(scope).awaitThumbnail(request(composition, position, REVISION + 5))
 
       try {
-        val slot = outputSlotOf(thumbnail.presentationTime, FIXTURE_FRAME_RATE)
+        val slot = outputSlotOf(thumbnail.presentationTime, FrameRate.of(FIXTURE_FRAME_RATE))
         assertFramesSimilar(
           expected = androidExportFrame(composition, thumbnail.presentationTime),
           actual = thumbnail.frame(),
@@ -168,7 +169,8 @@ class AndroidThumbnailGapMediaTest {
           message = "the thumbnail and the export disagree inside the clip at ${thumbnail.presentationTime}",
         )
         for (neighbour in listOf(slot - 1, slot + 1)) {
-          val neighbourFrame = androidExportFrame(composition, outputSlotTime(neighbour, FIXTURE_FRAME_RATE))
+          val neighbourFrame =
+            androidExportFrame(composition, outputSlotTime(neighbour, FrameRate.of(FIXTURE_FRAME_RATE)))
           val read = compareFrames(neighbourFrame, thumbnail.frame())
           withClue("the export's slot $neighbour against the thumbnail of slot $slot read $read") {
             read.ssim shouldBeLessThan ENCODED_MIN_SSIM

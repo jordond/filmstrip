@@ -58,9 +58,23 @@ What stops a copy is on [Limits](/reference/limits/#stream-copy).
 
 ## Containers
 
-Android and Apple write MP4. The browser writes MP4 too, apart from an SDR VP9 export and an audio-only Opus export,
-which are WebM. An audio-only MP4 is named `.m4a`. ffmpeg picks the container from the sink's file extension, and uses
-MP4 for a temporary sink.
+`ExportSpec.container` asks for one. Left null, filmstrip picks, and the plan's `output.container` says which.
+
+| Container | Android | Apple   | Chrome      | JVM (ffmpeg) |
+| --------- | ------- | ------- | ----------- | ------------ |
+| MP4       | ✓       | ✓       | ✓           | ✓            |
+| MOV       | ✗       | ✓       | Encode only | ✓            |
+| WebM      | ✗       | ✗       | Encode only | ✓            |
+
+- With none asked, every backend writes MP4. Chrome picks WebM for VP8, AV1 and SDR VP9 video, and for an audio-only
+  Opus export.
+- A container the backend doesn't write is refused when the export is planned, and so is one that can't carry a codec
+  the spec names. A codec left on `Auto` is picked among the ones the container carries.
+- MP4 carries H.264, HEVC, VP9 and AV1 video and AAC, ALAC, Opus, MP3 and FLAC audio. MOV carries H.264 and HEVC with
+  AAC, ALAC and MP3. WebM carries VP8, VP9 and AV1 with Opus and Vorbis.
+- The container comes from the spec, never from the sink's name, so a sink named `out.mkv` holds MP4 unless WebM is
+  asked for. A temporary sink is named after the container, and an audio-only MP4 is named `.m4a`.
+- A stream copy writes MP4 when none is asked for. Chrome copies into MP4 only.
 
 ## Overlay pictures
 

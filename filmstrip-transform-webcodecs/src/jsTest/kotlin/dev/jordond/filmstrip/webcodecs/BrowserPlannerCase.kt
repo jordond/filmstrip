@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -147,7 +148,7 @@ abstract class BrowserPlannerCase {
           displaySize = Size(width, height),
           rotationDegrees = rotation,
           pixelAspectRatio = 1f,
-          frameRate = 30f,
+          frameRate = FrameRate.of(30),
           codec = trackCodecOf(codec),
           bitDepth = if (hdr == null) 8 else 10,
           colorSpace = ColorSpace.Bt709,

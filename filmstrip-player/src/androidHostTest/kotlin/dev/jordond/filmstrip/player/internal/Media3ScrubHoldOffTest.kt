@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import android.os.Handler
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -156,7 +157,7 @@ class Media3ScrubHoldOffTest {
     private val composition =
       mockk<ResolvedComposition>().also {
         every { it.duration } returns LENGTH
-        every { it.frameRate } returns RATE
+        every { it.frameRate } returns FrameRate.of(RATE)
       }
 
     val mode: Media3ScrubMode =
@@ -189,10 +190,10 @@ class Media3ScrubHoldOffTest {
     const val MODE_ON = "mode on"
     const val MODE_OFF = "mode off"
     val LENGTH = 3.seconds
-    val START = outputSlotTime(6, RATE)
-    val TARGET = outputSlotTime(20, RATE)
+    val START = outputSlotTime(6, FrameRate.of(RATE))
+    val TARGET = outputSlotTime(20, FrameRate.of(RATE))
 
     // Slot 3, which starts on the millisecond the player reads.
-    val PASSING = outputSlotTime(3, RATE)
+    val PASSING = outputSlotTime(3, FrameRate.of(RATE))
   }
 }

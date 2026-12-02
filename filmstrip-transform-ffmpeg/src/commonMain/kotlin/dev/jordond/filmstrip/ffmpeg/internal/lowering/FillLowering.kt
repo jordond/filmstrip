@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.effect.fullChromaFormat
 import dev.jordond.filmstrip.effects.hdrLightOver
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.anyClipHasAlpha
@@ -21,7 +23,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.anyClipHasAlpha
 internal fun FilterGraphBuilder.flattenOntoFill(
   read: String,
   negotiated: ResolvedComposition,
-  frameRate: Int,
+  frameRate: FrameRate,
   pixelFormat: String,
   sidecars: MutableList<Sidecar>,
 ): String {
@@ -205,10 +207,10 @@ internal fun hdrPaintNodes(
  */
 private fun fillSourceNodes(
   negotiated: ResolvedComposition,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): List<FilterNode> {
   val size = "${negotiated.output.size.width}x${negotiated.output.size.height}"
-  val rate = frameRate.toString()
+  val rate = frameRate.ratioText
   val transfer =
     negotiated.hdrTransfer ?: return listOf(
       FilterNode("color", "c" to fillColor(negotiated.fill), "s" to size, "r" to rate),

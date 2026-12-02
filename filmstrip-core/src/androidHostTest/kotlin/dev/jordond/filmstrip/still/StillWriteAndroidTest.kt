@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.still
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.SINK_NEEDS_FULL_PATH
 import io.kotest.assertions.withClue
@@ -51,7 +52,7 @@ class StillWriteAndroidTest {
 
       val written = writeStill(BYTES, MediaSink.Path(file.path), StillFormat.Png)
 
-      written.shouldBeInstanceOf<StillWrite.Success>().output shouldBe MediaSink.Path(file.path)
+      written.shouldBeInstanceOf<StillWrite.Success>().output shouldBe MediaOutput.File(file.path)
       file.readBytes().toList() shouldBe BYTES.toList()
     }
 

@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -70,11 +71,11 @@ abstract class EffectLoweringCase {
   // first whose time reaches it.
   internal fun gatedFrames(
     fragment: FilterFragment,
-    rate: Int = RATE.toInt(),
+    rate: FrameRate = FrameRate.of(RATE.toInt()),
   ): IntRange {
     val bounds = Regex("""gte\(t\\,([^)]+)\)\*lt\(t\\,([^)]+)\)""").find(gateOf(fragment)).shouldNotBeNull()
     val (open, shut) = bounds.destructured
-    return ceil(open.toDouble() * rate).toInt() until ceil(shut.toDouble() * rate).toInt()
+    return ceil(open.toDouble() * rate.toDouble()).toInt() until ceil(shut.toDouble() * rate.toDouble()).toInt()
   }
 
   // The branch frames a window of [from] to [until] covers, on the branch's own clock at the rate
@@ -83,7 +84,7 @@ abstract class EffectLoweringCase {
     from: Duration,
     until: Duration,
   ): IntRange {
-    val slots = outputSlotsOf(TimeRange.of(from, until), RATE.toInt())
+    val slots = outputSlotsOf(TimeRange.of(from, until), FrameRate.of(RATE.toInt()))
     return slots.first.toInt()..slots.last.toInt()
   }
 
@@ -102,7 +103,7 @@ abstract class EffectLoweringCase {
     outputSize: Size = inputSize,
     hdrTransfer: HdrTransfer? = null,
     span: TimeRange = TimeRange.of(Duration.ZERO, 1.seconds),
-    frameRate: Float? = RATE.toFloat(),
+    frameRate: FrameRate? = FrameRate.of(RATE.toInt()),
   ): Attributes =
     Attributes(
       inputSize = inputSize,

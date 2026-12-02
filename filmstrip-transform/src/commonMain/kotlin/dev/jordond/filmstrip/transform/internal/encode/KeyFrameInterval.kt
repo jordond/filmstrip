@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.transform.internal.encode
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.math.roundToLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -24,9 +25,9 @@ public val DEFAULT_KEY_FRAME_INTERVAL: Duration = 1.seconds
 @InternalFilmstripApi
 public fun keyFrameIntervalOf(
   spec: ExportSpec,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Int {
   val interval = spec.keyFrameInterval ?: DEFAULT_KEY_FRAME_INTERVAL
-  val frames = (interval / 1.seconds * frameRate).roundToLong()
+  val frames = (interval / 1.seconds * frameRate.toDouble()).roundToLong()
   return frames.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
 }

@@ -6,6 +6,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.VideoEncoderSettings
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
 import kotlin.time.Duration
 
@@ -134,7 +135,7 @@ internal fun encodedMinSsimAt(
 internal fun encodedMinSsimAtTime(
   at: Duration,
   pastOpening: Double,
-): Double = encodedMinSsimAt(outputSlotOf(at, FIXTURE_FRAME_RATE), pastOpening)
+): Double = encodedMinSsimAt(outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE)), pastOpening)
 
 /**
  * The frames [MEASURED_ENCODER] opens a file with, the ones the opening bounds were measured over.

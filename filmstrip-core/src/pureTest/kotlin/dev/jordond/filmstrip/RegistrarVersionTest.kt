@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
@@ -15,6 +16,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -213,7 +215,18 @@ class RegistrarVersionTest {
     fun planOf(composition: Composition): ExportPlan =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null, null),
+        output =
+          OutputFormat(
+            Size(1280, 720),
+            VideoCodec.H264,
+            AudioCodec.Aac,
+            null,
+            FrameRate.of(30),
+            null,
+            null,
+            null,
+            Container.Mp4,
+          ),
         effectOrder = emptyList(),
         inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),

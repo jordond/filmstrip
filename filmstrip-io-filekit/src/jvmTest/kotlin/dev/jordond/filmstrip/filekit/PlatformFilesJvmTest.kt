@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.filekit
 
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.filePathOf
@@ -35,16 +36,16 @@ class PlatformFilesJvmTest {
 
   @Test
   fun `a path sink comes back as the same file`() {
-    MediaSink
-      .of(file.absolutePath)
+    MediaOutput
+      .File(file.absolutePath)
       .toPlatformFile()
       .file.absolutePath shouldBe file.absolutePath
   }
 
   @Test
   fun `a file url sink comes back as the same file`() {
-    MediaSink
-      .ofUri(file.toURI().toString())
+    MediaOutput
+      .Uri(file.toURI().toString())
       .toPlatformFile()
       .file.absolutePath shouldBe file.absolutePath
   }
@@ -53,8 +54,8 @@ class PlatformFilesJvmTest {
   fun `a file url sink is percent-decoded`() {
     val uri = "file:///tmp/my%20clip.mp4"
 
-    MediaSink
-      .ofUri(uri)
+    MediaOutput
+      .Uri(uri)
       .toPlatformFile()
       .file.path shouldBe filePathOf(uri)
   }
@@ -63,8 +64,8 @@ class PlatformFilesJvmTest {
   fun `a file url sink is read without regard to the scheme's case`() {
     val uri = "FILE:///tmp/clip.mp4"
 
-    MediaSink
-      .ofUri(uri)
+    MediaOutput
+      .Uri(uri)
       .toPlatformFile()
       .file.path shouldBe filePathOf(uri).shouldNotBeNull()
   }
@@ -85,15 +86,16 @@ class PlatformFilesJvmTest {
   }
 
   @Test
-  fun `a temporary sink has no file`() {
-    assertFailsWith<IllegalStateException> { MediaSink.temporary().toPlatformFile() }
+  fun `a browser output has no file`() {
+    assertFailsWith<IllegalStateException> { MediaOutput.Download("clip.mp4").toPlatformFile() }
+    assertFailsWith<IllegalStateException> { MediaOutput.ObjectUrl("blob:clip").toPlatformFile() }
   }
 
   // Core's decoder answers null for every one of these, so each is refused the same way.
   private fun assertRefused(uri: String) {
     filePathOf(uri) shouldBe null
 
-    val refusal = assertFailsWith<IllegalArgumentException> { MediaSink.ofUri(uri).toPlatformFile() }
+    val refusal = assertFailsWith<IllegalArgumentException> { MediaOutput.Uri(uri).toPlatformFile() }
 
     refusal.message shouldBe "$uri is not a local file: URL."
   }

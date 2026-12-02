@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.still
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.SINK_PARENT_MISSING
@@ -142,7 +143,7 @@ class StillEncodeAppleTest {
 
       val written = writeStill(bytes, MediaSink.Temporary, StillFormat.Png)
 
-      val path = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaSink.Path>()
+      val path = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaOutput.File>()
       withClue(path.path) { path.path.endsWith(".${StillFormat.Png.fileExtension}").shouldBeTrue() }
       try {
         withClue("the file on disk is not what was encoded") { readBack(path.path).contentEquals(bytes).shouldBeTrue() }

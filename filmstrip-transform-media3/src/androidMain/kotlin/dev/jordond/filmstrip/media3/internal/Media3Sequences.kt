@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
@@ -67,8 +68,9 @@ internal class Lowering(
   fun gridSequence(track: ResolvedTrack): EditedMediaItemSequence? {
     val rate = plan.output.frameRate
     val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
-    val lead = outputSlotTime(outputSlotOf(track.start, rate), rate)
-    if (lead > Duration.ZERO) builder.addItem(gapItem(lead, rate))
+    val leadSlots = outputSlotOf(track.start, rate)
+    val lead = outputSlotTime(leadSlots, rate)
+    if (lead > Duration.ZERO) builder.addItem(gapItem(lead, rate, PictureSlots(0L, 0L, leadSlots.toInt(), rate)))
     var at = if (lead > Duration.ZERO) lead.laidBy() else lead
 
     var laid = false
@@ -77,13 +79,14 @@ internal class Lowering(
       if (slots.isEmpty()) return@forEach
       val length = outputSlotTime(slots.last + 1, rate) - outputSlotTime(slots.first, rate)
       val picture = clip.picture()
+      val placed = PictureSlots(at.inWholeMicroseconds, slots.first, (slots.last + 1 - slots.first).toInt(), rate)
       when {
         picture != null -> {
-          builder.addItem(clip.pictureItem(picture, length, removeAudio = true, removeVideo = false))
+          builder.addItem(clip.pictureItem(picture, length, removeAudio = true, removeVideo = false, placed))
           at += length.laidBy()
         }
         clip.info.video == null -> {
-          builder.addItem(gapItem(length, rate))
+          builder.addItem(gapItem(length, rate, placed))
           at += length.laidBy()
         }
         else -> {
@@ -149,7 +152,8 @@ internal class Lowering(
    */
   private fun gapItem(
     length: Duration,
-    rate: Int,
+    rate: FrameRate,
+    placed: PictureSlots,
   ): EditedMediaItem {
     val mediaItem =
       MediaItem
@@ -164,8 +168,8 @@ internal class Lowering(
       .Builder(mediaItem)
       .setRemoveAudio(true)
       .setDurationUs(length.inWholeMicroseconds)
-      .setFrameRate(rate)
-      .setEffects(Effects(emptyList(), listOf(wrapper.wrap(gapPlacement))))
+      .setFrameRate(rate.wholeRateAtOrAbove)
+      .setEffects(Effects(emptyList(), listOf(wrapper.wrap(placed), wrapper.wrap(gapPlacement))))
       .build()
   }
 
@@ -185,7 +189,7 @@ internal class Lowering(
    */
   private fun ResolvedClip.gridItem(
     length: Duration,
-    rate: Int,
+    rate: FrameRate,
     startsAt: Duration,
   ): EditedMediaItem {
     val shown = bounds[this]?.let { ShownFrames.of(this, it, rate) }
@@ -204,7 +208,7 @@ internal class Lowering(
         pace?.let { setSpeed(SpeedParameters(it, true)) }
       }
       // A maximum rather than a target: a higher-rate source has frames dropped, a lower-rate one is left alone.
-      .setFrameRate(rate)
+      .setFrameRate(rate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
           emptyList(),
@@ -244,7 +248,7 @@ internal class Lowering(
       .setRemoveVideo(removeVideo)
       .apply {
         sourceDuration(info)
-        setFrameRate(plan.output.frameRate)
+        setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
         atSpeed(sourceDuration, outputDuration)?.let { setSpeed(SpeedParameters(it, true)) }
       }.setEffects(
         Effects(
@@ -280,7 +284,7 @@ internal class Lowering(
       .Builder(clipped(preroll?.unit ?: start, end + (preroll?.encoderDelay ?: Duration.ZERO), always = true))
       .setRemoveVideo(true)
       .apply { sourceDuration(info) }
-      .setFrameRate(plan.output.frameRate)
+      .setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
           clipAudioSpeed(start - opens, speed, outputDuration, clipAudioProcessors(mixesAudio, liveGain)),
@@ -373,12 +377,14 @@ internal class Lowering(
    * no samples to clip, so there is no clipping configuration here for one to reach.
    *
    * A solid on an HDR grade carries that grade as a [PictureGrade], so it can open the export without turning it SDR.
+   * On the grid, [placed] moves the frames media3 generates for it onto the slots it covers.
    */
   private fun ResolvedClip.pictureItem(
     picture: HeldPicture,
     length: Duration,
     removeAudio: Boolean,
     removeVideo: Boolean,
+    placed: PictureSlots? = null,
   ): EditedMediaItem {
     val rate = plan.output.frameRate
 
@@ -399,20 +405,21 @@ internal class Lowering(
       .setRemoveAudio(removeAudio)
       .setRemoveVideo(removeVideo)
       .setDurationUs(length.inWholeMicroseconds)
-      .setFrameRate(rate)
+      .setFrameRate(rate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
           emptyList(),
           if (removeVideo) {
             emptyList()
           } else {
-            clipVideoEffects(
-              plan.fill,
-              plan.output.size,
-              wrapper,
-              transfer = plan.hdrTransfer,
-              paint = (source as? MediaSource.Solid)?.let { SolidPaint(it.color, plan.hdrTransfer) },
-            )
+            listOfNotNull(placed?.let(wrapper::wrap)) +
+              clipVideoEffects(
+                plan.fill,
+                plan.output.size,
+                wrapper,
+                transfer = plan.hdrTransfer,
+                paint = (source as? MediaSource.Solid)?.let { SolidPaint(it.color, plan.hdrTransfer) },
+              )
           },
         ),
       ).build()

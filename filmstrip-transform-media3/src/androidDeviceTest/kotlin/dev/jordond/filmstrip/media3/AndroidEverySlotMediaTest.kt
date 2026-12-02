@@ -12,13 +12,17 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
+import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
 import dev.jordond.filmstrip.test.assumeDecodesTenBitHevc
 import dev.jordond.filmstrip.test.assumeEncodesHdr
@@ -29,6 +33,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -49,13 +54,13 @@ class AndroidEverySlotMediaTest {
   @Test
   fun aSourceSlowerThanTheOutputWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP_24FPS))), gridSpec(30))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP_24FPS))), gridSpec(FrameRate.of(30)))
     }
 
   @Test
   fun aSourceSlowerByLessThanOneFrameInFiveWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP_24FPS))), gridSpec(OFF_GRID_RATE))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP_24FPS))), gridSpec(FrameRate.of(OFF_GRID_RATE)))
     }
 
   @Test
@@ -63,19 +68,19 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       val clips = listOf(Clip(probe.fixture(CLIP)), Clip(probe.fixture(CLIP_24FPS)))
 
-      assertEverySlot(clips, gridSpec(30))
+      assertEverySlot(clips, gridSpec(FrameRate.of(30)))
     }
 
   @Test
   fun aClipSlowedToHalfWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 0.5)), gridSpec(30))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 0.5)), gridSpec(FrameRate.of(30)))
     }
 
   @Test
   fun aClipSlowedInTheMiddleOfTheRangeWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 0.7)), gridSpec(30))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 0.7)), gridSpec(FrameRate.of(30)))
     }
 
   @Test
@@ -83,19 +88,19 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       val clip = Clip(probe.fixture(CLIP_24FPS), TimeRange.of(500.milliseconds, 1_500.milliseconds), speed = 0.5)
 
-      assertEverySlot(listOf(clip), gridSpec(30))
+      assertEverySlot(listOf(clip), gridSpec(FrameRate.of(30)))
     }
 
   @Test
   fun aSourceFasterThanTheOutputStillWritesOneFramePerSlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP))), gridSpec(15))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP))), gridSpec(FrameRate.of(15)))
     }
 
   @Test
   fun aClipSpedUpStillWritesOneFramePerSlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 2.0)), gridSpec(30))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 2.0)), gridSpec(FrameRate.of(30)))
     }
 
   @Test
@@ -105,7 +110,7 @@ class AndroidEverySlotMediaTest {
       probe.filmstrip.assumeEncodesHdr()
       val edit = Composition(listOf(Track(listOf(Clip(probe.fixture(HDR_CLIP), speed = 0.5)))))
 
-      assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = 30))
+      assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(30)))
     }
 
   @Test
@@ -114,7 +119,7 @@ class AndroidEverySlotMediaTest {
       val clip = Clip(probe.fixture(CLIP), speed = 0.5, effects = listOf(Scale(heightPx = 120)))
       val edit = Composition(listOf(Track(listOf(clip))), fill = Fill.Blurred(radius = 0.05f, dim = 0f))
 
-      assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = 30))
+      assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(30)))
     }
 
   @Test
@@ -123,7 +128,7 @@ class AndroidEverySlotMediaTest {
       val caption = TextOverlay(text = "HELD", anchor = Anchor.Center, animation = fade(inDuration = 1.seconds))
       val edit = Composition(listOf(Track(listOf(Clip(probe.fixture(CLIP), speed = 0.25)))), effects = listOf(caption))
 
-      assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = 30))
+      assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(30)))
     }
 
   // One sample a second at 0.1x holds each for 10 s, longer than a float speed can land a stretch of exactly, so
@@ -134,7 +139,7 @@ class AndroidEverySlotMediaTest {
       val slow = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "one_a_second.mp4"), 1.seconds)
       val clip = Clip(MediaSource.of(slow.path), TimeRange.of(Duration.ZERO, 2.seconds), speed = 0.1)
 
-      assertEverySlot(listOf(clip), gridSpec(30))
+      assertEverySlot(listOf(clip), gridSpec(FrameRate.of(30)))
     }
 
   @Test
@@ -142,7 +147,7 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       val fast = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "sixty.mp4"), 1.seconds / 60)
 
-      assertEverySlot(listOf(Clip(MediaSource.of(fast.path))), gridSpec(30))
+      assertEverySlot(listOf(Clip(MediaSource.of(fast.path))), gridSpec(FrameRate.of(30)))
     }
 
   // At 1.5 times speed every slot skips one frame and a half, so slots alternate between skipping one and two.
@@ -151,7 +156,61 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       val fast = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "sixty.mp4"), 1.seconds / 60)
 
-      assertEverySlot(listOf(Clip(MediaSource.of(fast.path), speed = 1.5)), gridSpec(30))
+      assertEverySlot(listOf(Clip(MediaSource.of(fast.path), speed = 1.5)), gridSpec(FrameRate.of(30)))
+    }
+
+  @Test
+  fun aWholeRateSourceAtAnNtscRateWritesTheNearestFrameOnEverySlot() =
+    runTest(timeout = TIMEOUT) {
+      listOf(FrameRate.ntsc(30), FrameRate.ntsc(24)).forEach { rate ->
+        assertEverySlot(listOf(Clip(probe.fixture(CLIP))), gridSpec(rate))
+      }
+    }
+
+  // media3 takes a whole rate as a video's cap, so a 60 fps source runs at 30 under it and the nearest frame rule
+  // still has to find every frame it names.
+  @Test
+  fun aSixtyFramesASecondSourceAtAnNtscRateWritesTheNearestFrameOnEverySlot() =
+    runTest(timeout = TIMEOUT) {
+      val fast = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "sixty.mp4"), 1.seconds / 60)
+
+      assertEverySlot(listOf(Clip(MediaSource.of(fast.path))), gridSpec(FrameRate.ntsc(30)))
+    }
+
+  // 1.010 s is 30.27 slots at 30000/1001, so the cut sits between two slots and rounds down onto one.
+  @Test
+  fun aCutBetweenTwoNtscSlotsWritesTheNearestFrameOnEverySlotOfBoth() =
+    runTest(timeout = TIMEOUT) {
+      val clips =
+        listOf(
+          Clip(probe.fixture(CLIP), TimeRange.of(Duration.ZERO, 1_010.milliseconds)),
+          Clip(probe.fixture(CLIP_24FPS), TimeRange.of(Duration.ZERO, 1.seconds)),
+        )
+
+      assertEverySlot(clips, gridSpec(FrameRate.ntsc(30)))
+    }
+
+  @Test
+  fun aClipSpedUpAtAnNtscRateWritesTheNearestFrameOnEverySlot() =
+    runTest(timeout = TIMEOUT) {
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 2.0)), gridSpec(FrameRate.ntsc(24)))
+    }
+
+  // Half the fixture's height, so the export transcodes rather than copies the source's own frames through.
+  @Test
+  fun anNtscSourceExportsOnItsOwnGrid() =
+    runTest(timeout = TIMEOUT) {
+      val edit = Composition(listOf(Track(listOf(Clip(probe.fixture(NtscClip.FILE_NAME))))))
+      val plan = probe.plan(edit, ExportSpec(heightPx = HALF_HEIGHT))
+      plan.path shouldBe ExportPath.Transcode
+      plan.output.frameRate shouldBe NtscClip.RATE
+
+      val file = probe.export(plan)
+      val written = probe.infoOf(MediaSource.of(file.path)).video.shouldNotBeNull()
+
+      written.frameRate shouldBe NtscClip.RATE
+      val slots = outputSlotsOf(TimeRange.of(Duration.ZERO, NtscClip.DURATION), NtscClip.RATE).toList()
+      assertOnTheSlots(videoSampleTimes(file), slots, NtscClip.RATE)
     }
 
   /**
@@ -207,10 +266,7 @@ class AndroidEverySlotMediaTest {
     val slots = resolved.single().clips.flatMap { outputSlotsOf(it.span, rate).toList() }
     val file = probe.export(probe.plan(edit, spec))
 
-    val times = videoSampleTimes(file)
-    withClue("the file carries ${times.size} samples for ${slots.size} slots: $times") {
-      times shouldBe slots.map { outputSlotTime(it, rate) }
-    }
+    assertOnTheSlots(videoSampleTimes(file), slots, rate)
     return file
   }
 
@@ -233,8 +289,8 @@ class AndroidEverySlotMediaTest {
   // reads 35 or more nearer its own sample, half speed 45. A Codec2 hardware encoder on a phone at its default rate
   // writes the opening slots so coarse they read 168 to 198 from both their own sample and the one beside it. The band
   // counts the encode as noise, so a file it is read off is written at the rate the parity suites name.
-  private fun gridSpec(frameRate: Int) =
-    ExportSpec(heightPx = 240, frameRate = frameRate, bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
+  private fun gridSpec(frameRate: FrameRate) =
+    ExportSpec(heightPx = 240, frameRate = frameRate, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
 
   private fun Bitmap.band(): List<Triple<Int, Int, Int>> = FRAME_ACROSS.map { averageAt(it, MOVING_BAND) }
 
@@ -246,6 +302,7 @@ class AndroidEverySlotMediaTest {
   private companion object {
     const val CLIP_24FPS = "android_export_24fps.mp4"
     const val OFF_GRID_RATE = 25
+    const val HALF_HEIGHT = 120
     const val MOVING_BAND = 0.8f
     val FRAME_ACROSS = (0..15).map { it / 15f }
   }

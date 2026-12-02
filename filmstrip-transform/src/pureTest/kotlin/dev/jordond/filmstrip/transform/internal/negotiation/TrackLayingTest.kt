@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.effects.color.Sepia
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.FakeResolver
 import dev.jordond.filmstrip.transform.internal.MAX_LAID_PASSES
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
@@ -372,13 +373,15 @@ class TrackLayingTest {
       val second = Clip(first.source, TimeRange.of(585.milliseconds, 1_100.milliseconds)).withSpeed(speed)
       val other = fixture.clip(duration = 6.seconds, trim = TimeRange.of(585.milliseconds, 1_100.milliseconds))
       val laid = laidOver(first.withSpeed(speed), second)
-      val reads = laid.map { it.earliestReadTime(30) }
-      val lead = outputSlotTime(outputSlotOf(laid[1].span.start, 30), 30) - laid[1].span.start
+      val reads = laid.map { it.earliestReadTime(FrameRate.of(30)) }
+      val lead =
+        outputSlotTime(outputSlotOf(laid[1].span.start, FrameRate.of(30)), FrameRate.of(30)) - laid[1].span.start
 
       reads[0] shouldBe 110.milliseconds
       reads[1] shouldBe minOf(585.milliseconds, 585.milliseconds + sourceOffsetAt(lead, speed))
       if (lead.isNegative()) (reads[1] < 585.milliseconds) shouldBe true
-      laidOver(first, other).map { it.earliestReadTime(30) } shouldBe listOf(110.milliseconds, 585.milliseconds)
+      laidOver(first, other).map { it.earliestReadTime(FrameRate.of(30)) } shouldBe
+        listOf(110.milliseconds, 585.milliseconds)
     }
   }
 
@@ -396,7 +399,7 @@ class TrackLayingTest {
       val laid = laidOver(before, head, tail)
 
       laid.map { it.runStart } shouldBe listOf(Duration.ZERO, 100.milliseconds, 100.milliseconds)
-      laid.last().earliestReadTime(30) shouldBe 100.milliseconds
+      laid.last().earliestReadTime(FrameRate.of(30)) shouldBe 100.milliseconds
     }
   }
 
@@ -405,7 +408,7 @@ class TrackLayingTest {
     val head = fixture.clip(duration = 6.seconds, trim = TimeRange.of(Duration.ZERO, 5.milliseconds))
     val tail = Clip(head.source, TimeRange.of(5.milliseconds, 900.milliseconds))
 
-    laidOver(head, tail).map { it.earliestReadTime(30) } shouldBe listOf(Duration.ZERO, Duration.ZERO)
+    laidOver(head, tail).map { it.earliestReadTime(FrameRate.of(30)) } shouldBe listOf(Duration.ZERO, Duration.ZERO)
   }
 
   private fun laidOver(vararg clips: Clip): List<ResolvedClip> {

@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
@@ -66,7 +67,7 @@ internal object AppleHdrParity : HdrParityBackend, ClipParityBackend by AppleCli
       exports.getOrPut(composition) {
         AppleClipParity.export(
           composition,
-          ExportSpec(hdr = HdrMode.KeepHdr, bitrate = PREVIEW_PARITY_EXPORT_BITRATE),
+          ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE)),
         )
       }
     return codesAt(path, position, x, y)

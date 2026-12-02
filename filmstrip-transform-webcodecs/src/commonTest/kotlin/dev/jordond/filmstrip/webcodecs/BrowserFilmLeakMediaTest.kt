@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -286,12 +287,12 @@ class BrowserFilmLeakMediaTest {
   )
 
   private suspend fun greyClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> GREY })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
   // Bright and grey quarters, so the screen is read on both a dark code and a bright one and the halation glows.
   private suspend fun quarteredClip(): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, y ->
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         if ((x < WIDTH / 2) != (y < HEIGHT / 2)) BRIGHT else GREY
       },
     )
@@ -362,8 +363,8 @@ private const val FRAME_RATE = 24
 private const val FRAMES = 48
 private const val READ_SLOT = 6L
 private const val LATER_SLOT = 40L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
-private val LATER_TIME: Duration = outputSlotTime(LATER_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
+private val LATER_TIME: Duration = outputSlotTime(LATER_SLOT, FrameRate.of(FRAME_RATE))
 private val TICK: Int = FilmSignal.grainTickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private const val OWN_SEED = 68
 private const val BLACK_ARGB = 0xFF000000.toInt()

@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_BITRATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_HDR_SPEC
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.RED
@@ -92,10 +93,13 @@ class FfmpegClipPlacementMediaTest {
           clip(MediaSource.of(fixture.landscape.absolutePath)) { effects { add(crop) } }
           fill(Fill.Solid(SLATE))
         }
-      val (exportPath, exportPlan) = exported(composition, ExportSpec(bitrate = COLOR_READ_BITRATE))
+      val (exportPath, exportPlan) = exported(composition, ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)))
       val content = placementOf(landscapeSize(), listOf(listOf(crop)), exportPlan.output.size).drawnRect
       val (previewPath, previewPlan) =
-        exported(composition, ExportSpec(heightPx = exportPlan.output.size.height / 2, bitrate = COLOR_READ_BITRATE))
+        exported(
+          composition,
+          ExportSpec(heightPx = exportPlan.output.size.height / 2, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
+        )
       withClue("the preview has to be lowered smaller than the export for this to tell") {
         (previewPlan.output.size.height < exportPlan.output.size.height).shouldBeTrue()
       }
@@ -164,7 +168,7 @@ class FfmpegClipPlacementMediaTest {
   fun `a canvas of odd height places its content on the row the planner measured`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
-      assertOddCanvasEdge(ExportSpec(bitrate = COLOR_READ_BITRATE), hdr = false)
+      assertOddCanvasEdge(ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)), hdr = false)
     }
 
   // The same canvas on a kept PQ grade is built in ten bit 4:4:4 and written back out in ten bits.

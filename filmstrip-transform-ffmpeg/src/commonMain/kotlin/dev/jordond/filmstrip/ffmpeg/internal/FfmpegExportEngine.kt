@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent.Detail
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.report
+import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.PreviewClock
@@ -17,7 +18,7 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.failure.ffmpegExitFailure
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
@@ -51,7 +52,6 @@ import dev.jordond.filmstrip.transform.internal.EngineLowering
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.LoweredExport
 import dev.jordond.filmstrip.transform.internal.LoweringExportEngine
-import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.copy.CopyAsk
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
@@ -60,7 +60,6 @@ import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReadResult
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReads
-import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlinx.coroutines.Dispatchers
@@ -361,11 +360,13 @@ public class FfmpegExportEngine internal constructor(
 
     // ffmpeg opens its inputs and its output only once it runs, and a missing file reads the same from either side on
     // every release, so both are looked for here before anything is spawned.
-    val outputPath =
-      when (val sink = Scratch.resolveSink(to)) {
-        is Scratch.SinkResult.Refused -> return send(ExportStatus.Failure(sink.error))
-        is Scratch.SinkResult.Ready -> sink.path
+    val extension = plan.output.container.fileExtension(audioOnly = plan.composition.audio == AudioSpec.AudioOnly)
+    val sink =
+      when (val resolved = Scratch.resolveSink(to, extension)) {
+        is Scratch.SinkResult.Refused -> return send(ExportStatus.Failure(resolved.error))
+        is Scratch.SinkResult.Ready -> resolved
       }
+    val outputPath = sink.path
     sinkParentRefusal(outputPath)?.let { return send(ExportStatus.Failure(it)) }
 
     val scratch =
@@ -452,7 +453,7 @@ public class FfmpegExportEngine internal constructor(
 
       send(
         ExportStatus.Success(
-          output = MediaSink.Path(outputPath),
+          output = sink.output,
           info = written,
           adjustments = adjustments,
         ),
@@ -477,18 +478,6 @@ public class FfmpegExportEngine internal constructor(
 
   internal companion object {
     const val BACKEND = "ffmpeg"
-
-    /**
-     * What a run reports about its command, and why it draws a look's map with its own graph when it does.
-     */
-    fun invocationDetails(
-      command: List<String>,
-      fallback: String?,
-    ): Map<String, String> =
-      buildMap {
-        put(Detail.COMMAND, command.joinToString(" "))
-        fallback?.let { put(Detail.REASON, it) }
-      }
 
     private const val NO_TOOLCHAIN = "The sources were read before a toolchain was found."
 

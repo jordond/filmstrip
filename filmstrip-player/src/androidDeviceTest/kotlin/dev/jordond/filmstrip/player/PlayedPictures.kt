@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.internal.HandedFrames
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesSimilar
@@ -101,7 +102,7 @@ private fun PlayedPictures.timeline(matched: List<Int>): String {
   val copies = copiedNanos.zip(matched).map { (nanos, slot) -> "slot $slot at ${after(nanos)}" }
   val frames =
     handed.frames.map { frame ->
-      val slot = outputSlotOf(frame.presentationTimeUs.microseconds, FIXTURE_FRAME_RATE)
+      val slot = outputSlotOf(frame.presentationTimeUs.microseconds, FrameRate.of(FIXTURE_FRAME_RATE))
       "slot $slot (${frame.presentationTimeUs} us) at ${after(frame.handedNanos)}"
     }
   val start = if (playedNanos == null) "the first of them" else "the player was asked to play"

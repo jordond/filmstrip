@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
@@ -31,8 +32,9 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.PlannedEffect
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -81,7 +83,7 @@ public fun testExportPlan(
   )
 
 /**
- * Makes a 1080p, 30 frames per second, H.264 and stereo AAC output format.
+ * Makes a 1080p, 30 frames per second, H.264 and stereo AAC output format, written in MP4.
  *
  * @param size The size of the written frame.
  * @param videoCodec The video codec the export resolved to.
@@ -90,6 +92,8 @@ public fun testExportPlan(
  * @param frameRate Frames per second.
  * @param audioFormat The written audio's rate and channels, or null when no audio is written.
  * @param keyFrameSpacing Frames between key frames, or null when the encoder picks.
+ * @param audioBitrate The audio bitrate, or null on a copy or for a codec that takes none.
+ * @param container The file format written.
  * @return The format.
  */
 public fun testOutputFormat(
@@ -97,10 +101,13 @@ public fun testOutputFormat(
   videoCodec: VideoCodec = VideoCodec.H264,
   audioCodec: AudioCodec = AudioCodec.Aac,
   bitrate: Bitrate? = Bitrate.mbps(8),
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   audioFormat: AudioFormat? = testAudioFormat(),
   keyFrameSpacing: Int? = null,
-): OutputFormat = OutputFormat(size, videoCodec, audioCodec, bitrate, frameRate, audioFormat, keyFrameSpacing)
+  audioBitrate: Bitrate? = Bitrate.kbps(192),
+  container: Container = Container.Mp4,
+): OutputFormat =
+  OutputFormat(size, videoCodec, audioCodec, bitrate, frameRate, audioFormat, keyFrameSpacing, audioBitrate, container)
 
 /**
  * Makes the verdict of a device that runs [plan] as asked.
@@ -224,7 +231,7 @@ public fun testExportProgress(
 ): ExportStatus.Progress = ExportStatus.Progress(fraction, position, estimatedRemaining)
 
 /**
- * Makes an [ExportStatus.Success] for an export that wrote the default media to the default sink.
+ * Makes an [ExportStatus.Success] for an export that wrote the default media to the default output.
  *
  * @param output Where the file was written.
  * @param info What the written file turned out to be.
@@ -232,7 +239,7 @@ public fun testExportProgress(
  * @return The status.
  */
 public fun testExportSuccess(
-  output: MediaSink = testMediaSink(),
+  output: MediaOutput = testMediaOutput(),
   info: MediaInfo = testMediaInfo(),
   adjustments: List<Adjustment> = emptyList(),
 ): ExportStatus.Success = ExportStatus.Success(output, info, adjustments)

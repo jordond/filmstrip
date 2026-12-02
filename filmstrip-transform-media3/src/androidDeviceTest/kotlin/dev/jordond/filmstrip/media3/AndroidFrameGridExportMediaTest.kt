@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP_B
@@ -137,7 +138,7 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
             ),
           )
 
-        assertLaidOnTheGrid(edit, ExportSpec(heightPx = 240, frameRate = GRID_RATE))
+        assertLaidOnTheGrid(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(GRID_RATE)))
       }
     }
 
@@ -164,7 +165,7 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
           ),
         )
 
-      assertLaidOnTheGrid(edit, ExportSpec(heightPx = 240, frameRate = GRID_RATE))
+      assertLaidOnTheGrid(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(GRID_RATE)))
     }
 
   /**
@@ -188,7 +189,7 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
         length shouldBe lastFrame + SHORT_LAST_FRAME_LASTS
       }
 
-      val spec = ExportSpec(heightPx = 240, frameRate = GRID_RATE)
+      val spec = ExportSpec(heightPx = 240, frameRate = FrameRate.of(GRID_RATE))
       val edit =
         Composition(
           listOf(
@@ -200,15 +201,15 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
           ),
         )
       val laid = lowered(edit, spec).tracks[0].clips
-      val heldSlots = outputSlotsOf(laid[0].span, GRID_RATE)
+      val heldSlots = outputSlotsOf(laid[0].span, FrameRate.of(GRID_RATE))
       withClue(
         "the first pass covers slots $heldSlots, which have to reach past its $length and end on its last frame",
       ) {
         (
           outputSlotTime(
             heldSlots.last + 1,
-            GRID_RATE,
-          ) > length && outputSlotOf(lastFrame, GRID_RATE) == heldSlots.last
+            FrameRate.of(GRID_RATE),
+          ) > length && outputSlotOf(lastFrame, FrameRate.of(GRID_RATE)) == heldSlots.last
         ) shouldBe
           true
       }
@@ -217,18 +218,18 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
 
       assertOneSampleOnEverySlot(
         videoSampleTimes(file),
-        outputSlotOf(laid.last().span.endExclusive!!, GRID_RATE),
-        GRID_RATE,
+        outputSlotOf(laid.last().span.endExclusive!!, FrameRate.of(GRID_RATE)),
+        FrameRate.of(GRID_RATE),
       )
-      val opens = outputSlotsOf(laid[1].span, GRID_RATE).first
-      val held = eightBitFrameAt(file, outputSlotTime(opens - 1, GRID_RATE)).band()
+      val opens = outputSlotsOf(laid[1].span, FrameRate.of(GRID_RATE)).first
+      val held = eightBitFrameAt(file, outputSlotTime(opens - 1, FrameRate.of(GRID_RATE))).band()
       withClue("the slot before the second pass does not hold the source's last frame") {
         (
           spread(held, eightBitFrameAt(short, lastFrame).band()) <
             spread(held, eightBitFrameAt(short, lastFrame - FIXTURE_FRAME).band())
         ) shouldBe true
       }
-      val secondOpening = eightBitFrameAt(file, outputSlotTime(opens, GRID_RATE)).band()
+      val secondOpening = eightBitFrameAt(file, outputSlotTime(opens, FrameRate.of(GRID_RATE))).band()
       withClue("the second pass does not open with the source's first frame on its own slot") {
         (spread(secondOpening, eightBitFrameAt(file, Duration.ZERO).band()) < spread(secondOpening, held)) shouldBe true
       }
@@ -246,7 +247,7 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
     runTest(timeout = TIMEOUT) {
       val bedFile = probe.fixtureFile(CLIP_BED)
       val toneFile = probe.fixtureFile(CLIP_LONG)
-      val spec = ExportSpec(heightPx = 240, frameRate = OFF_GRID_RATE)
+      val spec = ExportSpec(heightPx = 240, frameRate = FrameRate.of(OFF_GRID_RATE))
       val edit =
         Composition(
           listOf(
@@ -273,7 +274,8 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
 
       val times = videoSampleTimes(file)
       laid.drop(1).forEach { pass ->
-        val opens = outputSlotTime(outputSlotOf(pass.span.start, OFF_GRID_RATE), OFF_GRID_RATE)
+        val opens =
+          outputSlotTime(outputSlotOf(pass.span.start, FrameRate.of(OFF_GRID_RATE)), FrameRate.of(OFF_GRID_RATE))
         withClue("the pass laid at ${pass.span.start} does not open on its slot at $opens") {
           (opens in times) shouldBe true
         }
@@ -288,7 +290,7 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
   private fun assertOneSampleOnEverySlot(
     times: List<Duration>,
     slots: Long,
-    rate: Int,
+    rate: FrameRate,
   ) {
     withClue("the file carries ${times.size} samples for $slots slots: $times") { times.size.toLong() shouldBe slots }
     times.forEachIndexed { slot, time ->

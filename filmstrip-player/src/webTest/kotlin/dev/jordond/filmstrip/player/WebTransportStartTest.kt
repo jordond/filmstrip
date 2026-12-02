@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -83,7 +84,10 @@ class WebTransportStartTest {
 
       gate.resumed shouldBe listOf(1)
       gate.starts shouldBe
-        listOf(Duration.ZERO, outputSlotTime(outputSlotOf(SEEK_TARGET, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE))
+        listOf(
+          Duration.ZERO,
+          outputSlotTime(outputSlotOf(SEEK_TARGET, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE)),
+        )
       engine.clockRunning shouldBe true
     }
 
@@ -122,7 +126,10 @@ class WebTransportStartTest {
 
       engine.platformLoads shouldBe 1
       gate.starts shouldBe
-        listOf(Duration.ZERO, outputSlotTime(outputSlotOf(SEEK_TARGET, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE))
+        listOf(
+          Duration.ZERO,
+          outputSlotTime(outputSlotOf(SEEK_TARGET, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE)),
+        )
       engine.clockRunning shouldBe true
     }
 

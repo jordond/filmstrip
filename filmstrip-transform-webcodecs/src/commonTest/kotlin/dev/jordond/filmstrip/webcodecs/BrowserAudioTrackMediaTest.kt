@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -249,7 +250,7 @@ class BrowserAudioTrackMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = statuses.filterIsInstance<ExportStatus.Success>().single()
-    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri)
+    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url)
   }
 
   private suspend fun resolvedTracksOf(composition: Composition): List<ResolvedTrack> =

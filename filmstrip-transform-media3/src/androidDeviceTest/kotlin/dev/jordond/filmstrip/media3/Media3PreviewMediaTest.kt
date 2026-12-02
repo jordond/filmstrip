@@ -14,11 +14,13 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.PlatformEffect
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -87,27 +89,38 @@ class Media3PreviewMediaTest {
   fun spansOpenOnTheSlotsAnOffGridTrackStartLandsOn() {
     val clips = laid(HALF_SLOT_IN, "a.mp4" to 1.seconds, "b.mp4" to 2.seconds)
     val preview =
-      composition(trackStart = HALF_SLOT_IN, clips = clips, frameRate = OFF_GRID_RATE)
+      composition(trackStart = HALF_SLOT_IN, clips = clips, frameRate = FrameRate.of(OFF_GRID_RATE))
         .toMedia3Preview(Media3ClipReads.None)
 
     preview.spans.map { it.start } shouldBe
-      clips.map { outputSlotTime(outputSlotsOf(it.span, OFF_GRID_RATE).first, OFF_GRID_RATE) }
+      clips.map {
+        outputSlotTime(
+          outputSlotsOf(it.span, FrameRate.of(OFF_GRID_RATE)).first,
+          FrameRate.of(OFF_GRID_RATE),
+        )
+      }
     preview.spans.map { it.end } shouldBe
-      clips.map { outputSlotTime(outputSlotsOf(it.span, OFF_GRID_RATE).last + 1, OFF_GRID_RATE) }
+      clips.map {
+        outputSlotTime(
+          outputSlotsOf(it.span, FrameRate.of(OFF_GRID_RATE)).last + 1,
+          FrameRate.of(OFF_GRID_RATE),
+        )
+      }
   }
 
   @Test
   fun aCompositionTimeMapsFromTheSlotItsClipOpensOn() {
     val clips = laid(HALF_SLOT_IN, "a.mp4" to 1.seconds, "b.mp4" to 2.seconds)
     val preview =
-      composition(trackStart = HALF_SLOT_IN, clips = clips, frameRate = OFF_GRID_RATE)
+      composition(trackStart = HALF_SLOT_IN, clips = clips, frameRate = FrameRate.of(OFF_GRID_RATE))
         .toMedia3Preview(Media3ClipReads.None)
 
     val first = checkNotNull(preview.spanAt(900.milliseconds))
-    first.positionIn(900.milliseconds) shouldBe 900.milliseconds - outputSlotTime(1, OFF_GRID_RATE)
+    first.positionIn(900.milliseconds) shouldBe 900.milliseconds - outputSlotTime(1, FrameRate.of(OFF_GRID_RATE))
 
     val second = checkNotNull(preview.spanAt(2_300.milliseconds))
-    val secondOpens = outputSlotTime(outputSlotsOf(clips[1].span, OFF_GRID_RATE).first, OFF_GRID_RATE)
+    val secondOpens =
+      outputSlotTime(outputSlotsOf(clips[1].span, FrameRate.of(OFF_GRID_RATE)).first, FrameRate.of(OFF_GRID_RATE))
     second.positionIn(2_300.milliseconds) shouldBe 2_300.milliseconds - secondOpens
   }
 
@@ -232,7 +245,7 @@ class Media3PreviewMediaTest {
     trackStart: Duration = Duration.ZERO,
     compositionEffects: List<ResolvedEffect> = emptyList(),
     clips: List<ResolvedClip> = laid(Duration.ZERO, "a.mp4" to 1.seconds),
-    frameRate: Int = 30,
+    frameRate: FrameRate = FrameRate.of(30),
     bitrate: Bitrate? = null,
     audioCodec: AudioCodec = AudioCodec.Aac,
     path: ExportPath = ExportPath.Transcode,
@@ -257,6 +270,8 @@ class Media3PreviewMediaTest {
           frameRate = frameRate,
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = output,
       fill = fill,
@@ -296,7 +311,7 @@ class Media3PreviewMediaTest {
               displaySize = size,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

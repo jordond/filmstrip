@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.effect.exactCrop
 import dev.jordond.filmstrip.effects.spatial.SpatialBlurGraph
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.geometry.backgroundGain
@@ -65,7 +66,7 @@ internal fun coverBlurNodes(
  * What a clip's tail ends on, the arguments of [trailingNodes].
  */
 internal class TrailingFrames(
-  val frameRate: Int,
+  val frameRate: FrameRate,
   val pixelFormat: String,
   val slots: Long,
   val transfer: HdrTransfer? = null,

@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FilterArgument
 import dev.jordond.filmstrip.effect.FilterCrop
@@ -12,6 +11,7 @@ import dev.jordond.filmstrip.effects.FRAME
 import dev.jordond.filmstrip.effects.attributes
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.test.OrientedPictures
@@ -55,7 +55,7 @@ class HdrOverlayGraphTest {
     layout.canvas shouldBe Size(86, 58)
     (layout.left to layout.top) shouldBe (1 to 1)
     withClue("a window covering the whole canvas from its corner still took a crop") {
-      layout.windowNodes(heldWindow(layout, still), RATE) shouldBe
+      layout.windowNodes(heldWindow(layout, still), FrameRate.of(RATE)) shouldBe
         listOf(FilterNode("pad", "w" to "86", "h" to "58", "x" to "1", "y" to "1", "color" to "black@0"))
     }
   }
@@ -106,7 +106,7 @@ class HdrOverlayGraphTest {
     val moving = FrameRuns(listOf(FrameRun(0, "0"), FrameRun(3, "2")))
     val window = HdrWindow(moving, heldAt(0), moving, heldAt(still.height))
 
-    val nodes = layout.windowNodes(window, RATE)
+    val nodes = layout.windowNodes(window, FrameRate.of(RATE))
     (
       nodes
         .first()
@@ -115,7 +115,7 @@ class HdrOverlayGraphTest {
         .value
     ) shouldBe "frame"
     nodes.last() shouldBe
-      exactCrop("86", "58", moving.on(branchFrameClock(RATE)), "0")
+      exactCrop("86", "58", moving.on(branchFrameClock(FrameRate.of(RATE))), "0")
   }
 
   @Test
@@ -203,7 +203,7 @@ class HdrOverlayGraphTest {
         HdrTransfer.Pq,
       )
     val (picture, mask) = fragment.auxInputs
-    val sized = Regex("^st\\(0,${Regex.escape(branchFrameClock(RATE))}\\);")
+    val sized = Regex("^st\\(0,${Regex.escape(branchFrameClock(FrameRate.of(RATE)))}\\);")
 
     picture.chain.map { it.name }.take(4) shouldBe listOf("format", "scale", "pad", "crop")
     picture.chain[1]
@@ -247,7 +247,7 @@ class HdrOverlayGraphTest {
       .first {
         it.key == "a"
       }.value
-      .startsWith("alpha(X,Y)*(st(0,${branchPlaneClock(RATE)});") shouldBe
+      .startsWith("alpha(X,Y)*(st(0,${branchPlaneClock(FrameRate.of(RATE))});") shouldBe
       true
     mask.timeline shouldBe attributes.auxTimeline()
   }

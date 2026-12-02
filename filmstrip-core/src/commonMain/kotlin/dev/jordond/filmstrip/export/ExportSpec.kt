@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 
 /**
@@ -20,15 +21,19 @@ import kotlin.time.Duration
  * composition's own frame is the one its [dev.jordond.filmstrip.edit.Composition.frame] sets, then the composition's
  * geometry. A height here alone does not make that frame independent of the first clip, because it never scales up, so
  * use `OutputFrame.Fixed` for one size whichever clip is first.
- * @property bitrate The video bitrate to aim for, or null to let filmstrip pick one from [quality].
- * @property quality The quality tier filmstrip picks a bitrate from, or null for [VideoQuality.High] on a transcode.
- * Setting both this and [bitrate] is refused. Either one also blocks a stream copy.
+ * @property videoRate How the video bitrate is picked. [VideoRate.Auto] runs a transcode at [VideoQuality.High] and is
+ * the only choice that leaves a stream copy open.
  * @property videoCodec The codec to encode video with.
  * @property audioCodec The codec to encode audio with.
- * @property frameRate Output frame rate, or null to keep the source's. Positive when set.
+ * @property audioBitrate The audio bitrate to encode at, held to the range the codec takes, or null to let filmstrip
+ * pick one from the channel count and the video tier. Setting one blocks a stream copy. Positive when set.
+ * @property frameRate Output frame rate, or null to keep the source's.
+ * @property container The file format to write, or null to let the backend pick the one it writes for the codecs it
+ * encodes. A backend that does not write it, or a codec named outright that it cannot carry, refuses the export. A
+ * codec left on auto is picked among those it carries. The sink's name plays no part.
  * @property hdr What to do about high dynamic range.
  * @property strict Fail rather than accept a fallback. False by default: fall back, and report every adjustment. Set it
- * when a byte budget or a codec requirement is non-negotiable. A tone map on a curve that departs from the one the
+ * when a bitrate or a codec requirement is non-negotiable. A tone map on a curve that departs from the one the
  * other backends run counts as a fallback too, so a strict tone mapped export on such an engine is refused, even with
  * [HdrMode.ToneMapToSdr] asked for. Only what the plan can see is refused. Some adjustments only show once the export
  * runs, such as media3 picking an encoder that writes another color space. Those reach
@@ -37,23 +42,26 @@ import kotlin.time.Duration
  * interval makes seeking in the written file cheaper and the file larger. It rounds to a whole number of frames, and
  * [OutputFormat.keyFrameSpacing] says how many. A stream copy keeps the source's own key frames, so the interval
  * neither applies to one nor blocks it. Positive when set.
- * @throws IllegalArgumentException when [heightPx], [frameRate] or [keyFrameInterval] is set to zero or less.
+ * @throws IllegalArgumentException when [heightPx], [audioBitrate] or [keyFrameInterval] is set to zero or less.
  */
 @Poko
 public class ExportSpec(
   public val heightPx: Int? = null,
-  public val bitrate: Bitrate? = null,
-  public val quality: VideoQuality? = null,
+  public val videoRate: VideoRate = VideoRate.Auto,
   public val videoCodec: VideoCodec = VideoCodec.Auto,
   public val audioCodec: AudioCodec = AudioCodec.Auto,
-  public val frameRate: Int? = null,
+  public val audioBitrate: Bitrate? = null,
+  public val frameRate: FrameRate? = null,
+  public val container: Container? = null,
   public val hdr: HdrMode = HdrMode.Auto,
   public val strict: Boolean = false,
   public val keyFrameInterval: Duration? = null,
 ) {
   init {
     require(heightPx == null || heightPx > 0) { "An export height has to be positive or null, got $heightPx." }
-    require(frameRate == null || frameRate > 0) { "An export frame rate has to be positive or null, got $frameRate." }
+    require(audioBitrate == null || audioBitrate.bitsPerSecond > 0) {
+      "An audio bitrate has to be positive or null, got $audioBitrate."
+    }
     require(keyFrameInterval == null || keyFrameInterval > Duration.ZERO) {
       "A key frame interval has to be positive or null, got $keyFrameInterval."
     }
@@ -65,14 +73,9 @@ public class ExportSpec(
   public fun withHeightPx(heightPx: Int?): ExportSpec = copy(heightPx = heightPx)
 
   /**
-   * A copy aiming for [bitrate], or letting filmstrip pick one from the quality tier when null.
+   * A copy that picks its video bitrate through [videoRate].
    */
-  public fun withBitrate(bitrate: Bitrate?): ExportSpec = copy(bitrate = bitrate)
-
-  /**
-   * A copy at a different quality tier, or the default tier when null.
-   */
-  public fun withQuality(quality: VideoQuality?): ExportSpec = copy(quality = quality)
+  public fun withVideoRate(videoRate: VideoRate): ExportSpec = copy(videoRate = videoRate)
 
   /**
    * A copy that encodes video with [videoCodec].
@@ -85,9 +88,19 @@ public class ExportSpec(
   public fun withAudioCodec(audioCodec: AudioCodec): ExportSpec = copy(audioCodec = audioCodec)
 
   /**
+   * A copy that encodes audio at [audioBitrate], or at a rate filmstrip picks when null.
+   */
+  public fun withAudioBitrate(audioBitrate: Bitrate?): ExportSpec = copy(audioBitrate = audioBitrate)
+
+  /**
    * A copy at a different frame rate, or the source's own when null.
    */
-  public fun withFrameRate(frameRate: Int?): ExportSpec = copy(frameRate = frameRate)
+  public fun withFrameRate(frameRate: FrameRate?): ExportSpec = copy(frameRate = frameRate)
+
+  /**
+   * A copy written in [container], or in the one the backend picks when null.
+   */
+  public fun withContainer(container: Container?): ExportSpec = copy(container = container)
 
   /**
    * A copy that handles high dynamic range with [hdr].
@@ -106,16 +119,28 @@ public class ExportSpec(
 
   private fun copy(
     heightPx: Int? = this.heightPx,
-    bitrate: Bitrate? = this.bitrate,
-    quality: VideoQuality? = this.quality,
+    videoRate: VideoRate = this.videoRate,
     videoCodec: VideoCodec = this.videoCodec,
     audioCodec: AudioCodec = this.audioCodec,
-    frameRate: Int? = this.frameRate,
+    audioBitrate: Bitrate? = this.audioBitrate,
+    frameRate: FrameRate? = this.frameRate,
+    container: Container? = this.container,
     hdr: HdrMode = this.hdr,
     strict: Boolean = this.strict,
     keyFrameInterval: Duration? = this.keyFrameInterval,
   ): ExportSpec =
-    ExportSpec(heightPx, bitrate, quality, videoCodec, audioCodec, frameRate, hdr, strict, keyFrameInterval)
+    ExportSpec(
+      heightPx,
+      videoRate,
+      videoCodec,
+      audioCodec,
+      audioBitrate,
+      frameRate,
+      container,
+      hdr,
+      strict,
+      keyFrameInterval,
+    )
 
   public companion object {
     /**
@@ -125,7 +150,7 @@ public class ExportSpec(
     public val Upload: ExportSpec =
       ExportSpec(
         heightPx = 1080,
-        bitrate = Bitrate.mbps(4),
+        videoRate = VideoRate.Fixed(Bitrate.mbps(4)),
         videoCodec = VideoCodec.H264,
         hdr = HdrMode.ToneMapToSdr,
       )
@@ -137,7 +162,7 @@ public class ExportSpec(
     public val Share: ExportSpec =
       ExportSpec(
         heightPx = 720,
-        bitrate = Bitrate.mbps(2),
+        videoRate = VideoRate.Fixed(Bitrate.mbps(2)),
         videoCodec = VideoCodec.H264,
         audioCodec = AudioCodec.Aac,
         hdr = HdrMode.ToneMapToSdr,
@@ -146,7 +171,7 @@ public class ExportSpec(
     /**
      * A preset for keeping a copy at full size. It encodes HEVC with AAC audio and keeps an HDR grade, refusing an HDR
      * source on a device that cannot keep it. Height, frame rate and bitrate are left to filmstrip, which encodes at
-     * [VideoQuality.High].
+     * [VideoQuality.High] through [VideoRate.Auto].
      */
     public val Archive: ExportSpec =
       ExportSpec(

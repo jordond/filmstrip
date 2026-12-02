@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg.internal.process
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.filePathOf
 import kotlinx.io.IOException
@@ -58,11 +59,12 @@ internal class Scratch private constructor(
   }
 
   /**
-   * Where the output goes, or why it cannot go anywhere ffmpeg writes.
+   * Where the output goes and what a finished export reports for it, or why it cannot go anywhere ffmpeg writes.
    */
   sealed interface SinkResult {
     class Ready(
       val path: String,
+      val output: MediaOutput,
     ) : SinkResult
 
     class Refused(
@@ -89,25 +91,29 @@ internal class Scratch private constructor(
     /**
      * Where the output goes.
      *
-     * A temporary sink resolves outside the scratch directory, because it outlives the export. A
-     * `file:` URI resolves to the path it names and a URI with no scheme is a path already. Any other
-     * URI names nothing on this machine's filesystem and is refused.
+     * A temporary sink resolves outside the scratch directory, because it outlives the export, and is named with
+     * [extension]. A `file:` URI resolves to the path it names and a URI with no scheme is a path already, and both
+     * are reported as the URI asked for. Any other URI names nothing on this machine's filesystem and is refused.
      */
-    fun resolveSink(sink: MediaSink): SinkResult =
+    fun resolveSink(
+      sink: MediaSink,
+      extension: String,
+    ): SinkResult =
       when (val arm = sink) {
         is MediaSink.Path -> {
-          SinkResult.Ready(arm.path)
+          SinkResult.Ready(arm.path, MediaOutput.File(arm.path))
         }
         is MediaSink.Uri -> {
           val path = filePathOf(arm.uri) ?: arm.uri.takeIf { !it.contains("://") }
           if (path == null) {
             SinkResult.Refused(FilmstripError.SinkUnwritable(arm.uri, NOT_A_FILE_URL))
           } else {
-            SinkResult.Ready(path)
+            SinkResult.Ready(path, MediaOutput.Uri(arm.uri))
           }
         }
         is MediaSink.Temporary -> {
-          SinkResult.Ready(Path(SystemTemporaryDirectory, "filmstrip-export-${Random.nextToken()}.mp4").toString())
+          val path = Path(SystemTemporaryDirectory, "filmstrip-export-${Random.nextToken()}.$extension").toString()
+          SinkResult.Ready(path, MediaOutput.File(path))
         }
       }
   }

@@ -2,13 +2,14 @@ package dev.jordond.filmstrip.media3.internal
 
 import androidx.media3.common.MimeTypes
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.encoder.AAC_UNIT_FRAMES
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 class CopyTrackEndsTest {
-  private fun slot(index: Long): Long = outputSlotTime(index, RATE).inWholeMicroseconds
+  private fun slot(index: Long): Long = outputSlotTime(index, FrameRate.of(RATE)).inWholeMicroseconds
 
   private val unit = AAC_UNIT_FRAMES * 1_000_000 / SAMPLE_RATE
 

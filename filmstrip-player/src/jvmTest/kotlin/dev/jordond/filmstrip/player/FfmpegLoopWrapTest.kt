@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStream
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.contractTest
@@ -351,7 +352,7 @@ private class FrameHold(
  */
 private class HeldStream(
   override val startPosition: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
   private val end: Long,
   private val hold: FrameHold?,
 ) : PreviewStream {

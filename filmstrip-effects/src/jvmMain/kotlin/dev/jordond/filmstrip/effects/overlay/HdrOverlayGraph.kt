@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.effects.shifted
 import dev.jordond.filmstrip.effects.shiftedSignalToGrade
 import dev.jordond.filmstrip.effects.signalFromDisplayLight
 import dev.jordond.filmstrip.effects.signalFromGrade
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 
@@ -48,7 +49,7 @@ internal fun PlacedPicture.gradedOverlay(
   frames: List<SampledFrame>?,
   still: PixelRect,
 ): FilterFragment {
-  val rate = attributes.gridRate
+  val rate = attributes.frameRate
   val animated = frames?.takeIf { rate != null }
   val layout = hdrOverlayLayout(animated?.map { it.drawn } ?: listOf(still), attributes.inputSize)
   val window =
@@ -134,7 +135,7 @@ internal class HdrWindow(
  */
 internal fun HdrOverlayLayout.windowNodes(
   window: HdrWindow,
-  rate: Int?,
+  rate: FrameRate?,
 ): List<FilterNode> =
   buildList {
     val padding =

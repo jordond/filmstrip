@@ -33,6 +33,7 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
@@ -42,6 +43,7 @@ import dev.jordond.filmstrip.media.imageMediaInfoOf
 import dev.jordond.filmstrip.media.solidMediaInfoOf
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -65,8 +67,7 @@ internal class PlannerFixture {
     solidGradeLimit: () -> String? = { null },
     fillLimit: (Fill) -> String? = { null },
     copyLimit: (MediaInfo) -> CopyBlocker? = { null },
-    containerCarries: (VideoCodec?, AudioCodec, Boolean) -> Boolean = { _, _, _ -> true },
-    containerName: (VideoCodec?, Boolean) -> String? = { _, _ -> null },
+    containers: ContainerSupport = ContainerSupport.Mp4Only,
     audioResolvers: List<AudioEffectResolver> = listOf(FakeAudioResolver()),
   ) = ExportPlanner(
     resolvers = resolvers,
@@ -92,8 +93,7 @@ internal class PlannerFixture {
     solidGradeLimit = solidGradeLimit,
     fillLimit = fillLimit,
     copyLimit = copyLimit,
-    containerCarries = containerCarries,
-    containerName = containerName,
+    containers = containers,
   )
 
   // Every fabricated clip carries its own source, so the map is keyed the way the planner reads it.
@@ -158,13 +158,14 @@ internal class PlannerFixture {
     exportable: Boolean = true,
     audioRate: Int? = null,
     codec: String? = null,
-    frameRate: Float = 30f,
+    frameRate: FrameRate = FrameRate.of(30),
     snapWithin: Duration = Duration.ZERO,
     fadeIn: Duration = Duration.ZERO,
     fadeOut: Duration = Duration.ZERO,
     bitrate: Bitrate? = Bitrate.mbps(12),
     hasAlpha: Boolean = false,
     audioEffects: List<AudioEffectSpec> = emptyList(),
+    audioBitrate: Bitrate? = null,
   ): Clip {
     val source = MediaSource.of("/fixtures/clip-${registry.size}.mp4")
     registry[source] =
@@ -187,7 +188,15 @@ internal class PlannerFixture {
         audioTracks =
           listOfNotNull(
             audioRate?.let {
-              AudioTrackInfo(AudioTrackId(1), trackCodecOf("mp4a"), it, 2, null, language = null, isDefault = true)
+              AudioTrackInfo(
+                AudioTrackId(1),
+                trackCodecOf("mp4a"),
+                it,
+                2,
+                audioBitrate,
+                language = null,
+                isDefault = true,
+              )
             },
           ),
         isExportable = exportable,

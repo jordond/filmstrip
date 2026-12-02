@@ -1,6 +1,10 @@
 package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.export.EXTENSION_3GP
+import dev.jordond.filmstrip.export.EXTENSION_M4A
+import dev.jordond.filmstrip.export.EXTENSION_MOV
+import dev.jordond.filmstrip.export.EXTENSION_MP4
 
 /**
  * The extension a buffer whose container nothing could name is written under.
@@ -163,11 +167,6 @@ private fun hasTwoSyncs(
   bytes.size > first + packetBytes &&
     unsignedAt(bytes, first) == TS_SYNC &&
     unsignedAt(bytes, first + packetBytes) == TS_SYNC
-
-private const val EXTENSION_MP4 = "mp4"
-private const val EXTENSION_MOV = "mov"
-private const val EXTENSION_M4A = "m4a"
-private const val EXTENSION_3GP = "3gp"
 
 private const val FTYP_OFFSET = 4
 private const val MAJOR_BRAND_OFFSET = 8

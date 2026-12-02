@@ -126,11 +126,14 @@ internal suspend fun appleExportFrame(
  * [composition] as the AVFoundation export engine resolves it, failing the test when the engine
  * refuses it.
  */
-internal suspend fun appleExportLowering(composition: Composition): ResolvedComposition {
+internal suspend fun appleExportLowering(
+  composition: Composition,
+  spec: ExportSpec = ExportSpec(),
+): ResolvedComposition {
   val engine =
     avFoundationExportEngine(CONTRACT_COMPONENTS)
   markStep("the export to resolve the fixture")
-  return when (val result = engine.resolve(composition, ExportSpec())) {
+  return when (val result = engine.resolve(composition, spec)) {
     is ResolveResult.Refused -> fail("the export refused the fixture: ${result.error.message}")
     is ResolveResult.Resolved -> result.composition
   }

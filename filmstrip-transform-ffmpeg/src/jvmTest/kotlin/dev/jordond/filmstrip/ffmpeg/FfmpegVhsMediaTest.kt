@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.clearCanvasNodes
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.ffmpeg.support.BYTE
@@ -34,6 +35,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
@@ -166,7 +168,7 @@ class FfmpegVhsMediaTest {
       val params = TapePictureParams.of(vhs)
       val tick =
         TapePictureSignal.tickAt(
-          outputSlotTime(READ_SLOT.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS),
         )
       val y = RAMP_HEIGHT - 1
       val row = TapePictureSignal.virtualRow(y, RAMP_HEIGHT)
@@ -243,7 +245,7 @@ class FfmpegVhsMediaTest {
       val params = TapePictureParams.of(vhs)
       val tick =
         TapePictureSignal.tickAt(
-          outputSlotTime(READ_SLOT.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS),
         )
       val y = RAMP_HEIGHT - 1
       val row = TapePictureSignal.virtualRow(y, RAMP_HEIGHT)
@@ -367,7 +369,7 @@ class FfmpegVhsMediaTest {
   private suspend fun assertSameFrameOnExport(composition: Composition) {
     val at = 1_000.milliseconds
     val windowed = draw.frames(composition, at, 1, ENCODED).single()
-    val exported = draw.exportedFrame(composition, outputSlotOf(at, FILTER_RATE).toInt(), ENCODED)
+    val exported = draw.exportedFrame(composition, outputSlotOf(at, FrameRate.of(FILTER_RATE)).toInt(), ENCODED)
 
     exported.size shouldBe windowed.size
     val error = meanCodes(windowed, exported)
@@ -483,7 +485,7 @@ class FfmpegVhsMediaTest {
     const val LATE_IN_CLIP = 45
     const val IN_WINDOW_FROM_SEEK = 9
     const val LATE_IN_WINDOW = 18
-    val ENCODED = ExportSpec(bitrate = Bitrate.mbps(40))
+    val ENCODED = ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(40)))
 
     // The encoder's own error at this bitrate, a mean across the frame.
     const val ENCODER_CODES = 1.0

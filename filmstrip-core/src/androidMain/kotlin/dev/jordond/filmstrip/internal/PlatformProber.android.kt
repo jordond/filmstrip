@@ -26,7 +26,6 @@ import dev.jordond.filmstrip.media.trackHeadersOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -274,7 +273,11 @@ internal actual class PlatformProber actual constructor() {
             displaySize = displaySizeOf(coded, rotation, pixelAspect),
             rotationDegrees = rotation,
             pixelAspectRatio = pixelAspect,
-            frameRate = video?.int(MediaFormat.KEY_FRAME_RATE)?.toFloat(),
+            // The extractor rounds an MP4's rate to a whole number, so a 29.97 clip reads as 30 there. The sample
+            // table keeps the exact step.
+            frameRate =
+              headers.tracks?.firstOrNull { it.isVideo }?.frameRate
+                ?: video?.int(MediaFormat.KEY_FRAME_RATE)?.let { frameRateOf(it.toDouble()) },
             codec = trackCodecOf(video?.string(MediaFormat.KEY_MIME).orEmpty()),
             bitDepth = video?.bitDepth(),
             colorSpace = video?.colorSpace() ?: signal?.colorSpace() ?: retrieverColorSpace(),

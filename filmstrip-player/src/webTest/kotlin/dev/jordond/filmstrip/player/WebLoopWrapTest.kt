@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.awaitStep
@@ -42,12 +43,14 @@ class WebLoopWrapTest {
         engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
         val duration = recorder.lastState.duration ?: fail("The engine reported no duration to loop within.")
-        val oldWrap = loopWrapOf(OLD_RANGE, duration, FIXTURE_FRAME_RATE) ?: fail("$OLD_RANGE has nothing to loop.")
-        val newWrap = loopWrapOf(NEW_RANGE, duration, FIXTURE_FRAME_RATE) ?: fail("$NEW_RANGE has nothing to loop.")
+        val oldWrap =
+          loopWrapOf(OLD_RANGE, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("$OLD_RANGE has nothing to loop.")
+        val newWrap =
+          loopWrapOf(NEW_RANGE, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("$NEW_RANGE has nothing to loop.")
         withClue("$NEW_RANGE is not strictly inside $OLD_RANGE.") {
           (newWrap.firstSlot > oldWrap.firstSlot && newWrap.lastSlot < oldWrap.lastSlot).shouldBeTrue()
         }
-        val newFirst = outputSlotTime(newWrap.firstSlot, FIXTURE_FRAME_RATE)
+        val newFirst = outputSlotTime(newWrap.firstSlot, FrameRate.of(FIXTURE_FRAME_RATE))
 
         engine.setLoopRange(OLD_RANGE)
         val seeks = recorder.seekCompletions.size
@@ -115,8 +118,9 @@ class WebLoopWrapTest {
           .shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
         val duration = recorder.lastState.duration ?: fail("The engine reported no duration to loop within.")
-        val wrap = loopWrapOf(OLD_RANGE, duration, FIXTURE_FRAME_RATE) ?: fail("$OLD_RANGE has nothing to loop.")
-        val firstSlot = outputSlotTime(wrap.firstSlot, FIXTURE_FRAME_RATE)
+        val wrap =
+          loopWrapOf(OLD_RANGE, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("$OLD_RANGE has nothing to loop.")
+        val firstSlot = outputSlotTime(wrap.firstSlot, FrameRate.of(FIXTURE_FRAME_RATE))
 
         engine.setLoopRange(OLD_RANGE)
         val seeks = recorder.seekCompletions.size

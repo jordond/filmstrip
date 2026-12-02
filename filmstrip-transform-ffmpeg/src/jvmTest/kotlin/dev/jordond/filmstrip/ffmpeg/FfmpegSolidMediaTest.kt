@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.ffmpeg.support.toneAt
 import dev.jordond.filmstrip.ffmpeg.support.writtenFrames
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.AuthoredColors
 import io.kotest.assertions.withClue
@@ -39,7 +40,7 @@ class FfmpegSolidMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val source = indexedClip(RATE, 1.seconds, blue = CLIP_BLUE, sound = 1.seconds)
+      val source = indexedClip(FrameRate.of(RATE), 1.seconds, blue = CLIP_BLUE, sound = 1.seconds)
       val composition =
         compositionOf {
           solid(AuthoredColors.MID_GREY, 1.seconds)
@@ -48,12 +49,12 @@ class FfmpegSolidMediaTest {
         }
       val output = File.createTempFile("filmstrip-solid", ".mp4").also { it.delete() }
 
-      val plan = fixture.plannedRun(composition, ExportSpec(frameRate = RATE))
+      val plan = fixture.plannedRun(composition, ExportSpec(frameRate = FrameRate.of(RATE)))
       fixture.exported(plan, output)
 
       val path = output.absolutePath
       val frames = writtenFrames(path, middleOnly = true)
-      assertOnTheGrid(frames, 3L * RATE, RATE, "three one second spans")
+      assertOnTheGrid(frames, 3L * RATE, FrameRate.of(RATE), "three one second spans")
       assertReads(frames.take(RATE), channelsOf(AuthoredColors.MID_GREY), "the leading solid", TOLERANCE)
       withClue("the clip's own frames in the middle span") {
         frames.slice(RATE until 2 * RATE).all { it.blue > 150 }.shouldBeTrue()
@@ -89,11 +90,11 @@ class FfmpegSolidMediaTest {
         }
       val output = File.createTempFile("filmstrip-solid-only", ".mp4").also { it.delete() }
 
-      val info = fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = RATE)), output)
+      val info = fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = FrameRate.of(RATE))), output)
 
       info.video.shouldNotBeNull().displaySize shouldBe FIXED
       val frames = writtenFrames(output.absolutePath, middleOnly = true)
-      assertOnTheGrid(frames, RATE.toLong(), RATE, "one second of solid")
+      assertOnTheGrid(frames, RATE.toLong(), FrameRate.of(RATE), "one second of solid")
       assertReads(frames, channelsOf(AuthoredColors.MID_GREEN), "the solid", TOLERANCE)
       output.delete()
     }
@@ -112,7 +113,7 @@ class FfmpegSolidMediaTest {
         }
       val output = File.createTempFile("filmstrip-solid-alpha", ".mp4").also { it.delete() }
 
-      fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = RATE)), output)
+      fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = FrameRate.of(RATE))), output)
 
       assertReads(writtenFrames(output.absolutePath, middleOnly = true), HALF_GREY, "half white over black", TOLERANCE)
       output.delete()

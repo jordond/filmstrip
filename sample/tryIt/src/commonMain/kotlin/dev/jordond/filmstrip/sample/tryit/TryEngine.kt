@@ -5,7 +5,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.VideoPlayer
@@ -39,7 +39,7 @@ internal sealed interface ExportState {
   ) : ExportState
 
   data class Done(
-    val output: MediaSink,
+    val output: MediaOutput,
   ) : ExportState
 }
 
@@ -81,8 +81,8 @@ internal class TryEngine(
   private val scope: CoroutineScope,
   private val exporter: (Composition, ExportSpec) -> Flow<ExportStatus>,
   private val loadClip: suspend (SamplePreset) -> MediaSource = ::loadPreset,
-  private val save: (MediaSink) -> Unit = ::saveExport,
-  private val release: (MediaSink) -> Unit = ::releaseExport,
+  private val save: (MediaOutput) -> Unit = ::saveExport,
+  private val release: (MediaOutput) -> Unit = ::releaseExport,
 ) {
   private val mutableState = MutableStateFlow(TryState())
   private var loadJob: Job? = null
@@ -97,7 +97,7 @@ internal class TryEngine(
 
   // A download reads its object url after the press that started it, so a saved export is let go of only when the next
   // one starts.
-  private var saved: MediaSink? = null
+  private var saved: MediaOutput? = null
 
   private val presetLoads = PresetLoads(scope, loadClip)
 

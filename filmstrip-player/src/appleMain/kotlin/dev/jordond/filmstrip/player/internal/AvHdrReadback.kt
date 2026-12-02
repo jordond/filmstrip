@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.player.PlaybackError
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -50,7 +51,7 @@ import kotlin.time.Duration
 @OptIn(ExperimentalForeignApi::class)
 internal class AvHdrReadback(
   private val composition: () -> AvComposition?,
-  private val frameRate: () -> Int?,
+  private val frameRate: () -> FrameRate?,
 ) : HdrPreviewReadback {
   override suspend fun hdrFrameAt(position: Duration): HdrPreviewResult {
     val av = composition() ?: return failure(NO_COMPOSITION)

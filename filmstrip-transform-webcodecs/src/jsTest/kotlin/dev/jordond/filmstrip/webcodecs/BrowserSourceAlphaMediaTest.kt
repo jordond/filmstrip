@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSink
@@ -130,7 +131,12 @@ class BrowserSourceAlphaMediaTest {
         audio = AudioSpec.Remove,
         fill = fill,
       )
-    val spec = ExportSpec(bitrate = MEASURING_BITRATE, videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None)
+    val spec =
+      ExportSpec(
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
+        videoCodec = VideoCodec.H264,
+        audioCodec = AudioCodec.None,
+      )
     return decodeFrames(outputOf(exportOf(composition, to = MediaSink.Uri(""), spec = spec))).first()
   }
 

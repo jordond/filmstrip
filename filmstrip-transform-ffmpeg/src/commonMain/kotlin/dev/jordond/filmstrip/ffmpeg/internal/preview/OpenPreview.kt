@@ -2,11 +2,11 @@ package dev.jordond.filmstrip.ffmpeg.internal.preview
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
-import dev.jordond.filmstrip.diagnostics.DiagnosticEvent.Detail
 import dev.jordond.filmstrip.diagnostics.report
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegExportEngine
+import dev.jordond.filmstrip.ffmpeg.internal.invocationDetails
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.PREVIEW_SINK
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.PreviewFrames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.PreviewPixels
@@ -127,7 +127,7 @@ private suspend fun FfmpegExportEngine.spawnPreview(
   components.report(
     FfmpegExportEngine.BACKEND,
     DiagnosticEvent.PREVIEW,
-    FfmpegExportEngine.invocationDetails(command, chosen.fallback),
+    invocationDetails(command, chosen.fallback),
   )
 
   val frames =

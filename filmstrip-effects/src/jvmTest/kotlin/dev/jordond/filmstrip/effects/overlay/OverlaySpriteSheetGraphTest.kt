@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.effects.overlay
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effect.Attributes
-import dev.jordond.filmstrip.effect.AuxInput
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.FilterNode
@@ -13,6 +12,7 @@ import dev.jordond.filmstrip.effects.attributes
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.test.SpriteSheets
@@ -44,10 +44,10 @@ class OverlaySpriteSheetGraphTest {
           .chain
           .single { it.name == "crop" }
       val flipbook = flipbookOf(sheet)
-      val first = outputSlotOf(SPAN.start, RATE)
+      val first = outputSlotOf(SPAN.start, FrameRate.of(RATE))
 
       slotsOf(SPAN).forEach { index ->
-        val cell = flipbook.cellOnSlot(SPAN.start, first + index, RATE)
+        val cell = flipbook.cellOnSlot(SPAN.start, first + index, FrameRate.of(RATE))
         val t = index * (1.0 / RATE)
         withClue("slot $index of ${sheet.frameDurations.first()}") {
           evaluateFrameTime(crop.argument("x"), t) shouldBe cell.left.toDouble()
@@ -146,11 +146,11 @@ class OverlaySpriteSheetGraphTest {
         .single { it.name == "crop" }
     val flipbook = flipbookOf(uneven())
     val drawnStart = spec.drawnRangeWithin(SPAN).start
-    val first = outputSlotOf(SPAN.start, RATE)
+    val first = outputSlotOf(SPAN.start, FrameRate.of(RATE))
 
     // Frame 0 starts on the window's first slot, and the middle of the window is a cell that is not frame 0.
     listOf(15, 21, 30, 44).forEach { index ->
-      val cell = flipbook.cellOnSlot(drawnStart, first + index, RATE)
+      val cell = flipbook.cellOnSlot(drawnStart, first + index, FrameRate.of(RATE))
       withClue("slot $index") {
         evaluateFrameTime(crop.argument("x"), index * (1.0 / RATE)) shouldBe
           cell.left.toDouble()
@@ -163,7 +163,7 @@ class OverlaySpriteSheetGraphTest {
     for (transfer in listOf(HdrTransfer.Pq, HdrTransfer.Hlg)) {
       val fragment = hdrFragment(overlayOf(uneven()), transfer)
       val flipbook = flipbookOf(uneven())
-      val first = outputSlotOf(SPAN.start, RATE)
+      val first = outputSlotOf(SPAN.start, FrameRate.of(RATE))
 
       fragment.auxInputs shouldHaveSize 2
       fragment.auxInputs.forEach { aux ->
@@ -174,7 +174,7 @@ class OverlaySpriteSheetGraphTest {
           aux.chain[1] shouldBe FilterNode("format", "pix_fmts" to "rgba64le")
           val crop = aux.chain[2]
           slotsOf(SPAN).forEach { index ->
-            val cell = flipbook.cellOnSlot(SPAN.start, first + index, RATE)
+            val cell = flipbook.cellOnSlot(SPAN.start, first + index, FrameRate.of(RATE))
             evaluateFrameTime(crop.argument("x"), index * (1.0 / RATE)) shouldBe cell.left.toDouble()
             evaluateFrameTime(crop.argument("y"), index * (1.0 / RATE)) shouldBe cell.top.toDouble()
           }
@@ -186,7 +186,6 @@ class OverlaySpriteSheetGraphTest {
   @Test
   fun `a sheet needs a frame rate`() {
     refusal(overlayOf(uneven()), attributes = sdr(frameRate = null)) shouldBe FLIPBOOK_NO_GRID
-    refusal(overlayOf(uneven()), attributes = sdr(frameRate = 0f)) shouldBe FLIPBOOK_NO_GRID
   }
 
   @Test
@@ -263,7 +262,7 @@ class OverlaySpriteSheetGraphTest {
   private fun slotsOf(span: TimeRange): IntRange {
     val rate = RATE
     val end = checkNotNull(span.endExclusive)
-    return 0 until (outputSlotOf(end, rate) - outputSlotOf(span.start, rate)).toInt()
+    return 0 until (outputSlotOf(end, FrameRate.of(rate)) - outputSlotOf(span.start, FrameRate.of(rate))).toInt()
   }
 
   private fun even(): SpriteSheet = SpriteSheet(SpriteSheets.COLUMNS, SpriteSheets.ROWS, 150.milliseconds)
@@ -296,7 +295,7 @@ class OverlaySpriteSheetGraphTest {
 
   private fun sdr(
     span: TimeRange = SPAN,
-    frameRate: Float? = RATE.toFloat(),
+    frameRate: FrameRate? = FrameRate.of(RATE),
   ): Attributes {
     val base = attributes(null)
     return Attributes(

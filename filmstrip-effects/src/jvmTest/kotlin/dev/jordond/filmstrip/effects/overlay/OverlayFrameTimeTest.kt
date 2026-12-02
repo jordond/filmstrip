@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effects.FRAME
 import dev.jordond.filmstrip.effects.attributes
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.test.OrientedPictures
 import dev.jordond.filmstrip.test.evaluateFrameTime
@@ -47,14 +48,14 @@ class OverlayFrameTimeTest {
       val runs = List(length) { sampledAt(it, -3) }.runsOf { it.drawn.x.toString() }
 
       runs.held shouldBe true
-      runs.on(branchFrameClock(RATE)) shouldBe "-3"
+      runs.on(branchFrameClock(FrameRate.of(RATE))) shouldBe "-3"
     }
   }
 
   @Test
   fun `the merge clock adds back the slot a preview window opens on`() {
     val runs = List(SLOTS) { sampledAt(it, it) }.runsOf { it.drawn.x.toString() }
-    val written = runs.on(mergeFrameClock(RATE))
+    val written = runs.on(mergeFrameClock(FrameRate.of(RATE)))
 
     listOf(0, 1, 13, 29).forEach { window ->
       val opened = written.replace(WINDOW_CLOCK, (window.toDouble() / RATE).toString())
@@ -98,8 +99,8 @@ class OverlayFrameTimeTest {
     val spec = ImageOverlay(PICTURE, Corner.TopStart, animation = OverlayAnimation { OverlayFrame(opacity = HALF) })
     val frames = sampled(spec, sdr())
 
-    frames.runsOf { opacityValue(it.frame) }.on(branchPlaneClock(RATE)) shouldNotContain "st("
-    frames.runsOf { it.drawn.x.toString() }.on(mergeFrameClock(RATE)) shouldNotContain WINDOW_CLOCK
+    frames.runsOf { opacityValue(it.frame) }.on(branchPlaneClock(FrameRate.of(RATE))) shouldNotContain "st("
+    frames.runsOf { it.drawn.x.toString() }.on(mergeFrameClock(FrameRate.of(RATE))) shouldNotContain WINDOW_CLOCK
   }
 
   private fun assertAgreesWithSampler(
@@ -109,23 +110,23 @@ class OverlayFrameTimeTest {
     val frames = sampled(spec, attributes)
     val drawnRange = spec.drawnRangeWithin(attributes.span)
     val placement = spec.placedOn(FRAME, OrientedPictures.SIZE)
-    val x = frames.runsOf { it.drawn.x.toString() }.on(mergeFrameClock(RATE)).replace(WINDOW_CLOCK, "0")
-    val y = frames.runsOf { it.drawn.y.toString() }.on(mergeFrameClock(RATE)).replace(WINDOW_CLOCK, "0")
-    val width = frames.runsOf { it.drawn.width.toString() }.on(branchFrameClock(RATE))
-    val height = frames.runsOf { it.drawn.height.toString() }.on(branchFrameClock(RATE))
-    val opacity = frames.runsOf { opacityValue(it.frame) }.on(branchPlaneClock(RATE))
-    val first = outputSlotOf(attributes.span.start, RATE)
+    val x = frames.runsOf { it.drawn.x.toString() }.on(mergeFrameClock(FrameRate.of(RATE))).replace(WINDOW_CLOCK, "0")
+    val y = frames.runsOf { it.drawn.y.toString() }.on(mergeFrameClock(FrameRate.of(RATE))).replace(WINDOW_CLOCK, "0")
+    val width = frames.runsOf { it.drawn.width.toString() }.on(branchFrameClock(FrameRate.of(RATE)))
+    val height = frames.runsOf { it.drawn.height.toString() }.on(branchFrameClock(FrameRate.of(RATE)))
+    val opacity = frames.runsOf { opacityValue(it.frame) }.on(branchPlaneClock(FrameRate.of(RATE)))
+    val first = outputSlotOf(attributes.span.start, FrameRate.of(RATE))
 
     val end = checkNotNull(attributes.span.endExclusive)
     val inSpan =
       generateSequence(0L) { it + 1 }
-        .takeWhile { outputSlotTime(first + it, RATE) < end }
-        .filter { outputSlotTime(first + it, RATE) >= attributes.span.start }
+        .takeWhile { outputSlotTime(first + it, FrameRate.of(RATE)) < end }
+        .filter { outputSlotTime(first + it, FrameRate.of(RATE)) >= attributes.span.start }
         .toList()
 
     withClue("the span reaches too few frames to read") { (inSpan.size >= SLOTS - 1) shouldBe true }
     inSpan.forEach { index ->
-      val time = outputSlotTime(first + index, RATE)
+      val time = outputSlotTime(first + index, FrameRate.of(RATE))
       val frame = spec.frameWithin(drawnRange, time).shouldNotBeNull()
       val drawn = drawnRect(placement.animatedBy(frame), FRAME)
       val t = index * (1.0 / RATE)
@@ -152,7 +153,7 @@ class OverlayFrameTimeTest {
   private fun indexAt(
     runs: FrameRuns,
     index: Int,
-  ): Double = evaluateFrameTime(runs.on(branchFrameClock(RATE)), index * (1.0 / RATE))
+  ): Double = evaluateFrameTime(runs.on(branchFrameClock(FrameRate.of(RATE))), index * (1.0 / RATE))
 
   // A frame whose left edge carries value, so a series of plain numbers reads through runsOf.
   private fun sampledAt(
@@ -168,7 +169,7 @@ class OverlayFrameTimeTest {
       layoutSize = base.layoutSize,
       colorSpace = base.colorSpace,
       hdrTransfer = null,
-      frameRate = RATE.toFloat(),
+      frameRate = FrameRate.of(RATE),
       span = span,
       opaque = NormalizedRect.Full,
       previewClock = null,

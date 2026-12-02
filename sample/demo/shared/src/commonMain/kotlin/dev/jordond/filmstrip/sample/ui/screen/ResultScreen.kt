@@ -30,7 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.filekit.compose.rememberShareLauncher
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.sample.ResultVideoPlayer
 import dev.jordond.filmstrip.sample.SampleAppState
@@ -235,9 +235,9 @@ private fun ResultKeys(
   result: ExportStatus.Success,
   modifier: Modifier = Modifier,
 ) {
-  // Sharing hands the sink over whole, so a content uri reaches the sheet as a content uri.
+  // Sharing hands the output over whole, so a content uri reaches the sheet as a content uri.
   val sharer = rememberShareLauncher()
-  val shareable = result.output !is MediaSink.Temporary
+  val shareable = result.output.isShareable()
 
   Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     Key(
@@ -264,12 +264,17 @@ private fun ResultKeys(
  * Where the file sits as the player needs it, which is only ever a string.
  */
 private fun ExportStatus.Success.playablePath(): String? =
-  when (val sink = output) {
-    is MediaSink.Path -> sink.path
-    is MediaSink.Uri -> sink.uri
-    MediaSink.Temporary -> null
+  when (val written = output) {
+    is MediaOutput.File -> written.path
+    is MediaOutput.Uri -> written.uri
+    is MediaOutput.ObjectUrl -> written.url
     else -> null
   }
+
+/**
+ * Whether the share sheet can take this output, which is a file or a platform uri.
+ */
+internal fun MediaOutput.isShareable(): Boolean = this is MediaOutput.File || this is MediaOutput.Uri
 
 private const val WIDE_SET_WEIGHT = 1.6f
 private val HEADER_HEIGHT = 64.dp

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.contract
 
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -26,7 +27,7 @@ abstract class ShortClipTieContractTest(
   // of half way between two frames, which is a tie and takes the earlier one.
   private fun assertHalfFrameTie(speed: Double) =
     assertCell { source ->
-      val start = (1.seconds / frameRate / 2).inWholeMicroseconds.microseconds + 1.microseconds
+      val start = (frameRate.period / 2).inWholeMicroseconds.microseconds + 1.microseconds
       val run = runOf(OPENING, Cut(TimeRange.of(start, start + 1.seconds), speed), CLOSING)
       val slots = outputSlotsOf(run[1].span, frameRate)
       withClue("no slot reads within a microsecond of half way between two frames") {

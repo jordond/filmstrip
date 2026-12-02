@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -227,7 +228,7 @@ class AppleSolidHardwareTest {
     const val CORNER = 0.05f
     const val HALF_WHITE = 0x80FFFFFF.toInt()
     const val BLACK = 0xFF000000.toInt()
-    val HDR_SPEC = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+    val HDR_SPEC = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     val FIRST_AT = 500.milliseconds
     val SECOND_AT = 1500.milliseconds
     val SLOT = 1.seconds

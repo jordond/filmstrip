@@ -21,7 +21,9 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.AuthoredColors
@@ -195,7 +197,7 @@ class BrowserOverlayPictureAtExportMediaTest {
     }
 
   private suspend fun clipBytes(): ByteArray =
-    makeClip(width = WIDTH, height = HEIGHT, frames = FRAMES, frameRate = FRAME_RATE, color = Rgb.Blue)
+    makeClip(width = WIDTH, height = HEIGHT, frames = FRAMES, frameRate = FrameRate.of(FRAME_RATE), color = Rgb.Blue)
 
   private suspend fun plannedOn(
     engine: BrowserExportEngine,
@@ -216,7 +218,7 @@ class BrowserOverlayPictureAtExportMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = statuses.filterIsInstance<ExportStatus.Success>().singleOrNull().shouldNotBeNull()
-    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri))
+    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url))
   }
 
   private fun engine(vararg ahead: EffectResolver): BrowserExportEngine {
@@ -254,6 +256,6 @@ class BrowserOverlayPictureAtExportMediaTest {
     const val LATE_MILLIS = 400
     val PLANNED_SIZE = Size(32, 16)
     val CHANGED_SIZE = Size(16, 32)
-    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FRAME_RATE)
+    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(FRAME_RATE))
   }
 }

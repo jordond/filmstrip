@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -127,7 +128,7 @@ class BrowserDigicamMediaTest {
   fun noiseSpreadsChromaInADarkPatchAndAveragesOut() =
     runTest {
       val digicam = Digicam(sharpness = 0f, noise = MID, clip = 0f)
-      val clip = MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> DARK })
+      val clip = MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> DARK })
 
       val frame = drawn(edit(Clip(clip), listOf(digicam)))
       val picture = drawn(edit(Clip(clip)))
@@ -193,7 +194,7 @@ class BrowserDigicamMediaTest {
       val preview = previewOf(edit(Clip(rampClip()), listOf(Digicam())), SPEC)
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        val other = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        val other = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         again.pixels.contentEquals(first.pixels) shouldBe true
@@ -206,7 +207,7 @@ class BrowserDigicamMediaTest {
   @Test
   fun aClipDigicamLeavesACanvasBarClearOverTheFill() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> DARK })
+      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> DARK })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, Digicam.Ccd)), fill = Fill.Solid(SLATE_ARGB)))
@@ -285,7 +286,7 @@ class BrowserDigicamMediaTest {
     height: Int = HEIGHT,
   ): MediaSource.Bytes =
     MediaSource.Bytes(
-      makePixelClip(width, height, FRAMES, FRAME_RATE) { _, x, y ->
+      makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         if (x >= width / 2) {
           GREY
         } else {
@@ -363,7 +364,7 @@ private const val SMALL_HEIGHT = 120
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private const val BLACK_ARGB = 0xFF000000.toInt()
 private const val SLATE_ARGB = 0xFF204060.toInt()
 private const val SWATCH_CODE = 0x20

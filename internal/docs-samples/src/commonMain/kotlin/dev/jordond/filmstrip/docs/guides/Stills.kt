@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -58,7 +59,7 @@ internal fun solidsAlone(): Composition {
 
 internal fun photoSpec(): ExportSpec {
   // region timeline-spec
-  val spec = ExportSpec(heightPx = 1080, frameRate = 30)
+  val spec = ExportSpec(heightPx = 1080, frameRate = FrameRate.of(30))
   // endregion
   return spec
 }

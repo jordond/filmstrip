@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.effects.geometry.regionAt
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
@@ -54,7 +55,7 @@ class BrowserKenBurnsMediaTest {
           frames.size shouldBe FRAMES
           for (fraction in fractions) {
             val slot = slotAt(fraction)
-            val region = pan.regionAt(outputSlotTime(slot.toLong(), FRAME_RATE), SPAN)
+            val region = pan.regionAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE)), SPAN)
             assertLevel(region.inside(PROBE_X), frames[slot].at(PROBE_X, PROBE_Y), "slot $slot at $fraction")
           }
         }
@@ -69,7 +70,7 @@ class BrowserKenBurnsMediaTest {
       val frames = exported(single(listOf(zoom)))
       val slot = slotAt(MID_FRACTION)
 
-      val region = zoom.regionAt(outputSlotTime(slot.toLong(), FRAME_RATE), SPAN)
+      val region = zoom.regionAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE)), SPAN)
       for (x in ZOOM_PROBES) {
         assertLevel(region.inside(x), frames[slot].at(x, PROBE_Y), "slot $slot at x $x")
       }
@@ -88,7 +89,7 @@ class BrowserKenBurnsMediaTest {
 
       val expectedSize = frameAfter(scale, frameAfter(pan, frameAfter(crop, RAMP_SIZE)))
       Size(frames[slot].width, frames[slot].height) shouldBe expectedSize
-      val region = pan.regionAt(outputSlotTime(slot.toLong(), FRAME_RATE), SPAN)
+      val region = pan.regionAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE)), SPAN)
       assertLevel(LEFT_HALF.inside(region.inside(PROBE_X)), frames[slot].at(PROBE_X, PROBE_Y), "slot $slot")
     }
 
@@ -100,7 +101,7 @@ class BrowserKenBurnsMediaTest {
       val slot = slotAt(MID_FRACTION)
       val preview = previewOf(composition)
       try {
-        val drawn = preview.frameAt(outputSlotTime(slot.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val drawn = preview.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         for (x in listOf(0.2, PROBE_X, 0.8)) {
           val expected = written[slot].at(x, PROBE_Y)
           val read = drawn.at(x, PROBE_Y)
@@ -149,7 +150,7 @@ private suspend fun rampClip(): ByteArray =
     width = RAMP_SIZE.width,
     height = RAMP_SIZE.height,
     frames = FRAMES,
-    frameRate = FRAME_RATE,
+    frameRate = FrameRate.of(FRAME_RATE),
   ) { _, x, _ ->
     levelAt((x + 0.5) / RAMP_SIZE.width)
   }

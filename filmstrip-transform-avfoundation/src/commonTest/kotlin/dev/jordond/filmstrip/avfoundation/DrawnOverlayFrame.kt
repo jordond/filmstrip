@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -57,7 +58,7 @@ internal fun drawnSdrFrame(
       layoutSize = size,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = FRAME_RATE,
+      frameRate = FrameRate.of(FRAME_RATE.toInt()),
       span = span,
       opaque = NormalizedRect.Full,
       previewClock = null,

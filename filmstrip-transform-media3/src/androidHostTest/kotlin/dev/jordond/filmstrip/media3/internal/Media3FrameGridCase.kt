@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -116,7 +118,7 @@ abstract class Media3FrameGridCase {
   internal fun shownAt(
     clip: ResolvedClip,
     slot: Long,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Duration {
     val samples = samplesAround(clip.start, clip.end)
     val time = sourceTimeOfSlot(clip.start, clip.span.start, clip.speed, slot, frameRate, clip.runStart)
@@ -146,7 +148,7 @@ abstract class Media3FrameGridCase {
 
   internal fun slotLengthUs(
     clip: ResolvedClip,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Long {
     val slots = outputSlotsOf(clip.span, frameRate)
     return (outputSlotTime(slots.last + 1, frameRate) - outputSlotTime(slots.first, frameRate)).inWholeMicroseconds
@@ -154,7 +156,7 @@ abstract class Media3FrameGridCase {
 
   internal fun composition(
     clips: List<ResolvedClip>,
-    frameRate: Int,
+    frameRate: FrameRate,
     trackStart: Duration = Duration.ZERO,
     content: TrackContent = TrackContent.AudioAndVideo,
     path: ExportPath = ExportPath.Transcode,
@@ -171,6 +173,8 @@ abstract class Media3FrameGridCase {
           frameRate = frameRate,
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = FRAME,
       fill = Fill.Black,
@@ -200,7 +204,7 @@ abstract class Media3FrameGridCase {
               displaySize = FRAME,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

@@ -6,8 +6,10 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.TrackCodec
@@ -58,7 +60,7 @@ public fun testVideoTrack(
   rotationDegrees: Int = 0,
   codedSize: Size = if (rotationDegrees % 180 == 0) displaySize else Size(displaySize.height, displaySize.width),
   pixelAspectRatio: Float = 1f,
-  frameRate: Float? = 30f,
+  frameRate: FrameRate? = FrameRate.of(30),
   codec: TrackCodec = TrackCodec("avc1", CodecKind.H264),
   bitDepth: Int? = null,
   colorSpace: ColorSpace = ColorSpace.Bt709,
@@ -122,3 +124,37 @@ public fun testMediaSource(name: String = "clip"): MediaSource = MediaSource.of(
  * @return A path sink under a folder that does not exist.
  */
 public fun testMediaSink(name: String = "export"): MediaSink = MediaSink.of("/filmstrip-testing/$name.mp4")
+
+/**
+ * Makes the [MediaOutput.File] an export to [testMediaSink] with the same [name] reports.
+ *
+ * Nothing is written to it. Two outputs made with the same name are equal.
+ *
+ * @param name What to call the file, without an extension.
+ * @return A file output under a folder that does not exist.
+ */
+public fun testMediaOutput(name: String = "export"): MediaOutput = MediaOutput.File("/filmstrip-testing/$name.mp4")
+
+/**
+ * Makes the [MediaOutput.Uri] an export to a platform URI reports.
+ *
+ * @param uri The URI the export was asked to write to.
+ * @return The output.
+ */
+public fun testUriOutput(uri: String = "content://filmstrip-testing/export"): MediaOutput = MediaOutput.Uri(uri)
+
+/**
+ * Makes the [MediaOutput.ObjectUrl] a browser export to a URI sink reports.
+ *
+ * @param url The `blob:` URL the export was handed back on.
+ * @return The output.
+ */
+public fun testObjectUrlOutput(url: String = "blob:filmstrip-testing/export"): MediaOutput = MediaOutput.ObjectUrl(url)
+
+/**
+ * Makes the [MediaOutput.Download] a browser export to a path or temporary sink reports.
+ *
+ * @param fileName The name the download was offered under.
+ * @return The output.
+ */
+public fun testDownloadOutput(fileName: String = "export.mp4"): MediaOutput = MediaOutput.Download(fileName)

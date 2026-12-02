@@ -174,7 +174,7 @@ internal class CoreImageChain(
     }
 
   private val ResolvedComposition.drawnFormat: String
-    get() = "${output.size} at ${output.frameRate} fps, $hdr, transfer $hdrTransfer, audio ${output.audioCodec}"
+    get() = "${output.size} at ${output.frameRate}, $hdr, transfer $hdrTransfer, audio ${output.audioCodec}"
 
   /**
    * Renders one frame and hands it back to AVFoundation.

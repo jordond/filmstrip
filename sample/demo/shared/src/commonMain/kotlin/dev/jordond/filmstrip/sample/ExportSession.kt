@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
-import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.effects.overlay.plan
 import dev.jordond.filmstrip.export.Adjustment
@@ -15,10 +14,9 @@ import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
-import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.media.MediaSink
-import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.media.toSourceOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -38,7 +36,7 @@ public class ExportSession internal constructor(
   private val filmstrip: Filmstrip,
   private val scope: CoroutineScope,
   private val recorder: DiagnosticsRecorder,
-  private val release: (MediaSink) -> Unit,
+  private val release: (MediaOutput) -> Unit,
   private val composition: () -> Composition?,
   private val spec: () -> ExportSpec,
   private val onStart: () -> Unit,
@@ -124,7 +122,7 @@ public class ExportSession internal constructor(
                 // this is the list rather than an addition to it.
                 exportAdjustments = status.adjustments
                 saveExport(status.output)
-                exportedInfo = filmstrip.probe(status.output.asSource())
+                exportedInfo = status.output.toSourceOrNull()?.let { filmstrip.probe(it) }
                 recorder.record("export.succeeded", "output" to status.info.toString())
                 onSucceeded()
               }
@@ -167,12 +165,4 @@ public class ExportSession internal constructor(
     exportProgress = null
     exportAdjustments = emptyList()
   }
-
-  private fun MediaSink.asSource(): MediaSource =
-    when (this) {
-      is MediaSink.Path -> MediaSource.of(path)
-      is MediaSink.Uri -> MediaSource.ofUri(uri)
-      MediaSink.Temporary -> error("A resolved temporary sink reports a path or uri.")
-      else -> error("No source for $this.")
-    }
 }

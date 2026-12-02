@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.MAX_STILL_FRAME
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.sinkParentRefusal
@@ -114,7 +115,7 @@ internal expect suspend fun writeStill(
  */
 internal sealed interface StillWrite {
   class Success(
-    val output: MediaSink,
+    val output: MediaOutput,
   ) : StillWrite
 
   class Failure(
@@ -132,7 +133,7 @@ internal sealed interface StillWrite {
 internal fun writeStillFile(
   bytes: ByteArray,
   path: String,
-  reported: MediaSink,
+  reported: MediaOutput,
 ): StillWrite {
   sinkParentRefusal(path)?.let { return StillWrite.Failure(it) }
 
@@ -160,11 +161,11 @@ internal inline fun writeStillToFiles(
 ): StillWrite =
   when (val arm = to) {
     is MediaSink.Path -> {
-      writeStillFile(bytes, arm.path, to)
+      writeStillFile(bytes, arm.path, MediaOutput.File(arm.path))
     }
     is MediaSink.Temporary -> {
       val path = temporaryPath()
-      writeStillFile(bytes, path, MediaSink.Path(path))
+      writeStillFile(bytes, path, MediaOutput.File(path))
     }
     is MediaSink.Uri -> {
       writeUri(arm.uri)
@@ -183,7 +184,7 @@ internal fun writeStillFileUrl(
   if (path == null) {
     StillWrite.Failure(FilmstripError.SinkUnwritable(uri, NOT_A_FILE_URL))
   } else {
-    writeStillFile(bytes, path, MediaSink.Uri(uri))
+    writeStillFile(bytes, path, MediaOutput.Uri(uri))
   }
 
 /**

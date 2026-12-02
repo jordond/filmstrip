@@ -6,6 +6,7 @@
 // - Show declarations: true
 
 // Library unique name: <filmstrip-root:filmstrip-io-kotlinx>
+final fun (dev.jordond.filmstrip.media/MediaOutput).dev.jordond.filmstrip.kotlinxio/toPathOrNull(): kotlinx.io.files/Path? // dev.jordond.filmstrip.kotlinxio/toPathOrNull|toPathOrNull@dev.jordond.filmstrip.media.MediaOutput(){}[0]
 final fun (kotlinx.io.files/Path).dev.jordond.filmstrip.kotlinxio/toImageSource(): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.kotlinxio/toImageSource|toImageSource@kotlinx.io.files.Path(){}[0]
 final fun (kotlinx.io.files/Path).dev.jordond.filmstrip.kotlinxio/toMediaSink(): dev.jordond.filmstrip.media/MediaSink // dev.jordond.filmstrip.kotlinxio/toMediaSink|toMediaSink@kotlinx.io.files.Path(){}[0]
 final fun (kotlinx.io.files/Path).dev.jordond.filmstrip.kotlinxio/toMediaSource(): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.kotlinxio/toMediaSource|toMediaSource@kotlinx.io.files.Path(){}[0]

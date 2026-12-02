@@ -12,11 +12,14 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.animated.ANIMATED_AVIF_REFUSED
@@ -144,7 +147,7 @@ class AppleAnimatedPictureHardwareTest {
         val read = frame.counterIn(rect, if (transfer == null) SDR_WHITE else HDR_WHITE)
         val shown = withClue("the $name frame of slot $slot holds no counter") { read.shouldNotBeNull() }
         withClue("the $name frame of slot $slot") {
-          shown shouldBe timeline.frameOnSlot(Duration.ZERO, slot.toLong(), RATE)
+          shown shouldBe timeline.frameOnSlot(Duration.ZERO, slot.toLong(), FrameRate.of(RATE))
         }
         shown
       }
@@ -174,9 +177,14 @@ class AppleAnimatedPictureHardwareTest {
 
   private fun spec(transfer: HdrTransfer?): ExportSpec =
     if (transfer == null) {
-      ExportSpec(heightPx = HEIGHT, frameRate = RATE, bitrate = COLOR_READ_BITRATE)
+      ExportSpec(heightPx = HEIGHT, frameRate = FrameRate.of(RATE), videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     } else {
-      ExportSpec(heightPx = HDR_HEIGHT, frameRate = RATE, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+      ExportSpec(
+        heightPx = HDR_HEIGHT,
+        frameRate = FrameRate.of(RATE),
+        hdr = HdrMode.KeepHdr,
+        videoRate = VideoRate.Fixed(COLOR_READ_BITRATE),
+      )
     }
 
   private suspend fun exported(
@@ -194,7 +202,7 @@ class AppleAnimatedPictureHardwareTest {
     return finished
       .shouldBeInstanceOf<ExportStatus.Success>()
       .output
-      .shouldBeInstanceOf<MediaSink.Path>()
+      .shouldBeInstanceOf<MediaOutput.File>()
       .path
   }
 

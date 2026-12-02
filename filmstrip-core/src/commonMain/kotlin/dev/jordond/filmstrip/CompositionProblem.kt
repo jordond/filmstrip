@@ -54,11 +54,6 @@ public sealed interface CompositionProblem {
   public data object TrimEmpty : CompositionProblem
 
   /**
-   * Two settings of the spec ask for the same thing in different ways, such as a bitrate and a quality.
-   */
-  public data object SpecConflict : CompositionProblem
-
-  /**
    * An audio level envelope has a point past the span of the clip or track it is on.
    */
   public data object LevelOutsideSpan : CompositionProblem

@@ -3,6 +3,7 @@
 package dev.jordond.filmstrip.webcodecs.internal
 
 import dev.jordond.filmstrip.diagnostics.CodecRole
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.media.URL
 import dev.jordond.filmstrip.media.downloadBlob
 import dev.jordond.filmstrip.webcodecs.internal.failure.CodecSite
@@ -13,7 +14,7 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.AudioBufferSource
 import dev.jordond.filmstrip.webcodecs.internal.interop.Blob
 import dev.jordond.filmstrip.webcodecs.internal.interop.BufferTarget
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
-import dev.jordond.filmstrip.webcodecs.internal.interop.MP4
+import dev.jordond.filmstrip.webcodecs.internal.interop.MovOutputFormat
 import dev.jordond.filmstrip.webcodecs.internal.interop.Mp4OutputFormat
 import dev.jordond.filmstrip.webcodecs.internal.interop.Output
 import dev.jordond.filmstrip.webcodecs.internal.interop.Quality
@@ -90,7 +91,12 @@ internal class BrowserEncoder private constructor(
       val container = render.container
 
       val target = BufferTarget()
-      val format: JsAny = if (container == MP4) Mp4OutputFormat() else WebMOutputFormat()
+      val format: JsAny =
+        when (container) {
+          Container.Mp4 -> Mp4OutputFormat()
+          Container.WebM -> WebMOutputFormat()
+          Container.Mov -> MovOutputFormat()
+        }
       val output =
         Output(
           JsOptions()
@@ -110,7 +116,7 @@ internal class BrowserEncoder private constructor(
                 .put("hardwareAcceleration", "no-preference")
                 .build(),
             )
-          output.addVideoTrack(source, JsOptions().put("frameRate", render.frameRate).build())
+          output.addVideoTrack(source, JsOptions().put("frameRate", render.frameRate.toDouble()).build())
           source
         } else {
           null
@@ -118,11 +124,13 @@ internal class BrowserEncoder private constructor(
 
       val audioSource =
         render.audioFormat?.let {
+          val bitrate =
+            checkNotNull(render.audioBitrate) { "The planner settles a bitrate on every encoded audio track." }
           val source =
             AudioBufferSource(
               JsOptions()
                 .put("codec", muxAudioCodecKey(render.audioCodec))
-                .put("quality", Quality(JsOptions().put("bitrate", AUDIO_BITRATE).build()))
+                .put("quality", Quality(JsOptions().put("bitrate", bitrate).build()))
                 .build(),
             )
           output.addAudioTrack(source, JsOptions().build())
@@ -143,7 +151,6 @@ internal class BrowserEncoder private constructor(
       )
     }
 
-    private const val AUDIO_BITRATE = 128_000
     private const val NO_BUFFER = "The muxer finalized without producing a buffer."
     private const val NO_VIDEO_TRACK = "This output writes no video track, so it takes no frames."
   }

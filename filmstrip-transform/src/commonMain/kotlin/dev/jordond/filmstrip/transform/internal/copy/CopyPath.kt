@@ -9,9 +9,11 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -19,6 +21,7 @@ import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.media.clipAudioTrackOf
 import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.media.videoCodecOf
+import dev.jordond.filmstrip.transform.internal.negotiation.carries
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlin.time.Duration
 
@@ -29,11 +32,13 @@ import kotlin.time.Duration
  * @property muxerAccepts Whether its muxer takes a source's streams as they are. It is handed the source as a copy
  * writes it, with only the audio track the clip plays.
  * @property copyLimit The blocker a limit of the engine's own puts on copying a source, or null when it has none.
+ * @property copiesInto The containers a copy can be written in.
  */
 internal class CopySupport(
   val supportsCopy: Boolean,
   val muxerAccepts: (MediaInfo) -> Boolean,
   val copyLimit: (MediaInfo) -> CopyBlocker? = { null },
+  val copiesInto: Set<Container> = setOf(Container.Mp4),
 )
 
 /**
@@ -75,13 +80,20 @@ internal fun copyBlockers(
     if (!support.muxerAccepts(copied)) add(CopyBlocker.MuxerRefusesSource)
     support.copyLimit(copied)?.let(::add)
     if (!codecsAreNameable(copied)) add(CopyBlocker.SourceCodecUnnameable)
+    spec.container?.let {
+      if (it !in support.copiesInto ||
+        !it.carriesStreamsOf(copied)
+      ) {
+        add(CopyBlocker.MuxerRefusesSource)
+      }
+    }
     if (spec.frameRate != null) add(CopyBlocker.FrameRateSet)
     if (spec.videoCodec != VideoCodec.Auto && spec.videoCodec != VideoCodec.MatchSource) {
       add(CopyBlocker.VideoCodecNamed)
     }
     if (spec.audioCodec != AudioCodec.Auto) add(CopyBlocker.AudioCodecNamed)
     if (heightPx != null) add(CopyBlocker.HeightSet)
-    if (spec.bitrate != null || spec.quality != null) add(CopyBlocker.BitrateSet)
+    if (spec.videoRate != VideoRate.Auto || spec.audioBitrate != null) add(CopyBlocker.BitrateSet)
     if (sourceSize != requestedSize) add(CopyBlocker.FrameResized)
     if (edit.effects.isNotEmpty()) add(CopyBlocker.CompositionHasEffects)
     if (edit.audioEffects.isNotEmpty()) add(CopyBlocker.CompositionHasAudioEffects)
@@ -196,6 +208,13 @@ private fun codecsAreNameable(info: MediaInfo): Boolean {
   val audio = info.audio
   return (video == null || videoCodecOf(video.codec.kind) != null) &&
     (audio == null || audioCodecOf(audio.codec.kind) != null)
+}
+
+// A stream whose codec has no name here is blocked on its own, so only a named one is held to the container.
+private fun Container.carriesStreamsOf(info: MediaInfo): Boolean {
+  val video = info.video?.let { videoCodecOf(it.codec.kind) }
+  val audio = info.audio?.let { audioCodecOf(it.codec.kind) }
+  return (video == null || carries(video)) && (audio == null || carries(audio))
 }
 
 // Whether this level leaves one of the source's streams out of the file. Mute keeps the track and

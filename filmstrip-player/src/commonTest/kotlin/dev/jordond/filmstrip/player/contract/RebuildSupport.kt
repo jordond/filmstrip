@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.SeekAccuracy
@@ -18,7 +19,7 @@ import kotlin.time.Duration
  * The timeline changes, so a backend rebuilds its graph for it, and the duration stays what it was, so a playhead held
  * across the rebuild has the same slots to land on.
  */
-internal fun Composition.cutInTwo(frameRate: Int): Composition {
+internal fun Composition.cutInTwo(frameRate: FrameRate): Composition {
   val clip = clips.firstOrNull() ?: fail("The fixture has no clip to cut.")
   val trim = clip.trim ?: fail("The fixture's first clip has no trim to cut.")
   val end = trim.endExclusive ?: fail("The fixture's first clip has no end to cut at.")

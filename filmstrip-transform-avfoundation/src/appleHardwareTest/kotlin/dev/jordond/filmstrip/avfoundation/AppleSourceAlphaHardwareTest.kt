@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSink
@@ -160,7 +161,7 @@ class AppleSourceAlphaHardwareTest {
           filmstrip
             .export(
               composition,
-              ExportSpec(bitrate = COLOR_READ_BITRATE),
+              ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
               MediaSink.of(output),
             ).toList()
             .last()

@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.test.TestScratch
@@ -98,7 +99,7 @@ abstract class AppleExportCase {
   internal fun assertOnTheGrid(
     times: List<Duration>,
     end: Duration,
-    frameRate: Int,
+    frameRate: FrameRate,
     what: String,
   ) {
     val slots = outputSlotOf(end, frameRate)

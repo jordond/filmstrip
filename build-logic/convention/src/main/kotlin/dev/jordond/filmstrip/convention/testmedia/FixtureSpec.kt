@@ -32,6 +32,8 @@ import java.io.Serializable
  * @param videoTrackId The track id written into the video track's header, or null to leave the numbering to ffmpeg,
  * which counts the tracks from one. Set together with every [AudioTrackSpec.trackId] or not at all, and only for an
  * MP4, the one container here whose track ids name its tracks.
+ * @param frameRateDenominator What [frameRate] is divided by. A [frameRate] of 30000 over 1001 writes an NTSC clip at
+ * 29.97 frames a second.
  */
 data class FixtureSpec(
   val name: String,
@@ -50,8 +52,24 @@ data class FixtureSpec(
   val clickSeconds: Double? = null,
   val container: FixtureContainer = FixtureContainer.Mp4,
   val videoTrackId: Int? = null,
+  val frameRateDenominator: Int = 1,
 ) : Serializable {
   val fileName: String get() = "$name.${container.extension}"
+
+  /**
+   * The frame rate the way ffmpeg reads one, a whole number or a ratio such as 30000/1001.
+   */
+  val rateText: String get() = if (frameRateDenominator == 1) "$frameRate" else "$frameRate/$frameRateDenominator"
+
+  /**
+   * The frame rate in frames a second.
+   */
+  val framesPerSecond: Double get() = frameRate.toDouble() / frameRateDenominator
+
+  /**
+   * How many frames sit between two key frames, one second's worth rounded up.
+   */
+  val keyFrameFrames: Int get() = Math.ceil(framesPerSecond).toInt()
 
   /**
    * The track id of every stream in the order the file lists them, the video first, or null when the numbering is left

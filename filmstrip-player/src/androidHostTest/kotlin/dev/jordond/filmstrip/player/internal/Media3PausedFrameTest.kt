@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -187,8 +188,8 @@ class Media3PausedFrameTest {
         renderedUs = { renderedUs },
         isEnded = { ended },
         isPlayWanted = { playWanted },
-        landingOf = { outputSlotTime(outputSlotOf(it, RATE), RATE) },
-        firstSlotOf = { slot(outputSlotOf(it, RATE).toInt().let { index -> index - index % HOLD }) },
+        landingOf = { outputSlotTime(outputSlotOf(it, FrameRate.of(RATE)), FrameRate.of(RATE)) },
+        firstSlotOf = { slot(outputSlotOf(it, FrameRate.of(RATE)).toInt().let { index -> index - index % HOLD }) },
         replayed = { replayed },
         duration = { LENGTH },
         playhead = { clock },
@@ -199,12 +200,12 @@ class Media3PausedFrameTest {
   private companion object {
     const val RATE = 30
     val LENGTH = 3.seconds
-    val DRAWN_AT = outputSlotTime(22, RATE)
-    val CLOCK_AT = outputSlotTime(40, RATE)
+    val DRAWN_AT = outputSlotTime(22, FrameRate.of(RATE))
+    val CLOCK_AT = outputSlotTime(40, FrameRate.of(RATE))
     val OVERRUN = 9.milliseconds
     const val HOLD = 3
     const val HELD_FIRST = 21
 
-    fun slot(index: Int): Duration = outputSlotTime(index.toLong(), RATE)
+    fun slot(index: Int): Duration = outputSlotTime(index.toLong(), FrameRate.of(RATE))
   }
 }

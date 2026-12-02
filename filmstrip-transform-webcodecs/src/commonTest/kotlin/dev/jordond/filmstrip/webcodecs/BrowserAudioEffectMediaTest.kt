@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
@@ -295,7 +296,9 @@ class BrowserAudioEffectMediaTest {
     )
 
   private suspend fun toneSource(): MediaSource =
-    MediaSource.Bytes(makeClipWithAudio(frames = framesOf(SOURCE, FIXTURE_RATE), frameRate = FIXTURE_RATE))
+    MediaSource.Bytes(
+      makeClipWithAudio(frames = framesOf(SOURCE, FIXTURE_RATE), frameRate = FrameRate.of(FIXTURE_RATE)),
+    )
 
   private fun clipOf(
     source: MediaSource,

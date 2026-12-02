@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.unreadMatrix
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -141,8 +142,8 @@ abstract class AppleOverlayIccCase {
     const val PORTRAIT = "apple_export_portrait.mp4"
 
     val CLIP = 1.seconds
-    val SDR = ExportSpec(heightPx = 180, bitrate = COLOR_READ_BITRATE)
-    val HDR = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+    val SDR = ExportSpec(heightPx = 180, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
+    val HDR = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
 
     // What a real encode, a 4:2:0 round trip and the probe's color match leave on one channel of a flat color, as
     // AppleEffectHardwareTest holds its overlays to.

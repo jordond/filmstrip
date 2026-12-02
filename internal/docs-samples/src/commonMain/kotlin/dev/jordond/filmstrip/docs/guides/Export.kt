@@ -14,6 +14,9 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.export.awaitFinished
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.time.Duration.Companion.milliseconds
@@ -23,9 +26,9 @@ internal fun spec(): ExportSpec {
   val spec =
     ExportSpec(
       heightPx = 720,
-      bitrate = Bitrate.mbps(2),
+      videoRate = VideoRate.Fixed(Bitrate.mbps(2)),
       videoCodec = VideoCodec.H264,
-      frameRate = 30,
+      frameRate = FrameRate.of(30),
       hdr = HdrMode.ToneMapToSdr,
     )
   // endregion
@@ -34,7 +37,7 @@ internal fun spec(): ExportSpec {
 
 internal fun quality(): ExportSpec {
   // region quality
-  val draft = ExportSpec(heightPx = 480, quality = VideoQuality.Low)
+  val draft = ExportSpec(heightPx = 480, videoRate = VideoRate.Quality(VideoQuality.Low))
   // endregion
   return draft
 }
@@ -101,6 +104,19 @@ internal suspend fun runPlan(
       is ExportStatus.Success -> println("Wrote ${status.output}, ${status.info.duration}")
       is ExportStatus.Failure -> println("Failed: ${status.error.message}")
     }
+  }
+  // endregion
+}
+
+internal suspend fun awaitExport(
+  filmstrip: Filmstrip,
+  plan: ExportPlan,
+) {
+  // region await
+  val export = filmstrip.export(plan, MediaSink.temporary())
+  when (val finished = export.awaitFinished { println("${(it.fraction * 100).toInt()}%") }) {
+    is ExportStatus.Success -> println("Wrote ${finished.output}")
+    is ExportStatus.Failure -> println("Failed: ${finished.error.message}")
   }
   // endregion
 }

@@ -1,14 +1,14 @@
 package dev.jordond.filmstrip.filekit.compose
 
 import androidx.compose.runtime.Composable
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitDialogException
 
 /**
  * Hands a file to the platform's share sheet.
  *
- * Takes the sink an export reported, so a content uri destination reaches the sheet as the uri it
+ * Takes the output an export reported, so a content uri destination reaches the sheet as the uri it
  * is.
  */
 public interface ShareLauncher {
@@ -20,11 +20,11 @@ public interface ShareLauncher {
   /**
    * Shares whatever an export wrote, on the arm it reported.
    *
-   * @throws IllegalStateException on [MediaSink.Temporary], which is a request rather than a
-   *   location. Read the resolved path off `ExportStatus.Success.output` instead.
-   * @throws IllegalArgumentException on a [MediaSink.Uri] this platform cannot parse.
+   * @throws IllegalStateException on a [MediaOutput.ObjectUrl] or [MediaOutput.Download], which only a browser
+   *   reports.
+   * @throws IllegalArgumentException on a [MediaOutput.Uri] this platform cannot parse.
    */
-  public fun launch(output: MediaSink)
+  public fun launch(output: MediaOutput)
 }
 
 /**

@@ -6,6 +6,7 @@ import androidx.media3.common.GlTextureInfo
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import androidx.media3.effect.PassthroughShaderProgram
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
 
@@ -68,7 +69,8 @@ internal class SlotPin {
  * A slot is a whole number of microseconds and an item's start and its frames are each rounded to one, so this is far
  * wider than they can drift and a quarter of a slot narrower than where the next sample is written.
  */
-internal fun slotRepeatToleranceUs(frameRate: Int): Long = MICROS_PER_SECOND / frameRate / 4
+internal fun slotRepeatToleranceUs(frameRate: FrameRate): Long =
+  MICROS_PER_SECOND * frameRate.denominator / frameRate.numerator / 4
 
 /**
  * Runs one [SlotRepeat].

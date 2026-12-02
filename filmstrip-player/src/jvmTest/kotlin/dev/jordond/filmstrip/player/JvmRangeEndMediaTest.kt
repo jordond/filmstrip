@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStream
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.awaitStep
@@ -300,7 +301,7 @@ private class StoppingPlanner(
  */
 private class StoppingStream(
   private val stream: PreviewStream,
-  frameRate: Int,
+  frameRate: FrameRate,
   private val lastSlot: Long,
 ) : PreviewStream by stream {
   private var slot = outputSlotOf(stream.startPosition, frameRate)

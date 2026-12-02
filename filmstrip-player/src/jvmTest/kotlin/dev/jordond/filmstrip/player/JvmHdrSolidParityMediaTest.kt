@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.ffmpegExportEngine
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -61,7 +62,7 @@ internal object JvmHdrParity : HdrParityBackend, ClipParityBackend by JvmClipPar
 
   private suspend fun export(composition: Composition): Pair<String, Size> {
     val engine = ffmpegExportEngine(CONTRACT_COMPONENTS)
-    val spec = ExportSpec(hdr = HdrMode.KeepHdr, bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
+    val spec = ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
     val plan =
       when (val verdict = engine.plan(composition, spec)) {
         is Verdict.Capable -> verdict.plan

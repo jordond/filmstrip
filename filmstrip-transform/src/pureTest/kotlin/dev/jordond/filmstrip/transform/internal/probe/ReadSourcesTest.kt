@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
@@ -45,5 +46,5 @@ class ReadSourcesTest {
   }
 
   private fun resolved(composition: Composition): ResolvedComposition =
-    fixture.resolve(composition, ExportSpec(frameRate = 25), resolvers = emptyList())
+    fixture.resolve(composition, ExportSpec(frameRate = FrameRate.of(25)), resolvers = emptyList())
 }

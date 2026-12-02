@@ -2,6 +2,7 @@ package dev.jordond.filmstrip
 
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.still.StillFormat
@@ -32,6 +33,7 @@ class ErrorCodeTest {
       FilmstripError.SourceUnreadable("a", M),
       FilmstripError.SinkUnwritable("a", M),
       FilmstripError.UnsupportedStillFormat(StillFormat.Webp, M),
+      FilmstripError.UnsupportedContainer(Container.WebM, M),
       FilmstripError.BackendMissing("a", M),
       FilmstripError.VersionMismatch("a", "1", "2", M),
       FilmstripError.ToolchainMissing("ffmpeg", null, M),
@@ -108,6 +110,7 @@ class ErrorCodeTest {
       is FilmstripError.SourceUnreadable -> "source_unreadable"
       is FilmstripError.SinkUnwritable -> "sink_unwritable"
       is FilmstripError.UnsupportedStillFormat -> "unsupported_still_format"
+      is FilmstripError.UnsupportedContainer -> "unsupported_container"
       is FilmstripError.BackendMissing -> "backend_missing"
       is FilmstripError.VersionMismatch -> "version_mismatch"
       is FilmstripError.ToolchainMissing -> "toolchain_missing"

@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import android.os.Handler
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import io.mockk.every
 import io.mockk.mockk
@@ -78,13 +79,13 @@ internal class HeldPinRig(
   private val composition =
     mockk<ResolvedComposition>().also {
       every { it.duration } answers { length }
-      every { it.frameRate } returns RATE
+      every { it.frameRate } returns FrameRate.of(RATE)
     }
 
   val pin =
     Media3HeldPin(
       player = { player },
-      frameRate = { RATE },
+      frameRate = { FrameRate.of(RATE) },
       firstSlotOf = ::firstSlotOf,
       pinSlot = { pins += it },
       drawn = { drawn },
@@ -118,10 +119,10 @@ internal class HeldPinRig(
     const val CLOCK_BEHIND_MS = 40L
     const val ELSEWHERE_MS = 100L
     val LENGTH = 3.seconds
-    val FIRST_AT = outputSlotTime(20, RATE)
-    val HELD_AT = outputSlotTime(21, RATE)
-    val LATER_AT = outputSlotTime(22, RATE)
-    val AFTER_AT = outputSlotTime(23, RATE)
+    val FIRST_AT = outputSlotTime(20, FrameRate.of(RATE))
+    val HELD_AT = outputSlotTime(21, FrameRate.of(RATE))
+    val LATER_AT = outputSlotTime(22, FrameRate.of(RATE))
+    val AFTER_AT = outputSlotTime(23, FrameRate.of(RATE))
     val INTO_SLOT = 10.milliseconds
   }
 }

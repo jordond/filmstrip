@@ -5,31 +5,27 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.capability.EffectParity
-import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPath
-import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.VideoTrackInfo
-import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.transform.internal.EngineLowering
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.LoweredExport
 import dev.jordond.filmstrip.transform.internal.LoweringExportEngine
-import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.copy.CopyAsk
 import dev.jordond.filmstrip.transform.internal.copy.withCopyPackets
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
@@ -40,7 +36,6 @@ import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.webcodecs.internal.failure.webCodecsFailure
 import dev.jordond.filmstrip.webcodecs.internal.interop.Date
-import dev.jordond.filmstrip.webcodecs.internal.interop.fileExtensionOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -55,10 +50,10 @@ import kotlin.time.Duration.Companion.microseconds
  * demuxed again through a reader that never saw the encoder. Only a file that survives that read is
  * handed to the caller.
  *
- * - [MediaSink.Uri] hands back a `blob:` URL on [ExportStatus.Success.output]. It belongs to the caller, who has to
- * pass it to `URL.revokeObjectURL` when they are done, filmstrip never revokes it.
- * - [MediaSink.Path] downloads a file named after the path's last segment.
- * - [MediaSink.Temporary] downloads a file under a generated name, reported back as a resolved [MediaSink.Path].
+ * - [MediaSink.Uri] hands back a [MediaOutput.ObjectUrl] on [ExportStatus.Success.output]. It belongs to the caller,
+ * who has to pass it to `URL.revokeObjectURL` when they are done, filmstrip never revokes it.
+ * - [MediaSink.Path] downloads a file named after the path's last segment, reported as a [MediaOutput.Download].
+ * - [MediaSink.Temporary] downloads a file under a generated name, reported as a [MediaOutput.Download].
  *
  * @param readDevice Reads what this device's encoders can do. The browser's own encoders by default.
  */
@@ -253,7 +248,7 @@ public class BrowserExportEngine internal constructor(
         estimatedRemaining = Duration.ZERO,
       ),
     )
-    val extension = fileExtensionOf(render.container, render.writesVideo)
+    val extension = render.container.fileExtension(audioOnly = !render.writesVideo)
     emit(
       ExportStatus.Success(
         output = deliver(result.file, to, extension),
@@ -275,26 +270,26 @@ public class BrowserExportEngine internal constructor(
     file: EncodedFile,
     to: MediaSink,
     extension: String,
-  ): MediaSink =
+  ): MediaOutput =
     when (val arm = to) {
       is MediaSink.Uri -> {
-        MediaSink.Uri(file.objectUrl())
+        MediaOutput.ObjectUrl(file.objectUrl())
       }
       is MediaSink.Path -> {
         // A browser has no directories to write into, so only the last segment survives, as the name the download is
         // saved under. That is the browser's limit, and it is why the parent is never checked here the way
         // sinkParentRefusal checks it on every backend with a filesystem.
-        file.download(
+        val name =
           arm.path
             .substringAfterLast('/')
-            .ifBlank { arm.path },
-        )
-        to
+            .ifBlank { arm.path }
+        file.download(name)
+        MediaOutput.Download(name)
       }
       is MediaSink.Temporary -> {
         val name = "filmstrip-export-${Date.now().toLong()}.$extension"
         file.download(name)
-        MediaSink.Path(name)
+        MediaOutput.Download(name)
       }
     }
 

@@ -7,11 +7,14 @@ import dev.jordond.filmstrip.effect.LiveInput
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.effect.StillRepeat
 import dev.jordond.filmstrip.effect.WINDOW_CLOCK
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.process.PACKET_DROP_FILTER
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import kotlin.time.Duration
@@ -41,7 +44,7 @@ internal class InputSpec(
   val source: InputSource,
   val durationSeconds: Double? = null,
   val startSeconds: Double? = null,
-  val loopFrameRate: Float? = null,
+  val loopFrameRate: FrameRate? = null,
   val repeat: StillRepeat = StillRepeat.Demuxer,
   val rebased: Boolean = false,
   val decoderThreads: Int? = null,
@@ -279,8 +282,13 @@ internal fun Invocation.arguments(
       add(it.toString())
     }
 
-    add("-movflags")
-    add("+faststart")
+    // The plan names the container, so the sink's extension never picks the muxer.
+    add("-f")
+    add(output.container.muxerName)
+    if (output.container != Container.WebM) {
+      add("-movflags")
+      add("+faststart")
+    }
 
     addAll(extra.tail)
     add(outputPath)
@@ -313,7 +321,7 @@ internal fun InputSpec.loopArguments(): List<String> =
     ?.let { rate ->
       buildList {
         if (repeat == StillRepeat.Demuxer) addAll(listOf("-loop", "1"))
-        addAll(listOf("-framerate", rate.toString()))
+        addAll(listOf("-framerate", rate.ratioText))
       }
     }.orEmpty()
 
@@ -427,6 +435,14 @@ internal fun keyFrameArguments(
     }
   }
 
+private val Container.muxerName: String
+  get() =
+    when (this) {
+      Container.Mp4 -> "mp4"
+      Container.Mov -> "mov"
+      Container.WebM -> "webm"
+    }
+
 private fun Invocation.audioArguments(): List<String> =
   buildList {
     val format = output.audioFormat ?: return@buildList
@@ -435,8 +451,8 @@ private fun Invocation.audioArguments(): List<String> =
       when (output.audioCodec) {
         AudioCodec.Alac -> "alac"
         AudioCodec.Aac -> "aac"
+        AudioCodec.Opus -> "libopus"
         AudioCodec.Auto,
-        AudioCodec.Opus,
         AudioCodec.Mp3,
         AudioCodec.Flac,
         AudioCodec.Vorbis,
@@ -444,8 +460,10 @@ private fun Invocation.audioArguments(): List<String> =
         -> error("The plan named no encoder for ${output.audioCodec}.")
       },
     )
-    add("-b:a")
-    add(AUDIO_BITRATE)
+    output.audioBitrate?.let { bitrate ->
+      add("-b:a")
+      add(bitrate.bitsPerSecond.toString())
+    }
     add("-ar")
     add(format.sampleRate.toString())
     add("-ac")
@@ -469,4 +487,3 @@ private const val MICRO_DIGITS = 6
 private const val MAXRATE_NUMERATOR = 3L
 private const val MAXRATE_DENOMINATOR = 2L
 private const val BUFSIZE_FACTOR = 2L
-private const val AUDIO_BITRATE = "192k"

@@ -4,10 +4,14 @@ import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_FORMAT_KEY
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
+import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.AVFAudio.AVAudioBitRateStrategy_Constant
 import platform.AVFAudio.AVEncoderBitRateKey
+import platform.AVFAudio.AVEncoderBitRateStrategyKey
 import platform.AVFAudio.AVFormatIDKey
 import platform.AVFAudio.AVLinearPCMBitDepthKey
 import platform.AVFAudio.AVLinearPCMIsBigEndianKey
@@ -15,6 +19,8 @@ import platform.AVFAudio.AVLinearPCMIsFloatKey
 import platform.AVFAudio.AVLinearPCMIsNonInterleavedKey
 import platform.AVFAudio.AVNumberOfChannelsKey
 import platform.AVFAudio.AVSampleRateKey
+import platform.AVFoundation.AVFileTypeMPEG4
+import platform.AVFoundation.AVFileTypeQuickTimeMovie
 import platform.AVFoundation.AVOutputSettingsAssistant
 import platform.AVFoundation.AVOutputSettingsPreset1280x720
 import platform.AVFoundation.AVOutputSettingsPreset1920x1080
@@ -79,7 +85,7 @@ internal fun videoWriterSettings(
           AVVideoAverageBitRateKey,
           checkNotNull(output.bitrate) { "The planner settles a bitrate on every transcode." }.bitsPerSecond,
         )
-        put(AVVideoExpectedSourceFrameRateKey, output.frameRate)
+        put(AVVideoExpectedSourceFrameRateKey, output.frameRate.toDouble())
         // VideoToolbox reads this as the longest run between two key frames and adds key frames of its own inside
         // it, which is VideoToolbox's limit. The file never goes longer than the plan's spacing without one.
         output.keyFrameSpacing?.let { put(AVVideoMaxKeyFrameIntervalKey, it) }
@@ -113,7 +119,9 @@ internal fun audioWriterSettings(output: OutputFormat): Map<Any?, Any?>? {
     AVFormatIDKey to kAudioFormatMPEG4AAC,
     AVSampleRateKey to format.sampleRate.toDouble(),
     AVNumberOfChannelsKey to format.channelCount,
-    AVEncoderBitRateKey to AAC_BITRATE,
+    AVEncoderBitRateKey to checkNotNull(output.audioBitrate) { "The planner settles a bitrate on AAC." }.bitsPerSecond,
+    // AudioToolbox's own strategy spends what the sound needs, so a quiet track lands far under the plan's rate.
+    AVEncoderBitRateStrategyKey to AVAudioBitRateStrategy_Constant,
   )
 }
 
@@ -244,7 +252,6 @@ private fun Map<*, *>?.orEmptyMap(): Map<Any?, Any?> = this as? Map<Any?, Any?> 
 
 private const val DEFAULT_SAMPLE_RATE = 44_100
 private const val PCM_BIT_DEPTH = 16
-private const val AAC_BITRATE = 128_000
 
 private const val FULL_HD_SIDE = 1_920
 private const val HD_SIDE = 1_280
@@ -252,3 +259,28 @@ private const val QHD_SIDE = 960
 private const val SD_SIDE = 640
 
 private const val HEVC_MAIN_10 = "HEVC_Main10_AutoLevel"
+
+/**
+ * Whether an export planned as a copy has to be refused rather than encoded instead.
+ *
+ * A copy is the only way a graded source reaches a device that cannot encode the grade, so falling
+ * back to an encode would ask VideoToolbox for what `capabilities()` said it has not got and write
+ * an SDR stream into a file tagged BT.2020. An SDR copy the writer cannot describe re-encodes to the
+ * same picture, so only a graded one is refused.
+ *
+ * @param canCopy Whether the writer could describe every track well enough to copy it.
+ */
+internal fun refusesFallbackEncode(
+  path: ExportPath,
+  canCopy: Boolean,
+  transfer: HdrTransfer?,
+): Boolean = path == ExportPath.Copy && !canCopy && transfer != null
+
+// The planner refuses WebM here, since AVAssetWriter has no file type for it.
+internal val Container.fileType: String?
+  get() =
+    when (this) {
+      Container.Mp4 -> AVFileTypeMPEG4
+      Container.Mov -> AVFileTypeQuickTimeMovie
+      Container.WebM -> error("AVAssetWriter writes no WebM.")
+    }

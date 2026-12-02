@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.awaitStep
@@ -41,7 +42,11 @@ class WebSeekLandingTest {
       withEngine(engine) { recorder ->
         engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val start = outputSlotTime(outputSlotOf(REBUILD_START, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+        val start =
+          outputSlotTime(
+            outputSlotOf(REBUILD_START, FrameRate.of(FIXTURE_FRAME_RATE)),
+            FrameRate.of(FIXTURE_FRAME_RATE),
+          )
 
         val release = hold.holdNext()
         val seeks = recorder.seekCompletions.size
@@ -72,7 +77,8 @@ class WebSeekLandingTest {
           .awaitComposition(webFixtureComposition(listOf(Brightness(DIM))))
           .shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val start = outputSlotTime(outputSlotOf(SWAP_START, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+        val start =
+          outputSlotTime(outputSlotOf(SWAP_START, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
         val loads = engine.platformLoads
 
         val seeker = SeekOnPreviewInfo(engine, HELD_TARGET)
@@ -106,10 +112,14 @@ class WebSeekLandingTest {
         engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
         val duration = recorder.lastState.duration ?: fail("The engine reported no duration to loop within.")
-        val wrap = loopWrapOf(RANGE, duration, FIXTURE_FRAME_RATE) ?: fail("$RANGE has nothing to loop.")
-        val past = outputSlotTime(wrap.lastSlot + 2, FIXTURE_FRAME_RATE)
-        val landing = outputSlotTime(outputSlotOf(HELD_SYNC_SAMPLE, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
-        val first = outputSlotTime(wrap.firstSlot, FIXTURE_FRAME_RATE)
+        val wrap = loopWrapOf(RANGE, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("$RANGE has nothing to loop.")
+        val past = outputSlotTime(wrap.lastSlot + 2, FrameRate.of(FIXTURE_FRAME_RATE))
+        val landing =
+          outputSlotTime(
+            outputSlotOf(HELD_SYNC_SAMPLE, FrameRate.of(FIXTURE_FRAME_RATE)),
+            FrameRate.of(FIXTURE_FRAME_RATE),
+          )
+        val first = outputSlotTime(wrap.firstSlot, FrameRate.of(FIXTURE_FRAME_RATE))
         withClue("The held seek does not land inside $RANGE.") { (landing > first && landing < wrap.at).shouldBeTrue() }
 
         engine.setLoopRange(RANGE)
@@ -151,7 +161,7 @@ class WebSeekLandingTest {
           (waiting.size >= HELD_READINGS).shouldBeTrue()
         }
         // The playhead holds the slot the target lands on until the seek lands, whatever the clock reads past the wrap.
-        waiting.forEach { it shouldBe seekLandingOf(HELD_TARGET, duration, FIXTURE_FRAME_RATE) }
+        waiting.forEach { it shouldBe seekLandingOf(HELD_TARGET, duration, FrameRate.of(FIXTURE_FRAME_RATE)) }
         (entries[landed] as PlaybackEvent.SeekCompleted).position shouldBe landing
 
         val after = entries.drop(landed + 1).filterIsInstance<PlaybackEvent>()
@@ -173,7 +183,11 @@ class WebSeekLandingTest {
       withEngine(engine) { recorder ->
         engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val landing = outputSlotTime(outputSlotOf(HELD_SYNC_SAMPLE, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+        val landing =
+          outputSlotTime(
+            outputSlotOf(HELD_SYNC_SAMPLE, FrameRate.of(FIXTURE_FRAME_RATE)),
+            FrameRate.of(FIXTURE_FRAME_RATE),
+          )
 
         val hold = PreviewHold(engine, FENCE_HOLD)
         val seeks = recorder.seekCompletions.size
@@ -197,8 +211,16 @@ class WebSeekLandingTest {
       withEngine(engine) { recorder ->
         engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val held = outputSlotTime(outputSlotOf(HELD_SYNC_SAMPLE, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
-        val chained = outputSlotTime(outputSlotOf(FIXTURE_SYNC_INTERVAL, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+        val held =
+          outputSlotTime(
+            outputSlotOf(HELD_SYNC_SAMPLE, FrameRate.of(FIXTURE_FRAME_RATE)),
+            FrameRate.of(FIXTURE_FRAME_RATE),
+          )
+        val chained =
+          outputSlotTime(
+            outputSlotOf(FIXTURE_SYNC_INTERVAL, FrameRate.of(FIXTURE_FRAME_RATE)),
+            FrameRate.of(FIXTURE_FRAME_RATE),
+          )
 
         val ahead = PreviewHold(engine, FENCE_HOLD)
         val seeks = recorder.seekCompletions.size

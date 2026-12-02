@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
@@ -21,12 +22,13 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.ENCODE_DEADLINE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.ffprobe
-import dev.jordond.filmstrip.ffmpeg.support.hostFfprobe
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -43,7 +45,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -134,7 +135,7 @@ class FfmpegExportMediaTest {
           ).shouldBeInstanceOf<ProbeResult.Success>()
       val video = result.info.video.shouldNotBeNull()
       video.displaySize shouldBe Size(640, 360)
-      video.frameRate!!.roundToInt() shouldBe 30
+      video.frameRate shouldBe FrameRate.of(30)
       result.info.audio
         .shouldNotBeNull()
         .sampleRate shouldBe 48_000
@@ -287,6 +288,33 @@ class FfmpegExportMediaTest {
       output.delete()
     }
 
+  // Two asks far apart, so an encoder left on its own rate lands outside the tolerance of one of them. The source is
+  // pink noise, since ffmpeg's AAC encoder spends no more than a simple tone needs and lands under a high ask.
+  @Test
+  fun `writes an AAC stream near the audio bitrate the plan settled on`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val source = noiseClip()
+
+      for (asked in listOf(Bitrate.kbps(96), Bitrate.kbps(256))) {
+        val output = File.createTempFile("filmstrip-audio-bitrate", ".mp4").also { it.delete() }
+        val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+        val plan = fixture.plannedRun(composition, ExportSpec(audioCodec = AudioCodec.Aac, audioBitrate = asked))
+        val format = plan.output.audioFormat.shouldNotBeNull()
+        val planned = plan.output.audioBitrate.shouldNotBeNull()
+        planned shouldBe resolveAudioBitrate(plan.spec, AudioCodec.Aac, format, null)
+
+        fixture.exported(plan, output)
+        val measured = probeField(output.absolutePath, "bit_rate", streams = "a").toLong()
+
+        withClue("measured $measured bps against a planned ${planned.bitsPerSecond}") {
+          measured.toDouble() shouldBe (planned.bitsPerSecond.toDouble() plusOrMinus planned.bitsPerSecond * TOLERANCE)
+        }
+        output.delete()
+      }
+      source.delete()
+    }
+
   @Test
   fun `streams progress while the encode runs`() =
     runTest(timeout = TIMEOUT) {
@@ -396,36 +424,4 @@ class FfmpegExportMediaTest {
       error.tool shouldBe "ffmpeg"
       error.foundVersion shouldBe null
     }
-
-  private fun probeStreamTag(
-    path: String,
-    tag: String,
-  ): String = probeEntries(path, "stream_tags=$tag")
-
-  private fun probeField(
-    path: String,
-    field: String,
-  ): String = probeEntries(path, "stream=$field")
-
-  private fun probeEntries(
-    path: String,
-    entries: String,
-  ): String {
-    val process =
-      ProcessBuilder(
-        hostFfprobe,
-        "-v",
-        "error",
-        "-select_streams",
-        "v",
-        "-show_entries",
-        entries,
-        "-of",
-        "csv=p=0",
-        path,
-      ).start()
-    val output = process.inputReader().readText()
-    process.waitFor()
-    return output.trim()
-  }
 }

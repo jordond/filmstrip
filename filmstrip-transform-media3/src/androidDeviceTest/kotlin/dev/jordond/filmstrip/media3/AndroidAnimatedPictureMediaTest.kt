@@ -17,10 +17,12 @@ import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
 import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
@@ -40,7 +42,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
-import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -282,7 +283,7 @@ class AndroidAnimatedPictureMediaTest {
   private companion object {
     // The output the other exports make, at the bitrate a pixel read is measured at so the encode moves a flat cell
     // less.
-    val MEASURING = ExportSpec(heightPx = 240, bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
+    val MEASURING = ExportSpec(heightPx = 240, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
     const val SCALE = 0.5f
     const val MAX_SIDE = 4096
     const val COUNTERS = 12
@@ -310,7 +311,7 @@ class AndroidAnimatedPictureMediaTest {
         layoutSize = Size(320, 180),
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 2_000.milliseconds),
         opaque = NormalizedRect.Full,
         previewClock = null,

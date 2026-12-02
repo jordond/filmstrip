@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.ffprobe
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.hostFfprobe
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacket
@@ -393,7 +394,7 @@ class FfmpegCopyMediaTest {
     val audio: Duration,
     val video: Duration,
     val duration: Duration,
-    val rate: Int,
+    val rate: FrameRate,
   )
 
   private fun videoPacketTimes(path: String): List<Duration> =

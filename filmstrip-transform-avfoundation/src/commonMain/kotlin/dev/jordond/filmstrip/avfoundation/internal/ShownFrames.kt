@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.ticks
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -49,7 +50,7 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
   source: AVAssetTrack,
   clip: ResolvedClip,
   slots: LongRange,
-  grid: Int,
+  grid: FrameRate,
   samplesOf: suspend (
     from: Duration,
     to: Duration,
@@ -134,7 +135,7 @@ private class ShownRow(
   val shown: IntArray,
   val slotTicks: LongArray,
   private val firstSlot: Long,
-  private val grid: Int,
+  private val grid: FrameRate,
 ) {
   private val lowest = DoubleArray(shown.size)
   private val highest = DoubleArray(shown.size)
@@ -226,12 +227,15 @@ private class ShownRow(
   private fun earliestOf(
     slot: Int,
     opens: Long,
-  ): Long = ((firstSlot + slot) * MEDIA_TIMESCALE / grid - opens).coerceAtLeast(0)
+  ): Long = (slotTicks(slot) / grid.numerator - opens).coerceAtLeast(0)
 
   private fun latestOf(
     slot: Int,
     opens: Long,
-  ): Long = ((firstSlot + slot) * MEDIA_TIMESCALE + grid - 1) / grid - opens
+  ): Long = (slotTicks(slot) + grid.numerator - 1) / grid.numerator - opens
+
+  // That slot's time in ticks, times the rate's numerator so it stays whole.
+  private fun slotTicks(slot: Int): Long = (firstSlot + slot) * MEDIA_TIMESCALE * grid.denominator
 }
 
 @OptIn(ExperimentalForeignApi::class)

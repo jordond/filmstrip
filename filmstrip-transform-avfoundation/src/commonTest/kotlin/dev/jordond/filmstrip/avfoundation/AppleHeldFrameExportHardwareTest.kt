@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
@@ -61,7 +62,9 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val long = fixture("apple_export_long.mp4")
       val offGrid = TestScratch.directory + "filmstrip-apple-off-grid-clip.mov"
-      withContext(Dispatchers.Default) { writeOffGridClip(offGrid, OFF_GRID_RATE, OFF_GRID_FRAMES, OFF_GRID_END) }
+      withContext(Dispatchers.Default) {
+        writeOffGridClip(offGrid, FrameRate.of(OFF_GRID_RATE), OFF_GRID_FRAMES, OFF_GRID_END)
+      }
 
       val composition =
         compositionOf {
@@ -73,19 +76,20 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
             clip(MediaSource.of(long)) { trim(TimeRange.of(Duration.ZERO, OFF_GRID_RUN)) }
           }
         }
-      val spec = ExportSpec(frameRate = OFF_GRID_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(OFF_GRID_RATE))
       val resolved = resolved(composition, spec)
       val laid = resolved.tracks.single { it.content != TrackContent.Audio }.clips
 
       val output = temporaryPath("off-grid-loop")
       assertRunsFor(loopExported(composition, spec, output), resolved.duration)
 
-      assertOnTheGrid(sampleTimesOf(output), resolved.duration, OFF_GRID_RATE, "a looping clip")
-      val first = outputSlotsOf(laid[0].span, OFF_GRID_RATE)
-      val held = outputSlotTime(first.last, OFF_GRID_RATE)
-      val clipEnds = outputSlotTime(first.first, OFF_GRID_RATE) + OFF_GRID_END
-      val pastTheEnd = clipEnds + (outputSlotTime(first.last + 1, OFF_GRID_RATE) - clipEnds) / 2
-      val reopened = outputSlotTime(outputSlotsOf(laid[1].span, OFF_GRID_RATE).first, OFF_GRID_RATE)
+      assertOnTheGrid(sampleTimesOf(output), resolved.duration, FrameRate.of(OFF_GRID_RATE), "a looping clip")
+      val first = outputSlotsOf(laid[0].span, FrameRate.of(OFF_GRID_RATE))
+      val held = outputSlotTime(first.last, FrameRate.of(OFF_GRID_RATE))
+      val clipEnds = outputSlotTime(first.first, FrameRate.of(OFF_GRID_RATE)) + OFF_GRID_END
+      val pastTheEnd = clipEnds + (outputSlotTime(first.last + 1, FrameRate.of(OFF_GRID_RATE)) - clipEnds) / 2
+      val reopened =
+        outputSlotTime(outputSlotsOf(laid[1].span, FrameRate.of(OFF_GRID_RATE)).first, FrameRate.of(OFF_GRID_RATE))
       frameIndexOf(frameOf(output, held)) shouldBe OFF_GRID_FRAMES - 1
       frameIndexOf(frameOf(output, pastTheEnd)) shouldBe OFF_GRID_FRAMES - 1
       frameIndexOf(frameOf(output, reopened)) shouldBe 0
@@ -107,7 +111,7 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val offGrid = TestScratch.directory + "filmstrip-apple-short-picture.mov"
       withContext(Dispatchers.Default) {
-        writeOffGridClip(offGrid, OFF_GRID_RATE, SHORT_FRAMES, SHORT_PICTURE, audioUntil = SHORT_SOUND)
+        writeOffGridClip(offGrid, FrameRate.of(OFF_GRID_RATE), SHORT_FRAMES, SHORT_PICTURE, audioUntil = SHORT_SOUND)
       }
 
       val composition =
@@ -118,33 +122,33 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
             startAt(SHORT_START)
           }
         }
-      val spec = ExportSpec(frameRate = OFF_GRID_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(OFF_GRID_RATE))
       val resolved = resolved(composition, spec)
       val laid = resolved.tracks.single().clips
 
       val output = temporaryPath("short-picture")
       filmstrip.exportOrFail(composition, spec, output)
 
-      val first = outputSlotsOf(laid[0].span, OFF_GRID_RATE)
-      val opens = outputSlotTime(first.first, OFF_GRID_RATE)
+      val first = outputSlotsOf(laid[0].span, FrameRate.of(OFF_GRID_RATE))
+      val opens = outputSlotTime(first.first, FrameRate.of(OFF_GRID_RATE))
       val lastFrame = opens + SHORT_PICTURE * (SHORT_FRAMES - 1) / SHORT_FRAMES
       val pictureEnds = opens + SHORT_PICTURE
-      val passEnds = outputSlotTime(first.last + 1, OFF_GRID_RATE)
+      val passEnds = outputSlotTime(first.last + 1, FrameRate.of(OFF_GRID_RATE))
       val pastThePicture = pictureEnds + (passEnds - pictureEnds) / 2
       val lateInTheTail = passEnds - (passEnds - pictureEnds) / 8
 
       val times = sampleTimesOf(output)
       times.forEach { time ->
-        val slot = outputSlotTime(outputSlotOf(time, OFF_GRID_RATE), OFF_GRID_RATE)
+        val slot = outputSlotTime(outputSlotOf(time, FrameRate.of(OFF_GRID_RATE)), FrameRate.of(OFF_GRID_RATE))
         withClue("a frame was written at $time, off the grid: $times") {
           ((time - slot).absoluteValue <= SLOT_ROUNDING).shouldBeTrue()
         }
       }
-      val written = times.map { outputSlotOf(it, OFF_GRID_RATE) }
+      val written = times.map { outputSlotOf(it, FrameRate.of(OFF_GRID_RATE)) }
       written shouldBe written.distinct().sorted()
       val shown =
-        (0 until outputSlotOf(resolved.duration, OFF_GRID_RATE)).filterNot { slot ->
-          slot in first && outputSlotTime(slot, OFF_GRID_RATE) >= pictureEnds
+        (0 until outputSlotOf(resolved.duration, FrameRate.of(OFF_GRID_RATE))).filterNot { slot ->
+          slot in first && outputSlotTime(slot, FrameRate.of(OFF_GRID_RATE)) >= pictureEnds
         }
       withClue("every slot inside a picture carries its own frame: $times") {
         written.containsAll(shown).shouldBeTrue()
@@ -153,7 +157,8 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       listOf(lastFrame, pictureEnds, pastThePicture, lateInTheTail).forEach { at ->
         withClue("the frame at $at") { frameIndexOf(frameOf(output, at)) shouldBe SHORT_FRAMES - 1 }
       }
-      val second = outputSlotTime(outputSlotsOf(laid[1].span, OFF_GRID_RATE).first, OFF_GRID_RATE)
+      val second =
+        outputSlotTime(outputSlotsOf(laid[1].span, FrameRate.of(OFF_GRID_RATE)).first, FrameRate.of(OFF_GRID_RATE))
       frameIndexOf(frameOf(output, second)) shouldBe 0
 
       val lowered = resolved.toAvComposition()
@@ -181,7 +186,9 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val long = fixture("apple_export_long.mp4")
       val offGrid = TestScratch.directory + "filmstrip-apple-held-tail.mov"
-      withContext(Dispatchers.Default) { writeOffGridClip(offGrid, OFF_GRID_RATE, OFF_GRID_FRAMES, OFF_GRID_END) }
+      withContext(Dispatchers.Default) {
+        writeOffGridClip(offGrid, FrameRate.of(OFF_GRID_RATE), OFF_GRID_FRAMES, OFF_GRID_END)
+      }
       val badge =
         ImageOverlay(
           ImageSource.of(photoFile()),
@@ -198,7 +205,7 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
               clip(MediaSource.of(long)) { trim(TimeRange.of(Duration.ZERO, run)) }
             }
           }
-        val spec = ExportSpec(frameRate = OFF_GRID_RATE)
+        val spec = ExportSpec(frameRate = FrameRate.of(OFF_GRID_RATE))
         val resolved = resolved(composition, spec)
         val tail = resolved.heldTail
         withClue("under a $run bed the tail holds only $tail, not seconds of it") {
@@ -210,12 +217,15 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
 
         val times = sampleTimesOf(output)
         withClue("under a $run bed") { times.size.toLong() shouldBe resolved.videoSlots }
-        assertOnTheGrid(times, resolved.duration, OFF_GRID_RATE, "a primary held under a $run bed")
-        assertTrackEndsAt(output, AVMediaTypeVideo, outputSlotTime(resolved.videoSlots, OFF_GRID_RATE))
+        assertOnTheGrid(times, resolved.duration, FrameRate.of(OFF_GRID_RATE), "a primary held under a $run bed")
+        assertTrackEndsAt(output, AVMediaTypeVideo, outputSlotTime(resolved.videoSlots, FrameRate.of(OFF_GRID_RATE)))
         assertTrackEndsAt(output, AVMediaTypeAudio, resolved.duration)
 
-        val lastCovered = outputSlotTime(tail.first - 1, OFF_GRID_RATE)
-        val held = listOf(tail.first, (tail.first + tail.last) / 2, tail.last).map { outputSlotTime(it, OFF_GRID_RATE) }
+        val lastCovered = outputSlotTime(tail.first - 1, FrameRate.of(OFF_GRID_RATE))
+        val held =
+          listOf(tail.first, (tail.first + tail.last) / 2, tail.last).map {
+            outputSlotTime(it, FrameRate.of(OFF_GRID_RATE))
+          }
         val covered = frameOf(output, lastCovered)
         frameIndexOf(covered) shouldBe OFF_GRID_FRAMES - 1
         val shown = covered.average(BADGE_X, BADGE_Y)
@@ -264,18 +274,18 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
             clip(MediaSource.of(fixture("apple_export_long.mp4"))) { trim(TimeRange.of(Duration.ZERO, SD_BED_RUN)) }
           }
         }
-      val spec = ExportSpec(frameRate = SD_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(SD_RATE))
       val resolved = resolved(composition, spec)
       withContext(Dispatchers.Default) { resolved.toAvComposition() }.drawnByCompositor.shouldBeTrue()
       withClue("the audio has to outlast the last slot for this to tell") {
-        (resolved.duration > outputSlotTime(resolved.videoSlots, SD_RATE)).shouldBeTrue()
+        (resolved.duration > outputSlotTime(resolved.videoSlots, FrameRate.of(SD_RATE))).shouldBeTrue()
       }
 
       val output = temporaryPath("sd-under-half-slot")
       filmstrip.exportOrFail(composition, spec, output)
 
       sampleTimesOf(output).size.toLong() shouldBe resolved.videoSlots
-      assertTrackEndsAt(output, AVMediaTypeVideo, outputSlotTime(resolved.videoSlots, SD_RATE))
+      assertTrackEndsAt(output, AVMediaTypeVideo, outputSlotTime(resolved.videoSlots, FrameRate.of(SD_RATE)))
       assertTrackEndsAt(output, AVMediaTypeAudio, resolved.duration)
 
       remove(output)

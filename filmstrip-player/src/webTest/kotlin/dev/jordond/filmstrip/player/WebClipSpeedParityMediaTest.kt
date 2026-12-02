@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
 import dev.jordond.filmstrip.player.contract.ClipSpeedParityContractTest
@@ -28,7 +29,7 @@ internal object WebClipParity : ClipParityBackend {
 
   override val fixtureClip: MediaSource = webFixtureComposition().clips.first().source
 
-  override val frameRate: Int = FIXTURE_FRAME_RATE
+  override val frameRate: FrameRate = FrameRate.of(FIXTURE_FRAME_RATE)
 
   // H.264 keeps chroma at half size, which is hard on the caption's glyph edges over the fixture's saturated bars. On
   // Chrome 157 the slow end reads 36.1 dB, 46.9 dB on luma alone and 45.3 dB outside the caption. A frame taken one

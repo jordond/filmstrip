@@ -4,48 +4,30 @@ package dev.jordond.filmstrip.effects.filters.vhs
 
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
-import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.effects.color.createCodeSpace
-import dev.jordond.filmstrip.effects.filters.betamax.Betamax
-import dev.jordond.filmstrip.effects.filters.hi8.Hi8
-import dev.jordond.filmstrip.effects.filters.internal.KB
-import dev.jordond.filmstrip.effects.filters.internal.KR
-import dev.jordond.filmstrip.effects.filters.tape.TAPE_PICTURE_KERNEL_LIMIT
 import dev.jordond.filmstrip.effects.filters.tape.TapeLook
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureFrame
-import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
-import dev.jordond.filmstrip.effects.filters.tape.TapePictureRamp
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
-import dev.jordond.filmstrip.effects.filters.tape.TapeSettle
-import dev.jordond.filmstrip.effects.filters.tape.tapePictureKernelLimit
-import dev.jordond.filmstrip.effects.filters.tape.tapePictureResolution
 import dev.jordond.filmstrip.effects.filters.tape.tapePictureStep
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
-import dev.jordond.filmstrip.motion.Easing
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
-import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.usePinned
-import platform.CoreGraphics.CGAffineTransformMakeTranslation
 import platform.CoreGraphics.CGColorSpaceRelease
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
-import platform.CoreImage.CIColor
 import platform.CoreImage.CIContext
 import platform.CoreImage.CIImage
 import platform.CoreImage.kCIContextWorkingFormat
-import platform.CoreImage.kCIFormatRGBA8
 import platform.CoreImage.kCIFormatRGBAf
 import platform.Foundation.NSData
 import platform.Foundation.NSDictionary
@@ -53,10 +35,6 @@ import platform.Foundation.NSNumber
 import platform.Foundation.NSString
 import platform.Foundation.create
 import platform.Foundation.dictionaryWithObject
-import kotlin.math.ceil
-import kotlin.math.pow
-import kotlin.math.sqrt
-import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
 // What the Core Image tape tests share: a frame drawn through the kernel and read back, and the signal it reads.
@@ -191,7 +169,7 @@ internal fun attributes(
     layoutSize = size,
     colorSpace = ColorSpace.Bt709,
     hdrTransfer = null,
-    frameRate = 30f,
+    frameRate = FrameRate.of(30),
     span = span,
     opaque = NormalizedRect.Full,
     previewClock = null,

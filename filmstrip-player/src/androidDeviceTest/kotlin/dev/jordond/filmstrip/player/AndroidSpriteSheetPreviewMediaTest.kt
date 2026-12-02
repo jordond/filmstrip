@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.test.SpriteSheets
@@ -59,7 +60,7 @@ class AndroidSpriteSheetPreviewMediaTest {
     }
 
   private suspend fun SurfaceRig.shouldShowTheCellOf(at: Duration): Int {
-    val slot = outputSlotOf(at, FIXTURE_FRAME_RATE)
+    val slot = outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE))
     val expected = expectedCell(slot)
     val frame = view.copyPixels(FIXTURE_FRAME)
     withClue("at $at, slot $slot") { indexIn(frame, rect()) shouldBe expected }
@@ -70,7 +71,7 @@ class AndroidSpriteSheetPreviewMediaTest {
     val sheet = checkNotNull(OVERLAY.sheet)
     val timeline = FrameTimeline(sheet.frameDurations, sheet.plays)
     val span = TimeRange.of(Duration.ZERO, CLIP_LENGTH)
-    return timeline.frameOnSlot(OVERLAY.drawnRangeWithin(span).start, slot, FIXTURE_FRAME_RATE)
+    return timeline.frameOnSlot(OVERLAY.drawnRangeWithin(span).start, slot, FrameRate.of(FIXTURE_FRAME_RATE))
   }
 
   private fun rect(): NormalizedRect = OVERLAY.placedOn(FIXTURE_FRAME, SpriteSheets.CELL).rectOn(FIXTURE_FRAME)
@@ -171,9 +172,15 @@ class AndroidSpriteSheetPreviewMediaTest {
       )
 
     // Slots inside the first cycle, the second cycle and the first again, with a different cell on each.
-    val FIRST: Duration = outputSlotTime(outputSlotOf(450.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
-    val LATER: Duration = outputSlotTime(outputSlotOf(1_300.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
-    val EARLIER: Duration = outputSlotTime(outputSlotOf(50.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+    val FIRST: Duration =
+      outputSlotTime(outputSlotOf(450.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
+    val LATER: Duration =
+      outputSlotTime(
+        outputSlotOf(1_300.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)),
+        FrameRate.of(FIXTURE_FRAME_RATE),
+      )
+    val EARLIER: Duration =
+      outputSlotTime(outputSlotOf(50.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
     const val PAUSES_DISTINCT = 3
 
     // What a white and a black square read on the surface.

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -44,7 +45,9 @@ class RecordedAtTest {
 
     last.plusSeconds(1) shouldBe last
     RecordedAt(9999, 12, 31, 23, 59, 58).plusSeconds(DAY) shouldBe last
-    CamcorderOsd(clock, 30f).stateAt(1.days).lines.map { line -> line.runs.joinToString("") { it.text } } shouldBe
+    CamcorderOsd(clock, FrameRate.of(30)).stateAt(1.days).lines.map { line ->
+      line.runs.joinToString("") { it.text }
+    } shouldBe
       listOf("DEC.31 9999", "23:59:59")
   }
 

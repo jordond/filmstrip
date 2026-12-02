@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.heldTail
@@ -75,7 +76,7 @@ public class BrowserPreview internal constructor(
   /**
    * The output frame rate, which is the grid every position snaps to.
    */
-  public val frameRate: Int get() = render.frameRate
+  public val frameRate: FrameRate get() = render.frameRate
 
   /**
    * Whether anything in this composition contributes audible audio that this page can decode.
@@ -418,7 +419,7 @@ public class BrowserPreview internal constructor(
    * export encodes. A position on a later slot is left to [slotAt].
    */
   private fun leadAt(position: Duration): Double? {
-    if (render.leadFrames == 0L || render.frameRate <= 0) return null
+    if (render.leadFrames == 0L || !render.writesVideo) return null
 
     val slot = outputSlotOf(position, render.frameRate)
     return if (slot < render.leadFrames) render.slotUs(slot) else null
@@ -432,7 +433,7 @@ public class BrowserPreview internal constructor(
    * the first clip lands on that clip's opening slot, so [leadAt] is asked first wherever the gap is drawn.
    */
   private fun slotAt(position: Duration): Slot? {
-    if (render.frameRate <= 0) return null
+    if (!render.writesVideo) return null
     val slot = outputSlotOf(position, render.frameRate)
 
     var held = NO_CLIP

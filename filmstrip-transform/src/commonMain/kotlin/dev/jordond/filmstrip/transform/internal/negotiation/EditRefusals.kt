@@ -71,9 +71,6 @@ internal fun structuralRefusal(
   if (edit.frame !is OutputFrame.Fixed && primary.clips.all { it.source is MediaSource.Solid }) {
     return invalid(CompositionProblem.FrameNeeded, SOLIDS_NEED_A_FRAME, trackIndex = 0)
   }
-  if (spec.bitrate != null && spec.quality != null) {
-    return invalid(CompositionProblem.SpecConflict, BITRATE_AND_QUALITY)
-  }
   if (edit.tracks.none { it.contributes(streams.keepAudio, streams.keepVideo) }) {
     return invalid(CompositionProblem.NothingToEncode, NOTHING_TO_ENCODE)
   }
@@ -147,9 +144,6 @@ private fun unknownAudioTrack(
   val carried = info.audioTracks.joinToString { it.id.value.toString() }.ifEmpty { "none" }
   return "Clip ${clip.source.describe()} asks for audio track ${id.value}, and the source's audio tracks are $carried."
 }
-
-private const val BITRATE_AND_QUALITY =
-  "The export names both a bitrate and a quality, and only one of them can set the rate. Leave the other unset."
 
 private const val NO_TRACKS = "A composition needs at least one track."
 

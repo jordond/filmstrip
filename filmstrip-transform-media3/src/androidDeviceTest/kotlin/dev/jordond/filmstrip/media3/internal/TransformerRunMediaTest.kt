@@ -15,14 +15,16 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.imageMediaInfoOf
@@ -66,7 +68,7 @@ class TransformerRunMediaTest {
 
       statuses.first() shouldBe ExportStatus.Started
       val success = statuses.last().shouldBeInstanceOf<ExportStatus.Success>()
-      success.output shouldBe MediaSink.Path(output.path)
+      success.output shouldBe MediaOutput.File(output.path)
       success.info shouldBeSameInstanceAs INFO
       withClue("the plan's own adjustment was dropped: ${success.adjustments}") {
         (PLANNED in success.adjustments) shouldBe true
@@ -158,7 +160,7 @@ class TransformerRunMediaTest {
       components = ComponentRegistry.Builder().build(),
       resolved = resolved(duration),
       composition = compositionOf(source, scaled),
-      destination = Media3Destination(output.path, context, target = null, reported = MediaSink.Path(output.path)),
+      destination = Media3Destination(output.path, context, target = null, reported = MediaOutput.File(output.path)),
     )
 
   private fun output(name: String): File = File(context.cacheDir, "transformer-run-$name").apply { delete() }
@@ -195,9 +197,11 @@ class TransformerRunMediaTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = SIZE,
       fill = Fill.Black,

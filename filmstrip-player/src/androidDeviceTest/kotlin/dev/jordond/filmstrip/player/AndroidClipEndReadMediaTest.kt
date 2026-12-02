@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.asTestFrame
@@ -86,7 +87,7 @@ class AndroidClipEndReadMediaTest {
       for (end in ENDS) {
         val edit = reorderedEdit(end)
         for (slot in slotsOf(edit).takeLast(LAST_SLOTS)) {
-          val at = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+          val at = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
           val thumbnail =
             source.awaitThumbnail(ThumbnailRequest(edit, at, FIXTURE_FRAME.height, REVISION, precise = true))
           try {
@@ -105,10 +106,10 @@ class AndroidClipEndReadMediaTest {
       val source = Media3ThumbnailSource(scope, contractContext(), Media3ThumbnailPlanner(CONTRACT_COMPONENTS))
       val edit = reorderedEdit(ENDS.last())
       val last = slotsOf(edit).last()
-      val at = outputSlotTime(last, FIXTURE_FRAME_RATE)
+      val at = outputSlotTime(last, FrameRate.of(FIXTURE_FRAME_RATE))
       val thumbnail = source.awaitThumbnail(ThumbnailRequest(edit, at, FIXTURE_FRAME.height, REVISION, precise = false))
       try {
-        val landed = outputSlotOf(thumbnail.presentationTime, FIXTURE_FRAME_RATE)
+        val landed = outputSlotOf(thumbnail.presentationTime, FrameRate.of(FIXTURE_FRAME_RATE))
         withClue("asked for slot $last at $at, it landed on slot $landed at ${thumbnail.presentationTime}") {
           landed shouldBeLessThanOrEqual last
           (at - thumbnail.presentationTime).absoluteValue shouldBeLessThanOrEqualTo
@@ -127,7 +128,7 @@ class AndroidClipEndReadMediaTest {
         val edit = reorderedEdit(end)
         val written = videoSampleTimesOf(androidExportedFile(edit))
         withClue("the file of the clip ending at $end holds frames at $written") {
-          written.map { outputSlotOf(it, FIXTURE_FRAME_RATE) } shouldBe slotsOf(edit)
+          written.map { outputSlotOf(it, FrameRate.of(FIXTURE_FRAME_RATE)) } shouldBe slotsOf(edit)
         }
       }
     }
@@ -147,7 +148,7 @@ class AndroidClipEndReadMediaTest {
       engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the edit to be presentable") { recorder.lastState.hasComposition }
       for (slot in slots) {
-        val shown = engine.readback.awaitFrame(outputSlotTime(slot, FIXTURE_FRAME_RATE))
+        val shown = engine.readback.awaitFrame(outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE)))
         misses += missesAt(edit, slot, shown.presentationTime, shown.asTestFrame())
       }
     }
@@ -161,10 +162,10 @@ class AndroidClipEndReadMediaTest {
     drawn: TestFrame,
   ): List<String> {
     val length = checkNotNull(edit.duration)
-    val exported = AndroidClipParity.exportFrame(edit, outputSlotTime(slot, FIXTURE_FRAME_RATE))
+    val exported = AndroidClipParity.exportFrame(edit, outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE)))
     val scored = compareFrames(AndroidClipParity.comparedPart(exported), AndroidClipParity.comparedPart(drawn))
     return buildList {
-      val landedSlot = outputSlotOf(landed, FIXTURE_FRAME_RATE)
+      val landedSlot = outputSlotOf(landed, FrameRate.of(FIXTURE_FRAME_RATE))
       if (landedSlot != slot) add("slot $slot of $length landed on slot $landedSlot at $landed")
       if (scored.psnrDb < MIN_PSNR_DB || scored.ssim < encodedMinSsimAt(slot, MIN_SSIM)) {
         add("slot $slot of $length is not the frame the file shows there: $scored")
@@ -182,7 +183,7 @@ class AndroidClipEndReadMediaTest {
     )
 
   private fun slotsOf(edit: Composition): List<Long> =
-    (0 until outputSlotOf(checkNotNull(edit.duration), FIXTURE_FRAME_RATE)).toList()
+    (0 until outputSlotOf(checkNotNull(edit.duration), FrameRate.of(FIXTURE_FRAME_RATE))).toList()
 
   /**
    * The time of every video sample of [source] in the order its file stores them, which is the order a decoder is

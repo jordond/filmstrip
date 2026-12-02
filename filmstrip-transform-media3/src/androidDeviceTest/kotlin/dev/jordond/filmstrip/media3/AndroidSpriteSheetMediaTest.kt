@@ -17,11 +17,13 @@ import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
 import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
@@ -426,7 +428,7 @@ class AndroidSpriteSheetMediaTest {
     val file: File,
     val size: Size,
     val span: TimeRange,
-    val rate: Int,
+    val rate: FrameRate,
   )
 
   private class Region(
@@ -439,7 +441,7 @@ class AndroidSpriteSheetMediaTest {
 
     // The output the other exports make, at the bitrate a pixel read is measured at so the encode moves a flat cell
     // less.
-    val MEASURING = ExportSpec(heightPx = 240, bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
+    val MEASURING = ExportSpec(heightPx = 240, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
     const val SCALE = 0.25f
     const val MAX_SIDE = 4096
 
@@ -481,7 +483,7 @@ class AndroidSpriteSheetMediaTest {
         layoutSize = Size(320, 180),
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 2.seconds),
         opaque = NormalizedRect.Full,
         previewClock = null,

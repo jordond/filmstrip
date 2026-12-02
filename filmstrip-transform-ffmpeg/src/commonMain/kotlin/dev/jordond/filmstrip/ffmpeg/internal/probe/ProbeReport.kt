@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.sdColorOf
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.frameRateOf
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -162,7 +163,7 @@ private fun ProbeSection.toVideoTrack(): VideoTrackInfo {
     displaySize = displaySizeOf(coded, rotation, pixelAspect),
     rotationDegrees = rotation,
     pixelAspectRatio = pixelAspect,
-    frameRate = ratio(this["avg_frame_rate"]) ?: ratio(this["r_frame_rate"]),
+    frameRate = (ratio(this["avg_frame_rate"]) ?: ratio(this["r_frame_rate"]))?.let { frameRateOf(it.toDouble()) },
     codec = trackCodecOf(codecName()),
     bitDepth = this["bits_per_raw_sample"]?.toIntOrNull() ?: pixelFormatDepth(),
     colorSpace =

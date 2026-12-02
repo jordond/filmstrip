@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -213,7 +214,7 @@ abstract class ShortClipSeamContractTest(
     const val SLOTS_EACH_SIDE = 3
 
     // Twice the grid, and the length of the first clip of the track that sets the grid at it.
-    const val FASTER_RATE = 60
+    val FASTER_RATE: FrameRate = FrameRate.of(60)
     val LEAD_IN = 500.milliseconds
   }
 }

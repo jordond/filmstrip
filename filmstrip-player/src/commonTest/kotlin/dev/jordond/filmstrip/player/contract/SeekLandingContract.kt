@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.contract
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionResult
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
@@ -26,7 +27,7 @@ import kotlin.time.Duration
 internal class SeekLandingContract(
   private val createEngine: (CoroutineScope) -> EngineUnderTest,
   private val fixture: Composition,
-  private val rate: Int,
+  private val rate: FrameRate,
 ) {
   /**
    * Issues a burst of one seek, then bursts big enough that most requests are superseded before the platform reaches

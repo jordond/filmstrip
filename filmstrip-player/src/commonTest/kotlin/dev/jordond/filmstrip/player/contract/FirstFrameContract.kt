@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlayerConfig
 import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.PlayerFeature
@@ -45,7 +46,7 @@ import kotlin.time.Duration.Companion.milliseconds
 internal suspend fun EngineUnderTest.surfaceReadStaysCurrentWhilePaused(
   scope: CoroutineScope,
   fixture: Composition,
-  frameRate: Int,
+  frameRate: FrameRate,
   claimsLiveParameterRedraw: Boolean,
 ) = withEngine(engine) { recorder ->
   engine.features.supports(PlayerFeature.FrameReadback) shouldBe true

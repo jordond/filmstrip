@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -20,22 +21,22 @@ class KeyFramePlanTest {
 
   @Test
   fun `a transcode with no interval spaces key frames a second apart`() {
-    val spec = ExportSpec(frameRate = 24)
+    val spec = ExportSpec(frameRate = FrameRate.of(24))
 
-    transcode(spec).output.keyFrameSpacing shouldBe keyFrameIntervalOf(spec, 24)
+    transcode(spec).output.keyFrameSpacing shouldBe keyFrameIntervalOf(spec, FrameRate.of(24))
   }
 
   @Test
   fun `an asked interval resolves through the shared count at the output rate`() {
-    val spec = ExportSpec(frameRate = 25, keyFrameInterval = 500.milliseconds)
+    val spec = ExportSpec(frameRate = FrameRate.of(25), keyFrameInterval = 500.milliseconds)
 
-    transcode(spec).output.keyFrameSpacing shouldBe keyFrameIntervalOf(spec, 25)
+    transcode(spec).output.keyFrameSpacing shouldBe keyFrameIntervalOf(spec, FrameRate.of(25))
   }
 
   @Test
   fun `the count follows the rate the encoder is held to`() {
     val slow = fixture.device(video = listOf(fixture.encoder(VideoCodec.H264, maxFrameRate = 30)))
-    val spec = ExportSpec(frameRate = 60, keyFrameInterval = 500.milliseconds)
+    val spec = ExportSpec(frameRate = FrameRate.of(60), keyFrameInterval = 500.milliseconds)
 
     val plan =
       fixture
@@ -46,8 +47,8 @@ class KeyFramePlanTest {
         ).shouldBeInstanceOf<Verdict.Degraded>()
         .plan
 
-    plan.output.frameRate shouldBe 30
-    plan.output.keyFrameSpacing shouldBe keyFrameIntervalOf(spec, 30)
+    plan.output.frameRate shouldBe FrameRate.of(30)
+    plan.output.keyFrameSpacing shouldBe keyFrameIntervalOf(spec, FrameRate.of(30))
   }
 
   @Test

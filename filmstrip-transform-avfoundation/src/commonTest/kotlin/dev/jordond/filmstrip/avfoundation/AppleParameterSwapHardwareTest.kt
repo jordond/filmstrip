@@ -13,11 +13,13 @@ import dev.jordond.filmstrip.effect.CoreImageEffect
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.PlatformEffect
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -121,7 +123,7 @@ class AppleParameterSwapHardwareTest {
     runTest {
       val source = fixture(CLIP_NAME)
       val chain = graded(source, DIM).toAvComposition().chain.shouldNotBeNull()
-      val moved = graded(source, BRIGHT, frameRate = 24)
+      val moved = graded(source, BRIGHT, frameRate = FrameRate.of(24))
 
       chain.takesParametersOf(moved) shouldBe false
       assertFailsWith<IllegalArgumentException> { chain.updateParameters(moved) }
@@ -252,9 +254,11 @@ class AppleParameterSwapHardwareTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,
@@ -276,7 +280,7 @@ class AppleParameterSwapHardwareTest {
     transfer: HdrTransfer? = null,
     clipEnd: Duration = CLIP,
     bitrate: Bitrate? = null,
-    frameRate: Int = 30,
+    frameRate: FrameRate = FrameRate.of(30),
     audio: AudioSpec = AudioSpec.Keep,
     audioCodec: AudioCodec = AudioCodec.Aac,
   ): ResolvedComposition =
@@ -318,7 +322,7 @@ class AppleParameterSwapHardwareTest {
     output: Size = OUTPUT,
     transfer: HdrTransfer? = null,
     bitrate: Bitrate? = null,
-    frameRate: Int = 30,
+    frameRate: FrameRate = FrameRate.of(30),
     audio: AudioSpec = AudioSpec.Keep,
     audioCodec: AudioCodec = AudioCodec.Aac,
   ): ResolvedComposition =
@@ -342,6 +346,8 @@ class AppleParameterSwapHardwareTest {
           frameRate = frameRate,
           audioFormat = null,
           keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = output,
       fill = Fill.Black,
@@ -371,7 +377,7 @@ class AppleParameterSwapHardwareTest {
               displaySize = SOURCE,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,

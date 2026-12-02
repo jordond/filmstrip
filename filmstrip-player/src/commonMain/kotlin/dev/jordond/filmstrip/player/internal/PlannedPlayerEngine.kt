@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SetCompositionCallback
@@ -17,7 +18,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * A [BasePlayerEngine] that lowers each edit it is handed into a preview plan against a [PreviewQualityPolicy].
@@ -29,10 +29,10 @@ import kotlin.time.Duration.Companion.seconds
  *
  * [setQualityPolicy] and [setExportSpec] plan the last edit asked for against the new value. A new policy moves the
  * rendered frame, which moves the output format, and no backend can swap that inside a running graph, so it always
- * rebuilds. A new spec at the grade already standing touches nothing and one at another grade rebuilds. A plan either
- * of them gets refused reaches the listeners and leaves the graph and [loaded] where they are. The next plan to go
- * through rebuilds, which clears the refusal from the status. A load in flight when either changes finishes first and
- * is planned again once it has.
+ * rebuilds. A new spec at the grade and frame rate already standing touches nothing, and one that moves either
+ * rebuilds. A plan either of them gets refused reaches the listeners and leaves the graph and [loaded] where they are.
+ * The next plan to go through rebuilds, which clears the refusal from the status. A load in flight when either changes
+ * finishes first and is planned again once it has.
  *
  * @param P The plan this backend builds its graph from.
  * @param parent The scope this engine's own is a child of.
@@ -113,7 +113,7 @@ internal abstract class PlannedPlayerEngine<P : PlannedPreview>(
       ?.resolved
       ?.output
       ?.frameRate
-      ?.let { 1.seconds / it }
+      ?.period
   }
 
   final override fun landingOf(target: Duration): Duration = plan?.resolved?.seekLandingOf(target) ?: target
@@ -160,11 +160,12 @@ internal abstract class PlannedPlayerEngine<P : PlannedPreview>(
       }
 
     // Only new inputs or a failure bring an equal edit here with a graph standing. A new policy always costs a rebuild,
-    // whatever the edit did, a new spec costs one only when it moves the grade, and a failure always costs one.
+    // whatever the edit did, a new spec costs one only when it moves the grade or the grid, and a failure always costs
+    // one.
     val replanned = change == CompositionDiff.Equal && isGraphStanding
     val repolicied = inputs.policy != planned.policy
     val failing = standingRefused || isFailed
-    if (replanned && !repolicied && !failing && plan?.resolved?.sameGradeAs(next.resolved) == true) {
+    if (replanned && !repolicied && !failing && plan?.resolved?.drawsLike(next.resolved) == true) {
       planned = inputs
       return pending.settle(SetCompositionResult.Success(next.resolved.duration))
     }
@@ -182,8 +183,8 @@ internal abstract class PlannedPlayerEngine<P : PlannedPreview>(
     }
   }
 
-  private fun ResolvedComposition.sameGradeAs(other: ResolvedComposition): Boolean =
-    hdr == other.hdr && hdrTransfer == other.hdrTransfer
+  private fun ResolvedComposition.drawsLike(other: ResolvedComposition): Boolean =
+    hdr == other.hdr && hdrTransfer == other.hdrTransfer && output.frameRate == other.output.frameRate
 
   /**
    * Applies one lowered plan, rebuilding only what [change] actually costs, and records [loaded] and [plan].

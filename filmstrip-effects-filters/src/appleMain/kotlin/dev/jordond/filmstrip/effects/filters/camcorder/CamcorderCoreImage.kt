@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.effects.filters.camcorder
 import dev.jordond.filmstrip.effect.CoreImageEffect
 import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effects.color.inCodesOf
+import dev.jordond.filmstrip.media.FrameRate
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -27,7 +28,7 @@ import kotlin.time.Duration
  */
 internal fun camcorderEffect(
   camcorder: Camcorder,
-  frameRate: Float?,
+  frameRate: FrameRate?,
 ): PlatformEffect = PlatformEffect(camcorderStep(CamcorderOsd(camcorder, frameRate)))
 
 /**

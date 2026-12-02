@@ -24,12 +24,14 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -76,7 +78,11 @@ class BrowserClipCanvasMediaTest {
 
       val preview = previewOf(composition)
       try {
-        val drawn = preview.frameAt(outputSlotTime(written.lastIndex.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val drawn =
+          preview
+            .frameAt(
+              outputSlotTime(written.lastIndex.toLong(), FrameRate.of(FRAME_RATE)),
+            ).shouldNotBeNull()
         for ((x, y) in PROBES) {
           assertReads(frame.at(x, y), drawn.at(x, y), "the preview at ($x, $y)", Rgb.DEFAULT_TOLERANCE.toFloat())
         }
@@ -208,7 +214,12 @@ class BrowserClipCanvasMediaTest {
               audio = AudioSpec.Remove,
               fill = Fill.Solid(SLATE_ARGB),
             )
-          val spec = ExportSpec(bitrate = MEASURING_BITRATE, audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
+          val spec =
+            ExportSpec(
+              videoRate = VideoRate.Fixed(MEASURING_BITRATE),
+              audioCodec = AudioCodec.None,
+              hdr = HdrMode.KeepHdr,
+            )
           val frame =
             decodeTenBitFrames(outputOf(exportOf(composition, MediaSink.Uri(""), spec)), transfer)
               .lastOrNull()
@@ -289,7 +300,12 @@ class BrowserClipCanvasMediaTest {
 }
 
 private suspend fun quadrantClip(): ByteArray =
-  makePixelClip(width = SOURCE.width, height = SOURCE.height, frames = FRAMES, frameRate = FRAME_RATE) { _, x, y ->
+  makePixelClip(
+    width = SOURCE.width,
+    height = SOURCE.height,
+    frames = FRAMES,
+    frameRate = FrameRate.of(FRAME_RATE),
+  ) { _, x, y ->
     quadrantAt((x + 0.5) / SOURCE.width to (y + 0.5) / SOURCE.height)
   }
 

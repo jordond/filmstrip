@@ -18,7 +18,9 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.test.AuthoredColors
@@ -116,7 +118,7 @@ class AndroidOverlayPictureAtExportMediaTest {
       withClue("read $zero at time zero") {
         (distance(zero, AuthoredColors.MID_GREEN) < distance(zero, AuthoredColors.MID_GREY)) shouldBe true
       }
-      val file = File(finished.output.shouldBeInstanceOf<MediaSink.Path>().path)
+      val file = File(finished.output.shouldBeInstanceOf<MediaOutput.File>().path)
       val bitmap = probe.frame(file, GIF_LATER)
       val argb = bitmap.getPixel((middleX * bitmap.width).toInt(), (middleY * bitmap.height).toInt())
       val later = Triple((argb shr 16) and 0xFF, (argb shr 8) and 0xFF, argb and 0xFF)
@@ -147,7 +149,7 @@ class AndroidOverlayPictureAtExportMediaTest {
         layoutSize = Size(320, 180),
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 1.seconds),
         opaque = NormalizedRect.Full,
         previewClock = null,

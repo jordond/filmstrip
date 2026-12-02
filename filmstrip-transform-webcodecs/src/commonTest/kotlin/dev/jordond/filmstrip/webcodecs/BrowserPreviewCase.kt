@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
@@ -27,7 +28,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 abstract class BrowserPreviewCase {
   internal suspend fun heldTailComposition(): Composition {
-    val bed = makeClip(width = WIDTH, height = HEIGHT, frames = BED_FRAMES, frameRate = FRAME_RATE)
+    val bed = makeClip(width = WIDTH, height = HEIGHT, frames = BED_FRAMES, frameRate = FrameRate.of(FRAME_RATE))
     return Composition(
       tracks =
         listOf(
@@ -43,7 +44,7 @@ abstract class BrowserPreviewCase {
 
   internal suspend fun resolve(
     composition: Composition,
-    frameRate: Int? = null,
+    frameRate: FrameRate? = null,
   ) = webCodecsExportEngine(
     components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
     prober = BrowserProber(),
@@ -68,7 +69,12 @@ abstract class BrowserPreviewCase {
    * different color rather than an indistinguishable one.
    */
   internal suspend fun rampClip(): ByteArray =
-    makeClip(width = WIDTH, height = HEIGHT, frames = FRAMES, frameRate = FRAME_RATE) { index, _ -> ramp(index) }
+    makeClip(
+      width = WIDTH,
+      height = HEIGHT,
+      frames = FRAMES,
+      frameRate = FrameRate.of(FRAME_RATE),
+    ) { index, _ -> ramp(index) }
 
   internal fun frameTime(index: Int): Duration = (index * MILLIS_PER_SECOND / FRAME_RATE).milliseconds
 

@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.imageMediaInfoOf
@@ -48,7 +49,7 @@ class SlotRepeatLoweringTest {
   @Test
   fun `an export opens a slowed item on a repeat of every slot its samples are held for`() {
     val clip = resolvedClip(30, 1.seconds, speed = 0.5)
-    val composition = resolvedTrack(listOf(clip), frameRate = 30)
+    val composition = resolvedTrack(listOf(clip), frameRate = FrameRate.of(30))
 
     val effects =
       composition
@@ -60,19 +61,19 @@ class SlotRepeatLoweringTest {
         .single()
         .effects
 
-    val expected = checkNotNull(ShownFrames.of(clip, bounds, 30)).repeatsUs
+    val expected = checkNotNull(ShownFrames.of(clip, bounds, FrameRate.of(30))).repeatsUs
     expected.shouldNotBeEmpty()
     val repeat = effects.videoEffects.first().shouldBeInstanceOf<SlotRepeat>()
     repeat.repeatsUs shouldBe expected
     repeat.startUs shouldBe 0L
-    repeat.toleranceUs shouldBe slotRepeatToleranceUs(30)
+    repeat.toleranceUs shouldBe slotRepeatToleranceUs(FrameRate.of(30))
   }
 
   @Test
   fun `an item is keyed to where it starts on the timeline`() {
     val first = resolvedClip(30, 1.seconds, speed = 0.5, source = "first.mp4")
     val second = resolvedClip(30, 1.seconds, speed = 0.5, at = first.span.endExclusive!!, source = "second.mp4")
-    val composition = resolvedTrack(listOf(first, second), frameRate = 30)
+    val composition = resolvedTrack(listOf(first, second), frameRate = FrameRate.of(30))
 
     val items =
       composition
@@ -87,13 +88,16 @@ class SlotRepeatLoweringTest {
         .shouldBeInstanceOf<SlotRepeat>()
         .startUs
     } shouldBe
-      listOf(0L, outputSlotTime(outputSlotOf(first.span.endExclusive!!, 30), 30).inWholeMicroseconds)
+      listOf(
+        0L,
+        outputSlotTime(outputSlotOf(first.span.endExclusive!!, FrameRate.of(30)), FrameRate.of(30)).inWholeMicroseconds,
+      )
   }
 
   @Test
   fun `an export lays no repeat on an item that shows each sample once`() {
     val clip = resolvedClip(30, 1.seconds)
-    val composition = resolvedTrack(listOf(clip), frameRate = 30)
+    val composition = resolvedTrack(listOf(clip), frameRate = FrameRate.of(30))
 
     val effects =
       composition
@@ -114,7 +118,7 @@ class SlotRepeatLoweringTest {
     val clip = resolvedClip(30, 1.seconds, speed = 0.5)
 
     val effects =
-      resolvedTrack(listOf(clip), frameRate = 30)
+      resolvedTrack(listOf(clip), frameRate = FrameRate.of(30))
         .toMedia3(Media3ClipReads.None)
         .sequences
         .first()
@@ -128,7 +132,7 @@ class SlotRepeatLoweringTest {
   @Test
   fun `a player opens a slowed item on a repeat of every slot its samples are held for`() {
     val clip = resolvedClip(30, 1.seconds, speed = 0.5)
-    val composition = resolvedTrack(listOf(clip), frameRate = 30)
+    val composition = resolvedTrack(listOf(clip), frameRate = FrameRate.of(30))
 
     val item =
       composition
@@ -148,13 +152,13 @@ class SlotRepeatLoweringTest {
   // before starts earlier than the exact lengths say. An export lays by the exact lengths.
   @Test
   fun `a player keys an item by the lengths it holds the stills before it for`() {
-    val stills = (0 until STILLS).map { still(at = outputSlotTime(it.toLong(), 30)) }
-    val clip = resolvedClip(30, 1.seconds, speed = 0.5, at = outputSlotTime(STILLS.toLong(), 30))
-    val track = resolvedTrack(stills + clip, frameRate = 30)
+    val stills = (0 until STILLS).map { still(at = outputSlotTime(it.toLong(), FrameRate.of(30))) }
+    val clip = resolvedClip(30, 1.seconds, speed = 0.5, at = outputSlotTime(STILLS.toLong(), FrameRate.of(30)))
+    val track = resolvedTrack(stills + clip, frameRate = FrameRate.of(30))
     val reads = readsOf(listOf(clip), bounds)
 
     val held = STILLS * SLOT_MILLISECONDS * MICROS_PER_MILLISECOND
-    val exact = outputSlotTime(STILLS.toLong(), 30).inWholeMicroseconds
+    val exact = outputSlotTime(STILLS.toLong(), FrameRate.of(30)).inWholeMicroseconds
 
     startOfRepeat(track.toMedia3Preview(reads).composition) shouldBe held
     startOfRepeat(track.toMedia3(reads)) shouldBe exact
@@ -171,7 +175,7 @@ class SlotRepeatLoweringTest {
       .startUs
 
   private fun still(at: kotlin.time.Duration): ResolvedClip {
-    val length = outputSlotTime(1, 30)
+    val length = outputSlotTime(1, FrameRate.of(30))
     return ResolvedClip(
       source = MediaSource.Image(ImageSource.of("/fixtures/still.jpeg"), length),
       info = imageMediaInfoOf(Size(640, 360), EXIF_ORIENTATION_NORMAL, "jpeg", length),
@@ -190,9 +194,13 @@ class SlotRepeatLoweringTest {
   @Test
   fun `a reader draws a slot a held sample is shown on at that slot's own time`() {
     val clip = resolvedClip(30, 1.seconds, speed = 0.5)
-    val preview = resolvedTrack(listOf(clip), frameRate = 30).toMedia3Preview(readsOf(listOf(clip), bounds))
-    val first = outputSlotTime(0, 30)
-    val held = outputSlotTime(1, 30)
+    val preview =
+      resolvedTrack(
+        listOf(clip),
+        frameRate = FrameRate.of(30),
+      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+    val first = outputSlotTime(0, FrameRate.of(30))
+    val held = outputSlotTime(1, FrameRate.of(30))
 
     val (onFirst, onHeld) = preview.readbacksAt(listOf(first, held), revision = 1).shouldNotBeNull()
 
@@ -208,26 +216,41 @@ class SlotRepeatLoweringTest {
   @Test
   fun `a later slot of a held sample is seeked to through the slot its sample is written on`() {
     val clip = resolvedClip(30, 1.seconds, speed = 0.5)
-    val preview = resolvedTrack(listOf(clip), frameRate = 30).toMedia3Preview(readsOf(listOf(clip), bounds))
+    val preview =
+      resolvedTrack(
+        listOf(clip),
+        frameRate = FrameRate.of(30),
+      ).toMedia3Preview(readsOf(listOf(clip), bounds))
 
-    preview.firstSlotOf(outputSlotTime(0, 30)) shouldBe outputSlotTime(0, 30)
-    preview.firstSlotOf(outputSlotTime(1, 30)) shouldBe outputSlotTime(0, 30)
-    preview.firstSlotOf(outputSlotTime(2, 30)) shouldBe outputSlotTime(2, 30)
-    preview.firstSlotOf(outputSlotTime(3, 30)) shouldBe outputSlotTime(2, 30)
+    preview.firstSlotOf(outputSlotTime(0, FrameRate.of(30))) shouldBe outputSlotTime(0, FrameRate.of(30))
+    preview.firstSlotOf(outputSlotTime(1, FrameRate.of(30))) shouldBe outputSlotTime(0, FrameRate.of(30))
+    preview.firstSlotOf(outputSlotTime(2, FrameRate.of(30))) shouldBe outputSlotTime(2, FrameRate.of(30))
+    preview.firstSlotOf(outputSlotTime(3, FrameRate.of(30))) shouldBe outputSlotTime(2, FrameRate.of(30))
   }
 
   @Test
   fun `a clip that holds nothing is seeked to where it is asked`() {
     val clip = resolvedClip(30, 1.seconds)
-    val preview = resolvedTrack(listOf(clip), frameRate = 30).toMedia3Preview(readsOf(listOf(clip), bounds))
+    val preview =
+      resolvedTrack(
+        listOf(clip),
+        frameRate = FrameRate.of(30),
+      ).toMedia3Preview(readsOf(listOf(clip), bounds))
 
-    (0L..5L).forEach { preview.firstSlotOf(outputSlotTime(it, 30)) shouldBe outputSlotTime(it, 30) }
+    (0L..5L).forEach {
+      preview.firstSlotOf(outputSlotTime(it, FrameRate.of(30))) shouldBe
+        outputSlotTime(it, FrameRate.of(30))
+    }
   }
 
   @Test
   fun `a preview pins a repeat it rests on and lets go of any other slot`() {
     val clip = resolvedClip(30, 1.seconds, speed = 0.5)
-    val preview = resolvedTrack(listOf(clip), frameRate = 30).toMedia3Preview(readsOf(listOf(clip), bounds))
+    val preview =
+      resolvedTrack(
+        listOf(clip),
+        frameRate = FrameRate.of(30),
+      ).toMedia3Preview(readsOf(listOf(clip), bounds))
     val repeat =
       preview.composition.sequences
         .first()
@@ -237,11 +260,11 @@ class SlotRepeatLoweringTest {
         .first()
         .shouldBeInstanceOf<SlotRepeat>()
 
-    preview.pinSlot(outputSlotTime(1, 30))
-    repeat.pin.shouldNotBeNull().atUs shouldBe outputSlotTime(1, 30).inWholeMicroseconds
-    preview.pinSlot(outputSlotTime(2, 30))
+    preview.pinSlot(outputSlotTime(1, FrameRate.of(30)))
+    repeat.pin.shouldNotBeNull().atUs shouldBe outputSlotTime(1, FrameRate.of(30)).inWholeMicroseconds
+    preview.pinSlot(outputSlotTime(2, FrameRate.of(30)))
     repeat.pin.shouldNotBeNull().atUs shouldBe null
-    preview.pinSlot(outputSlotTime(3, 30))
+    preview.pinSlot(outputSlotTime(3, FrameRate.of(30)))
     preview.pinSlot(null)
     repeat.pin.shouldNotBeNull().atUs shouldBe null
   }

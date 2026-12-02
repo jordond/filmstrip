@@ -9,6 +9,7 @@ import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.Format
 import androidx.media3.common.util.ExperimentalApi
+import androidx.media3.transformer.AudioEncoderSettings
 import androidx.media3.transformer.Codec
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EncoderSelector
@@ -21,6 +22,7 @@ import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 
 /**
  * A [Codec.EncoderFactory] that tags an SDR video with the color its encoder really writes.
@@ -60,7 +62,7 @@ internal class EncoderColor(
   private val probe: EncoderColorProbe,
   private val log: (String) -> Unit = { Log.w(TAG, it) },
   private val sdkInt: Int = Build.VERSION.SDK_INT,
-  private val frameRate: Int? = null,
+  private val frameRate: FrameRate? = null,
 ) : Codec.EncoderFactory {
   /**
    * The encoder whose output was tagged with another color than media3 asked for, or null while none was.
@@ -94,7 +96,14 @@ internal class EncoderColor(
     format: Format,
     logSessionId: LogSessionId?,
   ): Codec {
-    val paced = if (frameRate == null) format else format.buildUpon().setFrameRate(frameRate.toFloat()).build()
+    val paced =
+      if (frameRate ==
+        null
+      ) {
+        format
+      } else {
+        format.buildUpon().setFrameRate(frameRate.toDouble().toFloat()).build()
+      }
     val made =
       if (paced.colorInfo?.isSdrBt601() == true) {
         paced.buildUpon().setColorInfo(ColorInfo.SDR_BT709_LIMITED).build()
@@ -152,10 +161,10 @@ internal class EncoderColor(
 
 /**
  * The [DefaultEncoderFactory] an export on [context] picks its encoders with, asking the video encoder for [bitrate]
- * and a key frame every [keyFrameSeconds].
+ * and a key frame every [keyFrameSeconds], and the audio encoder for [audioBitrate].
  *
- * Both are the plan's own. The planner holds the bitrate at or under the encoder's ceiling, and media3 still clamps
- * it to the encoder's range, which can raise a rate below the encoder's floor. A copy carries neither and leaves
+ * All three are the plan's own. The planner holds the bitrate at or under the encoder's ceiling, and media3 still
+ * clamps it to the encoder's range, which can raise a rate below the encoder's floor. A copy carries neither and leaves
  * media3's settings alone.
  * [pinnedEncoderFactory] builds from the same settings, so an encoder made again by name is set up as the first was.
  */
@@ -163,7 +172,8 @@ internal fun encoderFactory(
   context: Context,
   bitrate: Bitrate?,
   keyFrameSeconds: Float?,
-): Codec.EncoderFactory = encoderFactoryBuilder(context, bitrate, keyFrameSeconds).build()
+  audioBitrate: Bitrate?,
+): Codec.EncoderFactory = encoderFactoryBuilder(context, bitrate, keyFrameSeconds, audioBitrate).build()
 
 /**
  * A [DefaultEncoderFactory] for [context] whose video encoder selector offers only the encoder named [encoder], built
@@ -176,8 +186,9 @@ internal fun pinnedEncoderFactory(
   encoder: String,
   bitrate: Bitrate?,
   keyFrameSeconds: Float?,
+  audioBitrate: Bitrate?,
 ): Codec.EncoderFactory =
-  encoderFactoryBuilder(context, bitrate, keyFrameSeconds)
+  encoderFactoryBuilder(context, bitrate, keyFrameSeconds, audioBitrate)
     .setVideoEncoderSelector { mimeType ->
       ImmutableList.copyOf(EncoderSelector.DEFAULT.selectEncoderInfos(mimeType).filter { it.name == encoder })
     }.build()
@@ -209,16 +220,27 @@ internal fun videoEncoderSettings(
  * it in. Null when the plan settled none.
  */
 internal fun keyFrameSecondsOf(output: OutputFormat): Float? =
-  output.keyFrameSpacing?.let { it.toFloat() / output.frameRate }
+  output.keyFrameSpacing?.let { (it / output.frameRate.toDouble()).toFloat() }
+
+/**
+ * The audio encoder settings that ask for [bitrate], or media3's defaults when it is null.
+ *
+ * A copy carries none, and media3 reads settings other than its defaults as a reason to encode the audio.
+ */
+internal fun audioEncoderSettings(bitrate: Bitrate?): AudioEncoderSettings =
+  bitrate?.let { AudioEncoderSettings.Builder().setBitrate(it.bitsPerSecond.toInt()).build() }
+    ?: AudioEncoderSettings.DEFAULT
 
 private fun encoderFactoryBuilder(
   context: Context,
   bitrate: Bitrate?,
   keyFrameSeconds: Float?,
+  audioBitrate: Bitrate?,
 ): DefaultEncoderFactory.Builder =
   DefaultEncoderFactory
     .Builder(context)
     .setRequestedVideoEncoderSettings(videoEncoderSettings(bitrate, keyFrameSeconds))
+    .setRequestedAudioEncoderSettings(audioEncoderSettings(audioBitrate))
 
 /**
  * An encoder [EncoderColor] tagged with the color it writes in place of the one media3 asked for.

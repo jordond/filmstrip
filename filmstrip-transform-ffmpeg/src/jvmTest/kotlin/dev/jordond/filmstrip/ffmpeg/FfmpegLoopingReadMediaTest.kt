@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -151,7 +152,7 @@ class FfmpegLoopingReadMediaTest {
           edits.laid[1]
             .span.endExclusive
             .shouldNotBeNull()
-            .toDouble(DurationUnit.SECONDS) * rate
+            .toDouble(DurationUnit.SECONDS) * rate.toDouble()
         ).toInt()
 
       val looped = draw.framesAs(edits.looped, Duration.ZERO, slots, SPEC) { md5(it) }
@@ -169,7 +170,7 @@ class FfmpegLoopingReadMediaTest {
     val looped: Composition,
     val plain: Composition,
     val laid: List<ResolvedClip>,
-    val frameRate: Int,
+    val frameRate: FrameRate,
   )
 
   // Two and a half passes under a bed that sets the run, so the last pass is cut. The plain track's clips take their

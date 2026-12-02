@@ -45,7 +45,7 @@ internal fun ImageOverlay.sharedAnimation(
           if (refusal != null) {
             AnimatedCellsRead.Refused(refusal)
           } else {
-            read.cellsFor(attributes.hdrTransfer, Duration.ZERO, checkNotNull(attributes.gridRate))
+            read.cellsFor(attributes.hdrTransfer, Duration.ZERO, checkNotNull(attributes.frameRate))
           },
         )
       }

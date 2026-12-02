@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -78,7 +79,9 @@ class AppleLoopWrapMediaTest {
 
   @Test
   fun `a range changed while a wrap is in flight lands on the new range's first slot`(): TestResult =
-    landsOnTheRangeStanding(TimeRange.of(outputSlotTime(MOVED_FIRST_SLOT, FIXTURE_FRAME_RATE), LOOP_END_ROUNDS_DOWN))
+    landsOnTheRangeStanding(
+      TimeRange.of(outputSlotTime(MOVED_FIRST_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)), LOOP_END_ROUNDS_DOWN),
+    )
 
   @Test
   fun `a range cleared while a wrap is in flight keeps its landing`(): TestResult = landsOnTheRangeStanding(null)
@@ -94,8 +97,12 @@ class AppleLoopWrapMediaTest {
       withEngine(engine) { recorder ->
         val duration = loadFixture(engine, recorder)
         val range =
-          TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, FIXTURE_FRAME_RATE) + FIXTURE_FRAME_STEP / 3, LOOP_END_ROUNDS_UP)
-        val wrap = loopWrapOf(range, duration, FIXTURE_FRAME_RATE) ?: fail("The loop range has nothing to loop.")
+          TimeRange.of(
+            outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP / 3,
+            LOOP_END_ROUNDS_UP,
+          )
+        val wrap =
+          loopWrapOf(range, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("The loop range has nothing to loop.")
         approach(engine, recorder, wrap)
         engine.setLoopRange(range)
 
@@ -126,7 +133,7 @@ class AppleLoopWrapMediaTest {
           .drop(eventsMark)
           .dropWhile { it !is PlaybackEvent.RangeLooped }
           .filterIsInstance<PlaybackEvent.SeekCompleted>()[1]
-          .position shouldBe outputSlotTime(wrap.firstSlot + 1, FIXTURE_FRAME_RATE)
+          .position shouldBe outputSlotTime(wrap.firstSlot + 1, FrameRate.of(FIXTURE_FRAME_RATE))
       }
     }
 
@@ -144,8 +151,8 @@ class AppleLoopWrapMediaTest {
           .awaitComposition(appleFixtureComposition(listOf(Brightness(DIM))))
           .shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val superseded = outputSlotTime(SUPERSEDED_SLOT, FIXTURE_FRAME_RATE)
-        val start = outputSlotTime(LOAD_START_SLOT, FIXTURE_FRAME_RATE)
+        val superseded = outputSlotTime(SUPERSEDED_SLOT, FrameRate.of(FIXTURE_FRAME_RATE))
+        val start = outputSlotTime(LOAD_START_SLOT, FrameRate.of(FIXTURE_FRAME_RATE))
         val loads = engine.platformLoads
 
         val seeker = SeekOnPreviewInfo(engine, superseded)
@@ -180,9 +187,10 @@ class AppleLoopWrapMediaTest {
       val engine = AppleEngineUnderTest(scope) { _, _ -> }.engine
       withEngine(engine) { recorder ->
         val duration = loadFixture(engine, recorder)
-        val start = outputSlotOf(duration, FIXTURE_FRAME_RATE) - END_LAP_SLOTS
-        val range = TimeRange(outputSlotTime(start, FIXTURE_FRAME_RATE) + FIXTURE_FRAME_STEP / 3, null)
-        val wrap = loopWrapOf(range, duration, FIXTURE_FRAME_RATE) ?: fail("The loop range has nothing to loop.")
+        val start = outputSlotOf(duration, FrameRate.of(FIXTURE_FRAME_RATE)) - END_LAP_SLOTS
+        val range = TimeRange(outputSlotTime(start, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP / 3, null)
+        val wrap =
+          loopWrapOf(range, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("The loop range has nothing to loop.")
         wrap.reachesEnd shouldBe true
 
         approach(engine, recorder, wrap)
@@ -239,10 +247,18 @@ class AppleLoopWrapMediaTest {
       val engine = AppleEngineUnderTest(scope) { _, _ -> }.engine
       withEngine(engine) { recorder ->
         val duration = loadFixture(engine, recorder)
-        val start = if (end == null) outputSlotOf(duration, FIXTURE_FRAME_RATE) - END_LAP_SLOTS else LOOP_FIRST_SLOT
-        val range = TimeRange(outputSlotTime(start, FIXTURE_FRAME_RATE) + FIXTURE_FRAME_STEP / 3, end)
-        val wrap = loopWrapOf(range, duration, FIXTURE_FRAME_RATE) ?: fail("The loop range has nothing to loop.")
-        val firstSlot = outputSlotTime(wrap.firstSlot, FIXTURE_FRAME_RATE)
+        val start =
+          if (end ==
+            null
+          ) {
+            outputSlotOf(duration, FrameRate.of(FIXTURE_FRAME_RATE)) - END_LAP_SLOTS
+          } else {
+            LOOP_FIRST_SLOT
+          }
+        val range = TimeRange(outputSlotTime(start, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP / 3, end)
+        val wrap =
+          loopWrapOf(range, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("The loop range has nothing to loop.")
+        val firstSlot = outputSlotTime(wrap.firstSlot, FrameRate.of(FIXTURE_FRAME_RATE))
         wrap.reachesEnd shouldBe (end == null)
         if (end != null) wrap.lastSlot shouldBe LOOP_END_SLOT - 1
 
@@ -293,10 +309,14 @@ class AppleLoopWrapMediaTest {
       withEngine(engine) { recorder ->
         val duration = loadFixture(engine, recorder)
         val range =
-          TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, FIXTURE_FRAME_RATE) + FIXTURE_FRAME_STEP / 3, LOOP_END_ROUNDS_UP)
-        val wrap = loopWrapOf(range, duration, FIXTURE_FRAME_RATE) ?: fail("The loop range has nothing to loop.")
-        val landingWrap = next?.let { loopWrapOf(it, duration, FIXTURE_FRAME_RATE) } ?: wrap
-        val landing = outputSlotTime(landingWrap.firstSlot, FIXTURE_FRAME_RATE)
+          TimeRange.of(
+            outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP / 3,
+            LOOP_END_ROUNDS_UP,
+          )
+        val wrap =
+          loopWrapOf(range, duration, FrameRate.of(FIXTURE_FRAME_RATE)) ?: fail("The loop range has nothing to loop.")
+        val landingWrap = next?.let { loopWrapOf(it, duration, FrameRate.of(FIXTURE_FRAME_RATE)) } ?: wrap
+        val landing = outputSlotTime(landingWrap.firstSlot, FrameRate.of(FIXTURE_FRAME_RATE))
         if (next != null) landingWrap.firstSlot shouldBeLessThan wrap.firstSlot
 
         approach(engine, recorder, wrap)
@@ -349,8 +369,8 @@ class AppleLoopWrapMediaTest {
     recorder: ContractRecorder,
     wrap: LoopWrap,
   ) {
-    val approach = outputSlotTime(wrap.lastSlot - APPROACH_SLOTS, FIXTURE_FRAME_RATE)
-    approach shouldBeGreaterThan outputSlotTime(wrap.firstSlot, FIXTURE_FRAME_RATE)
+    val approach = outputSlotTime(wrap.lastSlot - APPROACH_SLOTS, FrameRate.of(FIXTURE_FRAME_RATE))
+    approach shouldBeGreaterThan outputSlotTime(wrap.firstSlot, FrameRate.of(FIXTURE_FRAME_RATE))
     val seeks = recorder.seekCompletions.size
     engine.seekTo(approach, SeekAccuracy.Exact)
     awaitContract("the seek into the loop range to land") { recorder.seekCompletions.size > seeks }
@@ -407,8 +427,10 @@ class AppleLoopWrapMediaTest {
     const val END_LAP_SLOTS = 10L
 
     // Two fifths of a slot either side of LOOP_END_SLOT, so one end rounds down onto it and one rounds up.
-    val LOOP_END_ROUNDS_DOWN: Duration = outputSlotTime(LOOP_END_SLOT, FIXTURE_FRAME_RATE) + FIXTURE_FRAME_STEP * 2 / 5
-    val LOOP_END_ROUNDS_UP: Duration = outputSlotTime(LOOP_END_SLOT, FIXTURE_FRAME_RATE) - FIXTURE_FRAME_STEP * 2 / 5
+    val LOOP_END_ROUNDS_DOWN: Duration =
+      outputSlotTime(LOOP_END_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP * 2 / 5
+    val LOOP_END_ROUNDS_UP: Duration =
+      outputSlotTime(LOOP_END_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) - FIXTURE_FRAME_STEP * 2 / 5
 
     // How far before the range's last slot playback starts, so the first lap is short.
     const val APPROACH_SLOTS = 3

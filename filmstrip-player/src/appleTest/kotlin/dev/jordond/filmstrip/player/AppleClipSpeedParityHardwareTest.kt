@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.avfoundation.avFoundationBackend
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
@@ -41,7 +42,7 @@ internal object AppleClipParity : ClipParityBackend {
 
   override val fixtureClip: MediaSource = MediaSource.of(appleFixtureClip())
 
-  override val frameRate: Int = FIXTURE_FRAME_RATE
+  override val frameRate: FrameRate = FrameRate.of(FIXTURE_FRAME_RATE)
 
   override fun createEngine(scope: CoroutineScope): PlayerEngine =
     AvPlayerEngine(

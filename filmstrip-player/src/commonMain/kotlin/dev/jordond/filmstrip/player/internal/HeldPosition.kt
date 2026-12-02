@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlin.time.Duration
 
@@ -25,7 +26,7 @@ import kotlin.time.Duration
 internal fun heldPosition(
   current: Duration,
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
   loopRange: TimeRange?,
   playing: Boolean,
 ): Duration {

@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
@@ -305,7 +306,7 @@ class CamcorderCoreImageHardwareTest {
       layoutSize = size,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = FRAME_RATE,
+      frameRate = FrameRate.of(FRAME_RATE.toInt()),
       span = TimeRange(Duration.ZERO, SPAN),
       opaque = NormalizedRect.Full,
       previewClock = null,
@@ -325,7 +326,7 @@ class CamcorderCoreImageHardwareTest {
             OsdElement.Clock(),
           ),
         ),
-        FRAME_RATE,
+        FrameRate.of(FRAME_RATE.toInt()),
       )
     val BLINK_ON = 250.milliseconds
     val BEFORE_SECOND = 1_900.milliseconds

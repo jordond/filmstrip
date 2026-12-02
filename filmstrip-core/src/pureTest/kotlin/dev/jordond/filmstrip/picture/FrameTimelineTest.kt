@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.picture
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -18,7 +19,7 @@ class FrameTimelineTest {
   fun uniformFramesShowInOrderOnTheirOwnSlots() {
     val timeline = FrameTimeline.uniform(12, 1.seconds / 30, FramePlays.Forever)
 
-    (0L until 12L).map { timeline.frameOnSlot(Duration.ZERO, it, 30) } shouldBe (0..11).toList()
+    (0L until 12L).map { timeline.frameOnSlot(Duration.ZERO, it, FrameRate.of(30)) } shouldBe (0..11).toList()
   }
 
   @Test
@@ -27,8 +28,8 @@ class FrameTimelineTest {
 
     val shown =
       (0L until 12L).map {
-        val truncated = outputSlotTime(it, 30).inWholeMicroseconds.microseconds
-        timeline.frameAt(Duration.ZERO, truncated, 30)
+        val truncated = outputSlotTime(it, FrameRate.of(30)).inWholeMicroseconds.microseconds
+        timeline.frameAt(Duration.ZERO, truncated, FrameRate.of(30))
       }
 
     shown shouldBe (0..11).toList()
@@ -39,9 +40,9 @@ class FrameTimelineTest {
     val timeline = FrameTimeline.uniform(12, 1.seconds / 60, FramePlays.Forever)
 
     for (slot in 499_900L..500_100L) {
-      timeline.frameOnSlot(Duration.ZERO, slot, 60) shouldBe (slot % 12).toInt()
+      timeline.frameOnSlot(Duration.ZERO, slot, FrameRate.of(60)) shouldBe (slot % 12).toInt()
     }
-    timeline.frameOnSlot(Duration.ZERO, 500_000L, 60) shouldBe (500_000 % 12)
+    timeline.frameOnSlot(Duration.ZERO, 500_000L, FrameRate.of(60)) shouldBe (500_000 % 12)
   }
 
   @Test
@@ -50,7 +51,8 @@ class FrameTimelineTest {
     val uniform = FrameTimeline.uniform(12, 1.seconds / 60, FramePlays.Forever)
 
     for (slot in 0L..2_000L) {
-      listed.frameOnSlot(Duration.ZERO, slot, 60) shouldBe uniform.frameOnSlot(Duration.ZERO, slot, 60)
+      listed.frameOnSlot(Duration.ZERO, slot, FrameRate.of(60)) shouldBe
+        uniform.frameOnSlot(Duration.ZERO, slot, FrameRate.of(60))
     }
     listed.cycle shouldBe uniform.cycle
   }
@@ -60,10 +62,11 @@ class FrameTimelineTest {
     for (rate in listOf(24, 30, 60)) {
       val timeline = FrameTimeline(delays, FramePlays.Forever)
       val cycle = delays.fold(Duration.ZERO) { sum, delay -> sum + delay }
-      val lastSlot = outputSlotOf(cycle * 3, rate)
+      val lastSlot = outputSlotOf(cycle * 3, FrameRate.of(rate))
 
       for (slot in 0L..lastSlot) {
-        timeline.frameOnSlot(Duration.ZERO, slot, rate) shouldBe walk(Duration.ZERO, slot, rate, 20)
+        timeline.frameOnSlot(Duration.ZERO, slot, FrameRate.of(rate)) shouldBe
+          walk(Duration.ZERO, slot, FrameRate.of(rate), 20)
       }
     }
   }
@@ -74,7 +77,7 @@ class FrameTimelineTest {
     val timeline = FrameTimeline(delays, FramePlays.Forever)
 
     for (slot in 0L..200L) {
-      timeline.frameOnSlot(start, slot, 30) shouldBe walk(start, slot, 30, 20)
+      timeline.frameOnSlot(start, slot, FrameRate.of(30)) shouldBe walk(start, slot, FrameRate.of(30), 20)
     }
   }
 
@@ -82,8 +85,8 @@ class FrameTimelineTest {
   fun aSlotBeforeTheDrawnStartShowsFrameZero() {
     val timeline = FrameTimeline(delays, FramePlays.Forever)
 
-    timeline.frameOnSlot(1234.milliseconds, 0, 30) shouldBe 0
-    timeline.frameOnSlot(1234.milliseconds, 36, 30) shouldBe 0
+    timeline.frameOnSlot(1234.milliseconds, 0, FrameRate.of(30)) shouldBe 0
+    timeline.frameOnSlot(1234.milliseconds, 36, FrameRate.of(30)) shouldBe 0
   }
 
   @Test
@@ -91,9 +94,9 @@ class FrameTimelineTest {
     val timeline = FrameTimeline(delays, FramePlays.Forever)
 
     for (slot in 0L..200L) {
-      val late = outputSlotTime(slot, 30) + 16.milliseconds
-      timeline.frameAt(1234.milliseconds, late, 30) shouldBe
-        timeline.frameOnSlot(1234.milliseconds, outputSlotOf(late, 30), 30)
+      val late = outputSlotTime(slot, FrameRate.of(30)) + 16.milliseconds
+      timeline.frameAt(1234.milliseconds, late, FrameRate.of(30)) shouldBe
+        timeline.frameOnSlot(1234.milliseconds, outputSlotOf(late, FrameRate.of(30)), FrameRate.of(30))
     }
   }
 
@@ -102,27 +105,27 @@ class FrameTimelineTest {
     val timeline =
       FrameTimeline(listOf(100.milliseconds, 5.milliseconds, 100.milliseconds, 100.milliseconds), FramePlays.Forever)
 
-    timeline.frameOnSlot(Duration.ZERO, 2, 30) shouldBe 0
-    timeline.frameOnSlot(Duration.ZERO, 3, 30) shouldBe 2
-    timeline.frameOnSlot(Duration.ZERO, 6, 30) shouldBe 3
+    timeline.frameOnSlot(Duration.ZERO, 2, FrameRate.of(30)) shouldBe 0
+    timeline.frameOnSlot(Duration.ZERO, 3, FrameRate.of(30)) shouldBe 2
+    timeline.frameOnSlot(Duration.ZERO, 6, FrameRate.of(30)) shouldBe 3
   }
 
   @Test
   fun timesHoldsTheLastFrameAfterTheFinalCycle() {
     val timeline = FrameTimeline.uniform(4, 1.seconds / 30, FramePlays.Times(3))
 
-    timeline.frameOnSlot(Duration.ZERO, 11, 30) shouldBe 3
-    timeline.frameOnSlot(Duration.ZERO, 12, 30) shouldBe 3
-    timeline.frameOnSlot(Duration.ZERO, 5_000_000, 30) shouldBe 3
-    timeline.frameOnSlot(Duration.ZERO, 6, 30) shouldBe 2
+    timeline.frameOnSlot(Duration.ZERO, 11, FrameRate.of(30)) shouldBe 3
+    timeline.frameOnSlot(Duration.ZERO, 12, FrameRate.of(30)) shouldBe 3
+    timeline.frameOnSlot(Duration.ZERO, 5_000_000, FrameRate.of(30)) shouldBe 3
+    timeline.frameOnSlot(Duration.ZERO, 6, FrameRate.of(30)) shouldBe 2
   }
 
   @Test
   fun foreverWrapsToTheFirstFrame() {
     val timeline = FrameTimeline.uniform(4, 1.seconds / 30, FramePlays.Forever)
 
-    timeline.frameOnSlot(Duration.ZERO, 4, 30) shouldBe 0
-    timeline.frameOnSlot(Duration.ZERO, 4_000_001, 30) shouldBe (4_000_001 % 4)
+    timeline.frameOnSlot(Duration.ZERO, 4, FrameRate.of(30)) shouldBe 0
+    timeline.frameOnSlot(Duration.ZERO, 4_000_001, FrameRate.of(30)) shouldBe (4_000_001 % 4)
   }
 
   @Test
@@ -152,7 +155,7 @@ class FrameTimelineTest {
   private fun walk(
     drawnStart: Duration,
     slot: Long,
-    rate: Int,
+    rate: FrameRate,
     cycles: Int,
   ): Int {
     var shown = 0

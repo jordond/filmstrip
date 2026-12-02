@@ -3,6 +3,7 @@ package dev.jordond.filmstrip
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.still.StillFormat
 import kotlin.time.Duration
@@ -233,6 +234,23 @@ public sealed interface FilmstripError {
     override val message: String,
   ) : FilmstripError {
     override val code: String get() = "unsupported_still_format"
+  }
+
+  /**
+   * The export asked for a container this backend does not write, or one that cannot carry a codec the spec names.
+   *
+   * Refused when the export is planned, before anything is written. Ask for another container, or leave
+   * [dev.jordond.filmstrip.export.ExportSpec.container] null to take the one the backend picks.
+   *
+   * @property container The container that was asked for.
+   * @property message A human-readable description naming the container and what it cannot do here.
+   */
+  @Poko
+  public class UnsupportedContainer(
+    public val container: Container,
+    override val message: String,
+  ) : FilmstripError {
+    override val code: String get() = "unsupported_container"
   }
 
   /**

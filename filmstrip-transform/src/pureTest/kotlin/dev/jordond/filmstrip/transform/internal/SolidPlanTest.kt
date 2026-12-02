@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.SOLIDS_NEED_A_FRAME
@@ -34,12 +35,12 @@ class SolidPlanTest {
 
   @Test
   fun `a leading solid leaves the frame and the frame rate to the clip after it`() {
-    val edit = composition(fixture.solidClip(), fixture.clip(size = Size(1280, 720), frameRate = 24f))
+    val edit = composition(fixture.solidClip(), fixture.clip(size = Size(1280, 720), frameRate = FrameRate.of(24)))
 
     val plan = fixture.plan(edit).shouldBeInstanceOf<Verdict.Capable>().plan
 
     plan.output.size shouldBe Size(1280, 720)
-    plan.output.frameRate shouldBe 24
+    plan.output.frameRate shouldBe FrameRate.of(24)
   }
 
   @Test

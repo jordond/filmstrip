@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.toFilmstripError
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -68,7 +69,7 @@ class EncoderColorTest {
   fun `the encoder is configured at the export's frame rate and keeps it through a retag`() {
     val factory = FakeFactory(names = listOf(SOFTWARE, SOFTWARE))
     val color =
-      EncoderColor(factory, { factory }, probe(BT601_LIMITED), logs::add, frameRate = EXPORT_RATE)
+      EncoderColor(factory, { factory }, probe(BT601_LIMITED), logs::add, frameRate = FrameRate.of(EXPORT_RATE))
 
     color.createForVideoEncoding(sdrFormat().buildUpon().setFrameRate(SOURCE_RATE).build(), null)
 

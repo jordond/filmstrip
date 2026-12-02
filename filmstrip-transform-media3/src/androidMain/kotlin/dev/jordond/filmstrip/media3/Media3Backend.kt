@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
 import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 
 /**
  * Registers the media3 export backend, so `plan`, `export` and `capabilities` work on Android.
@@ -85,7 +86,11 @@ public fun media3ExportEngine(
     // Every export here writes mp4, so a copy is allowed for exactly what mp4 carries.
     muxerAccepts = { info -> Mp4Copy.accepts(info) },
     copyLimit = ::media3CopyLimit,
+    containers = MEDIA3_CONTAINERS,
   )
+
+// media3's muxers write ISO BMFF MP4 only, so a MOV or WebM export is refused when it is planned.
+internal val MEDIA3_CONTAINERS: ContainerSupport = ContainerSupport.Mp4Only
 
 /**
  * The blocker media3 puts on copying [info]'s streams, or null when it can copy them.

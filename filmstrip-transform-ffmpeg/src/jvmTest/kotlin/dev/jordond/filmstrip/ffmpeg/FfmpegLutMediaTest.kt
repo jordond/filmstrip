@@ -2,9 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Clip
-import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.lut.CubeLut
 import dev.jordond.filmstrip.effects.filters.lut.Lut
@@ -20,6 +18,7 @@ import dev.jordond.filmstrip.ffmpeg.support.lumaCode
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
@@ -276,11 +275,11 @@ class FfmpegLutMediaTest {
   @Test
   fun `a clip lut runs under a held tail`() =
     runBlocking<Unit> {
-      val short = indexedClip(GRID_RATE, 1.seconds, blue = 200, sound = 1.seconds + 30.milliseconds)
-      val next = indexedClip(GRID_RATE, 2.seconds, blue = 60)
+      val short = indexedClip(FrameRate.of(GRID_RATE), 1.seconds, blue = 200, sound = 1.seconds + 30.milliseconds)
+      val next = indexedClip(FrameRate.of(GRID_RATE), 2.seconds, blue = 60)
       val sources = listOf(short, next).map { MediaSource.of(it.absolutePath) }
       val nextClip = Clip(sources[1], trim = TimeRange.of(Duration.ZERO, 1.seconds))
-      val spec = ExportSpec(frameRate = GRID_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
 
       val frame =
         draw.exportedFrame(

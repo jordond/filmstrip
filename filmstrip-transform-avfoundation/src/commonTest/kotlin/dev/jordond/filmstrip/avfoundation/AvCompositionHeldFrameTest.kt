@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -47,7 +48,7 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       val first = fixture("apple_export_a.mp4")
       val picture = videoEndOf(first)
       val lastTick = picture - MEDIA_TICK
-      val lastFrame = frameTimeOf(SOURCE_FRAMES.toLong() - 1, FRAME_RATE)
+      val lastFrame = frameTimeOf(SOURCE_FRAMES.toLong() - 1, FrameRate.of(FRAME_RATE))
       val resolved =
         resolvedComposition(
           clips =
@@ -57,7 +58,7 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
               clip(first, Size(640, 360), lastTick, lastTick + 1.seconds),
             ),
           duration = OUTLASTING + 2.seconds,
-          frameRate = GRID_RATE,
+          frameRate = FrameRate.of(GRID_RATE),
         )
       val laid = resolved.tracks.single().clips
 
@@ -65,8 +66,8 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
 
       val (overrunning, fitting, lastTickOnly) =
         laid.map { clip ->
-          val opens = gridTime(clip.span.start, GRID_RATE).asLaid()
-          val closes = gridTime(clip.span.end(), GRID_RATE).asLaid()
+          val opens = gridTime(clip.span.start, FrameRate.of(GRID_RATE)).asLaid()
+          val closes = gridTime(clip.span.end(), FrameRate.of(GRID_RATE)).asLaid()
           video.filter { it.start >= opens && it.start < closes } to closes
         }
       listOf(overrunning, lastTickOnly).forEach { (segments, closes) ->
@@ -102,15 +103,15 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
           .single()
       val tail = resolved.heldTail
       tail.isEmpty() shouldBe false
-      val lastCovered = outputSlotTime(tail.first - 1, GRID_RATE)
-      val frames = (0..SOURCE_FRAMES).map { frameTimeOf(it.toLong(), FRAME_RATE) }
+      val lastCovered = outputSlotTime(tail.first - 1, FrameRate.of(GRID_RATE))
+      val frames = (0..SOURCE_FRAMES).map { frameTimeOf(it.toLong(), FrameRate.of(FRAME_RATE)) }
       val target =
         sourceTimeOfSlot(
           primary.start,
           primary.span.start,
           primary.speed,
           tail.first - 1,
-          GRID_RATE,
+          FrameRate.of(GRID_RATE),
           primary.runStart,
         )
       val heldFrame = frames[checkNotNull(nearestSourceFrame(frames, target))]
@@ -118,7 +119,7 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       val composition = resolved.toAvComposition()
 
       val video = composition.segmentsOf(AVMediaTypeVideo)
-      video.last().end shouldBe outputSlotTime(tail.last + 1, GRID_RATE).asLaid()
+      video.last().end shouldBe outputSlotTime(tail.last + 1, FrameRate.of(GRID_RATE)).asLaid()
       video.forEach { segment ->
         withClue("a segment opens at ${segment.sourceStart}, past the $heldFrame frame the last slot shows") {
           (segment.sourceStart <= heldFrame.asLaid()).shouldBeTrue()
@@ -126,7 +127,12 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       }
       val held = video.last()
       withClue("the held frame's segment opens at ${held.start}") {
-        (held.start in lastCovered.asLaid()..outputSlotTime(tail.first, GRID_RATE).asLaid()).shouldBeTrue()
+        (
+          held.start in lastCovered.asLaid()..outputSlotTime(
+            tail.first,
+            FrameRate.of(GRID_RATE),
+          ).asLaid()
+        ).shouldBeTrue()
       }
       held.sourceStart shouldBe heldFrame.asLaid()
       held.sourceEnd shouldBe (held.sourceStart + MEDIA_TICK).asLaid()
@@ -156,10 +162,10 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       val composition = resolved.toAvComposition()
 
       val held = composition.segmentsOf(AVMediaTypeVideo).last()
-      held.sourceStart shouldBe frameTimeOf(SOURCE_FRAMES.toLong() - 1, FRAME_RATE).asLaid()
+      held.sourceStart shouldBe frameTimeOf(SOURCE_FRAMES.toLong() - 1, FrameRate.of(FRAME_RATE)).asLaid()
       withClue("the last frame is read past the $picture picture") { (held.sourceEnd <= picture).shouldBeTrue() }
-      held.end shouldBe outputSlotTime(tail.last + 1, GRID_RATE).asLaid()
-      composition.spans.last().heldFrom shouldBe outputSlotTime(tail.first - 1, GRID_RATE)
+      held.end shouldBe outputSlotTime(tail.last + 1, FrameRate.of(GRID_RATE)).asLaid()
+      composition.spans.last().heldFrom shouldBe outputSlotTime(tail.first - 1, FrameRate.of(GRID_RATE))
     }
 
   // Under a longer bed the plan draws on the grid, and at the source's own rate each slot's nearest frame is the one a
@@ -169,7 +175,8 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
     runTest {
       val first = fixture("apple_export_a.mp4")
       val bed = fixture("apple_export_long.mp4")
-      val resolved = underBed(clip(first, Size(640, 360), TRIM_FROM, TRIM_FROM + 1.seconds), bed, BED_RUN, FRAME_RATE)
+      val resolved =
+        underBed(clip(first, Size(640, 360), TRIM_FROM, TRIM_FROM + 1.seconds), bed, BED_RUN, FrameRate.of(FRAME_RATE))
       resolved.heldTail.isEmpty() shouldBe false
 
       val video = resolved.toAvComposition().segmentsOf(AVMediaTypeVideo)
@@ -193,9 +200,9 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       val composition = resolved.toAvComposition()
 
       val video = composition.segmentsOf(AVMediaTypeVideo)
-      video.last().end shouldBe outputSlotTime(tail.last + 1, GRID_RATE).asLaid()
+      video.last().end shouldBe outputSlotTime(tail.last + 1, FrameRate.of(GRID_RATE)).asLaid()
       video.none { it.empty } shouldBe true
-      composition.spans.single().heldFrom shouldBe outputSlotTime(tail.first - 1, GRID_RATE)
+      composition.spans.single().heldFrom shouldBe outputSlotTime(tail.first - 1, FrameRate.of(GRID_RATE))
     }
 
   // A trim from a third of a frame to most of one, moved onto later frames, so only the nearest frame's own time reads
@@ -209,13 +216,14 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       val laid = clip(first, Size(640, 360), trim.first, trim.second)
 
       val video =
-        resolvedComposition(listOf(laid), 20.milliseconds, frameRate = GRID_RATE)
+        resolvedComposition(listOf(laid), 20.milliseconds, frameRate = FrameRate.of(GRID_RATE))
           .toAvComposition()
           .segmentsOf(AVMediaTypeVideo)
 
       val held = video.single()
       held.start shouldBe Duration.ZERO
-      held.end shouldBe outputSlotTime(outputSlotsOf(laid.span, GRID_RATE).last + 1, GRID_RATE).asLaid()
+      held.end shouldBe
+        outputSlotTime(outputSlotsOf(laid.span, FrameRate.of(GRID_RATE)).last + 1, FrameRate.of(GRID_RATE)).asLaid()
       withClue("the read opens at ${held.sourceStart}, not inside frame 20") {
         (held.sourceStart in (sourceFrame * 20)..(sourceFrame * 21)).shouldBeTrue()
         (held.sourceEnd - held.sourceStart < sourceFrame).shouldBeTrue()
@@ -239,7 +247,7 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
     primary: ResolvedClip,
     bed: String,
     run: Duration,
-    frameRate: Int = GRID_RATE,
+    frameRate: FrameRate = FrameRate.of(GRID_RATE),
   ): ResolvedComposition {
     val single = resolvedComposition(listOf(primary), primary.outputDuration, frameRate)
     val audio =

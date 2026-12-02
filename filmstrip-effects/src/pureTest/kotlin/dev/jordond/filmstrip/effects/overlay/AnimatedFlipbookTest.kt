@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.picture.animated.ANIMATED_AVIF_REFUSED
@@ -41,8 +42,8 @@ class AnimatedFlipbookTest {
     for (frameRate in listOf(24, 30, 60)) {
       val slots = (timeline.cycle * 3).inWholeMilliseconds * frameRate / 1000 + frameRate
       for (slot in 0..slots) {
-        drawn.flipbook.cellOnSlot(Duration.ZERO, slot, frameRate) shouldBe
-          drawn.grid.cells[timeline.frameOnSlot(Duration.ZERO, slot, frameRate)]
+        drawn.flipbook.cellOnSlot(Duration.ZERO, slot, FrameRate.of(frameRate)) shouldBe
+          drawn.grid.cells[timeline.frameOnSlot(Duration.ZERO, slot, FrameRate.of(frameRate))]
       }
     }
   }
@@ -58,8 +59,8 @@ class AnimatedFlipbookTest {
       for ((index, delay) in delays.withIndex()) {
         val middle = start + delay.milliseconds / 2
         val slot = middle.inWholeMilliseconds * frameRate / 1000
-        drawn.flipbook.cellAt(Duration.ZERO, middle, frameRate) shouldBe drawn.grid.cells[index]
-        drawn.flipbook.cellOnSlot(Duration.ZERO, slot, frameRate) shouldBe drawn.grid.cells[index]
+        drawn.flipbook.cellAt(Duration.ZERO, middle, FrameRate.of(frameRate)) shouldBe drawn.grid.cells[index]
+        drawn.flipbook.cellOnSlot(Duration.ZERO, slot, FrameRate.of(frameRate)) shouldBe drawn.grid.cells[index]
         start += delay.milliseconds
       }
     }
@@ -71,9 +72,11 @@ class AnimatedFlipbookTest {
     val timeline = drawn.picture.timeline
 
     timeline.plays shouldBe FramePlays.Times(3)
-    drawn.flipbook.cellAt(Duration.ZERO, timeline.cycle * 2 + 10.milliseconds, 60) shouldBe drawn.grid.cells[0]
-    drawn.flipbook.cellAt(Duration.ZERO, timeline.cycle * 3 + 500.milliseconds, 60) shouldBe drawn.grid.cells.last()
-    drawn.flipbook.cellAt(Duration.ZERO, timeline.cycle * 40, 60) shouldBe drawn.grid.cells.last()
+    drawn.flipbook.cellAt(Duration.ZERO, timeline.cycle * 2 + 10.milliseconds, FrameRate.of(60)) shouldBe
+      drawn.grid.cells[0]
+    drawn.flipbook.cellAt(Duration.ZERO, timeline.cycle * 3 + 500.milliseconds, FrameRate.of(60)) shouldBe
+      drawn.grid.cells.last()
+    drawn.flipbook.cellAt(Duration.ZERO, timeline.cycle * 40, FrameRate.of(60)) shouldBe drawn.grid.cells.last()
   }
 
   @Test
@@ -148,7 +151,7 @@ class AnimatedFlipbookTest {
     val unset = attributes(frameRate = null)
 
     flipbookRefusal(unset, ANIMATED_NO_GRID) shouldBe ANIMATED_NO_GRID
-    flipbookRefusal(attributes(frameRate = 30f), ANIMATED_NO_GRID) shouldBe null
+    flipbookRefusal(attributes(frameRate = FrameRate.of(30)), ANIMATED_NO_GRID) shouldBe null
     ANIMATED_NO_GRID.contains("sprite sheet") shouldBe false
   }
 
@@ -184,8 +187,8 @@ class AnimatedFlipbookTest {
     val drawn = drawn(loops = 0)
 
     for (slot in 0L..200L) {
-      drawn.flipbook.frameOnSlot(Duration.ZERO, slot, 30) shouldBe
-        drawn.picture.timeline.frameOnSlot(Duration.ZERO, slot, 30)
+      drawn.flipbook.frameOnSlot(Duration.ZERO, slot, FrameRate.of(30)) shouldBe
+        drawn.picture.timeline.frameOnSlot(Duration.ZERO, slot, FrameRate.of(30))
     }
   }
 
@@ -248,7 +251,7 @@ class AnimatedFlipbookTest {
     ).shouldBeInstanceOf<AnimatedFlipbookRead.Refused>()
   }
 
-  private fun attributes(frameRate: Float?): Attributes =
+  private fun attributes(frameRate: FrameRate?): Attributes =
     Attributes(
       inputSize = Size(1280, 720),
       outputSize = Size(1280, 720),

@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.filters.tape.TapeLook
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import kotlin.math.abs
 import kotlin.time.DurationUnit
@@ -106,7 +107,7 @@ internal fun midFallOf(
 }
 
 internal fun tickOf(slot: Int): Int =
-  TapePictureSignal.tickAt(outputSlotTime(slot.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS))
+  TapePictureSignal.tickAt(outputSlotTime(slot.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS))
 
 // The mean gap in luma between an exported [frame] of the ramp under [look] and the signal at output [slot], in eight
 // bit codes, read every few pixels across the whole picture.

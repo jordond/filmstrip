@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.internal.engineFor
@@ -65,7 +66,8 @@ internal enum class Case(
 
   internal val lead: Duration get() = if (sourceRate == null) Duration.ZERO else LEAD
 
-  suspend fun source(): MediaSource = sourceRate?.let { AndroidShortClips.sourceAt(it) } ?: androidFixtureClip()
+  suspend fun source(): MediaSource =
+    sourceRate?.let { AndroidShortClips.sourceAt(FrameRate.of(it)) } ?: androidFixtureClip()
 
   fun edit(
     source: MediaSource,
@@ -86,13 +88,14 @@ internal enum class Case(
   fun frames(): List<Int> {
     val rate = sourceRate ?: FIXTURE_FRAME_RATE
     val samples = (0..SOURCE_FRAMES).map { FIXTURE_FRAME_STEP * FIXTURE_FRAME_RATE / rate * it }
-    val leadSlots = outputSlotOf(lead, FIXTURE_FRAME_RATE).toInt()
-    val slots = outputSlotOf(lead + CLIP_LENGTH / speed, FIXTURE_FRAME_RATE).toInt()
+    val leadSlots = outputSlotOf(lead, FrameRate.of(FIXTURE_FRAME_RATE)).toInt()
+    val slots = outputSlotOf(lead + CLIP_LENGTH / speed, FrameRate.of(FIXTURE_FRAME_RATE)).toInt()
     return (0 until slots).map { slot ->
       if (slot < leadSlots) {
         -slot - 1
       } else {
-        val time = sourceTimeOfSlot(Duration.ZERO, lead, speed, slot.toLong(), FIXTURE_FRAME_RATE, Duration.ZERO)
+        val time =
+          sourceTimeOfSlot(Duration.ZERO, lead, speed, slot.toLong(), FrameRate.of(FIXTURE_FRAME_RATE), Duration.ZERO)
         checkNotNull(nearestSourceFrame(samples, time))
       }
     }
@@ -139,7 +142,7 @@ internal class HeldRig(
 
   // The slot the second file of the edit opens on, or -1 where there is one file.
   private val leadSlots: Int =
-    if (case.lead == Duration.ZERO) -1 else outputSlotOf(case.lead, FIXTURE_FRAME_RATE).toInt()
+    if (case.lead == Duration.ZERO) -1 else outputSlotOf(case.lead, FrameRate.of(FIXTURE_FRAME_RATE)).toInt()
 
   fun brighter(): Composition = editWith(listOf(Brightness(BRIGHTER)))
 
@@ -147,7 +150,7 @@ internal class HeldRig(
     get() = withClue("no engine") { engineFor(player.nativePlayer as CompositionPlayer).shouldNotBeNull() }
   internal val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
 
-  fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FIXTURE_FRAME_RATE)
+  fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FrameRate.of(FIXTURE_FRAME_RATE))
 
   // The first slot after the opening whose sample the slot before it shows too.
   fun repeatSlot(): Int = (FIRST_SLOT + 1..frames.lastIndex).first { frames[it] == frames[it - 1] }
@@ -192,7 +195,8 @@ internal class HeldRig(
 
   suspend fun settle(slot: Int) {
     awaitOrFail("the playhead to reach slot $slot, which reads ${player.currentPosition()}") {
-      outputSlotOf(player.currentPosition(), FIXTURE_FRAME_RATE) == slot.toLong() && !player.state.value.isStalled
+      outputSlotOf(player.currentPosition(), FrameRate.of(FIXTURE_FRAME_RATE)) == slot.toLong() &&
+        !player.state.value.isStalled
     }
     delay(SETTLE)
   }
@@ -237,7 +241,7 @@ internal class HeldRig(
     delay(SETTLE)
   }
 
-  fun reportedSlot(): Int = outputSlotOf(player.currentPosition(), FIXTURE_FRAME_RATE).toInt()
+  fun reportedSlot(): Int = outputSlotOf(player.currentPosition(), FrameRate.of(FIXTURE_FRAME_RATE)).toInt()
 
   suspend fun seekAndShow(slot: Int) {
     ready()

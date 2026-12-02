@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.diagnostics.reportExportFailure
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportEngine
 import dev.jordond.filmstrip.export.ExportEngineFactory
@@ -30,7 +31,9 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -137,7 +140,7 @@ class FailureReportTest {
     runTest {
       val success =
         ExportStatus.Success(
-          SINK,
+          MediaOutput.File("out.mp4"),
           MediaInfo(4.seconds, null, emptyList(), isExportable = true),
           emptyList(),
         )
@@ -283,7 +286,18 @@ class FailureReportTest {
     fun planOf(composition: Composition): ExportPlan =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null, null),
+        output =
+          OutputFormat(
+            Size(1280, 720),
+            VideoCodec.H264,
+            AudioCodec.Aac,
+            null,
+            FrameRate.of(30),
+            null,
+            null,
+            null,
+            Container.Mp4,
+          ),
         effectOrder = emptyList(),
         inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),

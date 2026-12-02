@@ -23,10 +23,11 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.media.toSourceOrNull
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTrackAssetLoaderFactory
 import dev.jordond.filmstrip.media3.internal.bounds.SrgbPictureProcessors
 import dev.jordond.filmstrip.media3.internal.encoder.EncoderColor
@@ -82,19 +83,28 @@ internal class TransformerRun(
     CopyEndMuxerFactory(
       sourceEnd = copiedVideoEnd,
       gridEnd =
-        resolved.output.frameRate
-          .takeIf { it > 0 }
-          ?.let { outputSlotTime(resolved.videoSlots, it) },
+        outputSlotTime(resolved.videoSlots, resolved.output.frameRate),
     )
 
   private val encoders =
     EncoderColor(
-      encoderFactory(context, resolved.output.bitrate, keyFrameSecondsOf(resolved.output)),
+      encoderFactory(
+        context,
+        resolved.output.bitrate,
+        keyFrameSecondsOf(resolved.output),
+        resolved.output.audioBitrate,
+      ),
       { encoder ->
-        pinnedEncoderFactory(context, encoder, resolved.output.bitrate, keyFrameSecondsOf(resolved.output))
+        pinnedEncoderFactory(
+          context,
+          encoder,
+          resolved.output.bitrate,
+          keyFrameSecondsOf(resolved.output),
+          resolved.output.audioBitrate,
+        )
       },
       MeasuredEncoderColor.Device,
-      frameRate = resolved.output.frameRate.takeIf { it > 0 },
+      frameRate = resolved.output.frameRate,
     )
 
   fun run(): Flow<ExportStatus> =
@@ -258,21 +268,21 @@ internal class TransformerRun(
   private suspend fun published(): ExportStatus =
     when (val published = destination.publish()) {
       is Media3Destination.PublishResult.Failure -> ExportStatus.Failure(published.error)
-      is Media3Destination.PublishResult.Success -> probed(published.sink)
+      is Media3Destination.PublishResult.Success -> probed(published.output)
     }
 
   // media3 reports what it encoded, not what landed in the container, and Success carries a
   // MediaInfo. Reading the written file back is the only answer that is about the real file.
-  private suspend fun probed(sink: MediaSink): ExportStatus =
-    when (val probe = prober.probe(sink.asSource())) {
-      is ProbeResult.Failure -> {
-        ExportStatus.Failure(FilmstripError.SinkUnwritable(sink.describe(), NOT_READABLE))
+  private suspend fun probed(output: MediaOutput): ExportStatus =
+    when (val probe = output.toSourceOrNull()?.let { prober.probe(it) }) {
+      null, is ProbeResult.Failure -> {
+        ExportStatus.Failure(FilmstripError.SinkUnwritable(output.describe(), NOT_READABLE))
       }
       is ProbeResult.Success -> {
         val retagged = retagReport(resolved.path, encoders.retag)
         val spaced = keyFrameReport(resolved.path, encoders.videoEncoder, resolved.output.keyFrameSpacing)
         val adjustments = resolved.adjustments + negotiatedAway() + listOfNotNull(retagged, spaced, copiedSilent())
-        ExportStatus.Success(sink, probe.info, adjustments)
+        ExportStatus.Success(output, probe.info, adjustments)
       }
     }
 
@@ -356,18 +366,10 @@ internal class TransformerRun(
     }
   }
 
-  private fun MediaSink.asSource(): MediaSource =
+  private fun MediaOutput.describe(): String =
     when (val arm = this) {
-      is MediaSink.Path -> MediaSource.Path(arm.path)
-      is MediaSink.Uri -> MediaSource.Uri(arm.uri)
-      is MediaSink.Temporary -> MediaSource.Path(destination.path)
-    }
-
-  private fun MediaSink.describe(): String =
-    when (val arm = this) {
-      is MediaSink.Path -> arm.path
-      is MediaSink.Uri -> arm.uri
-      is MediaSink.Temporary -> destination.path
+      is MediaOutput.Uri -> arm.uri
+      is MediaOutput.File, is MediaOutput.ObjectUrl, is MediaOutput.Download -> destination.path
     }
 
   private sealed interface Outcome {

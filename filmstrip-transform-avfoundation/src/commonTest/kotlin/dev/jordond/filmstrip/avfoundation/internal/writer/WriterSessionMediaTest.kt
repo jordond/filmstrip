@@ -2,7 +2,8 @@ package dev.jordond.filmstrip.avfoundation.internal.writer
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.test.TestScratch
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -85,9 +86,9 @@ class WriterSessionMediaTest {
 
       rig.outcome.await() shouldBe WriterOutcome.Completed
       withClue("wrote to ${rig.writtenMicros} us, past slot $SLOTS") {
-        (rig.writtenMicros.microseconds < outputSlotTime(SLOTS, RATE)).shouldBeTrue()
+        (rig.writtenMicros.microseconds < outputSlotTime(SLOTS, FrameRate.of(RATE))).shouldBeTrue()
       }
-      (rig.writtenMicros.microseconds >= outputSlotTime(SLOTS - 2, RATE)).shouldBeTrue()
+      (rig.writtenMicros.microseconds >= outputSlotTime(SLOTS - 2, FrameRate.of(RATE))).shouldBeTrue()
     }
 
   // The step is held open, so a cancel that doesn't wait for it overlaps a read, the overlap AVFoundation faults on.
@@ -248,7 +249,7 @@ class WriterSessionMediaTest {
   fun `a finish outlasting the wait is not cancelled and a discard leaves no file`() =
     runTest {
       val rig = WriterSessionRig(written)
-      val destination = AvDestination(NSURL.fileURLWithPath(written), written, MediaSink.Path(written))
+      val destination = AvDestination(NSURL.fileURLWithPath(written), written, MediaOutput.File(written))
       val discarded = CompletableDeferred<Unit>()
 
       withContext(Dispatchers.Default) {

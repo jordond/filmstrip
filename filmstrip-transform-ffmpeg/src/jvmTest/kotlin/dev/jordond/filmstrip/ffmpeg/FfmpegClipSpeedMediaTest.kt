@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.ffmpeg.support.decodedAudio
 import dev.jordond.filmstrip.ffmpeg.support.indexedClip
 import dev.jordond.filmstrip.ffmpeg.support.toneAt
 import dev.jordond.filmstrip.ffmpeg.support.writtenFrames
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -73,7 +74,7 @@ class FfmpegClipSpeedMediaTest {
       if (!fixture.available()) return@runTest
 
       listOf(0.7, 1.5).forEach { speed ->
-        val source = indexedClip(RATE, 3.seconds, FIRST_BLUE)
+        val source = indexedClip(FrameRate.of(RATE), 3.seconds, FIRST_BLUE)
         val output = File.createTempFile("filmstrip-speed-frames", ".mp4").also { it.delete() }
         val trimStart = 1.seconds
         val trimmed = 1.seconds
@@ -84,12 +85,12 @@ class FfmpegClipSpeedMediaTest {
               speed(speed)
             }
           }
-        fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = RATE)), output)
+        fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = FrameRate.of(RATE))), output)
 
         val frames = writtenFrames(output.absolutePath)
         val slot = frames.size / 2
         val shown = frames[slot].shown.shouldNotBeNull().index
-        val reached = trimStart + sourceOffsetAt(outputSlotTime(slot.toLong(), RATE), speed)
+        val reached = trimStart + sourceOffsetAt(outputSlotTime(slot.toLong(), FrameRate.of(RATE)), speed)
         val expected = reached.toDouble(DurationUnit.SECONDS) * RATE
         withClue("slot $slot at speed $speed showed source frame $shown, expected near $expected") {
           (abs(shown - expected) <= 1.5).shouldBeTrue()
@@ -104,7 +105,7 @@ class FfmpegClipSpeedMediaTest {
     speed: Double,
     sourceLength: Duration,
   ) {
-    val source = indexedClip(RATE, sourceLength, FIRST_BLUE, sound = sourceLength)
+    val source = indexedClip(FrameRate.of(RATE), sourceLength, FIRST_BLUE, sound = sourceLength)
     val output = File.createTempFile("filmstrip-speed", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
@@ -116,12 +117,12 @@ class FfmpegClipSpeedMediaTest {
     val length = outputLengthOf(sourceLength, speed)
     composition.duration shouldBe length
 
-    fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = RATE)), output)
+    fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = FrameRate.of(RATE))), output)
 
     assertOnTheGrid(
       writtenFrames(output.absolutePath),
-      outputSlotOf(length, RATE),
-      RATE,
+      outputSlotOf(length, FrameRate.of(RATE)),
+      FrameRate.of(RATE),
       "a clip of $sourceLength at speed $speed",
     )
     val samples = decodedAudio(output.absolutePath)

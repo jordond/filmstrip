@@ -15,7 +15,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -201,7 +201,7 @@ class Media3CopyGridMediaTest {
     withClue("an untouched window is meant to copy") { plan.path shouldBe ExportPath.Copy }
 
     val finished = probe.finish(plan)
-    val file = File(finished.output.shouldBeInstanceOf<MediaSink.Path>().path)
+    val file = File(finished.output.shouldBeInstanceOf<MediaOutput.File>().path)
     val rate = negotiated.output.frameRate
     val presented = videoSampleTimes(file)
     return CopiedWindow(

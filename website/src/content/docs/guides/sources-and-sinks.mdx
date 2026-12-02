@@ -26,9 +26,23 @@ values, built through their companion factories.
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesAndSinks.kt" region="sinks" />
 
 A path sink needs its parent directory to exist and be writable. A temporary sink lets filmstrip pick the file, and
-the export reports where it went.
+the export reports where it went. The file is named after the container it is written in, see
+[Codecs](/reference/codecs/#containers).
+
+## Where an export went
+
+A finished export or still reports a `MediaOutput`, which is where the file is rather than what was asked for.
+
+- `File` is a path on disk. A path sink and a temporary sink come back as one on Android, Apple and the JVM.
+- `Uri` is the platform URI a `MediaSink.Uri` named, as it was handed in.
+- `ObjectUrl` is a `blob:` URL a browser hands back for a `MediaSink.Uri`. It's yours, pass it to
+  `URL.revokeObjectURL` when you're done with it.
+- `Download` is the name a browser offered the file under, for a path or a temporary sink. Nothing is left for the page
+  to read back.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesAndSinks.kt" region="temporary-output" />
+
+`toSourceOrNull()` turns an output back into a source to probe, preview or edit again, and is null for a `Download`.
 
 <Aside>
 The temporary file is yours once the export finishes. filmstrip never deletes it.
@@ -42,7 +56,8 @@ The temporary file is yours once the export finishes. filmstrip never deletes it
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesKotlinx.kt" region="kotlinx-io" />
 
-Both also read a `BufferedSource` or `Source` into a bytes source with `readMediaSource()`.
+Both also read a `BufferedSource` or `Source` into a bytes source with `readMediaSource()`, and `toPathOrNull()` reads
+a `MediaOutput` back as a `Path`, null for anything that isn't a file.
 
 ## FileKit
 
@@ -51,6 +66,7 @@ source its backend reads, a content uri on Android, a file url on Apple and an o
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesFileKit.kt" region="filekit" />
 
-In a browser a sink becomes a download named after the file. `releasePicked(source)` frees the object url a browser
+In a browser a sink becomes a download named after the file. `toPlatformFile()` hands an export's `MediaOutput` back to
+FileKit on Android, Apple and the JVM, for a share sheet or a save dialog. `releasePicked(source)` frees the object url a browser
 source holds. Calling it is optional, and does nothing on the other targets, but only call it once nothing reads the
 source any more.

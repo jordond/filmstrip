@@ -54,6 +54,7 @@ val appleFixtures =
           bitrateKbps = 500,
           audioTracks = listOf(AudioTrackSpec(toneHz = 880)),
         ),
+        SharedFixtures.Ntsc,
         SharedFixtures.ThreeAudio,
         SharedFixtures.ThreeAudioGapped,
         SharedFixtures.ThreeAudioMatroska,

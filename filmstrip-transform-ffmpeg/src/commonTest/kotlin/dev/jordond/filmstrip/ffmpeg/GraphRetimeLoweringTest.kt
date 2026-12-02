@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.effect.WINDOW_CLOCK
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.formatSeconds
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.resolvedGraph
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.NEAREST_FRAME_TIE
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
@@ -34,7 +36,7 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
   fun `a clip at speed retimes ahead of its effects and cuts to the slots of its output length`() {
     listOf(0.7, 1.5).forEach { speed ->
       val invocation = invocationFor(Fill.Black, clipEffects = listOf(compositionEffect()), speed = speed)
-      val slots = outputSlotOf(outputLengthOf(2.seconds, speed), 30)
+      val slots = outputSlotOf(outputLengthOf(2.seconds, speed), FrameRate.of(30))
       val graph = invocation.filterGraph
 
       graph shouldContain "trim=start=${formatSeconds(0.0)}:end=${formatSeconds(2.0 + 1.0 / 30)}," +
@@ -100,8 +102,17 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     val opens = 475.milliseconds
     val invocation =
       invocationFor(Fill.Black, trackStart = opens, clipStart = frame * 10.6, clipEnd = frame * 10.6 + 500.milliseconds)
-    val lead = (opens - outputSlotTime(outputSlotOf(opens, 30), 30)).inWholeMicroseconds * 30 / 1_000
-    val target = sourceTimeOfSlot(frame * 10.6, opens, 1.0, outputSlotOf(opens, 30), 30, frame * 10.6)
+    val lead =
+      (opens - outputSlotTime(outputSlotOf(opens, FrameRate.of(30)), FrameRate.of(30))).inWholeMicroseconds * 30 / 1_000
+    val target =
+      sourceTimeOfSlot(
+        frame * 10.6,
+        opens,
+        1.0,
+        outputSlotOf(opens, FrameRate.of(30)),
+        FrameRate.of(30),
+        frame * 10.6,
+      )
     val shown = checkNotNull(nearestSourceFrame((0..40).map { frame * it }, target))
     val read = (frame * shown).inWholeMicroseconds.microseconds - frame / 2
 
@@ -120,7 +131,12 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     val graph =
       invocationFor(Fill.Black, trackStart = opens, speed = 1.5, clipStart = start, clipEnd = start + 1.seconds)
         .filterGraph
-    val lead = ((opens - outputSlotTime(outputSlotOf(opens, 30), 30)).inWholeMicroseconds * 30 / 1_000.0).roundToLong()
+    val lead =
+      (
+        (opens - outputSlotTime(outputSlotOf(opens, FrameRate.of(30)), FrameRate.of(30))).inWholeMicroseconds *
+          30 /
+          1_000.0
+      ).roundToLong()
     val shift = shiftAt(1.5) + lead
 
     shift shouldBeLessThan 0L
@@ -132,7 +148,7 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
   // slot in five, so the clock moves by half a slot less half that source's frame, in the thousand ticks to a slot.
   @Test
   fun `a source at another rate retimes at speed one`() {
-    val graph = invocationFor(Fill.Black, sourceRate = 24f)
+    val graph = invocationFor(Fill.Black, sourceRate = FrameRate.of(24))
 
     graph.filterGraph shouldContain
       "settb=expr=1/30000,setpts=expr=trunc((PTS-${formatSeconds(0.0)}/TB+$tie/TB)/1.0)+(-125)-"
@@ -144,8 +160,8 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
   // frame 1 for a trim six tenths of a frame in, and the clock moves by that rate.
   @Test
   fun `a source rate off the clock's tick reads the grid it names`() {
-    val rate = 24_000f / 1_001
-    val frame = 1.seconds / rate.toDouble()
+    val rate = FrameRate.ntsc(24)
+    val frame = rate.period
     val graph = invocationFor(Fill.Black, sourceRate = rate, clipStart = frame * 0.6, clipEnd = frame * 30).filterGraph
     val read = frame.inWholeMicroseconds.microseconds - frame / 2
 

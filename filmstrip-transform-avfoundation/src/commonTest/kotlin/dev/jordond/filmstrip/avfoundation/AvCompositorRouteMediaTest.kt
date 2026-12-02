@@ -19,7 +19,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.HdrTransfer
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -251,7 +251,7 @@ class AvCompositorRouteMediaTest {
         audio = laid.audio,
       )
     val path = TestScratch.directory + "filmstrip-route-$name.mp4"
-    val destination = AvDestination(NSURL.fileURLWithPath(path), path, MediaSink.Path(path))
+    val destination = AvDestination(NSURL.fileURLWithPath(path), path, MediaOutput.File(path))
     WriterRun(chainedProber(components), components, resolved, graph, destination)
       .run()
       .toList()
@@ -281,7 +281,14 @@ class AvCompositorRouteMediaTest {
           .toDouble(),
       ),
     )
-    composition.setFrameDuration(CMTimeMake(value = 1, timescale = resolved.output.frameRate))
+    composition.setFrameDuration(
+      CMTimeMake(
+        value =
+          resolved.output.frameRate.denominator
+            .toLong(),
+        timescale = resolved.output.frameRate.numerator,
+      ),
+    )
     composition.setInstructions(listOf(instruction))
     if (holdsTail) composition.setSourceTrackIDForFrameTiming(kCMPersistentTrackID_Invalid)
     return composition

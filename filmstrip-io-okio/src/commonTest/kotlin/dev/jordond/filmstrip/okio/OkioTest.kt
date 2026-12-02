@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.okio
 
 import dev.jordond.filmstrip.media.FormatHint
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.shouldBe
@@ -23,6 +24,18 @@ class OkioTest {
     path.toMediaSource().shouldBeInstanceOf<MediaSource.Path>().path shouldBe path.toString()
     path.toImageSource().shouldBeInstanceOf<ImageSource.Path>().path shouldBe path.toString()
     path.toMediaSink().shouldBeInstanceOf<MediaSink.Path>().path shouldBe path.toString()
+  }
+
+  @Test
+  fun aWrittenFileReadsBackAsItsPath() {
+    MediaOutput.File(path.toString()).toPathOrNull() shouldBe path
+  }
+
+  @Test
+  fun anOutputThatIsNotAFileHasNoPath() {
+    MediaOutput.Uri("content://media/external/video/media/42").toPathOrNull() shouldBe null
+    MediaOutput.ObjectUrl("blob:clip").toPathOrNull() shouldBe null
+    MediaOutput.Download("clip.mp4").toPathOrNull() shouldBe null
   }
 
   @Test

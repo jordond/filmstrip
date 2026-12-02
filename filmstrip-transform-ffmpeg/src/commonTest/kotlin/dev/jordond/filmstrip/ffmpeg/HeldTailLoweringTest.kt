@@ -33,6 +33,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -76,7 +77,7 @@ class HeldTailLoweringTest {
               displaySize = FRAME,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
@@ -169,7 +170,7 @@ class HeldTailLoweringTest {
     val negotiated = negotiatedOf(lowering)
     val invocation = invocationOf(lowering)
     val at = insideTail(negotiated)
-    val lastCovered = outputSlotTime(negotiated.heldTail.first - 1, GRID_RATE)
+    val lastCovered = outputSlotTime(negotiated.heldTail.first - 1, FrameRate.of(GRID_RATE))
 
     val previewed = previewOf(invocation, at)
     val frames = invocation.previewFrames(at)
@@ -177,8 +178,9 @@ class HeldTailLoweringTest {
     previewed.after("-ss") shouldBe secondsOf(PICTURE_TRIM.start + lastCovered)
     previewed.after("-frames:v") shouldBe "1"
     frames.rendered shouldBe 1L
-    frames.held shouldBe negotiated.videoSlots - outputSlotOf(at, GRID_RATE) - 1
-    invocation.previewLanding(at) shouldBe outputSlotTime(outputSlotOf(at, GRID_RATE), GRID_RATE)
+    frames.held shouldBe negotiated.videoSlots - outputSlotOf(at, FrameRate.of(GRID_RATE)) - 1
+    invocation.previewLanding(at) shouldBe
+      outputSlotTime(outputSlotOf(at, FrameRate.of(GRID_RATE)), FrameRate.of(GRID_RATE))
   }
 
   // The scrub lands exactly on the primary's last covered slot rather than past it, the edge between a landing the
@@ -189,7 +191,7 @@ class HeldTailLoweringTest {
     val lowering = lowered(underBed())
     val negotiated = negotiatedOf(lowering)
     val invocation = invocationOf(lowering)
-    val at = outputSlotTime(negotiated.heldTail.first - 1, GRID_RATE)
+    val at = outputSlotTime(negotiated.heldTail.first - 1, FrameRate.of(GRID_RATE))
 
     val previewed = previewOf(invocation, at)
     val frames = invocation.previewFrames(at)
@@ -198,14 +200,15 @@ class HeldTailLoweringTest {
     previewed.after("-frames:v") shouldBe "1"
     frames.rendered shouldBe 1L
     frames.held shouldBe negotiated.heldTail.count().toLong()
-    checkNotNull(frames.rendered) + frames.held shouldBe negotiated.videoSlots - outputSlotOf(at, GRID_RATE)
+    checkNotNull(frames.rendered) + frames.held shouldBe
+      negotiated.videoSlots - outputSlotOf(at, FrameRate.of(GRID_RATE))
   }
 
   // Short of the tail the clip still has the frame the scrub lands on, so the seek goes where it always did.
   @Test
   fun `seeks a scrub short of the held tail onto the slot it lands on`() {
     val lowering = lowered(underBed())
-    val landing = outputSlotTime(outputSlotOf(INSIDE_PICTURE, GRID_RATE), GRID_RATE)
+    val landing = outputSlotTime(outputSlotOf(INSIDE_PICTURE, FrameRate.of(GRID_RATE)), FrameRate.of(GRID_RATE))
 
     previewOf(invocationOf(lowering), INSIDE_PICTURE).after("-ss") shouldBe secondsOf(PICTURE_TRIM.start + landing)
   }
@@ -217,7 +220,7 @@ class HeldTailLoweringTest {
     val lowering = lowered(underBed())
     val negotiated = negotiatedOf(lowering)
     val invocation = invocationOf(lowering)
-    val landing = outputSlotOf(INSIDE_PICTURE, GRID_RATE)
+    val landing = outputSlotOf(INSIDE_PICTURE, FrameRate.of(GRID_RATE))
 
     val frames = invocation.previewFrames(INSIDE_PICTURE)
 
@@ -232,7 +235,7 @@ class HeldTailLoweringTest {
   fun `holds nothing for a scrub with no held tail`() {
     val lowering = lowered(underBed(bedLength = SHORT_BED))
     val negotiated = negotiatedOf(lowering)
-    val landing = outputSlotOf(INSIDE_PICTURE, GRID_RATE)
+    val landing = outputSlotOf(INSIDE_PICTURE, FrameRate.of(GRID_RATE))
 
     val frames = invocationOf(lowering).previewFrames(INSIDE_PICTURE)
 
@@ -246,14 +249,14 @@ class HeldTailLoweringTest {
   fun `carries an overlay's branch to the slot a scrub into the held tail opens on`() {
     val lowering = lowered(underBed(clipEffects = listOf(logo())))
     val negotiated = negotiatedOf(lowering)
-    val lastCovered = outputSlotTime(negotiated.heldTail.first - 1, GRID_RATE)
+    val lastCovered = outputSlotTime(negotiated.heldTail.first - 1, FrameRate.of(GRID_RATE))
 
     previewOf(invocationOf(lowering), insideTail(negotiated)).after("-itsoffset") shouldBe secondsOf(lastCovered)
   }
 
   private fun lowered(composition: Composition): LoweredExport<Invocation> =
     FfmpegPlanner(TOOLCHAIN, listOf(BuiltInEffectResolver()))
-      .lower(composition, Ask(ExportSpec(frameRate = GRID_RATE), DEVICE, infos))
+      .lower(composition, Ask(ExportSpec(frameRate = FrameRate.of(GRID_RATE)), DEVICE, infos))
 
   private fun negotiatedOf(lowering: LoweredExport<Invocation>): ResolvedComposition =
     withClue("the edit was refused: ${lowering.verdict}") { lowering.export.composition.shouldNotBeNull() }
@@ -276,7 +279,7 @@ class HeldTailLoweringTest {
   // The middle of the tail and a quarter of a slot on, so the scrub lands on a slot it is not sitting on.
   private fun insideTail(negotiated: ResolvedComposition): Duration {
     val tail = negotiated.heldTail
-    return outputSlotTime(tail.first + (tail.last - tail.first) / 2, GRID_RATE) + QUARTER_SLOT
+    return outputSlotTime(tail.first + (tail.last - tail.first) / 2, FrameRate.of(GRID_RATE)) + QUARTER_SLOT
   }
 
   private fun underBed(

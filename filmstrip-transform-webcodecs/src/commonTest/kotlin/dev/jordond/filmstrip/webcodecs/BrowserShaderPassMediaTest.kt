@@ -27,6 +27,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -92,8 +93,8 @@ class BrowserShaderPassMediaTest {
       val composition = editOf(listOf(Clip(source)), listOf(ShaderEffect(HALVE_AFTER_SWITCH)))
       val preview = previewOf(composition)
       try {
-        val before = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
-        val after = preview.frameAt(outputSlotTime(FRAMES - 1L, FRAME_RATE)).shouldNotBeNull()
+        val before = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
+        val after = preview.frameAt(outputSlotTime(FRAMES - 1L, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
 
         before.at(MIDDLE, MIDDLE).isNear(flat.toRgb(), DRAWN_CODES) shouldBe true
         after.at(MIDDLE, MIDDLE).isNear(flat.map { it * HALF_GAIN }.toRgb(), DRAWN_CODES) shouldBe true
@@ -309,7 +310,7 @@ class BrowserShaderPassMediaTest {
     }
 
   private suspend fun source(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> FLAT })
+    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> FLAT })
 
   // The picture a pass reads, which is the fixture after its encoder and the decoder.
   private suspend fun plain(source: MediaSource): List<Double> {
@@ -325,7 +326,7 @@ class BrowserShaderPassMediaTest {
   private suspend fun frameOf(composition: Composition): PreviewFrame {
     val preview = previewOf(composition)
     try {
-      return preview.frameAt(outputSlotTime(MIDDLE_SLOT, FRAME_RATE)).shouldNotBeNull()
+      return preview.frameAt(outputSlotTime(MIDDLE_SLOT, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
     } finally {
       preview.release()
     }

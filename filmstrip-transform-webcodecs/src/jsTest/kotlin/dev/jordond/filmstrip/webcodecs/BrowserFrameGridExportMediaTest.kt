@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -51,7 +52,9 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
   // file's timescale, and the muxer rounds some of them onto the tick of the frame before.
   @Test
   fun aPrimaryThatStartsHalfASlotInWritesEveryFrameOnce() =
-    runTest { assertOpensOnTheFill(HALF_SLOT_START, frameRate = GRID_FRAME_RATE, clipFrames = GRID_CLIP_FRAMES) }
+    runTest {
+      assertOpensOnTheFill(HALF_SLOT_START, frameRate = FrameRate.of(GRID_FRAME_RATE), clipFrames = GRID_CLIP_FRAMES)
+    }
 
   // A clip trimmed between two slots holds only the slots its span rounds onto, so its last frame and
   // the next clip's first never share a slot and nothing is left between them. One length ends a
@@ -68,8 +71,8 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
    * in its middle.
    */
   private suspend fun assertMeetsTheNext(length: Duration) {
-    val green = makeClip(frames = GRID_CLIP_FRAMES, frameRate = GRID_FRAME_RATE, color = Rgb.Green)
-    val red = makeClip(frames = GRID_FRAME_RATE, frameRate = GRID_FRAME_RATE, color = Rgb.Red)
+    val green = makeClip(frames = GRID_CLIP_FRAMES, frameRate = FrameRate.of(GRID_FRAME_RATE), color = Rgb.Green)
+    val red = makeClip(frames = GRID_FRAME_RATE, frameRate = FrameRate.of(GRID_FRAME_RATE), color = Rgb.Red)
     val composition =
       Composition(
         tracks =
@@ -83,18 +86,18 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
           ),
         audio = AudioSpec.Remove,
       )
-    val spec = ExportSpec(frameRate = GRID_FRAME_RATE)
+    val spec = ExportSpec(frameRate = FrameRate.of(GRID_FRAME_RATE))
     val engine = browserEngine()
 
     val resolved = engine.resolve(composition, spec).shouldBeInstanceOf<ResolveResult.Resolved>().composition
     val frames = decodeFrames(outputOf(exportWith(engine, planWith(engine, composition, spec))))
 
     withClue("a first clip of $length wrote ${frames.size} frames") {
-      frames.size shouldBe outputSlotOf(resolved.duration, GRID_FRAME_RATE).toInt()
+      frames.size shouldBe outputSlotOf(resolved.duration, FrameRate.of(GRID_FRAME_RATE)).toInt()
     }
-    assertEveryFrameHoldsItsOwnSlot(frames, GRID_FRAME_RATE)
+    assertEveryFrameHoldsItsOwnSlot(frames, FrameRate.of(GRID_FRAME_RATE))
 
-    val seam = outputSlotOf(length, GRID_FRAME_RATE).toInt()
+    val seam = outputSlotOf(length, FrameRate.of(GRID_FRAME_RATE)).toInt()
     val before = frames[seam - 1].at(x = 0.5, y = 0.5)
     withClue("slot ${seam - 1}, the last before a seam at $length, drew $before") {
       before.isNear(Rgb.Green) shouldBe true
@@ -120,21 +123,21 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
   fun aSlotThatRunsPastTheEndOfAPassHoldsItsLastFrame() =
     runTest {
       val bytes =
-        makeClip(frames = PAST_END_FRAMES, frameRate = GRID_FRAME_RATE) { index, _ ->
+        makeClip(frames = PAST_END_FRAMES, frameRate = FrameRate.of(GRID_FRAME_RATE)) { index, _ ->
           if (index == PAST_END_FRAMES - 1) Rgb.Red else Rgb.Green
         }
       val pass = Clip(MediaSource.Bytes(bytes), trim = TimeRange(Duration.ZERO, PAST_END_TRIM))
       val composition = Composition(tracks = listOf(Track(listOf(pass, pass))), audio = AudioSpec.Remove)
-      val spec = ExportSpec(frameRate = GRID_FRAME_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(GRID_FRAME_RATE))
       val engine = browserEngine()
 
       val resolved = engine.resolve(composition, spec).shouldBeInstanceOf<ResolveResult.Resolved>().composition
       val frames = decodeFrames(outputOf(exportWith(engine, planWith(engine, composition, spec))))
 
-      frames.size shouldBe outputSlotOf(resolved.duration, GRID_FRAME_RATE).toInt()
-      assertEveryFrameHoldsItsOwnSlot(frames, GRID_FRAME_RATE)
+      frames.size shouldBe outputSlotOf(resolved.duration, FrameRate.of(GRID_FRAME_RATE)).toInt()
+      assertEveryFrameHoldsItsOwnSlot(frames, FrameRate.of(GRID_FRAME_RATE))
       resolved.tracks.first().clips.forEach { laid ->
-        val slots = outputSlotsOf(laid.span, GRID_FRAME_RATE)
+        val slots = outputSlotsOf(laid.span, FrameRate.of(GRID_FRAME_RATE))
         val opening = frames[slots.first.toInt()].at(x = 0.5, y = 0.5)
         withClue("the pass at ${laid.span.start} opened on $opening") { opening.isNear(Rgb.Green) shouldBe true }
         val closing = frames[slots.last.toInt()].at(x = 0.5, y = 0.5)
@@ -187,10 +190,10 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
    */
   private suspend fun exportUnderABed(effects: List<EffectSpec> = emptyList()): Pair<List<OutputFrame>, LongRange> {
     val primary =
-      makeClip(frames = GRID_FRAME_RATE, frameRate = GRID_FRAME_RATE) { index, _ ->
+      makeClip(frames = GRID_FRAME_RATE, frameRate = FrameRate.of(GRID_FRAME_RATE)) { index, _ ->
         if (index == GRID_FRAME_RATE - 1) Rgb.Red else Rgb.Green
       }
-    val bed = makeClip(frames = BED_FRAMES, frameRate = GRID_FRAME_RATE)
+    val bed = makeClip(frames = BED_FRAMES, frameRate = FrameRate.of(GRID_FRAME_RATE))
     val composition =
       Composition(
         tracks =
@@ -201,7 +204,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
         effects = effects,
         audio = AudioSpec.Remove,
       )
-    val spec = ExportSpec(frameRate = GRID_FRAME_RATE)
+    val spec = ExportSpec(frameRate = FrameRate.of(GRID_FRAME_RATE))
     val engine = browserEngine()
 
     val resolved = engine.resolve(composition, spec).shouldBeInstanceOf<ResolveResult.Resolved>().composition
@@ -210,7 +213,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
     val frames = decodeFrames(outputOf(exportWith(engine, planWith(engine, composition, spec))))
 
     withClue("a tail over $tail wrote ${frames.size} frames") { frames.size shouldBe resolved.videoSlots.toInt() }
-    assertEveryFrameHoldsItsOwnSlot(frames, GRID_FRAME_RATE)
+    assertEveryFrameHoldsItsOwnSlot(frames, FrameRate.of(GRID_FRAME_RATE))
     return frames to tail
   }
 
@@ -223,14 +226,14 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
   @Test
   fun aRequestedFrameRateResamples() =
     runTest {
-      val bytes = makeClip(frames = 12, frameRate = 30)
+      val bytes = makeClip(frames = 12, frameRate = FrameRate.of(30))
       val spec =
-        ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, frameRate = 15)
+        ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, frameRate = FrameRate.of(15))
       val success = exportOf(compositionOf(MediaSource.Bytes(bytes)), MediaSink.Uri(""), spec)
 
       success.info.video
         .shouldNotBeNull()
-        .frameRate shouldBe 15f
+        .frameRate shouldBe FrameRate.of(15)
       // Twelve frames at thirty is four hundred milliseconds, which is six slots at fifteen.
       decodeFrames(outputOf(success)).size shouldBe 6
     }
@@ -238,7 +241,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
   @Test
   fun theSourceFrameRateIsProbedRatherThanAssumed() =
     runTest {
-      val bytes = makeClip(frames = 12, frameRate = 20)
+      val bytes = makeClip(frames = 12, frameRate = FrameRate.of(20))
       val success = exportOf(compositionOf(MediaSource.Bytes(bytes)), MediaSink.Uri(""))
 
       val rate =
@@ -247,7 +250,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
           .frameRate
           .shouldNotBeNull()
       withClue("the export ran at $rate, and the source runs at 20") {
-        (abs(rate - 20f) <= RATE_TOLERANCE) shouldBe true
+        (abs(rate.toDouble() - 20.0) <= RATE_TOLERANCE) shouldBe true
       }
       // A rate that defaulted to thirty would ask for eighteen frames out of a twelve frame source.
       decodeFrames(outputOf(success)).size shouldBe 12
@@ -279,7 +282,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
   fun aSpedClipWritesTheAudioAndFrameCountTheSharedFunctionsName() =
     runTest {
       listOf(0.7, 1.5).forEach { speed ->
-        val bytes = makeClipWithAudio(frames = 60, frameRate = 30)
+        val bytes = makeClipWithAudio(frames = 60, frameRate = FrameRate.of(30))
         val trim = TRIM_END - TRIM_START
         val spec = autoAudioSpec()
         val unity = exportedAudio(bytes, trim, 1.0, AudioSpec.Keep, spec, from = TRIM_START)
@@ -294,7 +297,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
           audio.assertLengthAgainst(unity, trim, speed)
           audio.samples.dominantHz(audio.sampleRate) shouldBe (TONE_HZ plusOrMinus DOMINANT_STEP_HZ)
           val laid = TimeRange.of(Duration.ZERO, outputLengthOf(trim, speed))
-          decodeFrames(output).size shouldBe outputSlotsOf(laid, 30).count()
+          decodeFrames(output).size shouldBe outputSlotsOf(laid, FrameRate.of(30)).count()
         }
       }
     }
@@ -304,7 +307,8 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
   fun aSpedClipWritesTheSourceFrameTheSharedFunctionsName() =
     runTest {
       listOf(0.7, 1.5).forEach { speed ->
-        val bytes = makeClip(width = 64, height = 64, frames = 60, frameRate = 30) { index, _ -> speedRamp(index) }
+        val bytes =
+          makeClip(width = 64, height = 64, frames = 60, frameRate = FrameRate.of(30)) { index, _ -> speedRamp(index) }
         val composition =
           Composition(
             tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), speed = speed)))),

@@ -96,6 +96,7 @@ internal fun Toolchain.audioEncoders(): List<AudioEncoderCapability> =
   buildList {
     if (hasEncoder("aac")) add(AudioEncoderCapability(AudioCodec.Aac, SAMPLE_RATES, MAX_CHANNELS))
     if (hasEncoder("alac")) add(AudioEncoderCapability(AudioCodec.Alac, SAMPLE_RATES, MAX_CHANNELS))
+    if (hasEncoder("libopus")) add(AudioEncoderCapability(AudioCodec.Opus, OPUS_SAMPLE_RATES, MAX_CHANNELS))
   }
 
 /**
@@ -244,5 +245,8 @@ private fun rungExpiredReason(
 internal const val ENCODER_SIZE_ALIGNMENT: Int = 2
 
 private const val MAX_CHANNELS = 8
+
+// libopus encodes at these rates only and refuses any other.
+private val OPUS_SAMPLE_RATES = listOf(8_000, 12_000, 16_000, 24_000, 48_000)
 
 private val SAMPLE_RATES = listOf(8_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000, 96_000)

@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.test.eightBitFrameCovering
@@ -75,7 +76,10 @@ class AndroidSeamExportRepeatMediaTest {
       val matches = references.indices.minBy { differenceOf(luma, references[it]) }
       if (matches != slot.toInt()) {
         val near =
-          samples.filter { abs((it - outputSlotTime(slot, FIXTURE_FRAME_RATE)).inWholeMicroseconds) < HALF_SLOT_US * 4 }
+          samples.filter {
+            abs((it - outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))).inWholeMicroseconds) <
+              HALF_SLOT_US * 4
+          }
         misses += "SEAMREPEAT run=$run slot=$slot matches=$matches near=${near.map { it.inWholeMicroseconds }}"
       }
     }
@@ -130,7 +134,8 @@ class AndroidSeamExportRepeatMediaTest {
   }
 
   // Half a slot in, so the covering sample is the slot's own whichever way its time rounds.
-  private fun atSlot(slot: Number): Duration = outputSlotTime(slot.toLong(), FIXTURE_FRAME_RATE) + HALF_SLOT
+  private fun atSlot(slot: Number): Duration =
+    outputSlotTime(slot.toLong(), FrameRate.of(FIXTURE_FRAME_RATE)) + HALF_SLOT
 
   private fun lumaOf(frame: Bitmap): IntArray {
     val width = frame.width / STEP

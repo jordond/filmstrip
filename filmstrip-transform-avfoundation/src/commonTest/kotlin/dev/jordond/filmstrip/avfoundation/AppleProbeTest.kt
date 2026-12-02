@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.ThreeAudio
 import dev.jordond.filmstrip.test.ThreeAudioGapped
 import dev.jordond.filmstrip.test.ThreeAudioMatroska
@@ -57,6 +58,12 @@ class AppleProbeTest {
 
       video.codec.kind shouldBe CodecKind.H264
       withClue("H.264 carries no depth CoreMedia will report") { video.bitDepth.shouldBeNull() }
+    }
+
+  @Test
+  fun `reads an NTSC clip at its own rate`() =
+    runTest(timeout = TIMEOUT) {
+      probe(NtscClip.FILE_NAME).video.shouldNotBeNull().frameRate shouldBe NtscClip.RATE
     }
 
   @Test

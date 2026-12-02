@@ -7,7 +7,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.filekit.compose.rememberShareLauncher
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.ui.ChipGroup
 import dev.jordond.filmstrip.sample.ui.Key
@@ -49,7 +48,7 @@ internal fun PreviewSections(state: SampleAppState) {
         style = KeyStyle.Secondary,
       )
       val saved = frames.saved
-      if (sharer != null && saved != null && saved.output !is MediaSink.Temporary) {
+      if (sharer != null && saved != null && saved.output.isShareable()) {
         Key(label = "SHARE", onClick = { sharer.launch(saved.output) })
       }
     }

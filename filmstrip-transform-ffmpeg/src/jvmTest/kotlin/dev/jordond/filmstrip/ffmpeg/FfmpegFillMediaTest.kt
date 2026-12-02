@@ -188,7 +188,7 @@ class FfmpegFillMediaTest {
         ticks.size shouldBe outputSlotOf(plan.duration, rate).toInt()
         ticks.forEachIndexed { slot, tick ->
           withClue("frame $slot is stamped at tick $tick") {
-            (tick * numerator * rate == slot * denominator).shouldBeTrue()
+            (tick * numerator * rate.numerator == slot * denominator * rate.denominator).shouldBeTrue()
           }
         }
       }

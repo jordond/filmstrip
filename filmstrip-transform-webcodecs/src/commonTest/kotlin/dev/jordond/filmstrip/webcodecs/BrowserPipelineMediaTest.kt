@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.BrowserPipeline
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
@@ -56,12 +57,12 @@ class BrowserPipelineMediaTest {
   @Test
   fun aLateTrackEncodesItsLeadAheadOfTheClip() =
     runTest {
-      val start = outputSlotTime(LEAD_SLOTS, FRAME_RATE)
+      val start = outputSlotTime(LEAD_SLOTS, FrameRate.of(FRAME_RATE))
       val render = renderOf(compositionOf(makeClip(frames = FRAMES), start = start))
 
       val (result, progress) = runAndRecord(render)
 
-      render.leadFrames shouldBe outputSlotOf(start, FRAME_RATE)
+      render.leadFrames shouldBe outputSlotOf(start, FrameRate.of(FRAME_RATE))
       withClue("the lead was ${render.leadFrames} slots") {
         (render.leadFrames in 1 until render.estimatedFrames) shouldBe true
       }

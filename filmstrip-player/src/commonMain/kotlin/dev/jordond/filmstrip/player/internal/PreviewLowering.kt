@@ -279,6 +279,7 @@ internal fun FilmstripError.toPlaybackError(): PlaybackError =
     is FilmstripError.UnpreviewableEffect,
     is FilmstripError.PlatformEffectAsymmetry,
     is FilmstripError.UnsupportedStillFormat,
+    is FilmstripError.UnsupportedContainer,
     -> {
       PlaybackError.UnsupportedFormat(message)
     }

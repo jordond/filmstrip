@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_BUFFER_WIDTH_KE
 import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_FORMAT_KEY
 import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TIMESCALE
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
+import dev.jordond.filmstrip.media.FrameRate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -70,7 +71,7 @@ internal enum class SeedWrite {
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeSeedMovie(
   path: String,
-  frameRate: Int,
+  frameRate: FrameRate,
   finishBudget: Duration? = null,
 ): SeedWrite {
   val url = NSURL.fileURLWithPath(path)
@@ -132,8 +133,12 @@ internal fun stillSeedBufferAttributes(): Map<Any?, Any?> =
  * How many frames a seed at [frameRate] carries, which is one for every frame the output holds over
  * [STILL_SEED_LENGTH].
  */
-internal fun seedFrames(frameRate: Int): Int =
-  (STILL_SEED_LENGTH.inWholeMilliseconds * frameRate / MILLIS_PER_SECOND).toInt().coerceAtLeast(1)
+internal fun seedFrames(frameRate: FrameRate): Int =
+  (STILL_SEED_LENGTH.inWholeMilliseconds * frameRate.numerator / (MILLIS_PER_SECOND * frameRate.denominator))
+    .toInt()
+    .coerceAtLeast(
+      1,
+    )
 
 /**
  * Appends one black frame at [presentationTime], waiting on [writer] until [deadline] for somewhere

@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.attributes
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.picture.orientedSamples
@@ -121,9 +122,13 @@ class OverlayGraphTest {
     val open = boundOf(WINDOW_START)
     val close = boundOf(WINDOW_END)
     gate shouldBe FilterNode("colorchannelmixer", "aa" to "0", "enable" to "not(gte(t,$open)*lt(t,$close))")
-    val frames = (0 until (SPAN_LENGTH.toDouble(DurationUnit.SECONDS) * RATE).toInt())
+    val frames = (0 until (SPAN_LENGTH.toDouble(DurationUnit.SECONDS) * RATE.toDouble()).toInt())
     val gated = frames.filter { (it / RATE.toDouble()).let { t -> t >= open && t < close } }
-    val shown = frames.filter { (it * 1_000_000L / RATE.toLong()).microseconds in checkNotNull(spec.visibleDuring) }
+    val shown =
+      frames.filter {
+        (it * 1_000_000L * RATE.denominator / RATE.numerator).microseconds in
+          checkNotNull(spec.visibleDuring)
+      }
     gated shouldBe shown
   }
 
@@ -160,7 +165,7 @@ class OverlayGraphTest {
     merge.arguments
       .first { it.key == "y" }
       .value
-      .startsWith("st(0,${mergeFrameClock(RATE.toInt())});") shouldBe true
+      .startsWith("st(0,${mergeFrameClock(RATE)});") shouldBe true
     merge.arguments.last() shouldBe FilterArgument("eval", "frame")
   }
 
@@ -180,7 +185,7 @@ class OverlayGraphTest {
       .arguments
       .first { it.key == "a" }
       .value
-      .startsWith("alpha(X,Y)*(st(0,${branchPlaneClock(RATE.toInt())});")
+      .startsWith("alpha(X,Y)*(st(0,${branchPlaneClock(RATE)});")
       .shouldBe(true)
     chain[4].arguments.last() shouldBe FilterArgument("eval", "frame")
     withClue("the format after the size that moves is the one the scale was handed") { chain[5] shouldBe chain[0] }
@@ -205,7 +210,7 @@ class OverlayGraphTest {
   fun `a fade runs geq only on the frames its opacity moves and a mixer holds where it settles`() {
     val spec = ImageOverlay(PICTURE, Corner.TopStart, opacity = HALF, animation = fade(inDuration = 1.seconds))
     val chain = sdrFragment(spec).auxInputs.single().chain
-    val rate = RATE.toInt()
+    val rate = RATE
 
     chain.map { it.name } shouldBe listOf("scale", "format", "format", "geq", "format", "colorchannelmixer")
     val fading = chain[3].arguments.first { it.key == "enable" }.value
@@ -214,7 +219,7 @@ class OverlayGraphTest {
     val holding = mixer.arguments.first { it.key == "enable" }.value
     val settled = frameIndexAt(1.seconds, SDR_SPAN, rate)
     (0 until frameIndexAt(SPAN_LENGTH, SDR_SPAN, rate)).forEach { frame ->
-      val t = frame * (1.0 / rate)
+      val t = frame / rate.toDouble()
       withClue("frame $frame") {
         evaluateFrameTime(fading, t) shouldBe if (frame < settled) 1.0 else 0.0
         evaluateFrameTime(holding, t) shouldBe if (frame < settled) 0.0 else 1.0
@@ -257,16 +262,8 @@ class OverlayGraphTest {
   }
 
   @Test
-  fun `the output rate is read as the whole number the planner carries`() {
-    sdr(frameRate = 29.97f).gridRate shouldBe 30
-    sdr(frameRate = 25f).gridRate shouldBe 25
-    sdr(frameRate = 0f).gridRate.shouldBeNull()
-    sdr(frameRate = null).gridRate.shouldBeNull()
-  }
-
-  @Test
   fun `a still has no timeline to repeat over without a rate or a bounded span`() {
-    sdr(frameRate = 0f).auxTimeline().shouldBeNull()
+    sdr(frameRate = null).auxTimeline().shouldBeNull()
     sdr(span = TimeRange.from(Duration.ZERO)).auxTimeline().shouldBeNull()
     sdr(span = TimeRange.of(1.seconds, 2.seconds)).auxTimeline() shouldBe AuxTimeline(RATE, 1.seconds)
   }
@@ -282,12 +279,12 @@ class OverlayGraphTest {
   private fun mergeAt(drawn: PixelRect): FilterNode =
     FilterNode("overlay", "x" to "${drawn.x}", "y" to "${drawn.y}", "eof_action" to "pass")
 
-  private fun boundOf(time: Duration): Double = (frameIndexAt(time, SDR_SPAN, RATE.toInt()) - 0.5) / RATE.toInt()
+  private fun boundOf(time: Duration): Double = (frameIndexAt(time, SDR_SPAN, RATE) - 0.5) / RATE.toDouble()
 
   private fun sdr(
     inputSize: Size = FRAME,
     span: TimeRange = SDR_SPAN,
-    frameRate: Float? = RATE,
+    frameRate: FrameRate? = RATE,
   ): Attributes {
     val base = attributes(null)
     return Attributes(
@@ -346,7 +343,7 @@ class OverlayGraphTest {
 
   private companion object {
     val PICTURE = ImageSource.ofBytes(OrientedPictures.png())
-    const val RATE = 30f
+    val RATE: FrameRate = FrameRate.of(30)
     const val MARGIN = 0.1f
     const val HALF = 0.5f
     const val SLIDE = 0.25f

@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
@@ -262,7 +263,7 @@ class AppleThumbnailGapHardwareTest {
     output: String,
   ) {
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
-    val spec = ExportSpec(bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
+    val spec = ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
     val statuses = Filmstrip { avFoundationBackend() }.export(composition, spec, MediaSink.of(output)).toList()
     when (val finished = statuses.last()) {
       is ExportStatus.Failure -> fail(finished.error.message)

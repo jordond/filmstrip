@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import android.os.Handler
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import io.kotest.matchers.shouldBe
@@ -61,17 +62,17 @@ class Media3RepresentTest {
   fun `the playhead stays on the held slot while the seek back is in flight and after it lands`() =
     runTest {
       val rig = Rig(this)
-      val held = outputSlotOf(rig.seeks.position(), RATE)
+      val held = outputSlotOf(rig.seeks.position(), FrameRate.of(RATE))
 
       rig.seeks.represent(surfaceLost = false)
       runCurrent()
 
       runCurrent()
-      outputSlotOf(rig.seeks.position(), RATE) shouldBe held
+      outputSlotOf(rig.seeks.position(), FrameRate.of(RATE)) shouldBe held
 
       rig.seeks.frameDrawn()
       runCurrent()
-      outputSlotOf(rig.seeks.position(), RATE) shouldBe held
+      outputSlotOf(rig.seeks.position(), FrameRate.of(RATE)) shouldBe held
       rig.seeks.target shouldBe null
     }
 
@@ -303,7 +304,7 @@ class Media3RepresentTest {
     private val composition =
       mockk<ResolvedComposition>().also {
         every { it.duration } returns LENGTH
-        every { it.frameRate } returns RATE
+        every { it.frameRate } returns FrameRate.of(RATE)
       }
 
     val seeks =

@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -237,8 +238,8 @@ private fun MediaInfo.summary(): String {
 private fun ExportSpec.summary(): String =
   listOfNotNull(
     heightPx?.let { "height $it" },
-    bitrate?.toString(),
-    quality?.let { "quality $it" },
+    (videoRate as? VideoRate.Fixed)?.bitrate?.toString(),
+    (videoRate as? VideoRate.Quality)?.let { "quality ${it.tier}" },
     "video $videoCodec",
     "audio $audioCodec",
     frameRate?.let { "$it fps" },
@@ -263,11 +264,11 @@ private fun FilmstripError.line(): String = "${this::class.simpleName ?: "Error"
 private fun ExportSpec.asJson(): JsonObject =
   buildJsonObject {
     put("heightPx", heightPx)
-    put("bitrate", bitrate?.bitsPerSecond)
-    put("quality", quality?.name)
+    put("bitrate", (videoRate as? VideoRate.Fixed)?.bitrate?.bitsPerSecond)
+    put("quality", (videoRate as? VideoRate.Quality)?.tier?.name)
     put("videoCodec", videoCodec.toString())
     put("audioCodec", audioCodec.toString())
-    put("frameRate", frameRate)
+    put("frameRate", frameRate?.toString())
     put("hdr", hdr.name)
     put("strict", strict)
     put("keyFrameIntervalMs", keyFrameInterval?.inWholeMilliseconds)

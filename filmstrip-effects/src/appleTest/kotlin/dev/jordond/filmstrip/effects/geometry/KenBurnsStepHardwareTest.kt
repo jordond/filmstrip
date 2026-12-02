@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.renderingContext
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.motion.Easing
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -196,7 +197,7 @@ class KenBurnsStepHardwareTest {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = SPAN,
         opaque = NormalizedRect.Full,
         previewClock = null,

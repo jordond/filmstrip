@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.parseMediaInfo
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
@@ -16,12 +17,21 @@ class ProbeReportTest {
     info.duration shouldBe 6_000.milliseconds
     info.video!!.codedSize shouldBe Size(1920, 1080)
     info.video!!.displaySize shouldBe Size(1920, 1080)
-    info.video!!.frameRate shouldBe 30f
+    info.video!!.frameRate shouldBe FrameRate.of(30)
     info.video!!.codec.name shouldBe "avc1"
     info.video!!.codec.kind shouldBe CodecKind.H264
     info.video!!.colorSpace shouldBe ColorSpace.Bt709
     info.audio!!.sampleRate shouldBe 48_000
     info.audio!!.channelCount shouldBe 2
+  }
+
+  @Test
+  fun `an NTSC rate reads as its ratio from either rate field`() {
+    fun rateOf(fields: String) = parseMediaInfo(PROBE.replace("avg_frame_rate=30/1", fields))!!.video!!.frameRate
+
+    rateOf("avg_frame_rate=30000/1001") shouldBe FrameRate.ntsc(30)
+    rateOf("avg_frame_rate=2997/100") shouldBe FrameRate.ntsc(30)
+    rateOf("avg_frame_rate=0/0\nr_frame_rate=24000/1001") shouldBe FrameRate.ntsc(24)
   }
 
   // A display matrix reports the rotation to undo, so -90 in the side data is a clockwise source
