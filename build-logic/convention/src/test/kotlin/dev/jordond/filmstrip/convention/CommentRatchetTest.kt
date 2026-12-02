@@ -239,4 +239,57 @@ class CommentRatchetTest {
     drift.grown.shouldBeEmpty()
     drift.shrunk.shouldBeEmpty()
   }
+
+  private fun stripped(
+    text: String,
+    path: String = "filmstrip-core/src/commonMain/kotlin/A.kt",
+  ): String {
+    val source = text.trimIndent()
+    return withoutComments(source, bannedComments(path, source, published = true))
+  }
+
+  @Test
+  fun `deleting comments keeps the code and one blank line between blocks`() {
+    stripped(
+      """
+      package a
+
+      // a note
+      // over two lines
+
+      private fun b() = 1 // trailing
+      /**
+       * Hidden.
+       */
+      private fun c(/* d= */ e: Int) = e /* f */ + 1
+
+      // tail
+      """,
+    ) shouldBe
+      """
+      package a
+
+      private fun b() = 1
+      private fun c(e: Int) = e + 1
+      """.trimIndent() + "\n"
+  }
+
+  @Test
+  fun `deleting a leading comment leaves no empty first line`() {
+    stripped("// header\n\npackage a") shouldBe "package a"
+  }
+
+  @Test
+  fun `deleting comments keeps public KDoc and region markers`() {
+    val source =
+      """
+      // region a
+      /**
+       * Doc.
+       */
+      fun b() = 1
+      // endregion
+      """.trimIndent()
+    stripped(source) shouldBe source
+  }
 }

@@ -6,6 +6,7 @@ import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
@@ -239,6 +240,33 @@ abstract class UpdateCommentBaselineTask : CommentScanTask() {
   }
 }
 
+@DisableCachingByDefault(because = "Rewrites source files in place")
+abstract class DeleteCommentsTask : CommentScanTask() {
+  @get:Input
+  abstract val scopes: ListProperty<String>
+
+  @TaskAction
+  fun delete() {
+    val root = rootDirectory.get().asFile
+    val published = publishedDirs.get()
+    val prefixes = scopes.get()
+    if (prefixes.isEmpty()) throw GradleException("Pass -PcommentScope=<path>[,<path>] to say which files to clean.")
+    var lines = 0
+    sources.asFileTree.files.sorted().forEach { file ->
+      val path = file.relativeTo(root).invariantSeparatorsPath
+      if (prefixes.none { path == it || path.startsWith(it.trimEnd('/') + "/") }) return@forEach
+      val text = file.readText()
+      val banned = bannedComments(path, text, published.any { path.startsWith("$it/") })
+      if (banned.isNotEmpty()) {
+        file.writeText(withoutComments(text, banned))
+        lines += banned.sumOf { it.lineCount }
+      }
+    }
+    logger.lifecycle("Deleted $lines banned comment lines under ${prefixes.joinToString()}")
+    scan()
+  }
+}
+
 private val COMMENT_SCAN_EXCLUDES =
   listOf(
     "**/build/**",
@@ -286,6 +314,18 @@ fun Project.configureCommentRatchet() {
       configure("banned")
       inputs.file(baseline).optional()
     }
+  tasks.register<DeleteCommentsTask>("deleteComments") {
+    description = "Deletes the banned comments in the files under -PcommentScope, a comma separated list of paths."
+    configure("deleted")
+    scopes.set(
+      providers
+        .gradleProperty("commentScope")
+        .map { scope ->
+          scope.split(',').map(String::trim).filter(String::isNotEmpty)
+        }.orElse(emptyList()),
+    )
+    outputs.upToDateWhen { false }
+  }
   tasks.register<UpdateCommentBaselineTask>("updateCommentBaseline") {
     description = "Lowers $COMMENT_BASELINE_PATH to the banned comment lines left in the tree."
     configure("baseline-update")

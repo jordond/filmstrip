@@ -19,6 +19,8 @@ data class SourceComment(
   val lastLine: Int,
   val kind: Kind,
   val text: String,
+  val start: Int = 0,
+  val end: Int = start + text.length,
 ) {
   enum class Kind {
     Line,
@@ -121,7 +123,7 @@ private class SourceScanner(
     val start = index
     val startLine = line
     while (index < text.length && text[index] != '\n') advance()
-    comments += SourceComment(startLine, startLine, SourceComment.Kind.Line, text.substring(start, index))
+    comments += SourceComment(startLine, startLine, SourceComment.Kind.Line, text.substring(start, index), start)
     blank(start)
   }
 
@@ -147,7 +149,7 @@ private class SourceScanner(
         }
       }
     }
-    comments += SourceComment(startLine, line, kind, text.substring(start, index))
+    comments += SourceComment(startLine, line, kind, text.substring(start, index), start)
     blank(start)
   }
 
@@ -309,5 +311,46 @@ private class SourceScanner(
       index++
     }
     blank(bodyStart)
+  }
+}
+
+fun withoutComments(
+  text: String,
+  comments: List<SourceComment>,
+): String {
+  val out = StringBuilder(text)
+  comments.sortedByDescending { it.start }.forEach { comment ->
+    val lineStart = out.lastIndexOf("\n", comment.start - 1) + 1
+    val lineEnd = out.indexOf("\n", comment.end).let { if (it < 0) out.length else it }
+    val before = out.substring(lineStart, comment.start)
+    val after = out.substring(comment.end, lineEnd)
+    val beforeSpace = before.length - before.trimEnd().length
+    val afterSpace = after.length - after.trimStart().length
+    when {
+      before.isBlank() && after.isBlank() -> deleteLine(out, lineStart, lineEnd)
+      before.isBlank() -> out.delete(comment.start, comment.end + afterSpace)
+      after.isBlank() -> out.delete(comment.start - beforeSpace, lineEnd)
+      beforeSpace > 0 -> out.delete(comment.start - beforeSpace, comment.end)
+      else -> out.delete(comment.start, comment.end + afterSpace)
+    }
+  }
+  return out.toString()
+}
+
+private fun deleteLine(
+  out: StringBuilder,
+  lineStart: Int,
+  lineEnd: Int,
+) {
+  val removeEnd = if (lineEnd < out.length) lineEnd + 1 else lineEnd
+  val previousStart = if (lineStart == 0) -1 else out.lastIndexOf("\n", lineStart - 2) + 1
+  val previousBlank = previousStart >= 0 && out.substring(previousStart, lineStart - 1).isBlank()
+  val nextEnd = out.indexOf("\n", removeEnd).let { if (it < 0) out.length else it }
+  val nextBlank = removeEnd < out.length && out.substring(removeEnd, nextEnd).isBlank()
+  val atEnd = removeEnd >= out.length
+  when {
+    previousBlank && (nextBlank || atEnd) -> out.delete(previousStart, removeEnd)
+    lineStart == 0 && nextBlank -> out.delete(0, minOf(nextEnd + 1, out.length))
+    else -> out.delete(lineStart, removeEnd)
   }
 }
