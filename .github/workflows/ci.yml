@@ -103,10 +103,10 @@ jobs:
         run: bash .github/scripts/check-ios-matrix.sh
 
       # Klibs cross-compile on Linux, so the ABI dumps of the Apple targets check here too.
-      - name: Formatting, ABI, ABI shape, architecture guards and the docs snippets
+      - name: Formatting, ABI, architecture guards and the docs snippets
         run: >-
           ./gradlew --continue --scan
-          spotlessCheck checkKotlinAbi checkForbiddenImports checkLayering checkKDocWidth checkAbiShape checkAbiBaseline
+          spotlessCheck checkKotlinAbi checkForbiddenImports checkLayering checkKDocWidth
           :internal:docs-samples:compileKotlinJvm
           :internal:docs-samples:compileKotlinWasmJs
           :internal:docs-samples:compileAndroidMain

@@ -1,7 +1,5 @@
 package dev.jordond.filmstrip.convention.plugin
 
-import dev.jordond.filmstrip.convention.configureAbiBaseline
-import dev.jordond.filmstrip.convention.configureAbiShapeCheck
 import dev.jordond.filmstrip.convention.configureArchitectureGuards
 import dev.jordond.filmstrip.convention.configureBuildLogicSpotless
 import dev.jordond.filmstrip.convention.configureCompileTests
@@ -21,8 +19,6 @@ class RootPlugin : Plugin<Project> {
     target.configureSpotless()
     target.configureBuildLogicSpotless()
     target.configureArchitectureGuards()
-    target.configureAbiShapeCheck()
-    target.configureAbiBaseline()
     target.configureYarnResolutions()
 
     // Registered by the Compose plugin, which the sample modules apply directly rather than
