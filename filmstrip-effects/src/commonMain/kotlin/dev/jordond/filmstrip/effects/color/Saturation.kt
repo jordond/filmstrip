@@ -43,15 +43,8 @@ public fun EffectsBuilder.saturation(factor: Float): EffectsBuilder = add(Satura
  */
 public fun EffectsBuilder.grayscale(): EffectsBuilder = add(Saturation(0f))
 
-/**
- * The amount a backend actually applies, computed here so all four apply the same number.
- */
 internal val Saturation.amount: Float get() = factor.coerceAtLeast(0f)
 
-/**
- * The matrix behind a saturation: each channel is the luma plus its own distance from the luma
- * scaled by the amount.
- */
 internal val Saturation.matrix: ColorMatrix
   get() {
     val grey = 1f - amount
@@ -68,17 +61,8 @@ internal val Saturation.matrix: ColorMatrix
     )
   }
 
-/**
- * The weight red carries in Rec. 709 luma.
- */
 internal const val LUMA_RED: Float = 0.2126f
 
-/**
- * The weight green carries in Rec. 709 luma.
- */
 internal const val LUMA_GREEN: Float = 0.7152f
 
-/**
- * The weight blue carries in Rec. 709 luma.
- */
 internal const val LUMA_BLUE: Float = 0.0722f

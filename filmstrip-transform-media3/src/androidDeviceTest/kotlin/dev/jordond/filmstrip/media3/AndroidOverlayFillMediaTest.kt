@@ -32,20 +32,9 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Overlays over the fill, checked against the pixels that were written, not the plan.
- *
- * The fill is painted in before the overlays run, so an overlay placed in a bar or a gap has to
- * land over the fill's color and leave the rest of it alone. Each test reads the overlay's own
- * region for the badge and a stretch no overlay covers for the fill. Skipped when the fixtures are
- * absent, as in [AndroidExportMediaTest].
- */
 class AndroidOverlayFillMediaTest {
   private val probe = Media3ExportProbe()
 
-  // A square crop of a landscape clip leaves a bar along the top, and a composition overlay is placed
-  // on the output frame, so one small enough to fit sits wholly in that bar. The fill is painted in
-  // before the overlays run, which is the only order in which the overlay is drawn over it.
   @Test
   fun aCompositionOverlayInABarDrawsOverTheFill() =
     runTest(timeout = TIMEOUT) {
@@ -84,8 +73,6 @@ class AndroidOverlayFillMediaTest {
       }
     }
 
-  // media3's own gap is an opaque black picture the size stage fits as a square in the middle of the frame, so a fill
-  // that only reached the bars beside it fails at the centre while the corners still pass.
   @Test
   fun aSolidFillReachesEveryCornerAndTheCentreOfALeadingGap() =
     runTest(timeout = TIMEOUT) {
@@ -120,7 +107,6 @@ class AndroidOverlayFillMediaTest {
       withClue("the gap outside the overlay lost the fill's color") { marked.readsFill(core.mirrored()) shouldBe true }
     }
 
-  // The clip in the middle carries sound and no picture, so the video between the other two is a gap.
   @Test
   fun aCompositionOverlayDrawsOverTheFillInAGapBetweenTwoClips() =
     runTest(timeout = TIMEOUT) {
@@ -142,10 +128,6 @@ class AndroidOverlayFillMediaTest {
       withClue("the gap outside the overlay lost the fill's color") { marked.readsFill(core.mirrored()) shouldBe true }
     }
 
-  // A clip's overlay is drawn in the clip's own chain, so the half pushed off the top of the clip is
-  // cut there and never reaches the bar above it. A square crop of a landscape clip keeps its full
-  // width, so a fraction across the clip is the same fraction across the output, and the bar is read
-  // down the column the overlay sits in, stopping short of the row the picture starts on.
   @Test
   fun aClipOverlayPushedOffItsClipLeavesTheBarAtTheFill() =
     runTest(timeout = TIMEOUT) {
@@ -191,7 +173,6 @@ class AndroidOverlayFillMediaTest {
       }
     }
 
-  // Small enough that, inset from the top corner, it fits inside the bar a square crop leaves.
   private fun barMark(opacity: Float = 1f) =
     ImageOverlay(ImageSource.of(badgeFile(probe.context).path), Corner.TopStart, BAR_MARGIN, BAR_SCALE, opacity)
 
@@ -228,13 +209,9 @@ class AndroidOverlayFillMediaTest {
     fy: Float,
   ): Boolean = distance(averageAt(fx, fy), FILL_RGB) < FILL_TOLERANCE
 
-  // The same region reflected across the frame's vertical centre line, which for an overlay in the
-  // left half is a stretch of the same rows no overlay covers.
   private fun Region.mirrored() = Region(1f - right, top, 1f - left, bottom)
 
   private companion object {
-    // A violet the badge's orange sits far from on every channel, so a half blend moves far enough
-    // to read an alpha off.
     const val FILL_ARGB = 0xFF4000C0.toInt()
     val FILL = Fill.Solid(FILL_ARGB)
     val FILL_RGB = Triple(Color.red(FILL_ARGB), Color.green(FILL_ARGB), Color.blue(FILL_ARGB))
@@ -247,11 +224,8 @@ class AndroidOverlayFillMediaTest {
     val LATE = 1.seconds
     val IN_GAP = 500.milliseconds
 
-    // The middle of the second of three two second clips.
     val BETWEEN = 3.seconds
 
-    // Down the top half of the frame, and how far above the picture's first row a bar reading
-    // stops, so chroma subsampling along the seam is left out.
     const val COLUMN_ROWS = 60
     const val EDGE_CLEARANCE = 0.04f
   }

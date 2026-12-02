@@ -11,7 +11,6 @@ class StripGridTest {
   fun `tiles cover the content and sit at their leading edges`() {
     val grid = grid()
 
-    // 30s at 100px per second is 3000px, which 50px tiles cover in exactly 60.
     grid.count shouldBe 60
     grid.positions.first() shouldBe Duration.ZERO
     grid.positions[1] shouldBe 500.milliseconds
@@ -31,8 +30,6 @@ class StripGridTest {
   fun `the visible range follows the scroll`() {
     val grid = grid()
 
-    // Scrolled well into the strip and stopping well short of its end, so a range that is right
-    // only at the edges fails here.
     grid.visibleRange(scrollPx = 725f, viewportWidthPx = 400f) shouldBe 14..22
     grid.visibleRange(scrollPx = 0f, viewportWidthPx = 400f) shouldBe 0..7
   }
@@ -69,8 +66,6 @@ class StripGridTest {
 
   @Test
   fun `the last tile carries only the content that is left`() {
-    // 31s at 100px per second is 3100px, which 50px tiles cover in 62 with 50px to spare, so every
-    // tile is full. 30.7s is 3070px, where the last tile is a 20px remainder.
     val exact = StripGrid(TimelineScale(31.seconds, PIXELS_PER_SECOND), TILE_WIDTH_PX)
     exact.tileWidthPxAt(exact.count - 1) shouldBe TILE_WIDTH_PX
 

@@ -5,9 +5,6 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What a [Bloom] declares to the planner.
- */
 class BloomTest {
   @Test
   fun `declares its place beneath overlays and that it needs SDR`() {

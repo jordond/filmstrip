@@ -5,13 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * The two answers the Apple export backend is blocked on.
- *
- * Runs on the host against real AVFoundation, which is the point. The simulator conflates "the
- * decoder refused the fixture" with "the mechanism is wrong", and only one of those is a design
- * question.
- */
 class AvFilterProbeTest {
   @Test
   fun theFilterHandlerReachesKotlinAndSaysWhatItIsRendering() {
@@ -31,9 +24,6 @@ class AvFilterProbeTest {
     println("PROBE first = ${result.observations.first()}")
     println("PROBE last  = ${result.observations.last()}")
 
-    // Whichever way this lands is a design input, so it is reported rather than asserted. One
-    // distinct extent across two differently sized clips means AVFoundation fitted each to the
-    // track, and a per-clip effect cannot be measured against the clip's own frame.
     val spansBothClips = result.observations.any { it.compositionTimeSeconds >= FIRST_CLIP_SECONDS }
     assertTrue(
       spansBothClips,
@@ -51,7 +41,6 @@ class AvFilterProbeTest {
     const val CLIP_A = "concat_a.mp4"
     const val CLIP_B = "concat_b.mp4"
 
-    // concat_a is 3s at 30fps, so this reaches well into concat_b.
     const val FRAMES = 150
     const val FIRST_CLIP_SECONDS = 3.0
   }

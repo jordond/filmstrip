@@ -6,23 +6,6 @@ import java.util.stream.IntStream
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/**
- * The frames that hold everything about a [Crt] that stays still, worked out once from [CrtSignal] at one frame size.
- *
- * Each one is a sixteen-bit image in a sidecar, so ffmpeg reads it once and holds it for the whole run. Four hold the
- * columns and rows either side of where each pixel reads from, clamped to the frame, and two hold how far the read sits
- * between them. [multiplier] holds what each channel is multiplied by, as a share of the gain, and [coverage] holds
- * [CrtSignal.coverageAt].
- *
- * @property leftColumn The column at or before each pixel's read.
- * @property rightColumn The column after each pixel's read.
- * @property topRow The row at or before each pixel's read.
- * @property bottomRow The row after each pixel's read.
- * @property across How far each read sits from [leftColumn] to [rightColumn].
- * @property down How far each read sits from [topRow] to [bottomRow].
- * @property multiplier The scanlines, mask and vignette of each pixel, red, green and blue.
- * @property coverage The share of each pixel that holds picture.
- */
 internal class CrtFrames private constructor(
   val leftColumn: Sidecar,
   val rightColumn: Sidecar,
@@ -33,16 +16,10 @@ internal class CrtFrames private constructor(
   val multiplier: Sidecar,
   val coverage: Sidecar,
 ) {
-  /**
-   * Every file this set is made of.
-   */
   val sidecars: List<Sidecar>
     get() = listOf(leftColumn, rightColumn, topRow, bottomRow, across, down, multiplier, coverage)
 
   companion object {
-    /**
-     * Draws the frames for [params] at [frame].
-     */
     fun of(
       params: CrtParams,
       frame: Size,
@@ -97,7 +74,6 @@ internal class CrtFrames private constructor(
   }
 }
 
-// A netpbm image at full sixteen-bit scale, whose samples are stored big endian as the format has them.
 private class SixteenBitImage(
   private val width: Int,
   height: Int,
@@ -128,19 +104,10 @@ private class SixteenBitImage(
   fun sidecar(): Sidecar = Sidecar(bytes, if (channels == 1) GRAY_EXTENSION else RGB_EXTENSION)
 }
 
-/**
- * The extension of a sidecar holding one sample a pixel.
- */
 internal const val GRAY_EXTENSION = "pgm"
 
-/**
- * The extension of a sidecar holding red, green and blue.
- */
 internal const val RGB_EXTENSION = "ppm"
 
-/**
- * The code a [CrtFrames] share of one is stored as, and what the frame's `blend` nodes divide by.
- */
 internal const val FULL_CODE = 65535
 
 private const val GRAY_FRAMES = 7

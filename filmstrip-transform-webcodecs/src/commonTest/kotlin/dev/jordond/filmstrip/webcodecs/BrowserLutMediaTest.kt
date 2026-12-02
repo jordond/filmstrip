@@ -60,14 +60,7 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 
-/**
- * A [Lut] and the table seam under it, in the real browser compositor.
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way, and each is held
- * against [CubeLut.at] of the same clip drawn plain, so the fixture's encoder and decoder are in the expected value.
- */
 class BrowserLutMediaTest {
-  // Cross-talk in every channel, so a read at mid-range tells trilinear from anything simpler.
   private val table =
     CubeLut.parse(
       cubeText(CUBE_POINTS) { red, green, blue ->
@@ -112,7 +105,6 @@ class BrowserLutMediaTest {
     val equal = WebGlTable(2, 2, bytes.copyOf())
     tables.textureOf("test/step", equal)
 
-    // An equality check would now tell these apart, and an instance found by identity never runs one.
     equal.bytes[0] = 1
 
     (tables.textureOf("test/step", equal) === first) shouldBe true
@@ -316,7 +308,6 @@ class BrowserLutMediaTest {
       worstCodes(frame, plain, table) shouldBeLessThan DRAWN_CODES
     }
 
-  // The largest gap between the frame and the table of the plain picture, in eight bit codes.
   private fun worstCodes(
     frame: PreviewFrame,
     plain: PreviewFrame,
@@ -430,7 +421,6 @@ private val TableResolver =
     }
   }
 
-// Writes the table's far corner, which shows row order and that nothing filtered or flipped it.
 private val TABLE_FRAGMENT =
   """
   #version 300 es
@@ -478,7 +468,6 @@ private const val FRAME_RATE = 30
 private val READ_TIME: Duration = outputSlotTime(6L, FrameRate.of(FRAME_RATE))
 private val READ_FRACTIONS = listOf(0.2, 0.35, 0.5, 0.65, 0.8)
 
-// The table moves a read well past the codec noise this guards, and the draw's own error sits under it.
 private const val EFFECT_CODES = 12.0
 private const val DRAWN_CODES = 4.0
 private const val SEAM_CODES = 8

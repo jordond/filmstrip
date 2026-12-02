@@ -19,13 +19,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * How the browser engine gets a shuttle's frames to the surface.
- *
- * Nothing is presented on this backend, the surface reads each frame back on its own tick. The engine draws a
- * shuttle's frames itself so the shuttle runs at the rate the page draws at, and the surface is handed the frame
- * already drawn.
- */
 class WebShuttleTest {
   @Test
   fun `a readback on the shuttle's playhead is handed the frame the shuttle drew`() =
@@ -81,7 +74,6 @@ class WebShuttleTest {
       drawn.frames[playhead]?.let { read.pixels shouldNotBeSameInstanceAs it.pixels }
     }
 
-  // Runs the shuttle onto the last frame, where it holds, so the playhead and the frame held stay put.
   private suspend fun BrowserPlayerEngine.shuttleToTheEnd(recorder: ContractRecorder) {
     beginShuttle(RATE)
     awaitContract("the shuttle to reach the end") {
@@ -102,9 +94,6 @@ class WebShuttleTest {
     }
   }
 
-  /**
-   * Draws a shuttle's frames the way the engine does and keeps each one by the slot it sits on.
-   */
   private class DrawnFrames {
     val frames = mutableMapOf<Duration, PreviewFrame>()
 

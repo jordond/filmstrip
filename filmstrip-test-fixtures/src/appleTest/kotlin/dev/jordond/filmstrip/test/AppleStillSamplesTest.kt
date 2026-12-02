@@ -17,18 +17,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.fail
 
-/**
- * Holds [AppleStillSamples.asWritten] to failing where Apple's decode of a HEIC handed over as written is unmeasured on
- * every platform. That is a full range `nclx` over a codestream that signals limited range. Holds every HEIC and AVIF
- * decode on an iPhone to failing as unmeasured too, asked for on any host.
- *
- * Also holds every HEIC still, alone, as a grid and handed over as written, and every AVIF still alone and as a grid,
- * to the bitmap ImageIO decodes it to. That bitmap is what the overlay raster reads a HEIC or an AVIF from, so each
- * still has to land on one of the decodes [AppleStillSamples] lists for it. On macOS a HEIC lands on any whole codes
- * within ImageIO's own drift of the unrounded reading, and the first of them is [ycbcrToRgb]'s. A miss names the OS
- * build it was read on, since the decodes were measured on one build of each platform. A still whose decode is
- * unmeasured here is one more miss, so one run reports every still.
- */
 class AppleStillSamplesTest {
   private val limitedUnderFullNclx =
     HeicPicture(
@@ -127,7 +115,6 @@ class AppleStillSamplesTest {
       val first = AppleStillSamples.of(still, null, ApplePlatform.MacOs).first()
       withClue("$still") { first shouldBe AppleStillSamples.rounded(still, asWritten = false) }
 
-      // A full range nclx over a limited range codestream has no decode as written, which the unmeasured case holds.
       val written =
         try {
           AppleStillSamples.asWritten(still, null, ApplePlatform.MacOs).first()
@@ -151,7 +138,6 @@ class AppleStillSamplesTest {
     }
   }
 
-  // Mid grey luma under the furthest blue and red differences reads below black on red and above white on blue.
   @Test
   fun aRoundedReadingOfAnOutOfGamutDecodeStaysInsideTheCodeRange() {
     val ycbcr = listOf(MID_CODE, MAX_CODE, 0)
@@ -171,7 +157,6 @@ class AppleStillSamplesTest {
     withClue("red and blue of $rounded") { listOf(rounded.first(), rounded.last()) shouldBe listOf(0, MAX_CODE) }
   }
 
-  // Handed over as written the edge chroma still reads past black on red and green and past white on blue.
   @Test
   fun theAsWrittenEdgeChromaHeicsDecodesOnMacOsStayInsideTheCodeRange() {
     val still = ColorPictures.HEIC_NCLX_BT709_FULL_EDGE_CHROMA
@@ -184,7 +169,6 @@ class AppleStillSamplesTest {
     withClue("$still as written repeats a decode") { decodes.size shouldBe box.size }
   }
 
-  // The edge chroma still's blue reads between whole codes, so its decodes reach past rounding on both sides.
   @Test
   fun aHeicOnMacOsDecodesToEveryWholeCodeWithinImageIoDriftOfTheUnroundedReading() {
     val still = ColorPictures.HEIC_NCLX_BT709_FULL_EDGE_CHROMA
@@ -294,8 +278,6 @@ class AppleStillSamplesTest {
     const val BT709_MATRIX = 1
     const val SRGB_TRANSFER = 13
 
-    // Identity, YCgCo, BT.2020 constant luminance and the two matrices derived from chromaticities, 12 on these
-    // primaries reading as BT.709 does.
     val UNMEASURED_MATRICES = listOf(0, 8, 10, 12, 13)
     const val EIGHT_BITS = 8
     const val MID_CODE = 128

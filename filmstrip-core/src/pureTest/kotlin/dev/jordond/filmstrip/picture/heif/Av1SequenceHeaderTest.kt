@@ -10,10 +10,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Reads and rewrites hand-built AV1 sequence headers, comparing each rewrite byte for byte with the header built from
- * scratch around the new color config, so every other bit is checked.
- */
 class Av1SequenceHeaderTest {
   private val p3 = CodestreamSignal(12, 13, 6, true)
   private val bt709Limited = CodestreamSignal(1, 1, 1, false)

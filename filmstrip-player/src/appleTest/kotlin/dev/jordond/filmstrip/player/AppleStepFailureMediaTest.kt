@@ -23,13 +23,6 @@ import platform.AVFoundation.rate
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A step that throws while the preview draws, the way an overlay picture too large to draw at its color does at its
- * first converting draw.
- *
- * The preview stops with the step's reason as its error, and keeps that status while its item reports changes. A play
- * still wanted starts back up on the next load.
- */
 class AppleStepFailureMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -79,9 +72,6 @@ class AppleStepFailureMediaTest {
       }
     }
 
-  /**
-   * The new parameters reach the item already attached, so the player is restarted with no rebuild behind it.
-   */
   @Test
   fun `new parameters after a step threw start the play back up`() =
     contractTest { scope ->

@@ -5,15 +5,6 @@ import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.picture.texelAffine
 
-/**
- * The matrix that carries a point in a raster stored at [stored], as the shown picture's texture coordinates, to the
- * point it reads in the raster as uploaded, the way [orientation] lays the raster out. The nine floats of a
- * column-major `mat3`, both points counted from the top left corner as fractions of their picture's sides.
- *
- * It is [texelAffine] scaled to fractions of each picture's sides. The centre of every shown texel lands on the centre
- * of the stored texel [PictureOrientation.sourceOf] names, so the drawn picture holds the texels
- * [dev.jordond.filmstrip.picture.orientedSamples] lays out.
- */
 internal fun textureMatrixOf(
   orientation: PictureOrientation,
   stored: Size,
@@ -41,17 +32,6 @@ internal fun textureMatrixOf(
   )
 }
 
-/**
- * The window of the shown picture an overlay reads, for the shader that clamps to it.
- *
- * The six floats are the window's left, top, width and height as fractions of the shown picture's sides, then half a
- * texel as a fraction of its width and of its height. Read through [textureMatrixOf], a point clamped half a texel
- * inside the window reads the texel centres at the window's edge and no texel beside it, however the picture is
- * turned. With no [cell] the window is the whole picture and half a texel is none, which leaves a read as it was.
- *
- * @param cell The rectangle of the shown picture to draw, or null for all of it.
- * @param shown The size of the picture as shown.
- */
 internal fun cellWindowOf(
   cell: PictureCrop?,
   shown: Size,

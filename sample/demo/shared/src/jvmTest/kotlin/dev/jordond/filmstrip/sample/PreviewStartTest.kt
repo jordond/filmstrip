@@ -14,13 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the editor's hoisted effect does around a pick, checked here since the effect itself only
- * runs inside a composition.
- *
- * It restarts on the same two values every time: the source and whether a probe is still running.
- * This drives both through a pick the way a real one does and counts how many players that opens.
- */
 @OptIn(InternalFilmstripApi::class)
 class PreviewStartTest {
   private val resolved = CompletableDeferred<ProbeResult>()
@@ -32,7 +25,6 @@ class PreviewStartTest {
       scope = CoroutineScope(Dispatchers.Unconfined),
     )
 
-  // What the effect's body does on every restart.
   private fun onRestart() {
     if (!state.probing) state.preview.start()
   }

@@ -40,14 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A clip at speed previewed on a real `CompositionPlayer`: a seek lands on the composition's own slot and shows the
- * source frame the shared offset reaches, and a strip frame reads that same source frame.
- *
- * The source is the panned fixture written to a file, since the fixture itself is one still picture. Each case first
- * checks the source frame it expects is not the one a clip at speed 1 shows at that time, so a preview that ignored the
- * speed fails rather than matching a picture that does not move.
- */
 class AndroidClipSpeedPreviewMediaTest {
   @Test
   fun aSeekIntoAClipAtSpeedLandsOnItsSlotAndShowsTheSourceFrameTheOffsetReaches() =
@@ -151,8 +143,6 @@ class AndroidClipSpeedPreviewMediaTest {
     }
   }
 
-  // The slot time of the source frame a clip at [speed] shows on the slot [target] lands on. The moving source is
-  // written on the fixture's grid, so its frames sit on the slots of a clip at speed 1.
   private fun sourceFrameShownAt(
     target: Duration,
     speed: Double,
@@ -178,9 +168,6 @@ class AndroidClipSpeedPreviewMediaTest {
   ): Composition =
     Composition(listOf(Track(listOf(Clip(source, TimeRange.of(Duration.ZERO, CLIP_LENGTH), speed = speed)))))
 
-  // A bare clip at speed 1 is a copy and draws its source as it stands, while a clip at speed transcodes, which moves
-  // an SD source onto BT.709's primaries. The panned source is SD wherever the encoder writes BT.601, as on API 30. A
-  // fade over the first slot makes this clip transcode too and leaves every frame read here untouched.
   private fun reference(source: MediaSource): Composition =
     Composition(
       listOf(
@@ -195,7 +182,6 @@ class AndroidClipSpeedPreviewMediaTest {
     const val REVISION = 300L
     const val MOVED_BELOW_PSNR_DB = 40.0
 
-    // A speed in the middle of the range either side of 1, read far enough in that the source frame sits well away.
     val CASES = listOf(0.7 to 1.5.seconds, 1.5 to 800.milliseconds)
   }
 }

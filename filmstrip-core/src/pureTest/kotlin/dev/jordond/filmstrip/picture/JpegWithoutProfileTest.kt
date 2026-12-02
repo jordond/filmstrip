@@ -10,9 +10,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Which segments [jpegWithoutProfile] leaves out, one case per layout a writer produces.
- */
 class JpegWithoutProfileTest {
   @Test
   fun `every ICC segment is left out and everything else is kept`() {
@@ -41,7 +38,6 @@ class JpegWithoutProfileTest {
     val SECOND_HALF = app2(2, 2, byteArrayOf(5, 6, 7))
     val FILL = byteArrayOf(0xFF.toByte(), 0xFF.toByte())
 
-    // A segment whose length runs past the end of the picture, and one whose length cannot hold itself.
     val TRUNCATED = byteArrayOf(0xFF.toByte(), 0xE2.toByte(), 0x7F, 0x00) + ascii("ICC_PROFILE")
     val ZERO_LENGTH = byteArrayOf(0xFF.toByte(), 0xE2.toByte(), 0, 0)
 

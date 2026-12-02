@@ -11,16 +11,6 @@ import dev.jordond.filmstrip.effects.filters.internal.HashExpression
 import dev.jordond.filmstrip.effects.filters.internal.RGB_FORMAT
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * What a [Film] draws after its grain, dust and scratches then the gate, or null when both are off.
- *
- * The grained frame goes to `gbrap`, whose conversion clamps each of red, green and blue the way
- * [FilmSignal.grained] does. A map of [FilmSignal.dustAt] and [FilmSignal.scratchAt] lands on it through `lut2`, and
- * [GainMaps] draws [FilmSignal.gateMask] once into a sixteen bit map that `blend` multiplies every colour plane's
- * code by, at 256 a code, leaving alpha as it came. The marks map comes two ways with the same samples, a `geq` in
- * `drawn` and [MarkPlanes] in `live`. Either way it is tagged full range before it reaches `gbrap`, so its codes land
- * as written rather than stretched from limited range.
- */
 internal fun filmGate(
   params: FilmParams,
   frame: Size,
@@ -37,9 +27,6 @@ internal fun filmGate(
   return FilmGate(params, frame, map)
 }
 
-/**
- * The branches [filmGate] lowers to, from the pad of the grained frame's codes to [GATED].
- */
 internal class FilmGate(
   private val params: FilmParams,
   private val frame: Size,
@@ -47,14 +34,8 @@ internal class FilmGate(
 ) {
   val sidecars: List<Sidecar> = listOfNotNull(map)
 
-  /**
-   * The marks drawn on a live plane, or null when the dust is off.
-   */
   val live: LiveGate? = if (params.dust > 0.0) LiveGate() else null
 
-  /**
-   * The branches that draw the marks with a `geq` and then the gate, reading [reads].
-   */
   fun drawn(reads: String): List<FilterBranch> {
     if (params.dust <= 0.0) return closing(reads, null)
     val split = FilterBranch(listOf(reads), emptyList(), listOf(BASE, MARKS_IN))
@@ -67,9 +48,6 @@ internal class FilmGate(
     return listOf(split, marks) + closing(BASE, MARKS, stopsWithFrame = false)
   }
 
-  /**
-   * The marks a [MarkPlanes] draws on the composition's clock, handed over as a live input.
-   */
   inner class LiveGate {
     val inputs: List<LiveInput> =
       listOf(
@@ -84,9 +62,6 @@ internal class FilmGate(
         ),
       )
 
-    /**
-     * The branches that land the live marks and then the gate, reading [reads].
-     */
     fun branches(reads: String): List<FilterBranch> {
       val luma = listOf(FilterNode("format", "pix_fmts" to PLANE_FORMATS), FilterNode("extractplanes", "planes" to "y"))
       return listOf(FilterBranch(listOf(MARK_PLANE), luma, listOf(MARKS))) +
@@ -135,13 +110,6 @@ internal class FilmGate(
   }
 }
 
-/**
- * Draws a frame [width] by [height] of the marks [FilmGateExpressions.marksMap] writes, per tick under [seed] at a
- * [dust] from 0 to 1.
- *
- * Dust is the same over a grain cell, so it is drawn once a cell on [grainRaster] and widened by neighbour. Only the
- * scratch is worked out for each column of the frame.
- */
 internal class MarkPlanes(
   private val width: Int,
   private val height: Int,
@@ -170,34 +138,18 @@ internal class MarkPlanes(
   }
 }
 
-/**
- * The code a marks map holds for a speck of [dust] and whether a scratch runs through the pixel: mid scale, one either
- * side for a light or dark speck, and three more under a scratch.
- */
 internal fun markCode(
   dust: Double,
   scratched: Boolean,
 ): Int = MID_SCALE + dust.compareTo(0.0).coerceIn(-1, 1) + if (scratched) MARK_SCRATCH_STEP else 0
 
-/**
- * Writes the marks of [FilmSignal.dustAt] and [FilmSignal.scratchAt] as ffmpeg expressions.
- */
 internal object FilmGateExpressions {
-  /**
-   * The `geq` that draws the codes [markCode] gives each pixel of a [frame] at the tick [tick] names.
-   *
-   * A row's first pixel works out whether the run's scratch lives at the tick into register 3, its place into 4, its
-   * drift so far into 5, and the row's cell into 6. Each pixel then hashes its dust block.
-   */
   fun marksMap(
     params: FilmParams,
     frame: Size,
     tick: String = FilmExpressions.clockTick,
   ): FilterNode = FilterNode("geq", "lum" to marksPlane(params, frame, tick))
 
-  /**
-   * The expression [marksMap] draws luma with.
-   */
   fun marksPlane(
     params: FilmParams,
     frame: Size,
@@ -236,11 +188,6 @@ internal object FilmGateExpressions {
     return "if(X,0,$row);$dust;$MID_SCALE+ld(9)+$MARK_SCRATCH_STEP*$scratch"
   }
 
-  /**
-   * The `lut2` that adds the marks a map's code holds to red, green and blue, clamped to full scale, leaving alpha.
-   *
-   * @param stopsWithFrame Whether the frame ending ends this `lut2`, for a map that runs on past it.
-   */
   fun landMarks(stopsWithFrame: Boolean): FilterNode {
     val scratched = "gte(y-$MID_SCALE,${MARK_SCRATCH_STEP - 1})"
     val mark = "($DUST_LEVEL*(y-$MID_SCALE-$MARK_SCRATCH_STEP*$scratched)+$SCRATCH_LEVEL*$scratched)"
@@ -250,7 +197,6 @@ internal object FilmGateExpressions {
   }
 }
 
-// Every plane of the format takes the gray plane, the first plane of the branch's input.
 private fun onEveryPlane(target: String): FilterNode =
   FilterNode(
     "mergeplanes",
@@ -258,13 +204,11 @@ private fun onEveryPlane(target: String): FilterNode =
     "format" to target,
   )
 
-// The gate's control and the frame it shows on, which say whether two gates draw the same map.
 private data class GateShape(
   val gate: Double,
   val frame: Size,
 )
 
-// The marks' codes are data, so tagging them full range keeps a conversion to gbrap from stretching them.
 private val FULL_RANGE = FilterNode("setparams", "range" to "pc")
 
 private const val HALF = 0.5
@@ -285,7 +229,4 @@ private const val MARKED = "marked"
 private const val WIDE = "wide"
 private const val GAIN = "gateGain"
 
-/**
- * The pad a [FilmGate]'s branches end on.
- */
 internal const val GATED = "gated"

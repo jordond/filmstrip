@@ -14,12 +14,6 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.transform.internal.encode.audioBitrateRangeOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 
-/**
- * Everything an export gave up against what [spec] asked for, in the order a caller reads it.
- *
- * @param degraded Each effect id paired with each thing a resolver gave up realizing it, in chain order.
- * @param dropped The effect ids the negotiation left out because the device cannot run them.
- */
 internal fun concessionsOf(
   spec: ExportSpec,
   framing: Framing,
@@ -48,17 +42,12 @@ internal fun concessionsOf(
         ),
       )
     }
-    // Auto is the only mode that lands somewhere the caller did not name, so it is the only one
-    // with anything to report. ToneMapToSdr asked for exactly this, and honouring a request is not
-    // an adjustment to it.
     if (grade.sourceIsHdr && grade.hdr == ResolvedHdr.ToneMap && spec.hdr == HdrMode.Auto) {
       add(
         concession(
           kind = AdjustmentKind.HdrToneMapped,
           requested = spec.hdr.name,
           resolved = HdrMode.ToneMapToSdr.name,
-          // Auto reaches a tone map four ways, and a device that encodes HDR fine still gets here on a mix, under an
-          // effect that needs SDR or beside a solid it cannot lay on the grade, so the message follows which it was.
           message =
             when {
               grade.sdrForcedBy.isNotEmpty() -> toneMappedFor(grade.sdrForcedBy)
@@ -77,9 +66,6 @@ internal fun concessionsOf(
     }
   }
 
-/**
- * The frame the encoder moved away from the requested one, or null when it took it as asked.
- */
 private fun resolutionClamp(
   framing: Framing,
   encoding: Encoding,
@@ -115,9 +101,6 @@ private fun concession(
   message: String,
 ): Concession = Concession(Adjustment(kind, requested, resolved, message), strictRefusal(kind, message))
 
-/**
- * What a strict spec is refused with in place of an [Adjustment] of [kind], worded by [message].
- */
 internal fun strictRefusal(
   kind: AdjustmentKind,
   message: String,
@@ -136,9 +119,6 @@ private const val TONE_MAPPED_MIXED =
 
 private const val DROPPED = "cannot run on this device and is not in this plan."
 
-/**
- * The concession made when the audio bitrate the spec asks for sits outside the range the output's codec takes.
- */
 private fun audioBitrateClamp(
   spec: ExportSpec,
   output: OutputFormat,

@@ -43,11 +43,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Everything a lowering draws comes from one read of the picture's bytes, whichever route the picture takes.
- *
- * A picture is swapped from inside the decoder, the window a decoder reading the file again would see the new one in.
- */
 class FfmpegOverlayOneReadMediaTest {
   private val root: File = createTempDirectory("filmstrip-one-read").toFile()
   private val decoder = FfmpegPictureDecoder(hostFfmpeg)
@@ -104,7 +99,6 @@ class FfmpegOverlayOneReadMediaTest {
     read.single().shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe first.pngOf(FIRST_SIZE)
   }
 
-  // A TGA has no signature, so ffmpeg finds its decoder from the file's extension alone.
   @Test
   fun `a format ffmpeg finds by extension alone decodes under a copy named for it`() {
     val tga = File(root, "badge.tga").apply { writeBytes(tgaOf(TGA_TEXEL, FIRST_SIZE)) }
@@ -122,7 +116,6 @@ class FfmpegOverlayOneReadMediaTest {
     pixelsOf(drawn.bytes) shouldBe (FIRST_SIZE to TGA_TEXEL)
   }
 
-  // The route a format outside ffmpeg's content probes takes must land where ffmpeg opening the file by name does.
   @Test
   fun `a format outside the content probes draws the pixels ffmpeg reads by name`() {
     val tga = File(root, "gradient.tga").apply { writeBytes(tgaGradient(FIRST_SIZE)) }
@@ -152,8 +145,6 @@ class FfmpegOverlayOneReadMediaTest {
     withClue("nothing but a measure spawned") { recording.size shouldBe 0 }
   }
 
-  // The frames of an animated picture are split from the bytes of the one read, so a file swapped while its frames
-  // decode still draws the atlas of the picture the lowering read first.
   @Test
   fun `an animated WebP swapped during its decode keeps the atlas of its first read`() {
     val canvas = AnimatedPictures.COUNTER_CANVAS
@@ -265,7 +256,6 @@ class FfmpegOverlayOneReadMediaTest {
     "P6\n${size.width} ${size.height}\n255\n".encodeToByteArray() +
       ByteArray(size.width * size.height * RGB) { (it * GRADIENT_STEP).toByte() }
 
-  // Runs [swap] the first time [inner] is asked to decode, ahead of that decode.
   private class SwappingDecoder(
     private val inner: OverlayPictureDecoder,
     private val swap: () -> Unit,
@@ -285,7 +275,6 @@ class FfmpegOverlayOneReadMediaTest {
     override fun measure(image: ImageSource): OverlayPictureRead<Size> = inner.measure(image)
   }
 
-  // Records what the catalogue handed [inner] to decode.
   private class RecordingDecoder(
     private val inner: OverlayPictureDecoder,
     private val decodes: MutableList<ImageSource>,

@@ -4,87 +4,27 @@ import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.roundToInt
 
-/**
- * The overlay images the pixel pins draw, where a blended overlay pixel should land, and how far an
- * encoded reading of one may sit from it.
- *
- * An overlay test paints its image from [pngOf] so it knows the color it authored, predicts a partly
- * opaque draw with [sourceOver], or with [hdrSourceOver] on an HDR grade, and compares an exported reading
- * with [ENCODED_TOLERANCE]. The authored colors themselves and the color-handling tolerance live in
- * [AuthoredColors].
- */
 public object OverlayPixels {
-  /**
-   * How far a blended overlay pixel read back out of an H.264 export may sit from its prediction, in
-   * code values per channel.
-   *
-   * The prediction is the same pixel read without the encode, or a blend of readings off the same
-   * file. Either way each side has been through the encoder and decoder at most once, and this bounds
-   * the codec noise that round trip leaves on a pixel mixed from the overlay and the frame under it. It
-   * says nothing about color handling, which [AuthoredColors.TOLERANCE] measures.
-   */
   public const val ENCODED_TOLERANCE: Float = 6f
 
-  /**
-   * Where a source over draw of a channel at [over] with [opacity] leaves a channel at [under], worked
-   * on the eight-bit codes themselves and rounded to the nearest code.
-   */
   public fun sourceOver(
     under: Int,
     over: Int,
     opacity: Float,
   ): Int = (under + opacity * (over - under)).roundToInt()
 
-  /**
-   * Where an [overlay] color drawn at [alpha] over [background] display light lands on an HDR grade, in
-   * cd/m2.
-   *
-   * The overlay is mapped through [authoredHdrNits] and blended with the background in linear light, so
-   * an opaque overlay lands where a fill of the same color does. [alpha] is the texel's alpha times the
-   * overlay's opacity, and the alpha packed in [overlay] is ignored.
-   *
-   * @param background Linear BT.2020 red, green and blue in cd/m2, as [authoredHdrNits] returns them.
-   * @param overlay The packed ARGB color drawn over [background].
-   * @param alpha How much of the overlay covers the background, from 0 to 1.
-   * @return Red, green and blue in that order.
-   */
   public fun hdrSourceOver(
     background: FloatArray,
     overlay: Int,
     alpha: Float,
   ): FloatArray = hdrSourceOver(background, authoredHdrNits(overlay), alpha)
 
-  /**
-   * Where an [overlay] light drawn at [alpha] over [background] display light lands on an HDR grade, in cd/m2.
-   *
-   * Both lights are linear BT.2020 red, green and blue in cd/m2, and they are blended in linear light, so an opaque
-   * overlay lands on its own light. [alpha] is the texel's alpha times the overlay's opacity.
-   *
-   * @param background Linear BT.2020 red, green and blue in cd/m2.
-   * @param overlay Linear BT.2020 red, green and blue in cd/m2, such as a tagged picture's texel in display light.
-   * @param alpha How much of the overlay covers the background, from 0 to 1.
-   * @return Red, green and blue in that order.
-   */
   public fun hdrSourceOver(
     background: FloatArray,
     overlay: FloatArray,
     alpha: Float,
   ): FloatArray = FloatArray(3) { alpha * overlay[it] + (1f - alpha) * background[it] }
 
-  /**
-   * A PNG of [size] painted [argb] all over, alpha included, as the bytes of the file.
-   *
-   * The image is eight-bit RGBA with no filtering, and its deflate stream holds the rows stored rather
-   * than compressed, so a test builds its overlay image with no binary in the tree.
-   *
-   * A [profile] is embedded as an `iCCP` chunk. A grey profile makes the image eight-bit grey with alpha,
-   * painted from the red channel of [argb], so its red, green and blue must match. The chunks [color] describes are
-   * written beside it, all ahead of the image data in the order `cICP`, `iCCP`, `sRGB`, `gAMA`, `cHRM`.
-   *
-   * @param profile The ICC profile bytes to tag the image with, or null for an untagged image.
-   * @param color The other color chunks to write, or null for none.
-   * @throws IllegalArgumentException When [profile] is shorter than an ICC header, or is grey and [argb] is not.
-   */
   public fun pngOf(
     size: Size,
     argb: Int,
@@ -103,12 +43,6 @@ public object OverlayPixels {
     return png(size, if (grey) GREY_ALPHA else RGBA, EIGHT_BITS, texel, colorChunks(profile, color))
   }
 
-  /**
-   * A GIF of [size] with one frame painted [first] and a second painted [second] 40 ms later, as the bytes of the file.
-   *
-   * It plays once and holds its second frame, so a read of any later time tells a decoder that animates it from one
-   * that draws only its first frame. Only the opaque color of each is written.
-   */
   public fun twoFrameGifOf(
     size: Size,
     first: Int,
@@ -135,7 +69,6 @@ public object OverlayPixels {
       byteArrayOf(0x3B)
   }
 
-  // [count] texels of palette entry [index], each behind a clear code so the code width never grows past its first.
   private fun lzwOfOneIndex(
     index: Int,
     count: Int,
@@ -160,15 +93,6 @@ public object OverlayPixels {
     return blocks.toByteArray() + byteArrayOf(0)
   }
 
-  /**
-   * A sixteen-bit RGBA PNG of [size] painted [texel] all over, as the bytes of the file.
-   *
-   * It is written the way [pngOf] writes an eight-bit one, with the chunks [color] describes ahead of the image data.
-   *
-   * @param texel The red, green, blue and alpha samples, each from 0 to 65535.
-   * @param color The color chunks to write, or null for none.
-   * @throws IllegalArgumentException When [texel] is not four samples in range.
-   */
   public fun sixteenBitPngOf(
     size: Size,
     texel: List<Int>,

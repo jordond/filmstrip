@@ -9,10 +9,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * How a lane's classes are split into shards: every class in exactly one, weighted classes packed longest
- * first, and the properties that pick a shard and a fork count.
- */
 class TestShardsTest : TestLanesCase() {
   @Test
   fun `every class lands in exactly one shard of any count`() {

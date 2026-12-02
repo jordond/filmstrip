@@ -31,25 +31,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The media3 preview engine.
- *
- * Everything a frame goes through is what an export of the same edit would run: one
- * [ResolvedComposition] lowered by [toMedia3Preview] into one `Composition`, handed to a
- * `CompositionPlayer`. Preview and export are not two pipelines that agree, they are the same one.
- *
- * `CompositionPlayer` confines every call and every callback to one looper, so the engine owns a
- * thread of its own, builds the player there, posts every transport call onto it and hops each
- * callback back onto [scope], which is the dispatcher [BasePlayerEngine] and everything a listener
- * sees is confined to.
- *
- * @param parent The scope this engine's own is a child of, on the dispatcher everything a
- *   listener sees is confined to.
- * @param context The application context media3 decodes and renders against.
- * @param planner Lowers an edit the way an export of it would be lowered.
- * @param config How the player was built.
- * @param lower Builds the graph a plan plays through, throwing what the media3 lowering throws.
- */
 @ExperimentalApi
 internal class Media3PlayerEngine(
   parent: CoroutineScope,
@@ -265,9 +246,6 @@ internal class Media3PlayerEngine(
    */
   val interruptions = Media3Interruptions(context) { scope.launch { status.onInterrupted() } }
 
-  // AudioMonitoring is asked of the player, since setVolume is only real where
-  // the command is available. HdrPreview is asked of the display, which is what decides whether a
-  // grade survives the last step.
   override val features: PlayerFeatures =
     host.start { built ->
       PlayerFeatures(
@@ -319,19 +297,12 @@ internal class Media3PlayerEngine(
   override fun onPlay() {
     status.clearEnd()
     val at = readPosition()
-    // The pin has one owner, the player's thread, so this runs behind every play and pause asked for before it and
-    // ahead of the pause asked for next. A seek asked for just before reaches the player two hops later and can be
-    // handed over after this, where it finds the player playing and pins nothing. A pause on a later slot of a held
-    // sample left only that slot drawn, so playing from it draws the sample again. Only a player that was paused has
-    // drawn nothing but the slot it rests on, so a play asked for while one is already under way draws the sample as it
-    // goes and is not sent back to its first slot.
     val asked = seeks.seeksAsked
     handler.post { seeks.resume(at, asked) }
   }
 
   override fun onPause() {
     val at = readPosition()
-    // Pinned on the player's thread, behind every play asked for before it, which can no longer clear it.
     handler.post { seeks.pause(at) }
     pausedFrame.onPaused()
   }
@@ -354,20 +325,11 @@ internal class Media3PlayerEngine(
     scrubMode.shuttlingChanged(shuttling)
   }
 
-  // media3's limit: the first frame it releases onto a buffer that changed size never shows, and only a redraw
-  // reaches the buffer. The frame the seek back decoded is the one the cache replays.
   private fun onRepresented() {
     handler.post { player?.experimentalRedrawLastFrame() }
     emitFrameRedrawn()
   }
 
-  /**
-   * Draws the last slot of a preview that ended on an earlier one.
-   *
-   * A player too slow to keep up drops the frames that come late, and at the end of a play nothing comes after them to
-   * draw, so the surface stays on a slot before the last while the playhead reads the end. The end is held through the
-   * seek that draws it, so the preview still reads as ended and the end is not reported twice.
-   */
   private fun drawLastSlotIfShort() {
     if (!showsFrames()) return
     val drawn = pausedFrame.drawn() ?: return
@@ -384,8 +346,6 @@ internal class Media3PlayerEngine(
 
   override val planBasis: Any? get() = true.takeIf { planner.sdrOnlySurface }
 
-  // A surface that shows SDR only has a kept grade planned as a tone map, so a loaded edit is planned again as one is
-  // attached or let go. An SDR edit plans the same either way and its graph is left standing.
   private fun surfaceLimitMoved() {
     planner.sdrOnlySurface = surfaces.previewTarget?.showsSdrOnly == true
     planBasisChanged()
@@ -416,8 +376,6 @@ internal class Media3PlayerEngine(
     if (frames == 0) return
     val current = plan ?: return
 
-    // From the seek already in flight where there is one, so a burst of steps advances by a frame
-    // each rather than all landing on the frame the mirror last reported.
     val from = seeks.target ?: readPosition()
     val landing = current.resolved.frameStepLanding(from, frames) ?: return
     seekTo(landing, SeekAccuracy.Exact)
@@ -442,13 +400,10 @@ internal class Media3PlayerEngine(
     next: Media3PreviewPlan,
     request: SetCompositionRequest,
   ): PlaybackError? {
-    // A player that reported an error never gets back to ready, which is media3's limit, so it takes a rebuild.
     val hasGraph = preview != null && !status.playerErrored
     val cost = loadCostFor(change, hasGraph) { preview?.updateParameters(next.resolved, next.bounds) == true }
     when (cost) {
       LoadCost.Parameters -> {
-        // The replayable cache is what lets a paused frame take the new parameters. A playing one
-        // takes them on the next frame the graph draws either way.
         status.liftRefusal()
         guard.reset()
         redraws.requestChanged()
@@ -457,7 +412,6 @@ internal class Media3PlayerEngine(
       LoadCost.Rebuild -> {
         rebuild(next, request.startAt)?.let { return it }
       }
-      // Ruled out before the plan was asked for, since an equal edit never reaches a planner.
       LoadCost.Nothing -> {}
     }
 
@@ -469,11 +423,6 @@ internal class Media3PlayerEngine(
     return null
   }
 
-  /**
-   * Builds a fresh graph and hands it to the player.
-   *
-   * @return null when the graph was built, or why it could not be.
-   */
   private fun rebuild(
     next: Media3PreviewPlan,
     startAt: Duration?,
@@ -487,10 +436,6 @@ internal class Media3PlayerEngine(
 
     platformLoads++
     seeks.framesStopped()
-    // Before the status moves and before the new output size is reported, both of which resize the
-    // surface under a graph that cannot fill it yet.
-    // Under the cover the shutter just closed, and after it has read the surface, since fixing the
-    // buffer reallocates it.
     shutter.close(surfaces.previewTarget) { surfaces.fixBuffer(surfaces.previewTarget, next.resolved.output.size) }
     val load = loads.issue()
     status.reset()
@@ -509,8 +454,6 @@ internal class Media3PlayerEngine(
     val multipleInputs = lowered.videoSequences > 1
     val level = volume
     handler.post {
-      // A player built for a different video graph starts paused at full volume, so it takes the transport from the one
-      // it replaces, a play still waiting on its replay included, and the volume the engine holds.
       val pending = seeks.takePendingPlay()
       val wanted = host.player?.playWhenReady == true || pending
       val target = host.playerFor(multipleInputs, lowered.composition.hdrMode)

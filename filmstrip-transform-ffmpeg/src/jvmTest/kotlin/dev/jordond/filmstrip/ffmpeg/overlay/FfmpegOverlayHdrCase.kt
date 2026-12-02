@@ -14,10 +14,6 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the ffmpeg HDR overlay suites share: the graded clips and overlays they plan, and the helpers that
- * export one and read where it landed.
- */
 abstract class FfmpegOverlayHdrCase {
   internal fun overlay(
     color: Int,
@@ -37,8 +33,6 @@ abstract class FfmpegOverlayHdrCase {
   ): EffectResolution? = BuiltInEffectResolver().resolve(spec, CAPABILITIES, attributes(transfer, 2.seconds))
 
   internal companion object {
-    // Far enough along the bar that the rectangle at a quarter of the slide and the one at three quarters do not
-    // overlap, and short of the bar's far end.
     const val SLIDE_FRACTION = 0.3f
     val RAMP = 1.seconds
   }

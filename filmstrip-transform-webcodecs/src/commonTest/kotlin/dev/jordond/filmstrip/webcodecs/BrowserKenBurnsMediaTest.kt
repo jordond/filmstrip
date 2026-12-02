@@ -36,13 +36,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Ken Burns drawn through a real browser export and read back out of the written file.
- *
- * The fixture is a grey ramp across its width, so the level a probe reads says how far along the source it sampled.
- * Every expected level comes from `regionAt` at the slot's own composition time, and the pan is read inside its
- * travel as well as at its ends, where any pacing at all would agree.
- */
 class BrowserKenBurnsMediaTest {
   @Test
   fun aPanSamplesTheRegionTheSharedCurveGivesAtEachSlot() =
@@ -62,7 +55,6 @@ class BrowserKenBurnsMediaTest {
       }
     }
 
-  // A zoom changes the region's width, which a probe at the centre cannot see, so it is read either side of it too.
   @Test
   fun aZoomSamplesTheRegionTheSharedCurveGivesMidTravel() =
     runTest {
@@ -76,8 +68,6 @@ class BrowserKenBurnsMediaTest {
       }
     }
 
-  // Listed out of order, the clip still crops, then pans inside the crop, then scales. A pan before the crop would
-  // travel the whole source rather than its left half, and read another level.
   @Test
   fun aPanRunsAfterACropAndBeforeAScale() =
     runTest {
@@ -132,7 +122,6 @@ class BrowserKenBurnsMediaTest {
       audio = AudioSpec.Remove,
     )
 
-  // The ramp is grey, so it rides the full resolution luma plane and comes back far closer than a chroma edge does.
   private fun assertLevel(
     sourceX: Double,
     read: Rgb,
@@ -171,8 +160,6 @@ private val INNER = NormalizedRect(0.3f, 0f, 0.7f, 1f)
 private val RAMP_SIZE = Size(128, 64)
 private val SPAN = TimeRange(Duration.ZERO, FRAMES.seconds / FRAME_RATE)
 
-// The ends and three points inside the travel, where EaseInOut and Linear part. Linear is read where the two differ
-// as well as at the middle they share.
 private val PAN_FRACTIONS = listOf(0.0, 0.4, 0.5, 0.6, 1.0)
 private val LINEAR_FRACTIONS = listOf(0.4, 0.5)
 

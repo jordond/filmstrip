@@ -38,13 +38,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A collector cancelling a running export, over real AVFoundation. It leaves no file at the destination and the process
- * can export again straight after.
- *
- * An SDR plan draws through the filter handler and a tone mapped one through the custom compositor, and each case
- * checks which of the two its plan took.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleExportCancelMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -57,7 +50,6 @@ class AppleExportCancelMediaTest {
     NSFileManager.defaultManager.removeItemAtPath(following, error = null)
   }
 
-  // Cancelling here lands during the first frame's setup, inside the reader's first read.
   @Test
   fun `cancelling on Started leaves no file and the next export succeeds`() =
     runTest(timeout = TIMEOUT) {
@@ -98,7 +90,6 @@ class AppleExportCancelMediaTest {
       exportsAfterwards()
     }
 
-  // The bed outlasts the clip many times over, so the first Progress can land in the tail.
   @Test
   fun `cancelling a tone mapped export with a held tail leaves no file and the next export succeeds`() =
     runTest(timeout = TIMEOUT) {
@@ -111,8 +102,6 @@ class AppleExportCancelMediaTest {
       exportsAfterwards()
     }
 
-  // An export that ends before the status arrives stops the wait too, and then the check on the last status fails
-  // rather than a successful export's file reading as a cancel that left one.
   private suspend inline fun <reified S : ExportStatus> cancelOn(
     composition: Composition,
     spec: ExportSpec,
@@ -132,10 +121,8 @@ class AppleExportCancelMediaTest {
     last.shouldBeInstanceOf<S>()
   }
 
-  // Three passes, since one can encode in under 400 ms on a fast Mac and the first Progress comes at 250 ms.
   private fun sdrClip(): Composition = passesOf("apple_export_long.mp4", count = 3)
 
-  // Twelve passes, since a pass of this short clip renders in under 150 ms and three can end before the first Progress.
   private fun gradedClip(): Composition = passesOf(hdrFixtureName(HdrTransfer.Pq), count = 12)
 
   private fun heldTailClip(): Composition {

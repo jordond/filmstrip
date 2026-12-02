@@ -25,14 +25,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Items at a speed other than one: the slots their output length covers, and which samples media3's frame
- * rate cap keeps.
- */
 class Media3SpeedFrameGridTest : Media3FrameGridCase() {
-  // A preview's player plays the silence of a video item through the item's speed, and media3's pitch keeping at a
-  // speed near zero sizes its buffer past what a device holds. A clip at speed one plays every stretch at about one,
-  // the source's last frame included.
   @Test
   fun `an item at speed one plays its last frame at speed one`() {
     val clip = clip(source = "clip0.mp4", length = 2.seconds, at = Duration.ZERO, start = Duration.ZERO)
@@ -54,7 +47,6 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
     starts.last() shouldBe sampleBefore(2.seconds).inWholeMicroseconds
   }
 
-  // media3's float limit reads against the output length, and every reading lands inside one float step of it.
   @Test
   fun `an item at speed runs for the slots of its output length`() {
     SPEEDS.forEach { speed ->
@@ -93,9 +85,6 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
     item.speedProvider shouldBe SpeedProvider.DEFAULT
   }
 
-  // Read the way media3's frame rate cap reads a decoded item: it keeps the first frame, then each one at or past a
-  // tick a whole microsecond step of the output rate past the last tick, so what it keeps is every sample a slot shows
-  // and each of those on the first slot showing it. Mid range speeds and the fast end, from a trim inside a frame.
   @Test
   fun `media3's frame rate cap keeps every sample a slot shows on that slot and drops the rest`() {
     listOf(0.7, 1.0, 1.5, 3.0, CLIP_SPEED_RANGE.endInclusive).forEach { speed ->
@@ -174,7 +163,6 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
   }
 
   private companion object {
-    // A sample interval and a slot of the same rate differ by at most a microsecond in about 33 333.
     const val SPEED_ONE_SLACK = 1e-4
   }
 }

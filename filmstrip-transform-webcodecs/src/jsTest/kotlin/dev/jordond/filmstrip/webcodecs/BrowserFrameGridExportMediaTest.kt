@@ -37,39 +37,22 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Exports read for which frame is written on each slot of the output frame grid.
- *
- * Covers late and off grid starts, held last frames, resampled rates and clips at speed.
- */
 class BrowserFrameGridExportMediaTest : BrowserExportCase() {
-  // Fifteen slots and three tenths of another. The gap rounds to the nearer slot, so its last frame
-  // and the clip's first never land on the same timestamp in the file.
   @Test
   fun aPrimaryThatStartsBetweenTwoSlotsWritesEveryFrameOnce() = runTest { assertOpensOnTheFill(OFF_GRID_START) }
 
-  // Exactly half a slot in. A clip opened at the start itself puts every frame half a tick off the
-  // file's timescale, and the muxer rounds some of them onto the tick of the frame before.
   @Test
   fun aPrimaryThatStartsHalfASlotInWritesEveryFrameOnce() =
     runTest {
       assertOpensOnTheFill(HALF_SLOT_START, frameRate = FrameRate.of(GRID_FRAME_RATE), clipFrames = GRID_CLIP_FRAMES)
     }
 
-  // A clip trimmed between two slots holds only the slots its span rounds onto, so its last frame and
-  // the next clip's first never share a slot and nothing is left between them. One length ends a
-  // quarter of a slot short of half way and the other a quarter past it.
   @Test
   fun anOffGridClipMeetsTheNextWithoutAGapOrACollision() =
     runTest {
       OFF_GRID_LENGTHS.forEach { length -> assertMeetsTheNext(length) }
     }
 
-  /**
-   * Exports a green clip trimmed to [length] with a red clip a second long after it, then checks the file holds one
-   * frame on every slot of the grid, the slots either side of the seam each from their own clip, and each clip's color
-   * in its middle.
-   */
   private suspend fun assertMeetsTheNext(length: Duration) {
     val green = makeClip(frames = GRID_CLIP_FRAMES, frameRate = FrameRate.of(GRID_FRAME_RATE), color = Rgb.Green)
     val red = makeClip(frames = GRID_FRAME_RATE, frameRate = FrameRate.of(GRID_FRAME_RATE), color = Rgb.Red)
@@ -116,9 +99,6 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
     withClue("the middle of the second clip was $inSecond") { inSecond.isNear(Rgb.Red) shouldBe true }
   }
 
-  // A pass trimmed to 1.030 seconds covers twenty six slots, so its last slot runs on to 1.040 and past
-  // the end of the window it reads. That slot holds the pass's last frame, the only red one, and the
-  // pass laid after it opens on its first again.
   @Test
   fun aSlotThatRunsPastTheEndOfAPassHoldsItsLastFrame() =
     runTest {
@@ -145,8 +125,6 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // A bed that outlasts the picture sets the composition's length, and the file carries a frame on every slot of it.
-  // Past the primary's last covered slot each one is that slot's frame again, the only red one the primary has.
   @Test
   fun aBedThatOutlastsThePrimaryHoldsItsLastFrameToTheEnd() =
     runTest {
@@ -160,8 +138,6 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // The composition's effects are part of the frame that freezes. The last covered slot is graded, and every slot of
-  // the tail reads the same as it rather than as the ungraded source.
   @Test
   fun aCompositionEffectHoldsWithTheFrameItGraded() =
     runTest {
@@ -180,14 +156,6 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
       }
     }
 
-  /**
-   * Exports a primary a second long, whose last frame alone is red, over a bed [BED_FRAMES] frames long on an audio
-   * track of its own, with [effects] on the composition. Checks the file holds one frame on every slot the composition
-   * covers and hands back the decoded frames with the held tail they were read against.
-   *
-   * The bed's source carries no audio, so nothing is mixed and the bed does no more than set how long the composition
-   * runs.
-   */
   private suspend fun exportUnderABed(effects: List<EffectSpec> = emptyList()): Pair<List<OutputFrame>, LongRange> {
     val primary =
       makeClip(frames = GRID_FRAME_RATE, frameRate = FrameRate.of(GRID_FRAME_RATE)) { index, _ ->
@@ -217,9 +185,6 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
     return frames to tail
   }
 
-  /**
-   * The slots a held tail is read on: the last one the primary covers, then the tail's first, its middle and its last.
-   */
   private fun heldProbes(tail: LongRange): List<Int> =
     listOf(tail.first - 1, tail.first, (tail.first + tail.last) / 2, tail.last).map { it.toInt() }
 
@@ -234,7 +199,6 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
       success.info.video
         .shouldNotBeNull()
         .frameRate shouldBe FrameRate.of(15)
-      // Twelve frames at thirty is four hundred milliseconds, which is six slots at fifteen.
       decodeFrames(outputOf(success)).size shouldBe 6
     }
 
@@ -252,13 +216,9 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
       withClue("the export ran at $rate, and the source runs at 20") {
         (abs(rate.toDouble() - 20.0) <= RATE_TOLERANCE) shouldBe true
       }
-      // A rate that defaulted to thirty would ask for eighteen frames out of a twelve frame source.
       decodeFrames(outputOf(success)).size shouldBe 12
     }
 
-  // Length and pitch are the contract at a speed. The level is read as RMS because a stretch that overlaps grains may
-  // move a single tone's peak, and the other backends do too. What the encoder adds to a file's length is read off the
-  // same clip at speed 1, so the comparison is between two trims and not against the encoder.
   @Test
   fun aSpedClipKeepsItsPitchAndLengthThroughAnAudioOnlyExport() =
     runTest {
@@ -302,7 +262,6 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // The middle of the clip tells a one to one walk from the shared one, where the opening frame would agree.
   @Test
   fun aSpedClipWritesTheSourceFrameTheSharedFunctionsName() =
     runTest {
@@ -369,23 +328,16 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
     const val TONE_HZ = 440.0
     const val RMS_PERCENT = 20.0
 
-    // A slot runs forty milliseconds at twenty five frames a second. A start of twenty is exactly half
-    // of one, and a clip of 1.010 or 1.030 seconds ends a quarter of a slot either side of half way.
     const val GRID_FRAME_RATE = 25
     const val GRID_CLIP_FRAMES = 50
     val HALF_SLOT_START = 20.milliseconds
     val OFF_GRID_LENGTHS = listOf(1_010.milliseconds, 1_030.milliseconds)
 
-    // Twenty six frames at twenty five a second run to 1.040 seconds, and a trim of 1.030 ends inside
-    // the last of them.
     const val PAST_END_FRAMES = 26
     val PAST_END_TRIM = 1_030.milliseconds
 
-    // Three seconds at twenty five frames a second, under a primary of one.
     const val BED_FRAMES = 75
 
-    // Every held slot goes through the encoder again, so the same picture comes back a level or two apart from one
-    // frame to the next.
     const val HELD_TOLERANCE = 8
   }
 }

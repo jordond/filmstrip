@@ -38,12 +38,6 @@ internal class AppleHdrSolidParityHardwareTest : HdrSolidParityContractTest(Appl
   }
 }
 
-/**
- * AVFoundation's side of the suites that hold a kept HDR grade's preview to its export.
- *
- * The export is decoded back to ten-bit biplanar buffers by a track reader that never saw the composition, and read
- * through the same buffer reader the preview's codes come off.
- */
 internal object AppleHdrParity : HdrParityBackend, ClipParityBackend by AppleClipParity {
   private val exports = mutableMapOf<Composition, String>()
 
@@ -73,7 +67,6 @@ internal object AppleHdrParity : HdrParityBackend, ClipParityBackend by AppleCli
     return codesAt(path, position, x, y)
   }
 
-  // The last frame the file shows at or before position, read as codes at the given fractions of its size.
   @OptIn(ExperimentalForeignApi::class)
   private fun codesAt(
     path: String,

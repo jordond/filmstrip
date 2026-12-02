@@ -8,8 +8,6 @@ plugins {
 androidDeviceTests()
 pureTests()
 
-// The action body is inlined rather than calling a function declared in this script, since a
-// reference to the script object is one of the things the configuration cache cannot serialize.
 val generateVersionFile =
   tasks.register("generateVersionFile") {
     description = "Create the objects holding the version for diagnostics and the registrar version check"
@@ -58,16 +56,11 @@ val generateVersionFile =
 
 kotlin {
   sourceSets {
-    // Everything that can open a file by path, which is every target but the browser.
     val filesMain = create("filesMain") { dependsOn(commonMain.get()) }
     val filesTest = create("filesTest") { dependsOn(commonTest.get()) }
     listOf("jvmMain", "androidMain", "appleMain").forEach { named(it) { dependsOn(filesMain) } }
     listOf("jvmTest", "appleTest").forEach { named(it) { dependsOn(filesTest) } }
 
-    // Reads a still's header through the platform decoder, on the targets that measure one off the host. Android
-    // decodes through BitmapFactory, which the device suite covers.
-    // The primed audio file sits with the shared test fixtures, which depend on core, so core compiles its source in.
-    // The animated pictures and the noisy PNGs sit there too, for the same reason.
     commonTest {
       kotlin.srcDir("../filmstrip-test-fixtures/src/primedAudio/kotlin")
       kotlin.srcDir("../filmstrip-test-fixtures/src/animatedPictures/kotlin")

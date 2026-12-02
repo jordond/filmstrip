@@ -3,9 +3,6 @@ package dev.jordond.filmstrip.media
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The one place a buffer's container becomes a file extension.
- */
 class ContainerExtensionTest {
   private fun ftyp(
     major: String,
@@ -103,13 +100,10 @@ class ContainerExtensionTest {
 
   @Test
   fun `a sync word with reserved fields is the neutral name`() {
-    // ADTS with a reserved sample rate index.
     containerExtensionOf(unsigned(0xFF, 0xF1, 0x34, 0x40)) shouldBe NEUTRAL_CONTAINER_EXTENSION
-    // MPEG audio with a reserved version, a bad bitrate and a reserved sample rate in turn.
     containerExtensionOf(unsigned(0xFF, 0xEB, 0x40, 0xC0)) shouldBe NEUTRAL_CONTAINER_EXTENSION
     containerExtensionOf(unsigned(0xFF, 0xFB, 0xF0, 0xC0)) shouldBe NEUTRAL_CONTAINER_EXTENSION
     containerExtensionOf(unsigned(0xFF, 0xFB, 0x4C, 0xC0)) shouldBe NEUTRAL_CONTAINER_EXTENSION
-    // A JPEG opens on FF too.
     containerExtensionOf(unsigned(0xFF, 0xD8, 0xFF, 0xE0)) shouldBe NEUTRAL_CONTAINER_EXTENSION
   }
 
@@ -154,7 +148,6 @@ class ContainerExtensionTest {
     containerExtensionOf(apart(0, 192)) shouldBe NEUTRAL_CONTAINER_EXTENSION
     containerExtensionOf(apart(4, 188)) shouldBe NEUTRAL_CONTAINER_EXTENSION
     containerExtensionOf(apart(4, 200)) shouldBe NEUTRAL_CONTAINER_EXTENSION
-    // A QuickTime atom named with a G sits on the same first offset.
     containerExtensionOf(ByteArray(384).also { "Gskp".encodeToByteArray().copyInto(it, 4) }) shouldBe
       NEUTRAL_CONTAINER_EXTENSION
   }

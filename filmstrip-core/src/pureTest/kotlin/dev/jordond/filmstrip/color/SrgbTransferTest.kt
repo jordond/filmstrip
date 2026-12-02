@@ -8,8 +8,6 @@ import kotlin.test.Test
 class SrgbTransferTest {
   @Test
   fun `a mid code decodes to the light the sRGB curve puts there`() {
-    // A pure 2.2 power would land at 0.2176 and a linear reading at 0.5, so only the curve itself
-    // reads this figure.
     srgbToLinear(0.5f) shouldBeNear 0.214041f
     srgbToLinear(0.25f) shouldBeNear 0.050876f
     srgbToLinear(0.75f) shouldBeNear 0.522522f

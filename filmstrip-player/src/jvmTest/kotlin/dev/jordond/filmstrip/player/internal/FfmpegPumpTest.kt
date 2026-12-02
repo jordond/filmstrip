@@ -23,11 +23,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What one desktop pump shows, answers and reports, against scripted streams rather than a process.
- *
- * The pump runs on the test's virtual clock, so its pacing costs nothing and every frame it shows is checked by slot.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FfmpegPumpTest {
   private val plan = fixturePlan()
@@ -106,7 +101,6 @@ class FfmpegPumpTest {
       rig.finishes.shouldBeEmpty()
     }
 
-  // Against a plan that says the slot holds a frame, a clean exit with nothing written is a failure and not an end.
   @Test
   fun `a process that exits cleanly having written nothing is reported and does not finish`() =
     runTest {
@@ -181,9 +175,6 @@ class FfmpegPumpTest {
 
   private fun opened(stream: IndexedStream): PreviewStreamResult = PreviewStreamResult.Opened(stream)
 
-  /**
-   * One pump over the fixture plan, with everything it reports recorded.
-   */
   private inner class Rig(
     scope: TestScope,
     open: (at: Duration) -> PreviewStreamResult,
@@ -235,7 +226,6 @@ class FfmpegPumpTest {
   }
 
   private companion object {
-    // Inside the fixture and clear of either end of it.
     const val START = 10L
     const val LATER = 25L
 

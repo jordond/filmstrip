@@ -56,18 +56,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The matrices this ffmpeg does not land through swscale, and swscale's own reading of the ones it does.
- *
- * A matrix core refuses is not drawn with core's reason before ffmpeg runs, one tag a test, so these need no HEIF
- * demuxer. The overlay that carries one is refused with that reason and none of the advice for a picture ffmpeg could
- * not decode. A matrix swscale cannot convert is not drawn without a depth to read its planes at. Every matrix swscale
- * names is held, texel for texel over a test pattern, against core's evaluator on the same planes. Every case in
- * [MatrixCases.all], the list [FfmpegPictureMatrixMediaTest] runs, is read by core at its own matrix, range and depth
- * and takes the route a table names for its tag. The list reads every tag in the table from an AVIF at full range, one
- * tag for each route from a HEIC at both ranges, and from an AVIF at limited range one tag for each route and every
- * matrix read from its planes.
- */
 class FfmpegPictureMatrixRouteMediaTest {
   @Test
   fun `a picture tagged 11 YDzDx is not drawn with core's reason`() = assertUndrawn(CicpTag(1, 13, 11, false))
@@ -217,8 +205,6 @@ class FfmpegPictureMatrixRouteMediaTest {
   @Test
   fun `swscale reads 9 BT2020 as core does`() = assertSwscaleAgrees(9)
 
-  // [nclx] on the eight- and twelve-bit AVIF and HEIC, each not drawn with the reason core gives its reading, and the
-  // overlay carrying the eight-bit AVIF refused with that reason and without the advice for an undecoded picture.
   private fun assertUndrawn(nclx: CicpTag) {
     val reading = ycbcrReading(nclx.matrix, nclx.primaries, nclx.transfer)
     val reason = withClue("core reads $nclx") { reading.shouldBeInstanceOf<YcbcrReading.Refused>() }.reason
@@ -242,8 +228,6 @@ class FfmpegPictureMatrixRouteMediaTest {
     withClue("$nclx said $message") { (UNDECODED_ADVICE in message).shouldBeFalse() }
   }
 
-  // The route a picture whose coding is [coding] lands through, or null when it is refused, read as identity, or handed
-  // to ffmpeg untouched because its color is unknown, none of which the matrix test reads.
   private fun matrixRoute(coding: YcbcrCoding): MatrixRoute? =
     when (val route = pictureRoute(coding)) {
       is PictureRoute.Converted -> {
@@ -262,9 +246,6 @@ class FfmpegPictureMatrixRouteMediaTest {
       }
     }
 
-  // A test pattern at eight bits 4:4:4 and twelve bits 4:2:0, at both ranges, converted by swscale through
-  // [ycbcrScale] for [matrix] and by core's evaluator from the planes the same hop hands back, every texel within
-  // PICTURE_DRIFT.
   private fun assertSwscaleAgrees(matrix: Int) {
     for ((bitDepth, source) in listOf(EIGHT_BITS to "yuv444p", TWELVE_BITS to "yuv420p12le")) {
       for (fullRange in listOf(true, false)) {
@@ -292,7 +273,6 @@ class FfmpegPictureMatrixRouteMediaTest {
     }
   }
 
-  // The first frame of [pattern] through [filter] into [output], as ffmpeg writes it to stdout.
   private fun ffmpeg(
     pattern: String,
     filter: String,
@@ -307,7 +287,6 @@ class FfmpegPictureMatrixRouteMediaTest {
     return bytes
   }
 
-  // Every red, green and blue of [picture] in eight-bit codes, texel by texel.
   private fun codes(picture: DecodedPicture): List<Int> =
     when (val samples = picture.samples) {
       is StoredSamples.Argb -> {
@@ -328,11 +307,8 @@ class FfmpegPictureMatrixRouteMediaTest {
   private companion object {
     val decoder = FfmpegPictureDecoder(hostFfmpeg)
 
-    // How a picture the matrix test reads lands: through swscale, or from its planes through core's evaluator for a
-    // matrix derived from its primaries, for YCgCo, or for constant luminance.
     enum class MatrixRoute { Swscale, DerivedPlanes, YCgCoPlanes, ConstantLuminancePlanes }
 
-    // The route each tag the matrix test reads lands through, at either range and either depth.
     val ROUTES =
       mapOf(
         MatrixTags.BT709 to MatrixRoute.Swscale,
@@ -374,16 +350,12 @@ class FfmpegPictureMatrixRouteMediaTest {
     const val TWELVE_BITS = 12
     const val SIXTEEN_BIT_MAX = 0xFFFF
 
-    // An eight-bit code at sixteen bits.
     const val WIDE_PER_CODE = 257.0
 
-    // Fewer distinct colors than this and the pattern is too flat to tell one matrix from another.
     const val PATTERN_SPREAD = 256
 
-    // The advice a picture this ffmpeg could not decode carries, which a picture it does not draw must not.
     const val UNDECODED_ADVICE = "Check that this ffmpeg build decodes AVIF and HEIC."
 
-    // An av1C cut off after its marker and profile byte, so the byte holding the depth is missing.
     val SHORT_AV1C = hex("0000000a" + "61763143" + "8120")
 
     fun hex(text: String): ByteArray = text.chunked(2).map { it.toInt(16).toByte() }.toByteArray()

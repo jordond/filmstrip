@@ -12,32 +12,16 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.get
 
-/**
- * The three integer textures a decoded ten-bit frame's planes are uploaded into, and the buffer the decoder copies them
- * out through, kept between frames.
- *
- * A program reading them takes luma on texture unit zero, Cb on one and Cr on two.
- */
 internal class TenBitPlanes(
   private val textures: List<JsAny>,
 ) {
   private var planes: ArrayBuffer? = null
 
-  /**
-   * A buffer of at least [size] bytes for the decoder to copy into, kept between frames.
-   */
   fun bufferFor(size: Int): ArrayBuffer {
     planes?.takeIf { it.byteLength >= size }?.let { return it }
     return ArrayBuffer(size).also { planes = it }
   }
 
-  /**
-   * Copies the frame's ten-bit planes out of the decoder and uploads them as three integer textures, bound on units
-   * zero to two.
-   *
-   * The alignment and the row length both have to be spelled out: a plane's stride is the decoder's own and a chroma
-   * row of an odd width is not a multiple of four bytes. Both go back to their defaults once the planes are up.
-   */
   suspend fun upload(
     gl: WebGl2,
     frame: VideoSample,
@@ -74,25 +58,13 @@ internal class TenBitPlanes(
     gl.pixelStorei(GL_UNPACK_ALIGNMENT, DEFAULT_ALIGNMENT)
   }
 
-  /**
-   * Deletes the three textures.
-   */
   fun release(gl: WebGl2) {
     textures.forEach { gl.deleteTexture(it) }
   }
 }
 
-/**
- * Three plane textures on [gl], filtered nearest.
- *
- * An integer texture cannot be filtered, and nearest is what the chroma planes want anyway: a sample here is a code
- * value, not a color to interpolate.
- */
 internal fun createTenBitPlanes(gl: WebGl2): TenBitPlanes = TenBitPlanes(List(PLANES) { createTexture(gl, GL_NEAREST) })
 
-/**
- * Builds a program that reads [TenBitPlanes] through [fragmentSource] and draws the full-screen quad from [buffer].
- */
 internal fun planeProgram(
   gl: WebGl2,
   fragmentSource: String,

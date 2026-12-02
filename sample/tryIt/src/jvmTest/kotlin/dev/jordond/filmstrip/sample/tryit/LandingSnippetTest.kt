@@ -6,10 +6,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Holds the landing page's snippet to the edit this sample runs, since the snippet is source text a reader copies and
- * shares no code with [beachEdit].
- */
 class LandingSnippetTest {
   private val snippet = File(System.getProperty("landing.snippet")).readText()
 

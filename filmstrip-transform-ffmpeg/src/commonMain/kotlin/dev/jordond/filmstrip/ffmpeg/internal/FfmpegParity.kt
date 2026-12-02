@@ -4,16 +4,6 @@ import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectIds
 
-/**
- * What each built-in effect's parity is on this backend.
- *
- * A plain lookup, with no I/O and no suspending, because it backs `Filmstrip.parityOf`, which
- * answers without doing any work.
- *
- * This backend keeps its own table. `Scale` is `Approximate` here because swscale is a different resampler,
- * `GaussianBlur` and `Vignette` because they run through a round trip through RGB, and `Text` because the JVM
- * shapes its glyphs with its own fonts, as every backend does.
- */
 internal object FfmpegParity {
   fun of(specId: EffectId): EffectParity? = TABLE[specId]
 

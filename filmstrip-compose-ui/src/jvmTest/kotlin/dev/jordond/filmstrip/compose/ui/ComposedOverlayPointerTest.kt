@@ -256,7 +256,6 @@ class ComposedOverlayPointerTest {
       var transform by remember { mutableStateOf(start) }
       val density = LocalDensity.current
       staged.stalkPx = with(density) { OverlayHandleDefaults.StalkLength.toPx() }
-      // A parent sees a wheel after the element has had it, so it reads whether the element took it.
       val wheel =
         Modifier.pointerInput(Unit) {
           awaitPointerEventScope {
@@ -306,7 +305,6 @@ class ComposedOverlayPointerTest {
     val last: OverlayTransform get() = all.last()
     var stalkPx = 0f
 
-    // The plate is laid out at the layout density of 3.
     val laidOut = IntSize((plate.first.value * LAYOUT_DENSITY).toInt(), (plate.second.value * LAYOUT_DENSITY).toInt())
 
     fun element(transform: OverlayTransform = start): ElementOnStage =

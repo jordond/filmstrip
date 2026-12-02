@@ -34,25 +34,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * What it costs to hand a rendered frame across to Swift, and what shape survives the crossing.
- *
- * The `CGImage`-behind-an-opaque-handle shape is reachable but unmeasured, with the Swift side
- * unexercised, and it gates `core`'s API. This closes the measurement half. The export half is the
- * generated Objective-C header plus a `swiftc -typecheck` run, recorded alongside these numbers.
- *
- * Two costs are separated deliberately, because they are paid by different callers:
- *
- * 1. `CIContext.createCGImage`, what the zero-copy handle costs. Every caller pays it.
- * 2. `CGBitmapContext` readback to RGBA_8888, what the `toRgba8888()` escape costs on top.
- *    Only a caller who asks for bytes pays it.
- *
- * The source is a `CVPixelBuffer` rather than a generated `CIImage` on purpose: a solid-color or
- * generator-backed image lets Core Image defer work into `createCGImage` and inflate arm 1 with
- * pixel production that the real path, a decoded frame already in a buffer, does not do.
- *
- * The figures are timings on the machine it runs on, so it runs only when Gradle is given `-Pmeasure`.
- */
 @OptIn(ExperimentalForeignApi::class)
 class FrameHandoffMeasureTest {
   @Test
@@ -71,16 +52,10 @@ class FrameHandoffMeasureTest {
       val buffer = checkNotNull(createFilledBuffer(width, height)) { "CVPixelBufferCreate failed" }
       val source = CIImage.imageWithCVPixelBuffer(buffer)
 
-      // Warm the graph. The first render compiles it, and including that in a p50 would report the
-      // compile rather than the copy.
       val warmup = context.createCGImage(source, fromRect = source.extent)
       CGImageRelease(warmup)
 
       if (warmup == null && isSimulator()) {
-        // The simulator's Core Image stack refuses to materialise an image here, exactly as its
-        // decoder refuses the fixtures in the sibling still-mode test. That is an environment
-        // limit and says nothing about the mechanism, so it is reported rather than dressed up as
-        // a finding, or worse, as a pass. Run macosArm64Test for the numbers.
         println(
           "SKIPPED: this simulator could not create a CGImage at ${width}x$height, so the frame " +
             "handoff was not measured here. Run macosArm64Test instead.",
@@ -119,10 +94,6 @@ class FrameHandoffMeasureTest {
     val report = rows.joinToString("\n")
     println(report)
 
-    // Only a run that measured something should overwrite the checked-in numbers, and only one
-    // that measured it without the rest of the build competing for the GPU: a run during a
-    // parallel compile reports p95 figures several times the isolated ones. The ratio between the
-    // arms survives that. The absolute values do not.
     if (rows.size > 1) writeResults("frame-handoff.tsv", report)
   }
 
@@ -150,9 +121,6 @@ class FrameHandoffMeasureTest {
     return "${scaled / 1000}.${(scaled % 1000).toString().padStart(3, '0')}"
   }
 
-  /**
-   * A buffer with a non-uniform pattern, so nothing downstream can shortcut on a constant.
-   */
   private fun createFilledBuffer(
     width: Int,
     height: Int,

@@ -26,30 +26,18 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 
-/**
- * HDR sources through a re-encode, a tone map to Rec. 709 and a copy, checked by the color tags the written file
- * carries.
- */
 class FfmpegHdrMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  /**
-   * Whether this build carries the filters the tone curve runs on, read off the same toolchain the
-   * backend gates on.
-   */
   private suspend fun canToneMap(): Boolean {
     val result = ToolchainLocator(FfmpegConfig(), ProcessRunner()).toolchain()
     return result is ToolchainResult.Available && canToneMap(result.toolchain)
   }
 
-  // The grade is what an HDR export is for, and neither the plan nor a Success status says whether
-  // it reached the file. ffprobe does.
   @Test
   fun `keeps an hdr grade through a re-encode`() =
     runTest(timeout = TIMEOUT) {
       val output = File.createTempFile("filmstrip-hdr", ".mp4").also { it.delete() }
-      // A rotate takes the clip off the copy path, so this is the encoder writing the grade rather
-      // than the muxer carrying the source's bytes across.
       val composition = compositionOf { clip(MediaSource.of(fixture.hdr.absolutePath)) { effects { rotate(90) } } }
       val spec = ExportSpec(hdr = HdrMode.KeepHdr)
 
@@ -74,8 +62,6 @@ class FfmpegHdrMediaTest {
       output.delete()
     }
 
-  // The tone curve runs on lut1d, geq and colorchannelmixer, so this asks the toolchain the same
-  // question the planner does rather than assuming the answer.
   @Test
   fun `tone-maps an hdr grade down to rec709 when the build can`() =
     runTest(timeout = TIMEOUT) {
@@ -105,8 +91,6 @@ class FfmpegHdrMediaTest {
       output.delete()
     }
 
-  // A copy runs no encoder, so this holds whatever the build can encode: the grade rides across in
-  // the source's own packets and the tags ride with it.
   @Test
   fun `copies an hdr clip with its grade intact`() =
     runTest(timeout = TIMEOUT) {
@@ -135,12 +119,6 @@ class FfmpegHdrMediaTest {
       output.delete()
     }
 
-  /**
-   * The color tags and the pixel format, the four fields that decide whether a file is HDR.
-   *
-   * Reported together because a 10-bit frame with Rec.709 tags and an 8-bit frame with BT.2020 tags
-   * are both wrong, and either one alone reads as a pass.
-   */
   private fun colorTags(path: String): String {
     val process =
       ProcessBuilder(
@@ -158,8 +136,6 @@ class FfmpegHdrMediaTest {
     val output = process.inputReader().readText()
     process.waitFor()
 
-    // ffprobe prints these in its own order rather than the order they were asked for, so they are
-    // read by key and put back in one this test can pin.
     val fields =
       output
         .lineSequence()

@@ -10,13 +10,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Reads the chain with the weave, flicker, dust, scratches and gate on against [FilmSignal.pixelAt].
- *
- * The input ramps across and down under a bright patch, in codes half floats hold exactly, so a weave moves every read
- * and the halation has an edge to glow off. Each test runs at a tick where a speck of dust and a scratch both land in
- * the frame, and reads them along with a grid that takes in the corners the gate closes.
- */
 class FilmGateShaderProgramMediaTest {
   private val gl = FilmGlContext()
 
@@ -128,7 +121,6 @@ class FilmGateShaderProgramMediaTest {
     wanted: DoubleArray,
     tolerance: Double,
   ) {
-    // The frame reads bottom up, the way GL hands it back.
     val at = ((height - 1 - y) * width + x) * CHANNELS
     wanted.forEachIndexed { channel, value ->
       withClue("row $y column $x channel $channel of a ${width}x$height frame") {
@@ -137,7 +129,6 @@ class FilmGateShaderProgramMediaTest {
     }
   }
 
-  // The first tick from MID_TICK on where a speck of dust and a scratch both land in the frame, with a pixel of each.
   private fun markedTick(
     params: FilmParams,
     width: Int,
@@ -165,8 +156,6 @@ class FilmGateShaderProgramMediaTest {
     val scratch: Pair<Int, Int>,
   )
 
-  // The straight RGBA the weave reads at pixel x, y counted from the top, filtered between the four nearest texels
-  // premultiplied with each held at the frame's edge.
   private fun weaved(
     x: Int,
     y: Int,
@@ -202,8 +191,6 @@ class FilmGateShaderProgramMediaTest {
     }
   }
 
-  // A bright patch in the upper left over a ramp across and down, every code a multiple of 1/1024 from a quarter up so
-  // half floats hold it exactly.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -216,8 +203,6 @@ class FilmGateShaderProgramMediaTest {
     return floatArrayOf(red.toFloat(), green.toFloat(), BLUE, 1f)
   }
 
-  // Alpha that steps down across the frame to clear at SHEER_EDGE, where the color turns bright, so a straight mix
-  // would carry the clear texels' color into the picture.
   private fun sheerAt(
     x: Int,
     y: Int,
@@ -236,7 +221,6 @@ class FilmGateShaderProgramMediaTest {
     source: (Int, Int) -> FloatArray = { x, y -> codesAt(x, y, width, height) },
   ): FloatArray = drawFilm(film, width, height, seconds, GLES30.GL_RGBA16F, source)
 
-  // A time inside the tick, clear of its opening.
   private fun secondsOf(tick: Int) = tick / GRAIN_TICK_RATE + 0.01
 
   private companion object {
@@ -244,7 +228,6 @@ class FilmGateShaderProgramMediaTest {
     const val HEIGHT = 480
     const val OTHER_SEED = 7
 
-    // Halfway between two of the weave's knots, so its ease is mid way too.
     const val MID_TICK = 603
     const val SEARCH_TICKS = 2_400
     const val QUARTER = 256.0
@@ -254,8 +237,6 @@ class FilmGateShaderProgramMediaTest {
     const val SHEER_EDGE = 300
     const val TOLERANCE = 1e-4
 
-    // The weave, the halation and the last step each round to half float, 2^-11 from a half to one, and the flicker
-    // carries the first two into the last.
     const val CHAIN_TOLERANCE = 1e-3
     val PATCH = floatArrayOf(0.875f, 0.8125f, 0.75f)
     val MID = Film(0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f)

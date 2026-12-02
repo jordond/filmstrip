@@ -28,12 +28,6 @@ import kotlin.concurrent.AtomicInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A step that throws on every frame of an export, exported for real.
- *
- * The run fails with the step's reason and stops near the frame that threw rather than drawing the rest of the
- * composition first, so the step runs on far fewer frames than the composition holds.
- */
 class AppleStepFailureExportMediaTest {
   @Test
   fun `a step that throws fails the export early with its reason`() =

@@ -20,19 +20,12 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner carries a fill onto the negotiated composition.
- *
- * Covers which fits and track layouts leave a fill showing, when a fill is painted after effects or read from the
- * frame, and fills over an hdr source kept as hdr.
- */
 class FillPlanTest {
   private val fixture = PlannerFixture()
 
   @Test
   fun `a non-default fill lands on the negotiated composition`() {
     val fill = Fill.Blurred(radius = 0.1f, dim = 0.5f)
-    // The second clip is four by three, so it leaves bars for the fill to show in.
     val resolved = fixture.resolve(composition(fixture.clip(), fixture.clip(size = NARROW)).withFill(fill))
 
     resolved.fill shouldBe fill
@@ -77,7 +70,6 @@ class FillPlanTest {
     resolved.showsFill shouldBe true
   }
 
-  // The clip in the middle has sound and no picture, so the video between the other two is a gap the fill shows in.
   @Test
   fun `showsFill is true when a clip with no picture leaves a gap in the video`() {
     val resolved = fixture.resolve(composition(fixture.clip(), fixture.audioOnlyClip(), fixture.clip()))
@@ -105,7 +97,6 @@ class FillPlanTest {
     fixture.resolve(lateContainedTrack.withFill(Fill.Blurred())).paintsFillAfterEffects shouldBe true
   }
 
-  // The music bed is a four by three video whose picture is never drawn, so its bars are nobody's.
   @Test
   fun `a clip on an audio track leaves no bars for the fill`() {
     val bed = Track(listOf(fixture.clip(size = NARROW)), content = TrackContent.Audio)
@@ -149,7 +140,6 @@ class FillPlanTest {
     Fill.Blurred().derivesFromFrame shouldBe true
   }
 
-  // A sixteen by nine clip followed by a four by three one, each fitted to the frame by its own scale.
   private fun coveredComposition(fit: Fit): Composition =
     composition(fixture.clip(), fixture.clip(size = NARROW, effects = listOf(Scale(480, fit))))
 

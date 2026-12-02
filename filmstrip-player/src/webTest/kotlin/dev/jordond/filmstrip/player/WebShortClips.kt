@@ -31,10 +31,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The short clip contract in the browser, where nothing outside the backend module can demux a file, so the frames in
- * one are counted from its own sample table.
- */
 internal object WebShortClips : ShortClipBackend, ClipParityBackend by WebClipParity {
   override suspend fun writtenFrameCount(composition: Composition): Long {
     val response = fetch(WebClipParity.exportOf(composition).url).await<WebResponse>()
@@ -59,32 +55,16 @@ internal object WebShortClips : ShortClipBackend, ClipParityBackend by WebClipPa
   }
 }
 
-/**
- * The single slot short clip cells in the browser.
- */
 class WebShortClipSlotMediaTest : ShortClipSlotContractTest(WebShortClips)
 
-/**
- * The every slot short clip cells in the browser.
- */
 class WebShortClipEverySlotMediaTest : ShortClipEverySlotContractTest(WebShortClips)
 
-/**
- * The half frame tie short clip cells in the browser.
- */
 class WebShortClipTieMediaTest : ShortClipTieContractTest(WebShortClips)
 
-/**
- * The off grid span short clip cells in the browser.
- */
 class WebShortClipOffGridMediaTest : ShortClipOffGridContractTest(WebShortClips)
 
-/**
- * The seam short clip cells in the browser.
- */
 class WebShortClipSeamMediaTest : ShortClipSeamContractTest(WebShortClips)
 
-// The `stsz` entry count of the first track whose `hdlr` names video, walking moov, trak, mdia, minf and stbl.
 private fun videoSampleCount(file: DataView): Long? {
   val moov = file.childrenOf(0, file.byteLength).firstOrNull { it.type == "moov" } ?: return null
   for (trak in file.childrenOf(moov.body, moov.end).filter { it.type == "trak" }) {

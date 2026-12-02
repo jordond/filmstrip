@@ -1,12 +1,5 @@
 package dev.jordond.filmstrip.sample.stories
 
-/**
- * The buttons both shells show, floating over the picture on a phone and down the rail on a desktop.
- *
- * @property label What a screen reader calls the button, the same in both shells.
- * @property title The word the rail writes beside it.
- * @property shortcut The key that does the same, or null when there is none.
- */
 internal enum class StoryToolButton(
   val label: String,
   val title: String,
@@ -21,9 +14,6 @@ internal enum class StoryToolButton(
   Share("Share", "Share"),
 }
 
-/**
- * Whether [button] can be pressed now. Undo and Redo wait for something to step to.
- */
 internal fun StoryEditor.allows(button: StoryToolButton): Boolean =
   when (button) {
     StoryToolButton.Undo -> story.canUndo
@@ -31,9 +21,6 @@ internal fun StoryEditor.allows(button: StoryToolButton): Boolean =
     else -> true
   }
 
-/**
- * Does what [button] is for.
- */
 internal fun StoryEditor.press(button: StoryToolButton) {
   when (button) {
     StoryToolButton.ChangeClip -> open(null)

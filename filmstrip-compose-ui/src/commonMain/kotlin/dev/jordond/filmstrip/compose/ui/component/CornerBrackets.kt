@@ -5,11 +5,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
-/**
- * An inward bracket of [length] at each corner of [box], drawn [width] pixels wide.
- *
- * Each bracket is two arms meeting at its corner, one running along the top or bottom edge and one along the side.
- */
 internal fun DrawScope.drawCornerBrackets(
   box: Rect,
   length: Float,

@@ -12,10 +12,6 @@ import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a frame inside a [Vhs] settle costs at 1080p against a frame of the constant look, exported one second of frames
- * each. Run with `-Pmeasure`, and read the figures it prints.
- */
 class FfmpegVhsSettleCostMeasureTest {
   private val draw = FilterFrames()
 

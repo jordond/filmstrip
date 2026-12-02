@@ -48,19 +48,6 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Color described overlay pictures on real media3, each landing in the color its description gives it.
- *
- * Every [IccPictures] and [ColorPictures] PNG is read, the sixteen-bit PQ and HLG ones included. Every expected color
- * comes from [pictureSrgbCodes] on SDR and [pictureLight] on HDR, given core's read of the file, never from what
- * Android's own decoder makes of it. Every ICC picture is also carried in a JPEG and a WebP, the other containers an
- * overlay picture arrives in, and every [ColorPictures] HEIC with an `nclx` lands on the color the box gives it.
- *
- * An SDR reading is held against a reference overlay in the opposite bar, untagged and painted the codes
- * [pictureSrgbCodes] gives, so the encoder's handling of the color cancels out. The PQ readings are held to the
- * ten-bit codes of the light itself, and are skipped on a device that writes no HDR, as in
- * [AndroidOverlayHdrMediaTest].
- */
 class AndroidOverlayIccMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -115,7 +102,6 @@ class AndroidOverlayIccMediaTest {
         IccPictures.ALL.mapNotNull { picture ->
           val untagged = compressed(picture.texel, losslessWebp())
           val tagged = untagged.withWebpProfile(picture.profile, BADGE)
-          // Below API 30 the encoder has no lossless WebP, so the code it stored is the one a lossy encoder left.
           val texel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) picture.texel else storedTexel(untagged)
           val expected = pictureSrgbCodes(pictureColor(tagged), intArrayOf(texel))[0]
           sdrMiss("$picture WebP", tagged, expected)
@@ -124,10 +110,6 @@ class AndroidOverlayIccMediaTest {
       withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
     }
 
-  // Android's HEIC decoder reads the matrix and range from the codestream rather than the nclx, so each lands on the
-  // color its nclx gives only through the codestream the overlay decode rewrites before handing it over. A matrix the
-  // decoder on this API level cannot read is reported by the plan, naming the matrix it lands the picture through at
-  // its own range.
   @Test
   fun everyNclxHeicLandsOnTheColorItsNclxGivesOrItsReportedLimitOnAnSdrExport() {
     assumeTrue("Android decodes HEIC from API 28", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
@@ -154,8 +136,6 @@ class AndroidOverlayIccMediaTest {
     }
   }
 
-  // The top bar holds the picture opaque, the bottom bar the same picture at half opacity, so one export reads both
-  // the light itself and its blend with the fill in display light.
   @Test
   fun everyTaggedPngLandsOnItsPictureLightOnAKeptPqGrade() =
     runTest(timeout = TIMEOUT) {
@@ -183,7 +163,6 @@ class AndroidOverlayIccMediaTest {
       withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
     }
 
-  // Every expected value comes from core's read of the PNG itself, a sixteen-bit one at its own depth.
   private fun taggedPngs(): List<TaggedPng> =
     IccPictures.ALL.map { eightBit(it.name, it.texel, it.pngOf(BADGE)) } +
       ColorPictures.PNGS.map { eightBit(it.name, it.texel, it.pngOf(BADGE)) } +
@@ -211,8 +190,6 @@ class AndroidOverlayIccMediaTest {
     val srgb: Int,
   )
 
-  // The tagged picture sits in the top bar and an untagged reference painted the expected codes in the bottom one,
-  // both opaque over the same fill.
   private suspend fun sdrMiss(
     name: String,
     tagged: ByteArray,
@@ -273,13 +250,11 @@ class AndroidOverlayIccMediaTest {
     return if (named) Bitmap.CompressFormat.WEBP_LOSSLESS else Bitmap.CompressFormat.WEBP
   }
 
-  // The middle texel of an untagged picture as Android decodes it, the code a lossy encoder left there.
   private fun storedTexel(picture: ByteArray): Int {
     val bitmap = BitmapFactory.decodeByteArray(picture, 0, picture.size)
     return bitmap.getPixel(bitmap.width / 2, bitmap.height / 2).also { bitmap.recycle() }
   }
 
-  // Half the distance to the neighbouring code on either side, in the linear light the code decodes to.
   private fun halfCodeStep(code: Int): Float {
     val below = srgbToLinear((code - 0.5f) / MAX_CODE)
     val above = srgbToLinear((code + 0.5f) / MAX_CODE)
@@ -301,7 +276,6 @@ class AndroidOverlayIccMediaTest {
     const val MAX_CODE = 255f
     val CHANNEL_SHIFTS = intArrayOf(16, 8, 0)
 
-    // Small enough that, inset from a corner, it fits inside the bar a square crop leaves.
     const val BAR_MARGIN = 0.02f
     const val BAR_SCALE = 0.12f
   }
@@ -311,10 +285,6 @@ private fun Int.hex(): String = toUInt().toString(16)
 
 private const val OPAQUE_ALPHA = 0xFF
 
-/**
- * This JPEG with [profile] embedded as one `APP2` segment straight after its start marker, in place of any profile
- * the encoder wrote.
- */
 private fun ByteArray.withJpegProfile(profile: ByteArray): ByteArray {
   val signature = "ICC_PROFILE\u0000".encodeToByteArray()
   val payload = signature + byteArrayOf(1, 1) + profile
@@ -330,10 +300,6 @@ private fun ByteArray.withJpegProfile(profile: ByteArray): ByteArray {
   return kept + copyOfRange(at, size)
 }
 
-/**
- * This WebP rewritten with a `VP8X` header flagging [profile] and an `ICCP` chunk holding it ahead of its image chunk,
- * in place of any header or profile the encoder wrote.
- */
 private fun ByteArray.withWebpProfile(
   profile: ByteArray,
   canvas: Size,

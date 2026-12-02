@@ -25,26 +25,8 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Exports of looping tracks, held to the passes and gains the plan laid.
- *
- * Each case exports through the real encoder and reads levels or frames out of the written file.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleLoopingExportHardwareTest : AppleExportCase() {
-  /**
-   * The mix, read back off a real exported file rather than off the graph that was handed to the
-   * writer.
-   *
-   * The bed carries the one tone no other fixture does, so a level measured at 880 Hz belongs to it
-   * and to nothing else. It is trimmed shorter than the composition and held off past zero, which is
-   * what makes the offset and the loop separable: 880 Hz has to be absent before the bed opens, and
-   * present again inside a pass the loop had to lay down to reach.
-   *
-   * Levels are compared as a ratio against the primary's own tone in the same window, so the
-   * amplitude the fixtures were generated at and whatever AAC did to the output both divide out. An
-   * absolute threshold would be pinning the fixture generator rather than the mix.
-   */
   @Test
   fun `mixes a looping bed under the primary at the gain the plan folded`() =
     runTest(timeout = TIMEOUT) {
@@ -68,8 +50,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
       val primaryTrack = resolved.tracks.single { it.content != TrackContent.Audio }
       val primaryClip = primaryTrack.clips.single()
 
-      // The plan holds one clip per pass, so which pass the window's middle lands in is read off
-      // the laid list rather than worked out from the bed's own length.
       val middle = LOOPED + WINDOW / 2
       val pass = bedTrack.clips.indexOfLast { it.span.start <= middle }
       withClue("the window at $middle sits in pass ${pass + 1}, which the loop never had to lay down") {
@@ -98,8 +78,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
         (beforeBed < bedTone * SILENT).shouldBeTrue()
       }
 
-      // The gain the planner folded, read off the plan rather than typed here, and sampled in the
-      // pass's own time at the point inside it the window's middle lands on.
       val expected = bedClip.gain.gainAt(middle - bedClip.span.start) / primaryClip.gain.gainAt(middle)
       val measured = bedTone / primaryTone
       withClue("expected the bed at $expected of the primary, measured $measured ($bedTone against $primaryTone)") {
@@ -109,16 +87,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
       remove(output)
     }
 
-  /**
-   * Every pass the plan laid, read back out of the written file rather than only the one instant
-   * the test above reaches.
-   *
-   * The bed's trim, the track's offset and the composition's length divide into each other nowhere,
-   * so the last pass is always cut and no reading sits near a pass boundary. The track's fade covers
-   * the whole run instead of restarting each pass, and the readings a quarter and three quarters
-   * along it are what separate the two: a fade replayed per pass opens pass two at silence where
-   * this one opens well up the ramp.
-   */
   @Test
   fun `measures every pass of a looping bed against the gain the plan laid`() =
     runTest(timeout = TIMEOUT) {
@@ -146,8 +114,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
           .clips
           .single()
 
-      // Asserted before a sample is measured, so a schedule that laid the wrong passes fails by
-      // name rather than as a level that missed.
       bedTrack.assertLaysPasses(LoopingCases.BED_LENGTHS, resolved.duration)
       assertFadeCarriesAcross(laid)
 
@@ -160,8 +126,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
         assertBedLevel(audio, fixtures, laid[pass], primary, into, "pass ${pass + 1}")
       }
 
-      // Before the track opens the bed contributes nothing, held to the same tolerance every
-      // reading against a folded gain is.
       val quiet = LoopingCases.BEFORE_BED
       val before = audio.bedAgainstPrimary(quiet)
       withClue("the bed read $before at $quiet, before its ${laid.first().span.start} start") {
@@ -171,13 +135,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
       remove(output)
     }
 
-  /**
-   * Two clips on one looping track, told apart by a clip volume rather than by frequency, since
-   * there is only one bed tone to go round.
-   *
-   * Every pass lays A then B, so a reading inside B says the writer kept the two in order and cut
-   * the run where the plan did rather than laying each clip on a loop of its own.
-   */
   @Test
   fun `keeps two looping clips apart at the levels the plan laid`() =
     runTest(timeout = TIMEOUT) {
@@ -215,8 +172,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
       val audio = audioOf(output)
       val fixtures = fixtureRatio(bed, long)
 
-      // A writer that stopped after the first pass leaves silence from here on, which the levels
-      // below would report as a gain that missed rather than as a bed that never arrived.
       val (firstPass, firstInto) = LoopingCases.PAIR_READINGS.first()
       val present = audio.bedAgainstPrimary(laid[firstPass].span.start + firstInto)
       withClue("the bed read $present a pass past its own end, where it should still be playing") {
@@ -231,13 +186,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
       remove(output)
     }
 
-  /**
-   * A looping video primary under a longer audio-only track, the case where the loop has to carry
-   * pictures as well as samples.
-   *
-   * Before the passes were laid the writer ran the primary once and left the fill from there on, so
-   * the frame inside the third pass is as much of the assertion as the tone is.
-   */
   @Test
   fun `loops a video primary under a longer audio track`() =
     runTest(timeout = TIMEOUT) {
@@ -246,8 +194,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          // Written as a track rather than as a primary clip, since only a track carries looping
-          // and the builder promotes a leading track to the primary one.
           track {
             clip(MediaSource.of(bed)) { trim(LoopingCases.VIDEO_TRIM) }
             looping()
@@ -277,9 +223,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
         assertBedLevel(audio, fixtures, laid[pass], tone, into, "pass ${pass + 1}")
       }
 
-      // The audio-only track holds one level for the whole composition, so its own tone cannot move
-      // across the readings. A track laid only as far as the primary's first pass reads nothing at
-      // the later ones, which every ratio above would report as the loop being wrong instead.
       val reference = audio.toneAt(LOOP_VIDEO_REFERENCE, PRIMARY_HZ)
       LoopingCases.VIDEO_READINGS.forEach { (pass, into) ->
         val at = laid[pass].span.start + into
@@ -289,8 +232,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
         }
       }
 
-      // The picture inside a later pass, which is the bed's own pattern rather than the flat color
-      // a composition with nothing laid on it falls back to.
       val (picturePass, pictureInto) = LoopingCases.VIDEO_READINGS.first()
       val pictureAt = laid[picturePass].span.start + pictureInto
       val fixtureSpread = spreadOf(frameOf(bed, LoopingCases.VIDEO_TRIM.start + pictureInto))
@@ -304,13 +245,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
       remove(output)
     }
 
-  /**
-   * Pins every laid pass of this track by which clip of the track it plays and by the span it holds,
-   * against the run [passesCovering] derives for [lengths] over a composition of [duration].
-   *
-   * Whether the track loops decides how much of that composition it covers, so a track laid down
-   * once is held to its own clips rather than to the whole run.
-   */
   private fun ResolvedTrack.assertLaysPasses(
     lengths: List<Duration>,
     duration: Duration,
@@ -322,13 +256,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
     clips.map { Triple(it.sourceIndex, it.span.start, it.span.endExclusive) } shouldBe expected
   }
 
-  /**
-   * Asserts each of [laid] opens on the gain the pass before it closed on.
-   *
-   * This is the whole difference between a track fade measured over the run and one replayed every
-   * pass, and it is read off the plan rather than out of the file because a fade that restarts is
-   * already wrong before anything is encoded.
-   */
   private fun assertFadeCarriesAcross(laid: List<ResolvedClip>) {
     laid.zipWithNext { earlier, later ->
       val closed = earlier.gain.gainAt(earlier.outputDuration)
@@ -339,15 +266,6 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
     }
   }
 
-  /**
-   * Asserts the bed reads at [clip]'s laid gain [into] that clip, against the 440 Hz track's own
-   * level at the same instant.
-   *
-   * Where on the composition clock that lands comes off the laid span rather than being written
-   * out here, so the level measured and the gain sampled cannot drift apart. Either curve is
-   * measured from zero at its own clip's start, so [against] is sampled at the instant less that
-   * clip's own span start.
-   */
   private fun assertBedLevel(
     audio: AudioProbe,
     fixtures: Float,
@@ -367,66 +285,38 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
     }
   }
 
-  /**
-   * How loud the bed fixture's tone is against the long fixture's, so how loud either was generated
-   * divides out of every reading taken from the mix.
-   */
   private fun fixtureRatio(
     bed: String,
     primary: String,
   ): Float = audioOf(bed).toneAt(FIXTURE_READING, BED_HZ) / audioOf(primary).toneAt(FIXTURE_READING, PRIMARY_HZ)
 
-  /**
-   * The 880 Hz tone measured against the 440 Hz one at the same instant.
-   *
-   * Every level is read as a ratio of the two because an AAC round trip attenuates the whole mix,
-   * and an absolute reading would be pinning the codec rather than the gain.
-   */
   private fun AudioProbe.bedAgainstPrimary(at: Duration): Float = toneAt(at, BED_HZ) / toneAt(at, PRIMARY_HZ)
 
-  /**
-   * How much of [frequencyHz] the file carries around [at].
-   *
-   * The window is centred on [at] rather than opened there, because a reading taken across a ramp
-   * is the mean gain over the window and a linear ramp's mean sits at its middle. Anchoring the
-   * window's start instead would read a fade high by half the window's own rise.
-   */
   private fun AudioProbe.toneAt(
     at: Duration,
     frequencyHz: Int,
   ): Float = toneOver(at - TONE_WINDOW / 2, TONE_WINDOW, frequencyHz)
 
   private companion object {
-    // The tones the fixtures were generated with. Only the bed carries 880Hz, which is what lets a
-    // level measured in the mix be attributed to one source.
     const val PRIMARY_HZ = 440
     const val BED_HZ = 880
 
-    // Shorter than the composition, so the bed has to be laid down more than once to cover it.
     val BED_PASS = 500.milliseconds
     val BED_START = 500.milliseconds
     const val BED_VOLUME = 0.5f
 
-    // Long enough to hold hundreds of cycles of either tone, and clear of both ends of the pass it
-    // sits in so an encoder's priming cannot drag a neighbouring stretch into the measurement.
     val WINDOW = 250.milliseconds
     val BEFORE_BED = 150.milliseconds
     val LOOPED = 1_100.milliseconds
 
-    // A presence floor rather than a claim about any gain, which is what the ratio makes. Well
-    // under the level the fixtures were generated at and well over what a silent stretch reads.
     const val AUDIBLE = 0.02f
     const val SILENT = 0.15f
     const val GAIN_TOLERANCE = 0.05f
 
-    // A hundred milliseconds, eighty-eight cycles of the bed's tone. Long enough for the two
-    // frequencies to separate cleanly and short enough to sit well inside one pass.
     val TONE_WINDOW = 100.milliseconds
 
-    // Inside both fixtures, where each holds its own steady tone.
     val FIXTURE_READING = 500.milliseconds
 
-    // Inside the first pass, where the audio track's level is read before the loop repeats.
     val LOOP_VIDEO_REFERENCE = 500.milliseconds
   }
 }

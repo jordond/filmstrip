@@ -17,26 +17,6 @@ import java.awt.image.BufferedImage
 import java.text.AttributedString
 import kotlin.math.ceil
 
-/**
- * Draws [text] to straight sixteen-bit samples sized to the lines it breaks into, plus the plate around them.
- *
- * The face comes from [fontOf], sized so a capital stands [capHeightOn] tall, and is laid out by [textBlock] at the
- * real pixel size it occupies on [frame]. Java2D draws the glyphs in the text's own color at full alpha onto a
- * transparent eight-bit ARGB image, read back straight, and [platedSamples] lays the text color at its alpha over the
- * plate by how much of each texel they cover. A glyph the font draws in its own colors keeps them. Colors are written
- * as the codes the style names.
- *
- * The raster is counted by [textRasterFits] before anything is allocated, with the band [jvmTextBandBytes] gives, and
- * one past [ceiling] is refused with the reason [textTooLargeToDraw] gives. A face [fontOf] cannot give is refused with
- * the reason [textNoFont] gives, text holding a character that face has no glyph for with the reason [textMissingGlyph]
- * gives, and a raster the JVM cannot allocate with the reason [textAllocationFailed] gives.
- *
- * @param frame The frame the text is drawn on, which every fraction in [style] is measured against.
- * @param ceiling The most bytes the raster may hold at its peak, [PICTURE_PEAK_CEILING] by default.
- * @param fontOf Finds the face for a family and weight at [CAP_PROBE_SIZE], or null when the host has none it can
- * draw with. [awtFont] by default.
- * @return The drawn text as an untagged picture of sixteen-bit samples, or why there is none.
- */
 internal fun rasterizeText(
   text: String,
   style: TextStyle,
@@ -67,15 +47,6 @@ internal fun rasterizeText(
   }
 }
 
-/**
- * Text broken into lines in the face it is drawn in, before anything is drawn.
- *
- * @property lines Each line top to bottom, or null for an empty one a line break left.
- * @property ascent How far the face reaches above a baseline, in pixels.
- * @property lineHeight How far one baseline sits below the one before it, the face's ascent and descent together.
- * @property width How wide the block is in whole pixels, the widest line's visible advance and never less than one.
- * @property height How tall the block is in whole pixels, one [lineHeight] a line.
- */
 internal class TextBlock(
   val lines: List<TextLayout?>,
   val ascent: Float,
@@ -84,14 +55,6 @@ internal class TextBlock(
   val height: Long,
 )
 
-/**
- * Lays [text] out in [style] on [frame] with [probe], or gives null when it leaves nothing to draw.
- *
- * [probe] is scaled so a capital stands [capHeightOn] tall, measured off a capital at the probe's own size. Each
- * paragraph breaks at [wrapWidthOn] with a [LineBreakMeasurer]. The block is then as wide as its widest line, so an
- * alignment is measured against the text rather than against a wrap width the text never reached. Every line fits that
- * width already, so the breaks stay where the wrap put them.
- */
 internal fun textBlock(
   text: String,
   style: TextStyle,
@@ -112,11 +75,6 @@ internal fun textBlock(
   return TextBlock(lines, metrics.ascent, lineHeight, width, height).takeIf { height > 0 }
 }
 
-/**
- * The bytes a JVM text raster holds on the way to its samples, or null when that count does not fit in a [Long].
- *
- * The image the glyphs are drawn into and the coverage read back out of it are held together, four bytes a texel each.
- */
 internal fun jvmTextBandBytes(
   width: Long,
   height: Long,
@@ -125,13 +83,6 @@ internal fun jvmTextBandBytes(
   return if (width > Long.MAX_VALUE / JVM_BAND_TEXEL_BYTES / height) null else width * height * JVM_BAND_TEXEL_BYTES
 }
 
-/**
- * The face Java2D draws [family] in at [weight], at [CAP_PROBE_SIZE], or null when the host has none that draws a
- * capital.
- *
- * A null [family] is the JVM's logical sans serif, the platform default. A host with no fonts at all fails inside the
- * JDK's font lookup rather than answering a face, and that failure reads as no face here.
- */
 internal fun awtFont(
   family: String?,
   weight: FontWeight,
@@ -148,26 +99,13 @@ internal fun awtFont(
   } catch (_: RuntimeException) {
     null
   } catch (_: Error) {
-    // The JDK's limit: a host with no fonts throws an Error out of its font manager instead of answering one.
     null
   }
 
-/**
- * The reason a text overlay is refused when the JVM finds no face to draw [style]'s family in.
- *
- * It names the family, or the platform default when [style] names none, and the font package that gives a bare Linux
- * host one.
- */
 internal fun textNoFont(style: TextStyle): String =
   "No font could draw the text in ${familyOf(style)}. This backend draws text with the fonts the JVM finds on this " +
     "machine, and it found none that draws it. Install a font, such as fonts-dejavu-core on Debian or Ubuntu."
 
-/**
- * The reason a text overlay is refused when the face found for [style] has no glyph for [codePoint].
- *
- * It names the character by its Unicode code point and the family it was looked up in, since which characters a face
- * covers differs from one host to the next.
- */
 internal fun textMissingGlyph(
   style: TextStyle,
   codePoint: Int,
@@ -178,16 +116,13 @@ internal fun textMissingGlyph(
 
 private fun familyOf(style: TextStyle): String = style.resolvedFontFamily ?: "the platform's default sans serif"
 
-// The first character this face has no glyph for, skipping the spaces and control characters that draw none at all.
 private fun Font.firstMissingGlyph(text: String): Int? =
   text.codePoints().toArray().firstOrNull { codePoint ->
     !Character.isWhitespace(codePoint) && !Character.isISOControl(codePoint) && !canDisplay(codePoint)
   }
 
-// How tall this face's capitals stand, in pixels at its own size.
 private fun Font.capHeight(): Float = createGlyphVector(RENDER_CONTEXT, CAP_PROBE).visualBounds.height.toFloat()
 
-// The lines one paragraph breaks into at [wrap] pixels, or one empty line for an empty paragraph.
 private fun Font.wrapped(
   paragraph: String,
   wrap: Float,
@@ -200,7 +135,6 @@ private fun Font.wrapped(
   }
 }
 
-// Draws every line, each aligned inside the block and the block inset by [padding] on every side.
 private fun TextBlock.drawOn(
   draw: Graphics2D,
   padding: Float,
@@ -219,13 +153,6 @@ private fun TextBlock.drawOn(
   }
 }
 
-/**
- * Draws glyphs with [draw] into a transparent [size] image in [color] at full alpha and reads them back straight, four
- * bytes a texel row by row from the top left, red, green, blue and alpha.
- *
- * The image holds eight-bit ARGB that is not premultiplied, so each texel reads back as the color it was drawn in and
- * its alpha is how much of it the glyphs cover.
- */
 private fun textCoverage(
   size: Size,
   color: Int,
@@ -253,13 +180,11 @@ private fun textCoverage(
   return glyphs
 }
 
-// Antialiased with fractional metrics, the way the glyphs are drawn, so a measured line is as wide as the drawn one.
 private val RENDER_CONTEXT = FontRenderContext(null, true, true)
 
 private const val CAP_PROBE = "H"
 private const val LINE_BREAK = '\n'
 
-// The image and the coverage, four bytes a texel each.
 private const val JVM_BAND_TEXEL_BYTES = 8L
 
 private const val RGB_MASK = 0xFFFFFF

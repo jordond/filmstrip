@@ -9,13 +9,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * What Android's text raster counts against its ceiling, off the device.
- *
- * Every array the raster holds lives on the Java heap, so the ceiling is the smaller of the picture ceiling and half
- * that heap. The heaps here are literals, since they pin Android's own limit. Preparing a raster that runs out of
- * memory is refused by name. The pixels the raster keeps are read on a device, in `TextPlateRasterMediaTest`.
- */
 class TextRasterHostTest {
   @Test
   fun aHeapUnderTwiceThePictureCeilingGivesHalfOfItself() {
@@ -24,7 +17,6 @@ class TextRasterHostTest {
     textCeiling(1L shl 30) shouldBe (512L shl 20)
   }
 
-  // Half of a 2 GiB heap is the picture ceiling, where the two meet.
   @Test
   fun aHeapOfTwiceThePictureCeilingMeetsIt() {
     textCeiling(2L shl 30) shouldBe (1L shl 30)
@@ -47,7 +39,6 @@ class TextRasterHostTest {
     withClue("${edge + 1} texels against a $ceiling byte heap") { fits(edge + 1, ceiling) shouldBe false }
   }
 
-  // The heap refuses a raster the picture ceiling alone would hold.
   @Test
   fun theHeapRefusesARasterThePictureCeilingHolds() {
     val past = edgeTexels(textCeiling(HEAP)) + 1
@@ -72,7 +63,6 @@ class TextRasterHostTest {
     textBandBytes(0, HEIGHT) shouldBe 0L
   }
 
-  // Twice the texels hold twice the band, at a size in the middle of the range rather than at either end of it.
   @Test
   fun theBandGrowsWithTheTexels() {
     val one = textBandBytes(WIDTH, HEIGHT)
@@ -90,7 +80,6 @@ class TextRasterHostTest {
       textAllocationFailed(WIDTH.toInt(), HEIGHT.toInt())
   }
 
-  // Only running out of memory is a refusal, so any other failure on the way is a fault that reaches the caller.
   @Test
   fun anyOtherFailurePreparingARasterIsThrown() {
     val samples = TextSamples(Size(WIDTH.toInt(), HEIGHT.toInt()), ShortArray(0))
@@ -105,14 +94,12 @@ class TextRasterHostTest {
     ceiling: Long,
   ): Boolean = textRasterFits(texels, 1, TEXT_TEXEL_BYTES, textBandBytes(texels, 1), ceiling)
 
-  // The most texels whose samples, band and floats fit in ceiling bytes.
   private fun edgeTexels(ceiling: Long): Long {
     val perTexel = TEXT_TEXEL_BYTES + FLOAT_TEXEL_BYTES + (textBandBytes(1, 1) ?: error("one texel has no band"))
     return ceiling / perTexel
   }
 
   private companion object {
-    // A 256 MiB heap, the growth limit a mid-range phone gives an app, so a 128 MiB ceiling.
     const val HEAP = 256L shl 20
     const val SIDE = Int.MAX_VALUE.toLong()
     const val WIDTH = 640L

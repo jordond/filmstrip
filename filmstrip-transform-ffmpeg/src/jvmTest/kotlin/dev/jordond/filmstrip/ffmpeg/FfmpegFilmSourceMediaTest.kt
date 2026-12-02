@@ -20,11 +20,6 @@ import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Reads a [Film] against the signal where a source's format or colour could take it off.
- *
- * The fragment's expressions are written in 8 bit limited BT.709 codes, whatever a clip's chain hands it.
- */
 class FfmpegFilmSourceMediaTest {
   private val draw = FilterFrames()
 
@@ -96,7 +91,6 @@ class FfmpegFilmSourceMediaTest {
     }
   }
 
-  // A bright side on the response's ramp over a midtone with green holding it up, which SD primaries move the furthest.
   private fun edgeAt(x: Double): DoubleArray = if (x < 0.5) PATCH.copyOf() else GROUND.copyOf()
 
   private fun displayedAt(x: Double): DoubleArray = sdSourceDisplayed(edgeAt(x), SMPTE_C_PRIMARIES)
@@ -105,8 +99,6 @@ class FfmpegFilmSourceMediaTest {
     const val WIDTH = 640
     const val HEIGHT = 360
 
-    // How far a plain sd render's planes sit from its displayed colour, which holds the fixture's own 8 bit chroma. The
-    // most measured is 0.68 on ffmpeg 8.0.1 x86_64 and 9.0.2 arm64, where the source's own colour sits 6.1 off.
     const val SD_CODES = 1.5
     const val SD_HEAD = "colorspace=ispace"
     const val FILM = "convolution"

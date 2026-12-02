@@ -10,9 +10,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
-/**
- * The broken blocks every glitch lowering draws, read in the middle of their ranges.
- */
 class GlitchBlocksTest {
   private val params = GlitchParams.at(1.0, HALF)
 
@@ -96,7 +93,6 @@ class GlitchBlocksTest {
       for (index in 0 until run.length) {
         val column = run.start + index
         if (column >= COLUMNS) break
-        // The middle of the block, not its corner.
         val x = column * side + side / 2
         val y = blockRow * side + side / 2
         val read = GlitchBlocks.sourceOf(x, y, WIDTH, HEIGHT, SEED, tick, params).toList()

@@ -31,13 +31,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Crt] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * Reads here are of what survives an encoder, the frame's falloff and the black past the curve, held against the signal
- * worked over the same read with no [Crt]. How close each pixel lands, the patterns included, is read off the shader's
- * own output in the filters module.
- */
 class AndroidCrtMediaTest {
   private val probe = Media3ExportProbe { filters() }
 
@@ -88,7 +81,6 @@ class AndroidCrtMediaTest {
       assertBarClean(Fill.Solid(BAR_FILL), Fill.Solid(BAR_FILL))
     }
 
-  // A blurred fill turns a canvas's bars black, so the same crop over a black fill is what they should read.
   @Test
   fun aClipCrtLeavesABlurredFillsCanvasBarsBlack() =
     runTest(timeout = TIMEOUT) {
@@ -122,7 +114,6 @@ class AndroidCrtMediaTest {
       withClue("the swatch read $read against $wanted") { abs(read - wanted) shouldBeGreaterThan ENCODER_CODES }
     }
 
-  // A read off the middle of the frame's width near its edge, where the falloff has moved furthest with no curve yet.
   private suspend fun assertOnTheSignal(
     edit: Composition,
     clip: Clip,
@@ -163,8 +154,6 @@ class AndroidCrtMediaTest {
     val plain = probe.writtenBy(probe.finish(probe.plan(edit(listOf(crop), plainFill), spec)))
     val rect = placementOf(SOURCE, listOf(listOf(crop)), plan.output.size).drawnRect
 
-    // The left bar comes before the picture in the encoder's scan. A bar after it is predicted off the picture's edge
-    // and carries a code of whatever the encoder made of that edge, so it reads the edge rather than the bar.
     val fx = rect.left / 2f
     val read = written.rgbAt(fx, 0.5f)
     val wanted = plain.rgbAt(fx, 0.5f)
@@ -208,7 +197,6 @@ class AndroidCrtMediaTest {
     const val SMALL_HEIGHT = 240
     const val BRIGHT = 0.7
 
-    // Far enough in for a whole read patch to land on the frame, with all of it still past the curve.
     const val CORNER_FX = 0.012f
     const val CORNER_FY = 0.02f
     const val READ_FX = 0.5f
@@ -220,11 +208,9 @@ class AndroidCrtMediaTest {
     const val SWATCH_FX = 0.15f
     const val SWATCH_FY = 0.2f
 
-    // What an encoder moves a flat read by.
     const val ENCODER_CODES = 5.0
     const val BAR_CODES = 2.0
 
-    // An encoder over a pattern it softens, on a read of the pattern's mean.
     const val SIGNAL_CODES = 8.0
   }
 }

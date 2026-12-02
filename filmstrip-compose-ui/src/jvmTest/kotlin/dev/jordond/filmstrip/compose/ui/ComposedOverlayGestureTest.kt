@@ -62,7 +62,6 @@ class ComposedOverlayGestureTest {
   @Test
   fun aDragFollowsTheFingerWhenTheElementMovesBetweenMoves() =
     runComposeUiTest {
-      // Unturned and moved in whole pixels, so the finger sits on the same point of the element after each move.
       val moves = staged(OverlayTransform(START.center))
 
       onNodeWithTag(STAGE).performTouchInput { down(CENTRE) }
@@ -126,7 +125,6 @@ class ComposedOverlayGestureTest {
   fun aTouchInsideTheBoxButOffTheTurnedElementIsNotTaken() =
     runComposeUiTest {
       val moves = staged()
-      // Just past the element's lower edge, which is still well inside its upright bounding box.
       val beside = CENTRE + turned(Offset(0f, plateHalfHeight() + BESIDE_PX), START.rotationDegrees)
 
       onNodeWithTag(STAGE).performTouchInput {
@@ -203,7 +201,6 @@ class ComposedOverlayGestureTest {
       val moves = mutableListOf<OverlayTransform>()
       setContent {
         val size = with(LocalDensity.current) { Modifier.size(STAGE_WIDTH.toDp(), BANDED_HEIGHT.toDp()) }
-        // The stage holds its box at the widest aspect it lays out to, so the wider picture is letterboxed inside it.
         Box(size.testTag(STAGE)) {
           VideoStage(player = null, outputAspect = BANDED.width.toFloat() / BANDED.height, Modifier.fillMaxSize()) {
             ComposedOverlay(START, onTransformChange = { moves += it }) { Plate() }
@@ -278,8 +275,6 @@ class ComposedOverlayGestureTest {
   @Test
   fun aGestureTakenAwayByAParentStillReportsItsEnd() =
     runComposeUiTest {
-      // The desktop test input has no cancel event, so the gesture is cut the other way a real one is, by a parent
-      // consuming the move before the element sees it.
       val log = mutableListOf<Boolean>()
       var taking by mutableStateOf(false)
       setContent {
@@ -368,7 +363,6 @@ class ComposedOverlayGestureTest {
     }
   }
 
-  // Two fingers either side of the centre, spreading from one span to another while turning together.
   private fun TouchInjectionScope.twoFingers(
     fromSpan: Float,
     toSpan: Float,
@@ -418,13 +412,11 @@ class ComposedOverlayGestureTest {
     const val STAGE_WIDTH = 320
     const val STAGE_HEIGHT = 180
 
-    // An 8:1 picture in a 5:1 box, 320 by 40 between two 12 pixel bars.
     val BANDED = Size(1600, 200)
     const val BANDED_HEIGHT = 64
     const val BAR_PX = 12f
     val CENTRE = Offset(STAGE_WIDTH * 0.5f, STAGE_HEIGHT * 0.5f)
 
-    // The plate is 60 dp tall at the layout density of 3.
     const val PLATE_HEIGHT_PX = 180f
     const val BESIDE_PX = 6f
     const val SPAN = 40f

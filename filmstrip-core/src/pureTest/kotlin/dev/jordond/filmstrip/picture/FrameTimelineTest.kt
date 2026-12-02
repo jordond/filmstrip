@@ -151,7 +151,6 @@ class FrameTimelineTest {
     FramePlays.Once shouldBe FramePlays.Times(1)
   }
 
-  /** Lands every frame start with [outputSlotOf] and keeps the last one at or before [slot]. */
   private fun walk(
     drawnStart: Duration,
     slot: Long,

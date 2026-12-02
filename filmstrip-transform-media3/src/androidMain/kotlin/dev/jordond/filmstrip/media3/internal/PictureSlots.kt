@@ -10,19 +10,6 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.FrameRate
 import kotlin.math.roundToLong
 
-/**
- * Moves the frames media3 generates for a held picture onto the slots of the output grid.
- *
- * media3 generates a picture's frames at the whole rate it is handed, [wholeRateAtOrAbove], evenly over the item. Each
- * frame is matched to its index by how far it sits past [startUs] and handed on at the slot of the same index, counted
- * from [firstSlot]. A frame past the item's last slot is given straight back. At a whole rate that moves each frame by
- * the rounding between media3's stamp and the slot, at a fractional rate by up to a frame per thousand.
- *
- * @property startUs Where the item starts on the composition's timeline, in microseconds.
- * @property firstSlot The slot the item opens on.
- * @property slots How many slots the item covers.
- * @property rate The output frame rate.
- */
 internal class PictureSlots(
   val startUs: Long,
   val firstSlot: Long,
@@ -46,9 +33,6 @@ internal class PictureSlots(
   override fun toString(): String = "PictureSlots(startUs=$startUs, firstSlot=$firstSlot, slots=$slots, rate=$rate)"
 }
 
-/**
- * Runs one [PictureSlots], handing each frame on once at its slot.
- */
 internal class PictureSlotsProgram(
   private val startUs: Long,
   private val firstSlot: Long,
@@ -74,12 +58,6 @@ internal class PictureSlotsProgram(
   }
 }
 
-/**
- * The whole rate media3 is handed for an output at this rate, the rate itself or the next whole one above it.
- *
- * media3's limit: an edited item takes its frame rate as a whole number. A video holds it as a cap, so a fractional
- * output keeps every frame slot placement picks. A picture is generated at it, and [PictureSlots] places those frames.
- */
 internal val FrameRate.wholeRateAtOrAbove: Int
   get() = ((numerator.toLong() + denominator - 1) / denominator).toInt()
 

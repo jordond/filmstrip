@@ -45,7 +45,6 @@ class TrimConstraintTest {
     constraint.constrain(TimeRange(4.seconds, 19.seconds), TrimHandle.End, DURATION) shouldBe
       TimeRange(4.seconds, 10.seconds)
 
-    // Between the two limits rather than at either, where a rule that swapped them would still pass.
     constraint.constrain(TimeRange(4.seconds, 8.seconds), TrimHandle.End, DURATION) shouldBe
       TimeRange(4.seconds, 8.seconds)
   }
@@ -62,8 +61,6 @@ class TrimConstraintTest {
 
   @Test
   fun `a range is never returned shorter than the minimum`() {
-    // Squeezed against the end of the source, where there is no room behind the moving handle for
-    // the minimum unless the other end gives way.
     val constraint = TrimConstraint.MinDuration(2.seconds)
 
     constraint.constrain(TimeRange(19.seconds, DURATION), TrimHandle.End, DURATION) shouldBe
@@ -96,8 +93,6 @@ class TrimConstraintTest {
       DURATION,
     ) shouldBe TimeRange(Duration.ZERO, DURATION)
 
-    // A minimum at least as long as the source leaves exactly one range that satisfies it, so the
-    // handle that did not move is pulled along rather than a too-short range being returned.
     TrimConstraint.MinDuration(60.seconds).constrain(
       TimeRange(4.seconds, 9.seconds),
       TrimHandle.End,
@@ -111,9 +106,6 @@ class TrimConstraintTest {
     val constraint = TrimConstraint.MinDuration(2.seconds)
     var range = TimeRange(Duration.ZERO, 10.seconds)
 
-    // What one handle's gesture does: twenty-five reports of eight pixels each, every one applied
-    // to the range the one before it produced. A handler that kept its first range would answer
-    // 80ms to all of them and the handle would stop after the first.
     repeat(25) {
       val moved = scale.timeAt(scale.xOf(range.start) + 8f)
       range = constraint.constrain(TimeRange(moved, range.endExclusive), TrimHandle.Start, DURATION)

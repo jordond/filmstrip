@@ -18,12 +18,6 @@ import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * [decodedPng] reading a PNG off a stream, against the JDK's own reader on the same bytes.
- *
- * Each PNG is written here at five by five, an odd width, with one row per filter type, so a filter's left edge and a
- * row's last byte both count.
- */
 class PngStreamTest {
   @Test
   fun `every format the reader takes lands the samples and color the JDK reads`() {
@@ -131,9 +125,6 @@ class PngStreamTest {
       is StoredSamples.Rgba16 -> rgba.map { it.toInt() }
     }
 
-  // A PNG of [format] whose samples change from byte to byte, each row filtered by the next of [filters], its data
-  // split into IDAT chunks of [idatBytes], with [chunks] between its header and its data. [rows] is how many rows the
-  // data holds, which the header's [height] need not match.
   private fun png(
     format: Format,
     width: Int = WIDTH,
@@ -203,7 +194,6 @@ class PngStreamTest {
     val FORMATS =
       listOf(GREY, RGB, GREY_ALPHA, RGB_ALPHA).flatMap { type -> listOf(8, 16).map { Format(type, it) } }
 
-    // BT.2020 primaries with the PQ transfer, the identity matrix and full range.
     val CICP_BT2020_PQ = chunk("cICP", byteArrayOf(9, 16, 0, 1))
 
     fun int(value: Int): ByteArray = ByteArray(4) { (value ushr (24 - 8 * it)).toByte() }

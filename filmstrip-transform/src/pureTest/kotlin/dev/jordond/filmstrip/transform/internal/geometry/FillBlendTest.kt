@@ -10,7 +10,6 @@ class FillBlendTest {
     blendOverFill(source = 200, alpha = 255, fill = 40) shouldBe 200
   }
 
-  // An endpoint agrees under a multiplicative and an additive reading, so the middle is what pins the rule.
   @Test
   fun `half alpha lands between the source and the fill`() {
     blendOverFill(source = 200, alpha = 128, fill = 40) shouldBe 120

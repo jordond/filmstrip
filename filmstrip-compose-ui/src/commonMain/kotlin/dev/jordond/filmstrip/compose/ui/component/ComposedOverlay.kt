@@ -161,7 +161,6 @@ public fun VideoStageScope.ComposedOverlay(
   val canvas = overlays.canvas
   val recording = if (baked) overlays.rememberRecording(transform, opacity, visibleDuring, animation) else null
   val timing = rememberElementTiming(LocalStageClock.current, still, opacity, visibleDuring, animation)
-  // Only flips as the playhead crosses an end of the window, so a moving playhead redraws and does not recompose.
   val drawn = shown && timing.drawn.value
   val marked = selected && drawn
   val timedLayer = rememberGraphicsLayer()
@@ -188,11 +187,8 @@ public fun VideoStageScope.ComposedOverlay(
   val currentOnSelect by rememberUpdatedState(onSelect)
   val currentOnGesture by rememberUpdatedState(onGestureChange)
   val currentSelected by rememberUpdatedState(selected)
-  // The element is laid out at the layout density, so the screen's own is carried in for the wheel.
   val stageDensity by rememberUpdatedState(density.density)
   val placed = remember { Placed() }
-  // The gesture sits on the turned element itself, so the touch is hit tested against what is drawn and the topmost
-  // element under the finger takes it. Positions are read back on the stage, since the element turns under the finger.
   val gestures =
     if (!enabled || !drawn) {
       Modifier
@@ -211,7 +207,6 @@ public fun VideoStageScope.ComposedOverlay(
         }.pointerInput(Unit) {
           awaitEachGesture {
             val down = awaitFirstDown()
-            // The part of an element off the picture is clipped away, so a touch there is not on the element.
             val onStage = placed.onStage(down.position) ?: return@awaitEachGesture
             if (!current.picture.contains(onStage)) return@awaitEachGesture
             down.consume()
@@ -278,8 +273,6 @@ public fun VideoStageScope.ComposedOverlay(
   }
 }
 
-// The transform a wheel over the element asks for, or null when the wheel is over a part the picture clips away,
-// another node already took it, or it did not move. A wheel with Shift held often reports along x instead of y.
 private fun PointerEvent.wheelOn(
   element: ElementOnStage,
   placed: Placed,
@@ -295,7 +288,6 @@ private fun PointerEvent.wheelOn(
   return element.wheeled(notches.coerceIn(-WHEEL_NOTCH_LIMIT, WHEEL_NOTCH_LIMIT), keyboardModifiers.isShiftPressed)
 }
 
-// Sums the gesture from the touch down, so the reported transform never drifts from where the fingers have gone.
 private suspend fun AwaitPointerEventScope.follow(
   element: ElementOnStage,
   placed: Placed,
@@ -320,9 +312,6 @@ private suspend fun AwaitPointerEventScope.follow(
   }
 }
 
-// Draws the element's picture the way a backend places its baked overlay for one frame. The offset is a fraction of
-// the frame along the frame's own axes, so it is carried back through the element's turn and scale to the space this
-// draws in. The scale is about the element's centre, where the baked overlay is pinned.
 private fun DrawScope.drawAt(
   frame: OverlayFrame,
   element: ElementOnStage,
@@ -393,13 +382,7 @@ private val PreviewPlate = Color(0xCCE8C15A)
 private const val OUTLINE_WIDTH = 1.5f
 private const val DEGREES_HALF_TURN = 180.0
 
-/**
- * The most notches one wheel event may ask for, so one hard flick cannot jump the element to a limit.
- */
 private const val WHEEL_NOTCH_LIMIT = 4f
 private const val BRACKET_WIDTH = 3f
 
-/**
- * How much of the box's shorter side a bracket arm may take, so a small element is not drawn as four crossing arms.
- */
 private const val BRACKET_LIMIT = 3f

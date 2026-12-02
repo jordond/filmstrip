@@ -27,15 +27,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 
-/**
- * What the prober reports about a track, against clips whose every field is known up front.
- *
- * These are per-track facts, read off the extractor. The fixtures are generated to a spec, so the
- * expected values are that spec, never whatever the device happened to say.
- *
- * Worth running on more than one device. The Fold 7 publishes several per-track keys that stock
- * Android does not, so a reading that only works there passes here and fails in the field.
- */
 class AndroidProbeTest {
   private val probe = Media3ExportProbe()
 
@@ -45,8 +36,6 @@ class AndroidProbeTest {
       val info = infoOf(CLIP)
       val video = withClue("no video track") { info.video.shouldNotBeNull() }
 
-      // A file-level read reports the container's video/mp4 for both tracks, so a codec that tells
-      // the two apart is the check that these come off the tracks.
       withClue("video codec: ${video.codec}") { video.codec.kind shouldBe CodecKind.H264 }
       withClue("audio codec") {
         info.audio
@@ -62,8 +51,6 @@ class AndroidProbeTest {
       val twentyFour = infoOf(CLIP_24FPS)
       val ntsc = infoOf(NtscClip.FILE_NAME)
 
-      // The planner falls back to thirty when the source rate is absent, so a single thirty-fps
-      // fixture cannot tell a real reading from the fallback.
       withClue("30fps clip") { thirty.video?.frameRate shouldBe FrameRate.of(30) }
       withClue("24fps clip") { twentyFour.video?.frameRate shouldBe FrameRate.of(24) }
       withClue("29.97fps clip") { ntsc.video?.frameRate shouldBe NtscClip.RATE }
@@ -89,8 +76,6 @@ class AndroidProbeTest {
       video.hdrTransfer shouldBe HdrTransfer.Pq
     }
 
-  // Eight bit is a reading here, not a default. It comes from the profile, and the ladder
-  // returns null when nothing in the track says.
   @Test
   fun readsEightBitOffAnSdrClip() =
     runTest(timeout = TIMEOUT) {
@@ -107,8 +92,6 @@ class AndroidProbeTest {
 
       val fromBytes = probe.infoOf(MediaSource.ofBytes(bytes, FormatHint.Mp4))
 
-      // The buffer is written to the cache and probed as the file it landed on, so the two readings
-      // are of the same container and every field has to agree.
       withClue("duration") { fromBytes.duration shouldBe fromFile.duration }
       withClue("video codec") { fromBytes.video?.codec?.kind shouldBe fromFile.video?.codec?.kind }
       withClue("frame") { fromBytes.video?.displaySize shouldBe fromFile.video?.displaySize }
@@ -122,14 +105,11 @@ class AndroidProbeTest {
     runTest(timeout = TIMEOUT) {
       val bytes = bytesOf(CLIP)
 
-      // Nothing names the container, so the file is written under a name that claims nothing and
-      // the retriever has to work it out from the bytes.
       val info = probe.infoOf(MediaSource.ofBytes(bytes))
 
       withClue("no video track") { info.video.shouldNotBeNull() }.codec.kind shouldBe CodecKind.H264
     }
 
-  // AMR has no magic of its own in the shared function, so it lands under the neutral name and the retriever sniffs it.
   @Test
   fun readsABufferUnderTheNeutralName() =
     runTest(timeout = TIMEOUT) {
@@ -141,7 +121,6 @@ class AndroidProbeTest {
       withClue("no audio track") { audio.shouldNotBeNull() }.sampleRate shouldBe AMR_SAMPLE_RATE
     }
 
-  // The ids 5, 9 and 12 are no track's place, so they can only come off the track headers.
   @Test
   fun namesTheTracksOfAGappedFixtureByTheirTrackHeaders() =
     runTest(timeout = TIMEOUT) {
@@ -171,7 +150,6 @@ class AndroidProbeTest {
       ThreeAudioTs.assertProbed(infoOf(ThreeAudioTs.fileName))
     }
 
-  // The platform prober and media3 each open the packed range, and the track headers have to come from that range too.
   @Test
   fun readsTheTrackHeadersOfAnMp4PackedInsideALargerFile() =
     runTest(timeout = TIMEOUT) {
@@ -186,8 +164,6 @@ class AndroidProbeTest {
 
   private fun bytesOf(name: String): ByteArray = probe.fixtureFile(name).readBytes()
 
-  // Android's decoders hand a video back opaque and the extractor names no alpha track, so a VP9 WebM tagged with alpha
-  // reads as opaque and the planner never expects a fill to show through it.
   @Test
   fun readsAVp9WebmWithAlphaAsOpaque() =
     runTest(timeout = TIMEOUT) {
@@ -208,9 +184,6 @@ class AndroidProbeTest {
   }
 }
 
-/**
- * One second of AMR silence, which is short enough to spell out here and holds no box a sniffer could take for ISO.
- */
 internal fun silentAmr(): ByteArray {
   val frame = ByteArray(AMR_FRAME_BYTES).also { it[0] = AMR_12K2_FRAME_HEADER }
   return "#!AMR\n".encodeToByteArray() + ByteArray(AMR_FRAME_BYTES * AMR_FRAMES_PER_SECOND) { frame[it % frame.size] }
@@ -221,7 +194,6 @@ private const val AMR_FRAME_BYTES = 32
 private const val AMR_FRAMES_PER_SECOND = 50
 private const val AMR_12K2_FRAME_HEADER: Byte = 0x3C
 
-// A 64 by 64 VP9 WebM of one half transparent frame, written by libvpx with its alpha plane kept.
 private const val ALPHA_WEBM =
   "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAMrEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZU" +
     "rmtTrIHWTbuMU6uEElTDZ1OsggE2TbuMU6uEHFO7a1OsggMV7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +

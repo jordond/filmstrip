@@ -25,14 +25,11 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration
 
-// An artifact a builder refused because it was built for another version, by its Maven coordinate.
 internal class VersionSkew(
   val artifact: String,
   val version: String,
 )
 
-// What a builder makes when it refused an artifact for its version. Nothing that artifact would have registered is
-// here, so every call answers with the mismatch rather than with a missing backend.
 internal class MismatchedFilmstrip(
   override val components: ComponentRegistry,
   skews: List<VersionSkew>,
@@ -99,7 +96,6 @@ internal class MismatchedFilmstrip(
 
   override fun parityOf(specId: EffectId): EffectParity? = null
 
-  // The same failure DefaultFilmstrip tells the diagnostic listeners about, so a listener hears of this one too.
   private fun failed(composition: Composition): Flow<ExportStatus> =
     flow {
       components.reportExportFailure(listOf(error), composition)

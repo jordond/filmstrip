@@ -161,11 +161,6 @@ public class BrowserAudioPreview internal constructor(
     context.close()
   }
 
-  /**
-   * Schedules every clip that sounds in `[from, to)`, decoding only the slice each one contributes, or
-   * pulling it out of the [ClipStretch] a sped clip keeps in [current]. A run a [stop] or a new [start]
-   * replaced while this was waiting on a decode schedules nothing more.
-   */
   private suspend fun scheduleBetween(
     from: Duration,
     to: Duration,
@@ -202,8 +197,6 @@ public class BrowserAudioPreview internal constructor(
       if (current !== run) return
       if (slice == null) return@forEach
 
-      // The preview does not follow a ramp yet, so a clip's curve is sampled where the slice opens
-      // and held flat across it. Auditioning a fade is a later change.
       val level = ResolvedGain.constant(clip.gain.gainAt(start - placed.offset), Duration.ZERO, end - start)
 
       sounding +=
@@ -217,8 +210,6 @@ public class BrowserAudioPreview internal constructor(
     }
   }
 
-  // One window of the finished mix, rendered the way an export renders it and scheduled where the frames it came to
-  // sit on the timeline. Effects with latency hand a window back short, and the frames they hold open the next one.
   private suspend fun scheduleMixed(
     from: Duration,
     to: Duration,
@@ -258,7 +249,6 @@ public class BrowserAudioPreview internal constructor(
     return StretchedAudio(channels, length, sampleRate.toInt(), opensAtSeconds)
   }
 
-  // The clip's stretcher carries on from the last slice, and goes once the clip has played to where it closes.
   private suspend fun stretchedSlice(
     clip: ResolvedClip,
     start: Duration,
@@ -281,9 +271,6 @@ public class BrowserAudioPreview internal constructor(
     return ScheduledSlice(audio.toBuffer(context), audio.opensAtSeconds)
   }
 
-  /**
-   * Where [positionSeconds] sits on the context's own clock, which is what a scheduled node is started at.
-   */
   private fun contextTimeFor(positionSeconds: Double): Double =
     anchorContextTime + positionSeconds - anchorPosition.asSeconds()
 
@@ -297,18 +284,11 @@ public class BrowserAudioPreview internal constructor(
 
   private fun Duration.asSeconds(): Double = toDouble(DurationUnit.SECONDS)
 
-  /**
-   * The stretchers one uninterrupted stretch of playback holds open, which go when it is stopped or started over.
-   */
   private class PlaybackRun {
     val stretches = mutableMapOf<PlayedPass, ClipStretch>()
     var pumping = false
     private var mix: MixedRun? = null
 
-    /**
-     * The run of mixed windows that carries on at frame [start], opened with [open] when none does. The clips'
-     * own stretchers go, since the mixer reads every clip for itself.
-     */
     fun mixFrom(
       start: Int,
       open: () -> MixWindows,
@@ -336,12 +316,6 @@ public class BrowserAudioPreview internal constructor(
     }
   }
 
-  /**
-   * The export mixer rendering one stretch of playback a window at a time.
-   *
-   * @property rendered The frame the next window opens at.
-   * @property scheduled The frame of the timeline the next frames the mixer hands back belong at.
-   */
   private class MixedRun(
     val windows: MixWindows,
     start: Int,
@@ -350,17 +324,11 @@ public class BrowserAudioPreview internal constructor(
     var scheduled = start.toLong()
   }
 
-  /**
-   * The audio one clip contributes to a window, and where on the composition timeline it opens.
-   */
   private class ScheduledSlice(
     val buffer: AudioBuffer,
     val opensAtSeconds: Double,
   )
 
-  /**
-   * What says two resolved clips are the same pass, which holds across a parameter swap that resolves them all again.
-   */
   private data class PlayedPass(
     val source: MediaSource,
     val start: Duration,
@@ -378,15 +346,8 @@ public class BrowserAudioPreview internal constructor(
     const val RUNNING = "running"
     const val STATE_CHANGE = "statechange"
 
-    /**
-     * How far past the playhead audio is scheduled. Long enough that a wake-up that is late by a
-     * frame or two never leaves a gap, short enough that a seek throws away little work.
-     */
     val SCHEDULE_AHEAD = 500.milliseconds
 
-    /**
-     * How much of the timeline one scheduling pass covers.
-     */
     val SCHEDULE_WINDOW = 250.milliseconds
   }
 }

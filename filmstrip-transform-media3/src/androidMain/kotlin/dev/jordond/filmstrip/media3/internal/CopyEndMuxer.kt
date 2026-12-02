@@ -12,24 +12,9 @@ import com.google.common.collect.ImmutableList
 import java.nio.ByteBuffer
 import kotlin.time.Duration
 
-/**
- * Why a copy wrote no audio track though its source has one.
- */
 internal const val COPY_AUDIO_SILENT: String =
   "The copy is shorter than one unit of the source's audio, so it holds no audio to write."
 
-/**
- * Makes the muxer a copy writes through, which is media3's own with the end of each track set from what the copy
- * wrote.
- *
- * media3's muxer gives a track's last sample the length of the one before it, and none when the track holds fewer than
- * three, so a copy of a frame or two would record a video track of no length and an audio track shorter than its
- * priming. Here the video ends on [sourceEnd] when the copy runs to the end of its source, and otherwise where
- * [copiedVideoEndOf] puts it against [gridEnd], when there is a grid. The audio ends where [copiedAudioEndOf] puts
- * it, and a track of nothing but priming is never written.
- *
- * A lone audio unit of a codec other than AAC has no length to end on, and keeps the muxer's.
- */
 internal class CopyEndMuxerFactory(
   sourceEnd: Duration?,
   gridEnd: Duration?,
@@ -64,7 +49,6 @@ internal class CopyEndMuxerFactory(
     private val videoTimes = mutableListOf<Long>()
     private val audioTimes = mutableListOf<Long>()
 
-    // The priming written so far, kept back until a unit that is heard follows it.
     private val priming = mutableListOf<Pair<ByteBuffer, BufferInfo>>()
     private var heard = false
     private var closed = false

@@ -44,13 +44,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * A [Film]'s light leaks drawn through the real browser compositor, every pixel read against [FilmSignal.pixelAt].
- *
- * The picture a read is held against is the same clip drawn with no [Film]. Every place a test reads comes from
- * [FilmLeak.leakAt], and each test first checks that the leak is lit or dark there, so a seed that draws its spots
- * somewhere else fails the test rather than passing it on nothing.
- */
 class BrowserFilmLeakMediaTest {
   @Test
   fun aLeakAtAMidStrengthLandsOnTheSignal() =
@@ -231,8 +224,6 @@ class BrowserFilmLeakMediaTest {
     film: Film,
   ): Pair<Int, Int> = pixelsOf(size).maxBy { lightAt(it.first, it.second, size, film) }
 
-  // The brightest place of the leak along the frame's first and last rows, which a square crop of a wide clip leaves
-  // in a bar.
   private fun brightestOnABar(
     size: Size,
     film: Film,
@@ -289,7 +280,6 @@ class BrowserFilmLeakMediaTest {
   private suspend fun greyClip(): MediaSource.Bytes =
     MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
-  // Bright and grey quarters, so the screen is read on both a dark code and a bright one and the halation glows.
   private suspend fun quarteredClip(): MediaSource.Bytes =
     MediaSource.Bytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
@@ -297,7 +287,6 @@ class BrowserFilmLeakMediaTest {
       },
     )
 
-  // The largest gap between the frame and the signal over every pixel, in eight bit codes.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -359,7 +348,6 @@ private const val SMALL_HEIGHT = 120
 private const val BAR_ROW = 2
 private const val FRAME_RATE = 24
 
-// Two seconds, so a read early in a run and one late in it both land on the clip.
 private const val FRAMES = 48
 private const val READ_SLOT = 6L
 private const val LATER_SLOT = 40L
@@ -376,11 +364,8 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A lift that stands clear of rounding and of what the decoder does to a flat grey.
 private const val LIFTED_CODES = 20.0
 
-// A read and the picture it is held against each round to one eight bit code.
 private const val SIGNAL_CODES = 1.5
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

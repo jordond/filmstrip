@@ -5,16 +5,6 @@ import dev.jordond.filmstrip.test.MidGreenStill
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-// Writes an ICC profile, or an EXIF orientation, into a picture that carries none, the way a writer that keeps them
-// lays them out. Neither ffmpeg build the tests run on writes a profile into a WebP, AVIF or HEIC, so these are what
-// put one there.
-
-/**
- * [webp] rewritten as an extended WebP carrying [profile] in an `ICCP` chunk.
- *
- * The chunk is added after a `VP8X` header flagging it. A file that already opens on `VP8X` has the flag set and the
- * chunk put straight after it.
- */
 internal fun taggedWebp(
   webp: ByteArray,
   profile: ByteArray,
@@ -35,19 +25,11 @@ internal fun taggedWebp(
   return "RIFF".encodeToByteArray() + littleEndian(4 + body.size, 4) + "WEBP".encodeToByteArray() + body
 }
 
-/**
- * [jpeg] with an APP2 segment carrying [profile] after its JFIF header, which a JFIF reader wants first.
- */
 internal fun taggedJpeg(
   jpeg: ByteArray,
   profile: ByteArray,
 ): ByteArray = jpeg.withSegment(APP2, "ICC_PROFILE".encodeToByteArray() + byteArrayOf(0, 1, 1) + profile)
 
-/**
- * [jpeg] with an APP1 EXIF segment holding nothing but [orientation], after its JFIF header.
- *
- * The EXIF is big endian, one IFD with the single orientation entry.
- */
 internal fun orientedJpeg(
   jpeg: ByteArray,
   orientation: Int,
@@ -59,14 +41,6 @@ internal fun orientedJpeg(
   return jpeg.withSegment(APP1, "Exif".encodeToByteArray() + ByteArray(2) + tiff)
 }
 
-/**
- * [heif] with a `colr` box of type `prof` carrying [profile] added to its item properties and associated with its
- * primary item.
- *
- * Every box around the new one grows by what was added, and every item extent stored after the `meta` box moves by the
- * same. This reads the single-item AVIF ffmpeg writes and the single-item HEIC [MidGreenStill] builds, with `iloc`
- * versions zero to two and offsets of four or eight bytes.
- */
 internal fun taggedHeif(
   heif: ByteArray,
   profile: ByteArray,
@@ -118,7 +92,6 @@ private fun boxesIn(
   val boxes = mutableListOf<Box>()
   var at = start
   while (at + BOX_HEADER <= end) {
-    // A size of one puts a sixty-four bit size after the type, and zero runs the box to the end of its parent.
     val size =
       when (val short = bytes.uint(at, 4).toInt()) {
         1 -> bytes.uint(at + BOX_HEADER, 8).toInt()
@@ -132,7 +105,6 @@ private fun boxesIn(
   return boxes
 }
 
-// Where [item]'s association list in [ipma] ends, where its count sits, and whether each association takes two bytes.
 private fun associationsOf(
   bytes: ByteArray,
   ipma: Box,
@@ -153,9 +125,6 @@ private fun associationsOf(
   error("the primary item $item has no property associations")
 }
 
-// Adds [by] to every file offset in [iloc] that points at or past [past]. A nonzero base offset is moved, and the
-// extent offsets measured from it with it. An item with no base offset, or one of zero, holds absolute extent offsets,
-// and each of those is moved. An extent stored in the meta box's own idat moves with nothing.
 private fun shiftExtents(
   bytes: ByteArray,
   iloc: Box,
@@ -201,9 +170,6 @@ private fun shiftExtents(
   }
 }
 
-/**
- * [MidGreenStill]'s HEIC, with no profile in it, written to a temporary file that is deleted when the JVM exits.
- */
 internal fun midGreenHeic(): File =
   File.createTempFile("overlay_mid_green", ".heic").apply {
     deleteOnExit()
@@ -262,13 +228,10 @@ private fun littleEndian(
   bytes: Int,
 ): ByteArray = ByteArray(bytes) { (value shr (8 * it)).toByte() }
 
-// RIFF, its size and WEBP.
 private const val RIFF_HEADER = 12
 
-// A chunk's type and size.
 private const val CHUNK_HEADER = 8
 
-// A VP8X chunk's header and its ten byte body.
 private const val VP8X_CHUNK = CHUNK_HEADER + 10
 private const val ICC_FLAG = 0x20
 private const val ALPHA_FLAG = 0x10
@@ -280,6 +243,5 @@ private const val ORIENTATION_TAG = 0x0112
 private const val SHORT = 3
 private const val TIFF_MAGIC = 42
 
-// A box's size and type, and a full box's version and flags after them.
 private const val BOX_HEADER = 8
 private const val FULL_BOX = BOX_HEADER + 4

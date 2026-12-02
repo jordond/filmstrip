@@ -47,10 +47,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a track's passes are laid onto the composition timeline with every scope's gain folded in, the trim window each
- * clip opens on, and the refusals a track's levels, fades and pass count reach.
- */
 class TrackLayingTest {
   private val fixture = PlannerFixture()
 
@@ -172,7 +168,6 @@ class TrackLayingTest {
     assertNear(0.5f * 0.8f * 0.5f, gain.gainAt(1.seconds))
   }
 
-  // Halfway up the fade, where a fade read per clip rather than over the run would put the first clip at full level.
   @Test
   fun `a track fade is read over the whole run and lands on each pass where it falls`() {
     val first = fixture.clip(duration = 2.seconds)
@@ -359,9 +354,7 @@ class TrackLayingTest {
     val early = fixture.clip(duration = 6.seconds, trim = TimeRange.of(Duration.ZERO, 500.milliseconds))
     val late = Clip(early.source, TimeRange.of(500.milliseconds, 1.seconds))
 
-    // Late plays on from early, and early after late's end at 1 s opens a run of its own.
     loopedOver(early, late).map { it.runStart } shouldBe List(4) { Duration.ZERO }
-    // Late's second pass plays on from early, which ends at 500 ms where late starts, across the wrap.
     loopedOver(late, early).map { it.runStart } shouldBe
       listOf(500.milliseconds, Duration.ZERO, Duration.ZERO, Duration.ZERO)
   }
@@ -388,7 +381,6 @@ class TrackLayingTest {
   @Test
   fun `a clip that plays on reads no earlier than the run it plays on from opens`() {
     listOf(1.0, 32.0).forEach { speed ->
-      // The run's head covers no slot, so the slot the tail opens on sits ten milliseconds before its span.
       val before = fixture.clip(duration = 6.seconds, trim = TimeRange.of(Duration.ZERO, 9.milliseconds))
       val head =
         Clip(fixture.clip(duration = 6.seconds).source, TimeRange.of(100.milliseconds, (100 + speed).milliseconds))
@@ -451,9 +443,6 @@ class TrackLayingTest {
     withClue("expected $expected but the gain was $actual") { (abs(expected - actual) <= 1e-4f).shouldBeTrue() }
   }
 
-  /**
-   * Claims everything, keeping the span and the input frame each effect was measured against.
-   */
   private class SpanRecorder : EffectResolver {
     val spans = mutableMapOf<EffectId, TimeRange>()
     val inputs = mutableMapOf<EffectId, Size>()

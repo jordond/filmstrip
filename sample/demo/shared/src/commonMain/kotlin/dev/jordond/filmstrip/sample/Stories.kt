@@ -7,9 +7,6 @@ import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 
-/**
- * What a story element shows.
- */
 internal sealed interface StoryContent {
   data class Caption(
     val text: String,
@@ -23,14 +20,8 @@ internal sealed interface StoryContent {
   ) : StoryContent
 }
 
-/**
- * The faces a caption can take, each one of the fonts bundled with the demo's theme.
- */
 internal enum class StoryFont { Display, Type, Pixel }
 
-/**
- * One element on the story, where it sits and when it shows.
- */
 internal data class StoryElement(
   val id: Int,
   val content: StoryContent,
@@ -40,11 +31,6 @@ internal data class StoryElement(
   val endSeconds: Float = 0f,
 )
 
-/**
- * The text and stickers laid over the edit, edited live on the stage and baked into pictures only for an export.
- *
- * The preview composition never holds them, so moving one never re-plans the preview.
- */
 @Stable
 public class StoryOverlays {
   internal var elements: List<StoryElement> by mutableStateOf(emptyList())
@@ -52,16 +38,9 @@ public class StoryOverlays {
 
   internal var selectedId: Int? by mutableStateOf(null)
 
-  /**
-   * A baker that asks [stage] for every element it draws. With no elements nothing is asked of the stage, so an edit
-   * without stories plans while no stage is on screen.
-   */
   internal fun bakerOn(stage: OverlayBaker): OverlayBaker =
     OverlayBaker { output -> if (elements.isEmpty()) emptyList() else stage.bake(output) }
 
-  /**
-   * Runs after every change to the elements, which drops a plan baked from the old ones.
-   */
   internal var onChange: () -> Unit = {}
 
   private var nextId = 0

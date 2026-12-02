@@ -19,10 +19,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * How the browser lays a decoded overlay picture's samples out, cuts its bitmap to the `clap` core reads, and sizes
- * the picture it shows.
- */
 class WebOverlayPictureTest {
   @Test
   fun samplesAreLaidOutTheWayCoreOrientsThemAtTheSizeTheyAreShown() {
@@ -60,8 +56,6 @@ class WebOverlayPictureTest {
       codes.filterIndexed { at, _ -> at % CHANNELS == CHANNELS - 1 }.any { it != OPAQUE } shouldBe true
     }
 
-  // Texels at every alpha, read from a rectangle in the middle and at both far corners as well as the whole, so a read
-  // that drops the offset or premultiplies shows.
   @Test
   fun theCodesOfARectangleAreTheTexelsStoredThere() =
     runTest {
@@ -113,13 +107,10 @@ class WebOverlayPictureTest {
     const val OPAQUE: Byte = -1
     val STORED = Size(6, 4)
 
-    // Four distinct sixteen-bit samples a texel, so a texel moved apart from its own samples shows.
     val SAMPLES = ShortArray(STORED.width * STORED.height * 4) { (it * 257 + 3).toShort() }
 
     val WIDE = Size(67, 45)
 
-    // Each texel with its own red, green and blue and alpha running through every code, so a texel read from the wrong
-    // place or premultiplied shows.
     val WIDE_TEXELS =
       List(WIDE.width * WIDE.height) {
         byteArrayOf((it * 10).toByte(), (250 - it * 7).toByte(), (it * 3 + 64).toByte(), (it * 37 % 256).toByte())

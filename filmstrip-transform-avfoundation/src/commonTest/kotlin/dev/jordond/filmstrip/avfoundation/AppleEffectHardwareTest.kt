@@ -38,27 +38,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The built-in effects, checked against the pixels a real export writes.
- *
- * A generated clip carries no color anyone can name, so each test paints one on: an opaque orange
- * badge is composited into a named corner of the clip's own frame, which is finished before any
- * composition geometry runs. The effect under test then moves, drops or dims that badge, and what
- * is asserted is where it ended up.
- *
- * Two things make the measurement trustworthy. Orange is the one color ordering no bar of the test
- * pattern shares, red well above green well above blue. And every claim is the increase over the
- * same region of the same export without the badge, so whatever the pattern already drew there
- * cancels out. The first test is the control for the technique itself.
- *
- * The color cases draw from a flat photo rather than from a fixture at all. A badge says where a
- * pixel went, which is all the geometry cases need, and a matrix needs a pixel whose value can be
- * predicted. Every color the generated pattern draws is either a saturated primary or a hard edge
- * between two of them, and the middle of a range is exactly what neither of those reports on.
- *
- * A geometry case fails when its fixture is missing, as in [AppleExportHardwareTest]. The color cases carry their own
- * clip.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleEffectHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -107,8 +86,6 @@ class AppleEffectHardwareTest {
       withClue("the marker stayed at the top") { (marked.gainedOver(plain, TOP_START) < UNTOUCHED).shouldBeTrue() }
     }
 
-  // A quarter turn counter-clockwise carries the top edge round to the left one, so a badge in the
-  // top-left corner comes to rest in the bottom-left.
   @Test
   fun `a quarter turn carries the frame round`() =
     runTest(timeout = TIMEOUT) {
@@ -151,17 +128,11 @@ class AppleEffectHardwareTest {
 
       val cropped = exported(source, "rect-frame", marked = false) { crop(LEFT_HALF) }
 
-      // The output frame is the planner's arithmetic rather than the resolver's, so this is the
-      // half of the claim the sibling test's pixels cannot make: the frame the encoder was given
-      // is the one the rect asks for. Half the width of a 16:9 clip is taller than it is wide.
       withClue("half of a landscape frame came out ${cropped.probe.width}x${cropped.probe.height}") {
         (cropped.probe.height > cropped.probe.width).shouldBeTrue()
       }
     }
 
-  // Core Image works in linear light, so the multiply is carried into the buffer's own codes to land
-  // on the signal the other three backends multiply. Read back in those codes that is half the
-  // signal, where multiplying the light instead would only take it down to about three quarters.
   @Test
   fun `halving brightness halves the signal`() =
     runTest(timeout = TIMEOUT) {
@@ -178,8 +149,6 @@ class AppleEffectHardwareTest {
       }
     }
 
-  // A gain of 1.5 rather than an end of the range. Both ends agree under a reading that scales the
-  // channel about black instead of about mid grey, and only a factor in between tells them apart.
   @Test
   fun `a contrast stretches every channel about mid grey`() =
     runTest(timeout = TIMEOUT) {
@@ -192,8 +161,6 @@ class AppleEffectHardwareTest {
       assertLowers(Saturation(MUTED), "saturation")
     }
 
-  // The one factor whose answer does not depend on what went in, so it pins where the gain turns.
-  // A contrast pivoting on black would paint the frame black here instead.
   @Test
   fun `a contrast of zero paints the frame mid grey`() =
     runTest(timeout = TIMEOUT) {
@@ -203,16 +170,6 @@ class AppleEffectHardwareTest {
       assertClose(flat, grey, "a frame at zero contrast")
     }
 
-  /**
-   * Exports a flat photo with and without [spec] and checks the effect moved the centre pixel to
-   * where the shared matrix says it should land.
-   *
-   * The expectation is the plain export's own reading pushed through the matrix rather than the
-   * color the photo was authored with, so whatever the encoder did to a flat color is in both
-   * readings and cancels. The matrix runs on the buffer's own codes, so the reading is carried into
-   * them and the answer back out. What the matrix asks for has to be further from the plain reading than
-   * the tolerance reaches, otherwise a lowering that did nothing at all would pass.
-   */
   private suspend fun assertLowers(
     spec: EffectSpec,
     name: String,
@@ -238,9 +195,6 @@ class AppleEffectHardwareTest {
     }
   }
 
-  /**
-   * The centre pixel of a flat photo exported with [onComposition] grading it.
-   */
   private suspend fun photoCentre(
     name: String,
     onComposition: EffectsBuilder.() -> Unit,
@@ -256,9 +210,6 @@ class AppleEffectHardwareTest {
     return frameOf(output, PHOTO * MIDDLE).average(CENTRE, CENTRE).also { remove(output) }
   }
 
-  /**
-   * The flat photo the color cases draw from, written into the temporary directory once.
-   */
   private fun photoFile(): String = photoFixture("filmstrip-apple-effect-photo", PHOTO_SIZE, PHOTO_COLOR)
 
   private suspend fun exported(
@@ -298,16 +249,9 @@ class AppleEffectHardwareTest {
 
   private fun Frame.codesAtCentre(): FloatArray = probe.average(CENTRE, CENTRE).inBufferCodes()
 
-  /**
-   * One exported frame, measured for how much of a region reads as the badge.
-   */
   private class Frame(
     val probe: FrameProbe,
   ) {
-    /**
-     * How much more of [region] reads as the badge color here than in [plain], as a fraction of
-     * the cells sampled.
-     */
     fun gainedOver(
       plain: Frame,
       region: Region,
@@ -325,8 +269,6 @@ class AppleEffectHardwareTest {
       return hits.toFloat() / (CELLS * CELLS)
     }
 
-    // Read as gaps between channels rather than as values, since an encode moves all three
-    // together but leaves their ordering alone.
     private fun isBadgeAt(
       x: Float,
       y: Float,
@@ -336,9 +278,6 @@ class AppleEffectHardwareTest {
     }
   }
 
-  /**
-   * A rectangle of the frame to measure, as fractions.
-   */
   private class Region(
     val left: Float,
     val top: Float,
@@ -366,19 +305,12 @@ class AppleEffectHardwareTest {
     const val FIRMER = 1.5f
     const val MUTED = 0.5f
 
-    // How long the color cases hold their photo, and where in that span they read it. Not the
-    // halfway point, which a span laid an interval out lands on however it drifted.
     val PHOTO = 1.seconds
     const val MIDDLE = 0.4
     val PHOTO_SIZE = Size(640, 360)
 
-    // Mid-range on all three channels with no two alike, so a matrix that mixes the channels is
-    // told from one that scales them. Far enough inside the range that neither factor under test
-    // clamps, since a clamp answers the same whatever the lowering computed.
     val PHOTO_COLOR = Triple(0x66, 0x99, 0xCC)
 
-    // What a real encode, a 4:2:0 round trip and the color match either side of the matrix leave on
-    // one channel of a flat color.
     const val CHANNEL_DRIFT = 6
 
     val LEFT_HALF = NormalizedRect(0f, 0f, 0.5f, 1f)
@@ -387,7 +319,6 @@ class AppleEffectHardwareTest {
     const val BADGE_SCALE = 0.3f
     const val MARGIN = 0.02f
 
-    // A four by four opaque orange PNG, 255, 140, 0.
     val ORANGE_PNG =
       (
         "89504e470d0a1a0a0000000d4948445200000004000000040806000000" +
@@ -403,14 +334,9 @@ class AppleEffectHardwareTest {
     val CHANNEL_GAP = 40..190
     const val CHANNEL_SPAN = 140
 
-    // The badge is opaque and covers its region, so a real hit turns most cells orange. A region it
-    // never touched moves by a cell or two as the encoder rounds, and no more.
     const val COVERED = 0.6f
     const val UNTOUCHED = 0.1f
 
-    // How far off half the encoder and a 4:2:0 round trip are allowed to leave the halved signal.
-    // Halving linear light instead would read about three quarters of the signal, well outside
-    // this, which is what makes the band worth asserting rather than a plain "darker".
     const val SIGNAL_DRIFT = 0.05f
 
     fun String.decodeHex(): ByteArray =

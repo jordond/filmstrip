@@ -34,14 +34,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * A sprite sheet in a preview that is paused on a real surface, which has to show the cell the export writes there.
- *
- * The preview draws the same resolved overlay the export does, so each pause is read against the cell the shared
- * timeline puts on its slot. The sheet runs uneven durations, and the pauses are chosen so that no two of them show the
- * same cell, which a surface that kept an earlier frame would fail. The last two pauses go backward, which media3 draws
- * by seeking to the slot again.
- */
 class AndroidSpriteSheetPreviewMediaTest {
   @Test
   fun aPausedPreviewShowsTheCellTheTimelineNamesAfterSeekingBackward() =
@@ -76,8 +68,6 @@ class AndroidSpriteSheetPreviewMediaTest {
 
   private fun rect(): NormalizedRect = OVERLAY.placedOn(FIXTURE_FRAME, SpriteSheets.CELL).rectOn(FIXTURE_FRAME)
 
-  // The index the squares of the cell drawn in [rect] write, each texel read at its middle and snapped to black or
-  // white.
   private fun indexIn(
     frame: TestFrame,
     rect: NormalizedRect,
@@ -133,9 +123,6 @@ class AndroidSpriteSheetPreviewMediaTest {
     val view get() = activity.surfaceView
     private val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
 
-    /**
-     * Attaches the surface, draws once, and leaves the preview paused on the frame at [at].
-     */
     suspend fun showPausedAt(at: Duration) {
       player.attachPreviewSurface(view)
       awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }
@@ -157,7 +144,6 @@ class AndroidSpriteSheetPreviewMediaTest {
   private companion object {
     val TIMEOUT: Duration = 5.minutes
 
-    // Past the 250 ms an emulator takes to composite what the player drew.
     val SETTLE: Duration = 700.milliseconds
 
     val WIDE = Size(960, 540)
@@ -171,7 +157,6 @@ class AndroidSpriteSheetPreviewMediaTest {
         sheet = SpriteSheet(SpriteSheets.COLUMNS, SpriteSheets.ROWS, SpriteSheets.UNEVEN),
       )
 
-    // Slots inside the first cycle, the second cycle and the first again, with a different cell on each.
     val FIRST: Duration =
       outputSlotTime(outputSlotOf(450.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
     val LATER: Duration =
@@ -183,7 +168,6 @@ class AndroidSpriteSheetPreviewMediaTest {
       outputSlotTime(outputSlotOf(50.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
     const val PAUSES_DISTINCT = 3
 
-    // What a white and a black square read on the surface.
     const val LIGHT = 200
     const val DARK = 55
     const val BYTE = 0xFF

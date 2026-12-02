@@ -39,17 +39,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Authored colors in an SDR export, read back off the written file.
- *
- * A solid fill, a text plate and an overlay image's pixels land in the buffer as their own codes, with no color
- * management on the way. The probe reads the frame in device RGB, so each reading is carried back into the buffer's
- * BT.709 codes and every channel is checked against the authored code within [AuthoredColors.TOLERANCE], which a
- * color managed write in either direction falls outside of.
- *
- * Each export draws its overlays in one color over a fill in the other, so an overlay that never drew reads as the
- * wrong color rather than passing on the fill's.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleAuthoredColorHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -103,8 +92,6 @@ class AppleAuthoredColorHardwareTest {
     val drawn = frameOf(output, CLIP / 2)
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
 
-    // The caption's glyphs are drawn in its plate's color, so the whole block reads as the plate. Its bottom edge
-    // sits on the frame's, and it stands at least a cap height tall.
     assertAuthored(drawn.average(1f - bar / 2f, 0.5f), fill, "the fill in the far bar")
     assertAuthored(drawn.average((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f), overlay, "the badge")
     assertAuthored(drawn.average(0.5f, 1f - FONT_SIZE / 2f), overlay, "the caption's plate")

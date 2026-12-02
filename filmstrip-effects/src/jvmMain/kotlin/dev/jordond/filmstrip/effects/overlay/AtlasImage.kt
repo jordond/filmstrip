@@ -16,14 +16,6 @@ import java.awt.image.RenderedImage
 import java.io.OutputStream
 import javax.imageio.ImageIO
 
-/**
- * The PNG an SDR grade's graph opens for [picture], an animated picture's atlas.
- *
- * The samples go through [pictureSrgbCodes] under the picture's color, so a tagged atlas reaches the graph in the sRGB
- * codes its description gives it. An eight-bit atlas with no color is the codes already and is written as it is. A deep
- * atlas that lands where it is stored keeps its sixteen-bit samples, so it reaches the graph at the depth a deep PNG
- * does. The PNG carries no color description, so its [SdrOverlayImage.Drawn.orientation] is the normal one.
- */
 internal fun sdrAtlasImage(picture: StoredPicture): SdrOverlayImage.Drawn {
   val samples = picture.samples
   val png =
@@ -37,12 +29,9 @@ internal fun sdrAtlasImage(picture: StoredPicture): SdrOverlayImage.Drawn {
   return SdrOverlayImage.Drawn(ImageSource.ofBytes(png), picture.size)
 }
 
-// Whether the codes of [color] are the codes the samples store, so that the atlas keeps its sixteen bits. Both sets of
-// codes are let go when this returns.
 private fun StoredSamples.Rgba16.landsAsStored(color: PictureColor?): Boolean =
   srgbCodes(color).contentEquals(srgbCodes(null))
 
-// An eight-bit RGBA PNG of [argb] with no color description in it, written from the array itself.
 internal fun argbPng(
   argb: IntArray,
   size: Size,
@@ -60,7 +49,6 @@ internal fun argbPng(
   return pngBytes(image, "The JDK has no PNG writer for an eight-bit picture.")
 }
 
-// A sixteen-bit RGBA PNG of [rgba], four samples a texel, with no color description in it.
 internal fun rgba16Png(
   rgba: ShortArray,
   size: Size,
@@ -88,12 +76,6 @@ internal fun rgba16Png(
   return pngBytes(image, "The JDK has no PNG writer for a sixteen-bit picture.")
 }
 
-/**
- * The bytes of [image] as a PNG, or an [IllegalStateException] saying [missing] when the JDK has no writer for it.
- *
- * The file is collected in fixed chunks of 1 MiB and then copied once into an array of its exact size. Both are held at
- * the end of the copy, so the file is in memory twice at most.
- */
 internal fun pngBytes(
   image: RenderedImage,
   missing: String,
@@ -148,11 +130,6 @@ private class ChunkedBytes : OutputStream() {
   }
 }
 
-/**
- * Whether [bytes] are a still WebP whose picture is lossy, a `VP8 ` chunk and not a `VP8L` one.
- *
- * An animated WebP, one with no picture chunk and one that is cut short are not.
- */
 internal fun isLossyWebp(bytes: ByteArray): Boolean {
   if (bytes.size < WEBP_FIRST_CHUNK || !bytes.hasTag(0, "RIFF") || !bytes.hasTag(WEBP_FORM, "WEBP")) return false
   var at = WEBP_FIRST_CHUNK

@@ -12,9 +12,6 @@ import platform.AVFAudio.AVAudioPCMBuffer
 import platform.Foundation.NSURL
 import kotlin.test.fail
 
-/**
- * The seam sound contract on AVFoundation, which reads the file it wrote back through `AVAudioFile`.
- */
 internal object AppleSeamSound : SeamSoundBackend, ClipParityBackend by AppleClipParity {
   init {
     pumpMainRunLoopDuringContracts()
@@ -32,7 +29,4 @@ internal object AppleSeamSound : SeamSoundBackend, ClipParityBackend by AppleCli
   }
 }
 
-/**
- * The seam sound cells on AVFoundation.
- */
 class AppleSeamSoundHardwareTest : SeamSoundContractTest(AppleSeamSound)

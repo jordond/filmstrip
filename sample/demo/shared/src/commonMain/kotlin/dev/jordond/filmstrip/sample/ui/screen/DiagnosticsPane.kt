@@ -36,12 +36,6 @@ private const val BLURB =
   "Everything this session knows, in the order the bug template asks for it. File names are " +
     "reduced to a hash, so nothing here says what you picked or where it lives."
 
-/**
- * The report, and the two ways of getting it off the device.
- *
- * It is rebuilt on every recomposition rather than cached, because the log behind it grows while
- * the pane is open and a stale report is worse than no report.
- */
 @Composable
 public fun DiagnosticsPane(
   state: SampleAppState,

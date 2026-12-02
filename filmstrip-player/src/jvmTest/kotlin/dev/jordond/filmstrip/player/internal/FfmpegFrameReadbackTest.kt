@@ -159,7 +159,6 @@ class FfmpegFrameReadbackTest {
       streams.single().closed shouldBe true
     }
 
-  // The source went between the plan and the process, so only the exit can say which one it was.
   @Test
   fun `a process that fails on a missing source fails the readback with the source the stream names`() =
     runTest {
@@ -221,14 +220,12 @@ class FfmpegFrameReadbackTest {
   private fun IndexedStream.opened(): PreviewStreamResult = PreviewStreamResult.Opened(this)
 
   private companion object {
-    // Well inside the fixture's grid, clear of either end of it.
     const val SLOT = 21L
 
     const val STANDING: Byte = 0x5A
 
     const val WHY = "ffmpeg was not found on the PATH."
 
-    // What ffmpeg exits with on an input it could not open.
     const val FAILED = 1
 
     const val NO_SUCH_FILE = "scripted.mp4: No such file or directory"

@@ -28,11 +28,6 @@ import platform.Foundation.NSSelectorFromString
 import platform.darwin.NSObjectProtocol
 import kotlin.math.roundToInt
 
-/**
- * Compiled once and shared by every frame of every plan.
- *
- * Empty when this device cannot compile the kernels, which is what [spatialKernelLimit] reports.
- */
 @OptIn(ExperimentalForeignApi::class)
 private val KERNELS: Map<String, CIKernel> by lazy {
   CIKernel
@@ -42,16 +37,6 @@ private val KERNELS: Map<String, CIKernel> by lazy {
     .orEmpty()
 }
 
-/**
- * This blur as a Core Image step, on the signal a color effect reads, or refused by name with [limit] when this device
- * has one.
- *
- * The frame is boxed down to the size [BlurPlan.of] picks for its width, blurred there by Core Image's own Gaussian at
- * the plan's sigma with its edge held, and read back up to the frame linearly. Core Image holds color premultiplied by
- * alpha, so each pixel is weighed by its alpha on the way. The result is divided by the blurred alpha and every pixel
- * keeps the alpha it came with, so a picture keeps its level beside pixels with none, the way
- * [dev.jordond.filmstrip.color.blurPlane] blurs.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun GaussianBlur.toStep(limit: String? = spatialKernelLimit()): EffectResolution {
   if (limit != null) return EffectResolution.Unsupported(id, limit)
@@ -188,13 +173,6 @@ public val BOX_DOWN_MSL: String =
   }
   """.trimIndent()
 
-/**
- * This vignette as a Core Image step, on the signal a color effect reads, or refused by name with [limit] when this
- * device has one.
- *
- * A Metal kernel multiplies each pixel by [dev.jordond.filmstrip.color.vignetteGain] at its centre, read as a fraction
- * of the frame the step is handed.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun Vignette.toStep(limit: String? = spatialKernelLimit()): EffectResolution {
   if (limit != null) return EffectResolution.Unsupported(id, limit)
@@ -213,12 +191,6 @@ internal fun Vignette.toStep(limit: String? = spatialKernelLimit()): EffectResol
   )
 }
 
-/**
- * Why this device cannot draw a [GaussianBlur] or a [Vignette], or null when it can.
- *
- * @param kernelsExist Whether this OS has the call that compiles a Metal kernel from source.
- * @param compiles Whether the kernel really compiles, only asked when [kernelsExist].
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun spatialKernelLimit(
   kernelsExist: Boolean =
@@ -237,9 +209,6 @@ internal fun spatialKernelLimit(
 @InternalFilmstripApi
 public fun blurKernelLimit(): String? = spatialKernelLimit()
 
-/**
- * What a plan is refused with on a device that cannot run the blur and vignette kernels.
- */
 internal const val SPATIAL_KERNEL_LIMIT: String =
   "Blur and vignette on Apple run a Core Image Metal kernel, which takes an Apple6 GPU on iOS or on macOS 12, and " +
     "this device cannot compile one."
@@ -249,13 +218,6 @@ private const val BLUR_DOWN_KERNEL = "filmstripBlurDown"
 private const val BLUR_RESTORE_KERNEL = "filmstripBlurRestore"
 private const val VIGNETTE_KERNEL = "filmstripVignette"
 
-// The blur's box down is BOX_DOWN_MSL. Core Image samples color premultiplied by alpha, so the box and the blur after
-// it weigh each pixel by its alpha.
-//
-// The restore divides the blurred color by the blurred alpha and puts the alpha of the frame before the blur back.
-//
-// The vignette is vignetteGain at the centre of each pixel, with box as above and shape the strength, radius and
-// softness. The frame is symmetric top to bottom, so Core Image's upward y reads the same gain.
 private val SPATIAL_METAL =
   """
   #include <metal_stdlib>

@@ -35,11 +35,6 @@ import platform.ImageIO.CGImageDestinationCreateWithData
 import platform.ImageIO.CGImageDestinationFinalize
 import platform.posix.memcpy
 
-/**
- * ImageIO writes by uniform type identifier, and `CGImageDestinationCreateWithData` hands back null
- * for one this system will not encode. That null is what refuses WebP, which ImageIO reads on
- * systems where it will not write it, rather than finalizing an empty file and calling it a still.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal actual suspend fun PlatformImage.encode(
   spec: StillSpec,
@@ -69,13 +64,6 @@ internal actual suspend fun writeStill(
     }
   }
 
-/**
- * Runs [image] through an ImageIO destination.
- *
- * A destination this system will not open for the format's uniform type identifier is the refusal.
- * One that opens and then will not finalize is an encoder failure rather than a missing format, and
- * is reported as one.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun encodeImage(
   image: CGImageRef,
@@ -111,21 +99,8 @@ private fun encodeImage(
   return StillBytes.Success(data.toByteArray(), size, spec.format)
 }
 
-/**
- * The destination properties, carrying the lossy quality for a format that reads one. PNG ignores
- * the key, so it costs nothing to pass everywhere.
- *
- * The key is spelled out because ImageIO's constant is a `CFStringRef` and does not bridge into a
- * Kotlin map as an `NSString` key. The literal is its documented value.
- */
 private fun StillSpec.properties(): Map<Any?, Any?> = mapOf(LOSSY_QUALITY_KEY to qualityFraction)
 
-/**
- * The frame at [size], or the frame itself when it is already that size.
- *
- * Null when Core Graphics will not open a context for the size that was asked for, which is a
- * caller asking for a still with no area.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun CGImageRef.scaledTo(size: Size): CGImageRef? {
   if (CGImageGetWidth(this).toInt() == size.width && CGImageGetHeight(this).toInt() == size.height) return this
@@ -164,9 +139,6 @@ private fun NSMutableData.toByteArray(): ByteArray {
   out.usePinned { pinned -> memcpy(pinned.addressOf(0), source, length) }
   return out
 }
-
-// The CoreFoundation reference types are pointer typealiases, so the reinterpret's type argument
-// comes from the declared return type.
 
 @OptIn(ExperimentalForeignApi::class)
 private fun COpaquePointer.asData(): CFMutableDataRef = reinterpret()

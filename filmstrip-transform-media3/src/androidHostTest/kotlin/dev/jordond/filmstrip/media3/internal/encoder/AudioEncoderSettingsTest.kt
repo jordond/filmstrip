@@ -21,7 +21,6 @@ class AudioEncoderSettingsTest {
     audioEncoderSettings(planned).bitrate.toLong() shouldBe planned.bitsPerSecond
   }
 
-  // media3 encodes the audio of any export whose audio settings differ from its defaults, so a copy has to keep them.
   @Test
   fun `a copy keeps media3's defaults`() {
     audioEncoderSettings(null) shouldBe AudioEncoderSettings.DEFAULT

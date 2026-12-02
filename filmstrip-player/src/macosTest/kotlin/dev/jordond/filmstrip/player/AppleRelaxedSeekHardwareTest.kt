@@ -41,13 +41,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a relaxed seek on the AVFoundation engine shows, read off the item's video output, against what it reports.
- *
- * The long fixture has sync samples far enough apart that AVFoundation settles a relaxed seek away from the request,
- * behind it at one position and ahead of it at another. Each landing has to report the slot of the frame the output
- * displays, and that frame has to be the one a reader decodes at the same time.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleRelaxedSeekHardwareTest {
   init {
@@ -86,7 +79,6 @@ class AppleRelaxedSeekHardwareTest {
           recorder.playhead shouldBe reported
         }
 
-        // Measured on this fixture, and what keeps the forward side of the tolerance covered.
         recorder.seekCompletions.last().position shouldBeGreaterThan RELAXED_POSITIONS.last()
       }
     }
@@ -116,8 +108,6 @@ class AppleRelaxedSeekHardwareTest {
     val LONG_LENGTH: Duration = 5.seconds
     val TIMEOUT: Duration = 3.minutes
 
-    // Two that settle behind the request and, last, one that settles ahead of it. The two around 3.9 s settle on the
-    // same frame, so one sits between them and the output has a new buffer for each.
     val RELAXED_POSITIONS: List<Duration> = listOf(4011.milliseconds, 1111.milliseconds, 3811.milliseconds)
   }
 }

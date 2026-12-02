@@ -22,13 +22,6 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Writes an H.264 clip of vertical bars in each of [bars]' red, green and blue to [target], from zero to one.
- *
- * The picture is a still run through an export, so the encoder picks the codes, and a test reads them back off the file
- * rather than trusting them. Its samples are then copied into a new container naming only [colorStandard], at limited
- * range and on the SDR transfer. Without one, the container names no colour at all.
- */
 internal suspend fun Media3ExportProbe.writeBarsClip(
   target: File,
   width: Int,
@@ -66,7 +59,6 @@ private fun copyNaming(
   target: File,
   colorStandard: Int?,
 ) {
-  // Muxed beside the target and renamed over it, so a run killed part way never leaves a truncated clip behind.
   val partial = File.createTempFile("${target.name}.", ".partial", target.absoluteFile.parentFile)
   try {
     mux(source, partial, colorStandard)

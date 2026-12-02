@@ -50,10 +50,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a standing preview plays once a parameter swap changes nothing but a clip's level or its fades, read off the
- * processors its audio item runs.
- */
 @OptIn(InternalFilmstripApi::class)
 class Media3PreviewGainSwapTest {
   @BeforeTest
@@ -156,7 +152,6 @@ class Media3PreviewGainSwapTest {
       .map { it::class } shouldContainExactly listOf(AudioStartDrop::class, AudioLengthPin::class)
   }
 
-  // Every frame against the shared curve. media3 truncates a scaled 16-bit sample, so a frame may sit one step under.
   private fun ShortArray.shouldPlay(
     gain: ResolvedGain,
     from: Duration = Duration.ZERO,
@@ -177,9 +172,6 @@ class Media3PreviewGainSwapTest {
 
   private fun Composition.stream(from: Duration = Duration.ZERO): Stream = Stream(audioProcessors(), from)
 
-  /**
-   * One item's processors run the way media3 runs them, fed a stream holding [LEVEL] on every sample.
-   */
   private class Stream(
     processors: List<AudioProcessor>,
     from: Duration,
@@ -196,7 +188,6 @@ class Media3PreviewGainSwapTest {
       )
     }
 
-    // The first channel of the next [length] of the stream. A pipeline with no active processor passes its input on.
     fun play(length: Duration): ShortArray {
       val frames = (length.inWholeMicroseconds * SAMPLE_RATE / MICROS_PER_SECOND).toInt()
       if (!pipeline.isOperational) return ShortArray(frames) { LEVEL }
@@ -293,7 +284,6 @@ class Media3PreviewGainSwapTest {
     val FORMAT = AudioProcessor.AudioFormat(SAMPLE_RATE, CHANNELS, C.ENCODING_PCM_16BIT)
     val UNITY = ResolvedGain.constant(1f, Duration.ZERO, CLIP_LENGTH)
 
-    // Up over the first 200 ms and down over the last 200 ms.
     val FADES =
       ResolvedGain(
         listOf(

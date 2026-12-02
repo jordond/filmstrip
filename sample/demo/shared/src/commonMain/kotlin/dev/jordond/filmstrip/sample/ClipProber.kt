@@ -9,11 +9,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/**
- * Asks the device about each clip as it is added, and drops the question when the clip goes first.
- *
- * @param onProbed Called once a clip has its answer, readable or not.
- */
 internal class ClipProber(
   private val filmstrip: Filmstrip,
   private val scope: CoroutineScope,
@@ -22,10 +17,6 @@ internal class ClipProber(
 ) {
   private val jobs = mutableMapOf<ClipId, Job>()
 
-  /**
-   * Reads [source] and records what the device said on [clip]. A clip the device cannot read is marked and left
-   * out of the edit, and the rest play on.
-   */
   fun probe(
     clip: ClipEdit,
     source: MediaSource,
@@ -43,22 +34,15 @@ internal class ClipProber(
           }
           onProbed()
         } finally {
-          // A cancelled probe has already handed probing over to whoever cancelled it.
           if (isActive) clip.probing = false
         }
       }
   }
 
-  /**
-   * Stops asking about the clip named [id].
-   */
   fun cancel(id: ClipId) {
     jobs.remove(id)?.cancel()
   }
 
-  /**
-   * Stops asking about every clip.
-   */
   fun cancelAll() {
     jobs.values.forEach { it.cancel() }
     jobs.clear()

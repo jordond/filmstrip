@@ -26,18 +26,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * AVIF and HEIC overlays tagged with the matrix coefficients code points core reads, each decoded at eight and twelve
- * bits and held at its centre texel against [ycbcrToRgb].
- *
- * Each run reads one [MatrixCase] of [MatrixCases.all], the list [FfmpegPictureMatrixRouteMediaTest] holds to the route
- * its table names for each tag.
- *
- * A matrix swscale names lands through swscale within [PICTURE_DRIFT]. YCgCo 8, constant luminance 10 and 13, and 12
- * on primaries no named matrix matches land from their planes through core's evaluator, exactly at eight bits and
- * within one code at twelve, where the sixteen-bit samples are rounded once more. Each of those is checked to land
- * elsewhere under BT.601, the matrix swscale falls back to. Identity has its own test, since it needs 4:4:4 samples.
- */
 @RunWith(Parameterized::class)
 class FfmpegPictureMatrixMediaTest internal constructor(
   private val case: MatrixCase,
@@ -47,7 +35,6 @@ class FfmpegPictureMatrixMediaTest internal constructor(
     case.stills().forEach(::assertLanded)
   }
 
-  // [still] decoded and held at its centre against [ycbcrToRgb] of its codes through the coding core reads for it.
   private fun assertLanded(still: MatrixStill) {
     val name = still.name
     val bitDepth = still.bitDepth
@@ -82,7 +69,6 @@ class FfmpegPictureMatrixMediaTest internal constructor(
     }
   }
 
-  // The red, green and blue of [decoded]'s centre texel in eight-bit codes.
   private fun centreOf(decoded: DecodedPicture): List<Int> {
     val at = decoded.size.height / 2 * decoded.size.width + decoded.size.width / 2
     return when (val samples = decoded.samples) {
@@ -95,10 +81,6 @@ class FfmpegPictureMatrixMediaTest internal constructor(
     }
   }
 
-  /**
-   * The cases the matrix test runs, each run named for its container, tag and range, and the decoder every run reads
-   * through.
-   */
   companion object {
     @JvmStatic
     @Parameterized.Parameters(name = "{0}")
@@ -109,13 +91,10 @@ class FfmpegPictureMatrixMediaTest internal constructor(
     private const val BT601 = 6
     private const val SIXTEEN_BIT_MAX = 0xFFFF
 
-    // An eight-bit code at sixteen bits.
     private const val WIDE_PER_CODE = 257.0
   }
 }
 
-// A tag for every matrix coefficients code point core lands but identity, on the primaries and transfer it is read
-// beside. Each is at full range, and a case that reads one at limited range retags it.
 internal object MatrixTags {
   val BT709 = CicpTag(1, 13, 1, true)
   val UNSPECIFIED = CicpTag(1, 13, 2, true)
@@ -133,7 +112,6 @@ internal object MatrixTags {
   val DERIVED_CL_ON_P3 = CicpTag(12, 13, 13, true)
 }
 
-// The container a matrix case wraps its still in.
 internal enum class MatrixContainer(
   val label: String,
 ) {
@@ -141,7 +119,6 @@ internal enum class MatrixContainer(
   Heic("HEIC"),
 }
 
-// The eight- and twelve-bit stills of [tag] in [container] at [fullRange], one run of the matrix test.
 internal data class MatrixCase(
   val container: MatrixContainer,
   val tag: CicpTag,
@@ -159,9 +136,6 @@ internal data class MatrixCase(
   }
 }
 
-// Every case the matrix test runs. Each tag is read from an AVIF at full range. One tag for each route is read from a
-// HEIC at both ranges. One tag for each route, and one for each matrix read from its planes, is read from an AVIF at
-// limited range.
 internal object MatrixCases {
   val all =
     listOf(
@@ -205,7 +179,6 @@ internal object MatrixCases {
   ) = MatrixCase(MatrixContainer.Heic, tag, fullRange)
 }
 
-// A still the matrix tests read, with the codes the sample at its centre holds and the depth they are stored at.
 internal class MatrixStill(
   val name: String,
   val bytes: ByteArray,
@@ -213,8 +186,6 @@ internal class MatrixStill(
   val bitDepth: Int,
 )
 
-// The eight-bit flat AVIF item tagged [tag] at [fullRange], with the codestream whose range bit matches, and the
-// twelve-bit AVIF.
 internal fun avifStills(
   tag: CicpTag,
   fullRange: Boolean,
@@ -234,8 +205,6 @@ internal fun avifStills(
   )
 }
 
-// The eight-bit flat HEIC item tagged [tag] at [fullRange], whose codestream signals no range or color, and the
-// twelve-bit HEIC.
 internal fun heicStills(
   tag: CicpTag,
   fullRange: Boolean,
@@ -254,7 +223,6 @@ internal fun heicStills(
   )
 }
 
-// The codes every sample of the eight-bit AVIF and HEIC items decodes to.
 private val FLAT_YCBCR = ColorPictures.NCLX_UNSPECIFIED.ycbcr
 
 private const val EIGHT_BITS = 8

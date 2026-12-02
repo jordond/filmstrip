@@ -13,11 +13,6 @@ import java.nio.ByteOrder
 
 internal const val CHANNELS = 4
 
-/**
- * An offscreen GLES 3 context for a film test, made current by [open] and dropped by [close].
- *
- * A device with no float color target skips at [open], since 8 bits cannot read the signal to 1e-4.
- */
 internal class FilmGlContext {
   private var display = EGL14.EGL_NO_DISPLAY
   private var context = EGL14.EGL_NO_CONTEXT
@@ -59,12 +54,6 @@ internal class FilmGlContext {
   }
 }
 
-/**
- * Runs [film]'s chain over a frame [width] by [height] whose straight RGBA [source] gives for each pixel counted from
- * the top, at [seconds], and reads the result into a 32 bit float target.
- *
- * @return The frame's RGBA floats, bottom row first the way GL hands them back.
- */
 internal fun drawFilm(
   film: Film,
   width: Int,
@@ -74,12 +63,6 @@ internal fun drawFilm(
   source: (x: Int, y: Int) -> FloatArray,
 ): FloatArray = drawSteps(filmShaderProgram(film, targetFormat), width, height, seconds, source)
 
-/**
- * Runs [program] over a frame [width] by [height] whose straight RGBA [source] gives for each pixel counted from the
- * top, at [seconds], and reads the result into a 32 bit float target. The program is released after the read.
- *
- * @return The frame's RGBA floats, bottom row first the way GL hands them back.
- */
 internal fun drawSteps(
   program: StepShaderProgram,
   width: Int,
@@ -122,7 +105,6 @@ internal fun drawSteps(
   return read
 }
 
-// The rows run from the top of the picture, so the texture takes them from its last row down.
 private fun sourceTexture(
   width: Int,
   height: Int,

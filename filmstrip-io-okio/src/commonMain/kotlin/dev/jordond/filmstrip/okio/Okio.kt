@@ -10,10 +10,6 @@ import okio.ByteString
 import okio.Path
 import okio.Path.Companion.toPath
 
-// FileSystem is not touched here. An okio Path renders as the platform path the engine opens, so
-// there is no sink from a Sink either: export to MediaSink.Temporary and copy the result with a
-// FileSystem of your own.
-
 /**
  * Reads video from this path.
  *

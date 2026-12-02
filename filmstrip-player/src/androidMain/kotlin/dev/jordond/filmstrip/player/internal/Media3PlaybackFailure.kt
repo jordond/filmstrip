@@ -10,12 +10,6 @@ import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.causeChainOf
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 
-/**
- * What media3 said about this failure, for the failure event a player reports.
- *
- * The code and its name come off the exception itself. A renderer failure carries the format that renderer was fed,
- * and a decoder that failed to start or to decode carries the codec it ran, both somewhere in the cause chain.
- */
 internal fun PlaybackException.platformFailure(): PlatformFailure {
   val chain = generateSequence<Throwable>(this) { it.cause }.take(MAX_LEVELS).toList()
   val format = (this as? ExoPlaybackException)?.takeIf { it.type == ExoPlaybackException.TYPE_RENDERER }?.rendererFormat

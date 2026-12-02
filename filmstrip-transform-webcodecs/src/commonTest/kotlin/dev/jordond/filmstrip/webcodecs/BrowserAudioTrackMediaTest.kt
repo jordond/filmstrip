@@ -44,13 +44,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Which audio track of a source with three of them the browser probes, exports and previews.
- *
- * The probe reads the published fixtures ffmpeg wrote, as MP4, as an MP4 whose track ids skip, as Matroska and as a
- * transport stream, served beside the test bundle. The exports and previews read a copy muxed here to the same shape
- * [ThreeAudio] describes, checked against it the same way. Each track is heard by the tone it carries.
- */
 class BrowserAudioTrackMediaTest {
   @Test
   fun theProbeListsEveryAudioTrackOfThePublishedFixture() =
@@ -73,14 +66,12 @@ class BrowserAudioTrackMediaTest {
     runTest {
       val source = MediaSource.Uri("/base/kotlin/${ThreeAudioTs.fileName}")
 
-      // mediabunny reads no language off a transport stream.
       ThreeAudioTs.assertProbed(
         BrowserProber().probe(source).shouldBeInstanceOf<ProbeResult.Success>().info,
         readsLanguage = false,
       )
     }
 
-  // The ids 5, 9 and 12 are no track's place, so they can only come off the track headers.
   @Test
   fun theProbeNamesTheTracksOfAGappedFixtureByTheirTrackHeaders() =
     runTest {
@@ -183,7 +174,6 @@ class BrowserAudioTrackMediaTest {
       assertHears(decodeAudioSamples(output), last, "the copied track")
     }
 
-  // Only a clip at another speed is handed over a slice at a time, which is what lets the test hear the preview.
   @Test
   fun aPreviewOfASpedClipHearsTheTrackItNames() =
     runTest {

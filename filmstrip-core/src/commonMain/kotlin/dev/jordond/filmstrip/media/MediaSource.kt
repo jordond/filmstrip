@@ -53,11 +53,6 @@ public sealed interface MediaSource {
   ) : MediaSource {
     private var memoizedHash: Int = 0
 
-    /**
-     * The name [bytes] land on on disk, so reading one source again never hashes the whole array again.
-     *
-     * A race only costs a second digest of the same bytes.
-     */
     internal var memoizedDigest: String? = null
 
     /**
@@ -65,8 +60,6 @@ public sealed interface MediaSource {
      * hundreds of megabytes.
      */
     override fun hashCode(): Int {
-      // A genuinely zero hash recomputes rather than reading the memo. Harmless, and it saves
-      // carrying a second field to say whether the memo is populated.
       if (memoizedHash == 0) {
         memoizedHash = 31 * bytes.contentHashCode() + hint.hashCode()
       }
@@ -79,8 +72,6 @@ public sealed interface MediaSource {
 
       other as Bytes
 
-      // hashCode() rather than the field, because the memo is empty until something asks for it
-      // and two equal sources are rarely both populated.
       if (hashCode() != other.hashCode()) return false
       if (!bytes.contentEquals(other.bytes)) return false
       if (hint != other.hint) return false

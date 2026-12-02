@@ -11,27 +11,6 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
-/**
- * Declares the targets, compiler settings and Android config shared by every published module.
- *
- * Targets are declared eagerly rather than through a lazily-read DSL extension: KMP builds its
- * source sets at target-declaration time, so anything read in `afterEvaluate` would be too late.
- *
- * @param android The Android target, on `com.android.kotlin.multiplatform.library`. Off for a
- *   module with no Android engine of its own.
- * @param apple The iOS targets, and `macosArm64` when [macOs] is also set. Off for a module with no
- *   Apple engine of its own.
- * @param macOs `macosArm64` alongside the iOS targets. Off for Compose bindings, which have no
- *   desktop surface in v1.
- * @param web `js` and `wasmJs`, both with a browser environment. They share a `webMain` source set
- *   for everything pure Kotlin, and split only the raw JS interop, so the two targets cost one
- *   implementation. Compose Multiplatform ships both, and its compatibility mode links the js
- *   variant for older browsers, which is why a js-only consumer cannot take the wasmJs artifact.
- * @param jvm The JVM desktop target. It produces no framework, so it costs the Apple surface
- *   nothing, and it is what the parity harness and the ffmpeg export backend run on.
- * @param published Whether the module ships to Maven Central. An unpublished module has no ABI dump
- *   and no publication.
- */
 internal fun Project.configureFilmstripLibrary(
   android: Boolean = true,
   apple: Boolean = true,
@@ -54,12 +33,6 @@ internal fun Project.configureFilmstripLibrary(
   if (published) configurePublishing()
 }
 
-/**
- * Declares a published module that only targets the JVM.
- *
- * For a backend whose implementation is a desktop toolchain rather than a platform framework.
- * Everything but the target list matches [configureFilmstripLibrary].
- */
 internal fun Project.configureFilmstripJvmLibrary() {
   extensions.configure<KotlinMultiplatformExtension> {
     configureShared(this@configureFilmstripJvmLibrary, published = true)
@@ -102,13 +75,6 @@ private fun KotlinMultiplatformExtension.configureShared(
   }
 }
 
-/**
- * Adds the `androidDeviceTest` source set and its instrumentation runner.
- *
- * Call it from any module whose tests touch MediaCodec, which cannot run on the JVM. Each test runs in its own
- * process through AndroidX Test Orchestrator, so the emulator frees the GL memory a test held when it ends. Under
- * `-PtestShard` the runner leaves out the classes other shards own.
- */
 fun Project.androidDeviceTests() {
   extensions.configure<KotlinMultiplatformExtension> {
     androidLibraryTarget()?.withDeviceTest {
@@ -145,14 +111,6 @@ private fun KotlinMultiplatformExtension.configureAndroid(project: Project) {
   }
 }
 
-/**
- * The browser targets. `nodejs()` is left off: every binding filmstrip needs is a DOM or WebCodecs
- * global that Node does not have.
- *
- * The js target emits ES modules to match wasmJs, so both browser halves pull npm packages the same
- * way: a static `@JsModule` external with no `@JsNonModule` UMD fallback behind it. That is what
- * lets the bundler tree-shake a package, and what stops one being instantiated twice.
- */
 @OptIn(ExperimentalWasmDsl::class)
 private fun KotlinMultiplatformExtension.configureWeb() {
   js {
@@ -181,8 +139,6 @@ private fun KotlinMultiplatformExtension.configureApple(
     macosArm64()
   }
 
-  // TODO: Determine if this is needed still
-  // https://kotlinlang.org/docs/native-objc-interop.html#export-of-kdoc-comments
   targets.withType(KotlinNativeTarget::class.java).configureEach {
     compilations["main"].compileTaskProvider.configure {
       compilerOptions {
@@ -192,17 +148,11 @@ private fun KotlinMultiplatformExtension.configureApple(
   }
 }
 
-/**
- * `:filmstrip-core` -> `dev.jordond.filmstrip.core`.
- */
 private fun Project.androidNamespace(): String {
   val trimmed = name.removePrefix("filmstrip-").removePrefix("filmstrip")
   return if (trimmed.isBlank()) version("group") else "${version("group")}.${trimmed.replace("-", ".")}"
 }
 
-/**
- * `:filmstrip-core` -> `FilmstripCore`.
- */
 private fun Project.frameworkBaseName(): String =
   name
     .split("-", "_", ".")

@@ -19,10 +19,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 
-/**
- * A still whose orientation tag sits past the first 64 KiB of the file is measured with that tag, from a file on disk
- * and from bytes in memory, for each container the JDK's own readers open.
- */
 class LateTagProbeJvmTest {
   @Test
   fun `a tag past the head of a file on disk turns the measured still`() =
@@ -52,8 +48,6 @@ class LateTagProbeJvmTest {
       }
     }
 
-  // ImageIO answers a PNG's bounds from its header alone, so a file cut inside its image data still measures, and the
-  // tag that was cut off reads as no tag.
   @Test
   fun `a png cut short of its tag measures upright`() =
     runTest {

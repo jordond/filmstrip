@@ -30,12 +30,6 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSUnderlyingErrorKey
 import kotlin.test.Test
 
-/**
- * Which of an item's notifications reach the engine, and how a fresh item reads.
- *
- * The notifications are posted here rather than raised by AVFoundation, on the item they name, the way AVFoundation
- * posts them.
- */
 class AvItemObserversMediaTest {
   init {
     pumpMainRunLoopDuringContracts()

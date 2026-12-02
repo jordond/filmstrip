@@ -32,10 +32,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A picture whose server never answers is refused by name once the wait runs out, and the same images still read the
- * pictures asked for after it.
- */
 class WebOverlayFetchTimeoutTest {
   @Test
   fun aFetchThatNeverAnswersIsAbortedAndRefusedByNameAndTheNextPreloadStillWorks() =
@@ -128,8 +124,6 @@ private external interface HungFonts : JsAny {
 
 private external fun <T : JsAny> eval(code: String): T
 
-// Makes `fetch` of [uri] never settle, whatever signal it was handed, and every other URI go to the real one. The
-// answer says whether the request was aborted.
 private fun hangFetch(uri: String): HungFetch =
   eval(
     """
@@ -147,7 +141,6 @@ private fun hangFetch(uri: String): HungFetch =
     """,
   )
 
-// Makes the fonts of the page never finish loading, and counts the loads asked for.
 private fun hangFontLoads(): HungFonts =
   eval(
     """

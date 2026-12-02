@@ -29,7 +29,6 @@ class SolidInputTest {
       "color=c=0x30802080:s=64x36:r=25:d=1.040000,format=rgba"
   }
 
-  // The fill's flatten paints through the same hdrPaintNodes, so a solid and a fill of one color land on one code.
   @Test
   fun `a solid on a kept grade is repainted by the shared hdr paint`() {
     for (transfer in HdrTransfer.entries) {

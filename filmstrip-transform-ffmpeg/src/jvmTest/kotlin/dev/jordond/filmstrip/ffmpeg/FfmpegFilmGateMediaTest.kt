@@ -28,13 +28,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [Film] with its weave, flicker, dust and gate on against [FilmSignal.pixelAt].
- *
- * The picture is a gray edge down the middle, so its chroma stays neutral and a weave moves the luma beside the edge.
- * The reads take in the frame's corners, where the gate closes, the two columns either side of the edge, and a speck
- * of dust and a scratch where the film's seed lands them.
- */
 class FfmpegFilmGateMediaTest {
   private val draw = FilterFrames()
 
@@ -145,7 +138,6 @@ class FfmpegFilmGateMediaTest {
     height: Int,
   ) = listOf(width / 2 - 1 to height / 3, width / 2 to height / 3, 0 to 0, width - 1 to height - 1)
 
-  // A pixel under a speck of dust and one under a scratch at the read's tick, where both land.
   private fun markedPoints(
     seed: Int,
     width: Int,
@@ -164,7 +156,6 @@ class FfmpegFilmGateMediaTest {
     return listOfNotNull(speck, scratch)
   }
 
-  // The first seed from 1 that lands a speck and a scratch inside the frame at the read's tick.
   private fun markingSeed(): Int = (1..SEED_SEARCH).first { markedPoints(it, WIDTH, HEIGHT).size == 2 }
 
   private fun edgeAt(x: Double): DoubleArray = DoubleArray(3) { if (x < 0.5) LIGHT else DARK }
@@ -177,7 +168,6 @@ class FfmpegFilmGateMediaTest {
     const val LIGHT = 0.875
     const val DARK = 0.375
 
-    // The two sides of the edge a graph source draws, as limited range luma codes.
     const val LIGHT_LUMA = 208
     const val DARK_LUMA = 98
     const val SQUARE_BAR_READ = 16
@@ -188,7 +178,6 @@ class FfmpegFilmGateMediaTest {
     val MID = Film(0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f)
     val GLOWING_FLICKER = Film(grain = 0.5f, halation = 0.5f, flicker = 0.5f)
 
-    // The gate on its own, so a read lands on its map and nothing else.
     val GATE_ONLY = Film(grain = 0f, halation = 0f, gate = 0.5f)
   }
 }

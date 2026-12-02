@@ -23,12 +23,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How long media3's player says a copy runs when the copy's window ends between two slots of the grid.
- *
- * The copy's video stops on the grid and its audio runs to the window's end, so the player's own length is the plan's
- * duration rather than the grid's end. The contract fixture's window ends on a slot, where the two read the same.
- */
 class AndroidCopyPreviewMediaTest {
   @Test
   fun anOffGridCopyPlaysForThePlansDuration() =
@@ -58,7 +52,6 @@ class AndroidCopyPreviewMediaTest {
     Composition(listOf(Track(listOf(Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, OFF_GRID_END))))))
 
   private companion object {
-    // A third of a slot past the thirtieth at the fixture's rate, so the grid ends on the whole second before it.
     val OFF_GRID_END = 1_010.milliseconds
   }
 }

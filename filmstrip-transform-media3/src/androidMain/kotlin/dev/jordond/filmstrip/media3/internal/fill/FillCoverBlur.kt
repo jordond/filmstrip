@@ -26,19 +26,6 @@ import dev.jordond.filmstrip.transform.internal.geometry.coverScale
 import dev.jordond.filmstrip.transform.internal.geometry.inWholePixelsOf
 import java.util.concurrent.Executor
 
-/**
- * Places a clip's frame in the output frame at [rect], filling the rest with a blurred, dimmed copy of the same frame
- * scaled to cover it.
- *
- * The frame is drawn twice: once scaled up and centre-cropped to cover the whole output, blurred and dimmed, and once
- * more at [rect], sharp, on top of that. The rect lands on whole pixels the way a [PlacedFrame] does.
- *
- * @property fill The radius and the dim the background is drawn at.
- * @property outputSize The composition's output frame, in pixels.
- * @property rect Where the sharp frame lands, as a fraction of the output frame.
- * @property transfer The grade the plan keeps, which an HDR frame is blurred on the SDR signal of, or null when it
- * writes SDR.
- */
 internal class FillCoverBlur(
   private val fill: Fill.Blurred,
   private val outputSize: Size,
@@ -61,8 +48,6 @@ internal class FillCoverBlur(
     return FillCoverBlurShaderProgram(useHdr, fill, outputSize, rect.inWholePixelsOf(outputSize), domain, blendLight)
   }
 
-  // Compared by value so a preview can tell a re-lowering that changed this pass from one that
-  // produced the same pass again.
   override fun equals(other: Any?): Boolean =
     this === other || (
       other is FillCoverBlur &&
@@ -80,17 +65,6 @@ internal class FillCoverBlur(
   }
 }
 
-/**
- * Runs [FillCoverBlur]'s passes.
- *
- * The cover pass draws the frame scaled to cover the output at the output size. The fill's [blurPlan] then boxes that
- * down with [SpatialBlur.BOX_DOWN_GLSL] and blurs it across and up with [SpatialBlur.GAUSSIAN_GLSL] at the plan's
- * size. The composite pass reads the blur back up to the output size with the texture unit's own linear filtering,
- * dims it, and draws the sharp frame over that. A frame holding the light of a kept grade is carried to the SDR signal
- * it encodes to on the way into the box, so the blur and the dim run on that signal, and back on the way out. The
- * composite needs the frame both blurred and untouched at once, which is why this implements [GlShaderProgram]
- * directly instead of the single-pass [androidx.media3.effect.BaseGlShaderProgram].
- */
 private class FillCoverBlurShaderProgram(
   private val useHdr: Boolean,
   fill: Fill.Blurred,
@@ -104,8 +78,6 @@ private class FillCoverBlurShaderProgram(
   private var errorListener = GlShaderProgram.ErrorListener {}
   private var errorListenerExecutor: Executor = Executor { it.run() }
 
-  // Fixed for the life of this program: the output frame never changes size mid-export, so neither
-  // does the plan or the size it blurs at.
   private val plan = fill.blurPlan(outputSize)
   private val smallWidth = plan.width
   private val smallHeight = plan.heightOf(outputSize.height)
@@ -130,7 +102,6 @@ private class FillCoverBlurShaderProgram(
   private var coverScaleUniform = floatArrayOf(1f, 1f)
   private var coverOffsetUniform = floatArrayOf(0f, 0f)
 
-  // Texture coordinates run from the bottom left, so the rect's top and bottom swap over on the way in.
   private val sharpMinUniform =
     floatArrayOf(sharp.left / outputSize.width.toFloat(), 1f - sharp.bottom / outputSize.height.toFloat())
   private val sharpMaxUniform =
@@ -203,10 +174,6 @@ private class FillCoverBlurShaderProgram(
     }
   }
 
-  /**
-   * Allocates the textures the first time a frame arrives, and updates the cover geometry whenever the source clip's
-   * own frame size changes.
-   */
   private fun ensureConfigured(
     glObjectsProvider: GlObjectsProvider,
     inputWidth: Int,
@@ -249,7 +216,6 @@ private class FillCoverBlurShaderProgram(
     draw(downProgram)
   }
 
-  // GlProgram binds one element of an array uniform, so the weights go straight to GL once it has bound the rest.
   private fun drawBlur(
     from: GlTextureInfo,
     into: GlTextureInfo,
@@ -318,7 +284,6 @@ private class FillCoverBlurShaderProgram(
 private const val FRAME = "uFrame"
 private const val QUAD_VERTICES = 4
 
-// Codes are already the signal on an SDR frame, so the box and the composite take them as they are.
 private const val IDENTITY_SIGNAL_GLSL =
   """
   vec3 toSignal(vec3 light) { return light; }
@@ -350,7 +315,6 @@ private val COVER_FRAGMENT_SHADER =
   }
   """.trimIndent()
 
-// The vertex shader the shared blur's fragments read their vUv varying from.
 private val STEP_VERTEX_SHADER =
   """
   #version 300 es
@@ -362,9 +326,6 @@ private val STEP_VERTEX_SHADER =
   }
   """.trimIndent()
 
-// Boxes the cover down to the plan's size with SpatialBlur.BOX_DOWN_GLSL, each texel read as the signal. A frame's
-// texels hold straight colour, so each is carried to the signal and multiplied by its alpha. The box then averages
-// premultiplied values, so a clear texel adds no colour to the cover.
 private fun boxDownFragmentShader(signalGlsl: String): String =
   """
   #version 300 es
@@ -388,9 +349,6 @@ ${SpatialBlur.BOX_DOWN_GLSL.prependIndent("  ")}
   }
   """.trimIndent()
 
-// Reads the blur back up to the output with linear filtering and dims its signal, under the sharp frame inside its
-// rect. The blurred frame holds colour multiplied by alpha, so it is divided back out before the dim. The sharp frame
-// holds straight colour, so its alpha mixes it over that cover in display light, and the result is opaque.
 private fun compositeFragmentShader(
   signalGlsl: String,
   blendLight: String,

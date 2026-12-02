@@ -19,10 +19,6 @@ import kotlinx.coroutines.withContext
 import platform.Foundation.NSFileManager
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the Apple placement hardware tests share: an AVFoundation backend, the fixtures they export and the files they
- * write.
- */
 @OptIn(ExperimentalForeignApi::class)
 abstract class ApplePlacementCase {
   internal val filmstrip = Filmstrip { avFoundationBackend() }
@@ -63,7 +59,6 @@ abstract class ApplePlacementCase {
     const val PORTRAIT = "apple_export_portrait.mp4"
     const val FRAME_HEIGHT = 324
 
-    // A bar this many pixels deep is read as one at the frame's edge, and a bar under the second is the content's.
     const val BAR_PIXELS = 2f
     const val REACHED_PIXELS = 0.5f
     val TIMEOUT = 2.seconds * 60

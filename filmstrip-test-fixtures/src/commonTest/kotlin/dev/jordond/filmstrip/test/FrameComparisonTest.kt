@@ -6,12 +6,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The comparison the parity harness rests on.
- *
- * Comparing black against black passes trivially, so the negative controls matter as much as the
- * positive ones.
- */
 class FrameComparisonTest {
   @Test
   fun identicalFramesAreIdentical() {
@@ -44,8 +38,6 @@ class FrameComparisonTest {
   fun blackAgainstBlackPassesAndIsWhyTheNegativeControlExists() {
     val black = TestFrame(ByteArray(SIZE.width * SIZE.height * 4), SIZE)
 
-    // Two empty frames agree perfectly, which is exactly how a broken render can look like a
-    // flawless result. Scoring a comparison is only meaningful when the frames carry content.
     assertFramesSimilar(black, black)
     assertFailsWith<AssertionError> { assertFramesDiffer(black, black) }
   }
@@ -54,8 +46,6 @@ class FrameComparisonTest {
   fun localisedDamageIsCaughtRatherThanAveragedAway() {
     val frame = noise(SIZE)
     val damaged = TestFrame(frame.pixels.copyOf(), SIZE)
-    // Wreck one 8x8 window out of 1024 and leave the rest untouched. A whole-frame average would
-    // shrug that off. Windowed structural similarity is what notices.
     for (y in 0 until 8) {
       for (x in 0 until 8) {
         val base = (y * SIZE.width + x) * 4
@@ -80,9 +70,6 @@ class FrameComparisonTest {
     assertFailsWith<IllegalArgumentException> { TestFrame(ByteArray(10), SIZE) }
   }
 
-  /**
-   * Deterministic pseudo-noise, so a run is reproducible and a window has real structure in it.
-   */
   private fun noise(size: Size): TestFrame {
     var state = 0x2545F491u
     val pixels = ByteArray(size.width * size.height * 4)

@@ -9,12 +9,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.TimeSource
 
-/**
- * How long the readers take on 60 frame 480 by 480 files, on the target the test runs on.
- *
- * A GIF frame has to decode within [GIF_DECODE_GATE_MS] at the median of [RUNS] reads after a warm up. The APNG read,
- * which is every frame through `pngSamples`, is printed for reading and asserts nothing about time.
- */
 class AnimatedDecodeMeasureTest {
   @Test
   fun `a gif frame decodes within the gate`() {

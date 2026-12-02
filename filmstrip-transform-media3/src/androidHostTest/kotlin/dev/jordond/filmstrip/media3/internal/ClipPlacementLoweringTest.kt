@@ -47,9 +47,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a clip's chain ends on the pass that places it in the output frame. Nothing here touches GL.
- */
 class ClipPlacementLoweringTest {
   @Test
   fun `places every clip in the output frame at its drawn rect`() {
@@ -110,9 +107,6 @@ class ClipPlacementLoweringTest {
     sdPrimariesToBt709(EBU_PRIMARIES).any { figure -> !shader.contains(figure.toString()) } shouldBe true
   }
 
-  // The crop lowers to nothing that removes pixels, so the canvas is built right behind it and the pan after it reads
-  // the canvas, bars included. The bars stay clear for the flatten pass, and under a blurred fill they turn black once
-  // the clip's effects have run, the way every backend builds them.
   @Test
   fun `builds a clip's canvas right after the crop that makes it`() {
     val crop = AlphaScale(1f)
@@ -133,8 +127,6 @@ class ClipPlacementLoweringTest {
       listOf(crop, canvas, pan, FillFlatten(BLACK))
   }
 
-  // The composition's turn reads the clip's square canvas and runs on that canvas. Its crop then makes a portrait
-  // canvas nothing reads, which the clip's drawn rect folds in, so the turned content keeps the source's aspect.
   @Test
   fun `builds the canvas a composition turn reads and folds the one after it into the drawn rect`() {
     val square = AlphaScale(1f)
@@ -182,7 +174,6 @@ class ClipPlacementLoweringTest {
       .isNoOp(OUTPUT.width, OUTPUT.height) shouldBe false
   }
 
-  // A portrait clip in the landscape output, pillarboxed under the default fit.
   private val barred: ResolvedClip =
     clip(size = PORTRAIT, placement = placementOf(PORTRAIT, listOf(emptyList()), OUTPUT))
 
@@ -267,7 +258,6 @@ class ClipPlacementLoweringTest {
     const val HALF_WHITE = 0x80FFFFFF.toInt()
     const val BLURRED_CHAIN = 4
 
-    // A placement read off a whole-pixel frame lands within this of the aspect it was asked for.
     const val ASPECT_SLACK = 0.02f
   }
 }

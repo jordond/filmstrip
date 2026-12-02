@@ -10,10 +10,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Rewrites the sequence header of every test AVIF to state its `nclx`, then reads the result back through core's own
- * reader, walks its boxes and compares its item data with the original's bit for bit.
- */
 class AvifCodestreamRewriteTest {
   private val pictures = ColorPictures.AVIFS + ColorPictures.NCLX_BT709_FULL_EDGE_CHROMA
 
@@ -79,10 +75,6 @@ class AvifCodestreamRewriteTest {
     }
   }
 
-  // The codestream with its sequence header stating nclx, built bit by bit from the libaom header every test AVIF
-  // shares. It is a reduced still picture header whose color description flag sits at bit 32, followed by
-  // color_range, the chroma sample position, separate_uv_delta_q and film_grain_params_present up to bit 38. Every bit
-  // around the new description and range is the original's, and the frame after the header is copied as it was.
   private fun stated(
     codestream: ByteArray,
     nclx: CicpTag,
@@ -101,7 +93,6 @@ class AvifCodestreamRewriteTest {
     return byteArrayOf(0x0A, payload.size.toByte()) + payload.toByteArray() + codestream.copyOfRange(7, codestream.size)
   }
 
-  // Every item's data in iloc order, read through the version 0 iloc every HeifStills file carries.
   private fun itemData(file: ByteArray): List<ByteArray> {
     val iloc = file.childrenOf(heifBoxes(file).named("meta"), fullBox = true).named("iloc")
     return List(file.uInt16At(iloc.start + 6)) { index ->

@@ -17,13 +17,6 @@ import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * What [pinnedEncoderFactory] makes on a device.
- *
- * Pinned to any H.264 or H.265 encoder media3 would pick from, it makes a codec of that name. An alias is skipped,
- * since a made codec names itself by its canonical name. Pinned to a name the device does not list, it fails as media3
- * fails when no encoder it is offered takes the format.
- */
 class AndroidPinnedEncoderFactoryTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -34,8 +27,6 @@ class AndroidPinnedEncoderFactoryTest {
         EncoderSelector.DEFAULT
           .selectEncoderInfos(mimeType)
           .filter { Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !it.isAlias }
-          // An export pins the encoder media3 already made for it, and media3 makes none that cannot hold a variable
-          // bitrate. A Fold7 lists c2.qti.hevc.encoder.cq, which only encodes at constant quality.
           .filter { EncoderUtil.isBitrateModeSupported(it, mimeType, BITRATE_MODE_VBR) }
           .map { it.name to mimeType }
       }

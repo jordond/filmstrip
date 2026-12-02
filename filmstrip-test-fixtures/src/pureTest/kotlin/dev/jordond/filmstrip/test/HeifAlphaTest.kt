@@ -16,10 +16,6 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Core's read of the alpha item an AVIF or HEIC carries for its primary item, on the stills [HeifStills] writes with
- * the [AlphaPlanes] beside them.
- */
 class HeifAlphaTest {
   @Test
   fun `a still with no alpha item has none`() {
@@ -207,8 +203,6 @@ class HeifAlphaTest {
     heifAlpha(bytes).shouldBeNull()
   }
 
-  // The alpha item's entry comes last in the ipma, and claiming one more association than it holds runs it past the
-  // end of the box, so the still has no alpha.
   @Test
   fun `an alpha item whose ipma entry runs past the box has none`() {
     val bytes = still(AVIF, AlphaPlanes.avif())
@@ -241,14 +235,11 @@ class HeifAlphaTest {
     )
   }
 
-  // The alpha item core reads out of an AVIF overlay of one input on [canvas], whose alpha is [plane] at the top left.
   private fun overlayAlpha(
     plane: HeifAlphaPlane,
     canvas: Size,
   ): HeifAlpha = heifAlpha(HeifOverlays.overlay("avif", AVIF, listOf(0 to 0), canvas, alpha = plane)).shouldNotBeNull()
 
-  // A sixty-four pixel HEVC alpha plane whose hvcC holds [configuration]. Core reads its signal off the hvcC alone, so
-  // its coded data is a stand in.
   private fun hevcAlpha(configuration: String): HeifAlphaPlane =
     HeifAlphaPlane("hvc1", HeifStills.box("hvcC", configuration.hex()), ByteArray(4), Size(64, 64))
 
@@ -263,8 +254,6 @@ class HeifAlphaTest {
     const val UNSPECIFIED = 2
     const val YDZDX = 11
 
-    // The SPS bytes from the full range flag through the matrix of HevcVui.FullRangeBt709, and the same with the matrix
-    // coefficients written as 11 for YDzDx. The matrix's eight bits straddle the fourth and fifth bytes.
     const val BT709_MATRIX_BITS = "b9b80868082"
     const val YDZDX_MATRIX_BITS = "b9b80868582"
   }

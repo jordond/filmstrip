@@ -46,12 +46,6 @@ import platform.ImageIO.CGImageSourceCreateWithData
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What ImageIO writes, read back through an image source that never saw the destination.
- *
- * WebP is the format whose answer depends on the system rather than on filmstrip, so it is asserted
- * against what ImageIO itself says it will write instead of against a fixed expectation.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class StillEncodeAppleTest {
   @Test
@@ -176,10 +170,6 @@ class StillEncodeAppleTest {
       refusal.message shouldBe SINK_PARENT_MISSING
     }
 
-  /**
-   * The uniform type identifiers ImageIO says it can write on this system, which is the only honest
-   * expectation for WebP.
-   */
   private fun writableTypes(): List<String> =
     (CFBridgingRelease(CGImageDestinationCopyTypeIdentifiers()) as? List<*>)
       .orEmpty()
@@ -188,9 +178,6 @@ class StillEncodeAppleTest {
   private fun readBack(path: String): ByteArray =
     SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
 
-  /**
-   * The top-left pixel of an encoded still, decoded through an image source.
-   */
   private fun ByteArray.firstPixel(): List<Int> =
     decoded().use { image ->
       val pixels = image.toRgba8888()
@@ -238,18 +225,11 @@ class StillEncodeAppleTest {
 
     fun gradientFrame(): PlatformImage = PlatformImage(stripedImage())
 
-    /**
-     * A flat fill of [COLOR], which is what a round trip has to give back.
-     */
     fun solidImage(): CGImageRef =
       drawn { context ->
         context.fill(COLOR[0], COLOR[1], COLOR[2], 0.0, FRAME_WIDTH.toDouble())
       }
 
-    /**
-     * Vertical stripes, which give a JPEG encoder something to spend quality on. A flat color
-     * compresses to nearly the same size whatever quality is asked for.
-     */
     fun stripedImage(): CGImageRef =
       drawn { context ->
         var x = 0

@@ -21,23 +21,6 @@ import dev.jordond.filmstrip.effects.filters.internal.KB
 import dev.jordond.filmstrip.effects.filters.internal.KR
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * The filter graph that draws a [NightVision] on ffmpeg, every figure read from [NightVisionSignal].
- *
- * The frame goes through [RgbRoundTrip] to `gbrap` and on to sixteen bit `gbrap16le`, where it is kept for the mix.
- * `colorchannelmixer` writes the frame's luma into every colour plane, and two `blend`s add film's grain map drawn
- * under the look's seed, its rises and its falls split apart by `lutrgb`. `lut1d` runs the result through
- * [NightVisionSignal.phosphor], read from a [LutTable] sidecar. [GainMaps] holds [NightVisionSignal.vignetteAt] at
- * every pixel, which a `blend` multiplies in, and a last `blend` mixes the look over the kept frame at the intensity,
- * with the frame's own alpha. Every blend runs one of its own modes, so no plane is worked out by an expression.
- *
- * The grain map comes two ways with the same samples: as [FilterFragment.branches] film's `geq` draws it, and as
- * [FilterFragment.live] [GrainPlanes] does and hands it over as a live input.
- *
- * Going through RGB and back rounds twice, and the grain map holds its value to one of 255 codes. Both are ffmpeg's
- * limits, and a test pins how close they land. A frame comes out in `yuva420p` with its alpha as it read, opaque if it
- * had none.
- */
 internal fun nightVisionFragment(
   nightVision: NightVision,
   frame: Size,
@@ -62,8 +45,6 @@ internal fun nightVisionFragment(
   )
 }
 
-// The graph from the frame's codes and a GRAIN pad to the frame the effect hands on. The phosphor and the kept frame
-// both land at 256 a code, where the mix's blend lands each plane on the start of its code.
 private fun look(
   reads: String,
   params: NightVisionParams,
@@ -80,7 +61,6 @@ private fun look(
     FilterBranch(listOf(WIDE), emptyList(), listOf(KEPT, LUMA_IN)),
     FilterBranch(listOf(LUMA_IN), listOf(lumaEverywhere(), format(WIDE_RGBA)), listOf(LUMA)),
     FilterBranch(listOf(GRAIN), emptyList(), listOf(RISES_IN, FALLS_IN)),
-    // lutrgb drops a fraction, so a fall is taken up to a whole sample to land where the sum would have.
     FilterBranch(listOf(RISES_IN), listOf(onColour("max($delta,0)")), listOf(RISES)),
     FilterBranch(listOf(FALLS_IN), listOf(onColour("ceil(max(-$delta,0))")), listOf(FALLS)),
     FilterBranch(listOf(LUMA, RISES), listOf(blend("addition", stops), format(WIDE_RGBA)), listOf(RISEN)),
@@ -109,17 +89,14 @@ private fun look(
   )
 }
 
-// A blend that runs mode on the colour planes and hands the top frame's alpha on as it is.
 private fun blend(
   mode: String,
   options: List<Pair<String, String>> = emptyList(),
 ): FilterNode = FilterNode("blend", *(options + COLOUR_PLANES.map { "c${it}_mode" to mode }).toTypedArray())
 
-// A lutrgb that writes expression on every colour plane.
 private fun onColour(expression: String): FilterNode =
   FilterNode("lutrgb", *listOf("r", "g", "b").map { it to expression }.toTypedArray())
 
-// A live plane runs on past the frames it lands on, so the grain's blend stops with the shorter of its inputs.
 private fun liveGrain(
   frame: Size,
   params: NightVisionParams,
@@ -147,13 +124,9 @@ private fun liveGrain(
   )
 }
 
-// The grain map's luma plane, copied into every plane of a sixteen bit frame so a blend can read it beside the luma. A
-// map widened from its cells leaves the scale free to pick any format, so it is held to the 4:2:0 it was drawn in.
 private fun grainToWide(): List<FilterNode> =
   listOf(format(GRAIN_FORMATS), FilterNode("extractplanes", "planes" to "y"), format(WIDE_GRAY), onEveryPlane())
 
-// Every colour plane takes the frame's luma, and alpha is kept. The frame was widened at about 256 a code, so each
-// weight takes it on to the 257 a code that lut1d reads at.
 private fun lumaEverywhere(): FilterNode {
   val widened = WIDE_PER_CODE.toDouble() / WIDE_PER_BYTE
   val (red, green, blue) = listOf(KR, 1.0 - KR - KB, KB).map { it * widened }
@@ -166,8 +139,6 @@ private fun lumaEverywhere(): FilterNode {
   )
 }
 
-// NightVisionSignal.phosphor at every step of the code range, as a table lut1d reads, written at 256 a code. The lift
-// and the ramp are fixed, so the one table serves every intensity and seed.
 private val PHOSPHOR: Sidecar by lazy {
   val params = NightVisionParams.at(intensity = 1.0)
   val steps = List(PHOSPHOR_STEPS) { NightVisionSignal.phosphor(it.toDouble() / (PHOSPHOR_STEPS - 1), params) }
@@ -175,10 +146,8 @@ private val PHOSPHOR: Sidecar by lazy {
   LutTable(List(RGB) { channel -> DoubleArray(PHOSPHOR_STEPS) { steps[it][channel] * atCodeStarts } }).sidecar
 }
 
-// The look's vignette, which never changes, as the shape GainMaps keeps its map under.
 private data object NightVisionVignette
 
-// Every plane of a sixteen bit RGBA frame takes the one gray plane it reads.
 private fun onEveryPlane(): FilterNode =
   FilterNode(
     "mergeplanes",
@@ -209,7 +178,6 @@ private const val LIT = "lit"
 private const val KEPT_CODES = "keptCodes"
 private const val OUT = "out"
 
-// Steps in the phosphor table, which lut1d reads between on a straight line.
 private const val PHOSPHOR_STEPS = 4096
 
 private const val GRAIN_FORMATS = "yuv420p|yuva420p"

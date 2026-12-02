@@ -15,9 +15,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * How the planner refuses a [Fill.Blurred] on a device that cannot draw one.
- */
 class FillLimitPlanTest {
   private val fixture = PlannerFixture()
   private val squareContain = Crop(AspectRatio.Square, fit = Fit.Contain)

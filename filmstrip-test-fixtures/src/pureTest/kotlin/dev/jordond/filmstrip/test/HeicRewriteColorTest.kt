@@ -7,13 +7,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Reads the color description core finds in every test HEIC, alone and as a grid, before and after its codestream is
- * rewritten to state its `nclx`, and compares the sRGB codes each draws a set of probe colors at.
- *
- * Every HEIC with an `nclx` is also read with Display P3's primaries 12 in place of its own, so the rewrite is held on
- * descriptions that move a color as well as ones that equal sRGB.
- */
 class HeicRewriteColorTest {
   private val pictures =
     (ColorPictures.HEICS_WITH_SIGNAL_VARIANTS + ColorPictures.HEIC_NCLX_BT709_FULL_EDGE_CHROMA)
@@ -60,7 +53,6 @@ class HeicRewriteColorTest {
   private companion object {
     const val DISPLAY_P3_PRIMARIES = 12
 
-    // Colors a change of primaries or curve moves, with a mid grey and a dark one.
     val PROBES =
       intArrayOf(
         ColorPictures.TEXEL,

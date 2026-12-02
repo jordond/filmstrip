@@ -13,10 +13,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The short clip cells that read every slot of a clip whose span opens between two slots, past its first slot or
- * ahead of it, at speed 1 and sped up. A slot's source time counts from where the span opens.
- */
 abstract class ShortClipOffGridContractTest(
   backend: ShortClipBackend,
 ) : ShortClipCellReader(backend) {
@@ -32,9 +28,6 @@ abstract class ShortClipOffGridContractTest(
   @Test
   fun cellKASpanOpeningAheadOfItsSlotInTheMiddleOfTheRange() = assertSpanOpeningOffTheGrid(AHEAD_OF_ITS_SLOT, SPED_UP)
 
-  // The opening ends between two slots, so the clip after it opens off the grid, past its first slot or ahead of it,
-  // with its trim part of a frame past a frame. A slot's source time counts from where the span opens, and counted from
-  // the clip's first slot instead some slots land on another frame.
   private fun assertSpanOpeningOffTheGrid(
     offGrid: OffGrid,
     speed: Double,
@@ -63,8 +56,6 @@ abstract class ShortClipOffGridContractTest(
   }
 
   private companion object {
-    // A quarter of a slot past slot 14 at 30 fps, and a fifth of a slot ahead of it. Each trim puts some slot on
-    // another frame when counted from the clip's first slot.
     val PAST_ITS_SLOT = OffGrid(475.milliseconds, 10.6)
     val AHEAD_OF_ITS_SLOT = OffGrid(460.milliseconds, 10.4)
   }

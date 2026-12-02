@@ -34,13 +34,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A picture tagged with a quarter turn in a preview frame read, drawn over the fill inside a gap.
- *
- * The badge is placed at the size the turn shows it at, and the middle texel of each quadrant is held to
- * [pictureSrgbCodes] of the texel [orientedSamples] lays there, so the preview turns the picture the way the export
- * does.
- */
 class AppleOverlayOrientationPreviewHardwareTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -75,7 +68,6 @@ class AppleOverlayOrientationPreviewHardwareTest {
       }
     }
 
-  // The middle texel of each quadrant of a picture shown at width by height.
   private fun quadrantMiddles(
     width: Int,
     height: Int,
@@ -84,7 +76,6 @@ class AppleOverlayOrientationPreviewHardwareTest {
       listOf(0, height / 2).map { top -> left + (width / 2) / 2 to top + (height / 2) / 2 }
     }
 
-  // The fixture clip waits GAP_LENGTH on its track, so the video opens on a gap only the fill covers.
   private fun compositionOf(badge: ImageOverlay): Composition =
     Composition(
       tracks =
@@ -104,7 +95,6 @@ class AppleOverlayOrientationPreviewHardwareTest {
 
     val GAP_LENGTH = 1.seconds
 
-    // Inside the gap and on the fixture's 30fps grid, rather than at either end of the gap.
     val IN_GAP = 400.milliseconds
 
     const val BADGE_MARGIN = 0.04f

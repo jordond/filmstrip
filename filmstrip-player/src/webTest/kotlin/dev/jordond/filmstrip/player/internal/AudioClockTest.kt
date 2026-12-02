@@ -5,9 +5,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the browser's audio clock reads the playhead off the graph, and what it reads once a seek or a wrap moves it.
- */
 class AudioClockTest {
   private var graphPosition = Duration.ZERO
   private val clock = AudioClock({ graphPosition }, { true })
@@ -21,7 +18,6 @@ class AudioClockTest {
     clock.isRunning shouldBe true
   }
 
-  // The graph goes on sounding the old position until it is started again, however long that start takes.
   @Test
   fun `a moved clock holds where it was moved until it is started again`() {
     clock.start(1000.milliseconds)

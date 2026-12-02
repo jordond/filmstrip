@@ -52,13 +52,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * A blurred fill on a kept grade in a real browser, read against the shared plan on the SDR signal. The bars are
- * decoded from the ten-bit export and compared with blurPlane run over what the source decodes to.
- */
 class BrowserHdrFillBlurMediaTest {
-  // The bars read against blurPlane run by the fill's shared plan on the SDR signal of the cover crop. The tall clip is
-  // as wide as the output, so its cover is a crop of its own rows, and the crop cuts through rows of another grey.
   @Test
   fun aBlurredFillOnAKeptGradeLandsOnTheSharedPlanOnTheSdrSignal() =
     runTest {
@@ -144,10 +138,6 @@ class BrowserHdrFillBlurMediaTest {
     }
   }
 
-  // Saturated and grey stripes, one row each and eighteen rows each, read channel by channel against blurPlane on the
-  // SDR signal of what the stripes decode to, which a four two zero chroma plane has already mixed across a one row
-  // stripe. On HLG the signal is each channel's scene light, and the bar goes back through the luminance driven
-  // opto-optical transfer the way unpack decodes it.
   @Test
   fun aBlurredFillOfSaturatedStripesLandsOnTheSharedPlanOnTheSdrSignal() =
     runTest {
@@ -229,7 +219,6 @@ class BrowserHdrFillBlurMediaTest {
     }
   }
 
-  // The SDR signal of each channel of a picture signal, which on HLG is the signal of its scene light.
   private fun sdrSignalOf(
     transfer: HdrTransfer,
     signal: FloatArray,
@@ -254,7 +243,6 @@ class BrowserHdrFillBlurMediaTest {
     return FloatArray(3) { display[it].toFloat() }
   }
 
-  // A dim grey on the rows the crop cuts, a light band across its middle and mid grey beside it.
   private fun coverNitsAt(y: Int): Float =
     when {
       y < CROP_TOP || y >= CROP_TOP + COVER_HEIGHT -> DIM_GREY
@@ -274,7 +262,6 @@ class BrowserHdrFillBlurMediaTest {
     const val CROP_TOP = 36
     const val BAR_AT = 0.1
 
-    // A sigma of 10.8 output pixels, which the plan boxes down by 2 onto whole pixels.
     const val COVER_RADIUS = 0.15f
     val GREY = floatArrayOf(60f, 60f, 60f)
     const val DIM_GREY = 8f

@@ -22,9 +22,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The shuttle a [FakeVideoPlayer] runs, which is the shipped one over the fake's clock.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FakeVideoPlayerShuttleTest {
   @Test
@@ -165,7 +162,6 @@ class FakeVideoPlayerShuttleTest {
     return edges
   }
 
-  // A shuttle reports each frame as it is shown, so a reading sits within a few frames of where the rate puts it.
   private fun FakeVideoPlayer.shouldBeNear(expected: Duration) {
     withClue("the playhead against $expected") {
       currentPosition() shouldBeGreaterThan expected - SLACK

@@ -35,9 +35,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every timeline here is 400 pixels wide on a density of one, over a minute of source.
- */
 @OptIn(ExperimentalTestApi::class)
 class TimelineOptionsUiTest {
   @Test
@@ -101,7 +98,6 @@ class TimelineOptionsUiTest {
     runComposeUiTest {
       val (scroll, timeline) = followedScroll(TimelineOptions.Default)
 
-      // The playhead is recentred in the 400 pixel viewport.
       scroll shouldBe timeline.scale.xOf(FOLLOWED) - 200f
     }
 
@@ -130,9 +126,6 @@ class TimelineOptionsUiTest {
       timeline.zoom shouldBe zoomed
     }
 
-  /**
-   * Where the strip has scrolled to once a playing playhead jumps well past the viewport, and the state it scrolled.
-   */
   private fun ComposeUiTest.followedScroll(options: TimelineOptions): Pair<Float, TimelineState> {
     var position by mutableStateOf(Duration.ZERO)
     lateinit var timeline: TimelineState
@@ -215,7 +208,6 @@ class TimelineOptionsUiTest {
     val DURATION = 60.seconds
     val PLAYHEAD = 10.seconds
 
-    // Two thirds of the way through the 960 pixels zoom step three lays a minute out across.
     val FOLLOWED = 40.seconds
 
     val COMPOSITION =

@@ -26,9 +26,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What each Android reader answers when nothing installed a Context.
- */
 class MissingContextTest {
   private val prober = PlatformProber()
 

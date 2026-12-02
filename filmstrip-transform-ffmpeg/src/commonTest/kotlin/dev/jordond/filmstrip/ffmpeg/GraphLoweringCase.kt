@@ -56,17 +56,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the graph lowering suites share: the compositions they lower and the readings taken off the graph
- * that comes back.
- */
 abstract class GraphLoweringCase {
   internal val source = MediaSource.of("/clips/source.mp4")
 
-  /**
-   * One clip per length, laid end to end from [start] the way the planner lays a track, each reading
-   * the head of a source of its own.
-   */
   internal fun gridTrack(
     lengths: List<Duration>,
     start: Duration = Duration.ZERO,
@@ -121,10 +113,6 @@ abstract class GraphLoweringCase {
     )
   }
 
-  /**
-   * The read every looping clip of [negotiated] lowers with: [read] laid once a pass for its picture and [soundRead]
-   * for its sound, the way the engine lays what it proved.
-   */
   internal fun loopedSourcesFor(
     negotiated: ResolvedComposition,
     read: PassRead = WHOLE_PASS,
@@ -139,10 +127,6 @@ abstract class GraphLoweringCase {
       ask.sourceIndex to LoopedSource(laid, sound)
     }
 
-  /**
-   * Two clips laid down two and a half times over, scheduled by the shared [passesCovering] rather
-   * than written out here, so a change to how a run is laid reaches this backend's test too.
-   */
   internal fun loopingTrack(): ResolvedTrack {
     val clips =
       passesCovering(listOf(A_LENGTH, B_LENGTH), RUN).map { pass ->
@@ -263,7 +247,6 @@ abstract class GraphLoweringCase {
       stage = EffectStage.Composite,
     )
 
-  // The plain tail a NARROW clip contained in [output] ends on, read off the shared placement.
   internal fun containedTail(
     color: String,
     output: Size = Size(1920, 1080),
@@ -273,7 +256,6 @@ abstract class GraphLoweringCase {
       "pad=w=${output.width}:h=${output.height}:x=${rect.left}:y=${rect.top}:color=$color"
   }
 
-  // Where a NARROW clip the helpers below lay is drawn in [output], in ffmpeg's whole pixels.
   internal fun containedRect(output: Size): PixelRect =
     placementOf(
       NARROW,
@@ -391,25 +373,18 @@ abstract class GraphLoweringCase {
   }
 
   internal companion object {
-    // A source long enough to hold a window clear of both its ends, and a window that sits there.
     val SOURCE_LENGTH = 12.seconds
     internal val WHOLE_PASS: PassRead = PassListing.whole(Duration.ZERO, Duration.ZERO).read(null)
     const val LOOPED_PATH = "/clips/source.mp4"
     val TRIM_START = 4_500.milliseconds
     val TRIM_END = 7_250.milliseconds
 
-    // Two windows of a looping run and the run they cover. No two of them divide evenly, so the run
-    // lays A B A B and then cuts a fifth pass short, and a pass counted the wrong way round lands
-    // somewhere the assertions can see.
     val A_START = 200.milliseconds
     val A_LENGTH = 1_100.milliseconds
     val B_START = 1_400.milliseconds
     val B_LENGTH = 900.milliseconds
     val RUN = 4_800.milliseconds
 
-    // The output rate the grid tests lay clips on, and lengths and starts placed against its 40 ms slot:
-    // 1.010 s is a quarter of a slot past a whole number of them, 10 ms covers no half way point, 20 ms
-    // is exactly half a slot and 19 ms is just short of it.
     const val GRID_RATE = 25
     val OFF_GRID_LENGTH = 1_010.milliseconds
     val UNDER_HALF_SLOT = 10.milliseconds
@@ -425,7 +400,6 @@ abstract class GraphLoweringCase {
         encoders = setOf("libx264"),
       )
 
-    // A four by three source, which leaves bars in the sixteen by nine frame most of these graphs write.
     val NARROW = Size(1440, 1080)
   }
 }

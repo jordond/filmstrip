@@ -26,18 +26,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Partly covered overlay texels on an SDR export, on real media3.
- *
- * media3's overlay shader reads each texel as straight alpha and multiplies by that alpha itself, so a
- * bitmap handed over premultiplied lands its soft edges darker than a source over draw puts them. Each
- * test paints the alpha into the overlay image itself, since the overlay's opacity never goes through the
- * bitmap and so cannot show the difference.
- *
- * The expected level is a source over draw between two readings off the same frame, one export with no
- * overlay and one with the same overlay opaque, so the encoder's own handling of both ends cancels out.
- * Skipped when the fixtures are absent, as in [AndroidExportMediaTest].
- */
 class AndroidOverlaySdrMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -47,8 +35,6 @@ class AndroidOverlaySdrMediaTest {
   @Test
   fun aQuarterAlphaTexelBlendsStraightOverTheFill() = runTest(timeout = TIMEOUT) { assertStraight(QUARTER) }
 
-  // The badge sits in the bar a square crop leaves, over a mid grey fill, so what is under it is a known
-  // color rather than a picture.
   private suspend fun assertStraight(alpha: Float) {
     val source = probe.fixture()
     val texelAlpha = (alpha * MAX_CODE).roundToInt()
@@ -99,7 +85,6 @@ class AndroidOverlaySdrMediaTest {
     const val RGB_MASK = 0x00FFFFFF
     const val ALPHA_SHIFT = 24
 
-    // Small enough that, inset from the top corner, it fits inside the bar a square crop leaves.
     const val BAR_MARGIN = 0.02f
     const val BAR_SCALE = 0.12f
   }

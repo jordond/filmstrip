@@ -15,10 +15,6 @@ import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The text [rasterizeText] refuses on Apple, past the picture ceiling, far too large to size, or when Core Graphics
- * makes no bitmap for it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class TextRasterRefusalTest {
   @Test
@@ -50,14 +46,11 @@ class TextRasterRefusalTest {
         bitmapOf = counted,
       ).shouldBeInstanceOf<TextRaster.Drawn<OverlayPixels>>()
     withClue("the bitmap holds more than its texels") { drawn.pixels.held.bytes shouldBe texels * TEXT_TEXEL_BYTES }
-    // The HDR draw counts the same peak against the same ceiling, so a raster that fits draws its floats and one a
-    // byte under it does not.
     drawn.pixels.enteringFrame(HdrTransfer.Pq, ColorSpace.Bt2020)
     val under = OverlayPixels(drawn.pixels.held, ceiling = peak - 1)
     assertFailsWith<PictureTooLargeToDraw> { under.enteringFrame(HdrTransfer.Pq, ColorSpace.Bt2020) }
   }
 
-  // A plate's padding saturates at the largest Int for a font this size, and two of those wrapped a side negative.
   @Test
   fun `a plated text far too large is refused and never made`() {
     var made = false
@@ -77,7 +70,6 @@ class TextRasterRefusalTest {
     withClue("a bitmap was made for text at a font size of $HUGE_FONT") { made shouldBe false }
   }
 
-  // Core Text measures a face whole up to its tallest line and nothing past it, whatever height it is given.
   @Test
   fun `a face core text lays out is refused by its measured sides and one past its tallest line by name`() {
     val perFontSize = lineOf("H", TextStyle(fontSize = 1f))
@@ -107,13 +99,11 @@ class TextRasterRefusalTest {
     }
   }
 
-  // Laid out a million pixels tall, these lines were cut off at about two fifths of their height.
   @Test
   fun `text many lines tall is measured whole and refused by its whole size`() {
     val text = "H" + "\n".repeat(NEWLINES) + "H"
     val style = TextStyle(fontSize = SMALL_FONT)
     val block = blockOf(text, style)
-    // Core Text sets lines apart by its own pitch rather than the face's ascent and descent, read off two lines.
     val pitch = blockOf("H\nH", style).height - blockOf("H", style).height
     withClue("$NEWLINES lines $pitch pixels apart measured $block") { (block.height >= NEWLINES * pitch) shouldBe true }
 
@@ -172,10 +162,8 @@ class TextRasterRefusalTest {
     val FRAME = Size(1280, 720)
     const val GREY = 0xFF808080.toInt()
 
-    // A cap height ten million frames tall, far outside the documented range and past what a side can hold.
     const val HUGE_FONT = 1e7f
 
-    // About ten pixel text, each line a little over twelve pixels tall.
     const val SMALL_FONT = 0.01f
     const val NEWLINES = 200_000
   }

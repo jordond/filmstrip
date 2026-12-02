@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.effects.filters.internal
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 
-// hash24's constants. A multiplier below 2^24 keeps its product inside a double's 53 bits.
 internal const val HASH_M1 = 0x9E2D51
 internal const val HASH_M2 = 0x873593
 internal const val HASH_M3 = 0xEBCA6B
@@ -71,8 +70,6 @@ public object FilterNoise {
   ): Int = ((a.toLong() * b.toLong()) and HASH_MASK.toLong()).toInt()
 }
 
-// hash24 in GLSL ES 3.00 as draw(pass, tick, cell), a unorm of the draw under the uSeed uniform. Each line carries the
-// fragment sources' own two spaces, so trimIndent still lands #version first.
 internal val HASH_GLSL: String =
   """
   uint absorb(uint h, uint k) {
@@ -94,8 +91,6 @@ internal val HASH_GLSL: String =
   }
   """
 
-// hash24 in Metal as filterDraw(seed, pass, tick, cell), a unorm of the draw. Each line carries the kernel sources' own
-// two spaces, so trimIndent still lands the includes first.
 internal val HASH_MSL: String =
   """
   uint filterAbsorb(uint h, uint k) {

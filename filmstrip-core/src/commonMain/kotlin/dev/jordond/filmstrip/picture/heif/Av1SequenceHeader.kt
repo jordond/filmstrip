@@ -10,14 +10,6 @@ import dev.jordond.filmstrip.picture.bytes.MalformedPicture
 import dev.jordond.filmstrip.picture.bytes.deferring
 import dev.jordond.filmstrip.picture.bytes.malformed
 
-// Reads and rewrites the color config of an AV1 sequence header, following the syntax of the AV1 Bitstream and
-// Decoding Process Specification sections 5.3 and 5.5, and walks the OBUs an AVIF item or av1C carries.
-
-/**
- * An OBU read out of an AVIF item or an `av1C`. Its header starts at [start] and its payload runs from [payload] up
- * to [end], after [sizeBytes] bytes of `obu_size`, zero when the OBU has no size field and runs to the end of its
- * container.
- */
 internal class Obu(
   val type: Int,
   val start: Int,
@@ -26,14 +18,6 @@ internal class Obu(
   val sizeBytes: Int,
 )
 
-/**
- * The OBUs from [start] up to [stop] that come ahead of the first frame, frame header or tile data, in the order they
- * are stored. Only sequence headers, temporal delimiters, metadata and padding come ahead, so the walk stops at the
- * first OBU of any other type.
- *
- * An OBU without a size field runs up to [stop] and is the last. A header or size that runs past [stop], a set
- * forbidden bit or an `obu_size` past 2^32 - 1 throws [MalformedPicture].
- */
 internal fun ByteView.leadingObus(
   start: Int,
   stop: Int,
@@ -60,10 +44,6 @@ internal fun ByteView.leadingObus(
   return found
 }
 
-/**
- * The [SequenceHeaderLayout] of each sequence header among the [leadingObus] from [start] up to [stop], null for one
- * that does not parse.
- */
 internal fun ByteView.sequenceHeaderLayouts(
   start: Int,
   stop: Int,
@@ -72,13 +52,6 @@ internal fun ByteView.sequenceHeaderLayouts(
     .filter { it.type == SEQUENCE_HEADER }
     .map { sequenceHeaderLayout(bytes.copyOfRange(it.payload, it.end)) }
 
-/**
- * The header and `obu_size` of [obu] for a payload of [payloadSize] bytes, or null when the size does not fit.
- *
- * The header bytes are copied as they were. A size field keeps its width when [payloadSize] fits in it, padded the way
- * LEB128 allows, and otherwise takes the fewest bytes that hold it. An OBU without a size field gets none, since it
- * still runs to the end of its container.
- */
 internal fun ByteView.obuHeader(
   obu: Obu,
   payloadSize: Int,
@@ -96,29 +69,6 @@ internal fun ByteView.obuHeader(
   return header + size
 }
 
-/**
- * Where the color config sits in a sequence header OBU's payload, as bit positions counted from its first bit, with
- * the fields a rewrite has to keep.
- *
- * @property signal The color description and range the header states. Without a color description the primaries,
- * transfer and matrix are null. The range is always read, being implied full for BT.709 primaries with the sRGB
- * transfer and the identity matrix.
- * @property profile The `seq_profile`, 0 to 2.
- * @property twelveBit Whether the samples are twelve bits deep, which only profile 2 signals.
- * @property bitDepth How deep the samples are, 8, 10 or 12.
- * @property mono Whether the header names a monochrome picture.
- * @property subsamplingX The horizontal chroma subsampling, 1 for halved.
- * @property subsamplingY The vertical chroma subsampling, 1 for halved.
- * @property chromaPosition The `chroma_sample_position`, or null when the header carries none.
- * @property description The position of `color_description_present_flag`.
- * @property resume The position just past `color_range` and the subsampling and chroma position bits after it.
- * @property end The position just past `film_grain_params_present`, where the trailing bits start.
- * @property paddingBytes The whole zero bytes after the byte the trailing bits end in.
- * @property maxFrame The largest frame the header allows, `max_frame_width_minus_1` and `max_frame_height_minus_1`
- * plus one each.
- * @property reducedStill Whether the header sets `reduced_still_picture_header`, so its one frame is [maxFrame] in
- * size and no frame header can state another.
- */
 internal class SequenceHeaderLayout(
   val signal: CodestreamSignal,
   val profile: Int,
@@ -135,16 +85,10 @@ internal class SequenceHeaderLayout(
   val maxFrame: Size,
   val reducedStill: Boolean,
 ) {
-  /**
-   * The chroma layout the header states, numbered as [ChromaFormat] is.
-   */
   val chromaFormat: Int?
     get() = av1ChromaFormat(mono, subsamplingX == 1, subsamplingY == 1)
 }
 
-/**
- * The bit depth AV1's `high_bitdepth` and `twelve_bit` give, 8, 10 or 12.
- */
 internal fun av1BitDepth(
   highBitDepth: Boolean,
   twelveBit: Boolean,
@@ -155,10 +99,6 @@ internal fun av1BitDepth(
     else -> TWELVE_BITS
   }
 
-/**
- * The chroma layout AV1's `mono_chrome` and subsampling give, numbered as [ChromaFormat] is, or null for chroma
- * subsampled vertically alone, which AV1 has no layout for.
- */
 internal fun av1ChromaFormat(
   mono: Boolean,
   subsampledX: Boolean,
@@ -172,37 +112,9 @@ internal fun av1ChromaFormat(
     else -> ChromaFormat.YUV444
   }
 
-/**
- * The [SequenceHeaderLayout] of [payload], a sequence header OBU's payload, or null when it does not parse.
- *
- * Every field before the color config is read: the timing and decoder model info, each operating point with its
- * level, tier, decoder model and initial display delay, the frame size, the frame id numbers and the tool flags. A
- * `seq_profile` past 2, a reduced still picture header on a picture that is not still, and trailing bits that are not
- * a one followed by zeros to the end of the payload all give null.
- */
 internal fun sequenceHeaderLayout(payload: ByteArray): SequenceHeaderLayout? =
   deferring { BitReader(payload).sequenceHeader() }
 
-/**
- * [payload], a sequence header OBU's payload, with its color config stating [target]'s primaries, transfer, matrix
- * and range, or null when it does not parse, [target] cannot be stated for its samples, or the result does not read
- * back that way.
- *
- * Gives [payload] itself when it already states all four fields of [target]. Otherwise `color_description_present_flag`
- * is set and the description and `color_range` are written, then the subsampling and chroma position the header had. A
- * header that stated the identity matrix gets subsampling bits that keep its unsubsampled samples, or null when its
- * profile cannot signal them.
- *
- * The identity matrix is written only for unsubsampled color samples, the only ones AV1 allows it for, and a
- * monochrome or subsampled header gives null. With BT.709 primaries and the sRGB transfer it is written without a
- * `color_range` or subsampling bits, since AV1 reads that description as full range 4:4:4, and limited range gives
- * null. Every other bit is copied as it was and the trailing bits are written again.
- *
- * The rewritten payload is read back, and must give [target] with its color description at the same bit and the
- * same profile, depth, subsampling and chroma position, so every field before it is unchanged.
- *
- * @param target The signal to state, every field set, each code point in 0 to 255.
- */
 internal fun sequenceHeaderStating(
   payload: ByteArray,
   target: CodestreamSignal,
@@ -236,8 +148,6 @@ internal fun sequenceHeaderStating(
   return rewritten.takeIf { kept && check.signal == target }
 }
 
-// Writes the subsampling bits that give layout's subsampling under its profile and depth, then its chroma position,
-// false when the profile cannot signal that subsampling.
 private fun BitWriter.subsampling(layout: SequenceHeaderLayout): Boolean {
   val x = layout.subsamplingX
   val y = layout.subsamplingY
@@ -357,14 +267,12 @@ private fun BitReader.colorConfig(
   )
 }
 
-// An unsigned variable length code, whose value is not needed.
 private fun BitReader.uvlc() {
   var zeros = 0
   while (!flag()) zeros++
   if (zeros < UVLC_MAX_ZEROS) skip(zeros)
 }
 
-// A LEB128 value of up to eight bytes with how many bytes it takes, throwing past 2^32 - 1.
 private fun ByteView.leb128(at: Int): Pair<Long, Int> {
   var value = 0L
   for (index in 0 until MAX_LEB128_BYTES) {
@@ -378,7 +286,6 @@ private fun ByteView.leb128(at: Int): Pair<Long, Int> {
   malformed()
 }
 
-// Reads bits most significant first, throwing MalformedPicture on a read past the end.
 private class BitReader(
   private val bytes: ByteArray,
 ) {
@@ -403,7 +310,6 @@ private class BitReader(
     at += count
   }
 
-  // The bytes after the one the position sits in, for a position on a byte boundary.
   fun remainingBytes(): ByteArray = bytes.copyOfRange((at / 8).toInt(), bytes.size)
 }
 
@@ -427,22 +333,16 @@ private const val LEVEL_BITS = 5
 private const val MAX_LEVEL_WITHOUT_TIER = 7
 private const val OPERATING_POINT_IDC_BITS = 12
 
-// num_units_in_display_tick and time_scale.
 private const val TIMING_TICK_BITS = 64
 
-// num_units_in_decoding_tick, buffer_removal_time_length_minus_1 and frame_presentation_time_length_minus_1.
 private const val DECODER_MODEL_BITS = 42
 
-// delta_frame_id_length_minus_2 and additional_frame_id_length_minus_1.
 private const val FRAME_ID_LENGTH_BITS = 7
 
-// use_128x128_superblock, enable_filter_intra and enable_intra_edge_filter.
 private const val SUPERBLOCK_AND_INTRA_FLAGS = 3
 
-// enable_interintra_compound, enable_masked_compound, enable_warped_motion and enable_dual_filter.
 private const val COMPOUND_WARP_FILTER_FLAGS = 4
 
-// enable_superres, enable_cdef and enable_restoration.
 private const val SUPERRES_CDEF_RESTORATION_FLAGS = 3
 
 private const val SELECT_SCREEN_CONTENT_TOOLS = 2
@@ -454,5 +354,4 @@ private const val EIGHT_BITS = 8
 private const val TEN_BITS = 10
 private const val TWELVE_BITS = 12
 
-// color_description_present_flag's three code points, plus a byte for color_range and the subsampling bits.
 private const val DESCRIPTION_BYTES = 4

@@ -27,14 +27,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The short clip cells around a single slot.
- *
- * A primary run under a slot is refused, one slot alone shows a frame with or without one in its trim, a slot inside a
- * run shows its nearest frame when that is not the one at or before it, a clip covers no slot or one slot inside a
- * longer run, a run of clips covers one slot between them, one slot under longer audio holds into the slots after it,
- * and a clip covers a slot only at a faster output rate.
- */
 abstract class ShortClipSlotContractTest(
   backend: ShortClipBackend,
 ) : ShortClipCellReader(backend) {
@@ -89,8 +81,6 @@ abstract class ShortClipSlotContractTest(
   @Test
   fun cellETrimHoldingNoFrameInARunAtTheSlowEnd() = assertOneSlotInARun(NO_FRAME_AT_SLOW_END)
 
-  // The three clips cut one source in turn at one speed, so they play on from one another and the slot, which sits
-  // before the middle clip's span, reads the run's own opening, frame 0, as one clip over the three would.
   @Test
   fun cellFThreeClipsCoveringOneSlotBetweenThem() =
     assertCell { source ->
@@ -175,8 +165,6 @@ abstract class ShortClipSlotContractTest(
       Cell(editOf(source, run), listOf(readOf(run.single(), slot)))
     }
 
-  // The middle clip reads from further into the source than either neighbour reaches, so a frame of theirs in its slot
-  // reads differently from its own.
   private fun assertOneSlotInARun(cut: PlacedCut) =
     assertCell { source ->
       val run = runOf(OPENING, cut.at(outputSlotTime(MIDDLE_CLIP_FRAME, frameRate)), CLOSING)
@@ -184,9 +172,6 @@ abstract class ShortClipSlotContractTest(
       Cell(editOf(source, run), neighbourReads(run) + readOf(run[1], slot))
     }
 
-  // The opening ends three quarters of a slot ahead of a slot, so that slot sits that far into the middle clip, and the
-  // trim opens where the slot reads three quarters of a frame past a frame the trim holds. The frame at or before that
-  // time is the one the trim holds, and the nearest is the one after it.
   private fun assertNearestFrameInARun(speed: Double) =
     assertCell { source ->
       val frame = frameRate.period
@@ -214,7 +199,6 @@ abstract class ShortClipSlotContractTest(
     val ONE_SLOT_AT_1_5 = PlacedCut(Duration.ZERO, 30.milliseconds, 1.5)
     val ONE_SLOT_AT_1 = PlacedCut(Duration.ZERO, 20.milliseconds, 1.0)
 
-    // A third of a frame in to most of a frame in at 30 fps, so neither end of the trim reaches a frame.
     val NO_FRAME_AT_1 = PlacedCut(10.milliseconds, 30.milliseconds, 1.0)
     val NO_FRAME_AT_SLOW_END = PlacedCut(10.milliseconds, 10.625.milliseconds, CLIP_SPEED_RANGE.start)
   }

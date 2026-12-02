@@ -48,18 +48,6 @@ import dev.jordond.filmstrip.sample.stories.press
 import dev.jordond.filmstrip.sample.stories.storyKeys
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The editor as a desktop lays it out: a rail of tools on the left, the picture in the middle, an inspector for the
- * selected element on the right and a legend of every key and mouse binding along the bottom.
- *
- * The picture holds the keyboard whenever no tool is open, so the bindings in the legend always reach it. The
- * selected element shows its size and turn handles whatever is pointing at it.
- *
- * @param editor The session being edited.
- * @param preview What plays the clip and draws its frames, or null to show the elements over an empty stage.
- * @param overlays What the stage records its elements into, and what the export sheet bakes from.
- * @param modifier Modifier for the editor.
- */
 @Composable
 internal fun PointerEditor(
   editor: StoryEditor,
@@ -93,9 +81,7 @@ internal fun PointerEditor(
               transform = selected?.transform ?: OverlayTransform(),
               onTransformChange = { next -> selected?.let { editor.moved(it.id, next) } },
               enabled = moving,
-            )
-            // The element keys bring their own focus target, so the picture needs one only while they are off.
-            .then(if (moving) Modifier else Modifier.focusable())
+            ).then(if (moving) Modifier else Modifier.focusable())
             .testTag(StoryTags.POINTER_STAGE),
         contentAlignment = Alignment.Center,
       ) {

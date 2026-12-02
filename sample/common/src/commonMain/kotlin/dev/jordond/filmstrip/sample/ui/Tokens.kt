@@ -3,13 +3,6 @@ package dev.jordond.filmstrip.sample.ui
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/**
- * Every colour and size the sample draws with. A colour is named as in the site's `tokens.css`, or after the rule it
- * comes from in `crt.css`.
- *
- * Material roles in [SampleTheme] and anything without a role read from here, so a value exists once. A test holds
- * the colours against those two files. Sizes have no counterpart on the site.
- */
 public object Tokens {
   public val ground: Color = Color(0xFF0E0C12)
   public val groundDeep: Color = Color(0xFF0A090C)

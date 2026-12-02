@@ -16,10 +16,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads a copy's packets through a stand-in ffprobe, so what the runtime does with a listing is checked without a
- * source to list.
- */
 class CopyPacketReadTest {
   private val directory = Files.createTempDirectory("filmstrip-packets").toFile()
   private val runtime = FfmpegRuntime.unshared(FfmpegConfig())
@@ -29,8 +25,6 @@ class CopyPacketReadTest {
     directory.deleteRecursively()
   }
 
-  // A listing that never ends stands in for a source carrying far more packets than its window could, and the read
-  // stops at the cap rather than holding all of them.
   @Test
   fun `a read past the cap is stopped and fails naming it`() =
     runTest {
@@ -59,7 +53,6 @@ class CopyPacketReadTest {
 
   private fun source(): File = File(directory, "source.mp4").apply { writeText("source") }
 
-  // A toolchain whose ffprobe runs [body] whatever it is asked.
   private fun toolchain(body: String): Toolchain {
     val ffprobe =
       File(directory, "ffprobe").apply {

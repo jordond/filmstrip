@@ -36,12 +36,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.DurationUnit
 
-/**
- * A level or a fade handed to a standing media3 preview, read in what `CompositionPlayer` hands its audio sink.
- *
- * [TestTones] runs on the track ahead of its level, so the level is all that moves a tone of a known size, and what is
- * heard is held to the gain the plan resolved, the curve an export of the same edit is scaled by.
- */
 @OptIn(InternalFilmstripApi::class)
 class AndroidPreviewLevelSwapMediaTest {
   @Test
@@ -57,7 +51,6 @@ class AndroidPreviewLevelSwapMediaTest {
       heard.shouldPlay(next.gain(), listOf(750.milliseconds), window = 600.milliseconds)
     }
 
-  // Read part way up the fade in and part way down the fade out, where a ramp of the wrong length or shape shows.
   @Test
   fun aChangedFadeIsHeardThroughItsMiddleOnTheStandingGraph() =
     runTest(timeout = TIMEOUT) {
@@ -73,8 +66,6 @@ class AndroidPreviewLevelSwapMediaTest {
       heard.shouldPlay(next.gain(), rising + (LENGTH / 2) + falling, window = 40.milliseconds)
     }
 
-  // The cue swaps the level in from the audio thread once the stream reaches it, so the change lands while the player
-  // is part way through the clip and at a known place in it.
   @Test
   fun aVolumeChangedWhileTheClipPlaysIsHeardFromWhereTheStreamHasReached() =
     runTest(timeout = TIMEOUT) {
@@ -118,7 +109,6 @@ class AndroidPreviewLevelSwapMediaTest {
       Media3PreviewPlanner(COMPONENTS).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
     }.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan
 
-  // The one clip's resolved gain, in its own time, which is the timeline's since the clip opens it.
   private fun Media3PreviewPlan.gain(): ResolvedGain =
     resolved.tracks
       .first()
@@ -126,7 +116,6 @@ class AndroidPreviewLevelSwapMediaTest {
       .first()
       .gain
 
-  // The tone over [window] around each of [at], against the tone the curve leaves there.
   private fun HeardAudio.shouldPlay(
     gain: ResolvedGain,
     at: List<Duration>,
@@ -147,10 +136,6 @@ class AndroidPreviewLevelSwapMediaTest {
 
   private fun HeardAudio.frames(time: Duration): Int = (time.toDouble(DurationUnit.SECONDS) * sampleRate).toInt()
 
-  /**
-   * An audio effect that changes nothing and calls [onReached] once, from the audio thread, when its stream gets to
-   * [at] on the timeline.
-   */
   private class SwapCue(
     val at: Duration,
   ) : AudioEffectSpec {
@@ -183,8 +168,6 @@ class AndroidPreviewLevelSwapMediaTest {
     const val TONE = 0.5f
     const val QUIET = 0.4f
 
-    // media3's limit: a preview opens a clip on an access unit, so what is heard can sit a few milliseconds off the
-    // timeline, which a fade turns into a level.
     const val TOLERANCE = 0.1f
 
     val COMPONENTS: ComponentRegistry =

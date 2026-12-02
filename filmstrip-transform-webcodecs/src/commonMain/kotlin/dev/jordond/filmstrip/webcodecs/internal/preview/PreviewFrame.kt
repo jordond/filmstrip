@@ -50,9 +50,6 @@ public class PreviewCodes internal constructor(
   public val transfer: HdrTransfer,
 )
 
-/**
- * The frame this pass composited for [render], presented at [outputUs] and copied out as packed RGBA.
- */
 internal suspend fun BrowserCompositor.readFrame(
   render: BrowserRender,
   outputUs: Double,
@@ -72,9 +69,6 @@ internal suspend fun BrowserCompositor.readFrame(
   }
 }
 
-/**
- * The frame this pass composited for [render] as the ten-bit codes an export encodes, or null when [render] is SDR.
- */
 internal fun BrowserCompositor.readCodes(
   render: BrowserRender,
   outputUs: Double,

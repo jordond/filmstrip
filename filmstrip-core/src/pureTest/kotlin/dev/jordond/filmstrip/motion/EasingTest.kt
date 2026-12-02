@@ -6,11 +6,6 @@ import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The curves themselves, since every paced effect reads its position out of one.
- *
- * Every curve agrees at both ends, so what these assert is the middle.
- */
 class EasingTest {
   @Test
   fun everyCurveStartsAtZeroAndEndsAtOne() {
@@ -31,13 +26,9 @@ class EasingTest {
   @Test
   fun theCurvesPartCompanyInTheMiddle() {
     Easing.Linear.paced(0.4f) shouldBe (0.4f plusOrMinus TOLERANCE)
-    // 0.4 squared.
     Easing.EaseIn.paced(0.4f) shouldBe (0.16f plusOrMinus TOLERANCE)
-    // 0.4 * (2 - 0.4).
     Easing.EaseOut.paced(0.4f) shouldBe (0.64f plusOrMinus TOLERANCE)
-    // 2 * 0.4 squared.
     Easing.EaseInOut.paced(0.4f) shouldBe (0.32f plusOrMinus TOLERANCE)
-    // (4 - 1.2) * 0.6 - 1.
     Easing.EaseInOut.paced(0.6f) shouldBe (0.68f plusOrMinus TOLERANCE)
   }
 

@@ -15,19 +15,6 @@ import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.geometry.inWholePixelsOf
 import androidx.media3.common.util.Size as Media3Size
 
-/**
- * Draws the frame it is handed at [rect] of a frame of [size], leaving zero alpha wherever the frame does not reach.
- *
- * This is how a clip is placed in the output frame at the size stage, and how a crop that letterboxes or stretches
- * builds its canvas inside the clip's chain. A frame [rect] runs past is cut at the edge.
- *
- * media3 hands every effect a texture of whole pixels and draws into one without multisampling, so a frame's edge can
- * only land on a pixel edge. That is media3's limit. [rect] is drawn rounded by the shared [inWholePixelsOf], the same
- * pixels every whole pixel backend draws.
- *
- * @property rect Where the frame lands, as a fraction of the frame drawn into.
- * @property size The size of the frame drawn into, whatever size the frame handed in is.
- */
 internal data class PlacedFrame(
   val rect: NormalizedRect,
   val size: Size,
@@ -44,17 +31,10 @@ internal data class PlacedFrame(
     size == Size(inputWidth, inputHeight) && rect.inWholePixelsOf(size) == PixelRect(0, 0, size.width, size.height)
 
   companion object {
-    /**
-     * The pass that builds [canvas] out of the frame entering the crop that makes it. The canvas is
-     * [CanvasPlacement.size], the frame the planner measures every later effect against.
-     */
     fun canvasOf(canvas: CanvasPlacement): PlacedFrame = PlacedFrame(canvas.contentInCanvas, canvas.size)
   }
 }
 
-/**
- * Runs one [PlacedFrame], drawing whatever frame it is handed into its fixed size.
- */
 private class PlacedFrameProgram(
   useHdr: Boolean,
   private val placed: PlacedFrame,
@@ -74,7 +54,6 @@ private class PlacedFrameProgram(
     )
   }
 
-  // Texture coordinates run from the bottom left, so the rect's top and bottom swap over on the way in.
   override fun configure(
     inputWidth: Int,
     inputHeight: Int,
@@ -112,8 +91,6 @@ private class PlacedFrameProgram(
   }
 }
 
-// A pixel whose centre falls inside the rect samples the frame, stretched over the rect, and every other pixel takes
-// the bars. The rect sits on whole pixel edges, so no centre ever lands on one.
 private val FRAGMENT_SHADER =
   """
   #version 100

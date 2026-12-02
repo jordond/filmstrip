@@ -10,11 +10,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Rewrites hand-built AVIFs and HEICs through [heifWithRestatedColor] with a restate that states its color in the
- * `nclx` too, comparing each result byte for byte with the file built from scratch around that `nclx` and units
- * stating the same matrix, primaries and range beside the transfer each `nclx` already held.
- */
 class HeifRestatedNclxTest {
   private val silentHeader = SequenceShape(fullRange = false)
 

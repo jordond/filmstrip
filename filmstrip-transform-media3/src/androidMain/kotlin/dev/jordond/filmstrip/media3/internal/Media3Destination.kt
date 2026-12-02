@@ -10,25 +10,12 @@ import dev.jordond.filmstrip.media.writeContentUri
 import java.io.File
 import java.io.IOException
 
-/**
- * Where media3 writes, and what the caller is told afterwards.
- *
- * `Transformer.start` takes a path and nothing else, so a destination that is not a path is written
- * to the cache first and streamed out in [publish]. The caller never sees the intermediate file.
- *
- * @property path The file media3 writes to.
- */
 internal class Media3Destination(
   val path: String,
   private val context: Context,
   private val target: Uri?,
   private val reported: MediaOutput,
 ) {
-  /**
-   * Moves the written file where the caller asked for it.
-   *
-   * @return The output to report, or the error that stopped it getting there.
-   */
   fun publish(): PublishResult {
     val destination = target ?: return PublishResult.Success(reported)
 
@@ -41,20 +28,10 @@ internal class Media3Destination(
     }
   }
 
-  /**
-   * Removes the file media3 was writing.
-   *
-   * Everything at [path] belongs to the run: media3 either created the file or truncated whatever
-   * was there when it opened it. A destination the caller named is no exception, so a run that did
-   * not finish leaves nothing behind rather than a half-written video where a whole one was.
-   */
   fun discard() {
     File(path).delete()
   }
 
-  /**
-   * The outcome of moving a written file to where it was asked for.
-   */
   sealed interface PublishResult {
     class Success(
       val output: MediaOutput,
@@ -66,9 +43,6 @@ internal class Media3Destination(
   }
 }
 
-/**
- * Where an export should write, or why this sink cannot be written to.
- */
 internal sealed interface DestinationResult {
   class Ready(
     val destination: Media3Destination,
@@ -79,12 +53,6 @@ internal sealed interface DestinationResult {
   ) : DestinationResult
 }
 
-/**
- * Works out where to write for [sink].
- *
- * A path is written to directly. Anything else goes through the cache, because media3 writes to
- * paths and nothing else. A file in the cache is named with [extension].
- */
 internal fun resolveDestination(
   context: Context,
   sink: MediaSink,

@@ -6,10 +6,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Checks the shared SD primaries matrix against values worked by hand, and that a colour goes through it and back at
- * the middle of the range.
- */
 class SdColorTest {
   @Test
   fun `the sd primaries are smpte c and ebu`() {

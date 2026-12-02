@@ -77,9 +77,6 @@ class AvFrameReadbackMediaTest {
       frame.colorSpace shouldBe ColorSpace.Bt709
     }
 
-  // A position a third of a slot past the middle slot at 30000/1001, whose time is no whole number of microseconds.
-  // The frame comes back at that slot's time to within a tick of the composition's timescale, which is closer than a
-  // read on the 30 fps grid lands.
   @Test
   fun `a paused readback at an NTSC rate reads the slot the position lands on`() =
     contractTest { scope ->
@@ -213,7 +210,6 @@ class AvFrameReadbackMediaTest {
     generate: FrameGeneration = ::generateFrame,
   ): AvFrameReadback = AvFrameReadback(scope, { av }, { policy }, { scale }, { frameRate }, deadline, generate)
 
-  // One answer from the real generator, decoded before any deadline runs so a stand-in can hand it back on time.
   private suspend fun generatedAnswer(
     scope: CoroutineScope,
     av: AvComposition,
@@ -257,7 +253,6 @@ class AvFrameReadbackMediaTest {
     const val CHANNELS = 4
     val SHORT_DEADLINE = 300.milliseconds
 
-    // AVFoundation's limit: the lowering counts composition time in 3600 ticks a second.
     val COMPOSITION_TICK = 1.seconds / 3600
   }
 }

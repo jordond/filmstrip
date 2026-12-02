@@ -65,7 +65,6 @@ private class JvmLiveFeed(
 
   fun start() = thread.start()
 
-  // Closing a socket breaks the accept or the write a feed sits in, which are the only places it waits.
   fun stop() {
     stopping = true
     runCatching { listener.close() }
@@ -85,7 +84,6 @@ private class JvmLiveFeed(
     } catch (failed: IOException) {
       if (!stopping) failure = failed.message ?: failed.toString()
     } catch (failed: Throwable) {
-      // A plane that could not be drawn. The graph sees its stream end, so this is what reports it.
       failure = failed.message ?: failed.toString()
     } finally {
       runCatching { listener.close() }
@@ -94,12 +92,6 @@ private class JvmLiveFeed(
   }
 }
 
-/**
- * Writes one plane per tick to [output] until [stopping] or until the reader goes away.
- *
- * A failed write returns normally when [readerGone], which is how every run ends, and throws when the reader is still
- * there. A failure drawing a plane or a plane of the wrong size throws.
- */
 internal fun writePlanes(
   request: LiveFeedRequest,
   output: OutputStream,
@@ -125,12 +117,6 @@ internal fun writePlanes(
   }
 }
 
-/**
- * Whether the far end of [socket] has gone, asked after a failed write.
- *
- * The end or a reset of the stream means it has. A reader that is still there sends nothing, so the read runs out of
- * time.
- */
 internal fun readerGone(socket: Socket): Boolean =
   try {
     socket.soTimeout = READER_PROBE_MILLIS

@@ -16,7 +16,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.time.Duration
 
-// Turns the callback-shaped thumbnail SPI into the suspend and Flow forms the facade exposes.
 internal class ThumbnailDispatcher(
   private val components: ComponentRegistry,
 ) {
@@ -29,13 +28,7 @@ internal class ThumbnailDispatcher(
     flow {
       if (at.isEmpty()) return@flow
 
-      // The whole run goes to one source in one call, which is what lets a backend hold a decoder
-      // open across it. Frames are still produced one at a time: parallel extractions contend with
-      // the preview's decoder for scarce hardware sessions and stutter playback.
       val effectsRevision = composition.effectsRevision()
-      // A strip reads as a run of frames rather than as one exact instant, and a sync sample decodes
-      // fast enough to fill one while the caller is still scrolling. presentationTime is what says
-      // where each tile actually landed.
       val requests =
         at.map {
           ThumbnailRequest(
@@ -55,9 +48,6 @@ internal class ThumbnailDispatcher(
         return@flow
       }
 
-      // Buffered, so a source that reads ahead of the strip is not held to the slowest collector.
-      // Anything still queued when this run ends is closed rather than left to the collector, which
-      // by then has stopped taking frames.
       val arrivals = Channel<FrameResult>(Channel.UNLIMITED, onUndeliveredElement = { it.dispose() })
       val handle =
         try {
@@ -67,9 +57,6 @@ internal class ThumbnailDispatcher(
         } catch (
           @Suppress("TooGenericExceptionCaught") broken: Throwable,
         ) {
-          // A source that delivered some of the run and then threw leaves those frames queued with
-          // nobody about to collect them, and the loop below never starts to close them. Cancelling
-          // the channel runs the undelivered handler over everything already in it.
           arrivals.cancel()
           throw broken
         }
@@ -82,11 +69,6 @@ internal class ThumbnailDispatcher(
           } catch (
             @Suppress("TooGenericExceptionCaught") broken: Throwable,
           ) {
-            // Only a frame that reached nobody is this code's to close, and the collector's own
-            // context is what says which happened. A cancelled collector never ran its body, which
-            // is the ordinary case rather than a rare one: a strip scrolls past a position it
-            // already asked for. A collector still active took the frame and stopped the flow of
-            // its own accord, the way first() and take() do, so it is holding what it was handed.
             if (!currentCoroutineContext().isActive) (result as? FrameResult.Success)?.image?.close()
             throw broken
           }
@@ -103,8 +85,6 @@ internal class ThumbnailDispatcher(
         ?: return FrameResult.Failure(missing())
 
     return suspendCancellableCoroutine { continuation ->
-      // Null until requestThumbnail has returned one, which is where a source that answers on the
-      // calling thread lands. That case is released below instead.
       var issued: Cancellable? = null
       var delivered = false
 
@@ -113,12 +93,7 @@ internal class ThumbnailDispatcher(
           request,
         ) { result ->
           delivered = true
-          // Released once the frame lands as well as on cancellation, which is what
-          // [ThumbnailSource] promises a source: what one request held is freed through cancel()
-          // however that request ended.
           issued?.cancel()
-          // A frame resumed into a continuation that has since been cancelled never reaches the
-          // caller, and nothing else is left holding it.
           continuation.resume(result) { _, dropped, _ ->
             (dropped as? FrameResult.Success)?.image?.close()
           }

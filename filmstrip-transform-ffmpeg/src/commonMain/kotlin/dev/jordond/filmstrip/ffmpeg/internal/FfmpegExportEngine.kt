@@ -92,18 +92,12 @@ public class FfmpegExportEngine internal constructor(
   private val config: FfmpegConfig get() = runtime.config
   private val reportLock = Mutex()
 
-  // Held at its own graph type as well, since a preview opens the graph an export would run.
   internal val runs = EngineLowering(components.effectResolvers, ::grade, ::lower, ::run)
   override val lowering: EngineLowering<*> get() = runs
 
-  // Registered probers answer first, the way they do on every other engine, and ffprobe answers last. A copy opening
-  // is read the same way a source is and cached on the runtime as well, since one edit is negotiated to plan it, to
-  // resolve it for a preview and again to export it, and an answer that moved between those would open the three in
-  // different places.
   private val reads =
     PlanningReads(
       prober = chainedProber(components, last = FfmpegProber(runtime)),
-      // Every negotiation settles its own encoder through plannedDevice, so this read encodes nothing.
       readDevice = { CapabilitiesResult.Success(foundToolchain().unmeasuredDevice()) },
       readOpening = ::openingAtOrBefore,
     )
@@ -116,7 +110,6 @@ public class FfmpegExportEngine internal constructor(
       try {
         withContext(Dispatchers.IO) { readablePath(source, runtime.bytesRoot) }
       } catch (_: MediaBytesFileFailure) {
-        // The planner resolves the same path next and refuses with the reason.
         null
       } ?: return OpeningRead.At(null)
     return when (val read = runtime.syncSampleAtOrBefore(foundToolchain(), path, cut)) {
@@ -125,8 +118,6 @@ public class FfmpegExportEngine internal constructor(
     }
   }
 
-  // Whether the last toolchain answer reported was one with binaries in it, or null before any was.
-  // A missing toolchain is looked for again on every call, so one installed later is announced too.
   private var reportedAvailable: Boolean? = null
 
   override suspend fun capabilities(): CapabilitiesResult =
@@ -141,13 +132,6 @@ public class FfmpegExportEngine internal constructor(
 
   override fun parityOf(specId: EffectId): EffectParity? = FfmpegParity.of(specId)
 
-  /**
-   * Resolves the binaries, announcing what was found the first time anything asks.
-   *
-   * The banner is the thing a desktop bug report is asked for and the only place it exists is the
-   * output of the spawn that resolved the toolchain, which nothing else returns. A toolchain that was
-   * missing and then turns up is announced again, once, when it does.
-   */
   private suspend fun toolchain(): ToolchainResult {
     val result = runtime.toolchain()
     val available = result is ToolchainResult.Available
@@ -215,7 +199,6 @@ public class FfmpegExportEngine internal constructor(
     val askOf = { device: DeviceCapabilities ->
       Ask(spec, device, read.infos, read.openings, layoutSize, grade, previewClock = previewClock)
     }
-    // A source this backend cannot open is refused by the lowering before any device is read, so nothing is measured.
     val reading = EncoderReading(toolchain).takeIf { planner.opensSources(composition) }
     reading?.settle(runtime) { planner.encoderAskOf(composition, askOf(it)) }?.let { planned ->
       if (planned is PlannedDevice.Refused) return refusedLowering(planned.error)
@@ -262,7 +245,6 @@ public class FfmpegExportEngine internal constructor(
           planner.fallbackEncoderAskOf(composition, askOf(it), export)
         }
       if (fallback is PlannedDevice.Refused) return refusedLowering(fallback.error)
-      // The plan this one falls back on asked its encoder for more than this one read, so both negotiate again.
       if (reading.revision == revision) break
     }
     if (lowered.export.fallbackCopyWindow != null) {
@@ -275,10 +257,6 @@ public class FfmpegExportEngine internal constructor(
     return LoweredExport(lowered.export, FfmpegRun(toolchain, graph, negotiated.adjustments))
   }
 
-  /**
-   * [ask] with the video packets of the copy it plans read in through [withCopyPackets], for a copy whose window ends
-   * before its source does.
-   */
   private suspend fun askWithCopyPackets(
     toolchain: Toolchain,
     planner: FfmpegPlanner,
@@ -300,7 +278,6 @@ public class FfmpegExportEngine internal constructor(
     try {
       withContext(Dispatchers.IO) { readablePath(source, runtime.bytesRoot) }
     } catch (_: MediaBytesFileFailure) {
-      // The planner resolves the same path next and refuses with the reason.
       null
     }
 
@@ -339,12 +316,9 @@ public class FfmpegExportEngine internal constructor(
     }
   }
 
-  // The reads only run once lower has found a toolchain, and the locator holds on to one it found.
   private suspend fun foundToolchain(): Toolchain =
     checkNotNull((runtime.toolchain() as? ToolchainResult.Available)?.toolchain) { NO_TOOLCHAIN }
 
-  // channelFlow rather than flow: the reader callbacks run on their own coroutines, and progress that only arrives
-  // once the process has exited is a progress bar that jumps from nothing to done.
   private fun run(
     graph: FfmpegRun,
     plan: ExportPlan,
@@ -358,8 +332,6 @@ public class FfmpegExportEngine internal constructor(
   ) {
     val (toolchain, planned, adjustments) = graph
 
-    // ffmpeg opens its inputs and its output only once it runs, and a missing file reads the same from either side on
-    // every release, so both are looked for here before anything is spawned.
     val extension = plan.output.container.fileExtension(audioOnly = plan.composition.audio == AudioSpec.AudioOnly)
     val sink =
       when (val resolved = Scratch.resolveSink(to, extension)) {
@@ -413,7 +385,6 @@ public class FfmpegExportEngine internal constructor(
           onStderr = stderr::accept,
         )
 
-      // ffmpeg reads a feed that failed as a stream that ended, and can exit cleanly on a short file.
       chosen.feeds?.failure()?.let {
         val error = classifyExit(LIVE_FEED_FAILED, liveFeedFailure(it), outputPath)
         components.attachFailure(error, ffmpegExitFailure(LIVE_FEED_FAILED))
@@ -421,7 +392,6 @@ public class FfmpegExportEngine internal constructor(
       }
 
       if (exitCode != 0) {
-        // Looked for again, since a file can go between the check above and ffmpeg opening it.
         val error =
           classifyExit(
             exitCode = exitCode,
@@ -445,8 +415,6 @@ public class FfmpegExportEngine internal constructor(
           }
         }
 
-      // ffmpeg falls back silently when it cannot honour a request, so the exit code is not enough. The probe is on
-      // the critical path anyway, because Success carries a MediaInfo.
       drift(plan, written)?.let {
         return send(ExportStatus.Failure(FilmstripError.Underlying(null, it)))
       }
@@ -464,12 +432,9 @@ public class FfmpegExportEngine internal constructor(
     }
   }
 
-  // Memoised on the runtime, so every engine built over one config reaches the ladder that was
-  // already measured.
   private suspend fun device(toolchain: Toolchain): CapabilitiesResult =
     runtime.capabilities { runtime.measureCapabilities(toolchain) }
 
-  // What an export runs: the graph, the toolchain it was lowered for, and what the negotiation changed to get there.
   internal data class FfmpegRun(
     val toolchain: Toolchain,
     val invocation: Invocation,

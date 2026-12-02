@@ -17,11 +17,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Probes an MP4 whose AAC track opens on an encoder delay its edit list skips, through a path, a file URI, a
- * `content://` URI and bytes, and checks each reports the length the movie header gives. The same track written as a
- * fragmented file reports the length core reads off its fragments.
- */
 class PrimedAudioProbeAndroidMediaTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
   private val file =
@@ -57,7 +52,6 @@ class PrimedAudioProbeAndroidMediaTest {
       durationOf(MediaSource.ofUri(PrimedAudioProvider.SEEKABLE)) shouldBe PrimedAudio.presentedLength
     }
 
-  // A pipe has no size to walk, so whatever the probe says comes from the retriever alone.
   @Test
   fun aContentUriThatCannotSeekIsLeftToTheRetriever() =
     runTest {

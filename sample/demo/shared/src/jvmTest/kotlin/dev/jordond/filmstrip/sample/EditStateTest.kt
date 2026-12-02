@@ -25,9 +25,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * What the editor's knobs author, checked without a composition on screen.
- */
 class EditStateTest {
   @Test
   fun `every color knob reaches the composition in the order the pipeline runs them`() {

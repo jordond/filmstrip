@@ -11,13 +11,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import platform.Foundation.NSProcessInfo
 import kotlin.math.abs
 
-/**
- * Why the eight-bit centre ImageIO decodes [bytes] to sits further than [AppleStillSamples.TOLERANCE] from every one of
- * the [decodes] given for it, or null when it lands on one. A decode unmeasured here is the miss instead, so a test
- * reading many stills reports each.
- *
- * @param decodes The decodes Apple's decoder may hand back, given the texel ImageIO handed back here.
- */
 internal fun imageIoMiss(
   name: String,
   bytes: ByteArray,
@@ -36,10 +29,6 @@ internal fun imageIoMiss(
 internal fun osBuild(): String =
   "${NSProcessInfo.processInfo.operatingSystemVersionString}${if (isSimulator()) " simulator" else ""}"
 
-/**
- * [bytes] with their codestream and `nclx` stating [matrix], the way the overlay raster hands a still under [nclx] to
- * ImageIO. A still already under [matrix] goes through [heifWithExplicitCodestreamColor] alone.
- */
 internal fun landedBytes(
   bytes: ByteArray,
   nclx: CicpTag,

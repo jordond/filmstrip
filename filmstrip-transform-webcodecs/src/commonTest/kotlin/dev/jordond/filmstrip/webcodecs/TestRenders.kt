@@ -29,9 +29,6 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * The render the planner lowers [composition] to, the same one an export of it would run.
- */
 internal suspend fun renderOf(
   composition: Composition,
   spec: ExportSpec = ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None),
@@ -40,17 +37,8 @@ internal suspend fun renderOf(
   return browserRenderOf(resolved, composition)
 }
 
-/**
- * An H.264 export that leaves the audio codec to the planner, which picks one this browser encodes and the file
- * carries.
- */
 internal fun autoAudioSpec(): ExportSpec = ExportSpec(videoCodec = VideoCodec.H264)
 
-/**
- * The audio codec an export of [composition] under [spec] writes, read off the plan this browser makes for it.
- *
- * Every caller has audio to hear, so a plan that writes none fails the test here.
- */
 internal suspend fun plannedAudioOf(
   composition: Composition,
   spec: ExportSpec,
@@ -60,9 +48,6 @@ internal suspend fun plannedAudioOf(
   return codec
 }
 
-/**
- * Checks that the file behind [success] carries its audio in [planned].
- */
 internal fun shouldCarryAudioIn(
   success: ExportStatus.Success,
   planned: AudioCodec,
@@ -73,10 +58,6 @@ internal fun shouldCarryAudioIn(
   }
 }
 
-/**
- * An engine reading this browser's own encoders with only Opus left for audio, which is what a browser without AAC
- * reports.
- */
 internal fun opusOnlyEngine(): BrowserExportEngine =
   BrowserExportEngine(
     ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
@@ -91,10 +72,6 @@ internal fun opusOnlyEngine(): BrowserExportEngine =
     )
   }
 
-/**
- * One flat grey frame of [width] by [height] at output slot [index] of a [frameRate] grid, for a test
- * that feeds an encoder directly. The caller closes it.
- */
 internal fun greyFrame(
   index: Int,
   width: Int = 64,

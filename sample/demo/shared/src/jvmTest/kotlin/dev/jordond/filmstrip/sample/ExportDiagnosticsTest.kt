@@ -28,9 +28,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a run writes to the session log that a bug report is built from.
- */
 @OptIn(InternalFilmstripApi::class)
 class ExportDiagnosticsTest {
   @Test

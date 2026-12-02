@@ -9,10 +9,6 @@ import io.kotest.matchers.shouldBe
 import platform.CoreMedia.kCMVideoCodecType_HEVC
 import kotlin.test.Test
 
-/**
- * The codec-membership decision that picks which encoder gets probed for HDR, kept separate from
- * the VideoToolbox call it feeds so it can be asserted without a real session.
- */
 class HdrProbeTest {
   @Test
   fun `a device that lists no ladder codec is never probed`() {

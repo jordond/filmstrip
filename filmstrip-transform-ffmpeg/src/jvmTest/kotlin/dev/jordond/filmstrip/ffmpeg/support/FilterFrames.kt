@@ -45,12 +45,6 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * Draws a composition with a filter in it and hands back the RGBA frames, read off the preview pump or off a written
- * file.
- *
- * The preview runs the export's own graph, so a pump frame is what an export encodes before the encoder touches it.
- */
 internal class FilterFrames(
   extraResolver: EffectResolver? = null,
   listener: DiagnosticListener? = null,
@@ -77,18 +71,12 @@ internal class FilterFrames(
       extraResolver?.let { addEffectResolver(it) }
     }
 
-  /**
-   * One track holding [clips], with [effects] on the composition.
-   */
   fun composition(
     clips: List<Clip>,
     effects: List<EffectSpec> = emptyList(),
     fill: Fill = Fill.Solid(OPAQUE_BLACK),
   ) = Composition(listOf(Track(clips)), effects, fill = fill)
 
-  /**
-   * The first [count] frames the preview draws from [at].
-   */
   suspend fun frames(
     composition: Composition,
     at: Duration,
@@ -97,10 +85,6 @@ internal class FilterFrames(
     grade: ResolvedHdr? = null,
   ): List<ByteArray> = framesAs(composition, at, count, spec, grade) { it }
 
-  /**
-   * What [read] makes of each of the first [count] frames the preview draws from [at]. Only the frame being read is
-   * held, so a long run of large frames costs one frame of heap.
-   */
   suspend fun <T> framesAs(
     composition: Composition,
     at: Duration,
@@ -122,10 +106,6 @@ internal class FilterFrames(
     }
   }
 
-  /**
-   * The frame [slot] frames after the first one the preview draws from [at]. The frames before it are read and
-   * dropped one at a time.
-   */
   suspend fun frameAt(
     composition: Composition,
     at: Duration,
@@ -138,9 +118,6 @@ internal class FilterFrames(
     return last.shouldNotBeNull()
   }
 
-  /**
-   * Opens the preview of [composition] at [at] for a test that drives or closes it itself.
-   */
   suspend fun opened(
     composition: Composition,
     at: Duration = Duration.ZERO,
@@ -151,9 +128,6 @@ internal class FilterFrames(
       .stream
       .shouldBeInstanceOf<FfmpegPreviewStream>()
 
-  /**
-   * What [composition] lowers to, before a form is chosen to run.
-   */
   suspend fun invocationOf(composition: Composition): Invocation =
     engine.runs
       .lowered(composition, ExportSpec(), null)
@@ -161,9 +135,6 @@ internal class FilterFrames(
       .shouldNotBeNull()
       .invocation
 
-  /**
-   * Runs an export of [composition] to [output] through this engine, and hands back every status it reported.
-   */
   suspend fun exportStatuses(
     composition: Composition,
     output: File,
@@ -172,9 +143,6 @@ internal class FilterFrames(
     return engine.export(plan, MediaSink.of(output.absolutePath)).toList()
   }
 
-  /**
-   * The filter graph [frames] runs for [composition].
-   */
   suspend fun graphOf(
     composition: Composition,
     spec: ExportSpec = ExportSpec(),
@@ -187,10 +155,6 @@ internal class FilterFrames(
     return invocation.filterGraph
   }
 
-  /**
-   * Frame [slot] of the graph [frames] runs, as 8 bit limited range BT.709 planes with no conversion to RGBA after it.
-   * A graph that already writes those codes hands them over as they are.
-   */
   suspend fun planesAt(
     composition: Composition,
     slot: Int,
@@ -200,10 +164,6 @@ internal class FilterFrames(
       Yuv420Frame(width, height, bytes)
     }
 
-  /**
-   * The luma plane of frame [slot] of the graph [frames] runs at a kept grade [spec], as the ten-bit codes the graph
-   * writes, rows from the top.
-   */
   suspend fun tenBitLumaAt(
     composition: Composition,
     slot: Int,
@@ -254,19 +214,12 @@ internal class FilterFrames(
     }
   }
 
-  /**
-   * Exports [composition] at [spec] and reads the frame in output slot [slot] back out of the file.
-   */
   suspend fun exportedFrame(
     composition: Composition,
     slot: Int,
     spec: ExportSpec,
   ): ByteArray = exportedFrames(composition, listOf(slot), spec).single()
 
-  /**
-   * Exports [composition] at [spec] once and reads the frame in each of [slots] back out of the file, in the order
-   * given.
-   */
   suspend fun exportedFrames(
     composition: Composition,
     slots: List<Int>,
@@ -281,11 +234,6 @@ internal class FilterFrames(
     return slots.map { rgbaOf(output, opensOn(it, plan), size.width * size.height * RGBA) }
   }
 
-  /**
-   * A lossless clip of a [width] by [height] picture, each column drawn by [source] from its centre's fraction of the
-   * width, so a read holds the picture and not an encoder's idea of it. It is stored in [pixelFormat] and [range], and
-   * on BT.601's matrix tagged with SMPTE C primaries when [onSmpteC] is set.
-   */
   fun clipOf(
     width: Int,
     height: Int,
@@ -343,9 +291,6 @@ internal class FilterFrames(
     return Clip(MediaSource.of(video.path), effects = effects)
   }
 
-  /**
-   * A lossless clip holding these exact plane codes, one column each, written with no conversion on the way in.
-   */
   fun clipOfPlanes(
     width: Int,
     height: Int,
@@ -383,7 +328,6 @@ internal class FilterFrames(
         "${width}x$height",
         "-r",
         "$FILTER_RATE",
-        // Named on the input as well, or ffmpeg converts to reach the output's range and floors a super-black code.
         "-colorspace",
         "bt709",
         "-color_range",
@@ -446,7 +390,6 @@ internal class FilterFrames(
   }
 }
 
-// How far a frame drawn under a Pixel reads from its reference after rounding through gbrap and back.
 internal const val PIXEL_CODES = 4
 
 internal const val PLANES_FORMAT = "yuv420p"
@@ -460,7 +403,6 @@ internal const val MID = 512
 
 internal const val FILTER_RATE = 30
 
-// A mov keeps a frame's exact time, which a mkv rounds to a millisecond, and needs its tags asked for.
 private val MOV_COLOUR_TAGS =
   arrayOf("-movflags", "+write_colr", "-color_primaries", "bt709", "-color_trc", "bt709")
 internal const val RGBA = 4
@@ -468,9 +410,6 @@ internal const val BYTE = 0xFF
 internal const val FULL = 255.0
 internal const val OPAQUE_BLACK = 0xFF000000.toInt()
 
-/**
- * The channel [channel] of the pixel at [x] and [y] in a frame [width] wide.
- */
 internal fun ByteArray.channelAt(
   width: Int,
   x: Int,

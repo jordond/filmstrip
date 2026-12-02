@@ -19,15 +19,6 @@ import dev.jordond.filmstrip.picture.png.pngSamples
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 
-/**
- * Reads an APNG into its frames, rebuilding each as a standalone PNG and decoding it with `pngSamples`.
- *
- * A file with no `acTL` ahead of its image data, or with one frame, is a still. The default image is left out when it
- * has no `fcTL`, since then it is not a frame. Every chunk ahead of the image data, such as the palette and the color
- * chunks, is carried into each frame's PNG. `IHDR`, `acTL`, `fcTL`, `fdAT` and image data must pass their CRC, their
- * sequence numbers must run from zero without a gap, the frames must number what `acTL` says and the file must reach
- * `IEND`.
- */
 internal fun ByteView.readApng(ceiling: Long): AnimatedRead {
   val parts = ApngParts()
   try {
@@ -173,8 +164,6 @@ private fun ByteView.frameOf(chunk: PngChunk): ApngFrame {
   return ApngFrame(region, (numerator * NANOS_PER_SECOND / denominator).nanoseconds, disposal, blend)
 }
 
-// The PNG a frame is on its own, the header sized to the frame, the chunks carried from ahead of the image data and the
-// frame's data as image data.
 private fun standalone(
   file: ByteView,
   parts: ApngParts,

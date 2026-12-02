@@ -23,14 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/**
- * How a story is exported: no taller than [STORY_MAX_HEIGHT], everything else left to the backend.
- */
 internal val STORY_SPEC: ExportSpec = ExportSpec(heightPx = STORY_MAX_HEIGHT)
 
-/**
- * Where an export stands.
- */
 internal sealed interface ExportPhase {
   data object Idle : ExportPhase
 
@@ -49,12 +43,6 @@ internal sealed interface ExportPhase {
   ) : ExportPhase
 }
 
-/**
- * Runs a story's export and reports where it stands.
- *
- * @param filmstrip Plans and exports.
- * @param scope Runs the export, and cancels it with whatever owns the scope.
- */
 @Stable
 internal class StoryExport(
   private val filmstrip: Filmstrip,
@@ -65,12 +53,6 @@ internal class StoryExport(
 
   private var job: Job? = null
 
-  /**
-   * Exports [composition] with the story [overlays] bakes drawn over it. Nothing happens while an export is already
-   * running.
-   *
-   * @param overlays Bakes the story's elements, which is the stage's state in the app.
-   */
   fun start(
     composition: Composition,
     overlays: OverlayBaker,
@@ -82,9 +64,6 @@ internal class StoryExport(
       scope.launch { run(composition, overlays) }
   }
 
-  /**
-   * Stops a running export and lets go of a finished one's file.
-   */
   fun close() {
     job?.cancel()
     job = null
@@ -136,7 +115,6 @@ private fun Verdict.runnable(): ExportPlan? =
     is Verdict.Incapable -> withoutUnsupported?.plan
   }
 
-// A stage that left mid-bake is back by the time this is read, so the line asks for another go.
 private fun Verdict.refusal(): String {
   val reasons = (this as? Verdict.Incapable)?.reasons.orEmpty()
   val bake = reasons.filterIsInstance<FilmstripError.OverlayBakeFailed>().firstOrNull()

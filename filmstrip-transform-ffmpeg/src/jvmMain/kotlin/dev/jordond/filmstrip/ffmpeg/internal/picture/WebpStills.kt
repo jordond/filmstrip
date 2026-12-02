@@ -11,32 +11,15 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/**
- * How a still WebP codes its picture, which decides what ffmpeg is asked to hand back for it.
- */
 internal sealed interface WebpStill {
-  /**
-   * A `VP8L` picture, which ffmpeg decodes to the exact samples it stores.
-   */
   data object Lossless : WebpStill
 
-  /**
-   * A `VP8 ` picture of [size], which is read as the decoder's own planes and converted by core.
-   *
-   * @property size The size the frame header of the picture gives.
-   * @property alpha Whether an `ALPH` chunk comes with it.
-   */
   class Lossy(
     val size: Size,
     val alpha: Boolean,
   ) : WebpStill
 }
 
-/**
- * The [WebpStill] that [bytes] are, or null when they are not a still WebP whose coding this reads.
- *
- * An animated file, one with no picture chunk and one whose `VP8 ` frame header is not a key frame are not.
- */
 internal fun webpStillOf(bytes: ByteArray): WebpStill? {
   if (bytes.size < WEBP_HEADER || !bytes.tagAt(0, "RIFF") || !bytes.tagAt(WEBP_FORM, "WEBP")) return null
   val end = minOf(bytes.size.toLong(), RIFF_HEADER + bytes.le32(RIFF_SIZE))
@@ -71,18 +54,6 @@ private fun lossyOf(
   return if (width > 0 && height > 0) WebpStill.Lossy(Size(width, height), alpha) else null
 }
 
-/**
- * Decodes every still of [stills] with one ffmpeg child, each one's bytes handed over as an input of its own and each
- * picture written to an output of its own, so frames of different sizes need no common size.
- *
- * A [WebpStill.Lossless] picture comes back as a PNG and goes through [decodedPng], the way a single decode reads it. A
- * [WebpStill.Lossy] one comes back as the decoder's raw `yuv420p` or `yuva420p` planes, which [webpRgbaOf] converts the
- * way libwebp does, so no swscale conversion touches its color or its last column. The child runs on one thread per
- * input and is stopped at [deadline], a System.nanoTime.
- *
- * @return One result for each of [stills], in order. A child that fails or is stopped gives every one the same
- * answer.
- */
 @Throws(InterruptedException::class)
 internal fun decodedWebpStills(
   ffmpeg: String,
@@ -153,7 +124,6 @@ private fun decodedStill(
   return picture?.let { OverlayPictureRead.Read(it) } ?: OverlayPictureRead.Refused(NO_PICTURE)
 }
 
-// The picture the planes in [raw] make, or null when they are not the whole of the three or four planes of [still].
 private fun decodedPlanes(
   raw: ByteArray,
   still: WebpStill.Lossy,

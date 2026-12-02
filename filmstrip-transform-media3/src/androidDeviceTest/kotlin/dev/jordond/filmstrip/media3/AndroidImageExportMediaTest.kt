@@ -43,16 +43,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import androidx.media3.transformer.Composition as Media3Composition
 
-/**
- * Photos on the timeline, exported by media3 onto a real file and read back frame by frame.
- *
- * The still is a flat orange sheet, which is the one channel ordering no bar of the generated video
- * fixtures shares. Where a photo shares an export with those fixtures, what is measured is how much
- * more of a frame reads as the photo than of a frame from the clips either side, so whatever the
- * pattern was already drawing cancels out.
- *
- * Skipped where a case needs a video fixture and the build had no host ffmpeg to make one.
- */
 class AndroidImageExportMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -77,12 +67,6 @@ class AndroidImageExportMediaTest {
       eightBitFrameAt(written.file, PHOTO / 2).photoCoverage() shouldBeAbove COVERED
     }
 
-  /**
-   * The photo's own span, sampled in the middle of it and not only at its edges.
-   *
-   * An off-by-one in where a still is laid still puts the right pixels at the first and last frame
-   * of its span, so 40% through it is where a span that drifted shows up.
-   */
   @Test
   fun aVideoPhotoVideoCompositionPutsThePhotoInTheMiddleOfItsOwnSpan() =
     runTest(timeout = TIMEOUT) {
@@ -105,8 +89,6 @@ class AndroidImageExportMediaTest {
       closing.gainedOver(after, WHOLE_FRAME) shouldBeAbove COVERED
     }
 
-  // The arm a title card and a freeze frame both arrive on, which has no file for media3 to open
-  // until the backend writes one.
   @Test
   fun aStillHandedOverAsBytesIsExportedTheSameAsOneOnDisk() =
     runTest(timeout = TIMEOUT) {
@@ -118,7 +100,6 @@ class AndroidImageExportMediaTest {
       eightBitFrameAt(written.file, PHOTO / 2).photoCoverage() shouldBeAbove COVERED
     }
 
-  // A still has no samples to clip, so a trim over one is a shorter hold and nothing else.
   @Test
   fun aTrimmedStillIsHeldForTheLengthTheTrimKept() =
     runTest(timeout = TIMEOUT) {
@@ -130,8 +111,6 @@ class AndroidImageExportMediaTest {
       eightBitFrameAt(written.file, 1.seconds).photoCoverage() shouldBeAbove COVERED
     }
 
-  // A still reports a codec no muxer can name, so the copy path is off the table before anything
-  // asks whether the rest of the composition would have taken it.
   @Test
   fun aCompositionCarryingAStillIsNeverCopied() =
     runTest(timeout = TIMEOUT) {
@@ -146,13 +125,6 @@ class AndroidImageExportMediaTest {
       withStill.path shouldBe ExportPath.Transcode
     }
 
-  /**
-   * A still whose slots are no whole number of milliseconds, followed by a clip.
-   *
-   * media3 counts a still's own field in whole milliseconds, and 31 slots at 30 fps are a third of one short of the
-   * next. The still is laid out by its exact length, so the clip after it opens on its own first slot and every sample
-   * of both sits on a slot.
-   */
   @Test
   fun theClipAfterAStillOpensOnItsOwnFirstSlot() =
     runTest(timeout = TIMEOUT) {
@@ -174,12 +146,6 @@ class AndroidImageExportMediaTest {
       }
     }
 
-  /**
-   * A still held a second at 30000/1001, followed by a clip.
-   *
-   * media3 generates a picture's frames at a whole rate, so the still and the clip after it are read sample by sample
-   * against the NTSC grid.
-   */
   @Test
   fun aStillHeldASecondAtAnNtscRateWritesASampleOnEverySlot() =
     runTest(timeout = TIMEOUT) {
@@ -195,12 +161,6 @@ class AndroidImageExportMediaTest {
       assertOnTheSlots(videoSampleTimes(written.file), (0 until outputSlotOf(2.seconds, rate)).toList(), rate)
     }
 
-  /**
-   * A still names its length twice on media3: whole milliseconds on the media item, microseconds on
-   * the edited item. The backend fills both from one span, so the two can only ever differ by the
-   * rounding between them and nothing it exports could say which one media3 laid the picture out by.
-   * Set far apart here, the length of the file that comes out names it.
-   */
   @Test
   fun aPhotoIsHeldForTheEditedItemsLengthAndNotTheImageFields() =
     runTest(timeout = TIMEOUT) {
@@ -225,9 +185,6 @@ class AndroidImageExportMediaTest {
       probed.duration shouldBeCloseTo PHOTO
     }
 
-  /**
-   * Runs [composition] straight on media3, without a plan in front of it, and returns what it wrote.
-   */
   private suspend fun transformed(composition: Media3Composition): File {
     val output = File(probe.context.cacheDir, "still-duration-contract.mp4").apply { delete() }
     val thread = HandlerThread("still-duration-contract").apply { start() }
@@ -270,9 +227,6 @@ class AndroidImageExportMediaTest {
     return output
   }
 
-  /**
-   * Runs [plan] and reads the file back the way a caller would.
-   */
   private suspend fun exported(plan: ExportPlan): Written {
     val file = probe.export(plan)
     val probed = probe.infoOf(MediaSource.of(file.path))
@@ -283,9 +237,6 @@ class AndroidImageExportMediaTest {
 
   private fun stillSource(duration: Duration) = MediaSource.Image(ImageSource.of(photoFile().path), duration)
 
-  /**
-   * A flat orange sheet the shape of the video fixtures, written into the cache once.
-   */
   private fun photoFile(): File {
     val file = File(probe.context.cacheDir, "image-export-photo.png")
     if (file.exists()) return file
@@ -306,32 +257,22 @@ class AndroidImageExportMediaTest {
       ((this - expected).absoluteValue <= DURATION_TOLERANCE) shouldBe true
     }
 
-  /**
-   * A finished export, as the file it landed in and what a probe made of it.
-   */
   private class Written(
     val file: File,
     val info: MediaInfo,
   )
 
   private companion object {
-    // What the fixture generator was asked for, so a change to it fails here rather than drifting.
     val CLIP_LENGTH = 2.seconds
     val PHOTO = 2.seconds
 
-    // Nowhere near the length the item names, so which of the two media3 read is unmistakable in
-    // the file that comes out.
     val DISAGREEING = 500.milliseconds
     const val FRAME_RATE = 30
 
-    // A still's length in slots at FRAME_RATE that is no whole number of milliseconds.
     const val STILL_SLOTS = 31L
 
-    // Far enough inside a span that the frame either side of a boundary is not what gets sampled.
     val EDGE = 200.milliseconds
 
-    // Neither end of the photo's span, and not the halfway point either, which a span laid an
-    // interval out could still land on.
     const val MIDDLE = 0.4
 
     const val PHOTO_WIDTH = 640
@@ -339,7 +280,6 @@ class AndroidImageExportMediaTest {
 
     val WHOLE_FRAME = Region(0f, 0f, 1f, 1f)
 
-    // A trim lands on frame boundaries, and a container's reported duration rounds.
     val DURATION_TOLERANCE = 150.milliseconds
   }
 }

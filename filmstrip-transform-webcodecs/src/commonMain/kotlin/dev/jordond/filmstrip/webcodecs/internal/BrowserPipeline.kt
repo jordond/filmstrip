@@ -8,16 +8,6 @@ import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-/**
- * The export itself: every clip demuxed, decoded, drawn through one WebGL pass, encoded and muxed,
- * with the composition's audio mixed and encoded alongside it.
- *
- * The video loop runs in Kotlin, one frame at a time, with backpressure, cancellation between frames
- * and a `try`/`finally` around every frame. Crossing the boundary once per frame costs a handle
- * reference, not a copy.
- *
- * @param framesOf Opens the decoded frames of one clip, or answers null when its source is unreadable.
- */
 internal class BrowserPipeline(
   private val render: BrowserRender,
   private val sources: SourceCache,
@@ -64,12 +54,6 @@ internal class BrowserPipeline(
     }
   }
 
-  /**
-   * Mixes the composition's audio into a file that carries no video track.
-   *
-   * No compositor is created and no clip is walked, so the run is the mix and nothing else. There
-   * are no frames to report against, which is why nothing here calls back with progress.
-   */
   private suspend fun runAudioOnly(): PipelineResult {
     val encoder = BrowserEncoder.open(render)
     var finished = false
@@ -98,12 +82,6 @@ internal class BrowserPipeline(
     ) { encoder.addAudio(it) }
   }
 
-  /**
-   * Encodes the fill once for each of the render's lead slots, from the start of the composition, so the picture opens
-   * where the audio mix does.
-   *
-   * @return How many frames went in, which is where the clips carry the count on from.
-   */
   private suspend fun encodeLead(
     compositor: BrowserCompositor,
     encoder: BrowserEncoder,
@@ -120,15 +98,6 @@ internal class BrowserPipeline(
     return render.leadFrames
   }
 
-  /**
-   * Walks one clip's output slots, which is where the requested frame rate is honoured: a slot is
-   * filled with whichever decoded frame sits closest to it, so a source at another rate is
-   * duplicated or dropped into place rather than passed through at its own rate.
-   *
-   * A clip that covers no slot is passed over without opening its source. After its own slots a clip walks its
-   * [RenderedClip.heldFrames] as well, each one the last covered slot drawn again at that slot's time and written at
-   * its own, so the finished frame holds still to the end of the composition.
-   */
   private suspend fun encodeClip(
     clip: RenderedClip,
     compositor: BrowserCompositor,
@@ -137,7 +106,6 @@ internal class BrowserPipeline(
     onProgress: suspend (Long, Double) -> Unit,
   ): Long {
     if (clip.frames == 0L) return encodedSoFar
-    // A solid shows one frame of its colour on every slot, so it opens no stream at all.
     val solid = clip.source as? MediaSource.Solid
     val stream =
       if (solid == null) framesOf(clip) ?: throw BrowserExportFailure(unreadableMessage(clip.source)) else null
@@ -192,9 +160,6 @@ internal class BrowserPipeline(
   }
 }
 
-/**
- * What one run produced: the file, and how many frames actually went into it.
- */
 internal class PipelineResult(
   val file: EncodedFile,
   val encodedFrames: Long,

@@ -14,10 +14,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 import kotlin.test.fail
 
-/**
- * Lays out the `meta`, `iprp` and `ipco` boxes of hand-built HEIFs in the ways a file may and checks that the drop and
- * [pictureOrientationOf] read the same boxes, so no result is handed over still turned.
- */
 class HeifMetaTest {
   private val ispe = fullBox("ispe", 0, 0, ByteArray(8))
   private val irot = box("irot", byteArrayOf(1))
@@ -78,7 +74,6 @@ class HeifMetaTest {
     if (pictureOrientationOf(this) != PictureOrientation.Normal) fail("A result of a $length byte file reads turned")
   }
 
-  // The hand-built layouts above and the HEIC shapes the drop tests use, each tagged on its primary item.
   private fun corpus(): List<ByteArray> {
     val transforms = listOf(irot)
     val shapes =
@@ -103,27 +98,23 @@ class HeifMetaTest {
       )
   }
 
-  // A HEIF whose first iprp holds an empty ipma and whose second holds the ipco and item 1's indices.
   private fun laterIpco(indices: List<Int>): ByteArray {
     val later = box("iprp", box("ipco", ispe, irot), ipma(listOf(1 to indices)))
     return file(meta(box("iprp", ipma(emptyList())), later))
   }
 
-  // A HEIF whose one iprp holds the first and second ipco and then item 1's indices.
   private fun twoIpcos(
     first: ByteArray,
     second: ByteArray,
     indices: List<Int>,
   ): ByteArray = file(meta(box("iprp", first, second, ipma(listOf(1 to indices)))))
 
-  // An AVIF of an ftyp and then each of metas.
   private fun file(vararg metas: ByteArray): ByteArray =
     bytes {
       raw(ftyp("avif", "mif1"))
       metas.forEach { raw(it) }
     }
 
-  // A meta box holding an hdlr, a pitm naming item 1 and then children.
   private fun meta(vararg children: ByteArray): ByteArray =
     fullBox("meta", 0, 0, fullBox("hdlr", 0, 0, ByteArray(21)), fullBox("pitm", 0, 0, bytes { u16(1) }), *children)
 

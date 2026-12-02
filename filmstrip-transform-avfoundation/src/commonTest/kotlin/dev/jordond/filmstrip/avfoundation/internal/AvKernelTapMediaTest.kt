@@ -44,13 +44,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What an [AvKernelTap] does to a composition track's audio, with the mix read through a reader so the samples can be
- * held to the frame.
- *
- * [TimelineBursts] replaces the track's sound with bursts on the composition timeline, so where a burst is read says
- * which position the tap handed its kernels and how loud it is says what ran after the tap.
- */
 class AvKernelTapMediaTest {
   @Test
   fun aTapLaysItsBurstsOnTheCompositionTimeline() {
@@ -81,8 +74,6 @@ class AvKernelTapMediaTest {
     audio.shouldHearBursts(0..2, LOUD * QUARTER)
   }
 
-  // A tap is handed nothing ahead of the block, so it cannot take the latency out. Every block still comes back
-  // whole, and the track plays late by exactly what the kernels hold.
   @Test
   fun aTapPlaysLateByItsKernelsLatency() {
     val plain = edit(at = Duration.ZERO).read(TapSpan(TimeRange.of(Duration.ZERO, LENGTH), bursts()))
@@ -96,8 +87,6 @@ class AvKernelTapMediaTest {
     audio.onsets().drop(1) shouldBe plain.onsets().drop(1).map { it + LATENCY_FRAMES }
   }
 
-  // The track's audio starts a second in, so the first bursts fall where the track has nothing. AVFoundation hands
-  // the tap silence there, and an effect that makes sound of its own is heard through the gap.
   @Test
   fun aTapRunsAcrossAnEmptyEdit() {
     val edit = edit(at = 1.seconds)
@@ -120,8 +109,6 @@ class AvKernelTapMediaTest {
     edit.read(tap).shouldHearBursts(0..2, QUARTER)
   }
 
-  // A plan resolves its effects again on every change, so a swap is handed new objects for effects that did not
-  // change. A prepared tap keeps the kernels it has for those, and what they hold.
   @Test
   fun aSwapToTheEffectsASpanAlreadyRunsKeepsItsKernels() {
     var built = 0
@@ -190,7 +177,6 @@ class AvKernelTapMediaTest {
     }
   }
 
-  // The fixture's tone from [TRIM_START] for [LENGTH], laid on one composition track at [at].
   private fun edit(at: Duration): Edit {
     val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(fixture(TONE)), options = null)
     val source = asset.tracksWithMediaType(AVMediaTypeAudio).first() as AVAssetTrack
@@ -204,7 +190,6 @@ class AvKernelTapMediaTest {
   private fun delayed() =
     bursts() + ResolvedAudioEffect(EffectId("delay"), PlatformAudioEffect { DelayKernel(it, LATENCY_FRAMES) })
 
-  // The frame each run of sound opens on, a run being closed by a stretch of silence.
   private fun AudioProbe.onsets(): List<Int> {
     val onsets = mutableListOf<Int>()
     var quiet = QUIET_RUN

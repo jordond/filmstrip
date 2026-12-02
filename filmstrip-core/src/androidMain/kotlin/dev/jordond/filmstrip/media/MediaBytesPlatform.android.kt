@@ -44,8 +44,6 @@ internal actual fun removeEntry(path: Path) {
   Os.remove(path.toString())
 }
 
-// kotlinx-io moves through java.nio.file, which is API 26, and refuses below it. File.renameTo is rename(2) on every
-// level, which is atomic and replaces the target.
 internal actual fun moveOnto(
   source: Path,
   target: Path,
@@ -54,7 +52,6 @@ internal actual fun moveOnto(
   if (!moved) throw IOException("Could not move $source onto $target.")
 }
 
-// The cache directory is the app's own, and no other user can reach it.
 internal actual fun ensurePrivateDirectory(directory: Path) {
   creatingThroughRaces(directory) { SystemFileSystem.createDirectories(directory) }
 }

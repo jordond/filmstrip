@@ -1,6 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
-// A Dokka plugin that leaves @InternalFilmstripApi declarations out of the API reference.
 plugins {
   id("filmstrip.internal")
   alias(libs.plugins.multiplatform)
@@ -15,7 +14,6 @@ kotlin {
 
   jvm {
     compilerOptions {
-      // Dokka runs the plugin on its own Kotlin stdlib, which is older than the one this build compiles with.
       apiVersion.set(KotlinVersion.KOTLIN_2_2)
       languageVersion.set(KotlinVersion.KOTLIN_2_2)
     }

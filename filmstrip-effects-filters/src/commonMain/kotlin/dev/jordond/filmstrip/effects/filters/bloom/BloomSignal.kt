@@ -8,15 +8,11 @@ import dev.jordond.filmstrip.effects.filters.internal.smoothstep
 import kotlin.math.max
 import kotlin.math.min
 
-// How much of the blurred response is laid over the frame at an intensity of 1.
 internal const val BLOOM_GAIN = 1.5
 
-// How far above the threshold a luma has to sit to give its whole colour. The knee ends at white when the threshold
-// sits closer to it than that, and stays at least BLOOM_KNEE_FLOOR wide so the response is defined at a threshold of 1.
 internal const val BLOOM_KNEE = 0.2
 internal const val BLOOM_KNEE_FLOOR = 0.01
 
-// The blur's sigma as a fraction of the frame width, at a spread of 0 and what a spread of 1 adds to it.
 internal const val BLOOM_SIGMA_MIN = 0.01
 internal const val BLOOM_SIGMA_REACH = 0.03
 

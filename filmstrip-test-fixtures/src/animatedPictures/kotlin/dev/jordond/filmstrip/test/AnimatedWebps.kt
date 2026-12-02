@@ -5,18 +5,7 @@ import dev.jordond.filmstrip.test.AnimatedPictures.Blend
 import dev.jordond.filmstrip.test.AnimatedPictures.Disposal
 import dev.jordond.filmstrip.test.AnimatedPictures.Op
 
-/**
- * Writes the operation lists of [AnimatedPictures] as animated WebP files, the `ANMF` container assembled in Kotlin
- * around the frame chunks `cwebp` made.
- */
 public object AnimatedWebps {
-  /**
-   * The bytes of an animated WebP of [canvas] holding [ops].
-   *
-   * @param loops The count `ANIM` stores, where zero is forever.
-   * @throws IllegalArgumentException when a tile has no WebP, a frame is laid on an odd texel, or a frame disposes to
-   * `Previous`, which a WebP has no way to say.
-   */
   public fun bytes(
     canvas: Size,
     ops: List<Op>,
@@ -38,12 +27,6 @@ public object AnimatedWebps {
     return ascii("RIFF") + le32(body.size) + body
   }
 
-  /**
-   * The bytes of the still WebP a reader must make of the frame chunks [chunks] of a [width] by [height] picture.
-   *
-   * A frame with an `ALPH` chunk ahead of its `VP8 ` chunk needs a `VP8X` header carrying the alpha flag and the size.
-   * Any other frame is its chunks behind a RIFF header.
-   */
   public fun still(
     chunks: ByteArray,
     width: Int,
@@ -56,9 +39,6 @@ public object AnimatedWebps {
     return ascii("RIFF") + le32(body.size) + body
   }
 
-  /**
-   * The frame chunks of [op]'s tile.
-   */
   public fun chunksOf(op: Op): ByteArray = requireNotNull(op.tile.webp) { "${op.tile} has no WebP." }.hexBytes()
 
   private fun anmf(op: Op): ByteArray {

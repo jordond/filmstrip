@@ -38,7 +38,6 @@ class PassProbeTest {
     packets[2].duration shouldBe null
   }
 
-  // A file ends its picture where the last frame stops showing, in display order, whatever is read after it.
   @Test
   fun `a picture that stops under the end ends where its last packet stops showing`() {
     val short = listing(video(0, 0, key = true), video(80, 40), video(40, 80), audio(500), audio(1_500))
@@ -84,7 +83,6 @@ class PassProbeTest {
     entry.outpoint shouldBe null
   }
 
-  // The list stops an entry at the first packet at or past its outpoint, so the last packet kept sits just under it.
   @Test
   fun `a later packet decoding at or past the end proves the last one and the outpoint sits just past it`() {
     val text = listing(video(0, 0, key = true), video(40, 40), video(80, 80), video(120, 120))
@@ -94,7 +92,6 @@ class PassProbeTest {
     entry.outpoint!! shouldBeGreaterThan LAST_KEPT
   }
 
-  // A picture held back shows under the end after a packet that shows past it was read, and both are kept.
   @Test
   fun `a held back picture under the end keeps the packet read ahead of it`() {
     val text =
@@ -158,7 +155,6 @@ class PassProbeTest {
     proven(text, opening = 499.milliseconds, stream = SOUND).landed shouldBe false
   }
 
-  // A picture packet read after the sound's last one is cut, which costs nothing since only the sound is read.
   @Test
   fun `a later sound packet at or past the end proves the last one and the outpoint sits just past it`() {
     val text = listing(audio(0), video(0, 0, key = true), audio(980), video(990, 990), audio(1_000), audio(1_020))

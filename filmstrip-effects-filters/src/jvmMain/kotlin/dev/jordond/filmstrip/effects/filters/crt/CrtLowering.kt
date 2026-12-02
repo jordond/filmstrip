@@ -9,32 +9,11 @@ import dev.jordond.filmstrip.effects.RgbRoundTrip
 import dev.jordond.filmstrip.geometry.Size
 import java.lang.ref.WeakReference
 
-/**
- * The graph that draws a [Crt] on ffmpeg, on [frame], with every figure read from [CrtSignal] through [CrtFrames].
- *
- * The frames take a moment and a fair amount of memory to build, so every clip of one size and strength shares one
- * fragment for as long as anything holds it. The picture is scaled to [frame] first, since the maps are that size and
- * a clip with non-square pixels reaches here as it is stored.
- *
- * The way back to `yuva420p` is ffmpeg's frame format, and 4:2:0 cannot hold the mask's stripes of colour. Luma keeps
- * them and chroma keeps their mean over a sample. A frame comes out with its alpha as it read, opaque if it had none.
- */
 internal fun crtFragment(
   crt: Crt,
   frame: Size,
 ): FilterFragment = CrtFragments.of(crt, frame)
 
-/**
- * The branches that draw [CrtSignal.pixelAt] on a `gbrap16le` frame swscale widened from `gbrap` at the pad
- * [TUBE_READ], writing [TUBE_WRITE] at 65535 full scale.
- *
- * A read between pixels is four `remap`s of the corners around it and three `maskedmerge`s between them, on
- * premultiplied frames so a read between a picture and a clear bar weighs by alpha, with every plane of a share frame
- * holding the share so alpha moves with the colour. Past the frame the clamped columns and rows hold the edge pixel, as
- * a clamped texture does, so alpha comes from there. The gain carries colour to full scale through
- * [RgbRoundTrip.scaledOfWidened] and stops there, alpha lands back on its code through
- * [RgbRoundTrip.keptOfWidened], and coverage fades colour alone.
- */
 internal fun crtTube(
   params: CrtParams,
   frames: CrtFrames,
@@ -78,14 +57,8 @@ internal fun crtTube(
     FilterBranch(listOf("lit", "coverage"), listOf(onColour("A*B/$FULL_CODE")), listOf(TUBE_WRITE)),
   )
 
-/**
- * The pad [crtTube] reads.
- */
 internal const val TUBE_READ = "tubein"
 
-/**
- * The pad [crtTube] writes.
- */
 internal const val TUBE_WRITE = "tubeout"
 
 private object CrtFragments {
@@ -117,8 +90,6 @@ private object CrtFragments {
           crtTube(params, frames) +
           FilterBranch(
             listOf(TUBE_WRITE),
-            // swscale's way to 4:2:0 lands chroma up to 6 codes off the mean from sixteen bits and 2.4 from eight, so
-            // it starts on eight.
             RgbRoundTrip.toEightBits() + RgbRoundTrip.toCodes(),
             listOf("out"),
           ),
@@ -133,14 +104,11 @@ private const val GRAY_FORMAT = "gray16le"
 private val REMAP = FilterNode("remap")
 private val MERGE = FilterNode("maskedmerge")
 
-// A blend of [expression] on the colour planes. Alpha takes the top frame's samples as they are unless [alpha] gives
-// it an expression of its own.
 private fun onColour(
   expression: String,
   vararg alpha: Pair<String, String>,
 ): FilterNode = FilterNode("blend", "c0_expr" to expression, "c1_expr" to expression, "c2_expr" to expression, *alpha)
 
-// Every plane takes the one gray plane, so a merge moves alpha with the colour and no swscale step can move a share.
 private val ON_EVERY_PLANE =
   FilterNode(
     "mergeplanes",
@@ -181,6 +149,5 @@ private fun sourceOf(
     listOf(write),
   )
 
-// Named by demuxer so a path is only ever a path and never an image sequence's pattern.
 private fun movieOf(sidecar: Sidecar): FilterNode =
   FilterNode("movie", "filename" to sidecar.placeholder, "f" to "${sidecar.extension}_pipe")

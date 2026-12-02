@@ -140,8 +140,6 @@ public class CompositionBuilder public constructor() {
    * Freezes what has been described.
    */
   public fun build(): Composition {
-    // An edit written entirely as tracks has no primary clips, and an empty leading track would
-    // hand the output frame to nothing.
     val tracks =
       if (primary.isEmpty() && extraTracks.isNotEmpty()) {
         extraTracks.toList()

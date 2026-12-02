@@ -34,9 +34,6 @@ import platform.Foundation.NSFileWriteOutOfSpaceError
 import platform.Foundation.NSLocalizedDescriptionKey
 import kotlin.test.Test
 
-/**
- * How an `NSError` off a reader or a writer lands in filmstrip's own error model.
- */
 class AvErrorsTest {
   @Test
   fun `a protected or unsupported asset is not exportable`() {

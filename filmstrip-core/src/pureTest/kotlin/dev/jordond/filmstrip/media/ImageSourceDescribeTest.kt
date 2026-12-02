@@ -4,9 +4,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
-/**
- * How an image source is named in a message.
- */
 class ImageSourceDescribeTest {
   @Test
   fun aPathAndAnOrdinaryUriAreThemselves() {

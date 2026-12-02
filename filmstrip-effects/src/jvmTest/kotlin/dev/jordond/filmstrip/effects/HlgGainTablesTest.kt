@@ -20,11 +20,6 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.test.Test
 
-/**
- * The gain HLG scales scene light by, read off the tables the way lut1d reads them and held against core's.
- *
- * Every miss is counted in ten-bit codes of the signal the light encodes to, since that is what an export writes.
- */
 class HlgGainTablesTest {
   @Test
   fun `the gain read off the tables lands a pixel on the code core's display light does`() {
@@ -43,7 +38,6 @@ class HlgGainTablesTest {
     }
   }
 
-  // One table of every sixteen-bit level is what the warps replace. It has to miss, or this bound proves nothing.
   @Test
   fun `one plain table of the gain misses where the warped tables do not`() {
     val plain = DoubleArray(MAX_1D_LEVEL) { (it.toDouble() / LAST_NODE).pow(HLG_SYSTEM_GAMMA - 1.0) }
@@ -80,8 +74,6 @@ class HlgGainTablesTest {
     tables.size shouldBe 3
   }
 
-  // The luminance through both warps and the gain table, each read on the line between two entries in a float, the
-  // way lut1d reads a float plane.
   private fun tableGain(scene: DoubleArray): Double {
     val luminance = luminanceOf(scene).toFloat().toDouble()
     val first = lerp(HlgGainTables.FIRST_WARP.columns[0], luminance * LAST_NODE)
@@ -103,7 +95,6 @@ class HlgGainTablesTest {
   private fun luminanceOf(scene: DoubleArray): Double =
     BT2020_LUMA_R * scene[0] + BT2020_LUMA_G * scene[1] + BT2020_LUMA_B * scene[2]
 
-  // Display light as the ten-bit codes above black its HLG signal sits at, not rounded.
   private fun codesOf(nits: DoubleArray): DoubleArray {
     val scene = hlgSceneFromNits(nits)
     return DoubleArray(3) { hlgSignalFromScene(scene[it]) * TEN_BIT_LUMA_RANGE }
@@ -116,12 +107,10 @@ class HlgGainTablesTest {
     const val NEAR_BLACK_CODES = 1.0
     val BLUE = doubleArrayOf(0.0, 0.0, 1.0)
 
-    // Grey, each primary, and a color with every channel at a level of its own.
     val COLORS =
       listOf(doubleArrayOf(1.0, 1.0, 1.0), doubleArrayOf(1.0, 0.0, 0.0), doubleArrayOf(0.0, 1.0, 0.0), BLUE) +
         doubleArrayOf(0.9, 0.35, 0.6)
 
-    // A sixteen-bit level under a ten-bit code, the first codes off black, the middle of the range and its top.
     val CODES_ABOVE_BLACK =
       listOf(
         TEN_BIT_LUMA_RANGE.toDouble() / SIXTEEN_BIT_MAX,

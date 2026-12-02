@@ -13,13 +13,6 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * How a sink named by URI is routed, and the copy out to a target through the real content resolver.
- *
- * On a device because the routing is Android's own `Uri` parsing, which the host stubs do not answer.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a method name.
- */
 class Media3DestinationUriTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
   private val root = File(context.cacheDir, "media3-destination-uri").apply { mkdirs() }

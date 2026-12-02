@@ -48,35 +48,17 @@ public fun webCodecsFailure(error: Throwable): PlatformFailure {
   )
 }
 
-/**
- * A failure raised by a decoder or an encoder, carrying which one it was.
- *
- * Its message is the message of what was thrown, so wrapping it changes nothing a caller reads.
- *
- * @property role Whether a decoder or an encoder threw.
- * @property format The codec string it was opened with, when known.
- */
 internal class BrowserCodecFailure(
   val role: CodecRole,
   val format: String?,
   override val cause: Throwable,
 ) : Exception(cause.message, cause)
 
-/**
- * A decoder or an encoder, named so a failure raised while it runs says which one it was.
- *
- * @property role Whether it decodes or encodes.
- * @property format The codec string it was opened with, when known.
- */
 internal class CodecSite(
   val role: CodecRole,
   val format: String?,
 )
 
-/**
- * Runs [block] and rethrows anything it throws as a [BrowserCodecFailure] naming this site. A cancellation, and a
- * failure that already names its site, pass through as they are.
- */
 internal inline fun <T> CodecSite?.running(block: () -> T): T {
   if (this == null) return block()
   return try {
@@ -92,34 +74,16 @@ internal inline fun <T> CodecSite?.running(block: () -> T): T {
   }
 }
 
-/**
- * This track's decoder, named by the codec string it decodes.
- */
 internal suspend fun InputVideoTrack.decoderSite(): CodecSite =
   CodecSite(CodecRole.Decoder, getCodecParameterString().await()?.asString())
 
-/**
- * This track's decoder, named by the codec string it decodes.
- */
 internal suspend fun InputAudioTrack.decoderSite(): CodecSite =
   CodecSite(CodecRole.Decoder, getCodecParameterString().await()?.asString())
 
-/**
- * The JavaScript value [error] carries, or null when it is a Kotlin exception with none.
- */
 internal expect fun jsValueOf(error: Throwable): JsAny?
 
-/**
- * The `name` of [value] when it is a `DOMException`, or null for anything else.
- */
 internal expect fun domExceptionNameOf(value: JsAny): String?
 
-/**
- * The `cause` of [value], or null when it has none or the cause is not an object.
- */
 internal expect fun jsCauseOf(value: JsAny): JsAny?
 
-/**
- * [value] as JavaScript's `String()` writes it, which is `name: message` for an error.
- */
 internal expect fun describeJs(value: JsAny): String

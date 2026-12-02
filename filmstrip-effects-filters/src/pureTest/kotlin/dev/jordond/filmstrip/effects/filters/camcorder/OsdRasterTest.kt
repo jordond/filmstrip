@@ -10,9 +10,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where a [Camcorder] display lands in a frame and what colour its dots draw.
- */
 class OsdRasterTest {
   @Test
   fun `the layout lands the same fractions at 1080 and 360`() {
@@ -136,7 +133,6 @@ class OsdRasterTest {
     return osdLayout(width, height, Camcorder.DEFAULT_TEXT_SIZE).originOf(corner, 0, 1, line)
   }
 
-  // The pixel under the centre of a font dot.
   private fun OsdRaster.at(
     origin: DotOrigin,
     gx: Int,

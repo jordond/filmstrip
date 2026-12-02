@@ -21,12 +21,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * A picture tagged with a quarter turn on real media3, placed at the size the turn shows it at and drawn turned.
- *
- * The middle texel of each quadrant is held to [pictureSrgbCodes] of the texel [orientedSamples] lays there, so a
- * picture the export drew as stored, or placed at its stored size, misses.
- */
 class AndroidOverlayOrientationMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -57,7 +51,6 @@ class AndroidOverlayOrientationMediaTest {
       withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
     }
 
-  // The middle texel of each quadrant of a picture shown at width by height.
   private fun quadrantMiddles(
     width: Int,
     height: Int,

@@ -36,16 +36,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * An SD clip through an export, held to the colour `sdSourceDisplayed` says the clip displays as.
- *
- * A plan of one SD colour and no live pixel effect keeps its codes and tags, so the file displays the source's colour
- * through its own tags. A plan with anything else in it writes BT.709, which moves each SD clip's primaries as well as
- * its matrix. A clip with no tags stays that way, with its codes unmoved. Every read goes through one function, off the
- * file's own tags.
- *
- * The green bar is why these can fail, since the mid-range bars' primaries move by no more than the tolerance.
- */
 internal class FfmpegSdColorMediaTest : SdColorTestCase() {
   @Test
   fun `a clip tagged smpte 170m displays the same colour after an export`() =
@@ -143,8 +133,6 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       tagsOf(output) shouldBe BT709_TAGS
     }
 
-  // The tags come off the graph's frames alone, so every encoder the build ranks first for a codec has to write them.
-  // A build without one gets the codec fallback the planner names, and the file it writes is held to the same tags.
   @Test
   fun `an invert on an SD clip writes BT709 through the HEVC and VP9 encoders`() =
     runTest(timeout = TIMEOUT) {
@@ -269,7 +257,6 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       assertPreviewDisplayed(compositionOf { clip(buffer) }, sd, SMPTE_C_PRIMARIES, "a preview of the buffer")
     }
 
-  // The probe already read the file a buffer landed on, so an SD read of that one file spawns nothing of its own.
   @Test
   fun `an SD read of a buffer lands on the file its probe read under the runtime's root`() =
     runTest(timeout = TIMEOUT) {
@@ -302,7 +289,6 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       (read.indices.maxOf { abs(read[it] - shown[it]) } * MAX_CODE > SD_CODES).shouldBeTrue()
     }
 
-  // The colorspace filter refuses an odd picture, which only a chroma format with no subsampling can store.
   @Test
   fun `an odd sized SD clip exports and previews`() =
     runTest(timeout = TIMEOUT) {
@@ -326,8 +312,6 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       previewFrame(compositionOf { clip(MediaSource.of(source.absolutePath)) })
     }
 
-  // The first clip sets the frame, past the size a VideoToolbox player guesses BT.601 at. ffmpeg has no guess of its
-  // own, so the second clip's codes are what comes out.
   @Test
   fun `an untagged clip scaled up keeps its codes and stays untagged`() =
     runTest(timeout = TIMEOUT) {
@@ -424,7 +408,6 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       }
     }
 
-  // The planner folds these to the identity and takes them out, so the plan reads as one with no effect.
   private fun twoInverts(source: File): Composition =
     compositionOf {
       clip(MediaSource.of(source.absolutePath)) {

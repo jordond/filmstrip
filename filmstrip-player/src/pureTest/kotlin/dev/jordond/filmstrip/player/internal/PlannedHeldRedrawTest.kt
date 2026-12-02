@@ -49,7 +49,6 @@ class PlannedHeldRedrawTest {
     scope.testScheduler.advanceTimeBy(1.seconds)
     scope.runCurrent()
 
-    // The plan runs at 30 frames a second and a delay counts whole milliseconds, so 34 of them a frame.
     engine.heldRedraws shouldBeInRange 28..30
   }
 

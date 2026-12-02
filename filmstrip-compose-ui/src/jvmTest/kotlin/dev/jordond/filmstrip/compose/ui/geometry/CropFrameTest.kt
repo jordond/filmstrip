@@ -42,8 +42,6 @@ class CropFrameTest {
     val frame = CropFrame(Rect(0f, 0f, 800f, 400f))
     val rect = NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f)
 
-    // Right on the top-left corner, which is also well inside touch range of the top and left
-    // edges. The corner must still win.
     frame.handleAt(Offset(200f, 100f), rect, touchRadiusPx = 40f) shouldBe CropHandle.TopLeft
   }
 
@@ -52,7 +50,6 @@ class CropFrameTest {
     val frame = CropFrame(Rect(0f, 0f, 800f, 400f))
     val rect = NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f)
 
-    // The middle of the top edge, far from either corner.
     frame.handleAt(Offset(400f, 100f), rect, touchRadiusPx = 20f) shouldBe CropHandle.Top
   }
 
@@ -74,12 +71,9 @@ class CropFrameTest {
 
   @Test
   fun `handleAt reads a letterboxed content rect with a non-zero offset`() {
-    // A 16:9 video fit into an 800x800 box: bars left and right, content offset from zero.
     val frame = CropFrame(Rect(100f, 0f, 700f, 800f))
     val rect = NormalizedRect(0.5f, 0.5f, 1f, 1f)
 
-    // The bottom-right corner of that rect, in view pixels: right is content left(100) plus the
-    // full 600px content width, and bottom is the full 800px content height.
     frame.handleAt(Offset(700f, 800f), rect, touchRadiusPx = 15f) shouldBe CropHandle.BottomRight
   }
 }

@@ -51,7 +51,6 @@ class CopyEndMuxerTest {
 
   private fun unit(): ByteBuffer = ByteBuffer.wrap(ByteArray(UNIT_BYTES))
 
-  // Refuses every call after close, the way media3's own muxers do.
   private class RecordingMuxer :
     Muxer,
     Muxer.Factory {

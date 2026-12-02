@@ -14,9 +14,6 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.test.Test
 
-/**
- * The numbers every lowering reads, at the middle of their ranges.
- */
 class TapePictureSignalTest {
   @Test
   fun `hash24 matches its golden table`() {
@@ -145,7 +142,6 @@ class TapePictureSignalTest {
 
   @Test
   fun `shapes stay fixed as intensity changes`() {
-    // A window with no tracking band at any intensity, so every term left in the shift is a linear strength.
     val tick =
       (0 until 100).first { window ->
         FilterNoise.unorm(FilterNoise.hash24(Vhs.DEFAULT_SEED, PASS_TRACK_EVENT, window, 0)) >= TRACK_CHANCE_AT_ONE
@@ -191,7 +187,6 @@ class TapePictureSignalTest {
     val tick = 300
     val row = 200
     val texel = { column: Int -> if (column < WIDTH / 2) DoubleArray(4) else doubleArrayOf(0.5, 0.5, 0.5, 1.0) }
-    // Three tenths of the way from the bar's last centre to the picture's first, once the row's slide is taken off.
     val x = (WIDTH / 2 - 0.5 + 0.3) / WIDTH + TapePictureSignal.rowShift(Vhs.DEFAULT_SEED, tick, row, params)
 
     val read = TapePictureSignal.pixelAt(x, row, tick, Vhs.DEFAULT_SEED, WIDTH, params, texel)

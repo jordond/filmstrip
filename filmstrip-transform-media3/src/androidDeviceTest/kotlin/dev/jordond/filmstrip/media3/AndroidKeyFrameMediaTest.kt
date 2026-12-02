@@ -27,12 +27,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where a media3 export writes its key frames against the spacing its plan settled on.
- *
- * `OMX.google.h264.encoder` writes an I frame at the spacing and an IDR only every 1000 frames, so on a device whose
- * only H.264 encoder it is, an API 30 emulator for one, a file this short holds a key frame on its first frame alone.
- */
 class AndroidKeyFrameMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -48,8 +42,6 @@ class AndroidKeyFrameMediaTest {
       assertSpacing(ExportSpec(videoCodec = VideoCodec.H264, keyFrameInterval = 500.milliseconds))
     }
 
-  // media3 takes the spacing in seconds, so a count that is no round number of seconds at the output rate shows
-  // whether the encoder turns it back into the same frames.
   @Test
   fun anIntervalBetweenTwoFramesWritesTheSharedCount() =
     runTest(timeout = TIMEOUT) {
@@ -93,8 +85,6 @@ class AndroidKeyFrameMediaTest {
   private fun threeSeconds(): Composition =
     Composition(listOf(Track(listOf(Clip(probe.fixture(LONG_CLIP), trim = TimeRange.of(Duration.ZERO, 3.seconds))))))
 
-  // The index of every sync sample on the video track in the order the file stores them, and how many samples the
-  // track holds.
   private fun keyFramesOf(file: File): Pair<List<Int>, Int> {
     val extractor = MediaExtractorCompat()
     try {

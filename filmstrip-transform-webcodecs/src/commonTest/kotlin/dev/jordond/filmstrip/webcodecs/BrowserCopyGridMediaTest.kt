@@ -48,15 +48,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * How many frames a stream copy that ends before its source does writes, against the count the shared prefix gives
- * over the source's own packets.
- *
- * No browser encoder reorders its frames, so the source is a clip's packets muxed again in the decode order the other
- * backends' long fixture holds, two B-frames behind each reference. A grid can then end on a whole reorder group or
- * inside one, and only the second writes references presented past it. Nothing is decoded, so the packets' own data
- * never has to match the order they are muxed in.
- */
 class BrowserCopyGridMediaTest {
   private val engine =
     webCodecsExportEngine(
@@ -88,8 +79,6 @@ class BrowserCopyGridMediaTest {
       }
     }
 
-  // A window of a frame or two leaves a track with too few packets to time its last one from the one before, so the
-  // file's length is read against the frames it holds.
   @Test
   fun aCopyOfAFrameOrTwoRunsToTheEndOfItsLastFrame() =
     runTest {
@@ -154,17 +143,6 @@ class BrowserCopyGridMediaTest {
     )
   }
 
-  /**
-   * What a copy wrote, read off the container, against what the plan's grid holds.
-   *
-   * @property slots How many slots the plan's grid holds.
-   * @property prefix How many packets the shared prefix gives over the source's packets.
-   * @property packets How many video packets the file holds.
-   * @property slotsCovered The slot each written frame is presented on, in presentation order.
-   * @property frame How long one slot of the plan's grid lasts.
-   * @property lastFrameEnd Where the last frame the file presents ends, one slot after it starts.
-   * @property duration How long the finished export reports the file runs.
-   */
   private data class CopiedWindow(
     val slots: Int,
     val prefix: Int,
@@ -175,8 +153,6 @@ class BrowserCopyGridMediaTest {
     val duration: Duration,
   )
 
-  // A plain clip's packets muxed again in DECODE_ORDER, each one presented on its frame of the order and typed a key
-  // packet where the order marks one.
   private suspend fun reorderedClip(): ByteArray {
     val plain = makeClip(frames = DECODE_ORDER.size, frameRate = FrameRate.of(FRAME_RATE))
     val reader = SourceReader.of(MediaSource.Bytes(plain)) ?: error("the plain clip did not open")
@@ -215,7 +191,6 @@ class BrowserCopyGridMediaTest {
     }
   }
 
-  // Every video packet of the file, in decode order, read without decoding any.
   private suspend fun packetsOf(source: MediaSource): List<CopyPacket> {
     val reader = SourceReader.of(source) ?: error("$source did not open")
     try {
@@ -240,17 +215,12 @@ class BrowserCopyGridMediaTest {
     const val FRAME_RATE = 30
     const val SMALL_CAP = 5
 
-    // The long fixture's first 63 packets as the frame each presents, in decode order: two B-frames reordered behind
-    // each reference, a run with none ahead of each sync sample, and a sync sample every 29 frames.
     val DECODE_ORDER =
       listOf(0, 4, 2, 1, 3, 8, 6, 5, 7, 12, 10, 9, 11, 16, 14, 13, 15, 20, 18, 17, 19) + (21..28) +
         listOf(29, 33, 31, 30, 32, 37, 35, 34, 36, 41, 39, 38, 40, 45, 43, 42, 44, 47, 46) + (48..57) +
         listOf(58, 62, 60, 59, 61)
     val KEY_FRAMES = setOf(0, 29, 58)
 
-    // Thirty slots close on a whole reorder group, and thirty one close with the frame on the last of them decoding
-    // behind two references presented past it.
-    // From under one audio access unit to two slots, the second of which decodes behind references past the grid.
     val SHORT_ENDS = listOf(21.milliseconds, 22.milliseconds, 40.milliseconds, 67.milliseconds)
 
     val WHOLE_GROUP_END = 1_010.milliseconds

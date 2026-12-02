@@ -47,20 +47,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The parameter swap a preview makes mid-playback, driven through real Core Image.
- *
- * A preview and the export it previews share one `AVVideoComposition`, and reassigning that on a
- * playing item stalls the render, so an edit has to reach the frames through the handler's own
- * state instead. What is asserted here is that it does: the pixels a second render of the same time
- * produces differ, with the generator, the video composition and the composition itself all left
- * exactly as they were.
- *
- * `AVAssetImageGenerator` is the readback because it applies a video composition the same way a
- * player does, so the frames it returns are the frames a preview would show.
- *
- * A case fails when its fixture is missing, as in [AppleExportHardwareTest].
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleParameterSwapHardwareTest {
   @Test
@@ -201,9 +187,6 @@ class AppleParameterSwapHardwareTest {
       }
     }
 
-  // The invariant a looping track needs from a swap: one span per laid pass, each rebuilt from the
-  // clip at its own index. A pass of the plan is a clip of its own now, so the two lists have to
-  // stay the same length and stay in step.
   @Test
   fun `a swap over a looping track respans every pass with that pass's own clip`() =
     runTest {
@@ -222,10 +205,6 @@ class AppleParameterSwapHardwareTest {
       }
     }
 
-  /**
-   * One clip laid down three times, the last pass cut, carrying the spans the planner would have
-   * derived for it.
-   */
   private fun loopedClips(
     source: String,
     scale: Double = DIM,
@@ -270,9 +249,6 @@ class AppleParameterSwapHardwareTest {
       path = ExportPath.Transcode,
     )
 
-  /**
-   * One clip with one grading effect on it, at whatever [scale] the parameter is set to.
-   */
   private fun graded(
     source: String,
     scale: Double,
@@ -298,9 +274,6 @@ class AppleParameterSwapHardwareTest {
       path = ExportPath.Transcode,
     )
 
-  /**
-   * One clip with no effect on it, as the planner settles a copy of it, in the source's own codec and at no bitrate.
-   */
   private fun plainCopy(
     source: String,
     clipEnd: Duration,
@@ -397,12 +370,6 @@ class AppleParameterSwapHardwareTest {
       sourceIndex = sourceIndex,
     )
 
-  /**
-   * An effect that multiplies every color channel by [scale].
-   *
-   * A flat gain rather than one of the built-in effects, so the only thing separating two renders
-   * is the number the swap carried in.
-   */
   private fun scaling(scale: Double): ResolvedEffect =
     ResolvedEffect(
       specId = SPEC_ID,
@@ -423,12 +390,6 @@ class AppleParameterSwapHardwareTest {
       ),
     )
 
-  /**
-   * A generator over [av]'s own composition, rendering through [av]'s video composition.
-   *
-   * Both tolerances are zeroed so a second read of the same time is the same frame of the source,
-   * leaving the swap as the only thing that could move a pixel.
-   */
   @Suppress("DEPRECATION")
   private fun generatorFor(av: AvComposition): AVAssetImageGenerator =
     AVAssetImageGenerator(asset = av.composition).apply {
@@ -446,16 +407,13 @@ class AppleParameterSwapHardwareTest {
     val CLIP = 1.seconds
     val PROBE = 500.milliseconds
 
-    // What the run has left for its last pass, which does not divide the clip evenly.
     val LOOP_CUT = 400.milliseconds
 
     val PLANNED_BITRATE = Bitrate.kbps(750)
 
-    // Lengths at 30 fps. 30.3 slots round to 30, leaving a stretch past the last slot, and 30.6 round to 31.
     val ROUNDS_DOWN = 1010.milliseconds
     val ROUNDS_UP = 1020.milliseconds
 
-    // Far enough apart that no encoder rounding could account for the difference.
     const val DIM = 0.2
     const val BRIGHT = 0.9
   }

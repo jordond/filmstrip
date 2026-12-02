@@ -9,7 +9,6 @@ import kotlin.time.Duration.Companion.seconds
 class ShuttlePlayheadTest {
   private val composition = 0.seconds..60.seconds
 
-  // Mid-span on purpose. At the ends an additive reading of the rate agrees with the multiplicative one.
   @Test
   fun `the playhead moves by the rate times the elapsed time`() {
     val cases =

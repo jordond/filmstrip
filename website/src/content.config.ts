@@ -8,7 +8,6 @@ export const collections = {
 		loader: docsLoader(),
 		schema: docsSchema({
 			extend: z.object({
-				// A playground sample the page shows in its right column on wide screens and inline on narrow ones.
 				playground: z.object({ sample: z.string(), label: z.string() }).optional(),
 			}),
 		}),

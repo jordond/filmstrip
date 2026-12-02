@@ -22,8 +22,6 @@ class LoopWrapTest {
       .shouldWrap(at = 1520.milliseconds, firstSlot = 14, lastSlot = 37, reachesEnd = false)
   }
 
-  // Slot 28 at 30fps is 933.333ms. 920ms rounds up onto it and 945ms rounds down onto it, so both ranges play up to
-  // slot 27 and wrap on slot 28's time, one after its own end and one before it.
   @Test
   fun `a range ending inside a slot wraps where the slot after its last one starts`() {
     val next = outputSlotTime(28, FrameRate.of(VIDEO_RATE))
@@ -46,8 +44,6 @@ class LoopWrapTest {
       .shouldWrap(at = LENGTH, firstSlot = 14, lastSlot = lastSlot, reachesEnd = true)
   }
 
-  // 3060ms lands on slot 77, so a range whose end was not held to the duration would carry slot 76, one the composition
-  // does not have.
   @Test
   fun `a range ending past the duration is held to it`() {
     loopWrapOf(TimeRange.of(ROUNDS_UP, 3060.milliseconds), LENGTH, FrameRate.of(RATE))
@@ -56,8 +52,6 @@ class LoopWrapTest {
       .shouldWrap(at = LENGTH, firstSlot = 14, lastSlot = lastSlot, reachesEnd = true)
   }
 
-  // 3020ms rounds up onto the slot the duration lands on, so the range plays every slot the composition has. 2990ms
-  // rounds up onto the composition's last slot, so that range stops one short and wraps on the last slot's time.
   @Test
   fun `a range ending a fraction short of the duration reaches the end when its last slot is the composition's`() {
     loopWrapOf(TimeRange.of(ROUNDS_UP, 3020.milliseconds), LENGTH, FrameRate.of(RATE))
@@ -71,7 +65,6 @@ class LoopWrapTest {
       )
   }
 
-  // Both ends land on slot 25, so the range covers no slot of its own.
   @Test
   fun `a range too narrow to cover a slot loops on the slot its start lands on`() {
     loopWrapOf(TimeRange.of(1000.milliseconds, 1010.milliseconds), LENGTH, FrameRate.of(RATE))
@@ -85,7 +78,6 @@ class LoopWrapTest {
     loopWrapOf(TimeRange.from(5.seconds), LENGTH, FrameRate.of(RATE)) shouldBe null
   }
 
-  // 3025ms rounds up past the last slot and 3015ms rounds down onto it, both inside the composition.
   @Test
   fun `a range starting inside the last slot loops it only when its start lands on it`() {
     loopWrapOf(TimeRange.from(3025.milliseconds), LENGTH, FrameRate.of(RATE)) shouldBe null
@@ -93,7 +85,6 @@ class LoopWrapTest {
       .shouldWrap(at = LENGTH, firstSlot = lastSlot, lastSlot = lastSlot, reachesEnd = true)
   }
 
-  // At 30fps a slot's time is rounded down to a whole microsecond, and it still lands on its own slot.
   @Test
   fun `a range ending on a slot's own time stops on the slot before it`() {
     val range = TimeRange.of(outputSlotTime(4, FrameRate.of(VIDEO_RATE)), outputSlotTime(10, FrameRate.of(VIDEO_RATE)))
@@ -125,11 +116,9 @@ class LoopWrapTest {
     const val VIDEO_RATE = 30
     val LENGTH: Duration = 3030.milliseconds
 
-    // Slots 13 and 14 at 25fps are 520ms and 560ms, so these sit a quarter of a slot past one and before the other.
     val ROUNDS_DOWN: Duration = 530.milliseconds
     val ROUNDS_UP: Duration = 550.milliseconds
 
-    // Slot 9 at 30fps.
     val LOOP_FROM: Duration = 300.milliseconds
   }
 }

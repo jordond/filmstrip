@@ -5,31 +5,12 @@ import dev.jordond.filmstrip.effects.filters.internal.KB
 import dev.jordond.filmstrip.effects.filters.internal.KR
 import dev.jordond.filmstrip.effects.spatial.BOX_DOWN_MSL
 
-/**
- * The name of the kernel in [filmMetal] that reads the frame moved by [FilmSignal.weaveAt].
- */
 internal const val FILM_WEAVE_KERNEL: String = "filmstripFilmWeave"
 
-/**
- * The name of the kernel in [filmMetal] that boxes the frame down with [BOX_DOWN_MSL] and draws the halation's
- * response.
- */
 internal const val FILM_RESPONSE_KERNEL: String = "filmstripFilmResponse"
 
-/**
- * The name of the kernel in [filmMetal] that adds the glow, the leak, the fade and breath, the flicker, the grain, the
- * dust and scratches and the gate to the frame.
- */
 internal const val FILM_GRADE_KERNEL: String = "filmstripFilmGrade"
 
-/**
- * Metal source for the Core Image kernels of a [Film], the same steps [FilmShader] takes.
- *
- * Every fixed number is written in from [FilmSignal]'s constants, and everything a control or a frame changes is a
- * kernel argument. The kernels read the frame's own codes, premultiplied the way Core Image holds them, so a clear bar
- * gives the response no light, and the grade returns them premultiplied with the alpha it read. The weave reads
- * between the four pixels around each moved read, premultiplied as they are.
- */
 internal fun filmMetal(): String =
   """
   #include <metal_stdlib>

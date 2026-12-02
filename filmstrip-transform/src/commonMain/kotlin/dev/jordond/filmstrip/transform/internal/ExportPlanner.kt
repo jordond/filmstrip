@@ -135,8 +135,6 @@ public class ExportPlanner(
         is Settlement.Unsupported -> first.effects
       }
 
-    // Only a negotiation that dropped nothing retries, so a retry that still finds an effect it
-    // cannot run is refused without a fallback of its own.
     if (dropped.isNotEmpty()) return NegotiatedExport(Verdict.Incapable(unsupported.values.toList(), null), null)
     val window = if (ask.copyPackets == null) windowOf(composition.withoutEffectIds(unsupported.keys), ask) else null
     if (window != null) {
@@ -164,7 +162,6 @@ public class ExportPlanner(
     unsupported: Map<EffectId, FilmstripError>,
   ): NegotiatedExport {
     val retry = settle(composition.withoutEffectIds(unsupported.keys), unsupported.keys, ask)
-    // The retry drops at least one effect and reports each as an adjustment, so it is never Capable.
     val fallback = (retry as? Settlement.Settled)?.export?.verdict as? Verdict.Degraded
     return NegotiatedExport(Verdict.Incapable(unsupported.values.toList(), fallback), null, unsupported = unsupported)
   }
@@ -248,7 +245,6 @@ public class ExportPlanner(
     return if (window.to < info.duration) CopyPacketWindow(clip.source, window.from, window.to) else null
   }
 
-  // The phases up to the grade, which an export goes on from and a preview reads its grade off.
   private fun graded(
     authored: Composition,
     ask: Ask,
@@ -270,13 +266,6 @@ public class ExportPlanner(
     return Phase.Next(Graded(streams, inert.edit, inert.notices, framing, grade))
   }
 
-  /**
-   * Runs every phase over [authored] in order, stopping at the first that refuses.
-   *
-   * The shape of the edit is checked as written. Every part that renders nothing is then taken out, and the rest of
-   * the phases negotiate what is left, so no backend is handed one and a clip whose only effects did nothing can
-   * still copy.
-   */
   private fun settle(
     authored: Composition,
     dropped: Set<EffectId>,
@@ -335,8 +324,6 @@ public class ExportPlanner(
         }
       }
     }
-    // A refused run is reported against every effect the caller wrote into it, so the retry that
-    // drops the refused ids drops the run rather than a name the fold made up.
     lowered.forEach { effect -> report(effect.sources.map { it.id }, effect.unsupported, effect.failed) }
     loweredAudio.forEach { effect -> report(listOf(effect.spec.id), effect.unsupported, effect.failed) }
     if (failed) return Settlement.Failed(reasons)
@@ -352,7 +339,6 @@ public class ExportPlanner(
         silent = !streams.keepAudio,
         graded = ask.writesNoFile,
         copied = copied,
-        // A mix effect can put sound into a mix nothing else is heard in.
         audible = hasAudibleAudio(edit, streams, ask) || edit.audioEffects.isNotEmpty(),
         container = containerLabel(ask.spec, video, hdr, containers),
       ) { codec -> carriesAudio(ask.spec, video, codec, hdr, containers) }
@@ -456,9 +442,6 @@ public class ExportPlanner(
     val grade: Grade,
   )
 
-  // How one pass over the edit ended: settled on a verdict, stopped on an effect whose resolution failed, with every
-  // reason in chain order, or stopped on effects this device cannot run, each id paired with the error it is refused
-  // with, which the caller may retry without.
   private sealed interface Settlement {
     class Settled(
       val export: NegotiatedExport,

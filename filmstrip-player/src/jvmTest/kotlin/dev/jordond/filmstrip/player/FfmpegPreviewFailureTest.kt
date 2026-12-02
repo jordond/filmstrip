@@ -30,12 +30,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the desktop engine reports a pump whose process ran out, told apart by the process's exit status.
- *
- * The streams are scripted rather than spawned, so each test picks the frames and the status the process ends with.
- * The composition is still lowered by a real ffmpeg, which is what gives the engine a plan to open streams on.
- */
 class FfmpegPreviewFailureTest {
   @Test
   fun `frames then a non-zero exit fail playback with the process's stderr`() =
@@ -80,8 +74,6 @@ class FfmpegPreviewFailureTest {
       }
     }
 
-  // Each exit classifies apart from a plain failure, so a player reporting the raw status fails here. The last one
-  // classifies off the status it is handed, so a player passing anything but the status it read fails too.
   @Test
   fun `a failed exit reports what the stream classifies it as`() =
     contractTest { scope ->
@@ -121,7 +113,6 @@ class FfmpegPreviewFailureTest {
       }
     }
 
-  // Nothing is playing, so the failure is the only thing that says the process died before its first frame.
   @Test
   fun `a process that fails before its first frame fails while paused`() =
     contractTest { scope ->
@@ -140,7 +131,6 @@ class FfmpegPreviewFailureTest {
       }
     }
 
-  // Every scripted stream reads back as killed once closed, so only the engine can tell its own seek from a failure.
   @Test
   fun `a seek mid-stream reports neither a failure nor an end`() =
     contractTest { scope ->
@@ -161,7 +151,6 @@ class FfmpegPreviewFailureTest {
       }
     }
 
-  // Loading another edit stops the pump the last one was playing on, which is a stop of the engine's own.
   @Test
   fun `a stop mid-stream reports neither a failure nor an end`() =
     contractTest { scope ->
@@ -180,7 +169,6 @@ class FfmpegPreviewFailureTest {
       }
     }
 
-  // The new pump is held short of a frame, so only the load itself can have moved the status.
   @Test
   fun `a parameter change clears a failure after a shown frame before its pump shows one`() =
     contractTest { scope ->
@@ -243,7 +231,6 @@ class FfmpegPreviewFailureTest {
     }
   }
 
-  // The failure event is raised where Filmstrip's player reads the error, so the pump's exit code is checked there.
   @Test
   fun `a non-zero exit reaches a diagnostic listener with its exit code`() =
     contractTest { scope ->
@@ -307,18 +294,14 @@ class FfmpegPreviewFailureTest {
     get() = events.filterIsInstance<PlaybackEvent.Failed>()
 
   private companion object {
-    // Few enough that a play-through ends well inside the budget.
     const val FRAMES = 6L
 
-    // Any status but zero is a failure, and one is what ffmpeg exits with on a bad input.
     const val FAILED = 1
 
     const val STDERR = "scripted.mp4: No such file or directory"
 
-    // AVERROR(EINVAL) truncated to a byte, which an export reads as a platform failure carrying the exit code.
     const val INVALID_ARGUMENT = 234
 
-    // What a child killed by SIGKILL reads back as.
     const val KILLED_BY_SIGNAL = 137
 
     const val SOURCE = "scripted.mp4"
@@ -327,7 +310,6 @@ class FfmpegPreviewFailureTest {
 
     val PLAY_BUDGET = 10.seconds
 
-    // Two brightness amounts, so moving from one to the other is a parameter change.
     val DIMMED = jvmFixtureComposition(listOf(Brightness(0.4f)))
     val BRIGHTENED = jvmFixtureComposition(listOf(Brightness(1.4f)))
   }

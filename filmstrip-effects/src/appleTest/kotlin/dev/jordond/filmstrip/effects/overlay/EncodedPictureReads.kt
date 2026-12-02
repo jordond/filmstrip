@@ -18,27 +18,15 @@ import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
 import platform.Foundation.create
 
-/**
- * The pixels [bytes] decode to handed over as written rather than through the raster's rewrite, decoded the way the
- * raster decodes them, or why they could not be read.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun writtenPixels(bytes: ByteArray): PictureRead<OverlayPixels> {
   val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
   return data.overlayCodes().map { OverlayPixels(it) }
 }
 
-/**
- * The straight sixteen-bit samples [writtenPixels] read back at the centre of [bytes] through the raster's own code
- * reader, or null when they could not be read.
- */
 internal fun writtenSamples(bytes: ByteArray): ShortArray? =
   (writtenPixels(bytes) as? PictureRead.Read)?.value?.centreSamples()
 
-/**
- * One read in a determinism case, named by [name], that hands back the samples the raster read at the centre or null
- * when it read none.
- */
 internal class OrderedRead(
   val name: String,
   val samples: () -> ShortArray?,
@@ -46,11 +34,6 @@ internal class OrderedRead(
   override fun toString(): String = name
 }
 
-/**
- * Every read the determinism cases take, in the order they take them. Each of [EncodedPictures.STILLS], each of
- * [EncodedPictures.WRITTEN_HEICS] handed over as written, then a picture ImageIO writes as each of [written], failing
- * the calling test when ImageIO writes one of those as none.
- */
 internal fun orderedReads(written: List<String>): List<OrderedRead> =
   EncodedPictures.STILLS.map { still ->
     OrderedRead(still.name) {
@@ -64,10 +47,6 @@ internal fun orderedReads(written: List<String>): List<OrderedRead> =
     EncodedPictures.WRITTEN_HEICS.map { heic -> OrderedRead("$heic as written") { writtenSamples(heic.bytes()) } } +
     written.map(::imageIoRead)
 
-/**
- * The read of a [EncodedPictures.SIZE] picture ImageIO writes as [type] in Display P3, failing the calling test when
- * ImageIO writes none.
- */
 private fun imageIoRead(type: String): OrderedRead {
   val name = "$type written by ImageIO"
   val bytes = withClue("ImageIO wrote no $type") { AppleDisplayP3.picture(type, SIZE, TEXEL).shouldNotBeNull() }
@@ -80,10 +59,6 @@ private fun imageIoRead(type: String): OrderedRead {
   }
 }
 
-/**
- * Why [reads] did not each read one answer, taken [ORDER_ROUNDS] times forwards and backwards in turn, empty when every
- * read gave the same samples every time.
- */
 internal fun orderMisses(reads: List<OrderedRead>): List<String> {
   val answers = reads.associateWith { mutableSetOf<List<Int>>() }
   val misses = mutableListOf<String>()
@@ -105,23 +80,16 @@ internal fun orderMisses(reads: List<OrderedRead>): List<String> {
 
 private const val ORDER_ROUNDS = 24
 
-/**
- * One AVIF or HEIC still, its bytes and every texel Apple's decoder may hand back for it, given the texel this
- * process's decoder read.
- */
 internal class Still(
   val name: String,
   val bytes: ByteArray,
   val decodes: (ShortArray?) -> List<ShortArray>,
 )
 
-// The picture size, texel, stills and decode bound the encoded picture cases share, and the eight-bit code a
-// sixteen-bit sample reads as.
 internal object EncodedPictures {
   val SIZE = Size(16, 8)
   const val TEXEL = 0xFFC08040.toInt()
 
-  // Each representative still, and HEIC_NCLX_BT709_FULL as a two by two grid of its codestream.
   val STILLS by lazy {
     ColorPictures.RASTER_REPRESENTATIVES.map { still ->
       val name = if (still is AvifPicture) "AVIF $still" else "$still"
@@ -132,10 +100,8 @@ internal object EncodedPictures {
       }
   }
 
-  // The representative HEICs, which the as written and determinism cases read handed over as written.
   val WRITTEN_HEICS by lazy { ColorPictures.RASTER_REPRESENTATIVES.filterIsInstance<HeicPicture>() }
 
-  // A decode lands off its model, or a JPEG XL off its stored codes, by rounding alone.
   const val TOLERANCE = AppleStillSamples.TOLERANCE
 
   fun Short.toCode(): Float = (toInt() and SAMPLE_MASK) / EIGHT_BIT_STEP.toFloat()

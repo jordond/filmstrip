@@ -21,29 +21,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The desktop preview engine, driving ffmpeg as a frame pump.
- *
- * One process renders the composition and writes raw frames down a pipe. The process runs the
- * `-filter_complex` an export of the same edit runs, out of the same lowering, so what a host draws
- * is what the file would contain.
- *
- * ffmpeg settles a seek as the process starts and takes no seek on its stdin, so the transport is
- * built around that: playback is one long-lived process read forward, and a seek kills it and
- * spawns another. Reading forward costs about a millisecond a frame and a respawn costs tens to
- * hundreds, which is why the two are not the same operation here.
- *
- * Video only. [PlayerFeature.AudioMonitoring] is not reported and [setVolume] does nothing, so a
- * host can read the feature before it shows a volume control.
- *
- * Not thread safe, and neither is [BasePlayerEngine]. Everything is confined to [scope].
- *
- * @param parent The scope this engine's own is a child of, on the dispatcher everything is
- *   confined to.
- * @param planner Lowers an edit the way an export of it would be lowered, and opens pumps on it.
- * @param config How the player was built.
- * @param scrubDebounce Waits out the debounce it is handed, which a relaxed seek takes before it opens its pump.
- */
 internal class FfmpegPlayerEngine(
   parent: CoroutineScope,
   private val planner: FfmpegPreviewPlanner,
@@ -53,18 +30,12 @@ internal class FfmpegPlayerEngine(
   private var position: Duration = Duration.ZERO
   private var presented: PreviewFrame? = null
 
-  /**
-   * The stamp of the frame the transport last presented, or null before one has been.
-   */
   internal val presentedAt: Duration? get() = presented?.position
   private var firstFrameEmitted = false
   private var redrawOwed = false
 
-  // Seeks handed over that have not opened their pump yet.
   private val seekStarts = mutableListOf<Job>()
 
-  // Read by the presenter rather than by the transport, because a paused presenter is parked inside
-  // a suspend and a snapshot flag would leave it parked.
   private val wanted = MutableStateFlow(false)
 
   private val ends =
@@ -103,9 +74,6 @@ internal class FfmpegPlayerEngine(
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.ffmpeg")
 
-  // No AudioMonitoring: nothing here opens an audio device. No LiveParameterRedraw: a parameter is
-  // filter graph text, so changing one is a new graph and a new process rather than a value swapped
-  // under a running render. No HdrPreview: the pump converts a grade straight to RGB.
   override val features: PlayerFeatures =
     PlayerFeatures(setOf(PlayerFeature.FrameReadback, PlayerFeature.FrameStepping))
 
@@ -148,9 +116,6 @@ internal class FfmpegPlayerEngine(
     seekStarts.removeAll { it.isCompleted }
     seekStarts +=
       scope.launch {
-        // A relaxed seek is a finger moving, and every one of them costs a process. Waiting the
-        // debounce out first is what bounds the respawns: the chase coalesces whatever arrives while
-        // this waits and dispatches only the newest of them next.
         if (accuracy == SeekAccuracy.Nearest) scrubDebounce(SCRUB_DEBOUNCE)
         this@FfmpegPlayerEngine.position = target
         startPump(target, onComplete)
@@ -159,9 +124,6 @@ internal class FfmpegPlayerEngine(
 
   override fun onPlay() {
     wanted.value = true
-    // A pump that ran to the end left its process closed behind it, so playing again is a spawn
-    // rather than a resume. It also left the playhead on the end, past the last slot, so the spawn
-    // opens on that slot rather than on the end.
     if (!pump.isRunning && plan != null) startPump(replayFrom(), null)
   }
 
@@ -208,7 +170,6 @@ internal class FfmpegPlayerEngine(
     }
   }
 
-  // Joins every seek handed over until none is left waiting to open its pump.
   private suspend fun awaitSeekStarts() {
     while (true) {
       seekStarts.removeAll { it.isCompleted }
@@ -229,8 +190,6 @@ internal class FfmpegPlayerEngine(
   override fun onStepFrames(frames: Int) {
     if (frames == 0) return
     val target = plan?.resolved?.frameStepLanding(position, frames) ?: return
-    // A step is a seek on this backend, and an expensive one: the process cannot move, so it is
-    // replaced.
     seekTo(target, SeekAccuracy.Exact)
   }
 
@@ -293,12 +252,6 @@ internal class FfmpegPlayerEngine(
     return null
   }
 
-  /**
-   * Replaces the running process with one opened at [from].
-   *
-   * A seek waiting on the process this replaces is settled before it goes, so a caller counting
-   * completions against requests is never left waiting on a frame that is no longer coming.
-   */
   private fun startPump(
     from: Duration,
     onLanded: ((Duration) -> Unit)?,
@@ -312,7 +265,6 @@ internal class FfmpegPlayerEngine(
     position = frame.position
     setStatus(PlaybackStatus.Ready)
     emitPosition(frame.position)
-    // Not from apply, where the readback would still serve the frame this one replaces.
     if (redrawOwed) {
       redrawOwed = false
       emitFrameRedrawn()
@@ -322,14 +274,6 @@ internal class FfmpegPlayerEngine(
     emitEvent(PlaybackEvent.FirstFrameRendered)
   }
 
-  /**
-   * Reports the end of the stream.
-   *
-   * A pump that ran out with playback unwanted is not a play-through finishing, so no end is reported. When it also
-   * showed no frame, the paused seek that opened it is still waiting, since the seek landed near the end and the stream
-   * ran out first. That seek lands where the playhead holds, no later than the end, and the status moves only as far as
-   * it needs to leave the preview presentable. A process that failed never gets here, [failProcess] reports it.
-   */
   private fun finish(landed: Boolean) {
     val current = plan ?: return
     if (!wanted.value) {
@@ -341,9 +285,6 @@ internal class FfmpegPlayerEngine(
       return
     }
 
-    // A seek still waiting here opened a pump that ended before it showed a frame without its process failing. The
-    // playhead still holds the slot the seek asked for and it lands there. Settling before the end is reported leaves
-    // the end as the last playhead a listener sees.
     ends.settleLanding()
     position = ends.playbackRange?.endExclusive ?: current.resolved.duration
     wanted.value = false
@@ -353,12 +294,6 @@ internal class FfmpegPlayerEngine(
     emitEvent(PlaybackEvent.Ended(position, current.resolved.duration))
   }
 
-  /**
-   * Reports a pump whose process failed instead of rendering to its end.
-   *
-   * A seek still waiting on the pump lands where the playhead holds, the way [finish] lands it. A play stays wanted
-   * through this, and the next load's pump plays.
-   */
   private fun failProcess(error: PlaybackError) {
     ends.settleLanding()
     fail(error)
@@ -366,7 +301,6 @@ internal class FfmpegPlayerEngine(
 
   private fun snap(at: Duration): Duration = plan?.resolved?.seekLandingOf(at) ?: Duration.ZERO
 
-  // The slot the playhead lands on, held to the last one a playback range carries.
   private fun replayFrom(): Duration {
     val rate = plan?.frameRate ?: return Duration.ZERO
     val slot = ends.playbackRange?.let { lastSlotOf(it, rate) } ?: return snap(position)
@@ -379,8 +313,6 @@ internal class FfmpegPlayerEngine(
   }
 
   private companion object {
-    // Measured: it clears the cold spawn cost on most content before it fires, and stays under the
-    // threshold where a settle starts reading as lag.
     val SCRUB_DEBOUNCE = 120.milliseconds
   }
 }

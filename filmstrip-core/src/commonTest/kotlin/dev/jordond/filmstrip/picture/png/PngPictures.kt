@@ -10,36 +10,20 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import kotlin.math.abs
 import kotlin.random.Random
 
-/**
- * The samples a pixel of each PNG color type stores, keyed by color type.
- */
 internal val PNG_SAMPLES_PER_PIXEL = mapOf(0 to 1, 2 to 3, 3 to 1, 4 to 2, 6 to 4)
 
-/**
- * Every color type and bit depth pair PNG allows.
- */
 internal val PNG_FORMATS =
   listOf(0 to 1, 0 to 2, 0 to 4, 0 to 8, 0 to 16, 2 to 8, 2 to 16, 3 to 1, 3 to 2, 3 to 4, 3 to 8, 4 to 8, 4 to 16) +
     listOf(6 to 8, 6 to 16)
 
-/**
- * Every filter type on every row, then all five in turn, then one picked at random per row.
- */
 internal val FILTER_STRATEGIES: List<(Int) -> Int> =
   List(5) { type -> { _: Int -> type } } + listOf({ row: Int -> row % 5 }, { row: Int -> Random(row).nextInt(5) })
 
-/**
- * The decoded pixels of [png] as red, green, blue and alpha samples.
- */
 internal fun pixels(png: ByteArray): List<List<Int>> {
   val decoded = pngSamples(png).shouldNotBeNull()
   return decoded.rgba.map { it.toInt() and 0xFFFF }.chunked(4)
 }
 
-/**
- * Picks [width] by [height] pixels of samples for [colorType] at [depth] from [random], each at most the largest value
- * the depth stores. A palette index stays below 256, the most entries a palette holds.
- */
 internal fun randomSamples(
   random: Random,
   width: Int,
@@ -51,12 +35,6 @@ internal fun randomSamples(
   return IntArray(width * height * PNG_SAMPLES_PER_PIXEL.getValue(colorType)) { random.nextInt(bound) }
 }
 
-/**
- * Writes a PNG of [samples], each pixel's samples at [depth] in the order [colorType] stores them, row by row.
- *
- * [filter] picks the filter of each stored row, counted across every Adam7 pass when [interlaced]. The compressed image
- * data is split into `IDAT` chunks of at most [imageDataChunk] bytes.
- */
 internal fun encodePng(
   width: Int,
   height: Int,
@@ -74,9 +52,6 @@ internal fun encodePng(
   return pngFile(width, height, colorType, depth, zlib(imageData), interlaced, palette, transparency, imageDataChunk)
 }
 
-/**
- * Wraps already filtered and compressed [compressed] image data in a PNG with the given header and chunks.
- */
 internal fun pngFile(
   width: Int,
   height: Int,
@@ -119,9 +94,6 @@ internal fun pngHeader(
     u8(interlace)
   }
 
-/**
- * The filtered image data of a PNG before compression, each stored row led by its filter type.
- */
 internal fun pngImageData(
   width: Int,
   height: Int,
@@ -153,9 +125,6 @@ internal fun pngImageData(
   }
 }
 
-/**
- * A zlib stream of [data] in stored blocks of at most 65535 bytes.
- */
 internal fun storedZlibBlocks(data: ByteArray): ByteArray =
   bytes {
     u8(0x78)
@@ -171,9 +140,6 @@ internal fun storedZlibBlocks(data: ByteArray): ByteArray =
     u32(adler32Of(data))
   }
 
-/**
- * Recomputes the CRC of every chunk in [png], so a test can change a chunk's bytes and still have it read.
- */
 internal fun withFixedCrcs(png: ByteArray): ByteArray {
   val fixed = png.copyOf()
   var pos = 8
@@ -231,7 +197,6 @@ private fun filterRow(
     (line[i] - predicted).toByte()
   }
 
-// The Paeth predictor as the PNG spec writes it out.
 private fun paethPredictor(
   a: Int,
   b: Int,

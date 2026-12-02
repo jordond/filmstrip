@@ -3,11 +3,6 @@ package dev.jordond.filmstrip.test
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 
-/**
- * True when this device has a decoder that advertises a ten-bit HEVC profile, which is what reading an HDR clip
- * needs. It asks for the profile rather than the codec, since the emulator's `OMX.google.hevc.decoder` is an HEVC
- * decoder that only reads eight-bit streams.
- */
 public fun decodesTenBitHevc(): Boolean =
   MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { codec ->
     !codec.isEncoder &&

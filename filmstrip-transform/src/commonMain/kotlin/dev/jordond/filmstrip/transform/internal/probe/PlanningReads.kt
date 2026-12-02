@@ -84,7 +84,6 @@ public class PlanningReads(
     return PlanningReadResult.Read(infos, device, openings)
   }
 
-  // A failed read is not held, so the next negotiation asks again.
   private suspend fun openingFor(
     source: MediaSource,
     cut: Duration,

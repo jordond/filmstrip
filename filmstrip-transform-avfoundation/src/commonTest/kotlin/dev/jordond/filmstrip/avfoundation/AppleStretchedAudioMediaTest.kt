@@ -52,10 +52,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The files a clip's audio is rendered to: which clips get one, how long they run, and what happens to them when a
- * render is cancelled or fails or a process dies before cleaning up.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleStretchedAudioMediaTest {
   @Test
@@ -219,7 +215,6 @@ class AppleStretchedAudioMediaTest {
                 it
             }
           }
-        // A file on disk means the render pass has begun, and this fixture takes it seconds to finish.
         while (!hasStretchedFile(root)) delay(1.milliseconds)
         job.cancelAndJoin()
         seen shouldBe listOf(ExportStatus.Started)

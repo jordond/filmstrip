@@ -35,11 +35,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports and previews at an NTSC rate, read back through indexed clips that name their own frames.
- *
- * Every slot is checked, not just the ends, against the frame the shared grid and the shared nearest frame rule pick.
- */
 class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
   private val fixture = FfmpegExportFixture()
 
@@ -93,7 +88,6 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
       source.delete()
     }
 
-  // Half the fixture's height, so the export transcodes rather than copies the source's own frames through.
   @Test
   fun `an NTSC source exports on its own grid`() =
     runTest(timeout = TIMEOUT) {
@@ -115,8 +109,6 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
       assertOnTheGrid(frames, slots, NtscClip.RATE, "the NTSC source at its own rate")
     }
 
-  // Exports [composition] at [rate] and checks the file lands on the grid with the expected frame on every slot, then
-  // reads the preview from the head and from a seek into the middle against the same frames.
   private suspend fun assertNearestOnEverySlot(
     what: String,
     composition: Composition,
@@ -158,8 +150,6 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
     withClue("$what, a preview seek to slot $middle") { seeked shouldBe expected[middle] }
   }
 
-  // The [count] frames a preview opened on slot [from] shows from there. A timeline the preview cannot seek opens
-  // earlier, at the start position it reports, and is read forward to the slot.
   private suspend fun previewFrames(
     composition: Composition,
     spec: ExportSpec,
@@ -186,7 +176,6 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
     }
   }
 
-  // One RGBA preview frame averaged down to a single color, read the way a written frame is.
   private fun averaged(pixels: ByteArray): WrittenFrame {
     val sums = LongArray(RGBA)
     pixels.forEachIndexed { index, byte -> sums[index % RGBA] += (byte.toInt() and 0xFF).toLong() }
@@ -200,7 +189,6 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
   }
 
   private companion object {
-    // 1.010 s is 30.27 slots at 30000/1001, so the cut sits between two slots and rounds down onto one.
     val BETWEEN_SLOTS = 1_010.milliseconds
     const val RGBA = 4
     const val HALF_HEIGHT = 120

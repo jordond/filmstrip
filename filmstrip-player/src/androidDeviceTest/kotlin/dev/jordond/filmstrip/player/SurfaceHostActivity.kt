@@ -11,13 +11,6 @@ import android.widget.FrameLayout
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/**
- * A window holding one `SurfaceView`, which is the only way a test can point the player at a real
- * display.
- *
- * A `SurfaceView` produces no surface until it is attached to a window and laid out, so a test
- * waits on [awaitSurface] before handing the view to an engine.
- */
 class SurfaceHostActivity : Activity() {
   lateinit var surfaceView: SurfaceView
     private set
@@ -57,12 +50,6 @@ class SurfaceHostActivity : Activity() {
     setContentView(FrameLayout(this).apply { addView(surfaceView) })
   }
 
-  /**
-   * Resizes the view the way a layout whose aspect changed would.
-   *
-   * A preview surface is sized to the composition's output frame, so an edit that turns the frame
-   * moves the view under a player that is already drawing into it.
-   */
   fun resizeSurface(
     width: Int,
     height: Int,
@@ -73,13 +60,6 @@ class SurfaceHostActivity : Activity() {
     }
   }
 
-  /**
-   * Pins the surface's buffer to a shape of its own, the way the engine does once it knows the
-   * frame it renders.
-   *
-   * Repinning it is the one thing left that reaches a holder callback after the engine has fixed
-   * the buffer, since a view that moves over a fixed buffer changes nothing the holder reports.
-   */
   fun resizeBuffer(
     width: Int,
     height: Int,
@@ -87,25 +67,14 @@ class SurfaceHostActivity : Activity() {
     runOnUiThread { surfaceView.holder.setFixedSize(width, height) }
   }
 
-  /**
-   * Hides the view, which destroys its surface, the way a host that leaves the screen does.
-   */
   fun hideSurface() {
     runOnUiThread { surfaceView.visibility = View.GONE }
   }
 
-  /**
-   * Shows the view again, where it is given a new surface.
-   */
   fun showSurface() {
     runOnUiThread { surfaceView.visibility = View.VISIBLE }
   }
 
-  /**
-   * Blocks until the view has a surface to draw into.
-   *
-   * @return whether one arrived before the wait ran out.
-   */
   fun awaitSurface(): Boolean = surfaceReady.await(SURFACE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
   private companion object {

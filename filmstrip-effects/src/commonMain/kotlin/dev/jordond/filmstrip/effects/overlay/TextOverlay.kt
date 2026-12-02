@@ -72,17 +72,6 @@ public fun EffectsBuilder.textOverlay(
 public fun TextOverlay.placedOn(text: Size): OverlayPlacement =
   OverlayPlacement(size = text, overlayAnchor = anchor, frameAnchor = anchor)
 
-/**
- * The size a rasterised text block is drawn at on the frame entering the effect.
- *
- * A backend lays text out against [Attributes.layoutSize] and gets back a raster in that frame's
- * pixels. This brings it down to [Attributes.inputSize], which is the same frame for an export and
- * a smaller one for a preview rendering below it. Only the raster is resampled, so the lines were
- * already broken where the export breaks them.
- *
- * @param raster The rasterised text block's own pixel size.
- * @return The size to draw the block at.
- */
 internal fun Attributes.drawnTextSize(raster: Size): Size {
   val layout = layoutSize.height
   if (layout <= 0 || layout == inputSize.height) return raster

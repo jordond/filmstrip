@@ -7,9 +7,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-// The desktop's encoder is a different artifact from every other target's, so the failure that
-// names one is per-target too. Naming filmstrip-transform here sends a caller back to the artifact
-// they already added, and to the call they already made.
 class MissingExportBackendTest {
   @Test
   fun `names the artifact that actually encodes on this target`() =

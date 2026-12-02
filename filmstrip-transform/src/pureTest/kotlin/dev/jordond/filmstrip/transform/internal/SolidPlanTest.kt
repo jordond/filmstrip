@@ -27,9 +27,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner lays a solid colour on the timeline and sizes the frame around it.
- */
 class SolidPlanTest {
   private val fixture = PlannerFixture()
 

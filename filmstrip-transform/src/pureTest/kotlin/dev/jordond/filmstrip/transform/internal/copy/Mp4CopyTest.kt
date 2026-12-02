@@ -15,12 +15,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one answer every backend here reads for whether a source's streams can go into mp4 untouched.
- *
- * Four backends copy into mp4 and a wrong answer is silent: the plan promises a copy and the muxer
- * either refuses it or the backend quietly re-encodes instead.
- */
 class Mp4CopyTest {
   @Test
   fun `mp4 carries the codecs it is specified to carry`() {
@@ -40,7 +34,6 @@ class Mp4CopyTest {
     Mp4Copy.accepts(info(audio = CodecKind.Pcm)).shouldBeFalse()
   }
 
-  // Both tracks have to go across, since a copy writes one file and half of one is no use.
   @Test
   fun `a carryable video track does not carry an audio track mp4 refuses`() {
     Mp4Copy.accepts(info(video = CodecKind.Hevc, audio = CodecKind.Vorbis)).shouldBeFalse()
@@ -61,8 +54,6 @@ class Mp4CopyTest {
       ).shouldBeFalse()
   }
 
-  // A muxer that carries more than mp4 otherwise does says so at its own call site rather than
-  // widening the baseline every other backend reads.
   @Test
   fun `a muxer's own additions widen only its own answer`() {
     val vp8 = info(video = CodecKind.Vp8, audio = CodecKind.Vorbis)

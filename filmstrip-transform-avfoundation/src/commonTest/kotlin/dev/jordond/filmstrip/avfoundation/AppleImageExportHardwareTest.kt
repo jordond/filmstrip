@@ -28,21 +28,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Photos on the timeline, exported by AVFoundation onto a real file and read back frame by frame.
- *
- * A still holds no track of its own, so it takes its slot from a generated segment and the filter
- * handler draws the photo over it. The photo is a flat color, which is what tells a frame drawn
- * from it apart from a frame drawn from a generated video fixture wherever it is sampled.
- *
- * A case that reads a video fixture fails when it is missing, as in [AppleExportHardwareTest].
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleImageExportHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
-  // The case that fails outright without a segment of its own: a composition of nothing but empty
-  // ranges has no duration and AVFoundation will not open it.
   @Test
   fun `holds an image-only composition for the length it declares`() =
     runTest(timeout = TIMEOUT) {
@@ -70,8 +59,6 @@ class AppleImageExportHardwareTest {
       remove(output)
     }
 
-  // The other case the empty range loses: a trailing empty range is discarded, so the composition
-  // used to end where the last video clip did and the photo's time went with it.
   @Test
   fun `keeps a photo's time when it is last in the sequence`() =
     runTest(timeout = TIMEOUT) {
@@ -90,13 +77,6 @@ class AppleImageExportHardwareTest {
       remove(output)
     }
 
-  /**
-   * The photo's own span, sampled inside it rather than only at its edges.
-   *
-   * A span laid an interval out still puts the right pixels on the first and last frame it covers,
-   * so the middle is where one that drifted shows up. The frames either side are the control: the
-   * photo has to be there and only there.
-   */
   @Test
   fun `puts the photo in the middle of its own span between two clips`() =
     runTest(timeout = TIMEOUT) {
@@ -118,7 +98,6 @@ class AppleImageExportHardwareTest {
       remove(output)
     }
 
-  // The arm a title card and a freeze frame both arrive on, which names no file at all.
   @Test
   fun `exports a still handed over as bytes`() =
     runTest(timeout = TIMEOUT) {
@@ -134,8 +113,6 @@ class AppleImageExportHardwareTest {
       remove(output)
     }
 
-  // A still has no samples to clip, so the planner collapses a trim over one to a window opening at
-  // zero and running for what the trim kept. This is the backend consuming that, not re-deriving it.
   @Test
   fun `holds a trimmed still for the length the trim kept`() =
     runTest(timeout = TIMEOUT) {
@@ -153,8 +130,6 @@ class AppleImageExportHardwareTest {
       remove(output)
     }
 
-  // A still longer than one cut from the seed takes several, and the last of them is a part cut.
-  // A length that is a whole number of cuts would never exercise it.
   @Test
   fun `holds a still whose length is not a whole number of cuts`() =
     runTest(timeout = TIMEOUT) {
@@ -172,8 +147,6 @@ class AppleImageExportHardwareTest {
       remove(output)
     }
 
-  // A still reports a codec no muxer can name, so a copy is off the table before anything asks
-  // whether the rest of the composition would have taken one.
   @Test
   fun `never copies a composition carrying a still`() =
     runTest(timeout = TIMEOUT) {
@@ -223,9 +196,6 @@ class AppleImageExportHardwareTest {
 
   private fun photoClip(duration: Duration): MediaSource = MediaSource.Image(ImageSource.of(photoFile()), duration)
 
-  /**
-   * The flat photo every case draws from, written into the temporary directory once.
-   */
   private fun photoFile(): String = photoFixture("filmstrip-apple-photo", PHOTO_SIZE, PHOTO_COLOR)
 
   private fun temporaryPath(name: String): String = TestScratch.directory + "filmstrip-apple-$name.mp4"
@@ -251,28 +221,19 @@ class AppleImageExportHardwareTest {
   private companion object {
     val TIMEOUT = 2.seconds * 60
 
-    // What each video fixture is trimmed to, and how long the photo is held.
     val CLIP = 1.seconds
     val PHOTO = 2.seconds
 
-    // Neither a whole number of seed cuts nor a whole number of output frames.
     val RAGGED_PHOTO = 1_733.milliseconds
 
-    // Far enough inside a span that the frame the other side of a boundary is not what is sampled.
     val EDGE = 200.milliseconds
 
-    // Neither end of the photo's span, and not its halfway point either, which a span laid an
-    // interval out could still land on.
     const val MIDDLE = 0.4
 
-    // The shape of the video fixtures, so no case turns on the output frame changing between clips.
     val PHOTO_SIZE = Size(640, 360)
 
-    // A color a fixture's own pattern never draws, and one a 4:2:0 encode carries back inside the
-    // tolerance a flat patch is asserted at.
     val PHOTO_COLOR = Triple(0x11, 0xC2, 0xAA)
 
-    // A trim lands on a frame boundary and a container's reported duration rounds.
     val DURATION_TOLERANCE = 150.milliseconds
   }
 }

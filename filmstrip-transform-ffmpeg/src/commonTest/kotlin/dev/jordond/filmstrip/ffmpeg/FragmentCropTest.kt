@@ -28,8 +28,6 @@ class FragmentCropTest {
       "[rclear][rlay]overlay=x=2*floor(((W-w)/2)/2):y=2*floor(((H-h)/2)/2):format=yuv420:alpha=straight[r]"
   }
 
-  // overlay places on the 4:2:0 chroma grid, so a whole position moves down to the even pixel at or
-  // before it, and the same number reaches both filters.
   @Test
   fun `a whole position moves down onto an even pixel on both filters`() {
     val graph = croppedGraph(FilterCrop(width = "320", height = "180", x = "5", y = "8"))
@@ -96,9 +94,6 @@ class FragmentCropTest {
       "[rclear][rlay]overlay=x=0:y=0:format=yuv420:alpha=straight[r]"
   }
 
-  // A base in 4:4:4, the way an odd canvas leaves its chain, has a chroma sample on every pixel, so overlay lands an
-  // odd position where it was asked for and neither filter is handed a snapped one.
-  // position where it was asked for and neither filter is handed a snapped one.
   @Test
   fun `a position on a full chroma base reaches both filters as written`() {
     val odd = croppedGraph(FilterCrop(width = "320", height = "180", x = "5", y = "7"), ChromaGrid.Full)
@@ -110,7 +105,6 @@ class FragmentCropTest {
     centred shouldContain "overlay=x=(W-w)/2:y=(H-h)/2:format=auto"
   }
 
-  // The base is cleared under the region in its own chroma layout, so a full chroma base keeps a sample on every pixel.
   @Test
   fun `the base is cleared under the region in the alpha format of its own grid`() {
     val subsampled = croppedGraph(FilterCrop(width = "320", height = "180", x = "4", y = "8"))

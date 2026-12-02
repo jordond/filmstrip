@@ -7,11 +7,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where an overlay drawn over an HDR grade should land, in display light, read on every cell of [HdrOverlayCells].
- *
- * Read at half and a quarter opacity, the middle of the ramp, since the ends agree under any reading of the blend.
- */
 class HdrSourceOverTest {
   @Test
   fun whiteOverBlackLandsOnReferenceWhiteScaledByOpacity() {

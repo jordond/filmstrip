@@ -11,9 +11,6 @@ import io.mockk.mockk
 import kotlin.math.roundToLong
 import kotlin.test.Test
 
-/**
- * The effect that moves the frames media3 generates for a picture onto the slots of the output grid.
- */
 class PictureSlotsTest {
   private val outputs = mutableListOf<Long>()
   private val processed = mutableListOf<GlTextureInfo>()
@@ -60,14 +57,12 @@ class PictureSlotsTest {
     PictureSlots(0L, 0L, 30, rate) shouldNotBe PictureSlots(0L, 0L, 30, FrameRate.of(30))
   }
 
-  // Where media3 stamps the frames it generates for a picture held at the whole rate above an NTSC one.
   private fun generatedUs(
     startUs: Long,
     count: Int,
     wholeRate: Int = 30,
   ): List<Long> = List(count) { startUs + (it * 1_000_000.0 / wholeRate).roundToLong() }
 
-  // Queues one frame and releases what it hands on, the way the next effect would.
   private fun PictureSlotsProgram.handOn(atUs: Long) {
     val before = outputs.size
     queueInputFrame(GL, FRAME, atUs)

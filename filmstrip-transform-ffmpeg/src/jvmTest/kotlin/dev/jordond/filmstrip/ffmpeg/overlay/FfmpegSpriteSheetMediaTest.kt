@@ -40,13 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Sprite sheet overlays exported through a real ffmpeg, with the cell on every written frame read back and compared
- * with the frame the shared timeline puts on that slot.
- *
- * Each cell paints its index as eight squares, so a frame is read by what its overlay shows and never by a color an
- * encoder moves.
- */
 class FfmpegSpriteSheetMediaTest {
   private val fixture = FfmpegExportFixture()
   private val frames = FilterFrames()
@@ -57,8 +50,6 @@ class FfmpegSpriteSheetMediaTest {
       for (rate in RATES) assertExport(overlayOf(even()), FrameRate.of(rate))
     }
 
-  // The durations are 100, 30, 250, 40 and 70 ms over and over, so a slot lands in the middle of a long frame and
-  // between two short ones. The clip runs past a whole cycle, so the middle of the second one is read.
   @Test
   fun `a sheet of uneven durations shows the timeline's frame on every slot at every rate`() =
     runTest(timeout = TIMEOUT) {
@@ -102,7 +93,6 @@ class FfmpegSpriteSheetMediaTest {
           (0 until slotsOf(CLIP_LENGTH, FrameRate.of(rate))).filter { slot ->
             spec.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(rate)), span)!!.opacity >= 1f
           }
-        // The slide is still moving after the fade has finished, so the cells are read mid-slide.
         withClue("a slot is read while the slide moves") {
           opaque.any { outputSlotTime(it.toLong(), FrameRate.of(rate)) < SLIDE } shouldBe true
         }
@@ -128,8 +118,6 @@ class FfmpegSpriteSheetMediaTest {
       }
     }
 
-  // A sheet that plays twice ends on its last frame, and the frames before it are the ones the timeline counts in the
-  // first and the second play.
   @Test
   fun `a sheet that plays twice holds its last frame`() =
     runTest(timeout = TIMEOUT) {
@@ -144,12 +132,6 @@ class FfmpegSpriteSheetMediaTest {
       }
     }
 
-  // The cells are flat colors out to their edges, so a texel drawn from beside a cell is a color the cell does not
-  // hold. The sheet is drawn 3.5 times as wide as it is stored and between whole pixels. Cells 5 and 6 have a neighbour
-  // on all four sides, 1 and 9 on three.
-  //
-  // The frames are read from SETTLED on, past the encoder's first second, whose rate control has not yet settled on the
-  // cell's flat color.
   @Test
   fun `a cell drawn between whole pixels holds no color from the cells beside it`() =
     runTest(timeout = TIMEOUT) {
@@ -164,10 +146,6 @@ class FfmpegSpriteSheetMediaTest {
       withClue("texels of a neighbour's color over ${read.values.sum()} frames") { foreign shouldBe 0 }
     }
 
-  // The export is yuv420p, so its chroma is shared by two pixels and a flat cell wobbles by a few codes against the
-  // video under it, most at its corners, whatever the sheet does. The same sheet drawn four times as wide at a whole
-  // pixel offset is cut and scaled with every texel of a cell on a whole pixel, so it is the wobble by itself.
-  // TOLERANCE is the fewest codes that read it clean, and the code below it does not.
   @Test
   fun `a sheet drawn on whole pixels is clean within the tolerance and not within one code less`() =
     runTest(timeout = TIMEOUT) {
@@ -179,10 +157,6 @@ class FfmpegSpriteSheetMediaTest {
       }
     }
 
-  /**
-   * Exports [spec] and counts the drawn texels of every frame from [SETTLED] on that are not the color of the cell it
-   * shows, when that cell is one of [cells]. [read] is called with the cell of each frame counted.
-   */
   private suspend fun foreignTexelsOf(
     spec: ImageOverlay,
     cells: List<Int>,
@@ -246,10 +220,6 @@ class FfmpegSpriteSheetMediaTest {
     return ExportedOverlay(output, plan)
   }
 
-  /**
-   * Exports [spec] at [rate], reads the cell off every written frame, and answers the index read on each slot of
-   * [drawnSlots]. The frames outside it must not show the sheet.
-   */
   private suspend fun assertExport(
     spec: ImageOverlay,
     rate: FrameRate,

@@ -24,9 +24,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The predicates that say an effect renders nothing, which the planner reads to leave one out.
- */
 class InertPredicateTest {
   @Test
   fun `a brightness of one is an identity color run`() {

@@ -4,40 +4,17 @@ import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/**
- * An overlay picture tagged with an ICC profile, as the profile bytes and the one texel it is painted with.
- *
- * It carries no expected value.
- *
- * @property name What the profile is, for test messages.
- * @property profile The ICC profile's bytes, as a picture's `iCCP` chunk holds them once inflated.
- * @property texel The packed ARGB color the picture is painted with, alpha included.
- */
 public class IccPicture internal constructor(
   public val name: String,
   public val profile: ByteArray,
   public val texel: Int,
 ) {
-  /**
-   * A PNG of [size] painted [texel] all over and tagged with [profile], as [OverlayPixels.pngOf] writes it.
-   */
   public fun pngOf(size: Size): ByteArray = OverlayPixels.pngOf(size, texel, profile)
 
   override fun toString(): String = name
 }
 
-/**
- * ICC tagged overlay pictures, one per kind of profile a picture can carry.
- *
- * Every profile is a version 4.3 profile with a D50 white and relative colorimetric as its intent, written out field by
- * field from the figures this object holds. Between them they cover a matrix/TRC profile with a parametric curve, an
- * identity curve and a sampled curve, a `mAB` lookup table profile and a grey profile.
- *
- * The RGB profiles are built from primaries with a D65 white, so each carries a `chad` tag holding the Bradford
- * adaptation from D65 to D50 their colorants went through.
- */
 public object IccPictures {
-  // The red, green and blue colorants of the published v4 sRGB and Display P3 profiles, already adapted to D50.
   private val SRGB_COLORANTS =
     listOf(
       doubleArrayOf(0.436066, 0.222488, 0.013916),
@@ -52,7 +29,6 @@ public object IccPictures {
     )
   private val D50 = doubleArrayOf(0.9642, 1.0, 0.8249)
 
-  // The Bradford adaptation of the D65 white to D50, row by row, that the colorants above went through.
   private val D65_TO_D50 =
     listOf(
       doubleArrayOf(1.047886, 0.022919, -0.050216),
@@ -60,9 +36,6 @@ public object IccPictures {
       doubleArrayOf(-0.009252, 0.015073, 0.751678),
     )
 
-  /**
-   * sRGB primaries with the sRGB curve as a type 3 `para` curve, painted a mid green.
-   */
   public val SRGB: IccPicture =
     IccPicture(
       name = "sRGB",
@@ -70,9 +43,6 @@ public object IccPictures {
       texel = AuthoredColors.MID_GREEN,
     )
 
-  /**
-   * sRGB primaries with linear light, an identity `curv`, painted a mid grey.
-   */
   public val LINEAR_SRGB: IccPicture =
     IccPicture(
       name = "linear sRGB",
@@ -80,10 +50,6 @@ public object IccPictures {
       texel = AuthoredColors.MID_GREY,
     )
 
-  /**
-   * Display P3 primaries with the sRGB curve sampled into a 1024 entry `curv` table, painted an orange that sits
-   * outside BT.709.
-   */
   public val DISPLAY_P3: IccPicture =
     IccPicture(
       name = "Display P3",
@@ -91,12 +57,6 @@ public object IccPictures {
       texel = 0xFFFF8000.toInt(),
     )
 
-  /**
-   * sRGB as a `mAB` lookup table, painted a color whose channels all fall between the table's grid points.
-   *
-   * The A curves are the sRGB curve as a type 3 `para`. The three point CLUT holds the XYZ of linear sRGB at each
-   * grid point, and the B curves are identities.
-   */
   public val LUT_SRGB: IccPicture =
     IccPicture(
       name = "sRGB lookup table",
@@ -104,12 +64,6 @@ public object IccPictures {
       texel = 0xFF40C080.toInt(),
     )
 
-  /**
-   * A grey profile whose `kTRC` is a single gamma `curv`, painted a mid grey.
-   *
-   * The gamma is stored as u8Fixed8, so the nearest it gets to 2.2 is 563/256, about 2.19922, and that is the gamma
-   * the profile carries.
-   */
   public val GREY: IccPicture =
     IccPicture(
       name = "grey",
@@ -123,9 +77,6 @@ public object IccPictures {
       texel = AuthoredColors.MID_GREY,
     )
 
-  /**
-   * Every tagged picture.
-   */
   public val ALL: List<IccPicture> = listOf(SRGB, LINEAR_SRGB, DISPLAY_P3, LUT_SRGB, GREY)
 
   private fun matrixProfile(
@@ -263,7 +214,6 @@ public object IccPictures {
   private const val SRGB_SLOPE = 12.92
   private const val SRGB_KNEE = 0.04045
 
-  // The u8Fixed8 nearest 2.2 a single entry curv holds, 563/256.
   private const val GAMMA_U8_FIXED8 = 0x0233
 
   private const val SAMPLED_CURVE_ENTRIES = 1024
@@ -271,7 +221,6 @@ public object IccPictures {
   private const val LUT_HEADER_BYTES = 32
   private const val CLUT_GRID_BYTES = 16
 
-  // A 16-bit PCS XYZ value of 1.0, per the v4 encoding.
   private const val PCS_XYZ_ONE = 32768.0
   private const val UINT16_MAX = 65535.0
   private const val FIXED_ONE = 65536.0

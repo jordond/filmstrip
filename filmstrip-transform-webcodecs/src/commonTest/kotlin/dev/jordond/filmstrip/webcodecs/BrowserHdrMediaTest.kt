@@ -51,16 +51,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * The ten-bit path end to end in a real browser: a graded clip is planned, composited through the
- * float pipeline, packed into `I420P10` and encoded as VP9 Profile 2, then demuxed back by a reader
- * that never saw the encoder and read as code values.
- *
- * Every expected figure comes off the shared functions rather than off a number written here, so a
- * change to what a transfer or a color matrix means moves the assertion with it. The fixtures sit
- * in the middle of the range rather than at black and peak, because the ends agree under readings
- * that part company everywhere else.
- */
 class BrowserHdrMediaTest {
   @Test
   fun aCroppedGradeKeepsItsCodesAndItsTag() =
@@ -95,10 +85,6 @@ class BrowserHdrMediaTest {
   @Test
   fun saturationOnAPqGradeMixesTheChannelsTheSharedWay() = runTest { assertGraded(HdrTransfer.Pq, Saturation(MUTED)) }
 
-  // On HLG unpack runs the luminance driven opto-optical transfer to reach display light, and the
-  // grade reads the scene light back out of it, which is the light media3 and ffmpeg grade HLG on,
-  // so the same reference holds. The tolerance is wider because the transfer runs twice more on the
-  // way in and out than PQ's does.
   @Test
   fun contrastOnAnHlgGradeLandsWhereTheSharedReferenceSaysItShould() =
     runTest { assertGraded(HdrTransfer.Hlg, Contrast(STRETCHED), tolerance = HLG_NITS_TOLERANCE) }
@@ -107,9 +93,6 @@ class BrowserHdrMediaTest {
   fun saturationOnAnHlgGradeMixesTheChannelsTheSharedWay() =
     runTest { assertGraded(HdrTransfer.Hlg, Saturation(MUTED), tolerance = HLG_NITS_TOLERANCE) }
 
-  // The fill is authored as sRGB and the bar has to carry the same light every other backend puts
-  // there. On HLG the pack pass runs the luminance driven inverse transfer the shared answer runs,
-  // and a purple fill is colored enough to tell it from a per channel one.
   @Test
   fun aLetterboxBarCarriesTheFillsOwnSignalOnBothTransfers() =
     runTest {
@@ -131,9 +114,6 @@ class BrowserHdrMediaTest {
       }
     }
 
-  // A gap in front of a late primary is the fill and nothing else, so on a kept grade it carries the
-  // signal a bar does, on either transfer. It is read in the middle of the gap, and the clip in the
-  // middle of its own run.
   @Test
   fun aLateStartCarriesTheFillsOwnSignalThroughItsGapOnBothTransfers() =
     runTest {
@@ -167,9 +147,6 @@ class BrowserHdrMediaTest {
       }
     }
 
-  // A dim is written against an encoded value, which the blur holds on a grade, so it is a gain on the SDR signal and
-  // takes the display's own curve of light. Asserted directionally: the blur spreads the clip's own pixels into
-  // the bar, so what is there is the clip dimmed rather than any one figure this test could name.
   @Test
   fun aBlurredFillDimsTheBackgroundOfAGrade() =
     runTest {
@@ -179,15 +156,11 @@ class BrowserHdrMediaTest {
       val dimmed = barLightOf(Fill.Blurred(dim = HALF_DIM))
 
       withClue("the dimmed bar carried $dimmed nits and the undimmed one $bright") { (dimmed < bright) shouldBe true }
-      // The gain lands on light, so a half dim takes far more than half of it away. A gain read
-      // straight off the dim would leave the bar above this.
       withClue("the bar dimmed to $dimmed nits from $bright, which is short of the ${linearDimGain(HALF_DIM)} gain") {
         (dimmed < bright * linearDimGain(HALF_DIM) * DIM_HEADROOM) shouldBe true
       }
     }
 
-  // A source whose grade this backend cannot read is a different thing from a device with no HDR
-  // encoder, and the ten-bit fixtures are exactly the sources it can read.
   @Test
   fun aTenBitSourceReadsItsPlanesAndAnEightBitOneDoesNot() =
     runTest {
@@ -198,10 +171,6 @@ class BrowserHdrMediaTest {
       withClue("an eight-bit H.264 fixture claimed to hand out ten-bit planes") { !readsTenBit(plain) shouldBe true }
     }
 
-  /**
-   * Exports [transfer] fixture graded by [spec] and checks the centre pixel against
-   * [transformNits], which is the reference every backend keeping a grade is measured against.
-   */
   private suspend fun assertGraded(
     transfer: HdrTransfer,
     spec: EffectSpec,
@@ -232,9 +201,6 @@ class BrowserHdrMediaTest {
     }
   }
 
-  /**
-   * The light the letterbox bar carries under [fill], which the blur has spread the clip into.
-   */
   private suspend fun barLightOf(fill: Fill): Float {
     val success = hdrExportOf(letterboxed(HdrTransfer.Pq, fill), HdrTransfer.Pq)
     val frame =
@@ -260,10 +226,6 @@ class BrowserHdrMediaTest {
       audio = AudioSpec.Remove,
     )
 
-  /**
-   * A square clip that sets the output frame, followed by a half-height one that letterboxes into
-   * it, so the bars are the fill's and nothing else's.
-   */
   private suspend fun letterboxed(
     transfer: HdrTransfer,
     fill: Fill,
@@ -332,28 +294,20 @@ class BrowserHdrMediaTest {
     const val HALF_DIM = 0.5f
     const val PURPLE_ARGB = 0xFFA060C8.toInt()
 
-    // Six slots of gap at the fixture's thirty frames a second.
     val LATE_START = 200.milliseconds
 
-    // Middle of the range on both transfers, and off-white on every channel, so a matrix that mixes
-    // channels has something to mix and a gain above one has headroom to move into.
     val DIM = floatArrayOf(28f, 34f, 22f)
     val BRIGHT = floatArrayOf(240f, 205f, 275f)
     val COLORED = floatArrayOf(120f, 180f, 75f)
 
-    // A 4:2:0 chroma plane is one sample per two by two block, so a code there carries four
-    // pixels' worth of rounding on top of the encoder's own.
     const val LUMA_TOLERANCE = 2
     const val CHROMA_TOLERANCE = 4
 
     const val NITS_TOLERANCE = 0.04f
     const val HLG_NITS_TOLERANCE = 0.06f
 
-    // Below this the transfer's own quantisation dominates and a relative bound says nothing.
     const val NITS_FLOOR = 1.5f
 
-    // The blur spreads the clip's own light into the bar, so the dimmed bar is compared against the
-    // gain with room for what the spreading itself moved.
     const val DIM_HEADROOM = 1.6f
   }
 }

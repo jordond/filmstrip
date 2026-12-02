@@ -22,7 +22,6 @@ class FrameRateSnapTest {
     frameRateOf(30.004) shouldBe FrameRate.of(30)
   }
 
-  // 29.87 is 0.1 from 29.97 and 0.13 from 30, so a nearest-rational rule would pick the NTSC rate.
   @Test
   fun `a measurement near neither lands on the nearest whole rate`() {
     frameRateOf(29.87) shouldBe FrameRate.of(30)

@@ -29,12 +29,6 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.sample.TEAL_AND_ORANGE_CUBE
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The look the filters sample puts on its clip, one at a time.
- *
- * @property hasIntensity Whether the look takes an intensity, which the pixel, film, bloom and digicam looks do
- * not.
- */
 internal enum class FilterLook(
   val label: String,
   val hasIntensity: Boolean = true,
@@ -51,10 +45,6 @@ internal enum class FilterLook(
   Digicam("DIGICAM", hasIntensity = false),
 }
 
-/**
- * The film the film look runs, the default stock, the same with light leaks, a faded and breathing print, or the
- * Super 8 preset.
- */
 internal enum class FilmStock(
   val label: String,
 ) {
@@ -64,11 +54,6 @@ internal enum class FilmStock(
   Super8("SUPER 8"),
 }
 
-/**
- * The tape format the tape look plays.
- *
- * @property builder The name of the function that adds the format's look.
- */
 internal enum class TapeFormat(
   val label: String,
   val builder: String,
@@ -78,9 +63,6 @@ internal enum class TapeFormat(
   Hi8("HI8", "hi8"),
 }
 
-/**
- * Which tracking band the tape look runs, bands now and then, one rolling band, or none.
- */
 internal enum class TrackingMode(
   val label: String,
 ) {
@@ -89,9 +71,6 @@ internal enum class TrackingMode(
   Off("OFF"),
 }
 
-/**
- * The colours the pixel look snaps to, a [PixelPalette] preset of the same name or none for the mosaic alone.
- */
 internal enum class PixelColours(
   val label: String,
   val palette: PixelPalette?,
@@ -101,17 +80,8 @@ internal enum class PixelColours(
   Mosaic("MOSAIC", null),
 }
 
-/**
- * The table the LUT look reads, the sample's teal and orange grade.
- */
 internal val tealAndOrange: CubeLut by lazy { CubeLut.parse(TEAL_AND_ORANGE_CUBE) }
 
-/**
- * The look the filters sample applies, how strong each look is, the format, speed, tracking band, snow, settle and
- * camcorder display the tape look plays with, the colours the pixel look snaps to, the stock Film runs, whether Bloom
- * takes its dreamy preset, and whether Digicam takes its CCD preset and its date stamp. Each look keeps its own
- * intensity and each tape format its own speed, so switching away and back finds it where it was.
- */
 internal data class FilterSettings(
   val look: FilterLook = FilterLook.Tape,
   val intensities: Map<FilterLook, Float> = emptyMap(),
@@ -130,27 +100,15 @@ internal data class FilterSettings(
   val ccd: Boolean = false,
   val stamp: Boolean = false,
 ) {
-  /**
-   * How strong [look] is, full strength until it is moved.
-   */
   fun intensity(look: FilterLook = this.look): Float = intensities[look] ?: FULL
 
-  /**
-   * These settings with the current look at [value].
-   */
   fun withIntensity(value: Float): FilterSettings = copy(intensities = intensities + (look to value))
 
   companion object {
-    /**
-     * The intensity every look defaults to.
-     */
     const val FULL: Float = 1f
   }
 }
 
-/**
- * The edit [settings] describe over [source]: the clip, with the chosen look on the composition.
- */
 internal fun filtersEdit(
   source: MediaSource,
   settings: FilterSettings,
@@ -245,10 +203,6 @@ private fun EffectsBuilder.tapeEffects(settings: FilterSettings) {
   if (display.shown && display.mode == CamcorderMode.Clean) camcorder { display.addTo(this) }
 }
 
-/**
- * The Kotlin that builds the same look as [settings], naming only the arguments and settings that differ from their
- * defaults.
- */
 internal fun filtersCode(settings: FilterSettings): List<List<CodePart>> {
   val call =
     when (settings.look) {
@@ -323,7 +277,6 @@ internal fun filtersCode(settings: FilterSettings): List<List<CodePart>> {
 private fun presetCode(preset: String): List<List<CodePart>> =
   listOf(listOf(CodePart("  add(", CodeKind.Call), CodePart(preset, CodeKind.Value), CodePart(")", CodeKind.Call)))
 
-// A digicam with a stamp is a block, and the CCD preset inside one names each of its values.
 private fun digicamCode(settings: FilterSettings): List<List<CodePart>> {
   if (!settings.stamp) {
     return if (settings.ccd) presetCode("Digicam.Ccd") else listOf(listOf(CodePart("  digicam()", CodeKind.Call)))
@@ -365,7 +318,6 @@ private fun tapeCode(settings: FilterSettings): List<List<CodePart>> {
   }
 }
 
-// The speed the format plays at as the code names it, or null at the speed the format starts on.
 private fun speedCode(settings: FilterSettings): String? =
   when (settings.format) {
     TapeFormat.Vhs -> settings.tape.takeIf { it != TapeSpeed.EP }?.let { "TapeSpeed.${it.name}" }
@@ -373,7 +325,6 @@ private fun speedCode(settings: FilterSettings): String? =
     TapeFormat.Hi8 -> settings.hi8.takeIf { it != Hi8Speed.SP }?.let { "Hi8Speed.${it.name}" }
   }
 
-// The name of the speed the format plays at.
 private fun speedName(settings: FilterSettings): String =
   when (settings.format) {
     TapeFormat.Vhs -> settings.tape.name
@@ -405,10 +356,6 @@ private fun camcorderCode(
     add(listOf(CodePart("$indent}", CodeKind.Call)))
   }
 
-/**
- * What the status line says about [settings], such as `VHS · LP`, `HI8 · SP · ROLLING · ON TAPE`, `CRT 0.5`,
- * `PIXEL · CGA`, `GLITCH · BLOCKS`, `FILM · SUPER 8`, `BLOOM · DREAMY` or `DIGICAM · CCD · STAMP`.
- */
 internal fun filterSummary(settings: FilterSettings): String {
   if (settings.look == FilterLook.None) return "NO LOOK"
   if (settings.look == FilterLook.Film) {
@@ -428,12 +375,9 @@ internal fun filterSummary(settings: FilterSettings): String {
   return "${settings.format.label}$strength · ${speedName(settings)}$tracking$camcorder"
 }
 
-// How long the tape look takes to settle when the sample asks it to.
 private val SETTLE_OVER = 3.seconds
 
-// How bright the leaks are on the film look's leak stock.
 private const val SAMPLE_LEAK = 0.6f
 
-// How far the film look's faded stock breathes and how far its print has faded.
 private const val SAMPLE_BREATH = 0.5f
 private const val SAMPLE_FADE = 0.6f

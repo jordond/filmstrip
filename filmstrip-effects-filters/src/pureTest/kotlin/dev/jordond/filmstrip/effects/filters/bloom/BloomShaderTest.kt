@@ -6,9 +6,6 @@ import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The chain [BloomShader] runs for a [Bloom].
- */
 class BloomShaderTest {
   @Test
   fun `the response blurs across then up and the last step lays it over the input`() {
@@ -64,7 +61,6 @@ class BloomShaderTest {
   }
 
   private companion object {
-    // A uniform is held in 32 bits, which a browser reads back as a double a step off the figure.
     const val FLOAT_STEP = 1e-6f
 
     const val WIDTH = 1366

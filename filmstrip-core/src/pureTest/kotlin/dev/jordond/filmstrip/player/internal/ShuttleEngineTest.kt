@@ -58,7 +58,6 @@ class ShuttleEngineTest {
       advance(TICK)
       fresh.platform.issued.map { it.position } shouldBe listOf(expected(30.seconds, rate, TICK))
 
-      // The platform is slow. Nothing else goes out while its frame is on the way.
       advance(184.milliseconds)
       fresh.platform.issued shouldHaveSize 1
 
@@ -104,7 +103,6 @@ class ShuttleEngineTest {
     advance(200.milliseconds)
     engine.platform.issued.shouldBeEmpty()
 
-    // The playhead crosses onto the next slot 200 ms in, and the read after that is the thirteenth, at 208 ms.
     advance(TICK)
     engine.platform.issued.map { it.position } shouldBe listOf(expected(30.seconds, 0.5f, 208.milliseconds))
   }
@@ -142,11 +140,9 @@ class ShuttleEngineTest {
     advance(1.seconds)
     engine.platform.issued.shouldBeEmpty()
 
-    // Asking again is a new arrival.
     engine.beginShuttle(-7f)
     edges shouldHaveSize 2
 
-    // Turning round leaves the edge.
     engine.beginShuttle(3f)
     advance(TICK)
     engine.platform.issued.map { it.position } shouldBe listOf(expected(0.seconds, 3f, TICK))
@@ -162,7 +158,6 @@ class ShuttleEngineTest {
     engine.platform.issued[0].complete()
     advance(500.milliseconds)
 
-    // The second frame is still on its way, so the frame showing is the first.
     engine.beginShuttle(-7f)
     listener.states.last().shuttleRate shouldBe -7f
     engine.platform.issued[1].complete()

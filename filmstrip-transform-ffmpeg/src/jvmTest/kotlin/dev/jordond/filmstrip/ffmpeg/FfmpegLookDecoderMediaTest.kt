@@ -10,9 +10,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
-/**
- * A plan with a look runs each decoder on one thread, a plain plan keeps ffmpeg's count, and the flag moves no sample.
- */
 class FfmpegLookDecoderMediaTest {
   private val draw = FilterFrames()
 

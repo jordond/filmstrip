@@ -19,21 +19,12 @@ import java.io.File
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-/**
- * A lossless `yuva420p` clip [width] by [height] of a flat light grey, whose alpha is its column's code, so it runs
- * from clear on the left to opaque from column 255. The planes are written as they are, with no conversion on the way
- * in.
- */
 internal fun FilterFrames.alphaRampClip(
   width: Int,
   height: Int,
   effects: List<EffectSpec> = emptyList(),
 ): Clip = alphaClip(width, height, effects, GREY_CODES) { column -> minOf(column, BYTE) }
 
-/**
- * A clip like [alphaRampClip] in [colour], red, green and blue from 0 to 1, held as its nearest limited range BT.709
- * codes.
- */
 internal fun FilterFrames.alphaRampClipOf(
   width: Int,
   height: Int,
@@ -41,9 +32,6 @@ internal fun FilterFrames.alphaRampClipOf(
   effects: List<EffectSpec> = emptyList(),
 ): Clip = alphaClip(width, height, effects, codesOf(colour)) { column -> minOf(column, BYTE) }
 
-/**
- * A clip like [alphaRampClip] whose alpha is [code] all over, so it holds wherever a look reads it from.
- */
 internal fun FilterFrames.flatAlphaClip(
   width: Int,
   height: Int,
@@ -88,7 +76,6 @@ private fun FilterFrames.alphaClip(
       "${width}x$height",
       "-r",
       "$FILTER_RATE",
-      // Named on the input as well, or ffmpeg converts to reach the output's range and moves alpha from 128 up.
       *tags,
       "-stream_loop",
       "-1",
@@ -107,10 +94,6 @@ private fun FilterFrames.alphaClip(
   return Clip(MediaSource.of(video.path), effects = effects)
 }
 
-/**
- * The alpha of frame [slot] of the one clip in [composition], read where the clip's chain hands it to its placement and
- * before the placement drops it, rows from the top.
- */
 internal suspend fun FilterFrames.alphaAt(
   composition: Composition,
   slot: Int,
@@ -132,14 +115,12 @@ internal suspend fun FilterFrames.alphaAt(
           Duration.ZERO,
         ).map { if (it == PREVIEW_PIXEL_FORMAT) "gray" else it }
     val graph = arguments.indexOf(GRAPH_FLAG) + 1
-    // A clip with alpha keeps it to the fill's overlay, one without has it dropped by the placement.
     val placed = listOf(PLACED, KEPT).first { it in arguments[graph] }
     withClue("the preview takes the frame to its codes here") { arguments[graph] shouldContain SHOWN }
     val tapped =
       arguments.mapIndexed { index, it ->
         when {
           index != graph -> it
-          // The fill's overlay would convert the extracted plane on its way through, so the tap takes its place.
           placed == KEPT -> it.replace(placed, "$PLACED_ALPHA[vout]").withoutFill().replace(SHOWN, "null[vshown]")
           else -> it.replace(placed, "$PLACED_ALPHA[v0]").replace(SHOWN, "null[vshown]")
         }
@@ -158,13 +139,11 @@ internal suspend fun FilterFrames.alphaAt(
   }
 }
 
-// Drops the fill and its overlay, from the fill's colour source up to the label the flattened frame is named by.
 private fun String.withoutFill(): String {
   val start = indexOf(";color=c=")
   return removeRange(start, indexOf("[vout]", start) + "[vout]".length)
 }
 
-// Luma, blue difference and red difference codes of a colour on BT.709's matrix in limited range.
 private fun codesOf(colour: DoubleArray): IntArray {
   val luma = KR * colour[0] + (1 - KR - KB) * colour[1] + KB * colour[2]
   return intArrayOf(

@@ -59,8 +59,6 @@ class ScrubTimelineUiTest {
       engine.scrubEnds shouldBe 1
       scrub.isScrubbing shouldBe false
 
-      // Where the finger ended, not where it started. A loop that only seeked on the press would
-      // leave this at one second.
       (engine.seeks.last() - 2500.milliseconds).absoluteValue shouldBeLessThan 2.milliseconds
     }
 
@@ -87,8 +85,6 @@ class ScrubTimelineUiTest {
       waitForIdle()
       engine.seeks.first() shouldBe 1.seconds
 
-      // The trim handle moves mid-drag, changing what player time zero means without a new
-      // gesture. A lambda captured once at press would still be seeking against the old offset.
       offset = 1500.milliseconds
 
       onRoot().performTouchInput {
@@ -124,8 +120,6 @@ class ScrubTimelineUiTest {
       engine.scrubStarts shouldBe 1
       engine.scrubEnds shouldBe 0
 
-      // Navigating away mid-drag. The gesture never gets an up, so only the coroutine being torn
-      // down can settle the player, and a player left scrubbing keeps its seeks inexact.
       attached = false
       waitForIdle()
 

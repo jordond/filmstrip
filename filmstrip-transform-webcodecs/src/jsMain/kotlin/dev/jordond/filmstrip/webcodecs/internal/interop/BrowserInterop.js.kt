@@ -4,9 +4,6 @@ package dev.jordond.filmstrip.webcodecs.internal.interop
 
 import kotlin.js.Promise
 
-// The js half. A Kotlin FloatArray already is a Float32Array here and a ByteArray already is an
-// Int8Array, so both conversions are a view rather than a copy.
-
 internal actual class JsOptions actual constructor() {
   private val target: dynamic = js("({})")
 
@@ -54,9 +51,6 @@ internal actual fun jsCopyWith(
 
 internal actual fun FloatArray.toFloat32Array(): Float32Array = unsafeCast<Float32Array>()
 
-// A `js()` body reaches the enclosing function's locals and parameters by name. The receiver is
-// emitted under a mangled name such as `_this__u8e3s4`, so the local is what gives the snippet
-// something to spell.
 internal actual fun ByteArray.toUint8Array(): Uint8Array {
   val view = this
   return js("new Uint8Array(view.buffer, view.byteOffset, view.length)").unsafeCast<Uint8Array>()

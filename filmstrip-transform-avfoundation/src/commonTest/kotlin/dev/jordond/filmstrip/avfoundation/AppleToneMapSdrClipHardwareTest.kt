@@ -44,12 +44,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * SDR clips and stills drawn beside an HDR clip in a tone mapped export.
- *
- * Each is held to the same clip with no HDR in the edit, every bar, rendered before the encoder. Two H.264 encodes of
- * the same frame move a bar by a few codes on their own, more than the routes differ by.
- */
 @OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
 class AppleToneMapSdrClipHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -57,11 +51,9 @@ class AppleToneMapSdrClipHardwareTest {
   @Test
   fun `an sdr clip beside an hdr clip reads what it reads on its own`() =
     runTest(timeout = TIMEOUT) {
-      // The fixtures carry no colour tags and what filmstrip writes carries BT.709's, and each reads its own way.
       val untagged = fixture(SDR_FIXTURE)
       val tagged = exported(reencoded(untagged), "sdr-tagged")
       assertReadsAsItDoesAlone(untagged, TONE_MAP_TOLERANCE_CODES)
-      // macOS keeps these codes, where iOS runs them through one conversion.
       val floor = if (MACOS) 0.0 else TONE_MAP_TOLERANCE_CODES
       listOf(fixture(HD_SDR_FIXTURE), tagged).forEach { assertReadsAsItDoesAlone(it, floor) }
       remove(tagged)
@@ -86,7 +78,6 @@ class AppleToneMapSdrClipHardwareTest {
       assertCodes(hdr, curveOfFixture(HdrTransfer.Hlg), "the HLG clip")
     }
 
-  // The seed under a still goes through the head like any SDR frame before the chain swaps the photo in for it.
   @Test
   fun `a still beside an hdr clip reads what it reads on its own`() =
     runTest(timeout = TIMEOUT) {
@@ -172,8 +163,6 @@ class AppleToneMapSdrClipHardwareTest {
       }
     }
 
-  // macOS's limit. Its AVFoundation pulls a BT.2020 colour outside BT.709 in under a composition naming BT.709, where
-  // VideoToolbox's transfer clips it, and no compositor can reach that conversion. The simulator clips both ways.
   @Test
   fun `a colour far outside bt709 beside an hdr clip stays inside its pin`() =
     runTest(timeout = TIMEOUT) {
@@ -190,10 +179,6 @@ class AppleToneMapSdrClipHardwareTest {
       }
     }
 
-  /**
-   * Holds every bar of [source], rendered at the join after an HDR clip, to the same bar rendered with no HDR clip in
-   * the edit, within [floor] codes. An HD clip sits ahead of it both ways, so both frames scale it to one output size.
-   */
   private suspend fun assertReadsAsItDoesAlone(
     source: String,
     floor: Double,
@@ -233,7 +218,6 @@ class AppleToneMapSdrClipHardwareTest {
   private fun sdrAlone(path: String): Composition =
     compositionOf { clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) } }
 
-  // An effect forces the encode, since a clip already inside the height limit would copy across with the tags it has.
   private fun reencoded(path: String): Composition =
     compositionOf {
       clip(MediaSource.of(path)) {
@@ -270,10 +254,8 @@ class AppleToneMapSdrClipHardwareTest {
     val MACOS = Platform.osFamily == OsFamily.MACOSX
     const val BT709_PRIMARIES = 1
 
-    // One 8-bit chroma step of the clip's H.264, measured at 1.1 codes against the same frame's honest read.
     const val SD_SHOWN_CODES = 2.0
 
-    // Measured at 20 codes on the worst bar of OUT_OF_GAMUT_BARS.
     const val MACOS_OUT_OF_GAMUT_CODES = 20.0
     const val SDR_FIXTURE = "apple_export_a.mp4"
     const val HD_SDR_FIXTURE = "apple_export_long.mp4"

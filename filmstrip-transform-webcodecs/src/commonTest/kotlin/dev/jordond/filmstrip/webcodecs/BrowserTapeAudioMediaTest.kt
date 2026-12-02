@@ -42,12 +42,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A [TapeAudio] in the browser's export mix, read as samples and held to [tapeAudioParams].
- *
- * [TestTones] runs ahead of it, so the tape is handed tones whose level and pitch are known. Nothing is encoded, so
- * what is read is what the kernel wrote.
- */
 class BrowserTapeAudioMediaTest {
   @Test
   fun aSteadyTapeNarrowsTheBandToItsCornersAndLaysItsHissUnderTheSound() =
@@ -92,7 +86,6 @@ class BrowserTapeAudioMediaTest {
       first.toList() shouldBe second.toList()
     }
 
-  // A window boundary is where a kernel that started over would lose its place on the tape.
   @Test
   fun theTapeIsTheSameAcrossShortWindows() =
     runTest {

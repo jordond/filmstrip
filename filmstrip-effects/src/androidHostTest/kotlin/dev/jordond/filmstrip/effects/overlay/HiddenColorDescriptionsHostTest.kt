@@ -17,13 +17,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Every color description a picture carries hidden from Android's decoder, read back byte by byte.
- *
- * Each container is built here with a description [pictureColor] reads, so the check that it is hidden is that the
- * same reader no longer finds it, with every byte outside the rewritten fields where it was.
- * [DamagedColorDescriptionsHostTest] hands it damaged and truncated files.
- */
 class HiddenColorDescriptionsHostTest {
   @Test
   fun aPngLosesEveryColorChunk() {
@@ -63,7 +56,6 @@ class HiddenColorDescriptionsHostTest {
     marked.withColorDescriptionsHidden() shouldBeSameInstanceAs marked
   }
 
-  // Only the markers ahead of the scan are walked, so a start and end of scan stand in for the image.
   @Test
   fun anRgbJpegLosesOnlyItsProfileSignature() {
     val tagged = jpeg(jpegProfile(PROFILE))
@@ -162,8 +154,6 @@ class HiddenColorDescriptionsHostTest {
     withClue("more than the color fields changed") { tagged.indices.count { tagged[it] != hidden[it] } shouldBe 4 + 2 }
   }
 
-  // A reader must understand a property marked essential, so a profile renamed out of every reader's sight loses the
-  // mark in each width an ipma box writes, and only that property does.
   @Test
   fun anHeifProfileBecomesABoxNoReaderKnowsAndLosesItsEssentialMark() {
     val nclx = "nclx".encodeToByteArray() + be16(1) + be16(13) + be16(1) + byteArrayOf(FULL_RANGE)
@@ -186,8 +176,6 @@ class HiddenColorDescriptionsHostTest {
     }
   }
 
-  // Item 1 is a thumbnail whose own nclx sits where its ispe was, item 2 the primary item. Core restates only the nclx
-  // of the primary item and its tiles.
   @Test
   fun aRestateStatesTheMatrixOnlyInThePrimaryItemsNclx() {
     val item = HeicColorPictures.TWELVE_BIT_ITEM

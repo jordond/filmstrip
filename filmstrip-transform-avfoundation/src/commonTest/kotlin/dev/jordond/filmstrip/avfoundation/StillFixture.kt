@@ -31,13 +31,6 @@ import platform.ImageIO.CGImageDestinationFinalize
 import platform.posix.memcpy
 import kotlin.test.fail
 
-/**
- * The path of a flat [color] photo of [size], written under [name] the first time it is asked for.
- *
- * The name carries what the photo holds, so a run that changed the size or the color never reads
- * back the file an earlier one wrote. The bytes are written beside the name and moved onto it, so a
- * run that dies part way through leaves nothing a later one would take for a whole PNG.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun photoFixture(
   name: String,
@@ -57,12 +50,6 @@ internal fun photoFixture(
   return path
 }
 
-/**
- * Writes a flat [color] photo of [size] to [path] and answers the path.
- *
- * Flat, so a frame drawn from the photo is told from a frame drawn from a generated video fixture
- * by its color alone, wherever in the frame it is sampled.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun writePhoto(
   path: String,
@@ -116,9 +103,6 @@ private fun writePhoto(
   return path
 }
 
-/**
- * The bytes of the file at [path], for the still that names no file of its own.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun readBytes(path: String): ByteArray {
   val data = NSData.create(contentsOfFile = path) ?: fail("nothing to read at $path")

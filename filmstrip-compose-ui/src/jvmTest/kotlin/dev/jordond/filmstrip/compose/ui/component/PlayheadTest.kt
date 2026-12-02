@@ -24,8 +24,6 @@ class PlayheadTest {
     val scale = TimelineScale(DURATION, PIXELS_PER_SECOND)
     val colors = FilmstripTimelineDefaults.colors(playhead = Color.Red)
 
-    // 1s of player time at a 2s offset draws where 3s of timeline time would, which a formula
-    // that forgot the offset cannot tell apart from drawing at 1s.
     val bitmap = playheadBitmap(scale, position = 1.seconds, sourceOffset = 2.seconds, colors = colors)
 
     bitmap.pixel(300, ROW) shouldBe Color.Red

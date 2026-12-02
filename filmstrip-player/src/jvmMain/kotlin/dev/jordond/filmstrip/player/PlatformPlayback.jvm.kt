@@ -12,8 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 
-// One serialised worker, off the main dispatcher. Everything the engine waits on is a process or
-// a pipe, and a desktop host's main thread is where its window is being drawn.
 @OptIn(ExperimentalCoroutinesApi::class)
 internal actual fun createPlayerEngine(
   config: PlayerConfig,
@@ -25,8 +23,6 @@ internal actual fun createPlayerEngine(
     config = config,
   )
 
-// One serialised worker of its own, so a strip filling in the background never queues behind the
-// transport's pump or delays it.
 internal actual fun createThumbnailSource(
   request: ThumbnailRequest,
   components: FilmstripComponents,

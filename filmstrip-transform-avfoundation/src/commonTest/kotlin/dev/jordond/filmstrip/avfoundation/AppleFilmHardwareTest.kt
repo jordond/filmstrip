@@ -32,13 +32,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Film] lands in a real Apple export: what it reaches at each scope, and what stays clean.
- *
- * Every read here is of the glow, whose figure is large enough to survive an encoder, and is held against the signal
- * worked over the same read with no [Film]. How close each pixel lands to the signal, grain included, is read off the
- * kernels' own output in the filters module.
- */
 class AppleFilmHardwareTest {
   private val exports = GlowExports("film")
 
@@ -209,7 +202,6 @@ class AppleFilmHardwareTest {
       withClue("the swatch read $filmed against $wanted") { abs(filmed - wanted) shouldBeLessThan WRITTEN_COLOUR_CODES }
     }
 
-  // The leak's light at a place given as fractions of the frame, on the first frame's tick.
   private fun leakAt(
     place: Pair<Float, Float>,
     aspect: Double,
@@ -235,7 +227,6 @@ class AppleFilmHardwareTest {
     val TONE_ONLY = Film(grain = 0f, halation = 0f, breath = 1f, fade = 1f)
     const val TONE_PLACE = 0.5f
 
-    // Every tenth of the frame each way, clear of its edge, where a read of the leak is looked for.
     val LEAK_PLACES = (1..9).flatMap { y -> (1..9).map { x -> x / 10f to y / 10f } }
   }
 }

@@ -122,22 +122,9 @@ public fun List<EffectSpec>.identityColorRuns(): List<EffectSpec> =
     .filter { colorMatrixOf(it.spec)?.isIdentity == true }
     .flatMap { it.sources }
 
-/**
- * Whether every output channel reads from its own input channel alone, so the matrix is three
- * independent per-channel lines rather than a mix.
- */
 internal val ColorMatrix.isDiagonal: Boolean
   get() = rg.isNear(0f) && rb.isNear(0f) && gr.isNear(0f) && gb.isNear(0f) && br.isNear(0f) && bg.isNear(0f)
 
-/**
- * The factor this matrix scales all three channels by, or null when it is not that shape.
- *
- * A uniform scale with no bias and no mixing commutes with a change of primaries and with the
- * transfer function either side of a matrix, so a backend holding linear light multiplies the light
- * by a power of this rather than moving the frame into the encoded signal and back. Which lowering a
- * color effect takes is this shape rather than which type wrote it, so a run that folded to a
- * [ColorMatrix] takes the same one a [Brightness] does.
- */
 internal val ColorMatrix.uniformScale: Float?
   get() =
     rr.takeIf {
@@ -149,9 +136,6 @@ internal val ColorMatrix.uniformScale: Float?
         bBias.isNear(0f)
     }
 
-// Both predicates decide which lowering a backend takes, and a matrix that came out of a trig table
-// carries cross terms around 1e-16 where it means zero. Reading those as a mix sends a whole turn of
-// hue, which is the identity, through a lookup table that shifts code values.
 private fun Float.isNear(value: Float): Boolean = abs(this - value) <= ENTRY_EPSILON
 
 private const val ENTRY_EPSILON = 1e-6f
@@ -193,14 +177,8 @@ private fun dot(
   b3: Float,
 ): Float = (a1 heldTimes b1) heldPlus (a2 heldTimes b2) heldPlus (a3 heldTimes b3)
 
-/**
- * The product of two finite floats, held at the largest finite float either side of zero.
- *
- * Both operands are finite, so the product is finite or an infinity and never a NaN, and the hold keeps it finite.
- */
 internal infix fun Float.heldTimes(other: Float): Float = (this * other).coerceIn(-Float.MAX_VALUE, Float.MAX_VALUE)
 
-// Both operands are finite, so the sum is finite or an infinity of one sign and never a NaN.
 private infix fun Float.heldPlus(other: Float): Float = (this + other).coerceIn(-Float.MAX_VALUE, Float.MAX_VALUE)
 
 /**
@@ -312,14 +290,6 @@ public fun ColorMatrix.toColumnMajor4x4(): FloatArray =
 public fun colorMatrixOfColumnMajor4x4OrNull(columns: FloatArray): ColorMatrix? =
   if (columns.size == MAT4_SIZE && columns.all { it.isFinite() }) colorMatrixOfColumnMajor4x4(columns) else null
 
-/**
- * The matrix the sixteen floats of [toColumnMajor4x4] spell.
- *
- * Reads the three rows and the bias back out of the column-major layout. The fourth row is not
- * read, since nothing this side writes anything but the homogeneous one there.
- *
- * @param columns Sixteen floats, column-major, as [toColumnMajor4x4] lays them out.
- */
 internal fun colorMatrixOfColumnMajor4x4(columns: FloatArray): ColorMatrix {
   require(columns.size == MAT4_SIZE) { "A mat4 holds $MAT4_SIZE floats, not ${columns.size}." }
 
@@ -341,9 +311,6 @@ internal fun colorMatrixOfColumnMajor4x4(columns: FloatArray): ColorMatrix {
 
 private const val MAT4_SIZE = 16
 
-/**
- * A matrix that scales each channel on its own, with no bias and no mixing.
- */
 internal fun scaleMatrix(
   red: Float,
   green: Float,

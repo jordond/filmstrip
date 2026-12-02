@@ -22,9 +22,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A buffer the preview and the thumbnails can't write to a file reads as unreadable, the way it does on every backend.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleBytesRootFailureMediaTest {
   private val blockedRoot =

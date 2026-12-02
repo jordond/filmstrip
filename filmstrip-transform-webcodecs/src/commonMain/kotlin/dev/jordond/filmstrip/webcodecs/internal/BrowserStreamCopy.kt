@@ -25,24 +25,10 @@ import kotlin.js.JsAny
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * The copy half of the pipeline: packets read out of the source container and written straight
- * into a new one, with no decode, draw or encode step in between.
- *
- * Pinned to [Mp4OutputFormat], which takes every codec a copy is allowed to carry.
- * [BrowserRender.videoEncoding] is null here, since it describes an encode that never runs.
- */
 internal class BrowserStreamCopy(
   private val render: BrowserRender,
   private val sources: SourceCache,
 ) {
-  /**
-   * Copies the render's one clip and returns the muxed file, still in memory and not yet handed to
-   * anyone.
-   *
-   * @param onProgress Called after every video packet with the running count and the packet's own
-   *   timestamp.
-   */
   suspend fun run(onProgress: suspend (Long, Double) -> Unit): PipelineResult {
     val clip = render.clips.first()
     val reader = sources.open(clip.source) ?: throw BrowserExportFailure(unreadableMessage(clip.source))
@@ -72,20 +58,12 @@ internal class BrowserStreamCopy(
 
       val videoSink = EncodedPacketSink(videoTrack)
       val audioSink = audioTrack?.let { EncodedPacketSink(it) }
-      // Already the opening the plan resolved to, so the copy lays exactly this window rather than
-      // looking for a sync sample of its own. Both tracks open from the same source time, which is
-      // what carries sound across everything the copy carries picture across.
       val start = clip.trimStartUs / MICROS_PER_SECOND
       val end = clip.trimEndUs / MICROS_PER_SECOND
       val videoStart = videoSink.openAt(start)
       val audioStart = audioSink?.openAt(start)
-      // What every written timestamp is measured from. Taking the earlier of the two keeps both
-      // tracks off a negative timestamp, which the muxer refuses, and moves them by the same amount
-      // so the gap the source had between them survives.
       val origin = listOfNotNull(videoStart?.timestamp, audioStart?.timestamp).minOrNull() ?: 0.0
 
-      // A window that ends before the source does keeps the prefix of the video's packets the plan counted, which stops
-      // on the frames its grid holds. The audio runs to the window's own end.
       val keptVideo = render.copyVideoPackets
       val copied =
         copyPackets(
@@ -118,14 +96,6 @@ internal class BrowserStreamCopy(
     }
   }
 
-  /**
-   * Reads [sink] from [from] and hands each packet to [add] in decode order, rebased onto [origin], until [keeps]
-   * turns one down. The decoder config goes with the first call and nothing after. Returns how many packets were
-   * copied.
-   *
-   * @param keeps Whether the packet read, given the count of packets copied so far, is copied too, which ends the walk
-   * when it is not.
-   */
   private suspend fun copyPackets(
     sink: EncodedPacketSink,
     from: EncodedPacket?,
@@ -137,8 +107,6 @@ internal class BrowserStreamCopy(
   ): Long {
     var meta = decoderConfig?.let { JsOptions().put("decoderConfig", it).build() }
     var count = 0L
-    // Named rather than passed as a nullable, since mediabunny reads an omitted argument and an
-    // explicit null differently and only the omitted one means "from the start".
     val stream = PacketStream(if (from == null) sink.packets() else sink.packets(from)) {}
 
     try {
@@ -164,17 +132,9 @@ internal class BrowserStreamCopy(
 
 private const val KEY_PACKET_TYPE = "key"
 
-/**
- * Whether this packet is a sync sample, which is where a stream copy is allowed to open and where a
- * group of pictures nothing before it presents into begins.
- */
 private val EncodedPacket.isKeyPacket: Boolean
   get() = type.asString() == KEY_PACKET_TYPE
 
-/**
- * The video packets of [window]'s source in decode order, from the sync sample its copy opens on through
- * [COPY_PACKET_MARGIN] past its end, read through [copyPacketsFrom] and capped at [copyPacketCap] over the window.
- */
 internal suspend fun SourceCache.copyPacketsOf(window: CopyPacketWindow): CopyPacketRead {
   val track = open(window.source)?.videoTrack() ?: return CopyPacketRead.Failed(unreadableMessage(window.source))
   val sink = EncodedPacketSink(track)
@@ -188,14 +148,6 @@ internal suspend fun SourceCache.copyPacketsOf(window: CopyPacketWindow): CopyPa
   }
 }
 
-/**
- * This track's packets in decode order from [from], or from its first packet when [from] is null, through the first
- * one presented at or past [endSeconds] and [COPY_PACKET_MARGIN]. Only each packet's timestamp and type are read, never
- * its data.
- *
- * @param cap The most packets the read lists, [copyPacketCap] over the copy's window.
- * @throws BrowserExportFailure When the read lists more than [cap] packets.
- */
 internal suspend fun EncodedPacketSink.copyPacketsFrom(
   from: EncodedPacket?,
   endSeconds: Double,
@@ -214,7 +166,6 @@ internal suspend fun EncodedPacketSink.copyPacketsFrom(
   }
 }
 
-// Why a copy whose read listed more than cap packets up to closes seconds is refused.
 private fun pastCopyCap(
   cap: Int,
   closes: Double,
@@ -222,16 +173,8 @@ private fun pastCopyCap(
   "A copy lists more than $cap video packets up to $closes s, past the $MAX_COPY_PACKET_RATE fps a copy reads its " +
     "packets at."
 
-/**
- * The packet this copy opens on for a window opening at [seconds], or null when the track names
- * none there and the walk reads from its own start instead.
- */
 private suspend fun EncodedPacketSink.openAt(seconds: Double): EncodedPacket? = getKeyPacket(seconds).await()
 
-/**
- * The same packet with [origin] taken off its timestamp, or the packet itself when there is nothing
- * to take off.
- */
 private fun EncodedPacket.rebasedOnto(origin: Double): EncodedPacket =
   if (origin == 0.0) this else clone(JsOptions().put("timestamp", timestamp - origin).build())
 
@@ -243,10 +186,6 @@ private suspend fun InputAudioTrack.codecString(): String =
   getCodec().await()?.asString()
     ?: throw BrowserExportFailure("mediabunny read an audio track with no codec name.")
 
-/**
- * Calls [EncodedVideoPacketSource.add], leaving [meta] out of the call entirely once it is null
- * rather than passing `null` for it, which mediabunny's own validation rejects.
- */
 private suspend fun EncodedVideoPacketSource.addPacket(
   packet: EncodedPacket,
   meta: JsAny?,
@@ -261,7 +200,4 @@ private suspend fun EncodedAudioPacketSource.addPacket(
   if (meta != null) add(packet, meta).await() else add(packet).await()
 }
 
-/**
- * Encoded packets, pulled one at a time so a copy paces itself the same way a decode does.
- */
 internal typealias PacketStream = PulledStream<EncodedPacket>

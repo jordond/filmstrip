@@ -70,13 +70,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Animated picture overlays resolved for Core Image, read back off the frame the overlay lands on.
- *
- * Every expected frame index is the file's own timeline put on the output slot of the time the step is handed, and
- * every expected canvas is the fixture painter's. The reads cover the middle of every frame of the first play and of
- * the second.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AnimatedPictureHardwareTest {
   private val context = renderingContext()
@@ -315,7 +308,6 @@ class AnimatedPictureHardwareTest {
       ANIMATED_NO_GRID
   }
 
-  // Every frame of a file, read in the middle of its first play and of its second.
   private fun assertEveryFrame(
     name: String,
     bytes: ByteArray,
@@ -343,7 +335,6 @@ class AnimatedPictureHardwareTest {
     withClue("$name reads every frame") { shown.distinct().size shouldBe ops.size }
   }
 
-  // The painter's texel over black, the colour a drawn texel of that alpha lands on an opaque black frame.
   private fun FloatArray.assertNear(
     texel: Int,
     argb: Int,
@@ -377,7 +368,6 @@ class AnimatedPictureHardwareTest {
     return CounterCells.indexOf(packed(readCorner(frame, cell, transfer), cell))
   }
 
-  // The texels of the frame's first rectangle of [size], as packed ARGB so the fixture's reader can say what they hold.
   private fun packed(
     read: FloatArray,
     size: Size,
@@ -492,7 +482,6 @@ class AnimatedPictureHardwareTest {
     const val CODES = 251
     const val NOISE_STEP = 7
 
-    // Above what the reader holds while it walks the file and below the 60 frames of codes and floats Apple keeps.
     const val BELOW_APPLE_COPIES = 1_000_000L
   }
 }

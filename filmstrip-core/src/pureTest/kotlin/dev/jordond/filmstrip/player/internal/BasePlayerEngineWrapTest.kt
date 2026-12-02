@@ -9,10 +9,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How [BasePlayerEngine] reports the playhead between a loop wrap or a seek being asked for and its seek resolving,
- * whatever the platform reads in between.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BasePlayerEngineWrapTest {
   @Test

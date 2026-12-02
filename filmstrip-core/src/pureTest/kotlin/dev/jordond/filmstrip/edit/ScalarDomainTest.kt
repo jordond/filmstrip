@@ -17,10 +17,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every scalar on the edit model and the specs is checked when it is built, at both ends of its domain, just past
- * them and in the middle.
- */
 class ScalarDomainTest {
   private val source = MediaSource.of("/fixtures/clip.mp4")
 

@@ -11,10 +11,6 @@ import dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt
 import dev.jordond.filmstrip.effects.filters.camcorder.TransportMode
 import dev.jordond.filmstrip.effects.filters.tape.TapeStock
 
-/**
- * What the display says the deck is doing. [Rec] is the red dot, the rest are the transport words a deck shows on
- * playback, and [Off] leaves the corner empty.
- */
 public enum class CamcorderTransport {
   Rec,
   Play,
@@ -23,12 +19,6 @@ public enum class CamcorderTransport {
   Off,
 }
 
-/**
- * The camcorder display the editor draws, which elements it shows and whether the tape records it.
- *
- * When [burned] is set the display goes ahead of the VHS look and is degraded with the picture. Otherwise it goes after
- * every look and stays clean.
- */
 @Stable
 public class CamcorderState {
   public var enabled: Boolean by mutableStateOf(false)
@@ -62,9 +52,6 @@ public class CamcorderState {
     burned = true
   }
 
-  /**
-   * The display as builder calls, with [stock] being the tape the badge names.
-   */
   internal fun elements(stock: TapeStock): CamcorderBuilder.() -> Unit =
     {
       this@CamcorderState.recordedAt?.let { recordedAt = it }
@@ -88,9 +75,6 @@ public class CamcorderState {
   public companion object {
     private const val LOW_BATTERY = 0.25f
 
-    /**
-     * The dates the editor offers for the display, beside the library's own.
-     */
     public val RecordedDates: List<Pair<String, RecordedAt?>> =
       listOf(
         "Default" to null,

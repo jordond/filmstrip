@@ -4,19 +4,8 @@ import dev.jordond.filmstrip.effects.filters.internal.HASH_MSL
 import dev.jordond.filmstrip.effects.filters.internal.KB
 import dev.jordond.filmstrip.effects.filters.internal.KR
 
-/**
- * The name of the Core Image kernel in [tapePictureMetal].
- */
 internal const val TAPE_PICTURE_KERNEL: String = "filmstripTapePicture"
 
-/**
- * Metal source for the Core Image kernel [TAPE_PICTURE_KERNEL], the same steps [TapePictureShader] takes.
- *
- * Every fixed number is written in from [TapePictureSignal]'s constants, and everything an intensity or a frame changes
- * is a kernel argument. The kernel reads the frame's own codes, premultiplied the way Core Image holds them, and
- * returns them premultiplied. Alpha is read at the shifted position, so it moves with the row, and colour never raises
- * it.
- */
 internal fun tapePictureMetal(): String =
   """
   #include <metal_stdlib>

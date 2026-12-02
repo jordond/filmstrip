@@ -13,10 +13,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.measureTimedValue
 
-/**
- * Probes an MP4 whose media data was overwritten with noise and checks the browser refuses it the way every prober
- * does, while the same file left whole still probes.
- */
 class BrowserGarbledSourceProbeTest {
   @Test
   fun aFileWhoseFirstFrameDoesNotDecodeIsRefused() =

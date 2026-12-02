@@ -25,10 +25,6 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Hands HEICs with an `irot` on their primary item to Android's decoder, checking the decoder never gets one it would
- * turn, whether or not core restates the codestream.
- */
 class TaggedHeifHostTest {
   private val tagged = OrientedPictures.taggedHeif(heicRecording(BT709, false), quarterTurns = 1, mirrorAxis = null)
 
@@ -60,7 +56,6 @@ class TaggedHeifHostTest {
     pictureOrientationOf(input.bytes) shouldBe PictureOrientation.Normal
   }
 
-  // A copy with the first run of type's bytes written as replacement.
   private fun ByteArray.renamed(
     type: String,
     replacement: String,

@@ -104,10 +104,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     }
   }
 
-  // Which specs are color matrices is the shared lowering's answer, brightness included: the
-  // cheap lowering a kept grade has for a plain scale is chosen from the matrix's shape there.
-  // The transfer is read off the frame rather than off the plan, so a preview and the export it
-  // previews put the matrix in the same domain.
   private fun EffectSpec.toColorStep(): EffectResolution? {
     val matrix = colorMatrixOf(this) ?: return null
 
@@ -119,11 +115,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
   private fun KenBurns.toStep(): EffectResolution =
     step { image, frame -> image.panned(regionAt(frame.compositionTime, frame.attributes.span)) }
 
-  // Rasterised at resolve and placed at apply. Where an overlay lands depends on the frame entering
-  // it, and the preview and the export hand different frames to the same resolved effect, so a
-  // placement settled here would be right on one path and wrong on the other. The drawn range is not one of
-  // those: the slot an effect is handed is settled before any frame is drawn, so it is derived once
-  // here and every frame samples within it.
   private fun ImageOverlay.toOverlay(attributes: Attributes): EffectResolution {
     val held = pictures[image]
     held.refusal?.let { return EffectResolution.Unsupported(id, it) }
@@ -159,8 +150,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     }
   }
 
-  // The cells are cut at resolve and each frame draws the one the flipbook names for its composition time, the way
-  // the export and the preview both do. The sheet's own image is let go once the cells are cut.
   private fun ImageOverlay.toSheetOverlay(
     sheet: SpriteSheet,
     raster: OverlayPixels,
@@ -186,9 +175,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     return flipbookStep(cells, flipbook, crops, attributes, raster.limits)
   }
 
-  // A GIF, an APNG or a WebP with more than one frame, or null when the picture is drawn the way a still is. Its frames
-  // are composited and held once for the lowering, however many overlays name the picture, and each output frame draws
-  // the one the flipbook names for its composition time.
   private fun ImageOverlay.toAnimatedOverlay(
     bytes: ByteArray,
     attributes: Attributes,
@@ -253,9 +239,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
         if (sampled == null) {
           image
         } else {
-          // Laid out once against the frame an export writes and only resampled here, so a preview
-          // and the export it previews break their lines on the same words. An animated scale
-          // resamples that raster too rather than re-laying the glyphs at a new size.
           val drawn = frame.attributes.drawnTextSize(size)
           raster.enteringFrame(frame.attributes.hdrTransfer, frame.attributes.colorSpace).compositedOnto(
             image,
@@ -271,7 +254,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
 
   private fun step(block: (CIImage, FrameInfo) -> CIImage): EffectResolution = resolution(emptyList(), block)
 
-  // Degraded by every cause in limits, and resolved exactly when there are none.
   private fun resolution(
     limits: List<Degradation>,
     block: (CIImage, FrameInfo) -> CIImage,
@@ -291,8 +273,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
       },
     ).atOrigin()
 
-  // filmstrip measures from the top-left with +Y down. Core Image measures from the bottom-left
-  // with +Y up, so the Y axis flips on the way in.
   private fun CIImage.cropped(rect: NormalizedRect): CIImage =
     extent
       .useContents {
@@ -306,8 +286,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
         )
       }.atOrigin()
 
-  // The frame keeps the size it arrived at, matching what a vertex transform does on the other
-  // backend: the region is cut out and then opened back up to the extent it was cut from.
   private fun CIImage.panned(rect: NormalizedRect): CIImage =
     cropped(rect)
       .imageByApplyingTransform(CGAffineTransformMakeScale(1.0 / rect.width, 1.0 / rect.height))
@@ -327,19 +305,11 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
 
 private const val STRAIGHT_ANGLE = 180.0
 
-/**
- * The message an image overlay is refused with when its picture cannot be read or holds nothing ImageIO or Core Image
- * decodes.
- */
 internal fun unreadableImage(image: ImageSource): String =
   "The overlay image ${image.describe()} could not be decoded. Check that the path or URL is readable by this " +
     "process, and that the bytes hold a picture ImageIO or Core Image decodes on this OS, like PNG, JPEG, HEIC, " +
     "AVIF, WebP or JPEG XL."
 
-/**
- * The message an image overlay is refused with when ImageIO decodes its picture and its samples cannot be read, with
- * [reason] saying what ImageIO handed back.
- */
 internal fun unreadSamples(reason: String): String =
   "The overlay image could not be read. ImageIO decoded the picture, and this backend draws the samples it decodes " +
     "to, which it could not read. $reason"

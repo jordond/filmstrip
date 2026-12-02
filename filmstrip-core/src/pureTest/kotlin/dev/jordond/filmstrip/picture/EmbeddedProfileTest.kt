@@ -28,12 +28,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Reads the ICC profile out of synthetic PNG, JPEG, WebP, ISOBMFF and TIFF containers.
- *
- * Each container is built byte by byte around a known profile, so a read that returns anything but exactly those
- * bytes is wrong.
- */
 class EmbeddedProfileTest {
   @Test
   fun `a png profile inflates from stored blocks`() {

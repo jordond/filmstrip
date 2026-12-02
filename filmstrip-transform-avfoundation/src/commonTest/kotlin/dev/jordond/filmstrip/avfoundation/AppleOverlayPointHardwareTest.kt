@@ -31,9 +31,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An image overlay placed at a point lands its centre there in the file AVFoundation writes.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleOverlayPointHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -112,11 +109,8 @@ class AppleOverlayPointHardwareTest {
     val LANDSCAPE = Size(640, 360)
     val PORTRAIT = Size(360, 640)
 
-    // How far a channel may read off its colour after a 4:2:0 encode. The picture and the solid sit about 100 codes
-    // apart on red and blue, so a reading on the wrong side of an edge cannot pass.
     const val DRIFT = 12
 
-    // How far from an edge a reading is centred, clear of the 4:2:0 chroma a sharp edge smears.
     const val EDGE_PX = 10f
   }
 }

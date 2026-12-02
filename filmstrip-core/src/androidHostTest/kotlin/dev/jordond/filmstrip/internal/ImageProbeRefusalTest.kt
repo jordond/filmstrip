@@ -21,11 +21,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a probe of a `content://` image reports when the content resolver refuses to open it.
- *
- * The video probe passes the resolver's own words through, so an image read through the same resolver has to as well.
- */
 class ImageProbeRefusalTest {
   private val resolver = mockk<ContentResolver>()
   private val parsed = mockk<Uri>()

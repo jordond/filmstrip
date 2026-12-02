@@ -7,10 +7,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Reads hand-built PNGs of every color type and bit depth, through every filter, Adam7 and `tRNS`, against the samples
- * they store.
- */
 class PngSamplesTest {
   private val rgbPalette = byteArrayOf(10, 20, 30, 200.toByte(), 100, 50, 0, 0, 0, -1, -1, -1)
 
@@ -78,7 +74,6 @@ class PngSamplesTest {
   fun `a tRNS that fails its CRC or does not fit the color type is left out`() {
     val keyed = encodePng(1, 1, 0, 8, intArrayOf(9), transparency = byteArrayOf(0, 9))
     pixels(keyed).single()[3] shouldBe 0
-    // The signature and IHDR take 33 bytes, so the tRNS CRC starts 10 bytes after that.
     val badCrc = keyed.copyOf().also { it[43] = (it[43].toInt() xor 1).toByte() }
     pixels(badCrc).single()[3] shouldBe 65535
     pixels(encodePng(1, 1, 0, 8, intArrayOf(9), transparency = byteArrayOf(0, 9, 0))).single()[3] shouldBe 65535
@@ -162,7 +157,6 @@ class PngSamplesTest {
 
   @Test
   fun `Paeth breaks ties toward the left then above`() {
-    // 100 is above left. Left 80 and above 110 tie left with above left, left 110 and above 80 tie above with it.
     paethCorner(left = 80, above = 110) shouldBe 80
     paethCorner(left = 110, above = 80) shouldBe 80
     paethCorner(left = 100, above = 100) shouldBe 100
@@ -193,7 +187,6 @@ class PngSamplesTest {
     pngImageData(1, 1, 0, 8, intArrayOf(77), interlaced = true) { 0 }.size shouldBe 2
   }
 
-  // A 2x2 grey picture whose bottom right pixel is predicted by Paeth from left, above and above left, with no residue.
   private fun paethCorner(
     left: Int,
     above: Int,

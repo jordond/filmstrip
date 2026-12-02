@@ -11,9 +11,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * How playback comes back after the browser stops it, on its own for a hidden page and on a tap for refused autoplay.
- */
 class TryEngineResumeTest {
   private val source = MediaSource.ofUri("blob:beach")
 

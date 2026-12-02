@@ -24,13 +24,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * Where a seek and a frame step on the AVFoundation engine report they landed, against where AVFoundation put the
- * item.
- *
- * The shared contract suite covers an exact seek between two frames. These cover what only this backend decides: the
- * time a relaxed seek settles on, the frame a step presents, and the last frame a seek past the end holds.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSeekLandingMediaTest {
   init {
@@ -43,7 +36,6 @@ class AppleSeekLandingMediaTest {
       val at = MID_GOP_POSITION + FIXTURE_FRAME_STEP / 3
       engine.seekAndAwait(recorder, at, SeekAccuracy.Nearest)
 
-      // A tolerant seek can settle on either side of the request, so the slot is read off where the item settled.
       val reported = recorder.seekCompletions.last().position
       reported shouldBe slotTime(outputSlotOf(engine.itemTime(), FrameRate.of(FIXTURE_FRAME_RATE)))
       slotTime(outputSlotOf(reported, FrameRate.of(FIXTURE_FRAME_RATE))) shouldBe reported
@@ -90,8 +82,6 @@ class AppleSeekLandingMediaTest {
       recorder.playhead shouldBe landing
     }
 
-  // The native rate is slowed so the pause lands with the clock past the middle of a slot, where it rounds to the next
-  // slot while the picture on screen is still the earlier slot's frame.
   @Test
   fun `a pause past the middle of a slot reports the next slot and moves the picture on to it`() =
     withLoadedEngine { engine, recorder ->
@@ -103,7 +93,6 @@ class AppleSeekLandingMediaTest {
       engine.play()
       engine.platformPlayer.rate = SLOW_RATE
       awaitContract("the clock to pass the middle of slot $slot") { engine.itemTime() >= from + PAST_MIDDLE }
-      // Read just before the pause, since the settle's seek moves the item's clock as it is issued.
       val stopping = engine.itemTime()
       engine.pause()
       engine.drainCallbacks()
@@ -137,8 +126,6 @@ class AppleSeekLandingMediaTest {
       }
     }
 
-  // At full rate the clock runs on furthest after pause() returns, and stops anywhere in a slot. A pause past the middle
-  // settles the item onto the next slot, and its clock then reads that slot's time to the item's own timescale.
   @Test
   fun `a pause at full rate reports where the clock came to rest`() =
     withLoadedEngine { engine, recorder ->
@@ -183,8 +170,6 @@ class AppleSeekLandingMediaTest {
   private fun slotTime(slot: Long): Duration = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
 
   private companion object {
-    // Slow enough that the clock spends most of a second in each slot, so the wait sees it inside the stretch it waits
-    // for before it moves on.
     const val SLOW_RATE = 0.05f
     val PAST_MIDDLE: Duration = FIXTURE_FRAME_STEP * 6 / 10
     val BEFORE_MIDDLE: Duration = FIXTURE_FRAME_STEP / 10

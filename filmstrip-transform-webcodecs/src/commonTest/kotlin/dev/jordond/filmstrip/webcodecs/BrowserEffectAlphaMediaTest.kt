@@ -24,14 +24,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Effects drawn on frames whose alpha sits part way, through each real stage of the browser compositor.
- *
- * An [AlphaLeftOf] pass takes the clip's alpha to half over part of its frame, which no decoded clip carries on its
- * own. It is no built-in effect, so it runs after every built-in one of its stage, and a filter at the clip's scope
- * comes after it. Every read is held against the shared function of the effect after it on straight color, laid over
- * what is under the picture by the alpha the pixel holds. A clip filling the frame lies over black.
- */
 class BrowserEffectAlphaMediaTest {
   @Test
   fun aClipLutOnHalfAlphaReadsStraightColor() =
@@ -91,8 +83,6 @@ class BrowserEffectAlphaMediaTest {
       }
     }
 
-  // The frame under a color fill holds premultiplied color, so this is the stage that tells a pass reading it as
-  // straight from one reading it as it is.
   @Test
   fun aCompositionBlurUnderTheFillOnHalfAlphaReadsStraightColor() =
     runTest {
@@ -103,8 +93,6 @@ class BrowserEffectAlphaMediaTest {
       val drawn = frameOf(clip, effects = layout + GaussianBlur(SIGMA))
       val width = drawn.size.width
       val height = drawn.size.height
-      // The clip's picture is the layout's width and its own aspect tall, centred, with no partial coverage at its
-      // edge. Its left quarter holds half alpha.
       val pictureHeight = width.toDouble() * HEIGHT / WIDTH
       val top = (height - pictureHeight) / 2.0
       val alpha =
@@ -154,7 +142,6 @@ class BrowserEffectAlphaMediaTest {
       },
     )
 
-  // Straight color at alpha source over the fill, in eight bit codes.
   private fun laid(
     straight: Double,
     alpha: Double,
@@ -188,18 +175,13 @@ private const val QUARTER = 0.25
 private const val MID = 0.5f
 private const val SIGMA = 0.05f
 
-// How far left of the alpha's edge a CRT read has to draw from, past the linear filter's reach.
 private const val EDGE_MARGIN = 0.02
 
-// Each eight bit target between the steps rounds once, the straight color under the fill once more, and the read once.
 private const val DRAWN_CODES = 3.0
 
-// A blur of a 180 code edge at a sigma of 16 pixels moves the columns beside it by far more than this.
 private const val SHARP_SPREAD = 40.0
 
-// Either side of the alpha's edge and off it.
 private val LUT_POINTS = listOf(0.25 to 0.5, 0.4 to 0.3, 0.75 to 0.5)
 private const val CUBE_POINTS = 5
 
-// Inside the left half, clear of the curve's edge where coverage fades the picture.
 private val CRT_POINTS = listOf(0.3 to 0.5, 0.2 to 0.4, 0.4 to 0.6, 0.25 to 0.3)

@@ -29,10 +29,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * How the Apple transport moves the playhead, reports where playback stopped and takes a loop range's wrap, against a
- * player with no item so nothing but the transport moves it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AvTransportMediaTest {
   init {
@@ -51,7 +47,6 @@ class AvTransportMediaTest {
       rig.transport.release()
     }
 
-  // A fresh item's clock can read zero until the item is ready, even after the seek that moved it has landed.
   @Test
   fun `a reading of an item that is not ready leaves the playhead where the load put it`() =
     contractTest { scope ->
@@ -84,7 +79,6 @@ class AvTransportMediaTest {
       rig.transport.release()
     }
 
-  // The clock runs on for a moment after a pause, so the reading taken at the stop is not where playback stopped.
   @Test
   fun `a stop reports nothing until the clock rests and then where it rests`() =
     contractTest { scope ->
@@ -120,7 +114,6 @@ class AvTransportMediaTest {
       rig.transport.release()
     }
 
-  // The clock reads before the middle of slot 12 when the stop is asked for and rests past it, so the rest decides.
   @Test
   fun `a pause the clock carries past the middle of a slot moves the picture on to the next slot`() =
     contractTest { scope ->
@@ -138,7 +131,6 @@ class AvTransportMediaTest {
       rig.transport.release()
     }
 
-  // Past the middle of slot 12 the clock rounds to slot 13, while the picture is still slot 12's frame.
   @Test
   fun `a pause past the middle of a slot reports the next slot and moves the picture on to it`() =
     contractTest { scope ->
@@ -175,7 +167,6 @@ class AvTransportMediaTest {
       rig.transport.release()
     }
 
-  // An end, a pause made on the native player, and a slot the engine will not move to all keep the clock's reading.
   @Test
   fun `a stop that may not settle or a settle refused reports the clock`() =
     contractTest { scope ->
@@ -262,13 +253,10 @@ class AvTransportMediaTest {
       val landing = outputSlotTime(wrap.firstSlot, resolved.frameRate)
       rig.wraps shouldBe listOf(landing)
       rig.events shouldBe listOf(PlaybackEvent.RangeLooped(RANGE))
-      // The engine reports the landing as it takes the wrap, so the transport reports nothing of its own.
       rig.positions.shouldBeEmpty()
       rig.transport.release()
     }
 
-  // AVFoundation's limit: the item's clock reads back through a Double of seconds, so a reading on the wrap can come
-  // back a hair short of it.
   @Test
   fun `a reading a microsecond short of the wrap still takes it`() =
     contractTest { scope ->
@@ -347,9 +335,6 @@ class AvTransportMediaTest {
       rig.transport.release()
     }
 
-  /**
-   * A transport over an itemless player, with the clock and the engine side in the test's hands.
-   */
   private class Rig(
     scope: CoroutineScope,
     resolved: ResolvedComposition,
@@ -413,9 +398,6 @@ class AvTransportMediaTest {
       )
   }
 
-  /**
-   * A clock that comes to rest when the test says so.
-   */
   private class HeldRest : ClockRest {
     private var onRest: ((Duration) -> Unit)? = null
 
@@ -439,7 +421,6 @@ class AvTransportMediaTest {
   private companion object {
     val RANGE = TimeRange.of(100.milliseconds, 300.milliseconds)
 
-    // Long enough that the wrap tick reads once on play and never again inside a test.
     val TICK = 10.minutes
   }
 }

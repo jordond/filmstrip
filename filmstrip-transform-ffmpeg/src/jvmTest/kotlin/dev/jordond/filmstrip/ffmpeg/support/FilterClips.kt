@@ -9,10 +9,6 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.roundToInt
 
-/**
- * A lossless clip of a [width] by [height] picture, each pixel drawn by [picture] from its centre's fraction of the
- * width and of the height, stored as [clipOf] stores it.
- */
 internal fun FilterFrames.clipOfPicture(
   width: Int,
   height: Int,
@@ -53,12 +49,6 @@ internal fun FilterFrames.clipOfPicture(
   return Clip(MediaSource.of(video.path), effects = effects)
 }
 
-/**
- * A lossless PQ clip of a [width] by [height] grey picture, each column holding the ten-bit luma code [luma] gives
- * it, with Cb and Cr at their middle, stored and tagged as BT.2020.
- *
- * With [alpha] the clip carries an alpha plane too, each row holding the ten-bit code [alpha] gives it.
- */
 internal fun FilterFrames.pqClipOfLuma(
   width: Int,
   height: Int,
@@ -67,9 +57,6 @@ internal fun FilterFrames.pqClipOfLuma(
   alpha: ((Int) -> Int)? = null,
 ): Clip = pqClipOfPicture(width, height, { x, _ -> luma(x) }, effects, alpha)
 
-/**
- * A [pqClipOfLuma] whose luma code at each column and row is [luma] of them.
- */
 internal fun FilterFrames.pqClipOfPicture(
   width: Int,
   height: Int,
@@ -140,13 +127,11 @@ internal fun FilterFrames.pqClipOfPicture(
   return Clip(MediaSource.of(video.path), effects = effects)
 }
 
-// The texels a picture draws across a frame [width] pixels wide, the way [imageOf] samples it, for a signal to read.
 internal fun ((Double) -> DoubleArray).texelsOver(width: Int): (Int) -> DoubleArray =
   { column ->
     this((column + 0.5) / width)
   }
 
-// The picture [picture] draws from each pixel centre's fraction of the width and of the height, as 8 bit RGB.
 internal fun imageOf(
   width: Int,
   height: Int,
@@ -162,13 +147,6 @@ internal fun imageOf(
   return image
 }
 
-/**
- * A lossless clip [width] by [height] pixels as stored, each pixel [sampleAspect] times as wide as it is tall, with
- * its luma drawn by the geq expression [luma] and Cb and Cr at their middle.
- *
- * [luma] reads `X`, `Y`, `W` and `H` as geq does, in stored pixels, so an expression of `X/W` and `Y/H` draws the same
- * picture at any stored width.
- */
 internal fun FilterFrames.lumaClipOf(
   width: Int,
   height: Int,

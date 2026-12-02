@@ -21,9 +21,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads what a [Pixel] reaches at the composition scope on ffmpeg, straight off the preview pump.
- */
 class FfmpegPixelMediaTest {
   private val draw = FilterFrames()
 
@@ -84,12 +81,10 @@ class FfmpegPixelMediaTest {
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f
 
-    // Two levels would lift this to full white, well past PIXEL_CODES.
     const val PALE_SWATCH_ARGB = 0xFFE0E0E0.toInt()
     const val SWATCH_X = 0.15
     const val SWATCH_Y = 0.2
 
-    // Black through the way back to 4:2:0 and out to RGB.
     const val BLACK_CODES = 2
   }
 }

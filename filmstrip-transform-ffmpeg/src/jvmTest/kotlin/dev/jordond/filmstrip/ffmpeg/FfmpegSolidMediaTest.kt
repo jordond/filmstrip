@@ -29,9 +29,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Solid colours exported by ffmpeg, read back from the written file.
- */
 class FfmpegSolidMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -99,7 +96,6 @@ class FfmpegSolidMediaTest {
       output.delete()
     }
 
-  // A translucent solid on the primary track is composited over the fill, the same as a translucent still.
   @Test
   fun `a translucent solid shows the fill through it`() =
     runTest(timeout = TIMEOUT) {

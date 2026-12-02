@@ -34,7 +34,6 @@ class VideoBitrateTest {
     val thirty = resolveVideoBitrate(VideoQuality.Medium, VideoCodec.H264, FULL_HD, FrameRate.of(30)).bitsPerSecond
     val sixty = resolveVideoBitrate(VideoQuality.Medium, VideoCodec.H264, FULL_HD, FrameRate.of(60)).bitsPerSecond
 
-    // Both round up to a whole kilobit once, so doubling the rounded figure can land one kilobit over.
     sixty.shouldBeBetween(thirty * 2 - 1_000, thirty * 2)
     sixty shouldBe kilobitsUp(3_000_000.0 * (0.3 * exp(2.5538 * 0.5)) * 2.0)
   }

@@ -4,10 +4,6 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.lastSampleEndOf
 
-/**
- * How many bytes a source of [byteLength] bytes is missing for its last sample to end where its sample table says,
- * at [lastSampleEnd], or null when that sample ends inside the source.
- */
 internal fun sampleTableOverrun(
   lastSampleEnd: Long,
   byteLength: Long,

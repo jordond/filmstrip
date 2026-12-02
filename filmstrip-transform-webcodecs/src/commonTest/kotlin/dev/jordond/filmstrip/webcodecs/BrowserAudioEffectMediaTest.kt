@@ -42,14 +42,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Audio effects in the browser's export mix and its preview, read as samples.
- *
- * [TimelineBursts] says which timeline position a kernel was handed and what ran after it. A delay that reports its
- * latency says whether the host took it out again.
- */
 class BrowserAudioEffectMediaTest {
-  // The second clip opens off the burst grid, so a kernel counted from the clip's own start would be heard elsewhere.
   @Test
   fun aClipEffectReadsTheTimelineAndRunsAheadOfTheClipsGain() =
     runTest {
@@ -86,7 +79,6 @@ class BrowserAudioEffectMediaTest {
       mixed.shouldHearBursts(1..4, AMPLITUDE)
     }
 
-  // No clip lays any audio, so the effect's own sound is all there is and it runs the length of the timeline.
   @Test
   fun aCompositionEffectRunsOverATimelineNoClipCovers() =
     runTest {
@@ -96,7 +88,6 @@ class BrowserAudioEffectMediaTest {
       mixed.shouldHearBursts(1..4, AMPLITUDE)
     }
 
-  // A window boundary is where a kernel that started over would lose its place, so the mix crosses a good many.
   @Test
   fun anEffectsLatencyIsTakenOutAtBothScopesAcrossWindows() =
     runTest {
@@ -139,7 +130,6 @@ class BrowserAudioEffectMediaTest {
       }
     }
 
-  // A pass with an effect reads where it sits on the timeline, so no two of them share a decoded buffer.
   @Test
   fun everyPassOfAClipWithAnEffectIsCountedOnItsOwn() {
     val source = MediaSource.Uri("a")

@@ -2,26 +2,11 @@ package dev.jordond.filmstrip.test
 
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * Sixty-four-by-sixty-four HEICs painted one flat color with subsampled chroma, at eight and ten bits in 4:2:0 and
- * 4:2:2, for stills whose `nclx` names a matrix a decoder may not read.
- *
- * Each codestream is coded losslessly, and its sequence parameter set carries no video signal type, so the `nclx`
- * alone says how it lands.
- */
 public object HeicSubsampledPictures {
   private val SIZE = Size(64, 64)
   private val EIGHT_BIT_YCBCR = listOf(120, 60, 155)
   private val TEN_BIT_YCBCR = listOf(600, 300, 900)
 
-  /**
-   * One subsampled still, its depth, chroma layout and the luma, blue difference and red difference codes every
-   * sample decodes to.
-   *
-   * @property name How a test names the still, such as "the ten-bit 4:2:2 HEIC".
-   * @property bitDepth The depth of every sample.
-   * @property ycbcr The codes every sample decodes to, away from both ends of the range.
-   */
   public class Still internal constructor(
     public val name: String,
     public val bitDepth: Int,
@@ -29,10 +14,6 @@ public object HeicSubsampledPictures {
     private val configuration: String,
     private val codestream: String,
   ) {
-    /**
-     * The still as the bytes of a HEIC file with a `colr nclx` of [nclx] and a `pixi` at its depth, built by
-     * [HeifStills.still].
-     */
     public fun bytes(nclx: CicpTag): ByteArray =
       HeifStills.still(
         "heic",
@@ -47,51 +28,21 @@ public object HeicSubsampledPictures {
     override fun toString(): String = name
   }
 
-  /**
-   * The eight-bit 4:2:0 still, HEVC Main Still Picture.
-   */
   public val EIGHT_BIT_420: Still =
     Still("the eight-bit 4:2:0 HEIC", 8, EIGHT_BIT_YCBCR, EIGHT_BIT_420_CONFIGURATION, EIGHT_BIT_420_CODESTREAM)
 
-  /**
-   * The eight-bit 4:2:2 still, HEVC format range extensions.
-   */
   public val EIGHT_BIT_422: Still =
     Still("the eight-bit 4:2:2 HEIC", 8, EIGHT_BIT_YCBCR, EIGHT_BIT_422_CONFIGURATION, EIGHT_BIT_422_CODESTREAM)
 
-  /**
-   * The ten-bit 4:2:0 still, HEVC format range extensions.
-   */
   public val TEN_BIT_420: Still =
     Still("the ten-bit 4:2:0 HEIC", 10, TEN_BIT_YCBCR, TEN_BIT_420_CONFIGURATION, TEN_BIT_420_CODESTREAM)
 
-  /**
-   * The ten-bit 4:2:2 still, HEVC Main 4:2:2 10 Intra.
-   */
   public val TEN_BIT_422: Still =
     Still("the ten-bit 4:2:2 HEIC", 10, TEN_BIT_YCBCR, TEN_BIT_422_CONFIGURATION, TEN_BIT_422_CODESTREAM)
 
-  /**
-   * Every subsampled still, eight bits before ten and 4:2:0 before 4:2:2.
-   */
   public val ALL: List<Still>
     get() = listOf(EIGHT_BIT_420, EIGHT_BIT_422, TEN_BIT_420, TEN_BIT_422)
 
-  // Each codestream and configuration comes from x265 4.3 and ffmpeg 9.0.2 on macOS, from a raw frame of luma 120,
-  // blue difference 60 and red difference 155 at eight bits, or 600, 300 and 900 at ten bits little endian, at every
-  // sample. The raw frame is written with C the samples in each chroma plane, 1024 for 4:2:0 and 2048 for 4:2:2:
-  //   python3 -c "open('still.yuv','wb').write(bytes([120])*4096+bytes([60])*C+bytes([155])*C)"
-  //   python3 -c "import struct; p=lambda v,n: struct.pack('<H',v)*n; \
-  //     open('still.yuv','wb').write(p(600,4096)+p(300,C)+p(900,C))"
-  // The four were coded with these x265 flags beside --input still.yuv --input-res 64x64 --fps 1 --frames 1
-  // --lossless --no-info:
-  //   eight-bit 4:2:0: --profile mainstillpicture
-  //   eight-bit 4:2:2: --input-csp i422 --output-depth 8 --profile main422-10-intra
-  //   ten-bit 4:2:0: --input-depth 10 --output-depth 10 --profile main10
-  //   ten-bit 4:2:2: --input-csp i422 --input-depth 10 --output-depth 10 --profile main422-10-intra
-  // and then ffmpeg -i still.hevc -c copy -tag:v hvc1 still.mp4. The configuration is the mp4's hvcC payload. The
-  // codestream is the one coded slice of the hevc file behind its length. Decoding each back with ffmpeg gives its
-  // codes at every sample.
   private const val EIGHT_BIT_420_CONFIGURATION =
     "010370000000900000000000fff000fcfdf8f800000f03" +
       "a00001001840010c01ffff0370000003009000000300000300ffba0240a1000100254201010370000003009000000300000300ffa020" +

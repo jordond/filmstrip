@@ -102,8 +102,6 @@ public fun VideoStage(
   content: @Composable VideoStageScope.() -> Unit = { },
 ) {
   val aspect = stageAspect(player, outputAspect, surface)
-  // The box is clamped and the letterbox below is not, so a degenerate aspect draws its picture at its own shape
-  // inside the nearest box this stage will lay out.
   val shaped =
     if (aspect > 0f) modifier.aspectRatio(aspect.coerceIn(VideoStageDefaults.AspectRange)) else modifier
 
@@ -128,9 +126,6 @@ public fun VideoStage(
   }
 }
 
-/**
- * The aspect the stage lays out to, which is what [player] is presenting when it has something to present.
- */
 @Composable
 private fun stageAspect(
   player: VideoPlayer?,

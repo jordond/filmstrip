@@ -27,14 +27,9 @@ import dev.jordond.filmstrip.sample.ui.formatPercent
 import io.github.vinceglb.filekit.name
 import kotlin.math.roundToInt
 
-/**
- * The tracks that play alongside the clips of the edit: adding one from a file or from a built-in clip's audio,
- * and where each starts, whether it loops, its fades and its level.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TracksPanel(state: SampleAppState) {
-  // The picker outlives the tap that opened it, so the track it is adding to is held until it answers.
   var target by remember { mutableStateOf<TrackId?>(null) }
   val picker =
     rememberMediaPickerLauncher(

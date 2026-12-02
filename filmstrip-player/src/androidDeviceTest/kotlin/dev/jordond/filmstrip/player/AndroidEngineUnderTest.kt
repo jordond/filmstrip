@@ -9,12 +9,6 @@ import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
 
-/**
- * The media3 engine wrapped so a contract suite can count what CompositionPlayer underneath it did.
- *
- * @param scope The dispatcher everything a listener sees is confined to.
- * @param planner Lowers an edit, or refuses it. Replaced by a suite that needs one to misbehave.
- */
 internal class AndroidEngineUnderTest(
   scope: CoroutineScope,
   planner: Media3PreviewPlanner = Media3PreviewPlanner(CONTRACT_COMPONENTS),
@@ -39,12 +33,6 @@ internal class AndroidEngineUnderTest(
     engine.fence.awaitDrained()
   }
 
-  /**
-   * Hands the engine's receiver the intent the system sends as an output route goes away.
-   *
-   * The delivery ahead of it belongs to Android and no test can run it: the action is a protected
-   * broadcast, so a process that is not the system is refused when it tries to send one.
-   */
   override fun stage(interruption: Interruption) {
     when (interruption) {
       Interruption.OutputRouteChanged -> {

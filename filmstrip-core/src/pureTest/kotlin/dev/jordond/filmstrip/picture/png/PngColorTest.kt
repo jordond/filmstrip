@@ -26,10 +26,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * The color descriptions a PNG's chunks carry, in their order of precedence, and the narrower set read from a PNG a
- * decoder wrote.
- */
 class PngColorTest {
   private val p3 = TestIccProfiles.displayP3
 
@@ -46,7 +42,6 @@ class PngColorTest {
     descriptions[3] shouldBe PngGamma(50000, chromaticities(P3_CHRM))
   }
 
-  // A decoder writes sRGB, gAMA and cHRM from what it guessed about the source, so only cICP and iCCP are its own.
   @Test
   fun `a png a decoder wrote is read for its cICP and iCCP only`() {
     val guessed = png(gamaChunk(50000), chrmChunk(P3_CHRM))
@@ -65,7 +60,6 @@ class PngColorTest {
     channels shouldBe listOf(1, 3, 3, 1, 3)
   }
 
-  // PNG stores RGB samples only, and a narrow-range one would need expanding before its curve could run.
   @Test
   fun `a cICP naming a matrix or a narrow range is not understood`() {
     descriptionsOf(png(cicpChunk(9, 16, matrix = 1))).shouldBeEmpty()

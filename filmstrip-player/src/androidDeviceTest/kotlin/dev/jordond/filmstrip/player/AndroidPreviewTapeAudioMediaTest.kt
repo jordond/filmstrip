@@ -36,12 +36,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A [TapeAudio] in a media3 preview, read in what `CompositionPlayer` hands its audio sink and held to
- * [tapeAudioParams], the figures the export's own device test holds the file to.
- *
- * [TestTones] runs ahead of it, so the tape is handed tones whose level and pitch are known.
- */
 @OptIn(InternalFilmstripApi::class)
 class AndroidPreviewTapeAudioMediaTest {
   @Test
@@ -75,7 +69,6 @@ class AndroidPreviewTapeAudioMediaTest {
       bend.depthAt(params.flutterRateHz) shouldBe (params.flutterDepth plusOrMinus params.flutterDepth * BEND_TOLERANCE)
     }
 
-  // Three passes of the fixture's first second and a half, with the effects on the composition.
   private fun edit(
     tones: TestTones,
     tape: TapeAudio,
@@ -105,7 +98,6 @@ class AndroidPreviewTapeAudioMediaTest {
     const val CARRIER = 1_000
     const val CORNER = 0.7071f
 
-    // Nothing is encoded on the way to the sink, which takes 16-bit samples.
     const val TOLERANCE = 0.03f
     const val HISS_TOLERANCE = 0.05f
     const val STOPPED = 0.08f

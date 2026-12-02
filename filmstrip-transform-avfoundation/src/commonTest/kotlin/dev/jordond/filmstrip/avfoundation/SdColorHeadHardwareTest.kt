@@ -59,12 +59,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * An SD clip through a composition naming BT.709, against the colour the shared function says it displays as.
- *
- * Every expected value starts from the file's own honest read, what a reader with no composition hands back, and goes
- * through `sdSourceDisplayed`.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SdColorHeadHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -93,7 +87,6 @@ class SdColorHeadHardwareTest {
   fun `an exported sd clip holds the colour it displays as`() =
     runTest(timeout = TIMEOUT) {
       val path = smpteC("export")
-      // An effect forces the encode, and two of them cancel out, so the frame reads the source's own colour.
       val output = temporaryPath("export-out")
       withContext(Dispatchers.Default) {
         filmstrip
@@ -336,13 +329,10 @@ class SdColorHeadHardwareTest {
     const val MIDDLE = 0.5f
     const val BARS = 8
 
-    // What a render and the shared function differ by, one 8-bit chroma step of the clip's H.264.
     const val SD_CODES = 2.0
 
-    // What the kernel's floats lose against the shared function's doubles, the simulator's being the coarser.
     const val KERNEL_CODES = 0.25
 
-    // Mid range, the darks under the curve's knee, and colours that land on the clamp.
     val KERNEL_COLOURS =
       listOf(
         doubleArrayOf(0.7, 0.5, 0.4),

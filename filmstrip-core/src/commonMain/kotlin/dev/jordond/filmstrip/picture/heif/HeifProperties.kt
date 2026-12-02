@@ -4,12 +4,6 @@ import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.MalformedPicture
 import dev.jordond.filmstrip.picture.bytes.malformed
 
-// Records which properties an AVIF or HEIC's ipma boxes associate with its primary item and the tiles it is derived
-// from, the first of each kind each item has.
-
-/**
- * The first property index of each kind associated with the primary item and with each of its tiles, zero for none.
- */
 internal class FirstProperties(
   tiles: LongArray,
 ) {
@@ -33,7 +27,6 @@ internal class FirstProperties(
     if (tileIndices[slot] == 0) tileIndices[slot] = index
   }
 
-  // The property of [kind] on the first of [tiles], in the order the primary item lists them, that has one.
   fun firstTile(
     tiles: LongArray,
     kind: Int,
@@ -83,7 +76,6 @@ internal fun ByteView.recordProperties(
   }
 }
 
-// Every association an ipma box lists, in order, as the item and the one-based ipco index of its property.
 internal inline fun ByteView.forEachAssociation(
   ipma: Box,
   each: (item: Long, index: Int) -> Unit,
@@ -94,14 +86,6 @@ internal inline fun ByteView.forEachAssociation(
   }
 }
 
-/**
- * Walks the entries an ipma box lists, in order, handing [each] the item of an entry, where its first association
- * starts and how many associations it holds. The walk stops at the first entry [each] returns false for.
- *
- * The associations are stepped over unread. An `ipma` above version 1, which libheif refuses, throws
- * [MalformedPicture], and so does an entry whose associations run past the end of the box, before any of them is
- * handed to [each].
- */
 internal inline fun ByteView.forEachEntry(
   ipma: Box,
   each: (item: Long, first: Int, count: Int) -> Boolean,
@@ -121,18 +105,12 @@ internal inline fun ByteView.forEachEntry(
   }
 }
 
-// The one-based ipco index of association [at] of an entry in [ipma] whose first association starts at [first].
 internal fun ByteView.associationIndex(
   ipma: Box,
   first: Int,
   at: Int,
 ): Int = if (u8(ipma.start + 3) and 1 == 1) u16(first + at * 2) and 0x7FFF else u8(first + at) and 0x7F
 
-/**
- * The kinds of property [FirstProperties] records, each an index into its arrays, with [COUNT] the number of them.
- *
- * [NONE] marks a property of no recorded kind.
- */
 internal object PropertyKind {
   const val NONE = -1
   const val PROFILE = 0

@@ -10,12 +10,6 @@ import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerLayer
 import kotlin.test.Test
 
-/**
- * A layer handed across the seam reporting the first frame it shows.
- *
- * macOS only. An iOS layer that is not in a window never becomes ready for display, and a test process has no window
- * to put one in.
- */
 class AvPreviewSurfaceMacosMediaTest {
   init {
     pumpMainRunLoopDuringContracts()

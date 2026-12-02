@@ -20,13 +20,6 @@ import dev.jordond.filmstrip.transform.internal.hdr.TONE_MAP_MASTERING_PEAK_NITS
 import dev.jordond.filmstrip.transform.internal.hdr.TONE_MAP_OETF_GAMMA
 import dev.jordond.filmstrip.transform.internal.hdr.TONE_MAP_PQ_GAIN_SCALE
 
-/**
- * Metal source for the Core Image colour kernel [TONE_MAP_KERNEL], the shared tone curve on a BT.2020 signal of this
- * transfer.
- *
- * It takes the same steps as `toneMappedSdr` in the same order, and every figure in it is read off the curve's own
- * pieces. The kernel reads raw signal codes and returns the encoded BT.709 SDR signal, zero to one on each channel.
- */
 internal fun toneMapMetal(transfer: HdrTransfer): String =
   """
   #include <metal_stdlib>
@@ -47,9 +40,6 @@ internal fun toneMapMetal(transfer: HdrTransfer): String =
   }}
   """.trimIndent()
 
-/**
- * The name of the kernel [toneMapMetal] declares.
- */
 internal const val TONE_MAP_KERNEL = "toneMappedSdr"
 
 private fun toneMapLinearMetal(transfer: HdrTransfer): String =
@@ -117,7 +107,4 @@ private fun KneePiece.metal(): String =
 
 private fun Rgb.metal(): String = "float3(${r.metal()}, ${g.metal()}, ${b.metal()})"
 
-/**
- * This figure as a Metal float literal.
- */
 internal fun Number.metal(): String = "${this}f"

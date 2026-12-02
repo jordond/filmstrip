@@ -58,14 +58,6 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-/**
- * The composed overlays sample: real footage with a caption and a REC badge written in Compose over it. Each one can be
- * dragged, pinched and turned on the picture, or sized and turned with the sliders, and BAKED swaps them for the
- * pictures the stage bakes of them, drawn by the backend into the edit.
- *
- * @param filmstrip Opens the player.
- * @param copy Puts the code listing on the clipboard.
- */
 @Composable
 internal fun ComposedPlayground(
   filmstrip: Filmstrip,
@@ -120,7 +112,6 @@ private fun ComposedPicture(
         .aspectRatio(16f / 9f)
         .background(Tokens.screen)
         .border(1.dp, Tokens.line)
-        // A press on the picture hands it the keyboard, so the keys move whichever element is selected.
         .pointerInput(Unit) {
           awaitPointerEventScope {
             while (true) {
@@ -183,7 +174,6 @@ private fun ComposedStage(
   }
 
   VideoStage(player = player, outputAspect = 16f / 9f, modifier = Modifier.fillMaxSize(), overlays = overlays) {
-    // A baked element stays on the stage unseen, since the stage bakes what it holds.
     ComposedElement.entries.forEach { element ->
       ComposedOverlay(
         transform = settings.transformOf(element),

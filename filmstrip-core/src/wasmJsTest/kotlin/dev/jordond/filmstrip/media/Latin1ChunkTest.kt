@@ -4,7 +4,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 class Latin1ChunkTest {
-  // Longer than two chunks and not a multiple of one, so a boundary inside the array is crossed as well as the end.
   private val bytes = ByteArray(8192 * 2 + 37) { (it * 7).toByte() }
 
   @Test

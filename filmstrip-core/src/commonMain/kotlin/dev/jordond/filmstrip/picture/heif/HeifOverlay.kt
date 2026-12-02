@@ -81,15 +81,12 @@ public class HeifOverlay(
     return area
   }
 
-  // Where a cut input starts or stops covering the canvas as the sweep moves right, as a change in how many cover it.
   private class Edge(
     val x: Long,
     val change: Int,
     val input: LongArray,
   )
 
-  // How much of the canvas's height the inputs under the sweep cover, over the bands between [rows], kept as a
-  // segment tree so adding or taking away an input costs the logarithm of the band count.
   private class RowCover(
     private val rows: LongArray,
   ) {
@@ -288,9 +285,6 @@ private fun ByteView.primaryOverlay(): HeifOverlayRead? {
   return overlay(primary, iref, parts, types)
 }
 
-// The layout of iovl item [item], its inputs from the dimg reference in [iref] and its canvas and offsets from its
-// data, refused past the bounds heifPrimaryOverlay names, or null when it is malformed the ways heifPrimaryOverlay
-// names.
 internal fun ByteView.overlay(
   item: Long,
   iref: Box,

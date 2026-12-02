@@ -28,12 +28,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The graph a sprite sheet overlay lowers to on the filter graph backend, and the limits it is refused at.
- */
 class OverlaySpriteSheetGraphTest {
-  // Both timelines are read on every slot of two seconds, so a run's first slot, the slots in the middle of it and the
-  // slot a cell repeats on are all compared against the flipbook's own answer.
   @Test
   fun `the crop runs open on the cells the flipbook gives for every slot`() {
     for (sheet in listOf(even(), uneven())) {
@@ -79,7 +74,6 @@ class OverlaySpriteSheetGraphTest {
     sdrFragment(whole).auxInputs.single().repeat shouldBe StillRepeat.Demuxer
   }
 
-  // The sheet is stored turned a quarter, so the cut has to come after the node that lays it out as shown.
   @Test
   fun `an oriented sheet is laid out before it is cut`() {
     val spec = ImageOverlay(ImageSource.ofBytes(SpriteSheets.orientedPng()), Corner.TopStart, sheet = uneven())
@@ -148,7 +142,6 @@ class OverlaySpriteSheetGraphTest {
     val drawnStart = spec.drawnRangeWithin(SPAN).start
     val first = outputSlotOf(SPAN.start, FrameRate.of(RATE))
 
-    // Frame 0 starts on the window's first slot, and the middle of the window is a cell that is not frame 0.
     listOf(15, 21, 30, 44).forEach { index ->
       val cell = flipbook.cellOnSlot(drawnStart, first + index, FrameRate.of(RATE))
       withClue("slot $index") {
@@ -209,8 +202,6 @@ class OverlaySpriteSheetGraphTest {
     refusal(spec) shouldBe sheetNotDivisible(uneven(), SpriteSheets.UNDIVISIBLE)
   }
 
-  // The ceiling is injected, so the sheet that is refused is the one that is an exact byte past it and the one that is
-  // an exact byte under it draws.
   @Test
   fun `a sheet past the ceiling is refused by name`() {
     val bytes = SpriteSheets.SHEET.width.toLong() * SpriteSheets.SHEET.height * SDR_TEXEL_BYTES
@@ -226,7 +217,6 @@ class OverlaySpriteSheetGraphTest {
       .shouldBeInstanceOf<EffectResolution.Resolved>()
   }
 
-  // The boundary measured with raw ffmpeg 8.0.1 and 9.0.2: these sizes open and the next row or column does not.
   @Test
   fun `ffmpeg's frame size limit is drawn up to and refused past the measured boundary`() {
     listOf(Size(16255, 16255), Size(8000, 32898), Size(4000, 64899), Size(30000, 8781)).forEach {
@@ -237,7 +227,6 @@ class OverlaySpriteSheetGraphTest {
     }
   }
 
-  // The limit is injected so a sheet of the fixture's size meets it, and the message says whose limit it is.
   @Test
   fun `a sheet past ffmpeg's frame size limit is refused by name`() {
     val spec = overlayOf(uneven())

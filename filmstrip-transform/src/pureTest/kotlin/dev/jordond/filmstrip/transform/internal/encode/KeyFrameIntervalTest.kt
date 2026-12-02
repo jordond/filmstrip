@@ -8,9 +8,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How [keyFrameIntervalOf] counts a spec's key frame interval in frames of the output rate.
- */
 class KeyFrameIntervalTest {
   @Test
   fun `no interval is one second of frames`() {

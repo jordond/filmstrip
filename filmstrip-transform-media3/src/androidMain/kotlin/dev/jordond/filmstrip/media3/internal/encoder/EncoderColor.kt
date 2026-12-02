@@ -24,38 +24,6 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameRate
 
-/**
- * A [Codec.EncoderFactory] that tags an SDR video with the color its encoder really writes.
- *
- * media3 draws each frame as RGB onto the encoder's input surface and asks for SDR BT.709 at limited range. Some
- * encoders convert that RGB into YCbCr through another matrix or range than the one asked for. Android's own software
- * encoders were measured writing BT.601 at limited range for that request on some API levels. For that request
- * [probe] measures what the encoder [delegate] picked writes at the size tier it was configured at. When the answer
- * differs, that encoder is released and the factory [pinned] gives for its name makes it again from the same format
- * tagged with what was measured, so the file records the matrix and range its codes were written through. [retag]
- * holds that once it has happened, for the export to report through [retagReport].
- *
- * media3 asks for SDR BT.601 when the first clip names it. Every SD clip's frame already reaches the encoder as BT.709
- * through [dev.jordond.filmstrip.media3.internal.SdPrimariesHead], so that request is made as SDR BT.709 at limited
- * range.
- *
- * An encoder the probe cannot tell about, or a probe that throws, keeps the request and [log] says why. A recreate
- * that throws is passed on with the first encoder released. One that comes back as another encoder than the one
- * measured is released too, and fails as an [ExportException] for an encoder that could not be set up, so media3 fails
- * the export rather than writing codes the file misnames.
- *
- * An audio encoder is passed through [aacTailPadded], so one that flushes nothing at the end of the stream on [sdkInt]
- * still writes every frame, and through [aacPrimed], so the file starts its audio on the first frame of the stream.
- *
- * @param delegate The factory that picks each encoder.
- * @param pinned Gives a factory that makes only the encoder of the name it is given.
- * @param probe What tells the color an encoder writes.
- * @param log Where a kept request is explained.
- * @param sdkInt The API level the encoders run on.
- * @param frameRate The rate the export writes its frames at. The video encoder is configured at it in place of the
- * rate media3 passes, which is the source's own, since an encoder counts its key frame interval and spreads its
- * bitrate in frames of the rate it was configured at. Null leaves media3's.
- */
 internal class EncoderColor(
   private val delegate: Codec.EncoderFactory,
   private val pinned: (encoder: String) -> Codec.EncoderFactory,
@@ -159,15 +127,6 @@ internal class EncoderColor(
   override fun videoNeedsEncoding(): Boolean = delegate.videoNeedsEncoding()
 }
 
-/**
- * The [DefaultEncoderFactory] an export on [context] picks its encoders with, asking the video encoder for [bitrate]
- * and a key frame every [keyFrameSeconds], and the audio encoder for [audioBitrate].
- *
- * All three are the plan's own. The planner holds the bitrate at or under the encoder's ceiling, and media3 still
- * clamps it to the encoder's range, which can raise a rate below the encoder's floor. A copy carries neither and leaves
- * media3's settings alone.
- * [pinnedEncoderFactory] builds from the same settings, so an encoder made again by name is set up as the first was.
- */
 internal fun encoderFactory(
   context: Context,
   bitrate: Bitrate?,
@@ -175,12 +134,6 @@ internal fun encoderFactory(
   audioBitrate: Bitrate?,
 ): Codec.EncoderFactory = encoderFactoryBuilder(context, bitrate, keyFrameSeconds, audioBitrate).build()
 
-/**
- * A [DefaultEncoderFactory] for [context] whose video encoder selector offers only the encoder named [encoder], built
- * like [encoderFactory] otherwise.
- *
- * It makes that encoder or fails, as media3 does when no encoder it is offered takes the format.
- */
 internal fun pinnedEncoderFactory(
   context: Context,
   encoder: String,
@@ -193,17 +146,6 @@ internal fun pinnedEncoderFactory(
       ImmutableList.copyOf(EncoderSelector.DEFAULT.selectEncoderInfos(mimeType).filter { it.name == encoder })
     }.build()
 
-/**
- * The video encoder settings that ask for [bitrate] and a key frame every [keyFrameSeconds], or media3's defaults
- * for the one that is null.
- *
- * media3's [VideoEncoderSettings.Builder.setBitrate] takes the rate as an Int, so a rate past [Int.MAX_VALUE] is held
- * there. That is media3's limit, not the plan's.
- *
- * `OMX.google.h264.encoder` writes an I frame every [keyFrameSeconds] and an IDR only every 1000 frames, so a file
- * from it holds a key frame every 1000 frames whatever is asked for. That is the encoder's limit, which
- * [keyFrameReport] reports.
- */
 internal fun videoEncoderSettings(
   bitrate: Bitrate?,
   keyFrameSeconds: Float?,
@@ -215,18 +157,9 @@ internal fun videoEncoderSettings(
   return settings.build()
 }
 
-/**
- * The plan's key frame spacing in seconds of [output]'s frame rate, which is the unit media3's encoder settings take
- * it in. Null when the plan settled none.
- */
 internal fun keyFrameSecondsOf(output: OutputFormat): Float? =
   output.keyFrameSpacing?.let { (it / output.frameRate.toDouble()).toFloat() }
 
-/**
- * The audio encoder settings that ask for [bitrate], or media3's defaults when it is null.
- *
- * A copy carries none, and media3 reads settings other than its defaults as a reason to encode the audio.
- */
 internal fun audioEncoderSettings(bitrate: Bitrate?): AudioEncoderSettings =
   bitrate?.let { AudioEncoderSettings.Builder().setBitrate(it.bitsPerSecond.toInt()).build() }
     ?: AudioEncoderSettings.DEFAULT
@@ -242,27 +175,12 @@ private fun encoderFactoryBuilder(
     .setRequestedVideoEncoderSettings(videoEncoderSettings(bitrate, keyFrameSeconds))
     .setRequestedAudioEncoderSettings(audioEncoderSettings(audioBitrate))
 
-/**
- * An encoder [EncoderColor] tagged with the color it writes in place of the one media3 asked for.
- *
- * @property encoder The name of the encoder the export ran on.
- * @property requested The color media3 asked the encoder for.
- * @property written The color the encoder writes, which the file is tagged with.
- */
 internal class Retag(
   val encoder: String,
   val requested: ColorInfo,
   val written: ColorInfo,
 )
 
-/**
- * The adjustment an export on [path] reports when [retag] names the encoder [EncoderColor] tagged with the color it
- * writes, or null when nothing was tagged.
- *
- * An [ExportPath.Copy] export encodes nothing, so it never reports one. Android's `MediaFormat` and media3's
- * [ColorInfo] name the primaries and the matrix together as one color space, so a file tagged BT.601 for its matrix
- * records BT.470 BG primaries too, which the message says.
- */
 internal fun retagReport(
   path: ExportPath,
   retag: Retag?,

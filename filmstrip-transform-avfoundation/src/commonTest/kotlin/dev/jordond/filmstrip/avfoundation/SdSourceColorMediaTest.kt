@@ -44,9 +44,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Reads a clip's SD colour at plan time, off real files, from its tags or from what its first frame says.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SdSourceColorMediaTest {
   @Test
@@ -201,7 +198,6 @@ class SdSourceColorMediaTest {
     check(path)
   }
 
-  // What the writer left on the file, so a test naming a clip untagged holds one.
   private fun tagsOf(path: String): Any? {
     val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
     val track = asset.tracksWithMediaType(AVMediaTypeVideo).first() as AVAssetTrack

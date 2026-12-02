@@ -4,9 +4,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * What a degraded resolution carries, which is every cause in the order it was given and never none.
- */
 class DegradedResolutionTest {
   @Test
   fun `a degraded resolution with no cause is rejected`() {

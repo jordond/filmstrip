@@ -46,12 +46,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Solid fills on a kept HDR grade, read back as ten-bit codes against where the shared HDR light puts the color.
- *
- * The HDR fixture is contained in a portrait frame and starts late, so one export carries both a letterbox bar and a
- * leading gap. Every expected code comes from [authoredHdrNits], [signalFromNits] and [tenBitCodesFromSignal].
- */
 class FfmpegHdrFillMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -190,11 +184,9 @@ class FfmpegHdrFillMediaTest {
   }
 
   private companion object {
-    // The fixture runs two seconds, so the gap and the picture after it both hold a run of frames.
     val GAP_LEAD = 500.milliseconds
     val BAR_AT = 1500.milliseconds
 
-    // Passes of the fixture joined after the gap, so the fill runs under a concat as well as a single clip.
     val JOINED_PASSES = listOf(2, 3)
   }
 }

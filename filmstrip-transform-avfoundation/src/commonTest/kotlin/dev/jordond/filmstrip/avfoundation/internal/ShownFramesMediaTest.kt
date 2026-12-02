@@ -55,14 +55,8 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How [insertShown] cuts a clip into segments of a composition track.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ShownFramesMediaTest {
-  // apple_export_a.mp4 runs at 30 fps throughout, and at every speed no slot's source time sits halfway between two
-  // frames, so one read from a start shifted half a frame on shows every slot its nearest frame. At speed 1 that read
-  // is the clip itself.
   @Test
   fun `lays a constant rate source at a constant speed as one scaled segment`() =
     runTest {
@@ -119,7 +113,6 @@ class ShownFramesMediaTest {
       track.segments.shouldBeEmpty()
     }
 
-  // The first two slots hold frame 0, read off the source, and the rest hold a frame read from before it opens.
   @Test
   fun `takes back what a clip laid when a later segment is refused`() =
     runTest {
@@ -150,9 +143,6 @@ class ShownFramesMediaTest {
       track.segments.shouldBeEmpty()
     }
 
-  // Frames 1 and 2 sit 150 us apart inside the tick 40 ms opens, and both are read from the tick after it, which shows
-  // frame 2. Slot 1's nearest frame is frame 1, which no tick shows, so it holds frame 2, 150 us from it, where the
-  // frame before sits a whole frame off.
   @Test
   fun `holds the later frame when the nearest shares its tick with the next`() =
     runTest {
@@ -184,7 +174,6 @@ class ShownFramesMediaTest {
       NSFileManager.defaultManager.removeItemAtPath(path, error = null)
     }
 
-  // The frame AVFoundation shows at time, the last of PAIRED_TIMES at or before where the segment holding it reads.
   private fun AVMutableCompositionTrack.shownAt(time: Duration): Int {
     val read =
       segments.filterIsInstance<AVAssetTrackSegment>().firstNotNullOf { segment ->
@@ -256,7 +245,6 @@ class ShownFramesMediaTest {
     const val FRAME_RATE = 30
     val SIZE = Size(640, 360)
 
-    // Three and seven fifths of a frame per slot, so a slot's source time lands a fifth of a frame from the nearest.
     const val SLOWED = 0.6
     const val SPED_UP = 1.4
 

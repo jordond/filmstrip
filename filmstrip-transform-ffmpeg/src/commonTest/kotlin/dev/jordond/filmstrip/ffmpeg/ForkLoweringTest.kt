@@ -16,9 +16,6 @@ import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * How a node with a fork is written: the pad is split, the fork runs on one copy and the node reads both.
- */
 class ForkLoweringTest {
   private val gain = listOf(FilterNode("colorchannelmixer", "rr" to "0.5"), FilterNode("lutrgb", "r" to "val"))
   private val blend = FilterNode("blend", listOf(FilterArgument("all_mode", "multiply")), gain)

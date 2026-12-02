@@ -49,14 +49,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Sprite sheet overlays resolved for Core Image, with the cell each frame draws read back off the frame.
- *
- * Every cell paints its index as eight black or white squares, so a drawn frame is read by what its overlay shows. The
- * expected cell always comes from the timeline the sheet counts its frames on, at the output slot of the time the step
- * is handed. Each read covers the middle of a run and of a cycle as well as its ends, and the HDR cases step back and
- * forth over the cells so a cell whose floats were let go is made again.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SpriteSheetHardwareTest {
   private val context = renderingContext()
@@ -69,7 +61,6 @@ class SpriteSheetHardwareTest {
     assertEverySlot(spec, stepFor(spec, ATTRIBUTES))
   }
 
-  // The middle of the second cycle is in the run, since a cycle is a little over a second.
   @Test
   fun `a sheet of uneven durations draws the timeline's cell on every slot`() {
     val spec = overlayOf(SpriteSheet(SpriteSheets.COLUMNS, SpriteSheets.ROWS, SpriteSheets.UNEVEN))
@@ -129,8 +120,6 @@ class SpriteSheetHardwareTest {
     }
   }
 
-  // Both ends of a run agree whether the cell is counted from the slot or from a floor of the time, so the cells
-  // are read going forward, then back through the middle of the run, then forward again.
   @Test
   fun `an HDR frame draws the timeline's cell going forward and back`() {
     val spec = overlayOf(SpriteSheet(SpriteSheets.COLUMNS, SpriteSheets.ROWS, SpriteSheets.UNEVEN))
@@ -148,8 +137,6 @@ class SpriteSheetHardwareTest {
     }
   }
 
-  // The cells are flat colours to their edges, so a texel drawn from beside a cell is a colour the cell does not hold.
-  // Every drawn pixel is the cell's own colour over black at some coverage, and nothing else.
   @Test
   fun `a sheet drawn onto an SDR frame between whole texels holds no texel from its neighbours`() {
     val sheet = SpriteSheet(SpriteSheets.COLUMNS, SpriteSheets.ROWS, UNIFORM)
@@ -287,7 +274,6 @@ class SpriteSheetHardwareTest {
       drawn
     }
 
-  // The cell the sheet's timeline puts on the slot that holds [time], counted the way every backend counts it.
   private fun expectedCell(
     spec: ImageOverlay,
     time: Duration,
@@ -345,7 +331,6 @@ class SpriteSheetHardwareTest {
 
   private fun background(): CIImage = CIImage(color = CIColor.blackColor).imageByCroppingToRect(FRAME_RECT)
 
-  // The index in the cell drawn one to one at the frame's first corner, read in the codes of the frame it lands on.
   private fun cellIndexOf(
     frame: CIImage,
     transfer: HdrTransfer? = null,
@@ -359,7 +344,6 @@ class SpriteSheetHardwareTest {
     return SpriteSheets.indexOf(cell)
   }
 
-  // The index in a cell's float image drawn onto an HDR frame at its first corner.
   private fun cellIndexOfCell(
     cells: SheetPixels,
     crop: PictureCrop,
@@ -370,7 +354,6 @@ class SpriteSheetHardwareTest {
     return cellIndexOf(frame, HdrTransfer.Pq)
   }
 
-  // The texels of the frame's first cell, top row first, as red, green, blue and alpha floats.
   private fun cornerCell(
     frame: CIImage,
     transfer: HdrTransfer?,
@@ -403,7 +386,6 @@ class SpriteSheetHardwareTest {
     return floats
   }
 
-  // The frame's texels as packed ARGB codes, so the shared fixture's reader can say which hold a foreign color.
   private fun texelsOf(drawn: FloatArray): IntArray =
     IntArray(FRAME.width * FRAME.height) { texel ->
       val channel = { offset: Int -> (drawn[texel * CHANNELS + offset] * MAX_CODE).roundToInt() }
@@ -421,7 +403,6 @@ class SpriteSheetHardwareTest {
     const val BACK_STEP = 3
     const val FORWARD_STEP = 5
 
-    // The cell is 32 texels wide and a scale is a fraction of the frame's width.
     val ONE_TO_ONE_SCALE = SpriteSheets.CELL.width.toFloat() / FRAME.width
     val SHEET_WIDTH_SCALE = SpriteSheets.SHEET.width.toFloat() / FRAME.width
 

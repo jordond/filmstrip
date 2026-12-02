@@ -58,7 +58,6 @@ import platform.darwin.dispatch_semaphore_wait
 import platform.darwin.dispatch_time
 import kotlin.time.Duration.Companion.seconds
 
-// The writer takes the refused sample and fails a few appends later, so this appends until it has.
 internal fun failWriter(
   rig: WriterSessionRig,
   output: AVAssetReaderTrackOutput,
@@ -71,9 +70,6 @@ internal fun failWriter(
   }
 }
 
-/**
- * A reader that says it failed, with its own error, whatever it has been asked to do.
- */
 internal class FailedReader(
   asset: AVAsset,
 ) : AVAssetReader(asset, null) {
@@ -84,13 +80,6 @@ internal class FailedReader(
   override fun error(): NSError = reason
 }
 
-/**
- * Hands over a real sample with a negative duration at one read. The writer input takes it, then fails the writer
- * and rejects an append a few samples later.
- *
- * @param at How many reads go by before the refused sample.
- * @param source Takes each sample from the output, following the create rule.
- */
 internal class RejectedRead(
   private val at: Int,
   private val source: (AVAssetReaderTrackOutput) -> CMSampleBufferRef? = { it.copyNextSampleBuffer() },
@@ -116,11 +105,6 @@ internal class RejectedRead(
     }
 }
 
-/**
- * Holds a pump inside a read, after the sample has been taken, until the test lets it go.
- *
- * @param holds Whether to hold this read, given how many reads came before it and what it took.
- */
 internal class StepGate(
   private val holds: (Int, CMSampleBufferRef?) -> Boolean,
 ) {
@@ -142,12 +126,6 @@ internal class StepGate(
   }
 }
 
-/**
- * A reader over the fixture's video, a writer passing it through to [written], and the session's outcome.
- *
- * @param written Where the writer puts its file.
- * @param clip The fixture the reader reads.
- */
 internal class WriterSessionRig(
   written: String,
   clip: String = CLIP,
@@ -167,7 +145,6 @@ internal class WriterSessionRig(
 
   val writtenMicros: Long get() = checkNotNull(session).writtenMicros
 
-  // Bounded on real time, since a writer whose failure nobody reports never completes the outcome.
   suspend fun awaitFailure(): WriterOutcome.Failed {
     val finished = withContext(Dispatchers.Default) { withTimeoutOrNull(OUTCOME_LIMIT) { outcome.await() } }
     return withClue("no outcome after $OUTCOME_LIMIT, the writer is ${writer.status}: ${writer.error}") {

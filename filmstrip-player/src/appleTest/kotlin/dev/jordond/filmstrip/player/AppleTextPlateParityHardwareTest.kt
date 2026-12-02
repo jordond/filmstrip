@@ -29,14 +29,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A translucent text plate in a preview frame read, drawn over the fill inside a gap, against the blend an SDR export
- * draws from the same raster.
- *
- * The plate reads back as its color drawn source over the fill at its alpha, within the eight-bit tolerance of a frame
- * read, so the preview composites the export's raster the export's way. The frame read is eight bits, so how precisely
- * the raster stores the plate is pinned by the raster's own tests, not here.
- */
 class AppleTextPlateParityHardwareTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -54,7 +46,6 @@ class AppleTextPlateParityHardwareTest {
         read.presentationTime shouldBe IN_GAP
         val frame = read.asTestFrame()
 
-        // The block's bottom edge sits on the frame's, so a few rows up from it is inside the plate's padding.
         val x = frame.size.width / 2
         val y = frame.size.height - PADDING_ROW
         val offset = (y * frame.size.width + x) * CHANNELS
@@ -71,7 +62,6 @@ class AppleTextPlateParityHardwareTest {
       }
     }
 
-  // The fixture clip waits GAP_LENGTH on its track, so the video opens on a gap only the fill covers.
   private fun composition(): Composition =
     Composition(
       tracks =
@@ -88,14 +78,11 @@ class AppleTextPlateParityHardwareTest {
   private companion object {
     val GAP_LENGTH = 1.seconds
 
-    // Inside the gap and on the fixture's 30fps grid, rather than at either end of the gap.
     val IN_GAP = 400.milliseconds
 
-    // Color apart from its alpha, so a blend that swaps the two reads off.
     const val PLATE = 0x40C8C8C8
     const val WORD = "Plate"
 
-    // The plate pads its text by about a third of its cap height, eleven rows on the fixture's frame.
     const val PADDING_ROW = 4
 
     const val CHANNELS = 4

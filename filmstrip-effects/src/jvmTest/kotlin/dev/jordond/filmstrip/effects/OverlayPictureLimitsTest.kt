@@ -15,10 +15,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * An overlay whose decoder reads its picture short of what the file stores resolves degraded by each limit the decode
- * names, in order, on an SDR grade and on an HDR one.
- */
 class OverlayPictureLimitsTest {
   @Test
   fun `a tagged picture decoded with limits resolves degraded by them on an SDR grade`() {

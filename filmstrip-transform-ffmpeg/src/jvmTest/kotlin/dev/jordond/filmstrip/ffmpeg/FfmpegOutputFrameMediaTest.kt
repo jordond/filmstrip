@@ -23,9 +23,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports under an [OutputFrame], read back from the written file.
- */
 class FfmpegOutputFrameMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -91,7 +88,6 @@ class FfmpegOutputFrameMediaTest {
   private companion object {
     val FIXED = Size(640, 360)
 
-    // Well inside the portrait clip's second, clear of the cut on either side.
     val PORTRAIT_READ = 500.milliseconds
   }
 }

@@ -21,10 +21,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.geometry.Size as ComposeSize
 
-/**
- * Every surface here is drawn into a 100x100 box over black, on a density of one, so a pixel read off the capture is a
- * pixel of the box.
- */
 @OptIn(ExperimentalTestApi::class)
 class ReadbackSurfaceTest {
   @Test
@@ -189,10 +185,8 @@ class ReadbackSurfaceTest {
     val WIDE = Size(200, 100)
     val BOX = ComposeSize(100f, 100f)
 
-    // A whole number of 33ms ticks, so the position the surface asks for is the one reported.
     val ON_TICK = 990.milliseconds
 
-    // Clear of the one pixel either side of an edge that filtering may blend.
     const val EDGE_MARGIN = 2
   }
 }

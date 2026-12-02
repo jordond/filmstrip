@@ -11,60 +11,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Hands seeks to media3 and answers the chase once the frame each one landed on has been drawn.
- *
- * Every seek carries a serial, so a landing media3 reports for a seek that has since been replaced is dropped. The
- * playhead reads the seek's target while one is in flight and the slot it was aimed at once it lands.
- *
- * media3 accepts a seek long before it draws the frame, so while frames reach a surface a seek is answered by the
- * first frame drawn after media3's playback thread has handled it. A seek to the millisecond media3 already rests on
- * is one it skips and draws nothing for. Where the last seek put the player there and nothing has played since, the
- * frame on the surface is the one that seek drew, so the seek is answered by the frame the seek before it is still
- * waiting on, or at once when there is none. A player that played its way onto that millisecond shows whichever frame
- * it stopped on, so there the seek is carried out. A paused player can rest on a millisecond other than the one it
- * reports, so every other paused seek outside a scrub goes through the millisecond beside its target, which media3
- * never skips. So does a seek in a scrub onto the millisecond media3 rests on, which scrubbing mode would draw nothing
- * for, and the seek that finds a player held out of that mode, playing or not. With nothing to draw onto, a seek is
- * answered when media3 accepts it.
- *
- * [represent] is the one seek nobody asked for. It goes back to the slot the preview already holds, through the
- * millisecond beside it so media3 carries it out, and lands without a word to the chase. One made as the surface
- * goes lands when media3 accepts it, and the frame it decoded is the first one the next surface is given.
- *
- * Everything here runs on the engine's dispatcher except what the player's thread owns, which is [playerSerial], the
- * pin, which [pause], [unpin], [stopped] and the hand-over of a seek move, and [frameDrawn], which media3's playback
- * thread calls.
- *
- * @param scope The engine's scope, on the dispatcher everything a listener sees is confined to.
- * @param handler Posts onto the player's thread.
- * @param player The player standing now, read on the player's thread.
- * @param playback Posts onto the thread media3 plays back on, or null while no player stands.
- * @param resolved The composition loaded now, or null before one is.
- * @param guard Hears every seek issued and landed, and decides whether a landing is sent on to a moved loop range.
- * @param platformPositionMs The last position media3 reported, in its own milliseconds.
- * @param loopWrap Where the loop range standing now wraps, or null when there is none.
- * @param showsFrames Whether the frames media3 draws reach a surface now.
- * @param scrubbing Whether a scrub or a shuttle is under way. Read as each seek is issued, so a seek is handed over in
- * the mode it was asked for in and not the one the player's thread finds by the time it gets to it.
- * @param inScrubbingMode Whether media3 was put in its scrubbing mode, which a player that has played since its last
- * seek is held out of. Read on the player's thread.
- * @param enterScrubbingMode Puts media3 in its scrubbing mode where one is under way and it was held out of it. Called
- * on the player's thread.
- * @param onIssued Called as each seek is handed over, including a redirect.
- * @param onRedirected Reports the slot time a wrap was sent on to, which the playhead holds until it lands.
- * @param firstSlotOf The slot a sample shown on a slot is written on. media3 drops every decoded frame before a seek's
- * position, so a seek into a later slot of a held sample goes to that slot and the preview draws the frame it lands on
- * on the slot asked for.
- * @param pin Holds the later slot of a held sample the preview is pinned to.
- * @param resting The slot time of the frame on screen while the player is paused and one has been drawn since the last
- * seek, or null. A paused player reports that slot, whatever media3's own clock reads.
- * @param restingAt The slot a paused player's clock reads rests on, for a player that has drawn no frame to name one,
- * and the time itself while it plays.
- * @param playWanted Whether the player was told to play. Only then does the clock take the playhead on from the slot a
- * pause rested on.
- * @param onRepresented Called once a held slot has been drawn again.
- */
 @ExperimentalApi
 internal class Media3SeekCoordinator(
   private val scope: CoroutineScope,
@@ -90,11 +36,8 @@ internal class Media3SeekCoordinator(
 ) {
   private var completion: ((Duration) -> Unit)? = null
 
-  // Whether the seek in flight is a held slot being seeked back to, which a second request for the same has nothing
-  // to add to.
   private var representing = false
 
-  // Whether the seek in flight was made as the surface went, so no frame will come to answer it.
   private var landsUnseen = false
 
   /**
@@ -103,19 +46,12 @@ internal class Media3SeekCoordinator(
   var target: Duration? = null
     private set
 
-  // The slot time the last seek handed to media3 was aimed at, which the playhead reports while media3 reads the
-  // floored millisecond it was given.
   var landing: Duration? = null
 
-  // The slot media3 was handed to read that landing from, which is the slot the sample shown there is written on.
   private var mediaLanding: Duration? = null
 
-  // Whether the player rests where the last seek handed over put it, having played nothing since. Read and written on
-  // the player's thread only.
   private var restsOnSeek = false
 
-  // Whether a play was asked for that waits on the replay seek to start the player. Read and written on the player's
-  // thread only.
   private var playPending = false
 
   /**
@@ -136,7 +72,6 @@ internal class Media3SeekCoordinator(
     floor.clear()
   }
 
-  // Counts the seeks handed to media3. A landing media3 reports is only taken for the latest of them.
   private var serial = 0
 
   /**
@@ -159,7 +94,6 @@ internal class Media3SeekCoordinator(
 
   private val floor = Media3PlayheadFloor(resting, playWanted)
 
-  // A seek in flight reads where it is going, since a reading media3 reports before it lands is from before the seek.
   fun position(): Duration = target ?: positionAt(platformPositionMs())
 
   /**
@@ -349,8 +283,6 @@ internal class Media3SeekCoordinator(
       handler.post(::startPendingPlay)
       return
     }
-    // The pause rested on this slot, whatever frame was last drawn, so the playhead holds it until the clock reaches
-    // it.
     floor.raiseTo(slot)
     guard.seekIssued(wrap = false)
     representing = true
@@ -365,8 +297,6 @@ internal class Media3SeekCoordinator(
    */
   fun takePendingPlay(): Boolean = playPending.also { playPending = false }
 
-  // A seek back to a held slot handed over since the play was asked for pinned the paused player, so the pin goes
-  // first. A scrub keeps the pin its seeks set until it ends.
   private fun startPendingPlay() {
     if (!takePendingPlay()) return
     if (!scrubbing()) unpin()
@@ -391,16 +321,6 @@ internal class Media3SeekCoordinator(
     issue(inFlight ?: loaded.seekLandingOf(resting), fresh = true, keepsCarry = !ended)
   }
 
-  /**
-   * Hands media3 a seek to [target] for the completion already waiting in [completion].
-   *
-   * A redirect goes through here too, so the one completion reports wherever the last seek it was handed landed.
-   *
-   * @param fresh Whether media3 has to carry the seek out even where it already rests on [target].
-   * @param keepsCarry Whether the slot a pause rested on is still the floor of the playhead after this seek, as it is
-   * for a replay and a seek back to a held slot, which only draw what the player rests on again and move nothing.
-   * @param starts Whether the play pending waits on this seek, as it does for a replay.
-   */
   private fun issue(
     target: Duration,
     fresh: Boolean = false,
@@ -416,14 +336,9 @@ internal class Media3SeekCoordinator(
     val scrubbed = scrubbing()
     onIssued()
 
-    // Round the playback thread and back before the player is read. A player paused a moment ago still reports the
-    // position it estimated while playing, and media3 decides whether to skip a seek from the one it really holds,
-    // which the player reads once everything the playback thread had to say has arrived.
     roundTrip { playback -> handOver(issued, target, media, playback, fresh, scrubbed, starts) }
   }
 
-  // Runs [block] on the player's thread once the playback thread has run what it had queued, behind every seek issued
-  // before it.
   private fun roundTrip(block: (playback: Handler?) -> Unit) {
     handler.post {
       val playback = playback()
@@ -449,23 +364,14 @@ internal class Media3SeekCoordinator(
 
     playerSerial = issued
     val positionMs = media.toMediaMs()
-    // The player is started right behind the seek, which media3 handles while it is still paused.
     val plays = starts && takePendingPlay()
     val pinned = heldSlotOf(target, media, standing.playWhenReady || plays, scrubbed && scrubbing())
-    // media3's limit: see [Media3ScrubMode]. The seek that finds the player held out of the mode is an ordinary one,
-    // and the one that resets what the player had read, so media3 has to carry it out wherever the player is.
     val inMode = inScrubbingMode()
     val fresh = fresh || (scrubbed && !inMode)
     val scrubbed = scrubbed && inMode
-    // A seek to the millisecond the player rests on is still carried out when it moves which slot the sample is drawn
-    // on.
     val moved = pin.moveTo(pinned)
     val skipped = !fresh && !moved && restsOnSeek && standing.skipsSeekTo(positionMs)
-    // A paused player draws nothing but the frame a seek lands on, and can draw it before anything queued behind the
-    // seek runs, so the wait opens ahead of the seek. A playing one is still drawing frames from before it, so there
-    // the wait opens once the seek was handled.
     if (!standing.isPlaying) playback.run { drawnSeeks.await(issued) }
-    // media3's limit: it skips a seek to the millisecond it rests on. See [seekNudgeMs].
     val nudged =
       seekGoesThroughNudge(
         fresh,
@@ -518,19 +424,12 @@ internal class Media3SeekCoordinator(
     settle(serial)
   }
 
-  /**
-   * Answers the seek numbered [serial] having landed.
-   *
-   * A landing for a seek that has since been replaced, or one filmstrip did not ask for, is dropped. A wrap that lands
-   * after the loop range moved is sent on to the range standing now, and its completion waits for that seek instead.
-   */
   private fun settle(serial: Int) {
     if (serial != this.serial) return
     val waiting = completion ?: return
     val redirect = guard.seekLanded(loopWrap())
     val rate = resolved()?.frameRate
     if (redirect != null && rate != null) {
-      // The chase is not told. Sending this through seekTo would resolve the one chase request twice.
       val sentOn = outputSlotTime(redirect, rate)
       issue(sentOn)
       onRedirected(sentOn)

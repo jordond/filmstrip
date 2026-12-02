@@ -19,9 +19,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Still overlays lowered onto the graph: where a picture is placed, and when its window opens and closes.
- */
 class EffectOverlayLoweringTest : EffectLoweringCase() {
   @Test
   fun `places a watermark where the shared placement puts it`() {
@@ -43,9 +40,6 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
     fragment.merge!!.render() shouldBe "overlay=x=$x:y=$y:eof_action=pass"
   }
 
-  // The merge reads the clip's clock, which a scrubbed preview opens at the seek. The overlay's own
-  // branch is carried to that seek instead, so the window rides there and the merge carries no gate
-  // of its own.
   @Test
   fun `gates the window on the overlay's branch rather than on the merge`() {
     val spec =
@@ -65,8 +59,6 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
     fragment.merge!!.render() shouldBe "overlay=x=14:y=14:eof_action=pass"
   }
 
-  // A clip's branch counts from the clip's own start, and so does the image branch beside it, so a
-  // window over 3 to 4 seconds of a clip occupying 2 to 6 is that clip's own 1 to 2.
   @Test
   fun `counts a clip's window from the clip rather than the composition`() {
     val spec =
@@ -80,7 +72,6 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
     gatedFrames(fragmentOf(spec, onSecondClip)) shouldBe branchFrames(1.seconds, 2.seconds)
   }
 
-  // A composition effect's span opens at zero, so the window it lowers to is unchanged.
   @Test
   fun `leaves a composition window where it was written`() {
     val spec =
@@ -94,8 +85,6 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
     gatedFrames(fragmentOf(spec, wholeComposition)) shouldBe branchFrames(1.seconds, 2.seconds)
   }
 
-  // The window is taken from the shared run rather than read off the spec, so a window reaching
-  // past the span is cut where the branch ends rather than gating past it.
   @Test
   fun `clips a window that outlasts the span`() {
     val spec =
@@ -109,7 +98,6 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
     gatedFrames(fragmentOf(spec, wholeComposition)) shouldBe branchFrames(1.seconds, 6.seconds)
   }
 
-  // A still is placed in pixels too, so it is measured the same way an animated one is.
   @Test
   fun `refuses a still overlay it cannot measure`() {
     val spec = ImageOverlay(ImageSource.of("/no/such/logo.png"), Corner.TopStart)
@@ -120,8 +108,6 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
     withClue(resolution.message) { resolution.message.contains("header") shouldBe true }
   }
 
-  // An open-ended window used to skip the gate altogether, which drew the overlay from the branch's
-  // first frame. The run closes it against the span, and that is what the gate carries.
   @Test
   fun `gates an open-ended window on the run`() {
     val spec =
@@ -135,8 +121,6 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
     gatedFrames(fragmentOf(spec, wholeComposition)) shouldBe branchFrames(1.seconds, 6.seconds)
   }
 
-  // A window outside the span draws nothing, and an animation over it has nothing to drive. It is
-  // not a refusal: the same overlay without the animation lowers the same way.
   @Test
   fun `drives nothing when the window falls outside the span`() {
     val spec =
@@ -151,8 +135,6 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
 
     fragment.sidecars shouldBe emptyList()
     fragment.merge!!.name shouldBe "overlay"
-    // The run collapses onto the span's end, which no frame of the branch reaches, so the gate is
-    // shut across the whole of it.
     gatedFrames(fragment).isEmpty() shouldBe true
   }
 }

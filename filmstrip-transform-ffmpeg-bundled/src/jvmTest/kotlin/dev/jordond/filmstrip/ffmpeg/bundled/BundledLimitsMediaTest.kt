@@ -12,12 +12,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * What the LGPL build this artifact carries can and cannot encode, measured on the real binary.
- *
- * The limits are the build's own. It has no libx264 and no libx265, so off a Mac there is no HEVC encoder and nothing
- * that writes ten bits, and openh264 is the only H264 encoder.
- */
 class BundledLimitsMediaTest {
   @Test
   fun `openh264 is measured up to the largest rung inside its 4096 by 2304 ceiling`() =

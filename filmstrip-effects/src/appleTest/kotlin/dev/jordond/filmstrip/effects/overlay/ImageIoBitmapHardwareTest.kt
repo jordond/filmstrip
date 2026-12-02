@@ -77,18 +77,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Holds the samples ImageIO decodes a picture to as the ones the Apple overlay raster reads back, whatever layout they
- * are stored in.
- *
- * Every layout [bitmapCodes] takes reads back at the straight color its bytes hold, read one after another in one
- * process so a grey layout read before an RGB one cannot leave its layout behind. A translucent HEIC reads back at the
- * color ImageIO decodes it to, its color above its alpha included, and so does a translucent text plate. A texel
- * with no alpha reads back black, and one Core Image hands back as not a number reads back as 0. A grey HEIC with
- * alpha, whose samples ImageIO does not hand out, is refused saying so, and a CMYK image is refused too. A grey layout
- * the read does not take is refused naming its alpha and byte order, and bytes holding no picture are refused naming
- * the formats ImageIO and Core Image decode.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ImageIoBitmapHardwareTest {
   @Test
@@ -105,8 +93,6 @@ class ImageIoBitmapHardwareTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
   }
 
-  // A grey copy holds ImageIO's decode, the copy read from it and the RGBA written from that, and an RGB copy holds the
-  // decode beside the copy that becomes the image.
   @Test
   fun `a copy whose peak passes the ceiling is refused before its samples are copied out`() {
     val misses =
@@ -160,8 +146,6 @@ class ImageIoBitmapHardwareTest {
       "at eight or sixteen bits, as integers, with no alpha or alpha last."
   }
 
-  // The float source decodes to premultiplied eight-bit samples whose straight red sits above their alpha, and the
-  // eight-bit source decodes to straight ones.
   @Test
   fun `a translucent heic reads back at the color imageio decodes it to`() {
     assertRasterReads()
@@ -263,10 +247,6 @@ class ImageIoBitmapHardwareTest {
       CGImageRelease(this)
     }
 
-  /**
-   * The straight sixteen-bit color ImageIO decodes [heic] to at its centre, read from the eight or sixteen-bit RGBA
-   * bitmap it hands back and divided by alpha here when that bitmap is premultiplied.
-   */
   private fun imageIoStraight(heic: ByteArray): List<Int> {
     val data = heic.usePinned { CFDataCreate(null, it.addressOf(0).reinterpret(), heic.size.toLong()) }
     val source = CGImageSourceCreateWithData(data, null).shouldNotBeNull()
@@ -311,15 +291,8 @@ class ImageIoBitmapHardwareTest {
     }
   }
 
-  /**
-   * How a HEIC is painted at half alpha before ImageIO writes it.
-   */
   private enum class Painted { Float, EightBit, Grey }
 
-  /**
-   * A HEIC ImageIO writes from a context painted at half alpha the way [painted] says, failing the calling test when
-   * ImageIO writes none.
-   */
   private fun heicOf(painted: Painted): ByteArray {
     val space: CGColorSpaceRef? =
       when (painted) {

@@ -40,11 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Which of the two routes a plan draws through once it holds an SD clip, and what it reads there.
- *
- * Every plan with an SD clip goes through the compositor, so a clip reads the same with or without HDR beside it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSdRouteHardwareTest {
   @Test
@@ -159,7 +154,6 @@ class AppleSdRouteHardwareTest {
     }
 
   private fun AvComposition.drawsThroughCompositor(): Boolean {
-    // The handler's composition carries a compositor class of its own, so being set says nothing.
     val drawnBy = videoComposition?.customVideoCompositorClass as? ObjCObject
     return drawnBy?.objcPtr() == (compositorClass() as ObjCObject).objcPtr()
   }
@@ -219,7 +213,6 @@ class AppleSdRouteHardwareTest {
     const val BARS = 8
     const val MIDDLE = 0.5f
 
-    // One 8-bit chroma step of the clip's H.264 against the same frame's honest read.
     const val SD_CODES = 2.0
     val EVERY_BAR = (0 until BARS).map { (it + MIDDLE) / BARS }
     val CLIP = 500.milliseconds

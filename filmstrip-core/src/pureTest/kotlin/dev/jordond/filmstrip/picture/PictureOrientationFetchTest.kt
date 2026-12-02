@@ -77,7 +77,6 @@ class PictureOrientationFetchTest {
       }
     }
 
-  // A file whose size is overstated by whoever holds it ends early on a read, and that reads as a cut file does.
   @Test
   fun aFileThatEndsBeforeItsSaidSizeReadsAsNormal() =
     runTest {
@@ -94,9 +93,6 @@ class PictureOrientationFetchTest {
       for (file in early()) Fetch.of(file).orientation() shouldBe pictureOrientationOf(file)
     }
 
-  // Each byte of each container set to a few values, and each container cut at each length, reads the same from
-  // memory and through ranged reads. This pins that the answer does not hang on where the walk's blocks end, where
-  // the file ends or the bounds a ranged read is held to. It does not say whether that answer is right.
   @Test
   fun whereReadsEndOrTheFileIsCutNeverChangesTheOrientationOfAMutatedContainer() =
     runTest {
@@ -113,7 +109,6 @@ class PictureOrientationFetchTest {
       }
     }
 
-  // A PNG eXIf whose CRC does not hold is passed over for a later one, as the whole file read does.
   @Test
   fun aPngExifChunkWithABrokenCrcIsPassedOver() =
     runTest {
@@ -123,7 +118,6 @@ class PictureOrientationFetchTest {
       Fetch.of(file).orientation() shouldBe PictureOrientation.ofExif(8)
     }
 
-  // No entry count is clamped. The walk reads a directory as far as the file and its budget let it.
   @Test
   fun aBigTiffTagPastTheMostEntriesAClassicDirectoryCountsIsRead() =
     runTest {
@@ -145,8 +139,6 @@ class PictureOrientationFetchTest {
       withClue("fetched ${fetch.fetched}") { (fetch.fetched <= WALK_READ_AHEAD).shouldBeTrue() }
     }
 
-  // Each jxlp box carries one byte of codestream, so the walk has the head it gathers after that many boxes and stops
-  // there. The bytes are no codestream, so they read as Normal.
   @Test
   fun aJxlOfEndlessOneByteJxlpBoxesStopsOnceItHasTheCodestreamHead() =
     runTest {
@@ -156,7 +148,6 @@ class PictureOrientationFetchTest {
       withClue("fetched ${fetch.fetched}") { (fetch.fetched < FETCH_BOUND).shouldBeTrue() }
     }
 
-  // An XMP segment of nearly 64 KiB ahead of the Exif one is stepped over on the strength of its opening bytes.
   @Test
   fun aJpegApp1ThatIsNotExifIsSteppedOverWithoutBeingRead() =
     runTest {
@@ -170,8 +161,6 @@ class PictureOrientationFetchTest {
       withClue("fetched ${fetch.fetched}") { (fetch.fetched < FETCH_BOUND).shouldBeTrue() }
     }
 
-  // A PNG eXIf chunk, which is read whole for its CRC, and a HEIF meta box, which is read whole for its items, each
-  // claiming more than a walk reads at once.
   @Test
   fun aTagBlockLongerThanTheWalkReadsAtOnceReadsAsNormalWithoutBeingRead() =
     runTest {
@@ -213,8 +202,6 @@ class PictureOrientationFetchTest {
       "split jxl" to { lateTaggedJxl(it, splitAt = 3) },
     )
 
-  // A file of [size] bytes that [held] hands out ranges of, as a seekable stream or a blob would, fewer bytes when it
-  // ends before [size]. Any range outside the file, or longer than a walk may read at once, fails the test.
   private class Fetch(
     private val size: Long,
     private val held: (start: Long, count: Int) -> ByteArray,
@@ -248,7 +235,6 @@ class PictureOrientationFetchTest {
     }
   }
 
-  // A little endian BigTIFF whose first directory holds [entry] entries of another tag and then the orientation.
   private fun bigTiffTaggedAtEntry(
     entry: Int,
     orientation: Int,
@@ -271,12 +257,9 @@ class PictureOrientationFetchTest {
   }
 
   private companion object {
-    // Headers and the tag's own block. Every late tagged file is larger than PAST_THE_HEAD, so this is well short of
-    // its pixels.
     const val FETCH_BOUND = 4096
     const val BIG_TIFF_ENTRY = 20
 
-    // One entry past the most a classic directory's two byte count can hold.
     const val BIG_TIFF_TAG_ENTRY = 0x10000
     const val GIGABYTE = 1L shl 30
     val MUTATIONS = intArrayOf(0x01, 0x80, 0xFF)

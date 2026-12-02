@@ -36,12 +36,6 @@ import kotlin.test.fail
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the browser preview does when an audio effect's kernel throws while it plays.
- *
- * The kernel runs where the transport schedules audio: once as playback starts, and then on every tick that brings a
- * new window inside the look-ahead. Either way playback stops and fails with what the kernel threw.
- */
 class WebAudioEffectFailureTest {
   @Test
   fun `a kernel that throws on its first block fails playback as it starts`() =
@@ -61,7 +55,6 @@ class WebAudioEffectFailureTest {
       }
     }
 
-  // The first windows play clean, so the start goes through and the kernel throws inside a tick.
   @Test
   fun `a kernel that throws part way in fails playback from the tick`() =
     contractTest { scope ->
@@ -117,7 +110,6 @@ class WebAudioEffectFailureTest {
   private fun edit(effect: AudioEffectSpec) =
     webFixtureComposition(audio = AudioSpec.Keep).withAudioEffects(listOf(effect))
 
-  // Throws once it is handed a block that opens [after] seconds or more into the composition.
   private data class Throwing(
     val after: Float,
   ) : AudioEffectSpec {

@@ -8,22 +8,12 @@ import java.io.InputStream
 import java.io.OutputStream
 import kotlin.math.roundToInt
 
-/**
- * The luma, blue difference and red difference planes of one 4:4:4 frame, each [size] samples of [bitDepth] bits,
- * stored one byte a sample at eight bits and two little-endian bytes past that.
- */
 internal class YuvPlanes(
   val size: Size,
   val bitDepth: Int,
   val planes: List<ByteArray>,
 )
 
-/**
- * The first frame of the `yuv4mpegpipe` stream [stream] carries, read as 4:4:4 planes of [bitDepth] bits, or null when
- * the stream is not one, names another layout or depth, or ends before the frame does.
- *
- * Whatever follows the frame is read to the end and dropped, so the process writing it never blocks on a full pipe.
- */
 internal fun yuv4mpegPlanes(
   stream: InputStream,
   bitDepth: Int,
@@ -53,17 +43,6 @@ private fun framePlanes(
   return YuvPlanes(Size(width, height), bitDepth, planes)
 }
 
-/**
- * [planes] turned into RGB by [evaluator], one texel per sample, carrying no color description.
- *
- * Eight-bit planes come back as [StoredSamples.Argb] and deeper ones as [StoredSamples.Rgba16], each channel the
- * evaluator's value rounded to the nearest code. Each texel takes its alpha from [alpha], which also makes a
- * premultiplied color straight, and is opaque without one. The calling thread's interrupt is checked before each
- * row, so a cancelled read stops part way through a large picture.
- *
- * @param beforeRow Runs on the calling thread ahead of each row's interrupt check, given that row.
- * @throws InterruptedException when the calling thread is interrupted, with its interrupt cleared.
- */
 @Throws(InterruptedException::class)
 internal fun decodedPlanes(
   planes: YuvPlanes,
@@ -102,7 +81,6 @@ internal fun decodedPlanes(
   return DecodedPicture(planes.size, samples, color = null)
 }
 
-// The sample at [at], two little-endian bytes when [wide] and one otherwise.
 private fun ByteArray.sample(
   at: Int,
   wide: Boolean,

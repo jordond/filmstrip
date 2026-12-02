@@ -28,10 +28,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Reads a [Vhs] whose band rolls from, and whose strength settles from, the first frame of a clip that opens late,
- * through the whole pipeline, against [TapePictureSignal].
- */
 class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
   @Test
   fun aRollingBandAnchoredToAClipThatOpensLateIsAtTheTopOnItsFirstFrame() =
@@ -188,7 +184,6 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
       }
     }
 
-  // Two of [clip] one after the other, the second with [look] when it has one.
   private fun afterAnother(
     clip: MediaSource.Bytes,
     look: Vhs?,
@@ -199,23 +194,17 @@ class BrowserVhsSettleMediaTest : BrowserTapePictureFrames() {
   )
 }
 
-// The slot the clip after another opens on. A band of period 0.8 seconds counts from there, so it is at the top on the
-// clip's first frame and a quarter of the way down a quarter period on.
 private const val OPENING_SLOT = 12L
 private const val MID = 0.5f
 private const val MIDDLE = 0.5
 
-// Where the clip after another opens on the composition, which a band and a settle on the clip count from.
 private val OPENS = outputSlotTime(OPENING_SLOT, FrameRate.of(30))
 private val ANCHORED_LATE = Vhs(tracking = Tracking.Rolling(0.8.seconds, height = 0.3f, snow = MID))
 
-// The same band set to be at the top six frames after the clip's first, which is a fifth of a second.
 private const val ANCHOR_FRAMES = 6L
 private val ANCHORED_AFTER =
   Vhs(tracking = Tracking.Rolling(0.8.seconds, height = 0.3f, snow = MID, at = 0.2.seconds))
 
-// A band tall enough to reach the rows a read samples, at the top on the clip's first frame, that falls to nothing over
-// six frames. A read at the start, the middle and the end of that, and one after it.
 private val SETTLE_SLOTS = listOf(OPENING_SLOT, OPENING_SLOT + 3, OPENING_SLOT + 6, OPENING_SLOT + 9)
 private val SETTLING =
   Vhs(
@@ -228,7 +217,5 @@ private val SETTLING =
       ),
   )
 
-// A look that opens on the clip's second slot at full strength and settles to 0.3 over six frames, read before it, on
-// its first frame, in its middle, on its last and after it.
 private val LOCKING = Vhs(intensity = 0.3f, settle = TapeSettle(1f, 0.2.seconds, Easing.Linear))
 private val LOCK_SLOTS = listOf(OPENING_SLOT, OPENING_SLOT + 3, OPENING_SLOT + 6, OPENING_SLOT + 9)

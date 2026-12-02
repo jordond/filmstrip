@@ -17,14 +17,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.time.Duration
 
-/**
- * The last effect of a readback chain on a kept HDR grade, which copies each frame out of media3's working space as it
- * passes and hands it on untouched.
- *
- * media3 holds an HDR frame between effects as half float linear light, and its frame extractor only hands one back
- * through HLG, which clips a PQ grade at media3's own peak. Reading the texture here keeps every figure the chain drew,
- * so [frameAt] can encode it in the grade's own transfer through [media3Signal].
- */
 internal class HdrTap : GlEffect {
   @Volatile
   private var captured: Captured? = null
@@ -34,11 +26,6 @@ internal class HdrTap : GlEffect {
     useHdr: Boolean,
   ): GlShaderProgram = TapProgram(useHdr)
 
-  /**
-   * The frame the chain passed last as codes in [transfer], reported at [presentationTime].
-   *
-   * @throws IllegalStateException when no frame passed, or media3 drew it in SDR.
-   */
   fun frameAt(
     presentationTime: Duration,
     transfer: HdrTransfer,
@@ -85,11 +72,6 @@ internal class HdrTap : GlEffect {
     const val NOTHING_PASSED = "No frame reached the end of the readback chain."
     const val DRAWN_IN_SDR = "media3 drew the frame in SDR, so it holds no HDR light to read."
 
-    /**
-     * This texture as half float RGBA, row major from its top row.
-     *
-     * GL reads the bottom row first, so the rows are copied across in reverse.
-     */
     fun GlTextureInfo.readHalves(): ShortArray {
       val rowHalves = width * RGBA
       val buffer = ByteBuffer.allocateDirect(rowHalves * height * Short.SIZE_BYTES).order(ByteOrder.nativeOrder())

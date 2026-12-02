@@ -35,15 +35,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * When the desktop engine wraps a loop range and where a wrap lands, with a seek or a range change in its way.
- *
- * The pumps are scripted, so a test can hold a pump's open or one of its frames and change what the engine is asked to
- * do while it waits.
- */
 class FfmpegLoopWrapTest {
-  // The wrap onto the first range is held until the range has moved, so it lands after the change. It moves on to the
-  // new range's first slot before any frame of the old range shows, reports that as its landing and counts one lap.
   @Test
   fun `a wrap in flight when the loop range changes lands on the new range`() =
     contractTest { scope ->
@@ -91,8 +83,6 @@ class FfmpegLoopWrapTest {
       }
     }
 
-  // Playback is held on the loop range's last slot while a scrub past the range is waiting out its debounce, and then
-  // the frame past the range is let through. No wrap fires until the scrub has landed where it was sent.
   @Test
   fun `no wrap fires while a seek past the range is in flight`() =
     contractTest { scope ->
@@ -138,11 +128,6 @@ class FfmpegLoopWrapTest {
       }
     }
 
-  // A seek goes out from inside a parameter change's report, before the change clears the guard, so the wrap that
-  // follows waits behind that seek in the chase. It still goes out as a wrap, and a range changed while it is in flight
-  // moves its landing onto the new range. The seek's debounce is held until the wrap has fired, so the pump the seek
-  // replaces always reaches the wrap first. From the lap on, the playhead reads the wrap's landing and then the new
-  // range's first slot, never the seek's.
   @Test
   fun `a wrap held back behind a seek lands on the range standing`() =
     contractTest { scope ->
@@ -194,7 +179,6 @@ class FfmpegLoopWrapTest {
         awaitContract("the wrap's move onto $NEW_RANGE to be held", timeout = PLAY_BUDGET) {
           planner.opens.lastOrNull() == newLanding && planner.openHeld
         }
-        // Sent on to the new range, the wrap holds the playhead on the new range's first slot until it lands.
         recorder.playhead shouldBe newLanding
         val lap = (events until recorder.events.size).first { recorder.events[it] is PlaybackEvent.RangeLooped }
         recorder.playheads
@@ -218,31 +202,20 @@ class FfmpegLoopWrapTest {
     }
 
   private companion object {
-    // Real time for a pass or two over a short range.
     val PLAY_BUDGET = 10.seconds
 
-    // Both ranges sit in the middle of the fixture, each starting and ending partway into a frame period.
     val OLD_RANGE = TimeRange.of(210.milliseconds, 610.milliseconds)
     val NEW_RANGE = TimeRange.of(810.milliseconds, 1_210.milliseconds)
 
-    // Past where OLD_RANGE wraps and short of the fixture's end.
     val PAST_THE_RANGE = 1_010.milliseconds
 
-    // How many slots past its landing playback runs before the test stops it.
     const val ON_FROM_LANDING = 3
 
-    // Two brightness amounts, so moving from one to the other is a parameter change that keeps the timeline.
     const val DIM = 0.4f
     const val BRIGHT = 1.4f
   }
 }
 
-/**
- * Seeks [engine] to [target] from inside the next preview report once [armed], and only that once.
- *
- * A load reports what it will preview before it clears the engine's wrap guard, so the seek goes out ahead of the
- * clearing.
- */
 private class SeekOnPreviewInfo(
   private val engine: FfmpegPlayerEngine,
   private val target: Duration,
@@ -262,12 +235,6 @@ private class SeekOnPreviewInfo(
   }
 }
 
-/**
- * Stands in for the engine's scrub debounce and, once armed, holds the next one until the test lets it go.
- *
- * This fixes the order between the debounce and a pump that would otherwise race it on the clock. An unarmed debounce
- * waits out the length the engine asks for.
- */
 private class HeldScrubDebounce {
   private var hold: CompletableDeferred<Unit>? = null
 
@@ -285,18 +252,11 @@ private class HeldScrubDebounce {
   }
 }
 
-/**
- * Lowers edits the way the real planner does, and opens a scripted stream in place of spawning ffmpeg.
- *
- * Records where each pump opens. A test can hold the next open, or the next one at a given position, until it lets it
- * go, or hold every stream opened from now on before it hands over the frame on one slot.
- */
 private class GatedPlanner : FfmpegPreviewPlanner(CONTRACT_COMPONENTS) {
   private var openGate: CompletableDeferred<Unit>? = null
   private var openGateAt: Duration? = null
   private var frameHold: FrameHold? = null
 
-  // True while an open is held, and false again once it is let go.
   @Volatile
   var openHeld: Boolean = false
     private set
@@ -332,9 +292,6 @@ private class GatedPlanner : FfmpegPreviewPlanner(CONTRACT_COMPONENTS) {
   }
 }
 
-/**
- * Where a scripted stream stops before handing over the frame on [slot], until [gate] completes.
- */
 private class FrameHold(
   val slot: Long,
 ) {
@@ -344,12 +301,6 @@ private class FrameHold(
   var reached: Boolean = false
 }
 
-/**
- * A stream opened at [startPosition] that hands over one blank frame a slot up to, and not including, [end], and then
- * exits clean.
- *
- * Slots are counted from the start position on the grid at the given frame rate, the way the engine counts them.
- */
 private class HeldStream(
   override val startPosition: Duration,
   frameRate: FrameRate,

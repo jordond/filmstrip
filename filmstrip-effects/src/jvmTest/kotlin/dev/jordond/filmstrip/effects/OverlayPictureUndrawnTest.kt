@@ -12,10 +12,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * An overlay whose decoder does not draw the color the picture describes is refused with the decoder's reason as it
- * is, on an SDR grade and on an HDR one, rather than as a picture the decoder could not decode.
- */
 class OverlayPictureUndrawnTest {
   @Test
   fun `a tagged picture the decoder does not draw is refused with its reason alone on an SDR grade`() {

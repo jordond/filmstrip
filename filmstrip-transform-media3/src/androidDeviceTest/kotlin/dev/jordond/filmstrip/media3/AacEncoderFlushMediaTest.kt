@@ -20,14 +20,6 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
 
-/**
- * What an export's AAC encoder does with the end of a stream, made by the export's own encoder factory.
- *
- * Each run is silence with a tone over its last frames, encoded and decoded back. Android's software AAC encoders drop
- * the end of the stream on API 35 and below and the factory pads them, so on every API level the encoder writes the
- * access units that hold its priming and every frame, and the tone comes back. Unpadded, each encoder writes the
- * access units [aacTailUnits] gives for it.
- */
 class AacEncoderFlushMediaTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -86,8 +78,6 @@ class AacEncoderFlushMediaTest {
     }
 
   private companion object {
-    // On and one past a whole access unit, under, between and past them, and the frames a 2 s clip at 0.7 pins its
-    // audio to, then 44.1 kHz mono on and past a unit and over a second.
     val STREAMS =
       listOf(
         AacStream(1_024),

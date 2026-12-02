@@ -17,10 +17,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports that can skip the encoder: the source rotation carried into the container, and a trim that copies
- * its window or reports what made it transcode.
- */
 class AndroidCopyExportMediaTest : AndroidExportCase() {
   @Test
   fun carriesTheSourceRotationIntoTheOutputContainerWhenItReEncodes() =
@@ -55,9 +51,6 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
       }
     }
 
-  // A trim used to force a re-encode on every backend. A snap tolerance wide enough to reach the
-  // sync sample at or before the cut is what leaves an otherwise untouched clip on the copy path,
-  // so the claim is both that the path is a copy and that the window survives it.
   @Test
   fun aSnappedTrimCopiesTheWindowRatherThanReEncodingIt() =
     runTest(timeout = TIMEOUT) {
@@ -77,8 +70,6 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
 
       val written = export(plan)
 
-      // The cut may open earlier than asked, since a copy has to begin on a sync sample, so the
-      // written run is the window at least and the window plus the group it opened in at most.
       withClue("the copy wrote ${written.duration} for a window of ${clip.outputDuration}") {
         (written.duration >= clip.outputDuration - DURATION_TOLERANCE) shouldBe true
       }
@@ -87,9 +78,6 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
       }
     }
 
-  // A tolerance too narrow to reach a sync sample leaves nothing for the copy to open on, so this
-  // trim decodes to its cut like any other, and the plan is left to say why rather than an
-  // adjustment nobody asked to be told about.
   @Test
   fun aTrimBeyondItsSnapToleranceTranscodesAndReportsTheBlocker() =
     runTest(timeout = TIMEOUT) {
@@ -113,8 +101,6 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
 
       val written = export(probe.plan(turned, ExportSpec())).video.shouldNotBeNull()
 
-      // The quarter turn has to land somewhere, and it is not in the frames: they come back the
-      // landscape size they went in at, with the container carrying the turn.
       withClue("the turn reached neither the frames nor the container") { (written.rotationDegrees != 0) shouldBe true }
       withClue("expected the frames left landscape, got ${written.codedSize}") {
         (written.codedSize.width > written.codedSize.height) shouldBe true
@@ -124,12 +110,6 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
       }
     }
 
-  /**
-   * The rotated clip, checked to still carry its quarter turn before anything is asked of it.
-   *
-   * A fixture that lost its rotation somewhere between ffmpeg and the device would make the
-   * rotation tests pass by describing a clip that was never rotated.
-   */
   private suspend fun rotatedFixture(): MediaSource {
     val source = probe.fixture(CLIP_ROTATED)
     val video = probe.infoOf(source).video.shouldNotBeNull()
@@ -145,17 +125,11 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
   }
 
   private companion object {
-    // A window inside CLIP_LONG's twelve seconds, opening between two of its sync samples rather
-    // than on one, since a cut that already sits on a key frame snaps nowhere and would pass
-    // whether the snap works or not. CLIP_LONG is encoded with a key frame every second, so this
-    // cut sits half a second past the sync sample it snaps back to.
     val TRIM_START = 4_500.milliseconds
     val TRIM_END = 7_250.milliseconds
 
-    // Comfortably past the half second gap TRIM_START leaves to reach a sync sample.
     val SNAP_WITHIN = 1.seconds
 
-    // Comfortably short of that same gap, so the cut is never mistaken for one the snap reaches.
     val TOO_NARROW_TO_SNAP = 100.milliseconds
   }
 }

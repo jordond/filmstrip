@@ -30,13 +30,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.DurationUnit
 
-/**
- * Looks drawn at a clip's scope on frames whose alpha sits part way or at none, through the real browser compositor.
- *
- * An [AlphaLeftOf] pass ahead of the look takes the left of the clip's frame to half alpha, or clears it the way a bar
- * is clear. Every read is held against the look's shared function on straight colour, read between pixels the way the
- * look's shader does, and laid by the alpha the pixel ends on over black, which a clip filling the frame lies over.
- */
 class BrowserLookAlphaMediaTest {
   @Test
   fun aClipCrtBesideAClearBarKeepsThePicturesColour() =
@@ -49,8 +42,6 @@ class BrowserLookAlphaMediaTest {
       val width = drawn.size.width
       val height = drawn.size.height
       val bar = (QUARTER * width).toInt()
-      // The read between the bar's last column and the picture's first that lands nearest half way, in the middle
-      // half where the curve leaves the picture whole.
       val (x, y, share) =
         (height / 4 until height * 3 / 4)
           .flatMap { row -> (0 until width / 2).map { column -> column to row } }
@@ -166,8 +157,6 @@ class BrowserLookAlphaMediaTest {
       }
     }
 
-  // Draws look over a half alpha left half of the edge clip and holds every pixel of a spread of rows against expected,
-  // which gives straight colour from 0 to 1 and the alpha after it, laid over black.
   private suspend fun assertRowsLaid(
     look: EffectSpec,
     expected: (plain: PreviewFrame, x: Double, y: Int) -> DoubleArray,
@@ -233,11 +222,8 @@ private const val BYTE_MASK = 0xFF
 private const val RED_SHIFT = 16
 private const val GREEN_SHIFT = 8
 
-// How far from half way between the bar and the picture a read may land and still tell.
 private const val BOUNDARY_SLACK = 0.3
 
-// A straight bilinear read takes the bar's black in by the share again, which lands this many codes off or more.
 private const val TELLS = 10.0
 
-// Each eight bit target between the steps rounds once, the straight colour under the fill once more, and the read once.
 private const val DRAWN_CODES = 3.0

@@ -25,14 +25,6 @@ import kotlin.native.Platform
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * What the prober reports about a track, read off the track's format description.
- *
- * The fixtures are generated to a spec, so the expected values are that spec, never whatever the
- * platform happened to say.
- *
- * A case fails when its fixture is missing, as in [AppleExportHardwareTest].
- */
 @OptIn(ExperimentalNativeApi::class)
 class AppleProbeTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -49,8 +41,6 @@ class AppleProbeTest {
       video.hdrTransfer shouldBe HdrTransfer.Pq
     }
 
-  // CoreMedia reads the depth out of the HEVC configuration record and has no equivalent for
-  // H.264, so null here means the track does not say, not that nothing looked.
   @Test
   fun `says nothing about the depth of an H264 clip`() =
     runTest(timeout = TIMEOUT) {
@@ -76,7 +66,6 @@ class AppleProbeTest {
       audio.sampleRate shouldBe 48_000
     }
 
-  // The ids 5, 9 and 12 are no track's place, so they can only come off the track headers.
   @Test
   fun `names the tracks of a gapped fixture by their track headers`() =
     runTest(timeout = TIMEOUT) {
@@ -89,8 +78,6 @@ class AppleProbeTest {
       ThreeAudio.assertProbed(probe(ThreeAudio.FILE_NAME))
     }
 
-  // AVFoundation reads no language off a transport stream, so only the ids, their order and the default are compared.
-  // On iOS it opens no transport stream at all, which is that platform's limit.
   @Test
   fun `names the tracks of a transport stream by their place`() =
     runTest(timeout = TIMEOUT) {
@@ -103,7 +90,6 @@ class AppleProbeTest {
       }
     }
 
-  // Nothing but AVFoundation reads a file it streams, so the track ids come from what AVFoundation says the file is.
   @Test
   fun `names the tracks of an mp4 it streams by their track ids`() =
     runTest(timeout = TIMEOUT) {
@@ -114,7 +100,6 @@ class AppleProbeTest {
       }
     }
 
-  // AVFoundation opens no Matroska file, so the other backends' reading of its default flag has no Apple side.
   @Test
   fun `refuses a matroska file as unreadable`() =
     runTest(timeout = TIMEOUT) {

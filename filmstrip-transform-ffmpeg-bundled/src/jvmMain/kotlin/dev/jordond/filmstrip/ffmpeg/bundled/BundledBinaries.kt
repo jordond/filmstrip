@@ -8,16 +8,6 @@ import org.bytedeco.javacpp.Loader
 import java.io.File
 import java.io.IOException
 
-/**
- * The ffmpeg and ffprobe bytedeco's platform jars carry, unpacked into javacpp's cache.
- *
- * A `-gpl` jar on the classpath is used ahead of the LGPL one this artifact depends on. Nothing is loaded into the
- * JVM: the directory is copied out and the two programs are marked executable.
- *
- * @param platform The javacpp name of the platform to find binaries for.
- * @param cache Copies a resource directory under `/org/bytedeco/ffmpeg` out and returns it, or null when the
- *   classpath has no such directory.
- */
 internal class BundledBinaries(
   private val platform: String = Loader.getPlatform(),
   private val cache: (name: String) -> File? = ::cacheDirectory,
@@ -48,14 +38,8 @@ internal class BundledBinaries(
       "${failure.message}. $WAY_OUT"
 
   companion object {
-    /**
-     * The one source every instance shares, so they share one runtime.
-     */
     val Default = BundledBinaries()
 
-    /**
-     * Every platform this artifact depends on a binary for, by its javacpp name.
-     */
     val PLATFORMS = listOf("linux-arm64", "linux-x86_64", "macosx-arm64", "macosx-x86_64", "windows-x86_64")
 
     const val GPL_SUFFIX = "-gpl"

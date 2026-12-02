@@ -81,12 +81,6 @@ import platform.darwin.NSObject
 import platform.darwin.NSObjectMeta
 import kotlin.time.Duration
 
-/**
- * What every frame of a plan drawn by [AvCompositor] is drawn from.
- *
- * AVFoundation builds the compositor itself and hands it nothing of ours, so the instruction carries the chain and
- * reaches each request as this same object.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class AvCompositorInstruction(
   private val range: CValue<CMTimeRange>,
@@ -98,7 +92,6 @@ internal class AvCompositorInstruction(
 
   override fun enablePostProcessing(): Boolean = false
 
-  // Every frame moves on with the clock, even across a held tail where the source does not.
   override fun containsTweening(): Boolean = true
 
   override fun requiredSourceTrackIDs(): List<*> = listOf(NSNumber.numberWithInt(track))
@@ -106,20 +99,6 @@ internal class AvCompositorInstruction(
   override fun passthroughTrackID(): Int = kCMPersistentTrackID_Invalid
 }
 
-/**
- * Renders a tone mapped plan and any plan holding an SD clip: the head of each source frame, then the chain.
- *
- * This compositor takes HDR frames and conforms colour itself, and the composition names no colour, so AVFoundation
- * hands over each clip's frames with the codes and tags its own file carries. An HDR clip's codes go through the tone
- * map kernel and then count as BT.709 SDR codes, and an SDR clip's end up as BT.709 codes too, an SD clip's through
- * the shared SD matrices, so the chain sees the same kind of image either way. The result is written in BT.709 codes
- * and tagged BT.709, without which the writer colour matches the frame out of what it thinks the frame is.
- *
- * A request with no source is a timeline gap, and it goes through the chain as a black frame.
- *
- * Nothing may throw out of a request, since this is a callback from Objective-C. What a step throws is latched by
- * [CoreImageChain.drawn], and anything else fails the request.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class AvCompositor
   @OverrideInit
@@ -175,20 +154,9 @@ internal class AvCompositor
     companion object : NSObjectMeta()
   }
 
-/**
- * The compositor's class, in the shape AVFoundation's setter is typed as.
- *
- * The setter takes a `Class`, which cinterop types as an instance of the protocol.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun compositorClass(): AVVideoCompositingProtocol = interpretObjCPointer(AvCompositor.objcPtr())
 
-/**
- * The buffers a compositor asks for its sources in, ten-bit for a graded signal, eight-bit for an SDR one and BGRA for
- * a source with an alpha channel, which the biplanar formats cannot carry.
- *
- * A source decoded to one of these reaches the compositor untouched.
- */
 internal fun compositorSourceAttributes(): Map<Any?, *> =
   pixelFormats(
     kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
@@ -196,12 +164,8 @@ internal fun compositorSourceAttributes(): Map<Any?, *> =
     kCVPixelFormatType_32BGRA,
   )
 
-/**
- * The buffers a compositor renders into, the same format the SDR route reads from its handler.
- */
 internal fun compositorOutputAttributes(): Map<Any?, *> = pixelFormats(kCVPixelFormatType_32BGRA)
 
-// A real dictionary, since a bridged Kotlin map is not one once it crosses into Apple's media APIs.
 @OptIn(BetaInteropApi::class)
 private fun pixelFormats(vararg formats: UInt): Map<Any?, *> =
   NSDictionary.dictionaryWithObject(
@@ -209,7 +173,6 @@ private fun pixelFormats(vararg formats: UInt): Map<Any?, *> =
     forKey = NSString.create(string = PIXEL_FORMAT_KEY),
   )
 
-// A real dictionary for the same reason as pixelFormats.
 @OptIn(BetaInteropApi::class)
 private fun errorDetail(message: String): Map<Any?, *> =
   NSDictionary.dictionaryWithObject(
@@ -220,13 +183,6 @@ private fun errorDetail(message: String): Map<Any?, *> =
 @OptIn(ExperimentalForeignApi::class)
 private fun AVAsynchronousVideoCompositionRequest.time() = compositionTime.toDuration()
 
-/**
- * The image the chain starts from at [time], from [frame] or black when there is none.
- *
- * The curve comes from the transfer [frame] itself carries, which reads true whatever format the frame arrived in.
- *
- * @throws IllegalStateException When the clip the plan puts at [time] carries another transfer than [frame] does.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun ChainSnapshot.head(
   frame: CVPixelBufferRef?,
@@ -238,7 +194,6 @@ private fun ChainSnapshot.head(
   span?.let { check(it.sourceTransfer == carried) { transferMismatch(time, it.sourceTransfer, carried) } }
   return when {
     carried != null -> frame.toneMappedHead(carried)
-    // The chain swaps the photo in for a still's seed, so the seed's own colour goes nowhere.
     span?.still != null -> frame.rawCodes().asBt709Codes()
     else -> frame.sdrHead(span?.sdColor)
   }
@@ -267,17 +222,6 @@ private fun ChainSnapshot.blackFrame(): CIImage =
     .imageWithColor(CIColor.blackColor)
     .imageByCroppingToRect(CGRectMake(0.0, 0.0, output.size.width.toDouble(), output.size.height.toDouble()))
 
-/**
- * An SDR clip's frame as BT.709 codes.
- *
- * This composition names no colour, so the frame carries its own tags and Core Image decodes it with its real matrix. A
- * frame of [color] then moves onto BT.709's primaries with the shared matrices. Any other frame not tagged BT.709 goes
- * through VideoToolbox's pixel transfer. A BGRA frame, which is how a source with alpha arrives, already holds RGB
- * codes and keeps its straight alpha attachment, so it is read as it is.
- *
- * @param color The SD colour read off the clip when it was planned, or null when it has none.
- * @throws IllegalStateException When the pixel transfer cannot convert the frame.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CVPixelBufferRef.sdrHead(color: SdSourceColor?): CIImage {
   if (color != null) return rawCodes().sdPrimariesMoved(color).asBt709Codes()
@@ -310,11 +254,6 @@ private fun CVPixelBufferRef.carriesBt709(): Boolean =
     tag(kCVImageBufferTransferFunctionKey) == AVVideoTransferFunction_ITU_R_709_2 &&
     tag(kCVImageBufferYCbCrMatrixKey) == AVVideoYCbCrMatrix_ITU_R_709_2
 
-/**
- * A new [sdrTransferFormat] buffer holding this frame in BT.709. The caller releases it.
- *
- * @throws IllegalStateException When the transfer cannot do it.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun CVPixelBufferRef.convertedToBt709(): CVPixelBufferRef =
   memScoped {
@@ -360,7 +299,6 @@ private fun CVPixelBufferRef.convertedToBt709(): CVPixelBufferRef =
     }
   }
 
-// The buffer's RGB signal with no colour space, so nothing moves the codes on the way in.
 @OptIn(ExperimentalForeignApi::class)
 private fun CVPixelBufferRef.rawCodes(): CIImage =
   CIImage.imageWithCVPixelBuffer(this, options = mapOf(kCIImageColorSpace to NSNull()))

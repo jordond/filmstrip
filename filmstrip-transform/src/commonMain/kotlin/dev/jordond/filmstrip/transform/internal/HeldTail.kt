@@ -7,9 +7,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.time.Duration
 
-// How long the picture holds under an audio track that outlasts it, derived once. Every backend writes the video
-// track to the composition's end on the primary's last frame, and reads the slots and the frame count from here.
-
 /**
  * The output slots the primary's last frame is held over at [frameRate].
  *

@@ -32,10 +32,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What an app gets by adding bytedeco's GPL ffmpeg beside this artifact, run with the real GPL jar for this machine
- * on the classpath.
- */
 class GplBuildSmokeTest {
   private val scratch = Files.createTempDirectory("filmstrip-bundled-gpl").toFile()
 
@@ -94,7 +90,6 @@ class GplBuildSmokeTest {
       .shouldBeInstanceOf<FfmpegBinariesResult.Found>()
       .ffmpeg
 
-  // One second of test pattern as ten bit PQ, written by the GPL build's own libx265.
   private suspend fun pqClip(): File {
     val clip = File(scratch, "pq.mp4")
     val log = File(scratch, "pq.log")

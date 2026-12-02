@@ -4,8 +4,6 @@ import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.fourcc
 import dev.jordond.filmstrip.picture.bytes.malformed
 
-// Reads where an AVIF or HEIC keeps each item's data, from the iloc box of its meta box.
-
 internal class Extent(
   val offset: Long,
   val offsetAt: Int,
@@ -34,11 +32,9 @@ internal class ItemLocations(
     first
   }
 
-  // The location of item, the first one listed when item is listed more than once.
   fun location(item: Long): ItemLocation? = byItem[item]
 }
 
-// Reads an iloc box of version 0, 1 or 2 whose offset, length, base offset and index fields are 0, 4 or 8 bytes.
 internal fun ByteView.itemLocations(iloc: Box): ItemLocations {
   val box = within(iloc.end)
   val version = box.u8(iloc.start)
@@ -82,7 +78,6 @@ internal fun ByteView.itemLocations(iloc: Box): ItemLocations {
   return ItemLocations(offsetSize, lengthSize, baseSize, items)
 }
 
-// Where the data of one extent of an item in the file or in idat runs, up to the end of its area when its length is 0.
 internal fun ByteView.extentBytes(
   location: ItemLocation,
   extent: Extent,
@@ -98,7 +93,6 @@ internal fun ByteView.extentBytes(
   return start.toInt() to stop.toInt()
 }
 
-// Where the first extent of item's data runs, null when locations does not place it in the file or idat.
 internal fun ByteView.firstExtent(
   locations: ItemLocations,
   idat: Box?,

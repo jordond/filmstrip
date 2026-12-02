@@ -23,15 +23,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A preview opened in the tail a primary holds under something longer: the last frame is delivered to the
- * end, with what it carried.
- */
 class FfmpegPreviewHeldTailMediaTest : FfmpegPreviewCase() {
-  // The clip has no frame past its own end to seek to, so a scrub into the held tail opens on the last one it covers
-  // and the graph clones it from there. Every frame to the end is the one reading forward reaches on that last slot,
-  // which is also what a thumbnail or a readback takes first, and the stream still says it opened where the scrub
-  // landed.
   @Test
   fun `a scrub into the held tail delivers the primary's last frame to the end`() =
     runTest(timeout = TIMEOUT) {
@@ -56,9 +48,6 @@ class FfmpegPreviewHeldTailMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // The overlay's window closes with the primary, so a branch carried to the scrub itself reads a time past it and
-  // draws nothing. The branch is carried to the slot the clip opens on instead, so the held frame carries the overlay
-  // the way the export's does.
   @Test
   fun `a scrub into the held tail draws the overlay the last frame carried`() =
     runTest(timeout = TIMEOUT) {
@@ -77,10 +66,6 @@ class FfmpegPreviewHeldTailMediaTest : FfmpegPreviewCase() {
       withClue("the held frame carries no overlay") { landed.contentEquals(hidden).shouldBeFalse() }
     }
 
-  // The fade on the composition runs the whole bed, so it is still moving when the primary runs out, and the tail
-  // only holds still if it freezes the frame the last covered slot finished on, fade included. Playing from a few
-  // slots short of the tail into its middle, every frame is the one reading forward from the head writes on its slot,
-  // which runs the export's graph from where the export does, and every tail frame is that held one.
   @Test
   fun `playing from a scrub into the held tail freezes the last covered frame`() =
     runTest(timeout = TIMEOUT) {
@@ -109,8 +94,6 @@ class FfmpegPreviewHeldTailMediaTest : FfmpegPreviewCase() {
       withClue("slots played differently than reading from the head") { strayed shouldBe emptyList() }
       withClue("tail slots that are not the frame slot $lastCovered finished on") { moved shouldBe emptyList() }
 
-      // Landing the scrub itself on the last covered slot rather than short of it, the edge the split works out from.
-      // The graph still renders that one frame and the pump holds it over the same tail.
       val playedFromEdge = frames(faded, scrub, (middle - lastCovered + 1).toInt())
       val strayedFromEdge =
         (lastCovered..middle).filterNot { slot ->
@@ -121,9 +104,6 @@ class FfmpegPreviewHeldTailMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // With the overlay on the primary's own clip, its branch ends on the merge, and a scrub onto the clip's last slot or
-  // into the tail opens that branch on its last frame alone. Both scrubs deliver the frame reading forward reaches on
-  // that last slot, with the overlay drawn on it, and reading forward does not hold the frame before it there.
   @Test
   fun `a scrub onto a clip overlay's last slot or into the tail delivers the clip's last frame`() =
     runTest(timeout = TIMEOUT) {
@@ -147,8 +127,6 @@ class FfmpegPreviewHeldTailMediaTest : FfmpegPreviewCase() {
       }
     }
 
-  // The fixture's first second as the primary under the whole fixture laid as an audio track, which runs a second past
-  // it, with [overlay] on the composition or on the primary's own clip.
   private fun underBed(
     overlay: ImageOverlay? = null,
     onClip: Boolean = false,
@@ -167,19 +145,15 @@ class FfmpegPreviewHeldTailMediaTest : FfmpegPreviewCase() {
     )
   }
 
-  // The middle of the held tail and a third of a slot on, so the scrub lands on a slot it is not sitting on.
   private fun insideTail(resolved: ResolvedComposition): Duration {
     val tail = resolved.heldTail
     return outputSlotTime(tail.first + (tail.last - tail.first) / 2, resolved.output.frameRate) + OFF_SLOT
   }
 
   private companion object {
-    // A window over the second half of the one second primary laid over the bed, closing with it, and a third of a
-    // frame period for a scrub to sit off its slot by.
     val CLOSES_WITH_PRIMARY = TimeRange.of(500.milliseconds, 1.seconds)
     val OFF_SLOT = 10.milliseconds
 
-    // Past the two frames each clip clones ahead of its cut, so a play from there runs the clip's own frames out first.
     const val PLAY_IN_SLOTS = 3L
   }
 }

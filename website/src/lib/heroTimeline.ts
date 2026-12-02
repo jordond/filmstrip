@@ -1,19 +1,14 @@
-/** How many ticks one pass of the hero edit takes. */
 export const HERO_TICKS = 180
 
-/** How long one tick lasts, in milliseconds. */
 export const HERO_TICK_MS = 100
 
-/** The tick shown when the reader asks for reduced motion, with every step of the edit applied. */
 export const HERO_STILL_TICK = 160
 
-/** A block on the hero timeline, as percentages of the timeline's width. */
 export interface Span {
   left: number
   width: number
 }
 
-/** Everything the hero TV draws at one tick. */
 export interface HeroFrame {
   mode: string
   step: string
@@ -31,19 +26,10 @@ const progress = (t: number, from: number, to: number) => Math.max(0, Math.min(1
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/**
- * Formats [seconds] as an `HH:MM:SS:FF` timecode at 30 frames a second.
- */
 export function timecode(seconds: number): string {
   return `00:00:${pad(Math.floor(seconds) % 60)}:${pad(Math.floor((seconds % 1) * 30))}`
 }
 
-/**
- * Works out what the hero TV shows at tick [t] of its loop. Ticks outside the loop wrap.
- *
- * The edit runs import, trim, grade, text overlay, export, then plays the trimmed range back. The trim keeps 15% to
- * 80% of the clip, and the playhead's position maps onto a ten second source for the timecode.
- */
 export function heroFrame(t: number): HeroFrame {
   const tick = ((Math.floor(t) % HERO_TICKS) + HERO_TICKS) % HERO_TICKS
   const trim = progress(tick, 30, 50)

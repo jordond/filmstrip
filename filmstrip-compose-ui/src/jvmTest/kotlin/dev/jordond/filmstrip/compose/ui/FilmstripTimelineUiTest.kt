@@ -47,8 +47,6 @@ class FilmstripTimelineUiTest {
         }
       }
 
-      // The state the overlay is given covers the same ground the timeline was asked for, rather
-      // than a second copy built from whatever the overlay could reach on its own.
       timeline.zoom shouldBe TimelineZoom.of(3)
       timeline.scale.duration shouldBe DURATION
       timeline.grid.count shouldBe 21
@@ -76,7 +74,6 @@ class FilmstripTimelineUiTest {
       state.zoomTo(TimelineZoom.of(5), focusViewportPx = 0f)
       waitForIdle()
 
-      // The same instance, moved, rather than a fresh one handed to the overlay on recomposition.
       timeline shouldBe state
       timeline.zoom shouldBe TimelineZoom.of(5)
     }
@@ -102,7 +99,6 @@ class FilmstripTimelineUiTest {
 
       timeline.scale.contentWidthPx shouldBe 960f
 
-      // Half the source, at the same zoom, is half the content to scroll through.
       duration = 30.seconds
       waitForIdle()
 

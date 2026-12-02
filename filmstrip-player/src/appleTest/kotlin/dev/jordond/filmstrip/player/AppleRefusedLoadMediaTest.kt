@@ -27,12 +27,6 @@ import platform.Foundation.NSNotificationCenter
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What a load refused over an item already loaded leaves behind.
- *
- * The item stays attached and the transport keeps running, while the status reports the refusal until a load is
- * applied.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleRefusedLoadMediaTest {
   init {

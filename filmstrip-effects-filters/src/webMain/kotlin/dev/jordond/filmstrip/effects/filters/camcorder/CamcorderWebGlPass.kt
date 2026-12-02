@@ -6,12 +6,6 @@ import dev.jordond.filmstrip.effect.WebGlTable
 import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 
-/**
- * A [camcorder] as one browser pass that lays the display [CamcorderOsd.rasterAt] draws over the frame.
- *
- * The raster is a table at the frame's own size, read texel for texel, and a new one is only built when the display
- * changes, drawing only the region that changed, so the compositor uploads once per state.
- */
 internal fun camcorderPass(
   camcorder: Camcorder,
   frameRate: FrameRate?,
@@ -30,9 +24,6 @@ internal fun camcorderPass(
   )
 }
 
-// The table for the last display drawn, held so frames sharing a state hand the compositor the same instance. A new
-// state copies the last table's bytes and draws only the region that changed over them, since a table is never changed
-// once the compositor holds it.
 private class OsdTables(
   private val osd: CamcorderOsd,
 ) {

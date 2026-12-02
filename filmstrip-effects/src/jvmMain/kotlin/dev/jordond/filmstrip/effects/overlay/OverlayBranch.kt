@@ -16,25 +16,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.DurationUnit
 
-/**
- * The planar format `geq` reads a picture's alpha in, and the packed one the picture goes back to after it.
- *
- * @property planar The planar format with alpha `geq` runs on.
- * @property packed The packed RGBA format the branch carries.
- */
 internal class OpacityPlanes(
   val planar: String,
   val packed: String,
 )
 
-/**
- * The nodes that draw the sampled [frames] at their opacity, keyed on the branch's own clock at [rate].
- *
- * An opacity that holds is a `colorchannelmixer` on the alpha, or nothing at full strength. One that moves is a `geq`
- * that scales each texel's alpha by the frame's value, in [planes]. The value held on the most frames is left to the
- * mixer instead, and `geq` is switched off on those frames, which leaves it only the format round trip to pay there.
- * `geq` reads the frame size it was configured at, so it has to run where the picture's size holds.
- */
 internal fun opacityNodes(
   frames: List<SampledFrame>,
   rate: FrameRate,
@@ -44,7 +30,6 @@ internal fun opacityNodes(
   if (opacity.held) return heldOpacityNodes(opacity.runs.single().value, enable = null)
 
   val clock = branchFrameClock(rate)
-  // A value no two frames share leaves the mixer nothing to take over, so geq runs on every frame.
   val common =
     frames
       .groupingBy { opacityValue(it.frame) }
@@ -69,7 +54,6 @@ internal fun opacityNodes(
   ) + common?.let { heldOpacityNodes(it, enable = resting.on(clock)) }.orEmpty()
 }
 
-// A mixer that holds the alpha at value below full strength, on the frames enable lets through when there is one.
 private fun heldOpacityNodes(
   value: String,
   enable: String?,
@@ -79,22 +63,12 @@ private fun heldOpacityNodes(
   return listOf(FilterNode("colorchannelmixer", arguments))
 }
 
-// What an enable expression answers on a frame a filter runs on, and on one it passes through untouched.
 private const val ON = "1"
 private const val OFF = "0"
 
-// The authored opacity of a picture that holds still, which a mixer applies below full strength.
 internal fun stillOpacityNodes(opacity: Float): List<FilterNode> =
   if (opacity < 1f) listOf(FilterNode("colorchannelmixer", "aa" to opacity.toString())) else emptyList()
 
-/**
- * The nodes that cut a sprite sheet down to the cell each output frame shows, at [format] with its own alpha.
- *
- * The sheet is opened once, so `loop` repeats that one frame for every slot of the branch, and the cell's `x` and `y`
- * are the runs of the cells [SampledFrame.cell] holds, read off the branch's own clock at [rate]. A cell is cut from
- * the sheet as shown, so the nodes belong after the ones that orient it. The sheet is brought to [format] ahead of the
- * cut, since a subsampled sheet blends its neighbouring cell's chroma into the edge of this one.
- */
 internal fun cellNodes(
   flipbook: Flipbook,
   frames: List<SampledFrame>?,
@@ -107,7 +81,6 @@ internal fun cellNodes(
   val clock = branchFrameClock(rate)
   val slots = outputSlotsOf(span, rate).let { it.last - it.first + 1 }
   return listOf(
-    // One more than the slots the branch covers, which the repeated input's own extra frame needs.
     FilterNode("loop", "loop" to (slots + 1).toString(), "size" to "1"),
     FilterNode("format", "pix_fmts" to format),
     FilterNode(
@@ -120,11 +93,6 @@ internal fun cellNodes(
   )
 }
 
-/**
- * Whether a sheet of [shown] size held at [bytesPerTexel] a texel fits under [ceiling] bytes.
- *
- * The sheet is one frame in memory, counted the way [picturePeakBytes] counts it.
- */
 internal fun sheetFits(
   shown: Size,
   bytesPerTexel: Int,
@@ -134,20 +102,10 @@ internal fun sheetFits(
   return bytes != null && bytes <= ceiling
 }
 
-/**
- * The most area ffmpeg accepts for one frame, counted the way its image size check does.
- *
- * A frame is refused when `(width + FRAME_LIMIT_PADDING) * (height + FRAME_LIMIT_PADDING)` is not below this. It is
- * `Int.MAX_VALUE / 8`, and it is the same on ffmpeg 8.0.1 and 9.0.2 whatever the pixel format.
- */
 internal const val FFMPEG_FRAME_LIMIT: Long = Int.MAX_VALUE.toLong() / 8
 
 internal const val FRAME_LIMIT_PADDING: Long = 128
 
-/**
- * Whether ffmpeg accepts a frame of [shown] size at all, which is a limit of ffmpeg's own and separate from the bytes
- * a sheet may hold.
- */
 internal fun sheetWithinFrameLimit(
   shown: Size,
   limit: Long = FFMPEG_FRAME_LIMIT,
@@ -165,9 +123,6 @@ internal fun sheetTooLargeToDraw(
   "The ${shown.width}x${shown.height} sprite sheet is too large to draw. ffmpeg holds it as one frame of " +
     "$bytesPerTexel bytes a texel, and a frame may hold $ceiling bytes at most."
 
-/**
- * The scale that draws a picture at [width] by [height], re-read on every frame where either moves.
- */
 internal fun scaleNode(
   width: FrameRuns,
   height: FrameRuns,
@@ -184,26 +139,8 @@ internal fun scaleNode(
   )
 }
 
-// A property that holds one value from the first frame on.
 internal fun heldAt(value: Int): FrameRuns = FrameRuns(listOf(FrameRun(0, value.toString())))
 
-// The window, as a node on the overlay's own branch: outside the drawn range the branch is handed on
-// fully transparent, so the merge blends nothing onto the frame under it, and inside it the node
-// is switched off and passes the picture through untouched.
-//
-// t is the image branch's own clock, read ahead of the setpts that rebases it: an export opens
-// that branch at zero and a scrubbed preview carries it to the seek with -itsoffset, so either
-// way it reads the composition time the frame belongs to. It counts from the slot the span opens
-// on, which is where the branch's first frame sits.
-//
-// The bound is half open, the way TimeRange and frameWithin read it, so the frame sitting on the
-// drawn range's end is outside it, as it is on every other backend.
-//
-// The branch advances on the output frame grid, so the frames this opens over are the ones the
-// shared sampler names. A clip's merge runs ahead of the tail's fps, and that resampler builds
-// two output frames out of one source frame either side of a boundary, so on a clip whose own
-// rate differs from the output's an edge lands within one output frame of the sampler's. That is
-// the resampler's limit rather than the window's.
 internal fun PlacedPicture.windowGate(
   drawnRange: TimeRange,
   span: TimeRange,
@@ -216,9 +153,6 @@ internal fun PlacedPicture.windowGate(
   return FilterNode("colorchannelmixer", "aa" to "0", "enable" to "not($open)")
 }
 
-// An image input is one frame at t = 0, and a branch carrying one frame ends on it. The overlay
-// is drawn for as long as the branch it merges onto, so the still is repeated across that whole
-// drawn range. A pipeline that resolved neither a rate nor a bounded span has nothing to repeat it over.
 internal fun Attributes.auxTimeline(): AuxTimeline? {
   val rate = frameRate ?: return null
   val length = span.duration ?: return null
@@ -226,10 +160,6 @@ internal fun Attributes.auxTimeline(): AuxTimeline? {
   return AuxTimeline(rate, length)
 }
 
-// The first output frame at or after a composition time, counted on the branch's own clock. The
-// branch's frames sit on the output slots from the one the span's start lands on, so this counts
-// the slots from there to the first one at or after [time]. The comparison is in whole
-// microseconds, the grid's own unit, so a time sitting on a slot counts as that slot.
 internal fun frameIndexAt(
   time: Duration,
   span: TimeRange,
@@ -240,10 +170,6 @@ internal fun frameIndexAt(
   return (atOrAfter - outputSlotOf(span.start, rate)).coerceAtLeast(0).toInt()
 }
 
-// Where a composition time lands on the branch the effect runs on, which is the clock every time
-// expression on that branch is read against. With a rate, the bound sits half a frame ahead of the
-// first frame at or after [time], so that frame's own time is clear of it however either side
-// rounds its division. With none, the time is moved onto the branch as it stands.
 private fun branchSeconds(
   time: Duration,
   span: TimeRange,
@@ -255,5 +181,4 @@ private fun branchSeconds(
     ((frameIndexAt(time, span, rate) - HALF_FRAME) * rate.denominator / rate.numerator).toString()
   }
 
-// Half a frame, in frames, which is how far ahead of a frame a window bound is written.
 private const val HALF_FRAME = 0.5

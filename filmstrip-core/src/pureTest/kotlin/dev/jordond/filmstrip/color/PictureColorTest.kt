@@ -16,10 +16,6 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Lands pictures described by CICP code points and PNG gamma and chromaticities, checking each against the H.273 and
- * PNG formulas worked out here at a mid value, where an additive and a multiplicative reading part ways.
- */
 class PictureColorTest {
   @Test
   fun `png gamma one half squares a mid grey where sRGB does not`() {
@@ -264,7 +260,6 @@ class PictureColorTest {
 
     fun srgb(v: Double): Double = if (v <= 0.04045) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
 
-    // Rec. ITU-T H.273 table 2, red, green, blue and white, x then y. Primaries 10 is XYZ itself, checked on its own.
     val H273_PRIMARIES =
       mapOf(
         1 to doubleArrayOf(0.640, 0.330, 0.300, 0.600, 0.150, 0.060) + D65,
@@ -279,8 +274,6 @@ class PictureColorTest {
         22 to doubleArrayOf(0.630, 0.340, 0.295, 0.605, 0.155, 0.077) + D65,
       )
 
-    // Rec. ITU-T H.273 table 3, each curve taking a stored level to linear light. The BT.709 family reads through
-    // BT.1886's display gamma, and SMPTE 240M and ST 428 invert their H.273 formulas.
     val H273_TRANSFERS: Map<Int, (Double) -> Double> =
       mapOf(
         1 to { v -> v.pow(2.4) },

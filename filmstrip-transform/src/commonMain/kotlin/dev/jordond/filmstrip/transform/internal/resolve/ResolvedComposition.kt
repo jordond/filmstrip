@@ -105,8 +105,6 @@ private val ResolvedComposition.keepsAudio: Boolean
 public val ResolvedComposition.showsFill: Boolean
   get() = anyClipExposesFill || laysGaps
 
-// Whether the video has a gap anywhere: a track that starts after the composition does, or a clip with no picture of
-// its own on a track that carries video.
 private val ResolvedComposition.laysGaps: Boolean
   get() =
     tracks.any { track ->

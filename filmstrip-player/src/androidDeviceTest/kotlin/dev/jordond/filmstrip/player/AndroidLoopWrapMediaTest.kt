@@ -25,19 +25,7 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * How the media3 engine's loop wrap behaves around seeks, on a real `CompositionPlayer`.
- *
- * Each test acts from inside a listener, which runs on the engine's own dispatcher, so what it does lands between two
- * steps of the engine rather than wherever a poll happens to wake up.
- */
 class AndroidLoopWrapMediaTest {
-  /**
-   * A seek just past where the loop range wraps, issued while playing, lands where it was asked before anything wraps.
-   *
-   * The seek goes out as the playhead reaches the range's last slot, so the mirror can still read a position past the
-   * wrap from before media3 took the seek. That reading must not wrap under the seek in flight.
-   */
   @Test
   fun aSeekJustPastTheWrapWhilePlayingLandsWhereItWasAsked(): TestResult =
     contractTest { scope ->
@@ -78,12 +66,6 @@ class AndroidLoopWrapMediaTest {
       }
     }
 
-  /**
-   * A loop range changed while its wrap is on the way lands on the new range's first slot, and reports one lap.
-   *
-   * The new range starts before the old one and still holds the old range's first slot, so the new range issues no
-   * seek of its own and only the wrap can move playback there.
-   */
   @Test
   fun aRangeChangedAfterAWrapFiresLandsOnTheNewRangesFirstSlot(): TestResult =
     contractTest { scope ->
@@ -122,8 +104,6 @@ class AndroidLoopWrapMediaTest {
           .shouldBeInstanceOf<PlaybackEvent.SeekCompleted>()
           .position shouldBe movedFirstSlot
 
-        // The landing reports itself just before its completion. Every reading ahead of that one is the old range's
-        // first slot until the wrap is sent on, and the moved range's from there.
         val lap = recorder.events.indexOfFirst { it is PlaybackEvent.RangeLooped }
         val landed = (lap until recorder.events.size).first { recorder.events[it] is PlaybackEvent.SeekCompleted }
         val held =
@@ -133,10 +113,6 @@ class AndroidLoopWrapMediaTest {
       }
     }
 
-  /**
-   * Loads the fixture, seeks a few slots short of the loop range's end and sets the range, which starts and ends in the
-   * middle of the composition.
-   */
   private suspend fun loadAndLoop(
     engine: Media3PlayerEngine,
     recorder: ContractRecorder,
@@ -183,23 +159,19 @@ class AndroidLoopWrapMediaTest {
     )
 
   private companion object {
-    // Slots whose times fall between two whole milliseconds, all well short of the composition's end.
     const val LOOP_FIRST_SLOT = 10L
     const val LOOP_END_SLOT = 28L
     const val MOVED_FIRST_SLOT = 4L
     const val MOVED_END_SLOT = 22L
 
-    // A third of a slot into the moved range's first slot, the way the loop range starts.
     val MOVED_START: Duration =
       outputSlotTime(MOVED_FIRST_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP / 3
 
-    // Two fifths of a slot past each end slot, so each range ends inside a slot rather than on one.
     val LOOP_END: Duration =
       outputSlotTime(LOOP_END_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP * 2 / 5
     val MOVED_END: Duration =
       outputSlotTime(MOVED_END_SLOT, FrameRate.of(FIXTURE_FRAME_RATE)) + FIXTURE_FRAME_STEP * 2 / 5
 
-    // How far before the range's last slot playback into it starts, so the first lap is short.
     const val APPROACH_SLOTS = 3
   }
 }

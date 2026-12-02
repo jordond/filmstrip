@@ -38,14 +38,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * What a preview's composition plays when its plan has audio effects, read through its own audio mix the way its
- * player mixes it, and held against what an export of the same edit writes.
- *
- * A player hands nobody its mixed samples, so the taps on a preview's tracks run each clip's effects, apply its gain
- * and then run the composition's effects, where an export leaves the gain to the mix and runs the composition's
- * effects on the mixed samples.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ApplePreviewAudioEffectMediaTest {
   private val components =
@@ -73,8 +65,6 @@ class ApplePreviewAudioEffectMediaTest {
       mixScope.shouldHearBursts(0..2, LOUD)
     }
 
-  // The second burst sits half way up the fade, where a ramp read as a step or measured from the wrong end would
-  // not agree with the export's.
   @Test
   fun aFadeTakesAClipEffectDownAsFarAsTheExportDoes() =
     runTest(timeout = TIMEOUT) {
@@ -91,7 +81,6 @@ class ApplePreviewAudioEffectMediaTest {
       preview.shouldHearBursts(2..2, LOUD)
     }
 
-  // A player stretches a scaled track after its tap, which would stretch the bursts with the clip.
   @Test
   fun aSlowedClipKeepsItsEffectOnTheTimeline() =
     runTest(timeout = TIMEOUT) {
@@ -106,8 +95,6 @@ class ApplePreviewAudioEffectMediaTest {
       previewed(edit(clip)).shouldHearBursts(0..2, LOUD)
     }
 
-  // Both tracks run the composition's effect, and only the silence laid under them keeps the bursts it adds. The
-  // fixture's own tone comes through from both.
   @Test
   fun twoTracksHearACompositionEffectsOwnSoundOnce() =
     runTest(timeout = TIMEOUT) {
@@ -125,8 +112,6 @@ class ApplePreviewAudioEffectMediaTest {
       }
     }
 
-  // The bed ends a third of the way in and the picture track lays no audio. A tap is not run past the end of its
-  // track, so it is the silence laid under the whole timeline that carries the effect to the end.
   @Test
   fun aCompositionEffectIsHeardPastTheEndOfTheLastAudioTrack() =
     runTest(timeout = TIMEOUT) {
@@ -169,7 +154,6 @@ class ApplePreviewAudioEffectMediaTest {
       av.discard()
     }
 
-  // No tap stands in a plan without an audio effect, so the level is a ramp in a mix the player item is handed anew.
   @Test
   fun aChangedLevelWithNoEffectWritesANewMix() =
     runTest(timeout = TIMEOUT) {
@@ -234,7 +218,6 @@ class ApplePreviewAudioEffectMediaTest {
     const val FIXTURE_HZ = 880
     val TRIM: TimeRange = TimeRange.of(200.milliseconds, 1_300.milliseconds)
 
-    // Between two bursts, where only the fixture's own tone sounds.
     val READING: Duration = 150.milliseconds
     val WINDOW: Duration = 200.milliseconds
     const val LOUD = 0.5f
@@ -242,7 +225,6 @@ class ApplePreviewAudioEffectMediaTest {
     const val QUARTER = 0.25f
     const val LATENCY_FRAMES = 480
 
-    // How far a preview's level may sit from the export's, which went through an AAC encoder.
     const val PARITY = 0.1f
   }
 }

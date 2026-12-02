@@ -50,14 +50,12 @@ class AudioBitrateTest {
     resolve(ExportSpec(audioBitrate = Bitrate.kbps(256)), AudioCodec.Aac, 2) shouldBe Bitrate.kbps(256)
   }
 
-  // AAC is held to 32 to 160 kbps a channel, the range AudioToolbox, ffmpeg and MediaCodec all take.
   @Test
   fun aacIsHeldToItsRangeAtBothEnds() {
     resolve(ExportSpec(audioBitrate = Bitrate.kbps(8)), AudioCodec.Aac, 2) shouldBe Bitrate.kbps(64)
     resolve(ExportSpec(audioBitrate = Bitrate.kbps(500)), AudioCodec.Aac, 2) shouldBe Bitrate.kbps(320)
   }
 
-  // Opus is held to 6 to 255 kbps a channel, the range libopus documents.
   @Test
   fun opusIsHeldToItsRangeAtBothEnds() {
     resolve(ExportSpec(audioBitrate = Bitrate.kbps(1)), AudioCodec.Opus, 1) shouldBe Bitrate.kbps(6)

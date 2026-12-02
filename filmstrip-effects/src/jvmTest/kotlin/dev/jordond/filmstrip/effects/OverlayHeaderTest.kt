@@ -29,14 +29,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The overlay picture's header, which sizes every picture the catalogue does not decode.
- *
- * An overlay is sized against the picture's own pixels, so this path opens the file the graph will open. It reads a
- * `file:` URL through the same [dev.jordond.filmstrip.media.filePathOf] the export backend resolves its paths with,
- * which is what keeps a picked file from lowering on one side and failing to open on the other. The JDK reads the
- * header first, and a backend's decoder measures only a picture the JDK has no reader for.
- */
 class OverlayHeaderTest {
   private val directory: File = Files.createTempDirectory("filmstrip-overlay").toFile()
 
@@ -54,8 +46,6 @@ class OverlayHeaderTest {
     resolution.shouldBeInstanceOf<EffectResolution.Resolved>()
   }
 
-  // The picker spells a name the JVM writes as %C3%A9, and the file on disk carries the character
-  // itself.
   @Test
   fun `sizes an animated overlay named by a non-ascii file uri`() {
     val file = writePng("café.png")
@@ -72,8 +62,6 @@ class OverlayHeaderTest {
     resolve(ImageSource.of(file.path)).shouldBeInstanceOf<EffectResolution.Resolved>()
   }
 
-  // Reading the encoding literally opens a file that is not there, and this backend has nothing to
-  // size the animation against, so it says so rather than guessing.
   @Test
   fun `refuses an animated overlay whose file uri names nothing`() {
     val resolution = resolve(ImageSource.ofUri("file://$directory/no%20such%20logo.png"))
@@ -82,8 +70,6 @@ class OverlayHeaderTest {
     withClue(resolution.message) { resolution.message.contains("header") shouldBe true }
   }
 
-  // The JVM has no content resolver, so a scheme it cannot open is refused the same way an
-  // unreadable file is rather than being read as a path.
   @Test
   fun `refuses an animated overlay named by a uri this platform cannot open`() {
     val resolution = resolve(ImageSource.ofUri("content://media/external/images/1"))
@@ -206,10 +192,8 @@ class OverlayHeaderTest {
     val FRAME = Size(640, 360)
     const val RATE = 30f
 
-    // Off every power of two and unequal sides, so a size read off the wrong field or turned would show.
     val MID = Size(333, 187)
 
-    // A RIFF WebP holding an empty lossy chunk and no color description, which the JDK has no reader for.
     val UNTAGGED_WEBP: ByteArray =
       "RIFF".encodeToByteArray() + byteArrayOf(12, 0, 0, 0) + "WEBPVP8 ".encodeToByteArray() + ByteArray(4)
   }

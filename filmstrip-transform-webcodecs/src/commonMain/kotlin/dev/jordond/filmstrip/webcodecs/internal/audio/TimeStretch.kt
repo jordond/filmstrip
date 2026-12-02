@@ -8,23 +8,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/**
- * Plays planar Float32 audio at another speed without moving its pitch, using waveform similarity overlap-add.
- *
- * Output is built from Hann windowed grains laid half a grain apart. Each grain is read from the source around where
- * its middle lands at [speed], at the nearby offset that best continues the grain before it, which is what keeps a tone
- * in phase across the overlap. Every channel reads from the offset chosen on their mix, so a stereo image holds.
- *
- * The caller decides how much output it wants and asks for exactly that, so a length never comes from the grain count.
- * A grain decides only from the source it reads and the grain before it, so the output does not depend on how the
- * input or the pulls were cut. Pulling past the end of the source reads silence. At a speed of 1 the input comes back
- * untouched.
- *
- * @param speed How many seconds of source play through one second of output.
- * @param channelCount How many channels each push carries and each pull returns.
- * @param sampleRate The rate of the input and the output, which sizes the grain.
- * @param sourceFrames How many frames this source runs to, which keeps the last grains from reading past it.
- */
 internal class TimeStretch(
   private val speed: Double,
   private val channelCount: Int,
@@ -53,14 +36,8 @@ internal class TimeStretch(
   private var readyStart = 0
   private var readyEnd = 0
 
-  /**
-   * How many of the next input frames no grain reads, which a caller may hand to [skip] instead of copying.
-   */
   val skippableFrames: Long get() = max(0L, keepFrom - inputEnd)
 
-  /**
-   * Adds the next [frames] of input, read from [offset] in each of [channels].
-   */
   fun push(
     channels: Array<FloatArray>,
     frames: Int,
@@ -85,25 +62,14 @@ internal class TimeStretch(
     inputEnd += count
   }
 
-  /**
-   * Moves past [frames] of input no grain reads, without holding them.
-   */
   fun skip(frames: Int) {
     inputEnd += frames
   }
 
-  /**
-   * Says the input is over, so the grains left read silence past where it stopped.
-   */
   fun finish() {
     finished = true
   }
 
-  /**
-   * Builds grains until [frames] of output are waiting.
-   *
-   * @return False when more input has to arrive first. Once [finish] was called this is always true.
-   */
   fun canPull(frames: Int): Boolean {
     while (readyEnd - readyStart < frames) {
       val built = if (speed == 1.0) passThrough() else nextGrain()
@@ -112,11 +78,6 @@ internal class TimeStretch(
     return true
   }
 
-  /**
-   * Takes the next [frames] of output, one array per channel.
-   *
-   * @throws IllegalStateException When [canPull] would answer false for [frames].
-   */
   fun pull(frames: Int): Array<FloatArray> {
     check(canPull(frames)) { "A stretch needs more input before it can give $frames frames." }
     val out = Array(channelCount) { ready[it].copyOfRange(readyStart, readyStart + frames) }
@@ -169,8 +130,6 @@ internal class TimeStretch(
     return true
   }
 
-  // The grain centred on the first output frame. Only its falling half is ever heard, and it opens on the source's
-  // first frame at full level, so the output has no fade in.
   private fun firstGrain(): Boolean {
     if (!finished && inputEnd < min(hop.toLong(), sourceFrames)) return false
 
@@ -189,7 +148,6 @@ internal class TimeStretch(
     return true
   }
 
-  // Where grain [index] may open, which is around the source frame its middle lands on, kept inside the source.
   private fun searchRange(index: Long): LongRange {
     val middle = (index * hop * speed).roundToLong()
     val centre = max(middle - hop, 0L)
@@ -198,8 +156,6 @@ internal class TimeStretch(
     return min(max(centre - radius, 0L), last)..last
   }
 
-  // The opening in [range] whose first half best matches what the grain before it has left to play. Silence matches
-  // nothing, so the nominal opening stands there and the choice stays the same on every run.
   private fun bestStart(range: LongRange): Long {
     val middle = (grainIndex * hop * speed).roundToLong()
     var best = (middle - hop).coerceIn(range.first, range.last)
@@ -216,7 +172,6 @@ internal class TimeStretch(
     return best
   }
 
-  // A normalized correlation with its sign kept, read on every [stride]th frame since a match sits well under that.
   private fun scoreOf(candidate: Long): Double {
     val length = min(hop.toLong(), inputEnd - candidate).toInt()
     if (length <= 0) return 0.0
@@ -233,7 +188,6 @@ internal class TimeStretch(
     return if (energy < SILENCE_ENERGY) 0.0 else dot * abs(dot) / energy
   }
 
-  // Makes room for one more [hop] of output and says where it goes.
   private fun claimReady(): Int {
     val waiting = readyEnd - readyStart
     val capacity = ready[0].size
@@ -253,7 +207,6 @@ internal class TimeStretch(
     return at
   }
 
-  // Drops what no grain reads any more, then grows the buffer if [count] more frames still do not fit.
   private fun makeRoom(count: Int) {
     val from = min(keepFrom, inputEnd)
     val kept = (inputEnd - from).toInt()
@@ -276,25 +229,12 @@ internal class TimeStretch(
   }
 
   private companion object {
-    /**
-     * Forty milliseconds, long enough to hold a few periods of anything voiced and short enough that a transient does
-     * not smear into a repeat.
-     */
     const val GRAIN_SECONDS = 0.04
 
-    /**
-     * How far either way a grain may move to line up, which holds a whole period of anything above about 80 Hz.
-     */
     const val SEARCH_SECONDS = 0.012
 
-    /**
-     * The rate the search reads at. Alignment is decided by the low end of the signal, which this keeps.
-     */
     const val SEARCH_RATE = 24_000
 
-    /**
-     * Under this a candidate is silence as far as a Float32 sample can tell, and it scores nothing.
-     */
     const val SILENCE_ENERGY = 1e-12
   }
 }

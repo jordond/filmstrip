@@ -17,16 +17,6 @@ import org.junit.Assume.assumeTrue
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Android's AVIF decoder handed a twelve-bit AVIF the way an overlay hands it over.
- *
- * From API 31 [read] refuses it by name before the decoder sees it on every level but API 36. On API 36 it decodes into
- * eight bits a sample, lands where [decoderConversionOf] says for an eight-bit picture, and reports the limits that
- * names followed by the cut to eight bits, unless core refuses it or it lands past the bound. Android's own decoder is
- * pinned on each band of API levels, so a platform that starts drawing the picture, or drawing it deeper, shows here.
- *
- * Skipped by name before API 31, which has no AVIF decoder.
- */
 class TwelveBitAvifMediaTest {
   @Test
   fun offApi36ATwelveBitAvifIsRefusedByName() {
@@ -42,7 +32,6 @@ class TwelveBitAvifMediaTest {
     }
   }
 
-  // Android's own AVIF decoder on API 31, 33 and 34, pinned so a platform that starts handing back a frame shows here.
   @Test
   fun onApi31To34TheDecoderHandsBackNoFrame() {
     assumeAvifDecodes()
@@ -52,7 +41,6 @@ class TwelveBitAvifMediaTest {
     BitmapFactory.decodeByteArray(file, 0, file.size).shouldBeNull()
   }
 
-  // Android's own AVIF decoder on API 35 and 37, pinned so a platform that starts drawing the picture right shows here.
   @Test
   fun onApi35AndApi37TheDecoderHandsBackColorsNoMatrixGives() {
     assumeTrue("This test pins API 35 and 37's AVIF decoder", Build.VERSION.SDK_INT in WRONG_COLOR_APIS)
@@ -87,7 +75,6 @@ class TwelveBitAvifMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
   }
 
-  // Android's own AVIF decoder on API 36, pinned so a platform that starts keeping twelve bits shows here.
   @Test
   fun onApi36TheDecoderHandsBackNoHalfFloatFrame() {
     assumeTrue("This test pins API 36's AVIF decoder", Build.VERSION.SDK_INT == TWELVE_BIT_API)
@@ -101,9 +88,6 @@ class TwelveBitAvifMediaTest {
     BitmapFactory.decodeByteArray(file, 0, file.size, options).shouldBeNull()
   }
 
-  // How [file] read through read misses landing where [conversion] says at eight bits, with the limits it names and the
-  // cut to eight bits, or null. One core refuses, which has no conversion, or one landing past the bound misses unless
-  // it is refused for it.
   private fun miss(
     what: String,
     file: ByteArray,

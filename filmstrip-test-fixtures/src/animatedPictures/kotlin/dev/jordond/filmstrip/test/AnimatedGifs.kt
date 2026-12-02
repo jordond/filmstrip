@@ -6,22 +6,7 @@ import dev.jordond.filmstrip.test.AnimatedPictures.Disposal
 import dev.jordond.filmstrip.test.AnimatedPictures.Op
 import kotlin.random.Random
 
-/**
- * Writes the operation lists of [AnimatedPictures] as GIF files, whole in Kotlin.
- *
- * A frame is one image descriptor with an LZW stream from a real encoder, so the codes grow their width and the table
- * fills and clears. Only a frame with a transparent texel carries a transparent colour flag.
- */
 public object AnimatedGifs {
-  /**
-   * The bytes of a GIF of [canvas] holding [ops].
-   *
-   * @param loops The count a NETSCAPE block stores, or null to write no block.
-   * @param interlaced Whether every frame stores its rows in the four interlaced passes.
-   * @param localTables Whether every frame carries its own colour table, with no global one.
-   * @throws IllegalArgumentException when a frame blends `Source`, a tile has alpha other than zero or opaque, a
-   * delay is not whole centiseconds, or a tile holds more than 255 colours.
-   */
   public fun bytes(
     canvas: Size,
     ops: List<Op>,
@@ -57,32 +42,16 @@ public object AnimatedGifs {
     return concat(out)
   }
 
-  /**
-   * Whether each frame of [ops] carries a transparent colour flag, which is whether its tile has a transparent texel.
-   */
   public fun transparencyFlags(ops: List<Op>): List<Boolean> = ops.map { it.tile.hasHole }
 
-  /**
-   * A GIF of seeded noise over sixteen colors, one global table, every frame covering the canvas.
-   *
-   * The same seed gives the same file.
-   *
-   * @property bytes The bytes of the file.
-   */
   public class NoisyGif internal constructor(
     public val bytes: ByteArray,
     private val colors: List<Int>,
     private val indices: List<ByteArray>,
   ) {
-    /**
-     * The packed ARGB texels frame [frame] holds, row by row.
-     */
     public fun texels(frame: Int): IntArray = IntArray(indices[frame].size) { colors[indices[frame][it].toInt()] }
   }
 
-  /**
-   * A [NoisyGif] of [frames] frames of [size].
-   */
   public fun noisy(
     size: Size,
     frames: Int,
@@ -212,10 +181,6 @@ public object AnimatedGifs {
     return concat(parts)
   }
 
-  /**
-   * [indices] as the LZW codes of a GIF image, with the dictionary, the code width and the clear code of a standard
-   * encoder.
-   */
   private fun lzw(
     minimumCodeSize: Int,
     indices: ByteArray,
@@ -257,7 +222,6 @@ public object AnimatedGifs {
     return bits.bytes()
   }
 
-  // A table from a prefix code and a texel to the code of the string they make, open addressed and half full at most.
   private class Dictionary {
     private val keys = IntArray(SLOTS)
     private val codes = IntArray(SLOTS)

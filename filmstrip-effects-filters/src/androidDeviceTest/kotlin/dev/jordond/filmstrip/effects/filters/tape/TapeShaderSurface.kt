@@ -7,18 +7,11 @@ import android.opengl.GLES30
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * An OpenGL ES 3 context on a one pixel pbuffer, current on the thread that makes it, for a test that draws into a
- * target of its own.
- */
 internal class FloatTargetContext {
   private var display = EGL14.EGL_NO_DISPLAY
   private var context = EGL14.EGL_NO_CONTEXT
   private var surface = EGL14.EGL_NO_SURFACE
 
-  /**
-   * Makes the context current and says whether the device renders to a 32 bit float target.
-   */
   fun make(): Boolean {
     display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
     val version = IntArray(2)
@@ -52,10 +45,6 @@ internal class FloatTargetContext {
   }
 }
 
-/**
- * A half float texture of [width] by [height] whose every row holds [source] of each column, a colour of three
- * channels read as opaque.
- */
 internal fun floatSourceTexture(
   width: Int,
   height: Int,

@@ -73,9 +73,6 @@ public fun avFoundationExportEngine(
   prober: MediaProber = chainedProber(components),
 ): PlannedExportEngine = avFoundationExportEngine(components, prober, AvDriver(prober, components))
 
-/**
- * Builds the engine around the [backend] given, so a test can stand in a device of another shape.
- */
 internal fun avFoundationExportEngine(
   components: EngineComponents,
   prober: MediaProber,
@@ -88,17 +85,13 @@ internal fun avFoundationExportEngine(
     audioResolvers = components.audioEffectResolvers,
     parity = AV_PARITY,
     ladder = AV_LADDER,
-    // AVAssetWriter takes a source track by format hint instead of output settings, so a copy
-    // needs no encoder at all.
     supportsCopy = true,
-    // A copy is allowed for what mp4 carries, and a container the spec asks for is held to its own table on top.
     muxerAccepts = { info -> Mp4Copy.accepts(info) },
     containers = AV_CONTAINERS,
   )
 
 internal val AV_LADDER: List<VideoCodec> = listOf(VideoCodec.H264, VideoCodec.Hevc)
 
-// AVAssetWriter has no WebM file type, so a WebM export is refused when it is planned.
 internal val AV_CONTAINERS: ContainerSupport =
   ContainerSupport(
     writes = setOf(Container.Mp4, Container.Mov),

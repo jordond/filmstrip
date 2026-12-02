@@ -96,7 +96,6 @@ public object FilmstripRegistrars {
     }
   }
 
-  // Sorted by id, so the order a builder applies them in does not hang on the classpath or on load order.
   internal fun discovered(): List<FilmstripRegistrar> =
     (added.load() + platformRegistrars()).distinctBy { it.id }.sortedBy { it.id.value }
 

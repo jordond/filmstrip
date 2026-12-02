@@ -6,9 +6,6 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
 
-// The one definition of each HDR transfer, in double. The Float functions in HdrSignal.kt call these and round the
-// result once, and a table that needs more than a Float of precision reads them directly.
-
 /**
  * Encodes [nits] of display light as the SDR signal of the Float [sdrSignalFromNits], in double.
  *
@@ -52,10 +49,6 @@ public fun hlgSceneFromDisplayNits(nits: Double): Double =
 @InternalFilmstripApi
 public fun sdrSignalFromHlgScene(scene: Double): Double = sdrSignalFromNits(hlgDisplayNitsFromScene(scene))
 
-/**
- * Decodes an SDR [signal] back to one channel of HLG scene light, the inverse of [sdrSignalFromHlgScene], in
- * double.
- */
 internal fun hlgSceneFromSdrSignal(signal: Double): Double = hlgSceneFromDisplayNits(nitsFromSdrSignal(signal))
 
 /**

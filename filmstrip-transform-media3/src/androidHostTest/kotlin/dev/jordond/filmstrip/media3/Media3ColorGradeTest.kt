@@ -32,14 +32,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a color matrix lowers to on each of the two color spaces media3 works in.
- *
- * On SDR media3's own matrix multiplies the encoded signal the matrix is written against. A kept
- * grade reaches the shader as linear light, so the matrix travels in a pass of its own that moves
- * the light into that signal and back. Brightness alone keeps a lowering of its own on a grade,
- * covered by the device tests since building it calls into `android.opengl.Matrix`.
- */
 class Media3ColorGradeTest {
   private val resolver = BuiltInEffectResolver()
 
@@ -67,8 +59,6 @@ class Media3ColorGradeTest {
     effect.columns shouldBe checkNotNull(colorMatrixOf(Saturation(FACTOR))).toColumnMajor4x4()
   }
 
-  // Every figure the shader reads comes off the shared constants, so a change to what reference
-  // white or the display gamma means moves the pass with it rather than leaving a typed copy behind.
   @Test
   fun `a pq frame is read as display light against media3's peak`() {
     val uniforms = hdrPassFor(Contrast(FACTOR), HdrTransfer.Pq).uniforms

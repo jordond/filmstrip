@@ -13,9 +13,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner settles the key frame spacing a transcode is handed.
- */
 class KeyFramePlanTest {
   private val fixture = PlannerFixture()
 

@@ -52,9 +52,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * A blur and a vignette drawn through the real compositor, each read against the shared function it lowers.
- */
 class BrowserSpatialMediaTest {
   @Test
   fun aBlurAtExportHeightMatchesTheSharedPlan() =
@@ -76,7 +73,6 @@ class BrowserSpatialMediaTest {
       assertBlurMatches(verticalEdge(), UNEVEN_SIGMA, heightPx = null, expectedWidth = WIDTH)
     }
 
-  // The edge runs across the frame, so only the pass down it moves the read.
   @Test
   fun aBlurAcrossAHorizontalEdgeMatchesTheSharedPlan() =
     runTest {
@@ -105,14 +101,11 @@ class BrowserSpatialMediaTest {
       val blurred = frameOf(listOf(Clip(verticalEdge())), effects = layout + GaussianBlur(MID_SIGMA), fill = fill)
       val width = plain.size.width
       val height = plain.size.height
-      // The clip's picture is the layout's width and its own aspect tall, centred. The frame under the fill holds a
-      // pixel of it where the pixel's centre falls inside, with no partial coverage at its edge.
       val pictureHeight = width.toDouble() * HEIGHT / WIDTH
       val top = (height - pictureHeight) / 2.0
       val alpha = DoubleArray(width * height) { if (it / width + 0.5 in top..(top + pictureHeight)) 1.0 else 0.0 }
       val firstRow = (0 until height).first { alpha[it * width] == 1.0 }
       firstRow shouldBeGreaterThan 0
-      // The edge runs down the picture, so its middle row is every row of it.
       val middle = height / 2 * width
       val picture = DoubleArray(width * height) { plain.redAt(middle + it % width) / MAX_CODE }
 
@@ -140,7 +133,6 @@ class BrowserSpatialMediaTest {
   @Test
   fun aBlurOnAKeptPqGradeMatchesTheSharedPlanOnTheSdrSignal() = runTest { assertKeptBlur(HdrTransfer.Pq) }
 
-  // HLG runs on scene light per channel, so an edge between two colors lands elsewhere if the pass read display light.
   @Test
   fun aBlurOnAKeptHlgGradeMatchesTheSharedPlanOnTheSdrSignal() = runTest { assertKeptBlur(HdrTransfer.Hlg) }
 
@@ -179,7 +171,6 @@ class BrowserSpatialMediaTest {
   @Test
   fun aVignetteOnAKeptPqGradeTakesTheSharedGainOnTheSdrSignal() = runTest { assertKeptGrade(HdrTransfer.Pq) }
 
-  // HLG decodes to scene light first, so this fails if the compositor held that rather than display light.
   @Test
   fun aVignetteOnAKeptHlgGradeTakesTheSharedGainOnTheSdrSignal() = runTest { assertKeptGrade(HdrTransfer.Hlg) }
 
@@ -192,7 +183,6 @@ class BrowserSpatialMediaTest {
       val sharp = frameOf(listOf(Clip(source, effects = listOf(overlay))))
       val blurred = frameOf(listOf(Clip(source, effects = listOf(GaussianBlur(0.1f), overlay))))
 
-      // Five pixels inside the overlay's right edge, where a blur of it would take about half its light.
       val x = (WIDTH * 0.25 - 5.0) / WIDTH
       val y = 0.1
       withClue("the overlay read ${blurred.at(x, y)} over the blur and ${sharp.at(x, y)} without it") {
@@ -200,9 +190,6 @@ class BrowserSpatialMediaTest {
       }
     }
 
-  // Reads a vignette at each of [points] against the shared gain where that point sits on the frame it spans, which is
-  // the clip's own frame [onClip] and the layout otherwise. [contained] lays the clip into a square output, so the two
-  // frames part.
   private suspend fun assertVignette(
     source: MediaSource,
     points: List<Pair<Double, Double>>,
@@ -222,7 +209,6 @@ class BrowserSpatialMediaTest {
     heightPx?.let { drawn.size.height shouldBe it }
     val width = drawn.size.width.toDouble()
     val height = drawn.size.height.toDouble()
-    // How much of the output's height the frame the vignette spans takes, centred on it.
     val band = if (onClip) width * HEIGHT / WIDTH / height else 1.0
     val top = (1.0 - band) / 2.0
 
@@ -244,8 +230,6 @@ class BrowserSpatialMediaTest {
     }
   }
 
-  // A vignette on a kept grade multiplies the SDR signal the light encodes to, so each channel lands on the light of
-  // its signal times the shared gain.
   private suspend fun assertKeptGrade(transfer: HdrTransfer) {
     if (!webCodecsFilmstrip().encodesHdr()) return
 
@@ -282,7 +266,6 @@ class BrowserSpatialMediaTest {
     }
   }
 
-  // Reads a blur of [source] over the whole frame against the shared reference run on the frame drawn without it.
   private suspend fun assertBlurMatches(
     source: MediaSource,
     sigma: Float,
@@ -312,12 +295,7 @@ class BrowserSpatialMediaTest {
     }
   }
 
-  // A blur on a kept grade runs on the SDR signal each channel's light encodes to, which on HLG is the signal of its
-  // scene light read per channel. The preview shows light under reference white through the SDR display curve, so the
-  // light of the frame drawn without the blur is read back off it, blurred by the shared reference on the signal and
-  // carried back to the code the preview shows.
   private suspend fun assertKeptBlur(transfer: HdrTransfer) {
-    // The fixture is a ten-bit encode, which a page without an HDR encoder cannot make.
     if (!webCodecsFilmstrip().encodesHdr()) return
 
     val source =
@@ -434,7 +412,6 @@ class BrowserSpatialMediaTest {
   }
 
   private companion object {
-    // A sigma of 0.05 boxes this down by two, which divides it, and a sigma of 0.07 by three, which does not.
     const val WIDTH = 320
     const val HEIGHT = 180
     const val FRAMES = 12
@@ -449,38 +426,28 @@ class BrowserSpatialMediaTest {
     const val RGBA = 4
     const val BYTE_MASK = 0xFF
 
-    // Each eight bit target between the steps rounds once, and the read rounds once more.
     const val DRAWN_CODES = 2.0
 
-    // A blur of a 180 code edge at a sigma of 16 pixels moves the columns beside it by far more than this.
     const val SHARP_SPREAD = 40.0
 
     val LIGHT = Rgb(220, 220, 220)
     val DARK = Rgb(40, 40, 40)
 
-    // The centre, a point part way down the ramp, one near the radius on the diagonal and one near a corner.
     val VIGNETTE_POINTS = listOf(0.5 to 0.5, 0.15 to 0.5, 0.2 to 0.2, 0.03 to 0.05)
 
-    // Inside the picture of a clip contained in a square, each part way down the ramp on both its frame and the layout.
     val CONTAINED_POINTS = listOf(0.5 to 0.5, 0.15 to 0.5, 0.08 to 0.3, 0.9 to 0.7)
 
-    // Half way along the ramp at the default shape, where the gain on the signal and on light part by a quarter.
     val KEPT_POINT = 0.1 to 0.2
 
-    // Middle of the range on both transfers and off-white on every channel.
     val KEPT_NITS = floatArrayOf(120f, 180f, 75f)
 
-    // Two colors under reference white that lean opposite ways, so the light each channel is blurred in shows.
     val KEPT_TOP = floatArrayOf(170f, 60f, 20f)
     val KEPT_BOTTOM = floatArrayOf(20f, 70f, 160f)
 
-    // Large enough that the gain moves about a percent a pixel at KEPT_POINT.
     const val HDR_SIDE = 256
 
-    // The encode and the transfer each way, the same allowance BrowserHdrMediaTest gives an HLG grade.
     const val KEPT_TOLERANCE = 0.06f
 
-    // Below this the transfer's own quantisation dominates and a relative bound says nothing.
     const val NITS_FLOOR = 1.5f
   }
 }

@@ -22,12 +22,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Clips of different sizes cut to one aspect and joined, in every order, read back from the written file.
- *
- * Each clip is placed in the output frame on its own, and a clip whose cut is a hair off the aspect lands a pixel in
- * from one edge. Every export has to succeed and write the frame the plan reports, even both ways.
- */
 class AndroidCropJoinMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -113,7 +107,6 @@ class AndroidCropJoinMediaTest {
       effects = listOfNotNull<EffectSpec>(cut.takeUnless { clipScope }, CONTAIN, height?.let { Scale(it) }),
     )
 
-  // The 4:3 frame the shared fit gives at this planned height. The last effect is always a 4:3 contain crop.
   private fun containedAt(
     height: Int,
     alignment: Int,
@@ -133,7 +126,6 @@ class AndroidCropJoinMediaTest {
     val FIXTURES = listOf("join_wide.mp4", "join_tall.mp4", "join_square.mp4")
     val CONTAIN = Crop(AspectRatio(4, 3), Fit.Contain)
 
-    // The height the reported shape scaled to, small enough that the frame is no longer the clips' own size.
     const val SMALL_HEIGHT = 90
   }
 }

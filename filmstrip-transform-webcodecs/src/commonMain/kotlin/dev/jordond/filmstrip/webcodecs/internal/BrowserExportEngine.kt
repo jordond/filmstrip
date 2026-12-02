@@ -96,8 +96,6 @@ public class BrowserExportEngine internal constructor(
         is PlanningReadResult.Failed -> return refusedLowering(result.error)
         is PlanningReadResult.Read -> result
       }
-    // Keeping a grade and tone mapping it both read the planes, so every HDR source is asked
-    // whatever the device can encode.
     val opaque =
       try {
         opaqueGrades(read.infos)
@@ -142,8 +140,6 @@ public class BrowserExportEngine internal constructor(
     }
   }
 
-  // A copy ending before its source does has its video packets read before it is negotiated, so the plan counts the
-  // frames it writes and a read that fails refuses the plan rather than the export.
   private suspend fun askedWithPackets(
     composition: Composition,
     ask: Ask,
@@ -168,26 +164,18 @@ public class BrowserExportEngine internal constructor(
     path: ExportPath,
     to: MediaSink,
   ) {
-    // render.clips is empty on an audio-only export, so what has to be readable is every source the
-    // render reads, the audio tracks' included.
     val readable =
       render.clips.map { it.source } + render.audioTracks.flatMap { track -> track.clips.map { it.source } }
-    // A solid is drawn from its colour and reads no source.
     readable.distinct().filterNot { it is MediaSource.Solid }.firstOrNull { sources.open(it) == null }?.let { source ->
       emit(ExportStatus.Failure(unreadableSource(source)))
       return
     }
-
-    // No ExportStatus.Adjusted here. This runs a plan, and a plan only ever came from a verdict the
-    // caller already read the adjustments off. Filmstrip.export emits the one Adjusted an export
-    // gets, so emitting a second from in here would report the same list twice.
 
     val total = render.estimatedFrames.coerceAtLeast(1)
     var nextEmission = PROGRESS_STEP
     val result =
       try {
         if (path == ExportPath.Copy) {
-          // Near-instant, so the completion emission below is the only progress this run needs.
           BrowserStreamCopy(render, sources).run { _, _ -> }
         } else {
           BrowserPipeline(render, sources).run { frames, positionUs ->
@@ -224,15 +212,12 @@ public class BrowserExportEngine internal constructor(
       )
       return
     }
-    // An audio-only run encodes no frames, so comparing against that count would hold whatever came
-    // back, silence included. What has to hold there is that the mix reads back as real samples.
     val leastThatCounts = if (render.writesVideo) result.encodedFrames else 1
     if (verified.decodedFrames < leastThatCounts) {
       emit(ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_SHORT else NO_SAMPLES)))
       return
     }
 
-    // The re-probe every backend hands back, so a caller reading this file later gets the same answer.
     val info = BrowserProber().probe(result.file)
     if (info == null) {
       emit(
@@ -258,14 +243,6 @@ public class BrowserExportEngine internal constructor(
     )
   }
 
-  /**
-   * Hands the finished file over the way the sink asked for it, and only ever after it has been
-   * read back. A download that fired before verification would put a file the caller cannot use in
-   * their downloads folder and then tell them it failed.
-   *
-   * [extension] names the file's real container, resolved by the caller rather than read off
-   * [BrowserRender.videoEncoding], which is null on a copy.
-   */
   private fun deliver(
     file: EncodedFile,
     to: MediaSink,
@@ -276,9 +253,6 @@ public class BrowserExportEngine internal constructor(
         MediaOutput.ObjectUrl(file.objectUrl())
       }
       is MediaSink.Path -> {
-        // A browser has no directories to write into, so only the last segment survives, as the name the download is
-        // saved under. That is the browser's limit, and it is why the parent is never checked here the way
-        // sinkParentRefusal checks it on every backend with a filesystem.
         val name =
           arm.path
             .substringAfterLast('/')
@@ -293,14 +267,6 @@ public class BrowserExportEngine internal constructor(
       }
     }
 
-  /**
-   * The HDR sources in this composition whose grade cannot be read here.
-   *
-   * A browser's default decoder keeps an HDR frame opaque above some size and HEVC has no software
-   * decoder at all, so whether a grade can be read is a question about the source rather than about
-   * the device. Asked once per reader and cached there, so the plan and the export that follows it
-   * get the same answer.
-   */
   private suspend fun opaqueGrades(infos: Map<MediaSource, MediaInfo>): Set<MediaSource> =
     infos
       .filterValues { it.video?.hdrTransfer != null }
@@ -308,13 +274,6 @@ public class BrowserExportEngine internal constructor(
       .filterNot { source -> sources.open(source)?.readsTenBit() == true }
       .toSet()
 
-  /**
-   * The same device, with its HDR encoder taken away.
-   *
-   * The encoder is real, so this is not a correction to what the device said. It is what makes the
-   * shared negotiator settle a composition this backend cannot read the grade of the same way it
-   * settles one on a device with no HDR encoder at all.
-   */
   private fun DeviceCapabilities.withoutHdrEncoding(): DeviceCapabilities =
     DeviceCapabilities(
       video = video,

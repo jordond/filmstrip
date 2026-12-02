@@ -70,7 +70,6 @@ class LutLoweringTest {
   }
 
   private companion object {
-    // The half code the sidecar has to carry, written out so a change to the shared bias fails here.
     const val HALF_CODE = 0.5 / 255.0
   }
 }

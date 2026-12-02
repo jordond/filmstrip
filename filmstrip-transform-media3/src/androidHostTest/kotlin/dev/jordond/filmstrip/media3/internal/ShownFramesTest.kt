@@ -29,14 +29,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where media3's frame rate cap stops keeping the samples [ShownFrames] lays on their slots, which is media3's limit.
- *
- * The cap keeps a frame at or past a tick a whole microsecond step of the output rate past the last one, and a slot is
- * not a whole number of microseconds, so a long sped up item's slots run ahead of those ticks. Each item here is cut
- * from a source at the output rate and played at speed 2, so every slot skips one sample and that sample is written a
- * microsecond after the one the slot shows.
- */
 class ShownFramesTest {
   @Test
   fun `media3's frame rate cap keeps every shown sample on its slot until the slots run a slot ahead of its ticks`() {
@@ -103,8 +95,6 @@ class ShownFramesTest {
     frames.repeatsUs shouldBe emptyMap()
   }
 
-  // Every slot is either the one a sample is written on or one of that sample's repeats, and each repeat sits on a slot
-  // the shared rule says shows the sample written before it.
   private fun assertRepeatsFillEverySlot(
     sourceRate: Int,
     rate: FrameRate,

@@ -5,9 +5,6 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What a [Vhs] declares to the planner.
- */
 class VhsTest {
   @Test
   fun `declares its place beneath overlays and that it needs SDR`() {

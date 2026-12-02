@@ -27,9 +27,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The clip model checked against what the library's own builders write for the same edit.
- */
 class SequenceTest {
   @Test
   fun `one untouched clip builds the edit a single clip always built`() {

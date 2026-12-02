@@ -44,12 +44,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner resolves effects and the output frame they leave behind.
- *
- * Covers unclaimed and refused effects, rotation and scale reshaping the frame, folded runs of stacked effects, the
- * order clip and composition geometry run in, and where clip-only effects are refused.
- */
 class EffectPlanTest {
   private val fixture = PlannerFixture()
 
@@ -105,7 +99,6 @@ class EffectPlanTest {
     approximated.map { it.requested to it.message } shouldBe THREE_CAUSES.map { Rotate(90).id.value to it.message }
   }
 
-  // Every effect the caller wrote in the run is told about every cause, each source in turn.
   @Test
   fun `a folded run degraded for three causes reports each cause against every effect the caller wrote`() {
     val composition = composition(fixture.clip(effects = listOf(Brightness(4f), Contrast(2f), Sepia(1f))))
@@ -124,7 +117,6 @@ class EffectPlanTest {
       }
   }
 
-  // A track effect lowers once per clip, so each cause is reached on both clips and reported once.
   @Test
   fun `three causes reached on every clip are each reported once`() {
     val track = Track(listOf(fixture.clip(), fixture.clip()), effects = listOf(Rotate(90)))
@@ -158,7 +150,6 @@ class EffectPlanTest {
       .plan.output.size shouldBe rotate.turnedFrame(Size(1920, 1080))
   }
 
-  // 1920x1080 at 480 high is 853.3 wide, and an encoder that wants even sides takes the nearest, 854.
   @Test
   fun `a scale sets the output height and the alignment rounding is reported`() {
     val verdict = fixture.plan(composition(fixture.clip(effects = listOf(Scale(heightPx = 480)))))
@@ -168,9 +159,6 @@ class EffectPlanTest {
     degraded.adjustments.single().kind shouldBe AdjustmentKind.ResolutionClamped
   }
 
-  // The crop's target aspect equals the output frame's own aspect, so measuring it against the
-  // output rather than the frame clip geometry leaves behind would see no aspect mismatch and crop
-  // nothing.
   @Test
   fun `composition geometry resolves against the frame clip geometry leaves behind`() {
     val recorder = RecordingResolver()
@@ -187,8 +175,6 @@ class EffectPlanTest {
     resolved.output.size shouldBe Size(1080, 1080)
   }
 
-  // Where a run of brightnesses stops being several multiplies. Backends disagree about where they
-  // clamp, so a backend only ever sees the product.
   @Test
   fun `stacked brightnesses reach a resolver as one`() {
     val recorder = RecordingResolver()
@@ -199,9 +185,6 @@ class EffectPlanTest {
     recorder.specs.filterIsInstance<Brightness>().map { it.factor } shouldBe listOf(0.5f)
   }
 
-  // A resolver registered after the catalogue outranks it for the effects the caller wrote, and the
-  // fold would hand it one ColorMatrix it never asked for instead. The run folds around what it
-  // claims rather than swallowing the claim.
   @Test
   fun `a resolver ahead of the catalogue is asked for the effects the caller wrote`() {
     val recorder = RecordingResolver()
@@ -212,10 +195,6 @@ class EffectPlanTest {
     recorder.specs.map { it.id } shouldBe listOf(EffectIds.BRIGHTNESS, EffectIds.SEPIA)
   }
 
-  // The other order: registered after the catalogue, it never wins for those effects anyway, so the
-  // run folds the way it does for every backend. Rendered with Software, which no target's catalogue
-  // claims, so the folded run falls through to the recorder on every target. Android's catalogue
-  // would claim it under OpenGlEs and the recorder would never be asked.
   @Test
   fun `a resolver behind the catalogue still sees the folded run`() {
     val recorder = RecordingResolver()
@@ -226,7 +205,6 @@ class EffectPlanTest {
     recorder.specs.map { it.id } shouldBe listOf(EffectIds.COLOR_MATRIX)
   }
 
-  // Nothing claimed the folded run, and the id the fold made up is not one the caller ever wrote.
   @Test
   fun `an unclaimed folded run is reported against the effects the caller wrote`() {
     val composition = composition(fixture.clip(effects = listOf(Brightness(4f), Sepia(1f))))
@@ -249,8 +227,6 @@ class EffectPlanTest {
     }
   }
 
-  // The middle of the range a composition crop can see: no clip geometry runs first, so the frame
-  // it measures against is the source frame itself.
   @Test
   fun `composition geometry resolves against the source frame when there is no clip geometry`() {
     val recorder = RecordingResolver()
@@ -279,9 +255,6 @@ class EffectPlanTest {
     resolved.output.size shouldBe Size(540, 540)
   }
 
-  // Clip geometry always finishes before the composition's own runs. Sorting a composition-level
-  // Rotate ahead of a clip-level Scale by rank alone is an order no backend ever runs, and lands on
-  // a different frame.
   @Test
   fun `composition geometry runs after clip geometry rather than by merged rank`() {
     val composition =
@@ -297,8 +270,6 @@ class EffectPlanTest {
       .plan.output.size shouldBe Size(540, 960)
   }
 
-  // CropRect resolves eagerly against spec.rect and never reads attributes.inputSize. This pins
-  // that it still works once geometry is staged.
   @Test
   fun `a composition-level crop rect still sets the output frame`() {
     val rect = NormalizedRect(left = 0f, top = 0f, right = 0.5f, bottom = 1f)
@@ -322,8 +293,6 @@ class EffectPlanTest {
       listOf(EffectIds.KEN_BURNS)
   }
 
-  // The effect is defined on geometry rather than on stills, and a slow push over footage is an
-  // ordinary edit, so a video clip takes one on the same terms a photo does.
   @Test
   fun `a clip-only effect plans capable over a video clip and over a photo alike`() {
     val over = composition(fixture.clip(effects = listOf(PUSH_IN)), fixture.imageClip().withEffects(listOf(PUSH_IN)))
@@ -366,9 +335,6 @@ class EffectPlanTest {
     refused.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>().specId shouldBe EffectIds.KEN_BURNS
   }
 
-  /**
-   * The slot every backend measures a clip effect against, derived here and nowhere else.
-   */
   @Test
   fun `each clip's effects are resolved against that clip's own slot on the timeline`() {
     val recording = RecordingResolver()
@@ -425,10 +391,6 @@ class EffectPlanTest {
     recording.spans.last() shouldBe TimeRange.of(Duration.ZERO, 2_000.milliseconds)
   }
 
-  /**
-   * A pan is what a big photo is used with, so it has to survive the clamp a photo-framed
-   * composition is held to.
-   */
   @Test
   fun `a pan over a photo survives the still frame clamp`() {
     val verdict = fixture.plan(composition(fixture.imageClip(size = Size(4032, 3024)).withEffects(listOf(PUSH_IN))))
@@ -440,15 +402,9 @@ class EffectPlanTest {
   }
 }
 
-// A push in from the whole frame to a centred window, which is the shape a pan is normally written
-// as.
 private val PUSH_IN =
   KenBurns(NormalizedRect.Full, NormalizedRect(0.15f, 0.15f, 0.85f, 0.85f), Easing.EaseInOut)
 
-/**
- * Hands back opaque handles like [FakeResolver], and keeps the frame each spec was measured
- * against so a plan's geometry chain is assertable.
- */
 private class RecordingResolver : EffectResolver {
   val inputSizes = mutableMapOf<EffectId, Size>()
   val outputSizes = mutableMapOf<EffectId, Size>()
@@ -468,5 +424,4 @@ private class RecordingResolver : EffectResolver {
   }
 }
 
-// Sorted by neither reason nor message, so a planner that reorders the causes fails.
 private val THREE_CAUSES = listOf(CONVERTS_IT, ROUNDS_IT, CLAMPS_IT)

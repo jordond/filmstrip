@@ -22,11 +22,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The composition model: one primary track most of the time, several when an edit layers.
- *
- * No `@OptIn` here: every filmstrip module opts in to its own experimental marker.
- */
 class CompositionModelTest {
   @Test
   fun clipsWrittenWithoutATrackLandOnThePrimaryOne() {
@@ -43,7 +38,6 @@ class CompositionModelTest {
 
   @Test
   fun anEditWrittenEntirelyAsTracksGetsNoEmptyLeadingOne() {
-    // An empty primary track would hand the output frame to nothing.
     val composition =
       compositionOf {
         track(TrackContent.Video) { clip(source("pip")) { trim(0.milliseconds, 1_000.milliseconds) } }
@@ -55,7 +49,6 @@ class CompositionModelTest {
 
   @Test
   fun theDurationIsTheLongestNonLoopingTrack() {
-    // Tracks play together, so the composition is as long as the longest of them, not their sum.
     val composition =
       compositionOf {
         clip(source("main")) { trim(0.milliseconds, 5_000.milliseconds) }
@@ -173,8 +166,6 @@ class CompositionModelTest {
 
   @Test
   fun aFadeLeavesAHandWrittenEnvelopeAlone() {
-    // The fade is its own curve the plan multiplies in, so nothing is appended to the points here
-    // and the envelope still reads in the order it was written.
     val envelope =
       AudioLevel.Envelope(listOf(EnvelopePoint(0.milliseconds, 1f), EnvelopePoint(2_000.milliseconds, 0.5f)))
     val composition =
@@ -193,7 +184,6 @@ class CompositionModelTest {
 
   @Test
   fun aLoopingTrackStillCarriesItsFadeOut() {
-    // Whether a loop can anchor a fade out is the plan's call, so the builder passes it through.
     val composition =
       compositionOf {
         clip(source("a")) { trim(0.milliseconds, 5_000.milliseconds) }

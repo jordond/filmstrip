@@ -17,14 +17,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-/**
- * What the sprite sheet suites share: a sheet drawn at the frame's corner, the frame the shared timeline puts on each
- * slot, and the cell index a written or previewed frame shows.
- */
 internal object SheetReads {
-  /**
-   * The sheet drawn at the top start corner with no margin, so its first texel sits on the frame's first pixel.
-   */
   fun overlayOf(
     sheet: SpriteSheet,
     scale: Float = SCALE,
@@ -42,9 +35,6 @@ internal object SheetReads {
       sheet = sheet,
     )
 
-  /**
-   * The timeline [sheet] counts its frames on, built the way the sheet builds its own.
-   */
   fun timelineOf(sheet: SpriteSheet): FrameTimeline {
     val first = sheet.frameDurations.first()
     return if (sheet.frameDurations.all { it == first }) {
@@ -54,9 +44,6 @@ internal object SheetReads {
     }
   }
 
-  /**
-   * The frame [spec]'s sheet shows on [slot] of an export at [rate] over [span].
-   */
   fun expectedFrame(
     spec: ImageOverlay,
     span: TimeRange,
@@ -64,10 +51,6 @@ internal object SheetReads {
     rate: FrameRate,
   ): Int = timelineOf(checkNotNull(spec.sheet)).frameOnSlot(spec.drawnRangeWithin(span).start, slot, rate)
 
-  /**
-   * The cell index in the drawn rectangle [rect] of a frame of [frame] size, `null` when a square is neither black nor
-   * white. [texels] reads one pixel of the frame as packed ARGB.
-   */
   fun indexIn(
     texels: (x: Int, y: Int) -> Int,
     rect: NormalizedRect,
@@ -77,12 +60,6 @@ internal object SheetReads {
     return runCatching { SpriteSheets.indexOf(cell) }.getOrNull()
   }
 
-  /**
-   * The cell of [rect] as packed ARGB, each texel read at the middle of the pixels it covers.
-   *
-   * A texel near black or near white is snapped to it and a texel near the ring color to that, so a lossy encode reads
-   * the way the fixture is painted. Anything else stays as read.
-   */
   fun cellIn(
     texels: (x: Int, y: Int) -> Int,
     rect: NormalizedRect,
@@ -101,11 +78,6 @@ internal object SheetReads {
     }
   }
 
-  /**
-   * The pixels of the drawn rectangle [rect] of an RGB24 [frame] of [size] as packed ARGB.
-   *
-   * The rectangle is read from its first even pixel, the way ffmpeg places an overlay on a subsampled frame.
-   */
   fun regionIn(
     frame: ByteArray,
     size: Size,
@@ -120,12 +92,8 @@ internal object SheetReads {
     }
   }
 
-  /**
-   * Whether the pixel one in from the frame's first corner is the ring color, which is how a sheet drawn there shows.
-   */
   fun showsRing(texels: (x: Int, y: Int) -> Int): Boolean = snapped(texels(1, 1)) == SpriteSheets.RING
 
-  // ffmpeg's overlay on a subsampled frame puts an odd offset on the even pixel below it.
   private fun evenPixel(at: Float): Int = at.roundToInt() / 2 * 2
 
   private fun snapped(argb: Int): Int {
@@ -146,9 +114,6 @@ internal object SheetReads {
       abs((a shr 8 and 0xFF) - (b shr 8 and 0xFF)) +
       abs((a and 0xFF) - (b and 0xFF))
 
-  /**
-   * An RGB24 or RGBA texel of [frame], read as packed ARGB.
-   */
   fun packed(
     frame: ByteArray,
     width: Int,
@@ -160,21 +125,12 @@ internal object SheetReads {
         (frame[at + 2].toInt() and 0xFF)
     }
 
-  /**
-   * Calls [onFrame] with each frame of [path] in presentation order as RGB24 bytes, and answers how many there were.
-   *
-   * Decoded as written with nothing dropped or repeated, and one frame held at a time.
-   */
   fun forEachFrame(
     path: String,
     frame: Size,
     onFrame: (index: Int, rgb: ByteArray) -> Unit,
   ): Int = readFrames(path, frame.width * frame.height * RGB, listOf("-pix_fmt", "rgb24"), onFrame)
 
-  /**
-   * Calls [onFrame] with the luma plane of each frame of [path] as the codes the file stores, one little endian sample
-   * of [bytesPerSample] bytes a pixel, and answers how many frames there were.
-   */
   fun forEachLuma(
     path: String,
     frame: Size,
@@ -212,9 +168,6 @@ internal object SheetReads {
     return count
   }
 
-  /**
-   * A flat clip long enough to export [length] of at [rate], with nothing on it the sheet could be mistaken for.
-   */
   fun backdrop(
     rate: FrameRate,
     length: Duration,

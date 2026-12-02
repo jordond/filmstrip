@@ -6,9 +6,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * When the slot a pause rested on stops being the floor of the playhead.
- */
 class Media3PlayheadFloorTest {
   @Test
   fun `a paused player with no frame to name reads the slot it rested on though its clock is past it`() {
@@ -64,8 +61,6 @@ class Media3PlayheadFloorTest {
     rig.read(PAST) shouldBe LATER
   }
 
-  // The clock passing the slot lets go of the floor, and the frame on the surface can still be the sample the replay
-  // went back for.
   @Test
   fun `the slot a replay was for outlasts a play that took the clock past it`() {
     val rig = Rig()
@@ -93,7 +88,6 @@ class Media3PlayheadFloorTest {
     var playWanted = false
     val floor = Media3PlayheadFloor(resting = { resting }, playWanted = { playWanted })
 
-    // A frame on the surface names the slot, and the reading taken then makes it the floor. The frame then goes.
     fun restOn(slot: Duration) {
       resting = slot
       read(0)

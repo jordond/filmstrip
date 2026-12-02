@@ -49,13 +49,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * A [Film]'s weave, flicker, dust, scratches and gate drawn through the real browser compositor, every pixel read
- * against [FilmSignal.pixelAt].
- *
- * The picture a read is held against is the same clip drawn with no [Film], read off the frame moved by
- * [FilmSignal.weaveAt] between its four nearest pixels and held at the edge.
- */
 class BrowserFilmGateMediaTest {
   @Test
   fun everyControlAtAMidStrengthLandsOnTheSignal() =
@@ -143,8 +136,6 @@ class BrowserFilmGateMediaTest {
       frame.at(SWATCH_X, SWATCH_Y).isNear(Rgb(SWATCH_CODE, SWATCH_CODE, SWATCH_CODE), CLEAR_CODES) shouldBe true
     }
 
-  // A pass of the test's own takes the clip's alpha part way, and the film after it at the clip's scope draws on the
-  // straight color under that alpha. The clip then lies over the black fill by the alpha it holds.
   @Test
   fun aClipFilmOnPartAlphaReadsStraightColor() =
     runTest {
@@ -229,7 +220,6 @@ class BrowserFilmGateMediaTest {
     audio = AudioSpec.Remove,
   )
 
-  // Bright and grey quarters, so the weave moves an edge on both axes and the halation glows across both.
   private suspend fun quarteredClip(): MediaSource.Bytes =
     MediaSource.Bytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
@@ -247,9 +237,6 @@ class BrowserFilmGateMediaTest {
       scale = SWATCH_SCALE,
     )
 
-  // The largest gap between the frame and the signal over every pixel, in eight bit codes. With an [alpha] below 1 the
-  // film read the picture as it is, its halation glowed on the picture premultiplied by that alpha, and the frame lays
-  // the result over the black fill by it.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -291,7 +278,6 @@ class BrowserFilmGateMediaTest {
     return worst
   }
 
-  // The four pixels around x, y read between, each held at the frame's edge.
   private fun between(
     pixels: Array<DoubleArray>,
     width: Int,
@@ -321,7 +307,6 @@ class BrowserFilmGateMediaTest {
   private fun Rgb.channels(): DoubleArray = doubleArrayOf(red / FULL, green / FULL, blue / FULL)
 }
 
-// Takes every pixel's alpha to PARTIAL_ALPHA of what it was and leaves its color.
 private object PartAlpha : EffectSpec {
   override val id: EffectId get() = EffectId("test.partAlpha")
   override val stage: EffectStage get() = EffectStage.Spatial
@@ -362,19 +347,13 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// 153 over 255, so the alpha itself holds in eight bits.
 private const val PARTIAL_ALPHA = 0.6
 
-// A read that tells a weave from rounding, and a gain that tells a flicker from none.
 private const val MIN_WEAVE_PX = 0.02
 private const val MIN_FLICKER = 0.005
 
-// A read and the picture it is held against each round to one eight bit code, and the targets ahead of the last hold
-// eight bits.
 private const val SIGNAL_CODES = 1.5
 
-// The film's own gap scaled by the alpha it is laid at, and one more code for the lay over the fill.
 private const val PARTIAL_CODES = SIGNAL_CODES * PARTIAL_ALPHA + 1.0
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

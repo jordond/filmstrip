@@ -15,9 +15,6 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.test.Test
 
-/**
- * The figures the kernel and every lowering read.
- */
 class TapeAudioParamsTest {
   @Test
   fun `each speed plays its own figures at full strength`() {

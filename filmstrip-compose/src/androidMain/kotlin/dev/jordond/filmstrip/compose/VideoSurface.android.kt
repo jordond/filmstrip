@@ -94,9 +94,6 @@ public actual fun VideoSurface(
   }
 }
 
-/**
- * The frame the engine is holding over the surface, or null while the live surface is what to show.
- */
 @Composable
 private fun previewStill(player: VideoPlayer): Bitmap? {
   var still by remember(player) { mutableStateOf<Bitmap?>(null) }
@@ -104,9 +101,6 @@ private fun previewStill(player: VideoPlayer): Bitmap? {
   DisposableEffect(player) {
     val handle =
       player.observePreviewStill { frame ->
-        // The shutter has already moved on to frame by the time this runs, so the one this replaces
-        // is ours alone to recycle. What the shutter is still showing when this stops listening is
-        // not ours to touch: it can hand that same bitmap to whatever attaches next.
         still?.takeIf { it !== frame }?.recycle()
         still = frame
       }
@@ -116,13 +110,6 @@ private fun previewStill(player: VideoPlayer): Bitmap? {
   return still
 }
 
-/**
- * Covers the surface with [frame] while the graph behind it is rebuilt.
- *
- * The still is laid out from its own dimensions rather than from the composition's, since it was
- * drawn by the composition being replaced and the new output size is already in force around it.
- * The backdrop hides whatever the live surface is doing in the space the still does not fill.
- */
 @Composable
 private fun BoxScope.FrozenFrame(
   frame: Bitmap,
@@ -143,14 +130,6 @@ private fun BoxScope.FrozenFrame(
   }
 }
 
-/**
- * Sizes the surface to the rectangle [contentScale] asks for and centres it.
- *
- * The player stretches its frames over whatever surface it is given, so the fit is the view's size
- * and nothing else. A [VideoContentScale.Crop] rectangle overflows on one axis while the size
- * reported upwards stays inside the constraints, so the overflow falls outside the layout and is
- * clipped only as far as a `SurfaceView` can be.
- */
 private fun Modifier.videoScale(
   output: Size,
   contentScale: VideoContentScale,
@@ -166,13 +145,6 @@ private fun Modifier.videoScale(
     }
   }
 
-/**
- * The size the surface takes under [constraints], or null to measure it with them unchanged.
- *
- * An unbounded axis has nothing to fit into, so a fit's rectangle comes off the bounded one alone,
- * and [videoRect] falls a crop back to that same rectangle rather than one sized to an infinite
- * axis. Both axes unbounded leaves the size to whatever the view asks for.
- */
 private fun surfaceSize(
   output: Size,
   constraints: Constraints,

@@ -11,10 +11,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Drops the `irot` and `imir` of hand-built HEIFs at each bound on what the drop keeps and one past it, checking that a
- * file at the bound is dropped like a small one and a file past it is refused by name.
- */
 class HeifDropBoundsTest {
   private val ispe = fullBox("ispe", 0, 0, ByteArray(8))
   private val irot = box("irot", byteArrayOf(1))

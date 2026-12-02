@@ -17,23 +17,6 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How long an MP4 or QuickTime file of [size] bytes that [read] fetches ranges of plays for.
- *
- * A flat file's length is the duration in its `mvhd` box. That is the figure the muxer wrote for the file's longest
- * track once its edit list is applied, so a track that opens on an encoder delay counts only the samples it presents,
- * and one an empty edit delays counts the delay too. That figure is held to where the longest track's samples reach,
- * the sample durations its `stts` lists plus any empty edit ahead of them. Only the box headers ahead of the `moov`
- * box, the `moov` box's own children and the `tkhd`, `elst`, `mdhd` and `stts` boxes of each track are fetched.
- *
- * A fragmented file, one whose `moov` holds an `mvex`, is measured by [fragmentedDuration] instead, from where each
- * track's last fragment ends less its edit list's start.
- *
- * Null for any other container, a header with no duration or no timescale, a `moov` child with a 64-bit size, and a
- * truncated or malformed file. Also null when no track header gives a duration, when the movie header runs more than
- * one tick past the longest track header, or when it runs longer than [MAX_MOVIE_LENGTH], since none of those is a
- * length a muxer writes.
- */
 internal suspend fun movieDurationOf(
   size: Long,
   read: ByteRangeRead,
@@ -51,27 +34,8 @@ public suspend fun movieLengthOf(
   read: suspend (start: Long, count: Int) -> ByteArray,
 ): Duration? = movieDurationOf(size, read)
 
-/**
- * The longest a movie header may say a file plays for before [movieDurationOf] stops trusting it.
- */
 internal val MAX_MOVIE_LENGTH: Duration = 7.days
 
-/**
- * One track of an MP4 or QuickTime file, as its `tkhd`, its `mdia/mdhd`, its `mdia/hdlr`, its `stts` and the first
- * sample entry in its `stsd` describe it.
- *
- * @property id The track id the `tkhd` gives.
- * @property isEnabled Whether the `tkhd` flags the track enabled, which is how a muxer marks the track of each kind a
- * player should pick.
- * @property handler The four-character handler type in `mdia/hdlr`, such as `soun` for audio, or null when the track
- * has none.
- * @property language The ISO 639-2 code packed into `mdia/mdhd`, `und` included, or null when the track has no media
- * header or QuickTime wrote a Macintosh language number there instead.
- * @property signal The color a video sample entry states, from its `colr` box, or else from the first sequence
- * parameter set in its `hvcC`. Null for any other track, and for a sample entry that states none or does not parse.
- * @property frameRate The rate the `stts` run holding the most samples steps at, through [frameRateOf]. Null for a
- * track that is not video, and for one with no timescale or no samples in a table that parses.
- */
 internal class TrackHeader(
   val id: Long,
   val isEnabled: Boolean,
@@ -80,25 +44,11 @@ internal class TrackHeader(
   val signal: CodestreamSignal? = null,
   val frameRate: FrameRate? = null,
 ) {
-  /**
-   * Whether this is an audio track.
-   */
   val isSound: Boolean get() = handler == SOUN
 
-  /**
-   * Whether this is a video track, which a platform demuxer may leave out when it has no decoder for its codec.
-   */
   val isVideo: Boolean get() = handler == VIDE
 }
 
-/**
- * Every track header of an MP4 or QuickTime file of [size] bytes that [read] fetches ranges of, in the order its `moov`
- * box lists them.
- *
- * Fetches the same boxes [movieDurationOf] does plus each track's `mdia/mdhd`, `mdia/hdlr` and `stsd`. Null for any
- * other container, a truncated or malformed file, a track with no `tkhd`, and a `moov` holding more than
- * [MAX_TRACK_HEADERS] tracks.
- */
 internal suspend fun trackHeadersOf(
   size: Long,
   read: ByteRangeRead,
@@ -127,9 +77,6 @@ public suspend fun movieAudioTrackIdsOf(
   return List(count) { ordinal -> audioTrackIdOf(isMovie = headers != null, sound.getOrNull(ordinal)?.id, ordinal) }
 }
 
-/**
- * The most tracks [trackHeadersOf] lists before it stops trusting the file.
- */
 internal const val MAX_TRACK_HEADERS: Int = 1024
 
 private suspend fun PictureWalk.movieDuration(): Duration? =
@@ -149,7 +96,6 @@ private suspend fun PictureWalk.holdsChild(
   return false
 }
 
-// Runs read over the children of the top level `moov` box, or gives null when the file has none.
 internal suspend inline fun <T> PictureWalk.inMovie(read: (start: Long, end: Long) -> T?): T? {
   var pos = 0L
   while (pos < size) {
@@ -215,14 +161,11 @@ private suspend fun PictureWalk.trackHeader(
   return id?.let { TrackHeader(it, enabled, handler, language, signal, rate) }
 }
 
-// The ticks a second the `mdhd` between start and end counts its samples in.
 private suspend fun PictureWalk.mediaTimescale(
   start: Long,
   end: Long,
 ): Long = u32(start + if (u8(start, limit = end) == 1) 20 else 12, limit = end)
 
-// The color the first sample entry under the `minf` between start and end states, when it is a video one. A sample
-// entry that does not parse gives null rather than losing the track's other fields.
 private suspend fun PictureWalk.sampleSignal(
   start: Long,
   end: Long,
@@ -261,7 +204,6 @@ private suspend fun PictureWalk.firstEntrySignal(
   return described ?: configured
 }
 
-// The code points of an `nclx` or QuickTime `nclc` color box, or null for one carrying a profile.
 private suspend fun PictureWalk.colorBox(
   start: Long,
   end: Long,
@@ -276,7 +218,6 @@ private suspend fun PictureWalk.colorBox(
   )
 }
 
-// The language a `mdhd` packs as three five-bit letters, each offset from 0x60.
 private suspend fun PictureWalk.mediaLanguage(
   start: Long,
   end: Long,
@@ -313,13 +254,6 @@ private suspend fun PictureWalk.movieHeaderDuration(
   return minOf(length, longestMedia ?: length).takeIf { it <= MAX_MOVIE_LENGTH }
 }
 
-/**
- * What one track of a flat file says about its length.
- *
- * @property ticks The duration its `tkhd` gives in movie ticks, or null when it has none.
- * @property media How far its samples reach, the durations its `stts` lists in its `mdhd` timescale plus any empty edit
- * ahead of them, or null when it has no media header or no `stts`.
- */
 private class TrackSpan(
   val ticks: Long?,
   val media: Duration?,
@@ -352,7 +286,6 @@ private suspend fun PictureWalk.trackSpan(
   return TrackSpan(ticks?.takeIf { it > 0 }, media?.let { it + lengthOf(delay, movieScale) })
 }
 
-// How long the samples of the `mdia` between start and end run by their `stts`, or null without a timescale or table.
 private suspend fun PictureWalk.sampleReach(
   start: Long,
   end: Long,
@@ -379,7 +312,6 @@ private suspend fun PictureWalk.sampleReach(
   return ticks?.takeIf { it > 0 }?.let { lengthOf(it, timescale) }
 }
 
-// The sum of every sample duration the `stts` between start and end lists, failing the walk past [MAX_SAMPLE_TICKS].
 private suspend fun PictureWalk.sampleTicks(
   start: Long,
   end: Long,
@@ -398,7 +330,6 @@ private suspend fun PictureWalk.sampleTicks(
   return ticks
 }
 
-// Runs visit over each child box between start and end, failing the walk on a size that does not fit.
 internal suspend inline fun PictureWalk.forEachChild(
   start: Long,
   end: Long,
@@ -413,11 +344,6 @@ internal suspend inline fun PictureWalk.forEachChild(
   }
 }
 
-/**
- * The duration a `mvhd` gives, as [ticks] of its [timescale].
- *
- * Every `tkhd` in the movie counts its duration in the same [timescale].
- */
 private class MovieHeader(
   val timescale: Long,
   val ticks: Long,
@@ -467,17 +393,13 @@ private val VISUAL_ENTRIES =
 
 internal const val BOX_HEADER = 8L
 
-// A week of samples at the largest timescale a 32-bit field holds.
 private val MAX_SAMPLE_TICKS: Long = MAX_MOVIE_LENGTH.inWholeSeconds * 0xFFFFFFFFL
 private const val TRACK_ENABLED = 1L
 
-// An `stsd` opens on its version, flags and entry count, and a visual sample entry on 78 bytes of fields before its
-// child boxes.
 private const val STSD_HEADER = 8L
 private const val VISUAL_ENTRY_FIELDS = 78L
 private const val FULL_RANGE = 0x80
 
-// QuickTime numbers Macintosh languages below this, and the packed form of `aaa` is the lowest ISO code above it.
 private const val FIRST_PACKED_LANGUAGE = 0x400
 private const val UNKNOWN_SHORT_DURATION = 0xFFFFFFFFL
 private const val NANOS_PER_SECOND = 1_000_000_000L

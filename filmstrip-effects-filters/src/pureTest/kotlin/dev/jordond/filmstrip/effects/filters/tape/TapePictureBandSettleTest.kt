@@ -23,9 +23,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a rolling band eases off from its anchor, which `settle` describes.
- */
 class TapePictureBandSettleTest {
   private val anchorTick = TapePictureSignal.tickAt(AT.inWholeSeconds.toDouble())
   private val settleTicks = SETTLE.inWholeSeconds * TICK_RATE

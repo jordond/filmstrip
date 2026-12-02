@@ -170,7 +170,6 @@ class OverlayRecordTest {
     return listOf(width, height) + buffer.asList()
   }
 
-  // Stands in for a stage: lays each element out the way the capture host does and records what it draws.
   private class Stage {
     private val redraw = mutableIntStateOf(0)
     private var stamps = 0
@@ -203,8 +202,6 @@ class OverlayRecordTest {
             },
           ) { content() }
         },
-        // The stamp sits outside any layer the element is placed with, so it runs when the parent draws the element
-        // and not when the element's own layer is recorded again.
         modifier =
           Modifier
             .drawWithContent {
@@ -219,7 +216,6 @@ class OverlayRecordTest {
       }
     }
 
-    // Asks every node for one more draw and steps frames until each has recorded after the request.
     suspend fun redraw(
       test: ComposeUiTest,
       vararg recordings: Recording,
@@ -252,7 +248,6 @@ class OverlayRecordTest {
     const val FAR_PX = 5000
     const val TURN = 10f
 
-    // One eight-bit step, for a premultiplied raster read back straight.
     const val STEP = 1.5f / 255f
     const val REDRAW_FRAMES = 60
   }

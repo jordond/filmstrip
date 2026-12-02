@@ -55,9 +55,6 @@ public interface TimelineOverlayScope : BoxScope {
   public val follow: PlayheadFollow
 }
 
-/**
- * The scope a timeline hands its overlay, delegating the box part to the strip's own box.
- */
 internal class TimelineOverlay(
   boxScope: BoxScope,
   override val timeline: TimelineState,

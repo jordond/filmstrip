@@ -43,8 +43,6 @@ class SeekLandingTest {
     composition.seekLandingOf(10.seconds) shouldBe outputSlotTime(lastSlot, FrameRate.of(RATE))
   }
 
-  // At 24fps a slot is not a whole number of milliseconds, so a landing that went through milliseconds anywhere would
-  // come back a fraction off the slot it started on.
   @Test
   fun `a slot time that is not whole milliseconds lands on itself`() {
     val film = composition(FrameRate.of(FILM_RATE), LENGTH)
@@ -64,7 +62,6 @@ class SeekLandingTest {
     composition.frameStepLanding(ROUNDS_UP, -1) shouldBe outputSlotTime(slot - 1, FrameRate.of(RATE))
   }
 
-  // Counted in slots, so a step back to the first frame lands on zero itself rather than a fraction short of it.
   @Test
   fun `a frame step back to the first frame lands on zero and one further is refused`() {
     val back = outputSlotOf(ROUNDS_UP, FrameRate.of(RATE)).toInt()
@@ -79,13 +76,11 @@ class SeekLandingTest {
     composition.frameStepLanding(LENGTH, -1) shouldBe outputSlotTime(lastSlot, FrameRate.of(RATE))
   }
 
-  // The duration itself sits past the last slot's own time, so a step forward from there is refused too.
   @Test
   fun `a frame step forward from the composition's duration is refused`() {
     composition.frameStepLanding(LENGTH, 1) shouldBe null
   }
 
-  // 30fps, where a frame is not a whole number of microseconds, so adding frame lengths would drift off the grid.
   @Test
   fun `a run of single frame steps lands where one step of the whole count does`() {
     val video = composition(FrameRate.of(VIDEO_RATE), LENGTH)
@@ -95,8 +90,6 @@ class SeekLandingTest {
     stepped shouldBe video.frameStepLanding(Duration.ZERO, STEPS)
   }
 
-  // A slot at 30000/1001 is no whole number of nanoseconds, so a landing or a step that went through a whole rate or a
-  // summed period would drift off the grid somewhere through the middle.
   @Test
   fun `seeks and frame steps at an NTSC rate land on the slot the grid picks through the middle`() {
     val ntsc = FrameRate.ntsc(VIDEO_RATE)
@@ -121,7 +114,6 @@ class SeekLandingTest {
     const val STEPS = 30
     val LENGTH: Duration = 3030.milliseconds
 
-    // Slots 13 and 14 at 25fps are 520ms and 560ms, so these sit a quarter of a slot past one and before the other.
     val ROUNDS_DOWN: Duration = 530.milliseconds
     val ROUNDS_UP: Duration = 550.milliseconds
 

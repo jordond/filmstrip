@@ -19,25 +19,10 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.toList
 
-/**
- * A bitrate high enough that the encoder's own loss stays well under the colour and ramp tolerances the pixel tests
- * read.
- *
- * Those tests measure the pipeline rather than rate control, and their fixtures are small enough that the shared
- * quality tier would hand them a few hundred kilobits.
- */
 internal val MEASURING_BITRATE: Bitrate = Bitrate.mbps(8)
 
-/**
- * A facade with only the WebCodecs backend registered, so every plan and export in a test goes
- * through this module.
- */
 internal fun webCodecsFilmstrip(): Filmstrip = Filmstrip { webCodecsBackend() }
 
-/**
- * The plan [filmstrip] makes for [composition] under [spec]. A degraded plan is still a plan, and a
- * refusal fails the test with the reasons it gave.
- */
 internal suspend fun planOf(
   filmstrip: Filmstrip,
   composition: Composition,
@@ -49,10 +34,6 @@ internal suspend fun planOf(
     is Verdict.Incapable -> fail("the plan was refused: ${verdict.reasons.map { it.message }}")
   }
 
-/**
- * Plans and exports [composition] through the public facade into [to], and hands back the single
- * success. A failure status fails the test with its message.
- */
 internal suspend fun exportOf(
   composition: Composition,
   to: MediaSink = MediaSink.Temporary,
@@ -67,8 +48,5 @@ internal suspend fun exportOf(
   }
 }
 
-/**
- * The file an export wrote to a [MediaSink.Uri], read back as a source.
- */
 internal fun outputOf(success: ExportStatus.Success): MediaSource =
   MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url)

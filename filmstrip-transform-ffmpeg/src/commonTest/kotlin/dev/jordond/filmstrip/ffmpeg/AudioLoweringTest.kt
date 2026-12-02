@@ -49,8 +49,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-// AudioLowering on its own, over a hand-built plan, so each join, delay and mix is read off the
-// chains it writes rather than through a whole export graph.
 class AudioLoweringTest {
   @Test
   fun `a clip's audio effect is written after its stretch and ahead of its level`() {
@@ -135,8 +133,6 @@ class AudioLoweringTest {
       "aresample=async=1:first_pts=0,$STEREO_FORMAT[aout]"
   }
 
-  // The silent clip contributes generated silence of its own length, so the clip after it opens
-  // where the plan laid it rather than early by the silent clip's run.
   @Test
   fun `a clip with no audio holds its slot with silence of its own length`() {
     val silent = clip(750.milliseconds, hasAudio = false)
@@ -160,7 +156,6 @@ class AudioLoweringTest {
     lowered.graph shouldContain "[ad0]atrim=end="
   }
 
-  // Every track is mixed without amix dividing it by the input count, and the mix runs as long as the longer track.
   @Test
   fun `two tracks mix as long as the longer one`() {
     val primary = track(TrackContent.AudioAndVideo, clip(2.seconds))
@@ -202,7 +197,6 @@ class AudioLoweringTest {
     }
   }
 
-  // atempo writes nothing short of a whole fragment, so a clip a few milliseconds long needs silence behind it to play.
   @Test
   fun `a stretch fills atempo with silence that the cut then drops`() {
     val fast = lower(track(TrackContent.AudioAndVideo, clip(500.milliseconds, speed = 32.0)), 16.milliseconds)
@@ -229,7 +223,6 @@ class AudioLoweringTest {
     lowered.graph shouldNotContain "atempo"
   }
 
-  // atempo's own floor is 0.5, which is the one limit this reads as a literal.
   @Test
   fun `a speed under one stage of atempo chains stages that multiply out to it`() {
     atempoStagesFor(0.7) shouldBe listOf(0.7)
@@ -249,8 +242,6 @@ class AudioLoweringTest {
     unity.graph shouldNotContain "volume"
   }
 
-  // The expressions are the shared curve's own, so the test reads them off volumeExpressions
-  // rather than a copied string.
   @Test
   fun `a ramping gain is cut into small frames and evaluated per frame`() {
     val ramp =

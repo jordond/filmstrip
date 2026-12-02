@@ -15,10 +15,6 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/**
- * Android encodes all three formats. WebP is the only one that moves with the OS version, because
- * `WEBP_LOSSY` arrives in API 30 and the module's floor is lower than that.
- */
 internal actual suspend fun PlatformImage.encode(
   spec: StillSpec,
   size: Size,
@@ -46,8 +42,6 @@ internal actual suspend fun writeStill(
   format: StillFormat,
 ): StillWrite =
   withContext(Dispatchers.IO) {
-    // The app's cache directory is where a temporary still belongs. Without an installed context
-    // there is no cache directory to name, so the system one answers instead.
     val temporaryPath = {
       val cache = FilmstripContext.get()?.cacheDir
       if (cache == null) temporaryStillPath(format) else File(cache, temporaryStillName(format)).path
@@ -55,13 +49,6 @@ internal actual suspend fun writeStill(
     writeStillToFiles(bytes, to, temporaryPath) { uri -> writeUri(bytes, uri) }
   }
 
-/**
- * The compress format for [format] on an OS at [sdkInt].
- *
- * `WEBP_LOSSY` and `WEBP_LOSSLESS` split what one `WEBP` value used to mean, and only from API 30.
- * Below that the deprecated value is the only one there is, and it reads [StillSpec.quality] the
- * same way `WEBP_LOSSY` does.
- */
 @Suppress("DEPRECATION", "NewApi")
 internal fun compressFormatOf(
   format: StillFormat,
@@ -86,10 +73,6 @@ private fun Bitmap.scaledTo(size: Size): Bitmap =
     Bitmap.createScaledBitmap(this, size.width, size.height, true)
   }
 
-/**
- * Streams the still out through the content resolver, which is the only thing that can write a
- * `content://` destination. A `file:` URI is a path with a scheme on it and goes the direct way.
- */
 private fun writeUri(
   bytes: ByteArray,
   uri: String,

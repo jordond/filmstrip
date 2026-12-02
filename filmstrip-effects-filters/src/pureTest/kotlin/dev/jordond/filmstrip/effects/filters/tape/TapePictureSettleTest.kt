@@ -25,9 +25,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a [Vhs] settles from a weaker or stronger strength to its own, which `settle` describes.
- */
 class TapePictureSettleTest {
   private val opens = 10.seconds
   private val slot = TimeRange(opens, 30.seconds)
@@ -274,7 +271,6 @@ class TapePictureSettleTest {
     const val TO = 0.3f
     val OVER = 4.seconds
 
-    // The figures that scale with the level, and the ones that scale with its square.
     val SQUARED = setOf("dropoutChance", "trackingChance")
     val FOLLOWING =
       setOf(

@@ -41,9 +41,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An overlay picture named by path is read when the export starts, whatever it held when the edit was planned.
- */
 class AndroidOverlayPictureAtExportMediaTest {
   private val probe = Media3ExportProbe()
   private val picture = File(probe.context.cacheDir, "picture-at-export.png")

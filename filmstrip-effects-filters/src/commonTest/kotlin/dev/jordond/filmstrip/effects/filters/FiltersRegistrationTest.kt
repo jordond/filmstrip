@@ -8,9 +8,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.test.assertSame
 
-/**
- * Where the filter catalogue lands when the artifact registers itself.
- */
 class FiltersRegistrationTest {
   @Test
   fun `the catalogue registers itself`() {

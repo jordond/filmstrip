@@ -85,8 +85,6 @@ private fun ByteView.alpha(): HeifAlpha? {
   return deferring { alphaOf(alpha, premultiplied, types, parts, refused) } ?: refused(ALPHA_UNREADABLE_REASON)
 }
 
-// The alpha item [alpha] as its layout and first codestream read, [refused] with the reason when core refuses its
-// layout or cannot code its canvas, or null when its layout, configuration or codestream does not read.
 private fun ByteView.alphaOf(
   alpha: Long,
   premultiplied: Boolean,
@@ -120,7 +118,6 @@ private fun ByteView.alphaOf(
 public const val ALPHA_UNREADABLE_REASON: String =
   "The overlay image's alpha is stored in a way that does not read, so this overlay picture cannot be drawn."
 
-// The first item among [references] that points at [primary] through auxl and lists an alpha auxC, or null for none.
 internal fun ByteView.alphaItemOf(
   primary: Long,
   references: List<Reference>,
@@ -139,7 +136,6 @@ internal fun ByteView.alphaItemOf(
     .firstOrNull { it in alphaTyped }
 }
 
-// The first av1C or hvcC, whichever [codec] names, that the ipma boxes associate with [item], or null for none.
 internal fun ByteView.configurationOf(
   item: Long,
   codec: CodecKind,
@@ -171,8 +167,6 @@ internal fun ByteView.configurationOf(
   return null
 }
 
-// The range, depth and reading of [item]'s codestream, from the unit heifAlpha takes among those its [configuration]
-// and the start of its data carry, or null when there is none or it does not read.
 private fun ByteView.codestream(
   item: Long,
   configuration: Box,
@@ -192,7 +186,6 @@ private class AlphaSignal(
   val reading: YcbcrReading,
 )
 
-// Whether [property] is an auxC naming the AVIF or the HEVC alpha auxiliary type.
 internal fun ByteView.isAlphaType(property: Box): Boolean {
   if (property.type != AUXC) return false
   val urn = within(property.end)

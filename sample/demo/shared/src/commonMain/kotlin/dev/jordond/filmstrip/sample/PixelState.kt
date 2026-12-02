@@ -7,11 +7,6 @@ import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.effects.filters.pixel.Pixel
 import dev.jordond.filmstrip.effects.filters.pixel.PixelPalette
 
-/**
- * The pixel look the editor draws, its cells, levels, dither and palette.
- *
- * The sliders hold floats, and [levelCount] reads the levels slider the way a [Pixel] takes it.
- */
 @Stable
 public class PixelState {
   public var enabled: Boolean by mutableStateOf(false)
@@ -20,9 +15,6 @@ public class PixelState {
   public var dither: Float by mutableStateOf(0f)
   public var palette: PixelPalette? by mutableStateOf(null)
 
-  /**
-   * The levels slider as a [Pixel] reads it, with anything under two turning levels off.
-   */
   public val levelCount: Int get() = levels.toInt().takeIf { it >= Pixel.MIN_LEVELS } ?: 0
 
   internal fun reset() {

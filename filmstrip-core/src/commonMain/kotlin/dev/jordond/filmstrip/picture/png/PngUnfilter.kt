@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.picture.png
 
-// Undoes each row's filter in place, or returns false for a filter type PNG does not define.
 internal fun unfilter(
   data: ByteArray,
   start: Int,
@@ -79,7 +78,6 @@ private fun unfilterAverage(
   }
 }
 
-// PNG's Paeth predictor, which breaks ties toward a, then b, then c.
 private fun unfilterPaeth(
   data: ByteArray,
   line: Int,

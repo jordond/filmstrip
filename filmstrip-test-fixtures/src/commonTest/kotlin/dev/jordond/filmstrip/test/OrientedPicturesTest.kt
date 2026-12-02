@@ -6,12 +6,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The orientation picture and the tags [OrientedPictures] writes, read back byte by byte.
- *
- * Each tagged file is walked to the tag it carries and the orientation in it, and every byte the tag did not need is
- * checked to be where it was.
- */
 class OrientedPicturesTest {
   @Test
   fun samplesPaintFourDistinctQuadrantsAndTheMarker() {
@@ -278,7 +272,6 @@ class OrientedPicturesTest {
     payload: ByteArray,
   ): ByteArray = int16(marker) + int16(payload.size + 2) + payload
 
-  // Every segment between SOI and SOS, as the range of bytes it covers.
   private fun jpegSegments(jpeg: ByteArray): List<IntRange> {
     val segments = mutableListOf<IntRange>()
     var offset = 2
@@ -293,7 +286,6 @@ class OrientedPicturesTest {
   private fun ByteArray.without(range: IntRange): ByteArray =
     copyOfRange(0, range.first) + copyOfRange(range.last + 1, size)
 
-  // A VP8L header for a 6x4 picture, its alpha bit set when [alpha] is, followed by an odd number of bitstream bytes.
   private fun vp8lPayload(alpha: Boolean = true): ByteArray {
     val alphaBit = if (alpha) 1 shl 28 else 0
     val header = (OrientedPictures.SIZE.width - 1) or ((OrientedPictures.SIZE.height - 1) shl 14) or alphaBit
@@ -329,7 +321,6 @@ class OrientedPicturesTest {
 
   private fun ByteArray.exifChunk(): ByteArray = riffChunks(this).single { it.first == "EXIF" }.second
 
-  // Where each IFD0 entry of a big-endian TIFF starts.
   private fun tiffEntries(tiff: ByteArray): List<Int> {
     tiff.decodeToString(0, 2) shouldBe "MM"
     tiff.uInt16At(2) shouldBe 42
@@ -338,7 +329,6 @@ class OrientedPicturesTest {
     return (0 until tiff.uInt16At(ifd)).map { ifd + 2 + 12 * it }
   }
 
-  // The first value of a SHORT or LONG entry held inside the entry itself.
   private fun tiffValue(
     tiff: ByteArray,
     tag: Int,
@@ -363,13 +353,11 @@ class OrientedPicturesTest {
   private fun int16(value: Int): ByteArray = byteArrayOf((value ushr 8).toByte(), value.toByte())
 
   private companion object {
-    // Every value tag 274 means something for, and two it does not.
     val ORIENTATIONS = (0..9).toList()
 
     val EXIF_HEADER = "Exif".encodeToByteArray() + byteArrayOf(0, 0)
     val JFIF = "JFIF".encodeToByteArray() + byteArrayOf(0, 1, 2, 0, 0, 1, 0, 1, 0, 0)
 
-    // A VP8 key frame tag, its start code and a 6x4 frame size, followed by bitstream bytes.
     val VP8_PAYLOAD = byteArrayOf(0x10, 0x02, 0x00, 0x9D.toByte(), 0x01, 0x2A, 6, 0, 4, 0, 0x01, 0x02)
 
     const val APP0 = 0xFFE0

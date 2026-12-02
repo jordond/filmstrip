@@ -26,21 +26,6 @@ import platform.Foundation.create
 import platform.Foundation.writeToFile
 import kotlin.time.Duration
 
-/**
- * Lays silence under the whole of a composition, on an audio track of its own.
- *
- * AVFoundation's mix ends where its last audio track does and a composition with no audio track has no mix at all,
- * so the composition's audio effects would stop there or never run. With this track under it the mix covers every
- * frame of the timeline. The silence is one short file in [bytesRoot], written the first time it is needed and laid
- * end to end, since a composition track cannot end on an empty edit.
- *
- * @param duration How long the composition runs.
- * @param format The rate and channel count of the silence, which is what a tap on the track runs its kernels at.
- * @param bytesRoot The directory the file of silence lands under. Every composition laid with one root and format
- * shares the file, so it is left there.
- * @return the track, or null when AVFoundation adds none.
- * @throws AvLoweringFailure when the file cannot be written or read back.
- */
 internal fun AVMutableComposition.laySilence(
   duration: Duration,
   format: AudioFormat,
@@ -67,7 +52,6 @@ internal fun AVMutableComposition.laySilence(
   return media
 }
 
-// The path of a 16-bit PCM WAV file of silence at [format], written when it is not there yet.
 private fun silenceFile(
   format: AudioFormat,
   bytesRoot: String,
@@ -104,7 +88,6 @@ private fun silenceFile(
   text("data")
   number(dataBytes, Int.SIZE_BYTES)
 
-  // Written whole and moved into place, so a composition laid at the same moment never opens half a file.
   val written =
     bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }.writeToFile(path, true)
   if (!written) throw AvLoweringFailure(FilmstripError.Underlying(null, NO_SILENCE))

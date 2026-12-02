@@ -3,13 +3,6 @@ package dev.jordond.filmstrip.ffmpeg.internal.picture
 import dev.jordond.filmstrip.geometry.Size
 import java.io.InputStream
 
-/**
- * One plane of a frame or a canvas, [width] by [height] texels of [texelBytes] bytes each, stored in rows from
- * [offset] in [data].
- *
- * [shiftX] and [shiftY] are how many times the plane halves the frame's width and height, which is how a subsampled
- * chroma plane is laid.
- */
 internal class Plane(
   val width: Int,
   val height: Int,
@@ -20,13 +13,6 @@ internal class Plane(
   val offset: Int = 0,
 )
 
-/**
- * A frame one run child wrote, [size] texels of the ffmpeg pixel format [format] laid as [planes].
- *
- * @property aspect The sample aspect ratio the frame carries, as ffmpeg's `setsar` spells it, or null when it carries
- * none.
- * @property range The range the frame is tagged with, as ffmpeg's `setparams` spells it, or null when it carries none.
- */
 internal class RunFrame(
   val size: Size,
   val format: String,
@@ -35,20 +21,12 @@ internal class RunFrame(
   val range: String? = null,
 )
 
-/**
- * The canvas a `grid` or `iovl` is put together on, [size] texels of the ffmpeg pixel format [format], every plane
- * held one after another in [data] the way ffmpeg's `rawvideo` reads them.
- */
 internal class PictureCanvas private constructor(
   val size: Size,
   val format: String,
   val data: ByteArray,
   private val planes: List<Plane>,
 ) {
-  /**
-   * Copies the part of [frame] [width] by [height] texels from [left] and [top] onto this canvas at [x] and [y], plane
-   * by plane, each rectangle shifted down by the plane's subsampling and cut to both planes' edges.
-   */
   fun paint(
     frame: RunFrame,
     left: Int,
@@ -76,10 +54,6 @@ internal class PictureCanvas private constructor(
   }
 
   companion object {
-    /**
-     * A canvas of [size] texels of [format], laid out as [like] lays its planes, each plane painted with the texel
-     * of [texels] at its index, or left at zero when [texels] is null.
-     */
     fun of(
       size: Size,
       format: String,
@@ -106,27 +80,12 @@ internal class PictureCanvas private constructor(
   }
 }
 
-/**
- * The texels of a canvas the `rawvideo` format [format] names, one plane each, or null when it is not one a canvas is
- * laid as.
- *
- * Packed RGB is one plane of whole texels, at eight bits a channel or sixteen. 4:4:4 YCbCr is three planes and grey
- * one, every planar sample one byte at eight bits and two little-endian bytes past that.
- */
 internal fun canvasPlanes(format: String): List<Plane>? {
   PACKED_TEXEL_BYTES[format]?.let { return listOf(Plane(0, 0, it, 0, 0, ByteArray(0))) }
   val (layout, bitDepth) = y4mLayouts.entries.firstOrNull { it.value == format }?.key ?: return null
   return planesOf(layout, bitDepth, 0, 0)?.map { it.third }
 }
 
-/**
- * Reads every frame of the `yuv4mpegpipe` stream [stream] carries, handing each to [each] as it arrives, and gives
- * back how many there were, or null when the stream is not one or ends part way through a frame.
- *
- * Each frame's size and the bytes it holds go to [admits] before any of it is read, so a frame [admits] turns down is
- * never held. Reading stops at the first frame either answers false to and leaves the rest unread, so the caller
- * closes [stream] to stop whatever writes it.
- */
 internal fun y4mFrames(
   stream: InputStream,
   admits: (Size, Long) -> Boolean,
@@ -164,14 +123,6 @@ internal fun y4mFrames(
   }
 }
 
-/**
- * Reads every frame of the `pam` images [stream] carries one after another, handing each to [each] as it arrives,
- * and gives back how many there were, or null when one is not an RGB or RGB with alpha image of eight or sixteen bits
- * a channel or ends part way. A sixteen-bit channel is two bytes, the high one first.
- *
- * Each frame goes to [admits] before its texels are read, the way [y4mFrames] hands it, and reading stops at the
- * first frame either answers false to, leaving the rest unread.
- */
 internal fun pamFrames(
   stream: InputStream,
   admits: (Size, Long) -> Boolean,
@@ -204,8 +155,6 @@ internal fun pamFrames(
   }
 }
 
-// The layout and depth a y4m C tag names, 420jpeg read as 4:2:0 at eight bits and 444p10 as 4:4:4 at ten, or null
-// for a layout no canvas is laid as.
 private fun y4mLayout(tag: String): Pair<String, Int>? {
   val match = Y4M_LAYOUT.matchEntire(tag) ?: return null
   val (layout, deep, mono) = match.destructured
@@ -213,7 +162,6 @@ private fun y4mLayout(tag: String): Pair<String, Int>? {
   return (if (layout.startsWith(MONO)) MONO else layout) to bitDepth
 }
 
-// The width, height and shape of each plane of a [layout] frame of [width] by [height] samples of [bitDepth] bits.
 private fun planesOf(
   layout: String,
   bitDepth: Int,
@@ -229,13 +177,11 @@ private fun planesOf(
   return listOf(luma, chroma, chroma)
 }
 
-// [length] halved [shift] times, rounded up, the way a subsampled plane covers an odd edge.
 private fun shiftedUp(
   length: Int,
   shift: Int,
 ): Int = (length + (1 shl shift) - 1) shr shift
 
-// One header line up to its newline, or null when the stream ends first or the line runs past any header.
 internal fun InputStream.line(): String? {
   val line = StringBuilder()
   while (line.length < MAX_HEADER) {
@@ -255,7 +201,6 @@ private val Y4M_LAYOUT = Regex("""(420|422|444|mono)(?:jpeg|mpeg2|paldv)?(?:p(\d
 
 private val CHROMA_SHIFTS = mapOf("420" to (1 to 1), "422" to (1 to 0), "444" to (0 to 0), MONO to (0 to 0))
 
-// The ffmpeg pixel format of each y4m layout and depth a run child writes.
 private val y4mLayouts: Map<Pair<String, Int>, String> =
   buildMap {
     for (layout in listOf("420", "422", "444")) {
@@ -266,10 +211,8 @@ private val y4mLayouts: Map<Pair<String, Int>, String> =
     for (bitDepth in listOf(9, 10, 12, 14, 16)) put(MONO to bitDepth, "gray${bitDepth}le")
   }
 
-// The bytes one texel of each packed RGB format a canvas is laid as holds, the sixteen-bit ones high byte first.
 private val PACKED_TEXEL_BYTES = mapOf("rgb24" to 3, "rgba" to 4, "rgb48be" to 6, "rgba64be" to 8)
 
-// The packed RGB format of each pam DEPTH and MAXVAL ffmpeg's encoder writes for them.
 private val PAM_FORMATS =
   mapOf(
     ("3" to "255") to "rgb24",
@@ -285,13 +228,6 @@ private val Y4M_RANGES = mapOf("FULL" to "pc", "LIMITED" to "tv")
 private const val PAM_SIGNATURE = "P7"
 private const val PAM_END = "ENDHDR"
 
-/**
- * The longest a header line of a run child's frames may be, its newline not counted, plus one.
- */
 internal const val MAX_HEADER = 256
 
-/**
- * The most fields one `pam` header may hold, more than ffmpeg's encoder writes, which is WIDTH, HEIGHT, DEPTH, MAXVAL
- * and TUPLTYPE.
- */
 internal const val MAX_PAM_FIELDS = 8

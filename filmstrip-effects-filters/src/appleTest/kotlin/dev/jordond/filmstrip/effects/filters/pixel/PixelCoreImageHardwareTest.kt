@@ -43,12 +43,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernel's own output, with no encoder in the way, against [PixelSignal.pixelAt].
- *
- * A frame goes in and comes out in the codes of the BT.709 buffer, the way the chain hands it over and takes it back.
- * Rows of a render and of a bitmap both run from the top, the way the signal counts them.
- */
 @OptIn(ExperimentalForeignApi::class, InternalFilmstripApi::class)
 @Suppress("UNCHECKED_CAST")
 class PixelCoreImageHardwareTest {
@@ -81,8 +75,6 @@ class PixelCoreImageHardwareTest {
     worst shouldBeLessThan TOLERANCE
   }
 
-  // Core Image does not hold a small frame to the region it asks for, so the region itself is read here. A pixel reads
-  // the centre of its own cell, which lands furthest from it on the cells at a tile's edges.
   @Test
   fun `the source region of a tile holds every read under it`() {
     val columns = PixelSignal.columns(FULL_HD_WIDTH, FULL_HD_HEIGHT, CELLS)
@@ -101,7 +93,6 @@ class PixelCoreImageHardwareTest {
             (read >= origin.x && read + 1 <= origin.x + size.width) shouldBe true
           }
         }
-        // Core Image counts rows up from the bottom and the signal from the top.
         (y.toInt() until (y + h).toInt()).forEach { row ->
           val fromTop = FULL_HD_HEIGHT - 1 - row
           val read =
@@ -124,7 +115,6 @@ class PixelCoreImageHardwareTest {
 
     for (y in 0 until TILE) {
       for (x in 0 until TILE) {
-        // A bitmap row runs from the top, of the tile here and of the frame there, and the tile sits at the bottom.
         val wholeAt = ((HEIGHT - TILE_Y - TILE + y) * WIDTH + TILE_X + x) * CHANNELS
         val tileAt = (y * TILE + x) * CHANNELS
         for (channel in 0 until RGB) {
@@ -186,7 +176,6 @@ class PixelCoreImageHardwareTest {
     withClue("$width by $height") { worst shouldBeLessThan TOLERANCE }
   }
 
-  // Every pixel through the middle, so each cell edge there is crossed, plus a spread out to both sides.
   private fun reads(size: Int): List<Int> =
     ((size / 2 - MIDDLE_READS until size / 2 + MIDDLE_READS) + (0 until size step SPREAD_STRIDE) + (size - 1))
       .distinct()
@@ -234,7 +223,6 @@ class PixelCoreImageHardwareTest {
     return values
   }
 
-  // Core Image works in half floats unless told otherwise, which would round a code before the cut reads it.
   private fun floatContext(): CIContext {
     val options =
       NSDictionary.dictionaryWithObject(
@@ -278,7 +266,6 @@ class PixelCoreImageHardwareTest {
     }
   }
 
-  // Red runs across and green runs down, each on a step a float holds exactly.
   private fun rampsAt(
     x: Int,
     y: Int,
@@ -308,7 +295,6 @@ class PixelCoreImageHardwareTest {
     val LEVELS = Pixel(cells = CELLS, levels = 6, dither = 0.5f)
     val PALETTE = Pixel(cells = CELLS, dither = 0.5f, palette = PixelPalette.GameBoy)
 
-    // A full palette on a diagonal, so the ramps cross many of its entries.
     val SIXTEEN =
       Pixel(
         cells = CELLS,
@@ -336,7 +322,6 @@ class PixelCoreImageHardwareTest {
     const val QUARTER = 0.25f
     const val HALF = 0.5f
 
-    // A step or a palette entry is the same code on the GPU, so only the target's own float is left.
     const val TOLERANCE = 1e-5
   }
 }

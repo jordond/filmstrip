@@ -94,11 +94,6 @@ internal val Plates =
     0xFF5FD3A3.toInt(),
   )
 
-/**
- * The fade and slide controls for one overlay.
- *
- * @param timed Whether the overlay has a visible window, which the out half of a fade and a slide out need.
- */
 @Composable
 internal fun MotionSection(
   state: SampleAppState,
@@ -144,10 +139,6 @@ internal fun MotionSection(
 
 private fun Float.secondsLabel(): String = "${(this * 10).roundToInt() / 10f}s"
 
-/**
- * The switch at the top of a panel whose knobs exist on a clip and on the edit, which says which of the two the
- * panel is editing. It is left out until a clip is selected.
- */
 @Composable
 internal fun ScopeSwitch(state: SampleAppState) {
   val clip = state.sequence.selectedClip ?: return

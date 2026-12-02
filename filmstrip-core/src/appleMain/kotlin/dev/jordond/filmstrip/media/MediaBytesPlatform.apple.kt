@@ -33,7 +33,6 @@ import platform.posix.strerror
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun sha256Of(bytes: ByteArray): ByteArray {
   val digest = ByteArray(CC_SHA256_DIGEST_LENGTH)
-  // Pinning an empty array has no element to take the address of.
   val input = if (bytes.isEmpty()) ByteArray(1) else bytes
   input.usePinned { pinnedInput ->
     digest.usePinned { pinnedDigest ->
@@ -65,7 +64,6 @@ internal actual fun entryAt(path: Path): MediaBytesEntry? =
     MediaBytesEntry(kind, status.st_size, status.st_uid == geteuid())
   }
 
-// A failed remove only means another sweep got there first, or that the next one tries again.
 internal actual fun removeEntry(path: Path) {
   remove(path.toString())
 }
@@ -77,7 +75,6 @@ internal actual fun moveOnto(
   SystemFileSystem.atomicMove(source, target)
 }
 
-// The temporary directory is the app's own on iOS and the user's own on macOS.
 internal actual fun ensurePrivateDirectory(directory: Path) {
   creatingThroughRaces(directory) { SystemFileSystem.createDirectories(directory) }
 }

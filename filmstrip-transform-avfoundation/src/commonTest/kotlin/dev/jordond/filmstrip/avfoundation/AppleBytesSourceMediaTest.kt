@@ -44,9 +44,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A buffer holding a clip behaves as the file it came from, at every place this backend reads a source.
- */
 @OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
 class AppleBytesSourceMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -254,7 +251,6 @@ class AppleBytesSourceMediaTest {
     bytes: Int,
   ): ByteArray = ByteArray(bytes) { (value ushr ((bytes - 1 - it) * 8)).toByte() }
 
-  // A tenth of a second of silence, mono at 16 bits.
   private fun wav(): ByteArray =
     ascii("RIFF") + littleEndian(36 + PCM_BYTES, 4) + ascii("WAVEfmt ") + littleEndian(16, 4) + littleEndian(1, 2) +
       littleEndian(1, 2) + littleEndian(PCM_RATE, 4) + littleEndian(PCM_RATE * 2, 4) + littleEndian(2, 2) +
@@ -266,7 +262,6 @@ class AppleBytesSourceMediaTest {
       bigEndian(1, 4) + bigEndian(1, 4) + bigEndian(16, 4) + ascii("data") + bigEndian(4L + PCM_BYTES, 8) +
       bigEndian(0, 4) + ByteArray(PCM_BYTES)
 
-  // The silent ADTS frames as an audio only stream, one PES to a packet and any room left over stuffed.
   private fun transportStream(packetBytes: Int): ByteArray {
     val frame = SILENT_ADTS_FRAME.hexToByteArray()
     val packets =
@@ -330,7 +325,6 @@ class AppleBytesSourceMediaTest {
     const val PCM_RATE = 8_000
     const val PCM_BYTES = 1_600
 
-    // A silent frame as ffmpeg's AAC encoder writes it, repeated since too few frames don't open at all.
     const val SILENT_ADTS_FRAME = "fff16c40017ffc01182007"
     const val ADTS_FRAMES = 100
 
@@ -340,7 +334,6 @@ class AppleBytesSourceMediaTest {
     const val AUDIO_PID = 0x100
     const val TS_START_TICKS = 90_000L
 
-    // 1,024 samples at the frame's 8 kHz, on the stream's 90 kHz clock.
     const val ADTS_FRAME_TICKS = 11_520L
 
     val UNUSED_PROBER = MediaProber { error("No probe is expected here.") }

@@ -102,6 +102,4 @@ private val LABEL_SIZE = 10.sp
 private const val LABEL_INSET = 3f
 private const val TICK_FRACTION = 0.35f
 
-// Sized against a full screen of ticks, which is roughly eight to twenty two labels at the minimum spacing. A cache
-// smaller than that misses on every label past its size and lays them out again on every draw.
 private const val LABEL_CACHE_SIZE = 32

@@ -36,19 +36,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Clip boundaries on the output frame grid, read back through indexed clips that name their own frames.
- */
 class FfmpegFrameGridMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  /**
-   * A clip trimmed off the frame grid, handed to the next one on it.
-   *
-   * 1.010 s is 30.3 slots at 30 fps and rounds down, and 1.020 s is 30.6 and rounds up, so the seam moves to either
-   * side of where the trim put it. The first clip holds every slot up to the seam and the second opens on it with its
-   * own first frame.
-   */
   @Test
   fun `hands a clip trimmed off the frame grid to the next one on it`() =
     runTest(timeout = TIMEOUT) {
@@ -84,11 +74,6 @@ class FfmpegFrameGridMediaTest {
       second.delete()
     }
 
-  /**
-   * Three clips of 1.010 s meet at 1.010 s and 2.020 s, which land on slots 25 and 51 at 25 fps, so the middle clip
-   * covers 26 slots and the other two 25. Rounding each clip's own length instead gives 25 three times and leaves
-   * the file a frame short of the timeline.
-   */
   @Test
   fun `lays back to back clips off the frame grid without drifting`() =
     runTest(timeout = TIMEOUT) {
@@ -124,12 +109,6 @@ class FfmpegFrameGridMediaTest {
       sources.forEach { it.delete() }
     }
 
-  /**
-   * A looping primary whose 1.7 s pass is 42.5 slots at 25 fps, laid until an audio track 7.3 s long ends.
-   *
-   * Every pass opens on the slot its own start lands on, which moves between 42 and 43 slots a pass, and the last one
-   * is cut to what is left of the run. A pass cut to its own rounded length instead drifts a slot every other pass.
-   */
   @Test
   fun `opens every looping pass on the slot its start lands on`() =
     runTest(timeout = TIMEOUT) {
@@ -162,7 +141,6 @@ class FfmpegFrameGridMediaTest {
         FrameRate.of(GRID_RATE),
         "a looping primary",
       )
-      // The picture is written at the output's own rate, so the frame the trim opens on is the slot its start lands on.
       val trimOpens = outputSlotOf(LoopingCases.BED_TRIM.start, FrameRate.of(GRID_RATE)).toInt()
       laid.forEachIndexed { pass, clip ->
         val opens = outputSlotOf(clip.span.start, FrameRate.of(GRID_RATE)).toInt()
@@ -176,10 +154,6 @@ class FfmpegFrameGridMediaTest {
       picture.delete()
     }
 
-  /**
-   * A primary that starts half a slot in, which rounds up onto the first slot, so the fill holds slot zero and the
-   * clip opens on the slot after it.
-   */
   @Test
   fun `opens a primary that starts half a slot in on the slot after it`() =
     runTest(timeout = TIMEOUT) {
@@ -212,10 +186,6 @@ class FfmpegFrameGridMediaTest {
       picture.delete()
     }
 
-  /**
-   * A clip of 10 ms between two others reaches no point half way between two slots at 25 fps, so it covers none and
-   * lays no picture. Its sound is exact, so the tone only it carries still plays across its own 10 ms.
-   */
   @Test
   fun `lays no picture for a clip that covers no slot and keeps its sound`() =
     runTest(timeout = TIMEOUT) {
@@ -255,7 +225,6 @@ class FfmpegFrameGridMediaTest {
       frames.forEach { frame -> frame.shown?.blue shouldNotBe SECOND_BLUE }
       frames[outputSlotOf(laid[2].span.start, FrameRate.of(GRID_RATE)).toInt()].shown shouldBe Shown(THIRD_BLUE, 0)
 
-      // Read against the same tone in the clip it came from, so how loud it was written divides out.
       val tone = decodedAudio(between.absolutePath).levelAt(1.seconds)
       val samples = decodedAudio(output.absolutePath)
       val inside = laid[1].span.start + UNDER_HALF_SLOT / 2
@@ -270,21 +239,16 @@ class FfmpegFrameGridMediaTest {
       listOf(before, between, after).forEach { it.delete() }
     }
 
-  // The first slot of the pass before [pass], which the frame ahead of this pass's first slot is counted from.
   private fun previousOpening(
     laid: List<ResolvedClip>,
     pass: Int,
   ): Int = outputSlotOf(laid[pass - 1].span.start, FrameRate.of(GRID_RATE)).toInt()
 
   private companion object {
-    // A trim a quarter of a slot past a whole number of them at GRID_RATE, a clip that reaches no half way point,
-    // and a start exactly half a slot in.
     val OFF_GRID_TRIM = 1_010.milliseconds
     val UNDER_HALF_SLOT = 10.milliseconds
     val HALF_SLOT_START = 20.milliseconds
 
-    // A 20 ms level window centred on a 10 ms clip holds its tone for half the window, which reads about 0.7 of the
-    // tone's own level. A quarter separates that from a clip whose sound never reached the file.
     const val CLIPPED_TONE_FLOOR = 0.25f
     const val SILENCE_CEILING = 0.05f
   }

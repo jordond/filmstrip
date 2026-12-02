@@ -31,13 +31,6 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A rotation that is not a quarter turn, drawn by Core Image onto the frame the planner sized for it.
- *
- * Every expected pixel is read off a quarter turn of the same clip, at the point the source pixel behind it lands
- * there, so the Core Image pass, the encoder and the 4:2:0 round trip sit on both sides of the comparison. A turn the
- * wrong way, about the wrong point or onto a frame shrunk or cut to fit reads another part of the picture.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleRotateHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -119,7 +112,6 @@ class AppleRotateHardwareTest {
     }
   }
 
-  // A patch a few pixels in from each corner, so the read is the corner's own pixels rather than the encoder's edge.
   private fun corners(frame: Size): List<Point> {
     val near = EDGE.toDouble()
     val farX = (frame.width - EDGE).toDouble()
@@ -132,8 +124,6 @@ class AppleRotateHardwareTest {
     val y: Double,
   )
 
-  // A counter-clockwise turn about the centre, on a frame whose y axis points down. A point the turn carries to
-  // (u', v') from the frame's centre came from (u' cos - v' sin, u' sin + v' cos) from the source's.
   private class Turn(
     degrees: Int,
     val source: Size,
@@ -159,8 +149,6 @@ class AppleRotateHardwareTest {
         at.y in margin.toDouble()..(source.height - margin).toDouble()
     }
 
-    // Where the source pixel behind point lands under a quarter turn counter-clockwise, which carries (x, y) to
-    // (y, width - x).
     fun quarterOf(point: Point): Point {
       val at = sourceOf(point)
       return Point(at.y, source.width - at.x)
@@ -168,9 +156,6 @@ class AppleRotateHardwareTest {
 
     fun fromCentre(point: Point): Double = hypot(point.x - frame.width / 2.0, point.y - frame.height / 2.0)
 
-    // Points on a grid over the frame that the turn carries inside the source and whose source pixels are flat around
-    // them. The pattern's bars meet in hard edges, and a turn resamples an edge in whatever light its backend works
-    // in, so only a flat point reads the same either side of it.
     fun flatPoints(quarter: FrameProbe): List<Point> =
       (1..STEPS)
         .flatMap { row ->
@@ -190,13 +175,10 @@ class AppleRotateHardwareTest {
     const val FLAT = 12
     const val STEPS = 12
 
-    // Summed across the three channels, for the two encodes behind the comparison and the turn's own resampling.
     const val DRIFT = 36
 
-    // How far the source may move across a point's neighbourhood for that point to count as flat.
     const val FLAT_DRIFT = 12
 
-    // The encoder's black, with room for the 4:2:0 round trip at the edge of the picture.
     const val BLACK = 24
 
     fun FrameProbe.read(at: Point): Triple<Int, Int, Int> = average((at.x / width).toFloat(), (at.y / height).toFloat())

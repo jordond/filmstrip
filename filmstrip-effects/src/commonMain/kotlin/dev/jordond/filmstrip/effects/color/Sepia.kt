@@ -35,14 +35,8 @@ public class Sepia(
  */
 public fun EffectsBuilder.sepia(amount: Float = 1f): EffectsBuilder = add(Sepia(amount))
 
-/**
- * The blend a backend actually applies, computed here so all four apply the same number.
- */
 internal val Sepia.mix: Float get() = amount.coerceIn(0f, 1f)
 
-/**
- * The matrix behind a sepia tone: the identity blended towards the specification's `sepia` table.
- */
 internal val Sepia.matrix: ColorMatrix
   get() {
     val keep = 1f - mix

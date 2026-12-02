@@ -5,14 +5,11 @@ import dev.jordond.filmstrip.export.AudioFormat
 import kotlin.math.abs
 import kotlin.math.floor
 
-// The kernel that plays spec on one stream at format.
 internal fun tapeAudioKernel(
   spec: TapeAudio,
   format: AudioFormat,
 ): AudioKernel = TapeAudioKernel(tapeAudioParams(spec, format.sampleRate), format.channelCount)
 
-// Plays one stream through a tape: the mono fold, a delay the wow and flutter bend, the high-pass, the hiss, then the
-// low-pass over both.
 internal class TapeAudioKernel(
   private val params: TapeAudioParams,
   private val channels: Int,
@@ -74,8 +71,6 @@ internal class TapeAudioKernel(
     }
   }
 
-  // Sets the four weights that read the ring at delay, and answers its whole frames. The read is a cubic through the
-  // frames either side, whose second weight is one when the delay is whole.
   private fun aim(delay: Double): Int {
     val whole = floor(delay)
     val d = delay - whole + 1.0
@@ -86,7 +81,6 @@ internal class TapeAudioKernel(
     return whole.toInt()
   }
 
-  // The hiss joins ahead of the low-pass, which is the same sound as a hiss with a low-pass of its own.
   private fun limit(
     input: Double,
     hiss: Double,
@@ -106,7 +100,6 @@ internal class TapeAudioKernel(
   }
 }
 
-// A power of two that holds the furthest read: twice the centre less its margin, and the taps past it.
 private fun ringFramesFor(delayFrames: Int): Int {
   var size = MIN_RING_FRAMES
   while (size < delayFrames * 2 + TAPS) size *= 2
@@ -116,5 +109,4 @@ private fun ringFramesFor(delayFrames: Int): Int {
 private const val TAPS = 4
 private const val MIN_RING_FRAMES = 16
 
-// Under this a filter's memory is silence. Left alone it decays into numbers some processors are slow on.
 private const val SILENT = 1e-30

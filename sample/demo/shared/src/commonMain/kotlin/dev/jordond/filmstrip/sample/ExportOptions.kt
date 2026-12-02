@@ -14,12 +14,6 @@ import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The rows of the export menu, and the one place an [ExportSpec] is built from them.
- *
- * A spec picks its video bitrate one way, as a fixed rate or a quality tier, so setting either row clears the other and
- * the menu never shows a value the export would not use.
- */
 @Stable
 public class ExportOptions {
   public var targetHeight: Int? by mutableStateOf(DEFAULT_HEIGHT)
@@ -47,9 +41,6 @@ public class ExportOptions {
       if (value != null) bitrateState = null
     }
 
-  /**
-   * The spec the rows add up to.
-   */
   public fun spec(): ExportSpec =
     ExportSpec(
       heightPx = targetHeight,
@@ -62,9 +53,6 @@ public class ExportOptions {
       keyFrameInterval = keyFrameSeconds?.seconds,
     )
 
-  /**
-   * Copies a preset into the rows, so the rows stay the only source of [spec] and can be changed from there.
-   */
   public fun apply(preset: ExportSpec) {
     targetHeight = preset.heightPx
     videoCodec = preset.videoCodec
@@ -93,9 +81,6 @@ public class ExportOptions {
     private const val DEFAULT_MBPS = 4
     private const val BITS_PER_MBPS = 1_000_000L
 
-    /**
-     * The library's presets under the names the menu shows.
-     */
     public val Presets: List<Pair<String, ExportSpec>> =
       listOf(
         "Upload" to ExportSpec.Upload,

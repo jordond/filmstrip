@@ -16,12 +16,6 @@ import platform.Foundation.create
 import platform.Foundation.dictionaryWithObject
 import platform.Foundation.numberWithUnsignedInt
 
-/**
- * Whether the first sample of [track] decodes to a picture through an asset reader, the way an export reads it.
- *
- * The reader's settings are a real dictionary, since a bridged Kotlin map is not one once it crosses into Apple's media
- * APIs. A reader that cannot be set up at all answers true, since that says nothing about the bytes.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun AVAsset.decodesFirstFrame(track: AVAssetTrack): Boolean {
   val reader = AVAssetReader.assetReaderWithAsset(this, error = null) ?: return true

@@ -60,14 +60,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Overlay pictures the JDK cannot decode, drawn on a kept HDR grade.
- *
- * ffmpeg reads these itself on an SDR grade, so a grade has to draw every one this ffmpeg decodes. Each picture is
- * encoded by the ffmpeg under test, and a format its build cannot write is skipped. The color a picture is expected to
- * land at is the one ffmpeg decodes out of it, read back independently of the code under test, and the landing comes
- * from [authoredHdrNits], [hdrSourceOver], [signalFromNits] and [tenBitCodesFromSignal].
- */
 class FfmpegOverlayHdrFormatMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -109,8 +101,6 @@ class FfmpegOverlayHdrFormatMediaTest {
       assertExportLands("heic", overlay, drawn)
     }
 
-  // The same texels through both decodes, one in the JDK and one in ffmpeg, so neither route color manages what the
-  // other does not. Every texel keeps some alpha, since a lossless WebP may rewrite the color under a clear one.
   @Test
   fun `an sRGB PNG and the same picture as a lossless WebP carry the same texels onto the grade`() {
     if (!fixture.available()) return
@@ -198,8 +188,6 @@ class FfmpegOverlayHdrFormatMediaTest {
     return ImageIO.read(ByteArrayInputStream(mapped)).raster
   }
 
-  // The catalogue as this backend hands it to the planner, decoding through the ffmpeg on PATH that the fixtures and
-  // every read-back here run.
   private fun resolve(
     spec: EffectSpec,
     transfer: HdrTransfer,
@@ -213,7 +201,6 @@ class FfmpegOverlayHdrFormatMediaTest {
     color: Int,
   ): IntArray = tenBitCodesFromSignal(transfer.signalFromNits(hdrSourceOver(authoredHdrNits(background), color, 1f)))
 
-  // The overlay's centre, which sits inside the top letterbox bar on the fixture's portrait frame.
   private fun probeOf(
     output: Size,
     duration: Duration,
@@ -262,7 +249,6 @@ class FfmpegOverlayHdrFormatMediaTest {
   }
 }
 
-// [png] re-encoded by ffmpeg with [encode], or null when this build has no encoder for it.
 internal fun encoded(
   png: ByteArray,
   extension: String,
@@ -281,7 +267,6 @@ internal fun encoded(
   return target.takeIf { code == 0 && it.length() > 0 }
 }
 
-// The straight ARGB ffmpeg decodes at the centre of [picture], or null when it cannot decode it.
 private fun decodedCentreOrNull(picture: File): Int? {
   val process =
     ProcessBuilder(

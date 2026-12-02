@@ -69,15 +69,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 import kotlin.time.Duration
 
-/**
- * The strip under the viewport, the lanes under it and the playhead across all of them.
- *
- * The sequence view lays the whole edit out end to end, marks where each clip starts and selects the clip under
- * a tap. The clip view lays out the selected clip's source alone, at the pace it was shot and whatever its trim
- * keeps, and carries the trim handles. The player plays the whole edit in both, so the clip view moves every
- * time between the two clocks through [stripTimeOf] and [editTimeOf]. The ruler, strip and lanes share one
- * [TimelineState], which is what keeps them on one scroll and one scale.
- */
 @Composable
 public fun Timeline(
   state: SampleAppState,
@@ -90,10 +81,6 @@ public fun Timeline(
   val compact = isCompactWidth()
   val stripHeight = if (compact) STRIP_HEIGHT_COMPACT else STRIP_HEIGHT
 
-  // Seeking goes through the sample's own clock rather than straight at the player, so the ruler
-  // scrubs the schematic before a preview is open just as it scrubs the video, and the playhead
-  // keeps up with the finger instead of waiting for the player to report back. Begin and end are
-  // where an open player relaxes its seek accuracy.
   val scrub =
     rememberScrubState(
       onSeek = { position -> state.preview.seekTo(state.editTimeOf(position).toSeconds()) },
@@ -114,8 +101,6 @@ public fun Timeline(
 
   val colors = sampleColors()
 
-  // A strip over another clip, or over the whole edit, is a different length on a different clock, so its
-  // scroll and zoom start over.
   key(clip?.id) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
       val density = LocalDensity.current
@@ -256,8 +241,6 @@ public fun Timeline(
           }
         }
 
-        // In the clip view the strip only covers one clip, so the playhead is drawn while it is on that clip
-        // and left off while another one is playing.
         val onStrip by remember(state, clip) {
           derivedStateOf {
             clip == null || sequence.clipAt(state.preview.positionSeconds.toDuration())?.id == clip.id
@@ -277,30 +260,16 @@ public fun Timeline(
   }
 }
 
-/**
- * Where a time on the edit's clock sits on the strip, which in the clip view is a time in the selected clip's
- * source.
- */
 private fun SampleAppState.stripTimeOf(editTime: Duration): Duration {
   val clip = sequence.selectedClip.takeIf { timelineView == TimelineView.Clip } ?: return editTime
   return sequence.sourceTimeOf(clip.id, editTime) ?: editTime
 }
 
-/**
- * Where a time on the strip plays in the edit, the reverse of [stripTimeOf].
- */
 private fun SampleAppState.editTimeOf(stripTime: Duration): Duration {
   val clip = sequence.selectedClip.takeIf { timelineView == TimelineView.Clip } ?: return stripTime
   return sequence.timeOf(clip.id, stripTime) ?: stripTime
 }
 
-/**
- * The timeline's palette, taken from the app's theme.
- *
- * `filmstrip-compose-ui` draws with foundation alone and takes its colors as parameters, so this
- * is the one place Material and the timeline meet. The trim scrim is clear because [TrimWindow]
- * hatches the cut ranges under the handles.
- */
 @Composable
 private fun sampleColors(): TimelineColors {
   val scheme = MaterialTheme.colorScheme
@@ -318,12 +287,6 @@ private fun sampleColors(): TimelineColors {
   }
 }
 
-/**
- * Hatching over what the trim cuts and the amber rails along what it keeps, drawn under the handles.
- *
- * It reads the scroll while drawing and stops at the end of the source, so the part of the strip the source does not
- * reach stays plain ground.
- */
 @Composable
 private fun TrimWindow(
   range: TimeRange,
@@ -347,9 +310,6 @@ private fun TrimWindow(
   }
 }
 
-/**
- * Diagonal stripes on hard stops, moved by [scrollOffset] so they travel with the tiles.
- */
 private fun DrawScope.hatchBrush(scrollOffset: Float): Brush {
   val dark = Tokens.groundDeep.copy(alpha = HATCH_ALPHA)
   val light = Tokens.trackHatch.copy(alpha = HATCH_ALPHA)
@@ -365,12 +325,6 @@ private fun DrawScope.hatchBrush(scrollOffset: Float): Brush {
   )
 }
 
-/**
- * The zoom steps and the recentre button, drawn over the strip.
- *
- * The buttons step the same ladder a pinch on the strip moves, and the recentre button appears
- * once a scroll has taken the strip off the playhead.
- */
 @Composable
 private fun TimelineChrome(
   timeline: TimelineState,
@@ -413,12 +367,6 @@ private fun TimelineChrome(
   }
 }
 
-/**
- * An invisible layer that lets the keyboard drive the timeline once it has focus.
- *
- * Nothing else on this screen wants the keyboard, so this claims it as soon as it appears rather than waiting for a
- * click. A screen with other focusable content would request it in response to something the user does instead.
- */
 @Composable
 private fun KeyboardControl(
   timeline: TimelineState,
@@ -436,9 +384,6 @@ private fun KeyboardControl(
   )
 }
 
-/**
- * Perforations along both edges of the strip, which are decoration rather than timeline, as far as the source reaches.
- */
 @Composable
 private fun Sprockets(
   scale: TimelineScale,

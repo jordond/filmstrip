@@ -43,14 +43,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How many frames a copy that ends before its source does writes, against the count the shared prefix gives over the
- * source's own samples.
- *
- * The long fixture reorders two B-frames behind each reference, so a grid can end on a whole reorder group or inside
- * one, and only the second writes references presented past it. Both the source and the written file are read with an
- * asset reader handing back samples in decode order, which is independent of the cursor the backend counts with.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleCopyGridMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -79,8 +71,6 @@ class AppleCopyGridMediaTest {
       }
     }
 
-  // The audio is laid on the composition up to the window's own end, so it covers the grid and stops within a frame
-  // of the window.
   @Test
   fun `a copy's audio covers the grid`() =
     runTest(timeout = TIMEOUT) {
@@ -124,16 +114,6 @@ class AppleCopyGridMediaTest {
     ).also { NSFileManager.defaultManager.removeItemAtPath(output, error = null) }
   }
 
-  /**
-   * What a copy wrote, read off the container, against what the plan's grid holds.
-   *
-   * @property slots How many slots the plan's grid holds.
-   * @property prefix How many packets the shared prefix gives over the source's samples.
-   * @property packets How many video samples the file holds.
-   * @property gridEnd Where the grid's last slot ends.
-   * @property audio Where the audio track ends.
-   * @property slotsCovered The slot each written frame is presented on, in presentation order.
-   */
   private data class CopiedWindow(
     val slots: Int,
     val prefix: Int,
@@ -170,8 +150,6 @@ class AppleCopyGridMediaTest {
 
     val TIMEOUT = 2.seconds * 60
 
-    // Thirty slots close on a whole reorder group, and thirty one close with the frame on the last of them decoding
-    // behind two references presented past it.
     val WHOLE_GROUP_END = 1_010.milliseconds
     val SPLIT_GROUP_END = 1_040.milliseconds
   }

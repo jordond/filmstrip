@@ -24,10 +24,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The movie header read every probe takes an MP4's length from, against files built box by box so every tick and
- * timescale is known.
- */
 class MovieDurationTest {
   @Test
   fun aTrackThatOpensOnAnEncoderDelayCountsOnlyWhatItsEditListPresents() =
@@ -44,8 +40,6 @@ class MovieDurationTest {
       durationOf(PrimedAudio.mp4(moovLast = true)) shouldBe PrimedAudio.presentedLength
     }
 
-  // A tick count that does not divide its timescale, so a reading that dropped the remainder or rounded it the wrong
-  // way would miss.
   @Test
   fun aLongHeaderCountsTicksOfItsOwnTimescale() =
     runTest {
@@ -63,7 +57,6 @@ class MovieDurationTest {
       durationOf(file) shouldBe 666_666_667.nanoseconds
     }
 
-  // The remainder times a billion only fits a Long because it is below the timescale, which is at most 32 bits.
   @Test
   fun theWidestTimescaleRoundsWithoutOverflowing() =
     runTest {
@@ -74,8 +67,6 @@ class MovieDurationTest {
       durationOf(file) shouldBe 3.5.seconds
     }
 
-  // The shape ffmpeg 8's muxer writes for a stream copy of four reordered frames: the movie header and the video's mdhd
-  // both run a frame past the four 512-tick samples its stts lists.
   @Test
   fun aMovieHeaderIsHeldToWhereTheLongestTracksSamplesReach() =
     runTest {
@@ -103,7 +94,6 @@ class MovieDurationTest {
       duration shouldBe lengthOf(2048, 15_360)
     }
 
-  // Two runs of samples, so a reading that took only the first entry or only the last would miss.
   @Test
   fun aTrackReachesTheSumOfEveryRunItsTableLists() =
     runTest {
@@ -168,8 +158,6 @@ class MovieDurationTest {
       durationOf(movieFile(header + track(1.seconds) + track(2.seconds))) shouldBe 2.seconds
     }
 
-  // A muxer can round the movie length and each track's length into the movie timescale apart, so a header a tick past
-  // its longest track is what one writes, and two ticks past is not.
   @Test
   fun aHeaderRoundedUpByOneOfItsTicksIsKept() =
     runTest {
@@ -180,8 +168,6 @@ class MovieDurationTest {
       durationOf(movieFile(twoTicksOver + bareTrack(7333))).shouldBeNull()
     }
 
-  // The empty edit puts a second of nothing ahead of the track's two seconds of media, so the movie runs past every
-  // track's samples and only the track header counts the delay.
   @Test
   fun aTrackAnEmptyEditDelaysCountsTheDelay() =
     runTest {
@@ -270,7 +256,6 @@ class MovieDurationTest {
   fun aFileOfEndlessSmallBoxesStopsAtTheReadBudget() =
     runTest {
       val movie = movieFile(movieHeader(timescale = 1000, duration = 2000) + track(2.seconds))
-      // Each filler box is longer than a walk reads ahead, so stepping over one costs a read of its own.
       val filler = 72
       val fillerEnd = filler.toLong() * (MAX_WALK_READS + 10)
       val size = fillerEnd + movie.size
@@ -313,7 +298,6 @@ class MovieDurationTest {
       ids shouldBe List(3) { audioTrackIdOf(isMovie = false, trackId = null, ordinal = it) }
     }
 
-  // A reader that lists fewer audio tracks than the movie has sound headers is paired with the headers by place.
   @Test
   fun fewerTracksThanSoundHeadersTakeTheFirstHeaders() =
     runTest {

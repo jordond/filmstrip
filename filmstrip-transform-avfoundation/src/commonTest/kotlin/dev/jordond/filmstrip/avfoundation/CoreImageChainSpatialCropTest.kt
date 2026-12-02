@@ -54,13 +54,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A clip's spatial step that hands back a frame larger than the one it was given, drawn through a real chain.
- *
- * A blur reads past the edge of a frame clamped to its extent, which grows it. The step here grows the frame to twice
- * its size with green around it, and the chain cuts a spatial step back to the frame it was handed, so the clip is laid
- * into the output at its own size.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CoreImageChainSpatialCropTest {
   @OptIn(BetaInteropApi::class)
@@ -76,7 +69,6 @@ class CoreImageChainSpatialCropTest {
         withClue("the step failed the chain") { chain.failure.shouldBeNull() }
         drawn.rect() shouldBe listOf(0.0, 0.0, OUTPUT.width.toDouble(), OUTPUT.height.toDouble())
         val pixels = drawn.linearPixels(OUTPUT.width, OUTPUT.height)
-        // A tenth of the way in, where the clip laid in at twice its size would show the green it grew by.
         val read = pixels.at(OUTPUT.width / 10, OUTPUT.height / 2)
         withClue("the clip near its edge read $read") {
           read[0] shouldBe (1f plusOrMinus RED_DRIFT)

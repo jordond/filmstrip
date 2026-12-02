@@ -17,12 +17,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner lays tracks and loops against the composition.
- *
- * Covers which extra tracks are refused, the loop pass ceiling, how fades read across a looping run and its cut last
- * pass, and tracks that start before the composition.
- */
 class TrackPlanTest {
   private val fixture = PlannerFixture()
 
@@ -75,8 +69,6 @@ class TrackPlanTest {
     laid.size shouldBe MAX_LAID_PASSES / 2
   }
 
-  // The ceiling is the last count that lays rather than the first that refuses, so a track sitting
-  // exactly on it still plans.
   @Test
   fun `a looping track at the pass ceiling is laid`() {
     val laid =
@@ -89,8 +81,6 @@ class TrackPlanTest {
     laid.size shouldBe MAX_LAID_PASSES
   }
 
-  // The bed is the second track of the composition, so the message names index one rather than
-  // leaving the caller to work out which of the two ran away.
   @Test
   fun `a looping track one pass over the ceiling is refused by name`() {
     val verdict = fixture.plan(loopingFor(passes = MAX_LAID_PASSES + 1))
@@ -102,8 +92,6 @@ class TrackPlanTest {
       "pass per repeat. A track laid once lays one pass per clip."
   }
 
-  // A fifty millisecond bed under a ten minute composition, which is the shape that makes the
-  // ceiling worth having.
   @Test
   fun `a looping track far over the ceiling is refused by name`() {
     val verdict = fixture.plan(loopingFor(passes = MAX_LAID_PASSES * 6))
@@ -137,8 +125,6 @@ class TrackPlanTest {
 
   @Test
   fun `a looping track's fade in is measured over the whole run rather than replayed per pass`() {
-    // The ramp is longer than a pass, so pass two opens part way up it. Read at a quarter and three
-    // quarters of the ramp as well as its middle, since its ends agree either way.
     val laid =
       fixture
         .resolve(looping(fadeIn = 3_000.milliseconds))
@@ -150,7 +136,6 @@ class TrackPlanTest {
     gainAtRun(laid, 750.milliseconds) shouldBe (0.25f plusOrMinus ResolvedGain.PRODUCT_TOLERANCE)
     gainAtRun(laid, 1_500.milliseconds) shouldBe (0.5f plusOrMinus ResolvedGain.PRODUCT_TOLERANCE)
     gainAtRun(laid, 2_250.milliseconds) shouldBe (0.75f plusOrMinus ResolvedGain.PRODUCT_TOLERANCE)
-    // Pass two opens where the run reached, not back at the bottom of the ramp.
     val intoRamp = (PASS / 3_000.milliseconds).toFloat()
     laid[1].gain.gainAt(Duration.ZERO) shouldBe (intoRamp plusOrMinus ResolvedGain.PRODUCT_TOLERANCE)
   }
@@ -190,8 +175,6 @@ class TrackPlanTest {
 
   @Test
   fun `the pass a loop cuts short ends on what its clip curve reads there`() {
-    // The clip's own fade out runs over the last 400ms of its trim, and the cut lands 200ms into
-    // that, so the pass stops half way down rather than at silence.
     val laid =
       fixture
         .resolve(looping(clipFadeOut = 400.milliseconds))
@@ -216,8 +199,6 @@ class TrackPlanTest {
       .span.endExclusive shouldBe PRIMARY_LENGTH
   }
 
-  // buildVideo on the ffmpeg backend would emit a concat of nothing, and every other backend would
-  // write a file with no picture in it, neither of them saying why.
   @Test
   fun `a looping primary that starts at the composition's end is refused`() {
     val bed =
@@ -227,10 +208,6 @@ class TrackPlanTest {
     fixture.plan(Composition(listOf(primary, bed))).shouldBeInstanceOf<Verdict.Incapable>()
   }
 
-  /**
-   * A bed laid four times under a primary, with a track offset, a pass and a run that no two of
-   * divide evenly, so the last pass is always cut.
-   */
   private fun looping(
     fadeIn: Duration = Duration.ZERO,
     fadeOut: Duration = Duration.ZERO,
@@ -260,10 +237,6 @@ class TrackPlanTest {
     )
   }
 
-  /**
-   * A bed looping a [LOOP_PASS] long clip under a primary track long enough to ask for [passes] of
-   * them, which is the shape that reaches the pass ceiling.
-   */
   private fun loopingFor(passes: Int): Composition {
     val bedClip =
       fixture.clip(duration = 3_000.milliseconds, trim = TimeRange.of(Duration.ZERO, LOOP_PASS), audioRate = 44_100)
@@ -275,7 +248,6 @@ class TrackPlanTest {
     )
   }
 
-  // The folded gain [into] the run, read off whichever pass holds that instant.
   private fun gainAtRun(
     laid: List<ResolvedClip>,
     into: Duration,
@@ -286,13 +258,8 @@ class TrackPlanTest {
   }
 
   private companion object {
-    // Every clip carries audio, since a fade over a clip that has none is left out of the plan.
     const val AUDIO_RATE = 48_000
 
-    // Case one of the looping suite every backend measures, so the schedule the looping tests spell
-    // out is the one the four export suites build their edit from. No two of these divide evenly, so
-    // a pass counted from the wrong place lands somewhere the readings can see, and the run always
-    // cuts its last pass.
     val PRIMARY_LENGTH = LoopingCases.PRIMARY_RUN
     val BED_START = LoopingCases.BED_START
     val BED_TRIM_START = LoopingCases.BED_TRIM.start
@@ -301,8 +268,6 @@ class TrackPlanTest {
     val RUN = PRIMARY_LENGTH - BED_START
     val CUT_PASS = RUN - PASS * 3
 
-    // Short enough that a composition of ordinary length reaches the pass ceiling, and a whole
-    // number of milliseconds so a count derived from it lands on an exact pass.
     val LOOP_PASS = 50.milliseconds
   }
 }

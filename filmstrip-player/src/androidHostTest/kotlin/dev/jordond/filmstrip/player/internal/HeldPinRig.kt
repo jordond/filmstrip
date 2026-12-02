@@ -12,12 +12,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A seek coordinator and the pin it moves over a mocked player, with the player's thread run inline unless deferred.
- *
- * Slots [HELD_AT] and [LATER_AT] show the sample written on slot [FIRST_AT], so a seek to either is handed to media3 at
- * [FIRST_AT].
- */
 internal class HeldPinRig(
   scope: TestScope,
   var playing: Boolean,
@@ -32,9 +26,6 @@ internal class HeldPinRig(
   var drawn: Duration? = null
   private val playbackQueued = ArrayDeque<Runnable>()
 
-  /**
-   * Runs what was posted to media3's playback thread, [turns] of it or all there is.
-   */
   fun runPlayback(turns: Int = Int.MAX_VALUE) {
     var left = turns
     while (playbackQueued.isNotEmpty() && left-- > 0) playbackQueued.removeFirst().run()
@@ -51,9 +42,6 @@ internal class HeldPinRig(
   var platformMs: Long = FIRST_AT.inWholeMilliseconds
   private val queued = ArrayDeque<Runnable>()
 
-  /**
-   * Runs what was posted to the player's thread, and what that posts, as the thread gets to it.
-   */
   fun runQueued() {
     while (queued.isNotEmpty()) queued.removeFirst().run()
   }

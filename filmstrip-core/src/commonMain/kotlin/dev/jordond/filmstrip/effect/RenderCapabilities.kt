@@ -28,11 +28,6 @@ public class RenderCapabilities
     public val maxTextureSize: Int,
     public val features: Set<RenderFeature>,
   ) {
-    /**
-     * Checks for one capability.
-     *
-     * @return true when [feature] is available here.
-     */
     public fun has(feature: RenderFeature): Boolean = feature in features
 
     override fun toString(): String = "RenderCapabilities(api=$api, maxTextureSize=$maxTextureSize, features=$features)"

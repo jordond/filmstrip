@@ -36,12 +36,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Plans and exports through the engine with a stand-in ffprobe that hangs on one kind of read and hands every other
- * to the host's, so each read the engine makes past its deadline is shown to refuse the edit as timed out.
- *
- * Everything before the read under test runs under the real deadline. The deadline drops to [SHORT] only for it.
- */
 class FfmpegProbeDeadlineMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -69,7 +63,6 @@ class FfmpegProbeDeadlineMediaTest {
       refused.error shouldBe FilmstripError.TimedOut(ProbeOperation.SYNC_SAMPLE_READ, SHORT, expired)
     }
 
-  // A registered prober answers for the source, so the colour read is the only thing that reaches ffprobe.
   @Test
   fun `a colour read past its deadline refuses the edit`() =
     runTest(timeout = TEST_TIMEOUT) {
@@ -126,7 +119,6 @@ class FfmpegProbeDeadlineMediaTest {
     val SHORT = 500.milliseconds
     val GRACE = 200.milliseconds
 
-    // Room for the encoder ladder on a cold runtime, and short of the stand-in's sleep.
     val TEST_TIMEOUT = 2.minutes
   }
 }

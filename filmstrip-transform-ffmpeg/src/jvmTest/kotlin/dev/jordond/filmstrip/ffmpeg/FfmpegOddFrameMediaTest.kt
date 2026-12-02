@@ -45,12 +45,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Exports of a canvas crop and a scale over clips of different shapes, read back from the written file: the frame is
- * the one asked for whichever clip is first, and no edge row or column of it is a stray one.
- */
 class FfmpegOddFrameMediaTest : OddCropMediaCase() {
-  // The canvas and the frame's height give a frame of the aspect asked for, whichever clip is first.
   @Test
   fun `a canvas crop and a scale write the exact aspect's frame whichever clip comes first`() =
     runTest(timeout = TIMEOUT) {
@@ -83,7 +78,6 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
       withClue(failures.joinToString("\n")) { failures.isEmpty().shouldBeTrue() }
     }
 
-  // A composition of one clip has the frame it always had: its own canvas, scaled.
   @Test
   fun `a single clip under a canvas crop and a scale keeps its frame and its picture`() =
     runTest(timeout = TIMEOUT) {
@@ -98,8 +92,6 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
       source.delete()
     }
 
-  // The compositions an app renders: a crop to the aspect, the canvas of that aspect, then the frame's height, over
-  // clips that each need a different cut.
   @Test
   fun `an app's crop, canvas and scale over clips of different sizes export at the planned size`() =
     runTest(timeout = TIMEOUT) {
@@ -139,11 +131,6 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
       withClue(failures.joinToString("\n")) { failures.isEmpty().shouldBeTrue() }
     }
 
-  // The compositions an app failed on: a portrait and a landscape clip, and a 4K clip beside a small 4:3 one, under a
-  // canvas crop and a scale. The clips are white and the fill black, so a picture reaches the frame's edge on one axis
-  // and the fill on the other, or on both under a cut. Each writes the planned frame in either order, and no edge line
-  // differs from the line inside it, which a column or row of padding, or one the cut lost, would. A white clip is
-  // neutral in chroma, so a stray that only has the wrong chroma shows on a saturated red one.
   @Test
   fun `an app's mixed clips write one frame in either order with no stray edge column or row`() =
     runTest(timeout = TIMEOUT) {
@@ -189,8 +176,6 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
     return failures
   }
 
-  // The clip's own cut is odd, and the canvas it lands on carries it to a frame of its own size: the cut's last row
-  // has to survive the cut, the canvas and the scale, or the written frame's foot loses its white line.
   @Test
   fun `a clip cut to an odd height keeps its last row through a canvas and a scale`() =
     runTest(timeout = TIMEOUT) {
@@ -216,7 +201,6 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
       }
     }
 
-  // A clip that fills an odd frame overflows it, and what overflows is cut away down to the frame's own odd size.
   @Test
   fun `a clip that fills an odd frame is cut to the frame the plan sizes`() =
     runTest(timeout = TIMEOUT) {
@@ -236,8 +220,6 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
       withClue(failures.joinToString("\n")) { failures.isEmpty().shouldBeTrue() }
     }
 
-  // Every tape look pads an odd frame in 4:4:4 to keep its last row and column, and takes it back to 4:2:0. A saturated
-  // clip shows whether the pad kept the chroma of that last row and column or filled it in neutral.
   @Test
   fun `an odd frame under a tape look keeps the colour of its last row and column`() =
     runTest(timeout = TIMEOUT) {
@@ -254,9 +236,6 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
       }
     }
 
-  // The second clip is cut to the frame by a crop whose offset is odd: it scales to 640x430 and keeps rows 35 to 394 of
-  // them, which 4:2:0 would round to 34 with a crop that is not exact. A white line on each of those two rows has to
-  // land on the first and last row of the frame, read from the second clip's span.
   @Test
   fun `a clip that overflows the frame by an odd offset is cut at the row asked for`() =
     runTest(timeout = TIMEOUT) {

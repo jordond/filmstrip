@@ -25,13 +25,6 @@ import dev.jordond.filmstrip.sample.ui.Chip
 import dev.jordond.filmstrip.sample.ui.ChipGroup
 import dev.jordond.filmstrip.sample.ui.SwitchRow
 
-/**
- * The pan and zoom of [clip]: whether it runs, which of its two rectangles is on the stage, and how the travel
- * between them is paced.
- *
- * Picking a rectangle brings the playhead onto the clip and holds its frame still under the rectangle. Watch puts
- * the motion back.
- */
 @Composable
 internal fun KenBurnsSection(
   state: SampleAppState,
@@ -87,10 +80,6 @@ internal fun KenBurnsSection(
   }
 }
 
-/**
- * The rectangle of the selected clip's pan that [end] names, dragged over the stage, with the other end drawn
- * as a dashed outline under it.
- */
 @Composable
 internal fun VideoStageScope.PanOverlay(
   state: SampleAppState,
@@ -125,7 +114,6 @@ internal fun VideoStageScope.PanOverlay(
   )
 }
 
-// A ratio of one in frame fractions is the frame's own shape, whatever that is in pixels.
 private val FrameShaped = CropConstraint.FixedAspect(ratio = 1f, minWidth = CropOverlayDefaults.MinWidth)
 private val OUTLINE_WIDTH = 2.dp
 private val DASH = 8.dp

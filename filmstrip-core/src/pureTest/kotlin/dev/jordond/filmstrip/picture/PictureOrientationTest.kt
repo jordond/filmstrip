@@ -7,8 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
 class PictureOrientationTest {
-  // Each picture is written out the way EXIF describes its orientation showing the stored one, a b c over d e f, so
-  // every texel of every orientation is pinned and not only the corners a turn and a mirror can share.
   @Test
   fun everyOrientationShowsTheStoredTexelsWhereExifPutsThem() {
     for ((orientation, shown) in SHOWN) {
@@ -54,8 +52,6 @@ class PictureOrientationTest {
     }
   }
 
-  // Every channel of a texel carries its own value, so a reorder that split a texel or moved its channels apart reads
-  // back wrong.
   @Test
   fun sixteenBitSamplesMoveFourAtATime() {
     val rgba = ShortArray(24) { (STORED_TEXELS[it / 12][(it / 4) % 3].code * 100 + it % 4).toShort() }

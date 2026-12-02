@@ -20,10 +20,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A [Camcorder] counting frames on ffmpeg, where the frame count is a looped sidecar of its own, read against
- * [CamcorderOsd.rasterAt] wherever the count sits.
- */
 class FfmpegCamcorderLoopMediaTest {
   private val draw = FilterFrames()
 
@@ -100,10 +96,8 @@ class FfmpegCamcorderLoopMediaTest {
     const val CLIP_SECONDS = 3
     val RAMP = { x: Double -> doubleArrayOf(0.25 + x / 2, 0.5, 0.75 - x / 2) }
 
-    // Frame 15 of the first second, as far from a second as a frame gets.
     const val MID_SLOT = 15
 
-    // Mid second either side of the counter reaching 10:00:00, which it does two seconds in.
     const val BEFORE_TEN_SLOT = 45
     const val AFTER_TEN_SLOT = 75
   }

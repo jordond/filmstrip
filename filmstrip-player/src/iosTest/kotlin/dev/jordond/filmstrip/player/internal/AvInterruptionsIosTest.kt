@@ -13,12 +13,6 @@ import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerRateDidChangeReasonAppBackgrounded
 import kotlin.test.Test
 
-/**
- * The three occasions iOS raises, staged by posting the audio session and player notifications the system posts.
- *
- * Each posting carries the `userInfo` code the system puts on it, so what runs is the parsing in
- * `AvInterruptions.ios.kt` with no engine or media around it.
- */
 class AvInterruptionsIosTest {
   @Test
   fun `an audio session interruption that began interrupts playback`() {
@@ -64,7 +58,6 @@ class AvInterruptionsIosTest {
     interruptions.dispose()
   }
 
-  // How many interruptions one observer on a fresh player hears while post runs.
   private fun heardAfter(post: (AVPlayer) -> Unit): Int {
     val player = AVPlayer()
     var interrupted = 0

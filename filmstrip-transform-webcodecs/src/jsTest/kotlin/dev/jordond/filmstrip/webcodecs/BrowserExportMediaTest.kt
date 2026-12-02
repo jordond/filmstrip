@@ -24,13 +24,6 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * The whole published pipeline in a real browser: clips are synthesised, planned and exported
- * through the public facade, then decoded back through a reader that never saw the encoder.
- *
- * The assertions look at where a pixel landed, not only at how many there were. A frame counter
- * cannot tell an upside-down export from an upright one.
- */
 class BrowserExportMediaTest : BrowserExportCase() {
   @Test
   fun exportKeepsTheSourceUpright() =
@@ -56,9 +49,6 @@ class BrowserExportMediaTest : BrowserExportCase() {
   @Test
   fun cropKeepsTheRequestedRegionTheRightWayUp() =
     runTest {
-      // The built-in resolver builds a crop matrix as `offsetV = 1 - rect.bottom`, which is only the
-      // right region once the upload is flipped. Retaining filmstrip's top half has to come out as
-      // the source's top half, and nothing but it.
       val bytes = makeClip { _, y -> if (y < HALF) Rgb.Red else Rgb.Blue }
       val composition =
         Composition(
@@ -85,8 +75,6 @@ class BrowserExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // Halving reads as half the signal, not as a lifted black: an additive brightness of the same
-  // size would land this grey near white instead.
   @Test
   fun brightnessScalesEveryChannel() =
     runTest {
@@ -106,8 +94,6 @@ class BrowserExportMediaTest : BrowserExportCase() {
       }
     }
 
-  // The other color effects lower through the same uniform, so one that pivots rather than scales
-  // proves the whole matrix reached the shader and not only its diagonal.
   @Test
   fun contrastStretchesAboutMidGrey() =
     runTest {
@@ -163,9 +149,6 @@ class BrowserExportMediaTest : BrowserExportCase() {
 
   @Test
   fun compositorsAreHandedBack() {
-    // A browser keeps around sixteen live WebGL contexts, but headless Chrome evicts the oldest
-    // rather than refusing the next, so what this holds is only that the release path runs cleanly
-    // however many exports a page makes.
     repeat(CONTEXT_CHURN) { BrowserCompositor.create(64, 64, Fill.Black).release() }
   }
 

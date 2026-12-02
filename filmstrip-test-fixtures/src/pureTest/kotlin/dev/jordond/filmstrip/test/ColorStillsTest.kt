@@ -7,10 +7,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The HEIF and AVIF stills the fixtures write: the box layout, the colour boxes each picture names, and the
- * codestream behind them.
- */
 class ColorStillsTest : ColorPicturesCase() {
   @Test
   fun everyStillIsFtypThenMetaThenMdat() {
@@ -45,7 +41,6 @@ class ColorStillsTest : ColorPicturesCase() {
       withClue("$still extent offset") { offset shouldBe boxes.named("mdat").start }
       withClue("$still extent length") { length shouldBe boxes.named("mdat").end - offset }
       withClue("$still codestream") { bytes.copyOfRange(offset, offset + length) shouldBe still.codestream }
-      // Version and flags, then a two byte entry count ahead of the item entries.
       val item = heifBoxes(bytes, iinf.start + 6, iinf.end).single()
       withClue("$still infe version") { bytes.uInt8At(item.start) shouldBe 2 }
       withClue("$still infe item") { bytes.uInt16At(item.start + 4) shouldBe primary }
@@ -140,8 +135,6 @@ class ColorStillsTest : ColorPicturesCase() {
     for (picture in ColorPictures.AVIFS) {
       val codestream = picture.codestream()
 
-      // The sequence header OBU and its size come first, and the color range is the second highest bit of its
-      // last byte.
       withClue("$picture") {
         listOf(codestream.uInt8At(0), codestream.uInt8At(1)) shouldBe listOf(SEQUENCE_HEADER_OBU, 5)
       }
@@ -192,7 +185,6 @@ class ColorStillsTest : ColorPicturesCase() {
           vui.color?.matrix,
           vui.fullRange.takeIf { vui.videoSignalType },
         )
-      // Core reads the codestream only beside an nclx, so the picture is tagged again around its own configuration.
       val tagged =
         HeifStills.still(
           brand = "heic",

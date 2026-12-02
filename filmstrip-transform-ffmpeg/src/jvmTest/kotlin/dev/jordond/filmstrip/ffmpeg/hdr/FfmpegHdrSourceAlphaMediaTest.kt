@@ -30,13 +30,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Translucent solids ahead of an HDR clip on a kept grade, read back as ten-bit codes against where a blend in display
- * light puts them.
- *
- * Each blend cell of [HdrOverlayCells] is laid as a solid of the cell's color with its opacity as the alpha, over a
- * fill of the cell's background, and read against [HdrOverlayCells.Cell.codes].
- */
 class FfmpegHdrSourceAlphaMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -51,7 +44,6 @@ class FfmpegHdrSourceAlphaMediaTest {
   @Test
   fun `translucent solids on a PQ grade blend over a blurred cover in light`() =
     runTest(timeout = TIMEOUT) {
-      // Dimmed all the way, the cover is black, so each solid lands where it does over a black fill.
       val cells = HdrOverlayCells.BLENDS.filter { it.background == HdrOverlayCells.BLACK }
       val misses = missesOf(HdrTransfer.Pq, cells, Fill.Blurred(dim = 1f))
       withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
@@ -65,7 +57,6 @@ class FfmpegHdrSourceAlphaMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // The solids play one slot each in the order given, ahead of a slot of the HDR fixture that keeps the grade.
   private suspend fun missesOf(
     transfer: HdrTransfer,
     cells: List<HdrOverlayCells.Cell>,

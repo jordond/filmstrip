@@ -10,13 +10,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The shape of the tagged pictures' profiles and the PNGs that carry them.
- *
- * Each profile's header and tag table are read field by field, and each PNG is walked chunk by chunk to the
- * profile it embeds and the texel it is painted with. Each PNG also goes through the same profile reader a backend
- * uses, and its texel must land on the same light as it does through the profile itself.
- */
 class IccPicturesTest {
   @Test
   fun everyProfileDeclaresItsOwnSizeAndTheIccSignature() {
@@ -166,7 +159,6 @@ class IccPicturesTest {
     return chunks
   }
 
-  // Joins the blocks of a zlib stream that holds every block stored, the only kind pngOf writes.
   private fun storedInflate(zlib: ByteArray): ByteArray {
     var inflated = ByteArray(0)
     var offset = 2
@@ -201,19 +193,15 @@ class IccPicturesTest {
     const val HEADER_BYTES = 128
     const val TAG_ENTRY_BYTES = 12
 
-    // A curv's entry count and first entry, after its type and reserved bytes.
     const val CURVE_COUNT_OFFSET = 8
     const val CURVE_ENTRIES_OFFSET = 12
 
-    // 563/256, the u8Fixed8 nearest 2.2.
     const val GREY_GAMMA_U8_FIXED8 = 0x0233
 
     const val PNG_SIGNATURE_BYTES = 8
 
-    // A chunk's length, type and checksum around its data.
     const val CHUNK_OVERHEAD = 12
 
-    // The color type byte inside the IHDR data.
     const val COLOR_TYPE_OFFSET = 9
     const val RGBA = 6
     const val GREY_ALPHA = 4

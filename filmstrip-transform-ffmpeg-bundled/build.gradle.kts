@@ -2,8 +2,6 @@ plugins {
   id("filmstrip.library.jvm")
 }
 
-// Every platform bytedeco builds ffmpeg for. BundledBinaries names the same five, and its test fails when it names
-// one that is not here.
 val platforms = listOf("linux-arm64", "linux-x86_64", "macosx-arm64", "macosx-x86_64", "windows-x86_64")
 
 kotlin {
@@ -22,7 +20,6 @@ kotlin {
   }
 }
 
-// bytedeco's GPL build for the machine running the tests, or null where bytedeco has none.
 val gplPlatform: String? =
   run {
     val os = System.getProperty("os.name").lowercase()
@@ -47,8 +44,6 @@ dependencies {
 
 val jvmTest = tasks.named<Test>("jvmTest")
 
-// The Gpl classes need the GPL jar on the classpath, which would change what every other class here measures, so
-// they run in a task of their own after jvmTest.
 val jvmGplTest =
   tasks.register<Test>("jvmGplTest") {
     description = "Runs the tests that need bytedeco's GPL ffmpeg on the classpath."
@@ -64,7 +59,6 @@ jvmTest.configure {
   finalizedBy(jvmGplTest)
 }
 
-// These tests run the ffmpeg this module carries, which a FILMSTRIP_FFMPEG in the developer's shell would win over.
 tasks.withType<Test>().configureEach {
   doFirst {
     environment.remove("FILMSTRIP_FFMPEG")

@@ -1,17 +1,10 @@
 package dev.jordond.filmstrip.internal
 
-/**
- * Which artifact owns encoding on this target, and the call that registers it.
- *
- * @property artifact The Maven coordinate to add.
- * @property registration The builder call that registers it when discovery is off, without a receiver.
- */
 internal class ExportBackend(
   val artifact: String,
   val registration: String,
 )
 
-// Per-target because each target names its own engine artifact.
 internal expect val EXPORT_BACKEND: ExportBackend
 
 internal const val MEDIA3_ARTIFACT: String = "dev.jordond.filmstrip:filmstrip-transform-media3"

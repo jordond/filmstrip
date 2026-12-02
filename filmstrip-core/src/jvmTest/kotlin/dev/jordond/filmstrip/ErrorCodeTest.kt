@@ -12,11 +12,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Pins the `code` of every error arm. The `when` over [FilmstripError] names every arm, so a new one does not compile
- * until its code is written here. [PlaybackError] codes are a table, and the reflection checks fail when a member is
- * left out of the lists or the table.
- */
 class ErrorCodeTest {
   private val filmstripErrors: List<FilmstripError> =
     listOf(

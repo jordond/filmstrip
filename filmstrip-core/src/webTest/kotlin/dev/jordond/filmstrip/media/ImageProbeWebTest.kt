@@ -21,10 +21,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A browser is the other target core's own prober declines a container on, because it carries no
- * demuxer. A still needs none, so it is the one source that answers here.
- */
 class ImageProbeWebTest {
   @Test
   fun aStillInMemoryProbesToItsOwnBoundsAndItsDeclaredLength() =
@@ -33,8 +29,6 @@ class ImageProbeWebTest {
 
       val result = PlatformProber().probe(source)
 
-      // The type comes off the bytes' own header, so it is the one an object URL of the same bytes
-      // carries rather than nothing at all.
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedImageInfo(BMP)
     }
 
@@ -52,8 +46,6 @@ class ImageProbeWebTest {
       }
     }
 
-  // A phone stores a photo taken in portrait landscape, with a tag saying which way up it goes, so
-  // the bounds reported have to be the stored ones and the turn has to come off the tag.
   @Test
   fun aStillStoredSidewaysReportsItsStoredBoundsAndTheTurnItsTagAsksFor() =
     runTest {
@@ -78,9 +70,6 @@ class ImageProbeWebTest {
       }
     }
 
-  // Transpose mirrors as well as turning, and a browser applying it hands back the same swapped
-  // bounds a plain quarter turn does. Pinning it here rather than only over codedSizeOf is what says
-  // the decode and the read agree about the mirrored half of the range.
   @Test
   fun aMirroredStillReportsTheTurnItSharesWithItsUnmirroredTwin() =
     runTest {
@@ -93,7 +82,6 @@ class ImageProbeWebTest {
         expectedRotatedImageInfo(JPEG, MIRRORED_IMAGE_PROBE_ORIENTATION)
     }
 
-  // The length is the source's, not the file's, so two clips of the same photo report two lengths.
   @Test
   fun theLengthReportedIsTheOneTheSourceDeclares() =
     runTest {
@@ -122,8 +110,6 @@ class ImageProbeWebTest {
       PlatformProber().probe(source).shouldBeInstanceOf<ProbeResult.Failure>()
     }
 
-  // Everything that is not a still needs the demuxer the webcodecs module carries, so an instance
-  // with nothing registered names that artifact and the call that registers it.
   @Test
   fun aContainerOnAnEmptyBuilderNamesTheArtifactToAdd() =
     runTest {
@@ -149,14 +135,8 @@ class ImageProbeWebTest {
     }
 
   private companion object {
-    /**
-     * What a blob's own media type reduces to for the still both other targets call a bitmap.
-     */
     const val BMP = "bmp"
 
-    /**
-     * What a blob's own media type reduces to for the still the rotated fixture is built on.
-     */
     const val JPEG = "jpeg"
   }
 }

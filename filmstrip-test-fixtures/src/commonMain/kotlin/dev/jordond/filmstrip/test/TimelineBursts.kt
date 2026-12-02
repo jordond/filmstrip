@@ -10,24 +10,12 @@ import kotlin.math.sin
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * An audio effect that replaces what it is given with bursts of a tone laid out on the composition timeline.
- *
- * A burst of [TONE_HZ] at [amplitude] opens every [PERIOD] of composition time and lasts [LENGTH], with silence
- * between. Where a burst is heard in an export or a preview says which timeline position the backend handed the
- * kernel, and how loud it is says what ran after the effect.
- *
- * @property amplitude The peak of the tone, on the -1 to 1 scale.
- */
 @Poko
 public class TimelineBursts(
   public val amplitude: Float,
 ) : AudioEffectSpec {
   override val id: EffectId get() = ID
 
-  /**
-   * Builds the kernel for one stream at [format].
-   */
   public fun newKernel(format: AudioFormat): AudioKernel = BurstKernel(format, amplitude)
 
   public companion object {
@@ -36,9 +24,6 @@ public class TimelineBursts(
     public val PERIOD: Duration = 400.milliseconds
     public val LENGTH: Duration = 80.milliseconds
 
-    /**
-     * The composition time burst [index] opens at.
-     */
     public fun burstStart(index: Int): Duration = PERIOD * index
   }
 }

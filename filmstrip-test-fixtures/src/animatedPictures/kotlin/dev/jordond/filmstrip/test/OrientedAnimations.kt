@@ -3,30 +3,11 @@ package dev.jordond.filmstrip.test
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.test.AnimatedPictures.Op
 
-/**
- * The frames of [AnimatedPictures.SHARED] as an APNG or an animated WebP that carries an Exif orientation, so every
- * frame is stored one way and shown another.
- *
- * The canvas is wider than it is tall, so a quarter turn swaps its sides. A test turns the canvases
- * [AnimatedPictures.canvases] paints with the orientation function core shares and compares what a backend draws to it.
- * A GIF has no place for the tag, so only the two containers that have one are written.
- */
 public object OrientedAnimations {
-  /**
-   * The stored size of every frame, [AnimatedPictures.CANVAS].
-   */
   public val CANVAS: Size = AnimatedPictures.CANVAS
 
-  /**
-   * The operations every file holds, [AnimatedPictures.SHARED].
-   */
   public val OPS: List<Op> = AnimatedPictures.SHARED
 
-  /**
-   * An APNG of [OPS] whose `eXIf` chunk tags [exif].
-   *
-   * @param exif The value of tag 274, written as given.
-   */
   public fun apng(exif: Int): ByteArray {
     val file = AnimatedApngs.bytes(CANVAS, OPS)
     var at = PNG_SIGNATURE_SIZE
@@ -38,11 +19,6 @@ public object OrientedAnimations {
     return file.copyOfRange(0, at) + pngChunk("eXIf", exifTiff(exif)) + file.copyOfRange(at, file.size)
   }
 
-  /**
-   * An animated WebP of [OPS] whose `EXIF` chunk tags [exif].
-   *
-   * @param exif The value of tag 274, written as given.
-   */
   public fun webp(exif: Int): ByteArray {
     val file = AnimatedWebps.bytes(CANVAS, OPS)
     file[VP8X_FLAGS_AT] = (file[VP8X_FLAGS_AT].toInt() or EXIF_FLAG).toByte()
@@ -53,7 +29,6 @@ public object OrientedAnimations {
     return whole
   }
 
-  // A big-endian TIFF block whose only entry is the orientation.
   private fun exifTiff(exif: Int): ByteArray =
     ascii("MM") +
       byteArrayOf(0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, (exif ushr 8).toByte(), exif.toByte(), 0, 0) +

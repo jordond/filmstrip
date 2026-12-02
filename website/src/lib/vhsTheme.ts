@@ -1,9 +1,5 @@
 import type { ThemeRegistration } from 'shiki'
 
-/**
- * The Shiki theme the landing page's code cards use. Keywords are amber, strings cyan, numbers coral and
- * annotations muted, on a transparent ground so the card's own panel shows through.
- */
 export const vhsTheme: ThemeRegistration = {
   name: 'filmstrip-vhs',
   type: 'dark',

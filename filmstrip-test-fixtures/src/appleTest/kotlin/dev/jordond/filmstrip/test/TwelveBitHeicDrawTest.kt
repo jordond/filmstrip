@@ -37,14 +37,6 @@ import platform.ImageIO.CGImageSourceCreateWithData
 import platform.ImageIO.CGImageSourceGetPrimaryImageIndex
 import kotlin.test.Test
 
-/**
- * Pins that ImageIO's decode of a [HeicColorPictures.twelveBit] HEIC at limited range draws nothing into a sixteen-bit
- * bitmap, the way [AppleStillSamples.twelveBit] says, so a platform build that starts drawing it fails here.
- *
- * Each still is handed over through [heifWithExplicitCodestreamColor] under a matrix ImageIO reads, drawn over a
- * bitmap filled with one color, and read back at its centre. At limited range the fill is still there. At full range
- * the same still replaces it, which shows the draw itself works.
- */
 @OptIn(ExperimentalForeignApi::class)
 class TwelveBitHeicDrawTest {
   @Test
@@ -65,8 +57,6 @@ class TwelveBitHeicDrawTest {
     }
   }
 
-  // The sixteen-bit RGBA at the centre of a bitmap filled with one color, before and after the HEIC with nclx is
-  // drawn over it.
   @OptIn(BetaInteropApi::class)
   private fun drawnCentre(nclx: CicpTag): Pair<List<Int>, List<Int>> {
     val bytes = heifWithExplicitCodestreamColor(HeicColorPictures.twelveBit(nclx)).handed
@@ -106,7 +96,6 @@ class TwelveBitHeicDrawTest {
     const val CHANNELS = 4
     const val TEXEL_BYTES = 8uL
 
-    // BT.709, BT.601 and BT.2020 non-constant luminance, each one ImageIO reads, so the still is handed over as it is.
     val DRAWN_MATRICES = listOf(1, 6, 9)
   }
 }

@@ -9,9 +9,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-// Which source frame an output slot shows, derived once. Every backend draws this frame on a slot, in the file and in
-// the preview.
-
 /**
  * The index of the frame in [times] nearest [target], or null when [times] is empty.
  *

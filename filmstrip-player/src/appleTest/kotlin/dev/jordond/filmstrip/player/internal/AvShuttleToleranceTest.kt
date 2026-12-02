@@ -6,9 +6,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where the Apple engine lets a shuttle frame land, between the frame showing and the playhead.
- */
 class AvShuttleToleranceTest {
   @Test
   fun `a forward frame may land short of the playhead and never on the frame showing`() {

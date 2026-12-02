@@ -184,7 +184,6 @@ class FilmstripRegistrarTest {
     discover(Recording("test-discovered", resolver = discovered))
     val builder = FilmstripBuilder().install(Recording("test-installed", resolver = installed)).addEffectResolver(own)
 
-    // A later registration goes in front, and everything discovered sits behind the block's.
     repeat(2) {
       builder.components().effectResolvers shouldContainExactly listOf(own, installed, discovered)
     }

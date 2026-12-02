@@ -17,10 +17,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * The encoder ladder measured against the real toolchain, with the encoder list narrowed so each case
- * says which encoders were there to probe.
- */
 class FfmpegCapabilityProbeMediaTest {
   private val runtime = FfmpegRuntime.unshared(FfmpegConfig())
 
@@ -40,14 +36,12 @@ class FfmpegCapabilityProbeMediaTest {
       capabilities.concurrentSessionBudget shouldBe null
     }
 
-  // H.264 is not on the HDR ladder, so a build carrying only it has no encoder an HDR export opens.
   @Test
   fun `a build with no encoder on the hdr ladder cannot encode hdr`() =
     runTest {
       measured(narrowed(setOf("libx264"))).supportsHdrEncoding shouldBe false
     }
 
-  // A build without libx265 still lists it here, so the probe has to open it to find it cannot encode anything.
   @Test
   fun `hdr is answered by the encoder an hdr export opens`() =
     runTest {
@@ -64,8 +58,6 @@ class FfmpegCapabilityProbeMediaTest {
       }
     }
 
-  // Audio is read off the encoder list rather than probed, so it is the one answer a binary that will
-  // not start still gives.
   @Test
   fun `a binary that will not start encodes no video and no hdr`() =
     runTest {

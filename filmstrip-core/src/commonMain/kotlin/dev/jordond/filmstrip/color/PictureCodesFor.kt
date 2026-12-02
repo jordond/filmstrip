@@ -34,13 +34,6 @@ public fun pictureCodesFor(
   return search.nearest(search.approached(fill))
 }
 
-/**
- * Finds the codes whose light through [color] lies nearest [target], in cd/m2.
- *
- * A damped Gauss-Newton walk on the codes as real numbers gets close, its slopes measured across [SLOPE_STEP] codes,
- * and a walk of single codes then settles on the nearest code. Each walk is held to a fixed number of steps, so a
- * profile whose light folds back on itself still ends.
- */
 private class CodeSearch(
   private val color: PictureColor?,
   private val target: DoubleArray,
@@ -95,7 +88,6 @@ private class CodeSearch(
 
   private fun errorOf(codes: IntArray): Double = missOf(codes).sumOf { it * it }
 
-  // Each column is how the light moves for one code of its channel, measured over [SLOPE_STEP] codes inward.
   private fun slopesAt(codes: IntArray): DoubleArray {
     val here = lightOf(codes)
     val slopes = DoubleArray(9)
@@ -107,7 +99,6 @@ private class CodeSearch(
     return slopes
   }
 
-  // The step that takes [miss] to nothing through [slopes], damped so a channel the light does not move still solves.
   private fun solved(
     slopes: DoubleArray,
     miss: DoubleArray,

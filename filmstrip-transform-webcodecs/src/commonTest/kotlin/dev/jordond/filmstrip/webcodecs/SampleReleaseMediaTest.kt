@@ -28,12 +28,6 @@ import kotlin.js.Promise
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What happens to a decoded frame whose reader was cancelled while the decoder was still producing it,
- * read off a generated clip.
- *
- * mediabunny has no way to call a decode off, so the frame still arrives and has nobody to hand it to.
- */
 class SampleReleaseMediaTest {
   @Test
   fun aCancelledSampleAtReleasesTheFrameOnce() =
@@ -46,7 +40,6 @@ class SampleReleaseMediaTest {
       val job = launch(start = CoroutineStart.UNDISPATCHED) { returned = sampler.sampleAt(frameUs(MIDDLE)) }
       job.cancelAndJoin()
       released.first.await()
-      // A second decode behind this one proves the first has nothing further to deliver.
       sampler.sampleAt(frameUs(MIDDLE)).shouldNotBeNull().close()
 
       returned.shouldBeNull()
@@ -54,7 +47,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  // Before the first frame is the one place the sink answers with no frame at all.
   @Test
   fun aCancelledSampleAtThatFindsNoFrameReleasesNothing() =
     runTest {
@@ -86,8 +78,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  // The frames before the cancelled one were read normally, so a release that fired for those shows up
-  // as a wrong timestamp or a second entry.
   @Test
   fun aCancelledNextInTheMiddleOfAStreamReleasesThatFrameOnce() =
     runTest {
@@ -101,7 +91,6 @@ class SampleReleaseMediaTest {
       val job = launch(start = CoroutineStart.UNDISPATCHED) { returned = stream.next() }
       job.cancelAndJoin()
       released.first.await()
-      // The next step arrives after the cancelled one, so anything still owed has been delivered.
       iterator
         .next()
         .await()
@@ -118,8 +107,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  // A window that clears closes its stream in the same turn it cancels the pull. The close ends the
-  // iteration, so the pull answers done and the sink closes what it was holding.
   @Test
   fun aStreamClosedInTheSameTurnAsTheCancelLeavesNothingToRelease() =
     runTest {
@@ -159,7 +146,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  // mediabunny's own done step carries no value, so the guard only shows on a step that does.
   @Test
   fun aCancelledNextOnADoneStepCarryingAValueReleasesNothing() =
     runTest {
@@ -193,7 +179,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  // A stream from the sampler frees a late frame the same way the sampler's own read does.
   @Test
   fun aCancelledNextOnASamplerStreamUsesTheSamplersRelease() =
     runTest {
@@ -212,8 +197,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  // The audio stream's release is its own lambda, and the only way to watch it is on the class, since
-  // the late sample never reaches the test.
   @Test
   fun aCancelledNextOnAnAudioStreamClosesThatSampleOnce() =
     runTest {
@@ -231,7 +214,6 @@ class SampleReleaseMediaTest {
 
         val job = launch(start = CoroutineStart.UNDISPATCHED) { stream.next() }
         job.cancelAndJoin()
-        // The next pull answers after the cancelled one, so the late sample has landed by then.
         val following = stream.next().shouldNotBeNull()
         nextTurn()
 
@@ -245,7 +227,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  // The reader's own stream has its own release lambda, so it is watched on the class like the audio one.
   @Test
   fun aCancelledNextOnAReaderFrameStreamClosesThatFrameOnce() =
     runTest {
@@ -261,7 +242,6 @@ class SampleReleaseMediaTest {
 
         val job = launch(start = CoroutineStart.UNDISPATCHED) { stream.next() }
         job.cancelAndJoin()
-        // The next pull answers after the cancelled one, so the late frame has landed by then.
         val following = stream.next().shouldNotBeNull()
         nextTurn()
 
@@ -274,7 +254,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  // The first frame sits before the time asked for, so the pick is waiting on the second when the cancel lands.
   @Test
   fun aNearestPickCancelledOnItsSecondFrameReleasesTheFirstOnce() =
     runTest {
@@ -319,9 +298,6 @@ class SampleReleaseMediaTest {
       reader.close()
     }
 
-  /**
-   * Closes what it is handed, as production does, and remembers when each one was for.
-   */
   private class Released {
     val timestamps = mutableListOf<Double>()
     val first = CompletableDeferred<Unit>()

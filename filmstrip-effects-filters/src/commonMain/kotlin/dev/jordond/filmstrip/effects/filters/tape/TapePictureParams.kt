@@ -105,14 +105,6 @@ public class TapePictureParams private constructor(
    */
   @InternalFilmstripApi
   public companion object {
-    // The values a look at [level] on [stock] with [tracking] draws with. Strengths scale linearly, blur sigma
-    // included, so level 0 is the source and runs no tracking band. Event chances scale by level squared. Rates,
-    // cycles, and the shapes of streaks, bands and dropouts stay fixed. A rolling band's anchor counts from
-    // [scopeStart], the first frame of the scope the look is in, so it is the same band in whichever slot the scope
-    // sits. A look that has no [scopeStart], as one drawn from a preview's own clock has none, draws a band from tick
-    // 0 and draws a band that settles as it is once it has, gone. [colourShare] is the share of its colour loss the
-    // band keeps. [settleFrom] and [settleTo] are the strengths a settle runs between, which an event band's fade
-    // reads.
     internal fun at(
       level: Double,
       stock: PictureStock,
@@ -175,12 +167,6 @@ public class TapePictureParams private constructor(
       )
     }
 
-    /**
-     * The values [look] at [level] draws with in a scope whose first frame is at [scopeStart].
-     *
-     * A rolling band is at the top of the frame [Tracking.Rolling.at] after [scopeStart], and its colour loss follows
-     * [level] as [TapePictureRamp.colourShare] gives.
-     */
     internal fun at(
       level: Double,
       stock: PictureStock,
@@ -218,15 +204,10 @@ private class BandShape(
   val settle: TrackingSettle? = null,
 )
 
-// A tracking value as the decimal it was written as, so 0.2f reads as 0.2 on every platform.
 private fun Float.decimal(): Double = toString().toDouble()
 
-// The share of the chance's travel over a settle an event band takes to fade in or out, a quarter of it, ending no
-// later than the chance's end. A band that arrives last is whole when the settle ends, so a settled look is the plain
-// one. Smaller steps more on each tick: an ease in steps up to 16 / N of full strength, N the ticks of the settle.
 internal const val EVENT_FADE = 0.25
 
-// Strengths of a VHS tape at intensity 1, in fractions of the width or code values.
 private const val HALO_GAIN = 0.3
 private const val JITTER = 0.0002
 private const val WAVE = 0.0015

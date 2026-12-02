@@ -18,13 +18,6 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * Where a copy's video track ends, when the copy runs on to the end of its last source, or null when it does not.
- *
- * The container of a copy gives its last frame the time the frame before it lasted. A source whose last frame lasts
- * another time is only copied faithfully when the muxer is told where the track ends. A copy that stops short of its
- * source ends on the plan's grid instead, where [copiedVideoEndOf] puts it.
- */
 internal suspend fun ResolvedComposition.copiedVideoEnd(): Duration? {
   if (path != ExportPath.Copy) return null
   val track = tracks.lastOrNull { it.content != TrackContent.Audio } ?: return null
@@ -35,13 +28,6 @@ internal suspend fun ResolvedComposition.copiedVideoEnd(): Duration? {
   return last.span.start + (sourceEnd - last.start)
 }
 
-/**
- * Where [source]'s video track ends, which is its declared length or the end of its last sample when that runs longer,
- * or null when it cannot be read or the track declares a length past [copyEnd], which no copy ending there runs to.
- *
- * A muxer drops every sample past the end it is told, so a container declaring no length or a short one cannot set it.
- * Only the samples from the last sync sample on are read, and from the one before it when that leaves a single sample.
- */
 private suspend fun videoTrackEndOf(
   source: MediaSource,
   copyEnd: Duration,
@@ -74,7 +60,6 @@ private suspend fun videoTrackEndOf(
   }
 }
 
-// The time of every sample from the sync sample at or before time to the end of the track, in the order they are stored.
 private suspend fun MediaExtractorCompat.sampleTimesFrom(time: Long): List<Long> {
   seekTo(time, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
   val times = mutableListOf<Long>()
@@ -86,13 +71,6 @@ private suspend fun MediaExtractorCompat.sampleTimesFrom(time: Long): List<Long>
   return times
 }
 
-/**
- * Where a track ends in microseconds, given the length it declares and the [times] of its last samples in any order, or
- * null when neither says.
- *
- * The last sample ends one frame interval after it starts, the interval being the gap to the sample shown before it. A
- * lone sample has no interval and ends where it starts.
- */
 internal fun trackEndOf(
   declared: Long,
   times: List<Long>,

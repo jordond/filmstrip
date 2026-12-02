@@ -13,13 +13,6 @@ import androidx.compose.ui.input.key.type
 import dev.jordond.filmstrip.compose.ui.ComposedOverlayDefaults
 import kotlin.math.roundToInt
 
-/**
- * The editor's own key bindings. The keys that move, size and turn the selected element are the library's and are
- * listed by [ELEMENT_BINDINGS].
- *
- * @property keys The keys as the legend writes them.
- * @property does What the binding does, as the legend writes it.
- */
 internal enum class StoryShortcut(
   val keys: String,
   val does: String,
@@ -36,20 +29,11 @@ internal enum class StoryShortcut(
   Play("Space", "Play or pause"),
 }
 
-/**
- * One line of the legend for an input the library handles.
- *
- * @property keys The keys or the mouse action, as the legend writes it.
- * @property does What it does to the selected element.
- */
 internal class ElementBinding(
   val keys: String,
   val does: String,
 )
 
-/**
- * What the library's mouse and keyboard handling does to the selected element, with the step sizes it uses.
- */
 internal val ELEMENT_BINDINGS: List<ElementBinding> =
   listOf(
     ElementBinding(
@@ -69,10 +53,6 @@ internal val ELEMENT_BINDINGS: List<ElementBinding> =
     ElementBinding("Top handle", "Drag to turn"),
   )
 
-/**
- * The binding [event] presses, or null when it is not one of the editor's. Only a key going down counts, and Cmd
- * stands in for Ctrl.
- */
 internal fun shortcutOf(event: KeyEvent): StoryShortcut? {
   if (event.type != KeyEventType.KeyDown) return null
   val command = event.isCtrlPressed || event.isMetaPressed
@@ -116,12 +96,6 @@ internal fun shortcutOf(event: KeyEvent): StoryShortcut? {
   }
 }
 
-/**
- * Does what [shortcut] is bound to. With a tool open only Escape acts, so typing a caption never fires a binding.
- *
- * @param togglePlay Plays or pauses the preview.
- * @return Whether the binding did anything, which is whether the key press is spent.
- */
 internal fun StoryEditor.perform(
   shortcut: StoryShortcut,
   togglePlay: () -> Unit,
@@ -151,11 +125,6 @@ internal fun StoryEditor.perform(
   return true
 }
 
-/**
- * Reads the editor's key bindings off whatever holds the keyboard under this modifier.
- *
- * @param togglePlay Plays or pauses the preview.
- */
 internal fun Modifier.storyKeys(
   editor: StoryEditor,
   togglePlay: () -> Unit,

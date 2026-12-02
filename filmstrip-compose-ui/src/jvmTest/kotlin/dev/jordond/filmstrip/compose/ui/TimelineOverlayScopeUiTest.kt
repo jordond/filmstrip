@@ -31,9 +31,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every timeline here is 400 pixels wide on a density of one, with the default ruler over the default strip.
- */
 @OptIn(ExperimentalTestApi::class)
 class TimelineOverlayScopeUiTest {
   @Test
@@ -82,7 +79,6 @@ class TimelineOverlayScopeUiTest {
       position = 41.seconds
       waitForIdle()
 
-      // Recentred in the 400 pixel viewport once following is back on.
       timeline.scrollPx() shouldBe timeline.scale.xOf(41.seconds) - 200f
     }
 

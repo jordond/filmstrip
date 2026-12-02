@@ -66,25 +66,10 @@ import platform.Foundation.NSUUID
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.timeIntervalSinceDate
 
-/**
- * Why a clip's audio could not be rendered to a file.
- *
- * @property error What the export fails with.
- */
 internal class AudioStretchFailure(
   val error: FilmstripError,
 ) : Exception(error.message)
 
-/**
- * One laid clip whose audio is rendered to a file of its own.
- *
- * @property track The audio track of the clip's source.
- * @property path Where the file lands.
- * @property sampleRate The rate the file runs at, which is the output's.
- * @property channels How many channels the file holds, which is the output's.
- * @property effects The audio effects run over the clip's audio on its way into the file, first to last. Empty when
- * the file holds the clip's audio as its source has it.
- */
 internal class ClipAudioRender(
   val clip: ResolvedClip,
   val track: AVAssetTrack,
@@ -93,36 +78,13 @@ internal class ClipAudioRender(
   val channels: Int,
   val effects: List<ResolvedAudioEffect> = emptyList(),
 ) {
-  /**
-   * How many frames the file holds, the shared count for the clip's [ResolvedClip.outputDuration].
-   */
   val frames: Long get() = audioFramesOf(clip.outputDuration, sampleRate)
 
-  /**
-   * Whether the file holds float samples, which is what keeps a sample an effect wrote past full scale. A file with
-   * no effect in it holds 16-bit samples.
-   */
   val float: Boolean get() = effects.isNotEmpty()
 
-  /**
-   * The bytes one sample of the file takes.
-   */
   val bytesPerSample: Int get() = if (float) FLOAT_BYTES_PER_SAMPLE else INT16_BYTES_PER_SAMPLE
 }
 
-/**
- * The audio of every clip that is laid from a file of its own, rendered ahead of the composition and laid at speed 1.
- *
- * A clip at a speed other than 1 is rendered at that speed. With [bakesEffects] a clip with audio effects is rendered
- * too, at any speed, with the effects already run over it at the clip's place on the timeline. Every pass of a looping
- * track is a clip of its own here and gets a file of its own.
- *
- * Files land in a directory of their own under the root named at construction, which [discard] removes with everything
- * in it. The run owns an instance from before the first render until after the last read.
- *
- * @param bakesEffects Whether a clip's audio effects are run into its file. True for an export, which then puts no
- * tap under its reader. False for a preview, whose taps run them.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class StretchedAudio(
   root: String,
@@ -133,31 +95,15 @@ internal class StretchedAudio(
   private val directory = "${this.root}/$DIRECTORY_PREFIX${NSUUID().UUIDString}"
   private val rendered = mutableMapOf<ResolvedClip, AVAssetTrack>()
 
-  // An asset track only lasts as long as the asset it came from.
   private val assets = mutableListOf<AVURLAsset>()
 
-  /**
-   * The file [clip] lays instead of its source's audio, or null when it lays its source.
-   */
   fun trackOf(clip: ResolvedClip): AVAssetTrack? = rendered[clip]
 
-  /**
-   * Whether [resolved] lays a clip this instance may have to render, which is what makes an export start before it has
-   * written a frame.
-   */
   fun mayRender(resolved: ResolvedComposition): Boolean =
     resolved.output.audioFormat != null &&
       resolved.output.audioCodec != AudioCodec.None &&
       resolved.clipsToRender().isNotEmpty()
 
-  /**
-   * Renders the audio of every clip of [resolved] that is laid from a file, once per laid clip.
-   *
-   * A clip whose source has no audio has nothing to render and takes its empty time as usual.
-   *
-   * @param bytesRoot The directory an in-memory source lands under.
-   * @throws AudioStretchFailure When a clip's audio could not be read, rendered or written.
-   */
   suspend fun renderAll(
     resolved: ResolvedComposition,
     bytesRoot: String,
@@ -193,16 +139,12 @@ internal class StretchedAudio(
       .filter { it.source.heldFor == null }
       .filter { it.speed != 1.0 || (bakesEffects && it.audioEffects.isNotEmpty()) }
 
-  /**
-   * Removes every file this instance rendered. Safe to call when nothing was.
-   */
   fun discard() {
     rendered.clear()
     assets.clear()
     NSFileManager.defaultManager.removeItemAtPath(directory, error = null)
   }
 
-  // A killed process never reaches its discard. Anything newer than the cutoff may belong to an export still running.
   private fun sweepAbandoned() {
     val manager = NSFileManager.defaultManager
     val now = NSDate()
@@ -258,21 +200,12 @@ internal class StretchedAudio(
   }
 
   companion object {
-    /**
-     * What every directory of rendered audio is named from.
-     */
     const val DIRECTORY_PREFIX: String = "filmstrip-stretch-"
 
     private const val ABANDONED_AFTER_SECONDS = 24.0 * 60.0 * 60.0
   }
 }
 
-/**
- * The settings a clip's source audio is decoded with on its way into its file.
- *
- * Non-interleaved float at the output's rate, which is the layout [AVAudioFormat]'s standard format holds, so a sample
- * buffer copies straight across.
- */
 internal fun stretchReaderSettings(
   sampleRate: Int,
   channels: Int,
@@ -287,28 +220,6 @@ internal fun stretchReaderSettings(
     AVLinearPCMIsNonInterleavedKey to true,
   )
 
-/**
- * Renders [render]'s clip into its file, at the clip's speed and with [ClipAudioRender.effects] run over it.
- *
- * The source is read through an `AVAssetReader` one decoded buffer at a time and the output goes to disk in fixed
- * blocks, so memory use does not grow with the clip. A clip at a speed other than 1 goes through `AVAudioEngine`
- * manual rendering and `AVAudioUnitTimePitch`, with the clip's speed as the rate and the pitch left where the source
- * has it. A clip at speed 1 is read straight from the decoder.
- *
- * The effects then run in a [KernelChain] that starts on the timeline frame the clip is laid at, so a kernel is handed
- * the composition's own positions. The chain takes the kernels' latency out of the head and what they still hold is
- * drained at the end, which keeps the clip's audio on its frames.
- *
- * The file holds exactly [ClipAudioRender.frames] frames. A source that ends before that is padded with silence, which
- * the effects still run over. The time pitch unit carries on flushing its window past the end of its input and runs
- * on in silence after that, and all of it past that count is left out.
- *
- * Cancelling stops the render between blocks and stops a read in progress, and leaves the partial file for
- * [StretchedAudio.discard].
- *
- * @throws AudioStretchFailure When the source could not be read, the engine or the file refused a block, or an effect
- * threw.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal suspend fun renderClipAudio(render: ClipAudioRender): Unit =
   withContext(Dispatchers.IO) {
@@ -360,14 +271,12 @@ internal suspend fun renderClipAudio(render: ClipAudioRender): Unit =
         file.write(block)
       }
     } finally {
-      // The one call to cancelReading, since two at once tear the reader's outputs down twice.
       withContext(NonCancellable) { stopsReading.cancelAndJoin() }
       engine?.stop()
       file?.close()
     }
   }
 
-// Starts this engine rendering what the feed hands it through a time pitch unit at the clip's speed.
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private fun AVAudioEngine.stretches(
   feed: DecodedFeed,
@@ -405,13 +314,6 @@ private fun AVAudioEngine.renderBlock(
   }
 }
 
-/**
- * Runs a clip's audio effects over the blocks on their way into its file.
- *
- * The kernels work at the file's rate and channel count, from the timeline frame the clip is laid at.
- *
- * @throws AudioStretchFailure From any call, when a kernel threw.
- */
 @OptIn(ExperimentalForeignApi::class)
 private class BakedEffects(
   render: ClipAudioRender,
@@ -429,10 +331,6 @@ private class BakedEffects(
       )
     }
 
-  /**
-   * Runs the effects over [block] in place. The block comes back shorter, or empty, while the kernels hold frames
-   * back at the head of the clip.
-   */
   fun process(block: AVAudioPCMBuffer) {
     val frames = block.frameLength.toInt()
     val planes = block.floatChannelData ?: return
@@ -443,11 +341,6 @@ private class BakedEffects(
     store(block, running { chain.process(samples, frames) })
   }
 
-  /**
-   * Fills [block] with the next frames the kernels still hold once the clip's last frame has gone in.
-   *
-   * @return false when nothing is left, with [block] empty.
-   */
   fun drain(block: AVAudioPCMBuffer): Boolean {
     val frames = running { chain.drain(samples, RENDER_BLOCK_FRAMES.toInt()) }
     store(block, frames)

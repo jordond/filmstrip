@@ -28,10 +28,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports asked for under and above the smallest frame each VideoToolbox encoder opens a session at, read back at the
- * size the planner settled on.
- */
 class AppleMinFrameHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
@@ -97,7 +93,6 @@ class AppleMinFrameHardwareTest {
     return expected
   }
 
-  // The smallest height whose frame, at the fixture's shape, has both sides on the floor.
   private suspend fun heightReaching(encoder: VideoEncoderCapability): Int {
     val source = shape()
     val forWidth = (encoder.minSize.width * source.height.toFloat() / source.width).roundToInt()

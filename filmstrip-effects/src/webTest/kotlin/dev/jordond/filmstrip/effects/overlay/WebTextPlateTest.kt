@@ -19,13 +19,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * How the browser's text raster stores a translucent plate.
- *
- * The raster lays the plate's straight color into sixteen-bit samples, so every plate is read against the
- * [straightSampleTolerance] bound at color equal to its alpha and at color apart from it. An eight-bit canvas, the
- * store the raster drew to before, is read the same way and falls outside it at color apart from its alpha.
- */
 @OptIn(ExperimentalWasmJsInterop::class)
 class WebTextPlateTest {
   @Test
@@ -60,8 +53,6 @@ class WebTextPlateTest {
     }
   }
 
-  // The canvas stores eight-bit codes premultiplied and reads them back divided out, which is what the raster drew to
-  // before it laid the plate itself.
   @Test
   fun anEightBitCanvasPlateFallsOutsideTheSixteenBitBound() {
     for (plate in EIGHT_BIT_MISSES) {
@@ -112,7 +103,6 @@ class WebTextPlateTest {
     overlay.source.shouldBeInstanceOf<OverlaySource.Samples>().samples shouldBe raster.samples
   }
 
-  // The color may land one sample over its alpha off, and the alpha is laid exactly so it lands within one sample.
   private fun assertStoredStraight(plate: Int) {
     val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = plate), FRAME)
     val alpha = codeOf(plate, ALPHA_SHIFT)
@@ -138,7 +128,6 @@ class WebTextPlateTest {
     return (0 until 3).maxOf { abs(read[it] - authored[it]) }
   }
 
-  // The red of a grey plate filled on an eight-bit canvas and read back, widened to its sample.
   private fun eightBitCanvasRead(plate: Int): Int {
     val context = OffscreenCanvas(1, 1).getContext(CONTEXT_2D).shouldNotBeNull()
     val code = codeOf(plate, RED_SHIFT)
@@ -181,20 +170,14 @@ class WebTextPlateTest {
 
     const val GREY = 0xFF808080.toInt()
 
-    // Color equal to alpha, and color apart from it so a swapped channel reads off.
     val PLAN_PLATES = listOf(0x80808080.toInt(), 0x40C8C8C8)
 
-    // Chrome's eight-bit canvas stores color 0x80 at alpha 0x80 as 64 and divides it back to 0x80 exactly, so only the
-    // color apart from its alpha tells that store from a sixteen-bit one.
     val EIGHT_BIT_MISSES = listOf(0x40C8C8C8)
 
-    // Every seventeenth code, so the sweep takes sixteen colors from 0 to 255 and fifteen alphas from 17 to 255. An
-    // alpha of 0 leaves no color to store.
     const val SWEEP_STEP = 17
 
     const val HALF = 0x80
 
-    // A capital stems many texels wide, so some texels are wholly covered.
     const val BIG = 0.3f
 
     const val CHANNELS = 4

@@ -6,9 +6,6 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What a [Digicam] declares to the planner and the figures its controls turn into.
- */
 class DigicamTest {
   @Test
   fun `declares its place beneath overlays and that it needs SDR`() {

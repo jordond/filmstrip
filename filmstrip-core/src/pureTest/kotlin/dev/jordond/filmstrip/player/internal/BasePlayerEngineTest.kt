@@ -55,7 +55,6 @@ class BasePlayerEngineTest {
     listener.seekCompletions.map { it.position } shouldBe listOf(500.milliseconds)
     listener.positions.last() shouldBe 500.milliseconds
 
-    // 650 is replaced before the platform reaches it, so it reports what it asked for and moves no playhead.
     engine.seekTo(610.milliseconds, SeekAccuracy.Exact)
     engine.seekTo(650.milliseconds, SeekAccuracy.Exact)
     engine.seekTo(690.milliseconds, SeekAccuracy.Exact)
@@ -70,8 +69,6 @@ class BasePlayerEngineTest {
     listener.positions.last() shouldBe 680.milliseconds
   }
 
-  // A relaxed seek reads the slot it asked for while in flight, then moves once to where the platform landed, here a
-  // sync sample before it. Nothing after the landing reads the requested slot again.
   @Test
   fun `a relaxed seek holds the requested slot then moves once to an earlier landing`() {
     engine.becomeReady(10.seconds)
@@ -91,8 +88,6 @@ class BasePlayerEngineTest {
     engine.reported shouldBe 1000.milliseconds
   }
 
-  // A backend that reaches Ready before the item is seekable says Ready again once it is. The
-  // status has not moved, so an early return would strand the queued seek.
   @Test
   fun `a repeated ready status still releases a seek that was waiting on seekability`() {
     engine.platform.isReady = false
@@ -109,8 +104,6 @@ class BasePlayerEngineTest {
     listener.states.last().isSeeking shouldBe false
   }
 
-  // A listener that changes an axis from inside onStateChanged used to leave every later listener
-  // holding the state from before its change.
   @Test
   fun `a listener that reacts by changing state leaves no sibling behind`() {
     val reactor = FakePlayerEngine(TestScope())
@@ -234,9 +227,6 @@ class BasePlayerEngineTest {
     listener.seekCompletions.size shouldBe 2
   }
 
-  // The awkward one: the finger lifts while a relaxed seek is still in flight, so the exact settle
-  // queues behind it. Four requests reach the chase, three from seekTo and one from endScrub, and
-  // all four have to complete.
   @Test
   fun `a scrub ending while a relaxed seek is outstanding still completes every request`() {
     engine.becomeReady(10.seconds)
@@ -295,8 +285,6 @@ class BasePlayerEngineTest {
     listener.states.last().playWhenReady shouldBe false
   }
 
-  // Audio focus loss and the output route going away arrive together often enough that a UI would
-  // otherwise show the same interruption twice.
   @Test
   fun `a second occasion reporting the same intent emits nothing`() {
     engine.becomeReady(10.seconds)
@@ -315,9 +303,6 @@ class BasePlayerEngineTest {
     listener.previewInfo shouldBe listOf(PREVIEW_INFO)
   }
 
-  // A surface is built after the composition is loaded as often as before it, and it sizes itself
-  // off this. A listener that had to wait for the next load would draw at the wrong aspect until
-  // the edit changed.
   @Test
   fun `a listener registering afterwards is replayed the preview info that already went out`() {
     engine.publishPreviewInfo(PREVIEW_INFO)

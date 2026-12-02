@@ -39,15 +39,8 @@ public class Invert(
  */
 public fun EffectsBuilder.invert(amount: Float = 1f): EffectsBuilder = add(Invert(amount))
 
-/**
- * The blend a backend actually applies, computed here so all four apply the same number.
- */
 internal val Invert.mix: Float get() = amount.coerceIn(0f, 1f)
 
-/**
- * The matrix behind an inversion: each channel scaled by `1 - 2 * amount` and lifted by `amount`,
- * which is the identity at zero and `1 - v` at one.
- */
 internal val Invert.matrix: ColorMatrix
   get() {
     val slope = 1f - 2f * mix

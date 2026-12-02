@@ -14,9 +14,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * HEIF grids held under the picture ceiling, read back through core.
- */
 class HeifAssemblyTest {
   private val tile = ColorPictures.NCLX_BT709_LIMITED.thumbnail()
 
@@ -30,7 +27,6 @@ class HeifAssemblyTest {
   @Test
   fun aGridAtTheCeilingReadsAndOneRowOfTilesPastIsRefused() {
     val width = 16384
-    // Two tiles in one column and the picture they make, as tall as both, held together.
     val rows = (PICTURE_PEAK_CEILING / (ASSEMBLY_TEXEL_BYTES * width) / 4).toInt()
     val at = { high: Int -> grid(Size(width, high), columns = 1, rows = 2) }
     read(at(rows)).peakBytes shouldBe PICTURE_PEAK_CEILING

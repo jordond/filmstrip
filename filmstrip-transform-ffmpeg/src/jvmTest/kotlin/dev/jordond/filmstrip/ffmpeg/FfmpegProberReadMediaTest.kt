@@ -60,9 +60,6 @@ private fun vp9AlphaClip(): File {
   return file
 }
 
-/**
- * What [FfmpegProber] reports once a real ffprobe has read the file.
- */
 class FfmpegProberReadMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -78,7 +75,6 @@ class FfmpegProberReadMediaTest {
       info.audio.shouldNotBeNull().sampleRate shouldBe 48_000
     }
 
-  // ffprobe prints the length to six decimals, so a microsecond is as close as its figure can get.
   @Test
   fun `a primed audio file reports the length its movie header gives`() =
     runTest(timeout = TIMEOUT) {
@@ -95,7 +91,6 @@ class FfmpegProberReadMediaTest {
       }
     }
 
-  // ffprobe leaves a fragmented file's edit list out of its length, so this reads 1600 samples long without core's.
   @Test
   fun `a fragmented file with an edit reports the length its fragments present`() =
     runTest(timeout = TIMEOUT) {
@@ -180,8 +175,6 @@ class FfmpegProberReadMediaTest {
       opaque.video.shouldNotBeNull().hasAlpha shouldBe false
     }
 
-  // ffmpeg's native VP9 decoder drops the alpha a WebM keeps beside the picture, so ffprobe names an opaque format and
-  // the clip reads as opaque, the limit the docs name.
   @Test
   fun `a vp9 clip tagged with alpha reads as opaque`() =
     runTest(timeout = TIMEOUT) {
@@ -265,8 +258,6 @@ class FfmpegProberReadMediaTest {
       runtime.sdColorSpawns shouldBe 1
     }
 
-  // The runtime outlives every engine in the process, so a refusal it held on to would stay a refusal after the file
-  // turned up.
   @Test
   fun `a file that could not be read is read again once it is there`() =
     runTest(timeout = TIMEOUT) {

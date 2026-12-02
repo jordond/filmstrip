@@ -48,13 +48,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A preview frame read against the frame its export wrote, on a picture that moves and fills the chroma range.
- *
- * Each export runs at a bitrate that leaves only encoder loss between the two, and every speed reads against the same
- * floors as speed 1. The peak is read as well as the PSNR, since a caption or a picture covers too little of a frame to
- * pull the PSNR of a 10-bit encode down.
- */
 class FfmpegPreviewFormatMediaTest {
   private val frames = FilterFrames()
 
@@ -104,7 +97,6 @@ class FfmpegPreviewFormatMediaTest {
       assertShownAsWritten(frames.composition(listOf(clip), listOf(halfPicture)))
     }
 
-  // The overlay stays in the graph either side of its window, and its RGB round trip reaches those frames in both.
   @Test
   fun `a shut overlay shows the frame its export writes either side of its window`() =
     runTest(timeout = TIMEOUT) {
@@ -265,13 +257,9 @@ class FfmpegPreviewFormatMediaTest {
       if (it == "[$SHOWN]") "[$GRAPH_OUT]" else it.replace(";[$GRAPH_OUT]format=pix_fmts=$WRITTEN[$SHOWN]", "")
     }
 
-  // The sink an export has for its encoder, in place of the pump's RGBA.
   private fun asWritten(command: List<String>): List<String> =
     command.map { if (it == PREVIEW_PIXEL_FORMAT) WRITTEN else it }
 
-  /**
-   * How far encoder loss alone parts a preview from its export.
-   */
   private class EncoderLoss(
     val minPsnrDb: Double,
     val maxPeak: Int,
@@ -301,9 +289,6 @@ class FfmpegPreviewFormatMediaTest {
         32.0 to TimeRange.of(Duration.ZERO, 8.seconds),
       )
 
-    // 200 Mbps at this size sits at the top of the encoder's range on 8-bit, reading 61.2 dB and peaking at 5 on both
-    // ffmpeg builds. HEVC at 720p stays further off on 10-bit, reading 52.0 dB and peaking at 8 on 9.0.2, and 53.5 dB
-    // and peaking at 5 on 8.0.1. Without the end format a composition grade reads 49.8 dB and a caption peaks at 161.
     val SDR_FLOOR = EncoderLoss(minPsnrDb = 60.0, maxPeak = 6)
     val HDR_FLOOR = EncoderLoss(minPsnrDb = 51.0, maxPeak = 8)
     const val WIDTH = 320

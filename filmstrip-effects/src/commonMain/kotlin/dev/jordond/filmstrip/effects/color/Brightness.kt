@@ -45,12 +45,6 @@ public class Brightness(
  */
 public fun EffectsBuilder.brightness(factor: Float): EffectsBuilder = add(Brightness(factor))
 
-/**
- * The multiplier a backend actually applies, computed here so all four apply the same number.
- */
 internal val Brightness.scale: Float get() = factor.coerceAtLeast(0f)
 
-/**
- * The matrix behind a brightness: the scale on every channel and nothing else.
- */
 internal val Brightness.matrix: ColorMatrix get() = scaleMatrix(scale, scale, scale)

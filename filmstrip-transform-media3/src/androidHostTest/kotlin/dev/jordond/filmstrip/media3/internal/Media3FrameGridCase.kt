@@ -50,17 +50,12 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the media3 frame grid suites share: the tracks they lower, and the readers that turn a lowered
- * sequence into the items and times it holds.
- */
 abstract class Media3FrameGridCase {
   @BeforeTest
   fun stubAndroid() {
     mockkStatic(Uri::class)
     every { Uri.fromFile(any()) } returns mockk(relaxed = true)
     every { Uri.parse(any()) } returns mockk(relaxed = true)
-    // The mixer a run of clips takes keeps its matrices in a SparseArray, which the host's stubs throw from.
     mockkConstructor(SparseArray::class)
     every { anyConstructed<SparseArray<Any>>().put(any(), any()) } just runs
   }
@@ -73,10 +68,6 @@ abstract class Media3FrameGridCase {
   internal fun ResolvedComposition.lower(vararg read: Pair<ResolvedClip, FrameBounds>): List<EditedMediaItemSequence> =
     toMedia3(boundsOf(this, *read)).sequences
 
-  /**
-   * What the driver would read for every clip of [composition] off a 30 fps source, with [read] in place of that for
-   * the clips it names.
-   */
   internal fun boundsOf(
     composition: ResolvedComposition,
     vararg read: Pair<ResolvedClip, FrameBounds>,
@@ -90,7 +81,6 @@ abstract class Media3FrameGridCase {
     )
   }
 
-  // What the walk reads off a source of SOURCE_LENGTH, from the sample before [start] to two past [end].
   internal fun samplesAround(
     start: Duration,
     end: Duration,
@@ -101,7 +91,6 @@ abstract class Media3FrameGridCase {
     return (from..to).map(::sample)
   }
 
-  // What the walk reads around [start] and [end], stopping on the sample after the last or at the end of SOURCE_LENGTH.
   internal fun readAround(
     start: Duration,
     end: Duration,
@@ -110,11 +99,9 @@ abstract class Media3FrameGridCase {
     return FrameBounds(samples, sampleAtOrAfter(samples.last() + 1.microseconds).coerceAtMost(SOURCE_LENGTH))
   }
 
-  // A source whose container ends at [end], which is every sample before it.
   internal fun sourceEndingAt(end: Duration): FrameBounds =
     FrameBounds((0L..end.inWholeMicroseconds * SOURCE_RATE / MICROS_PER_SECOND).map(::sample).filter { it < end }, end)
 
-  // The sample the shared rule picks for [slot] of [clip].
   internal fun shownAt(
     clip: ResolvedClip,
     slot: Long,
@@ -125,7 +112,6 @@ abstract class Media3FrameGridCase {
     return samples[checkNotNull(nearestSourceFrame(samples, time))]
   }
 
-  // The source's samples sit on its own 30 fps ladder, each at k * 1/30 s in whole microseconds.
   internal fun sample(index: Long): Duration = (index * MICROS_PER_SECOND / SOURCE_RATE).microseconds
 
   internal fun sampleAtOrAfter(time: Duration): Duration {
@@ -241,7 +227,6 @@ abstract class Media3FrameGridCase {
     val FRAME = Size(320, 180)
     val SOURCE_LENGTH = 4.seconds
 
-    // Off a whole millisecond, so a window clipped in milliseconds reads differently from one in microseconds.
     val TRIM_START = 250.milliseconds + 250.microseconds
 
     const val SOURCE_RATE = 30L

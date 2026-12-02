@@ -8,12 +8,6 @@ import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * The one check every backend with a filesystem runs on a destination before it writes, read against real directories.
- *
- * A relative destination is created under the working directory, wherever the test runs from, so the bare name and the
- * nested path are both read the way a backend reads them.
- */
 class SinkParentJvmTest {
   private val root: File = createTempDirectory("filmstrip-sink-parent").toFile()
   private val relative = File("filmstrip-sink-parent-${Random.nextLong(0, Long.MAX_VALUE)}")

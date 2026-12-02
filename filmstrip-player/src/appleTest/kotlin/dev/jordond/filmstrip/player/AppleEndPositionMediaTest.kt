@@ -12,12 +12,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * Where the AVFoundation engine reads once it has played to the end of an edit no tick of the item's clock lands on.
- *
- * The item counts in ticks of the media timescale, so it stops on the tick nearest the end of the edit, and the shared
- * contract suite only plays an edit that ends on one.
- */
 class AppleEndPositionMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -35,7 +29,6 @@ class AppleEndPositionMediaTest {
   }
 
   private companion object {
-    // A third of a tick at 3600 ticks a second, which the item's clock rounds away.
     val OFF_TICK = 100.microseconds
   }
 }

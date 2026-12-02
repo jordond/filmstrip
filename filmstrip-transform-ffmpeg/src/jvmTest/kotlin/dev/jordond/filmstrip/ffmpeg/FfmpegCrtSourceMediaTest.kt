@@ -17,11 +17,6 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Reads a [Crt] against the signal where a source's format or colour could take it off.
- *
- * The fragment's conversions are written from 8 bit limited BT.709 codes, whatever a clip's chain hands it.
- */
 class FfmpegCrtSourceMediaTest {
   private val draw = FilterFrames()
 

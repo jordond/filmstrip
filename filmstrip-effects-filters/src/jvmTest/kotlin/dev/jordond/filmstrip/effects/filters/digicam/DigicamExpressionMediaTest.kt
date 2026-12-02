@@ -10,11 +10,6 @@ import io.kotest.matchers.shouldBe
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 
-/**
- * Runs [DigicamExpressions.noiseBand] through ffmpeg's own `geq` and reads it back against [DigicamSignal.chromaAt].
- *
- * The ffmpeg is [hostFfmpeg], the one the build declares as this suite's input.
- */
 class DigicamExpressionMediaTest {
   @Test
   fun `the geq noise equals chromaAt on a mid-range grid`() {

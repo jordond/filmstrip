@@ -32,7 +32,6 @@ class TimeStretchTest {
     }
   }
 
-  // A tone in phase across every grain leaves no step between one sample and the next larger than the tone's own.
   @Test
   fun aToneRunsWithoutAClickAtEverySpeed() {
     SPEEDS.forEach { speed ->
@@ -62,8 +61,6 @@ class TimeStretchTest {
     output.toList().drop(input.size).all { it == 0f } shouldBe true
   }
 
-  // Every grain reads only source it waited for, so how the input and the pulls were cut cannot move a sample. The
-  // stated tolerance is zero.
   @Test
   fun slicingTheInputAndThePullsGivesTheSameOutputAsOnePass() {
     SPEEDS.forEach { speed ->
@@ -102,7 +99,6 @@ class TimeStretchTest {
     output[1].dominantHz(RATE) shouldBe (RIGHT_HZ plusOrMinus DOMINANT_STEP_HZ)
   }
 
-  // A source that stops short of what it promised runs out into silence instead of repeating its last grain.
   @Test
   fun aSourceThatStopsEarlyRunsOutIntoSilence() {
     val input = toneOf(TONE_HZ, RATE / 2, RATE)
@@ -115,7 +111,6 @@ class TimeStretchTest {
     output.rms(from = output.size - SILENT_TAIL) shouldBe (0.0 plusOrMinus SILENCE_RMS)
   }
 
-  // At a high speed most of the source sits between grains, and a caller is told so it can move past it uncopied.
   @Test
   fun skippedInputGivesTheSameOutputAsCopiedInput() {
     val speed = 32.0
@@ -183,14 +178,12 @@ class TimeStretchTest {
     return output
   }
 
-  // A rising sweep, so a grain read from the wrong place reads a different frequency and shows up in a comparison.
   private fun chirpOf(frames: Int): FloatArray =
     FloatArray(frames) {
       val seconds = it.toDouble() / RATE
       (0.5 * sin(2.0 * PI * (CHIRP_FROM_HZ * seconds + CHIRP_RATE * seconds * seconds))).toFloat()
     }
 
-  // Enough source that the output runs long enough to read a pitch from, whichever way the speed goes.
   private fun sourceFramesFor(speed: Double): Int = (RATE * maxOf(speed / 4.0, 0.25)).roundToInt()
 
   private fun expectedFrames(

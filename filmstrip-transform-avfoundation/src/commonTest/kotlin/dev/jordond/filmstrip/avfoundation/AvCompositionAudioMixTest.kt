@@ -10,10 +10,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The audio mix the lowering builds: none at unity, and a ramp per segment of each clip's gain curve
- * otherwise.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AvCompositionAudioMixTest : AvCompositionCase() {
   @Test
@@ -40,10 +36,6 @@ class AvCompositionAudioMixTest : AvCompositionCase() {
       ramp.rangeLength shouldBe 500.milliseconds
     }
 
-  // AVFoundation interpolates from a volume point to whatever point comes next, so a constant
-  // written as a bare point slides across its own clip the moment the clip behind it sits at
-  // another level. The two levels here are far enough apart for the slide to show at the middle of
-  // either span.
   @Test
   fun `holds each constant clip's own level across its own span`() =
     runTest {
@@ -83,10 +75,6 @@ class AvCompositionAudioMixTest : AvCompositionCase() {
       }
     }
 
-  // The mapping from a curve's own time onto the composition timeline has to add the clip's
-  // placement, not just carry the segment's own times across. The ramping clip sits second, behind
-  // a 300ms clip, so a formula that dropped the placement, or used it in place of the segment's own
-  // time, lands on the wrong instant here even though both agree at a clip's own start.
   @Test
   fun `ramps a clip's gain across the audio mix at the breakpoints its own curve holds`() =
     runTest {
@@ -123,8 +111,6 @@ class AvCompositionAudioMixTest : AvCompositionCase() {
       secondLeg.rangeLength shouldBe 600.milliseconds
     }
 
-  // Two envelope points pinned at the same clip time fold into a zero-length segment, which is a
-  // step rather than a ramp, since AVFoundation has no ramp to hold across no time.
   @Test
   fun `writes a zero-length segment as a step rather than a ramp`() =
     runTest {
@@ -149,8 +135,6 @@ class AvCompositionAudioMixTest : AvCompositionCase() {
     }
 
   private companion object {
-    // Two spans of unequal length, both whole numbers of ticks at the backend's timescale, so a
-    // ramp read back off AVFoundation matches what was written rather than a rounding of it.
     val LEADING = 600.milliseconds
     val TRAILING = 900.milliseconds
   }

@@ -35,9 +35,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Solid colours exported by media3 onto a real file and read back from the first frame.
- */
 class AndroidSolidMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -68,7 +65,6 @@ class AndroidSolidMediaTest {
       assertSolid(probe.written(edit, ExportSpec()), AuthoredColors.MID_GREY, "the leading solid")
     }
 
-  // A translucent solid on the primary track is composited over the fill, the same as a translucent still.
   @Test
   fun aTranslucentSolidShowsTheFillThroughIt() =
     runTest(timeout = TIMEOUT) {
@@ -82,8 +78,6 @@ class AndroidSolidMediaTest {
       assertSolid(probe.written(edit, ExportSpec()), QUARTER_GREY, "half grey over black")
     }
 
-  // The solid opens the export, so the first frame is the solid on the grade the clip after it keeps. Skipped where
-  // the device has no HDR encoder or cannot lay a solid on the grade.
   @Test
   fun aSolidAheadOfAnHdrClipLandsWhereTheSharedLightPutsIt() =
     runTest(timeout = TIMEOUT) {
@@ -114,7 +108,6 @@ class AndroidSolidMediaTest {
   fun translucentSolidsOnAPqGradeBlendOverABlurredCoverInLight() =
     runTest(timeout = TIMEOUT) {
       assumeLaysSolidsOnHdr()
-      // Dimmed all the way, the cover is black, so each solid lands where it does over a black fill.
       val cells = HdrOverlayCells.BLENDS.filter { it.background == HdrOverlayCells.BLACK }
       val misses = blendMissesOf(HdrTransfer.Pq, cells, Fill.Blurred(dim = 1f))
       withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
@@ -129,7 +122,6 @@ class AndroidSolidMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // Each blend cell is a solid of its color with its opacity as the alpha, one second each ahead of the HDR fixture.
   private suspend fun blendMissesOf(
     transfer: HdrTransfer,
     cells: List<HdrOverlayCells.Cell>,
@@ -181,7 +173,6 @@ class AndroidSolidMediaTest {
       adjustments.single { it.kind == AdjustmentKind.HdrToneMapped }.message shouldStartWith checkNotNull(limit)
     }
 
-  // media3 lays a solid on an HDR grade only from API 34, and below it the plan tone maps the grade instead.
   private suspend fun assumeLaysSolidsOnHdr() {
     probe.filmstrip.assumeEncodesHdr()
     assumeTrue("media3 lays no solid on an HDR grade on this level", gainmapLimit(Build.VERSION.SDK_INT) == null)

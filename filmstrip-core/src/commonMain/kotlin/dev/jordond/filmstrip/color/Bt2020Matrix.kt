@@ -2,9 +2,6 @@ package dev.jordond.filmstrip.color
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 
-// The BT.2020 luminance weights and the non-constant luminance matrix built on them, written once for the HLG transfer
-// and the ten-bit codes to read.
-
 /**
  * BT.2020's red luminance weight.
  *

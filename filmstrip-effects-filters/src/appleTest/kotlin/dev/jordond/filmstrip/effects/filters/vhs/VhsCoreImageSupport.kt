@@ -37,7 +37,6 @@ import platform.Foundation.create
 import platform.Foundation.dictionaryWithObject
 import kotlin.time.Duration.Companion.seconds
 
-// What the Core Image tape tests share: a frame drawn through the kernel and read back, and the signal it reads.
 internal fun assertRowMatches(
   frame: FloatArray,
   vhs: TapeLook,
@@ -103,7 +102,6 @@ internal fun rendered(
   return values
 }
 
-// Core Image works in half floats unless told otherwise, whose rounding around 0.5 is wider than a read of 1e-4.
 internal fun floatContext(): CIContext {
   val options =
     NSDictionary.dictionaryWithObject(

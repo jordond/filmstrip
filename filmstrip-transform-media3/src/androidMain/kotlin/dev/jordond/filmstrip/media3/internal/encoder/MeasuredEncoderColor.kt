@@ -7,24 +7,6 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-/**
- * An [EncoderColorProbe] that runs [measure] on a thread of its own and keeps each answer it returns for the process.
- *
- * [measure] gets one deadline [timeoutNanos] from the start and every wait inside it is bounded by that deadline. When
- * the deadline passes with [measure] still running, its thread is interrupted, which it reads as a signal to stop and
- * release what it holds. The caller then waits up to [graceNanos] more for it to return, and the answer is a
- * [WrittenColor.Unclear] that is not kept.
- *
- * Callers asking the same request while it is measured share that one measurement, each waiting for it until the
- * deadline in a wait an interrupt ends. A caller interrupted there gets the [InterruptedException], and the
- * measurement goes on for the rest. A [measure] that throws an [Exception] answers [WrittenColor.Unclear] and is not
- * kept, and neither is an unclear answer [measure] marks as not [WrittenColor.Unclear.kept], so the next caller
- * measures again. Every other answer is kept.
- *
- * @param timeoutNanos How long one measurement may take.
- * @param graceNanos How long a timed out measurement is waited for once interrupted.
- * @param measure Measures the color one request writes before the deadline it is given, in [System.nanoTime] terms.
- */
 internal class MeasuredEncoderColor(
   private val timeoutNanos: Long,
   private val graceNanos: Long = GRACE_NANOS,
@@ -104,9 +86,6 @@ internal class MeasuredEncoderColor(
     get() = this !is WrittenColor.Unclear || kept
 
   companion object {
-    /**
-     * The probe every export shares, measuring on the device's own encoders within [TIMEOUT_NANOS].
-     */
     val Device: MeasuredEncoderColor = MeasuredEncoderColor(TIMEOUT_NANOS, measure = ::measureOnDevice)
   }
 }

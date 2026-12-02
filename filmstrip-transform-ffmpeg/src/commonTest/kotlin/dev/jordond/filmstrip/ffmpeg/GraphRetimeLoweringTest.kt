@@ -25,13 +25,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * How a clip's clock lowers: speed, trims and spans that open off a frame, and sources at another
- * rate.
- */
 class GraphRetimeLoweringTest : GraphLoweringCase() {
-  // The retime sits ahead of every effect, so an effect reading the time reads the composition's, and the source window
-  // stays what the trim wrote.
   @Test
   fun `a clip at speed retimes ahead of its effects and cuts to the slots of its output length`() {
     listOf(0.7, 1.5).forEach { speed ->
@@ -48,8 +42,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     }
   }
 
-  // Half a slot less half a source frame at the clip's speed, in the ticks a slot divides into. The slow end's frame
-  // outlasts many slots, so its clock runs behind and the clones make up what that takes off the clip's end.
   @Test
   fun `a clip at speed moves its clock so a slot keeps the nearest frame`() {
     invocationFor(Fill.Black, speed = 1.5).filterGraph shouldContain "+(${shiftAt(1.5)})-"
@@ -61,8 +53,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     invocationFor(Fill.Black, speed = 32.0).filterGraph shouldNotContain "start_time=0,tpad"
   }
 
-  // Both ends of a trim that sits between two frames, so a slot can read the frame either side of it, with the clock
-  // still counted from where the trim opens.
   @Test
   fun `a trim holding no frame reads past it through the retimed clock at speed one`() {
     val graph = invocationFor(Fill.Black, clipStart = 10.milliseconds, clipEnd = 30.milliseconds)
@@ -81,8 +71,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     invocation.seekKeepsEarlierFrames shouldBe false
   }
 
-  // A quarter of a frame in, or the first microsecond past half a frame, the first slot shows the frame before the
-  // trim, which a restarted clock skips. Three quarters in it shows the frame after, the one a restart opens on.
   @Test
   fun `a trim opening nearer the frame before it retimes at speed one`() {
     val frame = 1.seconds / 30
@@ -93,9 +81,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
       "settb"
   }
 
-  // The span opens a quarter of a slot past slot 14's time, so the clock runs that quarter ahead of the slot it opens
-  // on. Slot 14 reads the trim's start, whose nearest frame is 11, so the read opens half a frame ahead of that frame
-  // and frame 10 never reaches the clock.
   @Test
   fun `a span opening past its first slot moves the clock by how far past it opens`() {
     val frame = 1.seconds / 30
@@ -121,8 +106,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     invocation.filterGraph shouldContain "/1.0)+($lead)-"
   }
 
-  // The span opens a fifth of a slot ahead of slot 14's time, which takes more off the clock than the nearest frame's
-  // move at 1.5 adds, so the clock runs behind its slots and the frames that costs the clip's end are held there.
   @Test
   fun `a span opening ahead of its first slot moves the clock back by how far ahead it opens`() {
     val frame = 1.seconds / 30
@@ -144,8 +127,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     graph shouldContain "fps=fps=30:start_time=0,tpad=stop_mode=clone:stop=${-shift / 1_000 + 1},"
   }
 
-  // fps alone keeps the frame its own rounding puts on a slot, which from 24 fps is the one before the nearest on one
-  // slot in five, so the clock moves by half a slot less half that source's frame, in the thousand ticks to a slot.
   @Test
   fun `a source at another rate retimes at speed one`() {
     val graph = invocationFor(Fill.Black, sourceRate = FrameRate.of(24))
@@ -155,9 +136,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     graph.seekKeepsEarlierFrames shouldBe true
   }
 
-  // ffmpeg's limit: 24000/1001 puts three frames in four off the clock's tick, and the lowering reads the source as
-  // frames at that rate from zero. The read opens on the frame that grid puts nearest the first slot's source time,
-  // frame 1 for a trim six tenths of a frame in, and the clock moves by that rate.
   @Test
   fun `a source rate off the clock's tick reads the grid it names`() {
     val rate = FrameRate.ntsc(24)
@@ -169,7 +147,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     graph shouldContain "/1.0)+(-126)-"
   }
 
-  // fps leaves a frame on its own slot's time base, and a live input meets it on whole microseconds.
   @Test
   fun `a retimed frame moves onto a whole microsecond`() {
     invocationFor(Fill.Black, speed = 1.5).filterGraph shouldContain "fps=fps=30:start_time=0,settb=expr=1/1000000"
@@ -183,7 +160,6 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     graph shouldNotContain WINDOW_CLOCK
   }
 
-  // The window's shift is written as a whole number of ticks, so what the seek landed on moves no frame's slot.
   @Test
   fun `a window at speed shifts the retime by the composition time it opens at`() {
     val graph = invocationFor(Fill.Black, speed = 0.7).resolvedGraph(emptyList(), 2.seconds)
@@ -192,10 +168,8 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     graph shouldNotContain WINDOW_CLOCK
   }
 
-  // How late the retimed clock reads every frame, the shared tie in the seconds the graph writes.
   private val tie = formatSeconds(NEAREST_FRAME_TIE.toDouble(DurationUnit.SECONDS))
 
-  // The clock's shift for a 30 fps source on a 30 fps grid, read off the graph that writes it.
   private fun shiftAt(speed: Double): Long =
     invocationFor(Fill.Black, speed = speed)
       .filterGraph

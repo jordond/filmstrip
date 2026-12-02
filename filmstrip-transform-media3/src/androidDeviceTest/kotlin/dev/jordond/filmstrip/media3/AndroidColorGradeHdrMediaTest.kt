@@ -24,22 +24,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.Test
 
-/**
- * A color matrix on an export that keeps its grade, on real media3.
- *
- * Every assertion is directional. `MediaMetadataRetriever` tone-maps an HDR frame on the way out
- * and never says how, so what a code value there means is not something to hold to a figure. What
- * survives any monotone map is the order of two exports and whether a grey stayed grey, and the
- * effects here are the ones media3's own matrix cannot spell on linear light: a contrast, whose
- * bias lifts black, and a desaturation, which mixes channels.
- *
- * The fixture's corner sits on the pattern's black bar and its centre on a flat orange patch.
- */
 class AndroidColorGradeHdrMediaTest {
   private val probe = Media3ExportProbe()
 
-  // A matrix multiplied into linear light and floored at zero leaves black where it was, so a
-  // black that comes up under a low contrast is the bias landing where the signal puts it.
   @Test
   fun contrastPivotsOnMidGreyOnAKeptGrade() =
     runTest(timeout = TIMEOUT) {
@@ -58,9 +45,6 @@ class AndroidColorGradeHdrMediaTest {
       val source = probe.fixture(HDR_CLIP)
       probe.filmstrip.assumeEncodesHdr()
 
-      // Dimmed on both sides so the orange sits inside the retriever's range rather than on its
-      // white. The dim alone lowers to media3's own matrix, and the dim with the desaturation folds
-      // to one matrix that has to go through the HDR pass, so the pair also says the two agree.
       val toned = probe.frame(export(source, listOf(Brightness(DIM)))).averageAt(CENTRE, CENTRE)
       val grey = probe.frame(export(source, listOf(Brightness(DIM), Saturation(0f)))).averageAt(CENTRE, CENTRE)
 
@@ -86,8 +70,6 @@ class AndroidColorGradeHdrMediaTest {
       withClue("a color matrix on a kept grade wrote an SDR file") { (video.hdrTransfer != null) shouldBe true }
     }
 
-  // HLG is the arm where the pass reads scene light through the system gamma rather than display
-  // light, so it gets an export of its own rather than resting on the PQ one.
   @Test
   fun contrastPivotsOnMidGreyOnAKeptHlgGrade() =
     runTest(timeout = TIMEOUT) {
@@ -133,12 +115,9 @@ class AndroidColorGradeHdrMediaTest {
     const val HIGH = 2f
     const val DIM = 0.35f
 
-    // The pattern's first bar is black outside the circle, and the corner is well outside it.
     const val CORNER = 0.05f
     const val CENTRE = 0.5f
 
-    // Summed over three channels. A lifted black lands a few dozen above a true black under any
-    // tone map, and a grey's channels part by an encoder's chroma noise and no more.
     const val BLACK_LIFT = 12
     const val BLACK_CEILING = 36
     const val EQUAL_GAP = 24

@@ -33,13 +33,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * The tables and mixer rows a color effect on a kept HDR grade runs through, read here the way ffmpeg's lut1d and
- * colorchannelmixer read them and held against core's own figures.
- *
- * Every level is read in the middle of its range, where a gain read as additive and one read as multiplicative part
- * ways, as well as at the transfer's peak.
- */
 class HdrGradeTablesTest {
   @Test
   fun `a signal decodes to the scaled SDR signal core reads its light as`() {
@@ -55,7 +48,6 @@ class HdrGradeTablesTest {
     }
   }
 
-  // Light climbs steeply off black on both transfers, so a signal a code above black is read as well as the middle.
   @Test
   fun `a signal reads through the light warp and curve as the light core decodes it to`() {
     for (transfer in HdrTransfer.entries) {
@@ -75,7 +67,6 @@ class HdrGradeTablesTest {
     }
   }
 
-  // A scaled signal past one asks for more light than the transfer's peak, so it lands on the top of the signal.
   @Test
   fun `a scaled SDR signal encodes onto the signal core writes its light at`() {
     for (transfer in HdrTransfer.entries) {
@@ -96,8 +87,6 @@ class HdrGradeTablesTest {
     }
   }
 
-  // The signal is shifted by the chroma offset on the way in, so the rows land each code a whole number of steps from
-  // black and the step table rounds it onto the code core writes, as a sixteen-bit fraction.
   @Test
   fun `a signal encodes to the codes core's matrix rounds it to`() {
     for (codes in GRID_CODES) {
@@ -113,8 +102,6 @@ class HdrGradeTablesTest {
     }
   }
 
-  // Every matrix shape: diagonal ones folded into the curve, mixes without a bias on the mixer and one with a bias on
-  // the two-point table.
   @Test
   fun `each color effect walked through its tables lands on the signal the shared grade writes`() {
     for (transfer in HdrTransfer.entries) {
@@ -141,8 +128,6 @@ class HdrGradeTablesTest {
     withClue("a mix with a bias runs on the two-point table") { (biased?.bias != null) shouldBe true }
   }
 
-  // colorchannelmixer refuses a gain past two, so a mix that reaches past it is scaled down, and the tables after it
-  // read the scaled signal back.
   @Test
   fun `no mixer row asks colorchannelmixer for a gain past two`() {
     val steep = ColorMatrix(rr = 0.5f, rg = -STEEP, rb = STEEP, gg = 0.5f, bb = 0.5f)
@@ -156,8 +141,6 @@ class HdrGradeTablesTest {
     }
   }
 
-  // ffmpeg's lut1d holds at most MAX_1D_LEVEL entries, and that is one per sixteen-bit sample, so the nearest read off
-  // a lanes plane picks out its own sample.
   @Test
   fun `every sixteen-bit table fills lut1d's MAX_1D_LEVEL entries`() {
     val tables = HdrGradeTables(checkNotNull(colorMatrixOf(Brightness(MID_FACTOR))), HdrTransfer.Pq)
@@ -181,7 +164,6 @@ class HdrGradeTablesTest {
     row shouldBe table.columns.joinToString(" ") { String.format(Locale.ROOT, "%.9g", it[node]) }
   }
 
-  // The grade core writes: each channel's light through the matrix on its SDR signal, back onto the transfer's signal.
   private fun sharedGrade(
     matrix: ColorMatrix,
     transfer: HdrTransfer,
@@ -208,7 +190,6 @@ class HdrGradeTablesTest {
       HdrTransfer.Hlg -> hlgSignalFromDisplayNits(nits)
     }
 
-  // The signal a pixel of [codes] leaves the encode table with, its chroma shift taken back off.
   private fun walked(
     tables: HdrGradeTables,
     codes: IntArray,
@@ -224,7 +205,6 @@ class HdrGradeTablesTest {
     return DoubleArray(3) { rgb[it] - BT2020_CHROMA_SHIFT[it] }
   }
 
-  // Cr, luma and Cb as the lanes leave them on the red, green and blue planes, each code's sixteen-bit fraction.
   private fun planesOf(codes: IntArray): DoubleArray =
     DoubleArray(3) { codes[CODE_ON_PLANE[it]].toDouble() * TEN_TO_SIXTEEN_BITS / SIXTEEN_BIT_MAX }
 
@@ -235,8 +215,6 @@ class HdrGradeTablesTest {
     rgb: DoubleArray,
   ): DoubleArray = DoubleArray(3) { out -> rows[out].indices.sumOf { rows[out][it] * rgb[it] } }
 
-  // lut1d's reads: the input clamped to the range zero to one and scaled onto the entries, then the entry nearest it or
-  // the line between the two either side of it.
   private fun LutTable.nearest(rgb: DoubleArray): DoubleArray =
     DoubleArray(3) { columns[it][(at(rgb[it], columns[it].size) + HALF).toInt()] }
 
@@ -265,14 +243,11 @@ class HdrGradeTablesTest {
   private companion object {
     const val MID_SIGNAL = 0.6f
 
-    // One ten-bit code above black, as a signal.
     const val NEAR_BLACK_SIGNAL = 1f / TEN_BIT_LUMA_RANGE
 
-    // A scaled SDR signal in the middle of the range and one past the transfer's peak.
     const val MID_SCALED = 0.3f
     const val PAST_PEAK = 1.5
 
-    // Which of luma, Cb and Cr each of the red, green and blue planes holds.
     val CODE_ON_PLANE = intArrayOf(2, 0, 1)
 
     const val MID_FACTOR = 0.5f
@@ -281,7 +256,6 @@ class HdrGradeTablesTest {
     const val MIXER_GAIN = 2.0
     const val HALF = 0.5
 
-    // White, a mid grey and a saturated green, where a figure read per channel and one read on luminance part ways.
     val COLORS = listOf(0xFFFFFFFF.toInt(), 0xFF808080.toInt(), 0xFF308020.toInt())
 
     val MATRICES: List<ColorMatrix> =
@@ -289,11 +263,9 @@ class HdrGradeTablesTest {
         .map { checkNotNull(colorMatrixOf(it)) } +
         ColorMatrix(rr = 0.8f, rg = 0.2f, rBias = 0.1f, gg = 0.9f, bb = 1.1f, bBias = -0.05f)
 
-    // Luma, Cb and Cr codes across video range, chroma either side of its middle.
     val GRID_CODES: List<IntArray> =
       listOf(intArrayOf(64, 512, 512), intArrayOf(300, 420, 600), intArrayOf(502, 610, 455), intArrayOf(940, 512, 512))
 
-    // A hundredth of a ten-bit code, which is about a hundred-thousandth of the signal.
     const val TOLERANCE = 1e-5
   }
 }

@@ -5,33 +5,12 @@ import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.defaultAudioTrackOf
 import kotlin.test.fail
 
-/**
- * What a fixture with one video track and then three audio tracks carries, which every prober is checked against and
- * every backend's track choice test hears.
- *
- * Each audio track is a steady tone at its own frequency and in its own language, with only the middle one flagged as
- * the default. A backend that takes the first track instead of the default one, or plays a track other than the one
- * asked for, is heard at the wrong frequency.
- *
- * @property fileName The fixture's file name in every module that publishes it.
- * @property tracks The audio tracks, in the order the container lists them.
- */
 public open class AudioTrackFixture(
   public val fileName: String,
   public val tracks: List<ExpectedAudioTrack>,
 ) {
-  /**
-   * The tone of the track named [id].
-   */
   public fun toneOf(id: AudioTrackId): Int = tracks.single { it.id == id }.toneHz
 
-  /**
-   * Fails unless [info] lists the fixture's audio tracks with the ids, order, languages and default flags it was
-   * written with, and reads the flagged one, or the first when none is flagged, as its default.
-   *
-   * @param readsLanguage False for a prober that reports no language for this container, whose languages are then not
-   * compared.
-   */
   public fun assertProbed(
     info: MediaInfo,
     readsLanguage: Boolean = true,
@@ -49,9 +28,6 @@ public open class AudioTrackFixture(
   }
 }
 
-/**
- * The `three_audio` fixture, an MP4 whose audio tracks are named by the track ids in their track headers.
- */
 public object ThreeAudio : AudioTrackFixture(
   fileName = "three_audio.mp4",
   tracks =
@@ -61,41 +37,19 @@ public object ThreeAudio : AudioTrackFixture(
       ExpectedAudioTrack(AudioTrackId(4), language = "deu", toneHz = 990, isDefault = false),
     ),
 ) {
-  /**
-   * The fixture's file name in every module that publishes it.
-   */
   public const val FILE_NAME: String = "three_audio.mp4"
 }
 
-/**
- * The `three_audio_gapped` fixture, the same tracks as [ThreeAudio] under track ids that skip.
- *
- * Its audio tracks carry the ids 5, 9 and 12, none of which is a track's place among the tracks or among the audio
- * tracks, so a prober that counts the tracks instead of reading their headers names them wrong.
- */
 public object ThreeAudioGapped : AudioTrackFixture(
   fileName = "three_audio_gapped.mp4",
   tracks = ThreeAudio.tracks.zip(listOf(5L, 9L, 12L)) { track, id -> track.copy(id = AudioTrackId(id)) },
 )
 
-/**
- * The `three_audio_matroska` fixture, the same tracks as [ThreeAudio] written as Matroska.
- *
- * Only an MP4 or QuickTime file's track ids name its tracks, so these are named by their place among the audio tracks,
- * counted from one. The default flag is Matroska's own.
- */
 public object ThreeAudioMatroska : AudioTrackFixture(
   fileName = "three_audio_matroska.mkv",
   tracks = ThreeAudio.tracks.mapIndexed { ordinal, track -> track.copy(id = AudioTrackId(ordinal + 1L)) },
 )
 
-/**
- * The `three_audio_ts` fixture, the same tracks as [ThreeAudio] written as an MPEG transport stream.
- *
- * A transport stream numbers its streams by packet id, which no other container reads, so these are named by their
- * place among the audio tracks, counted from one. It carries no default flag, so none is flagged and the first track
- * is the default.
- */
 public object ThreeAudioTs : AudioTrackFixture(
   fileName = "three_audio_ts.ts",
   tracks = ThreeAudioMatroska.tracks.map { it.copy(isDefault = false) },
@@ -103,14 +57,6 @@ public object ThreeAudioTs : AudioTrackFixture(
 
 private fun List<ExpectedAudioTrack>.withoutLanguage(): List<ExpectedAudioTrack> = map { it.copy(language = null) }
 
-/**
- * One audio track of an [AudioTrackFixture].
- *
- * @property id The id a probe names it by.
- * @property language Its ISO 639-2 language code.
- * @property toneHz The frequency of the tone it carries.
- * @property isDefault Whether the container flags it as the default.
- */
 public data class ExpectedAudioTrack(
   val id: AudioTrackId,
   val language: String?,

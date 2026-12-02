@@ -10,9 +10,6 @@ import io.kotest.matchers.shouldNotBe
 import kotlin.math.min
 import kotlin.test.Test
 
-/**
- * The fade and the breath [FilmTone] gives a frame, and where [FilmSignal.pixelAt] lays them.
- */
 class FilmToneTest {
   @Test
   fun `a fade of zero leaves the codes as they were`() {

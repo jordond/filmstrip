@@ -32,16 +32,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The frames the lowering holds: a clip that runs past its source's picture, and the tail a primary holds
- * under something longer.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AvCompositionHeldFrameTest : AvCompositionCase() {
-  // The first clip reads 30 ms past the two seconds of picture its source holds, and its slots reach 10 ms further.
-  // The last opens a single tick before the picture ends. Neither reads past the picture, and each holds a read inside
-  // its last frame over the rest of its slots. The middle clip ends well inside its picture and is laid as it reads,
-  // one segment playing as long as it fills.
   @Test
   fun `stretches the last frame only for a clip that runs past its source's picture`() =
     runTest {
@@ -87,9 +79,6 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       (plain.sourceEnd - plain.sourceStart) shouldBe (plain.end - plain.start)
     }
 
-  // The primary is cut from 300 ms to 1.3 s of a two second source, so reading on past its last slot would play frames
-  // the edit cut away. At 25 fps from a 30 fps source the last slot shows the frame nearest its own time rather than
-  // the one just before the cut, and that is the frame held.
   @Test
   fun `runs the primary's last clip to the end of the held tail on its last slot's frame`() =
     runTest {
@@ -145,9 +134,6 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       composition.spans.last().heldFrom shouldBe lastCovered
     }
 
-  // The primary's own cut outlasts its source's picture by 30 ms, same as apple_export_a.mp4 does in the
-  // picture-overrun test, and it sits under a bed that outlasts it by seconds more. The slots past the picture show its
-  // last frame, and the held tail keeps that frame on screen out to the bed's own end.
   @Test
   fun `combines the in-clip hold with the held tail when the primary's last clip outruns its own picture`() =
     runTest {
@@ -168,8 +154,6 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       composition.spans.last().heldFrom shouldBe outputSlotTime(tail.first - 1, FrameRate.of(GRID_RATE))
     }
 
-  // Under a longer bed the plan draws on the grid, and at the source's own rate each slot's nearest frame is the one a
-  // plain read reaches, so the clip stays one segment as it plays and one more holds its last frame.
   @Test
   fun `plays a clip whose frames land on its slots as one segment under a held tail`() =
     runTest {
@@ -189,7 +173,6 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       video.last().sourceEnd shouldBe (video.last().sourceStart + MEDIA_TICK).asLaid()
     }
 
-  // A still is drawn from its image on every slot, so its tail only needs the segments to reach the end.
   @Test
   fun `runs a still primary to the end of the held tail`() =
     runTest {
@@ -205,8 +188,6 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       composition.spans.single().heldFrom shouldBe outputSlotTime(tail.first - 1, FrameRate.of(GRID_RATE))
     }
 
-  // A trim from a third of a frame to most of one, moved onto later frames, so only the nearest frame's own time reads
-  // back. Holding that one read stretched over the slot writes one frame with nothing after it.
   @Test
   fun `holds the frame nearest a trim that holds none across its slots`() =
     runTest {
@@ -239,10 +220,6 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
       resolved.toAvComposition().spans.forEach { it.heldFrom shouldBe null }
     }
 
-  /**
-   * [primary] alone on the first track at [frameRate], under an audio track reading [run] of [bed], so the
-   * composition runs as long as the bed does.
-   */
   private fun underBed(
     primary: ResolvedClip,
     bed: String,
@@ -272,9 +249,6 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
     )
   }
 
-  /**
-   * Where the picture in the file at [path] ends, read off its video track rather than the asset's duration.
-   */
   private fun videoEndOf(path: String): Duration {
     val track =
       AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
@@ -284,10 +258,8 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
   }
 
   private companion object {
-    // How many frames apple_export_a.mp4 holds at that rate.
     const val SOURCE_FRAMES = 60
 
-    // Where a primary cut out of the middle of its source opens, and how long the bed under it runs.
     val TRIM_FROM = 300.milliseconds
     val BED_RUN = 5.seconds
   }

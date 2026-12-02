@@ -47,8 +47,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-// What a driver answers is all PlannedExportEngine knows about the platform, so these pin how each
-// answer reaches the plan and how often the engine has to ask.
 class ExportDriverTest {
   private val fixture = PlannerFixture()
 
@@ -103,8 +101,6 @@ class ExportDriverTest {
       driver.capabilityReads shouldBe 1
     }
 
-  // An untrimmed clip opens at zero, so asking the driver would cost a probe for an answer the
-  // planner already has.
   @Test
   fun `an untrimmed clip never asks the driver for a sync sample`() =
     runTest {
@@ -159,7 +155,6 @@ class ExportDriverTest {
     engine.parityOf(EffectId("dev.jordond.filmstrip.unknown")) shouldBe null
   }
 
-  // The packets are read before negotiating, so a plan, not the export after it, shows the copy is lost.
   @Test
   fun `packets the driver lists with no times move the plan off the copy`() =
     runTest {
@@ -248,9 +243,6 @@ class ExportDriverTest {
   )
 }
 
-/**
- * A resolver that claims nothing and records every composition it was asked to prepare for.
- */
 private class PreparingResolver : EffectResolver {
   val prepared = mutableListOf<Composition>()
 
@@ -265,9 +257,6 @@ private class PreparingResolver : EffectResolver {
   }
 }
 
-/**
- * A driver that keeps every default it is allowed to, so a test can read what the defaults do.
- */
 private open class DefaultSyncDriver(
   private val device: DeviceCapabilities,
 ) : ExportDriver {
@@ -306,9 +295,6 @@ private open class DefaultSyncDriver(
   }
 }
 
-/**
- * A driver that names [opening] as the sync sample before every cut and records each cut it was asked about.
- */
 private class RecordingDriver(
   device: DeviceCapabilities,
   private val opening: Duration?,
@@ -324,10 +310,6 @@ private class RecordingDriver(
   }
 }
 
-/**
- * A driver that names every cut as its own sync sample and answers each packet read with [read], recording the
- * windows it was asked to read.
- */
 private class PacketDriver(
   device: DeviceCapabilities,
   private val read: CopyPacketRead,

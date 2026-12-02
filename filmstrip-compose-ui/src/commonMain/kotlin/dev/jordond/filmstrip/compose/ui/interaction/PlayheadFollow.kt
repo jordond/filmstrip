@@ -45,12 +45,6 @@ public class PlayheadFollow internal constructor() {
     isEngaged = false
   }
 
-  /**
-   * Where the strip sat after this last scrolled it, in content pixels.
-   *
-   * A scroll that does not land here came from somewhere else, which is the only signal that covers a wheel and a
-   * trackpad as well as a finger.
-   */
   internal var settledScrollPx: Float? = null
 }
 
@@ -138,8 +132,6 @@ public fun rememberPlayheadFollow(
 
       state.scrollStripTo(grid, contentX - viewport / 2f)
 
-      // Recorded after the scroll rather than before it, so a target the list clamped at either end
-      // still matches where the strip actually came to rest.
       follow.settledScrollPx = state.stripScrollPx(grid)
     }
   }
@@ -147,13 +139,7 @@ public fun rememberPlayheadFollow(
   return follow
 }
 
-/**
- * How far the strip may sit from where this last put it and still count as untouched.
- */
 private const val SCROLL_SLACK = 1f
 
-/**
- * The part of the viewport the playhead may sit in before the strip scrolls to recentre it.
- */
 private const val BAND_START = 0.25f
 private const val BAND_END = 0.75f

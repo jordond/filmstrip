@@ -20,14 +20,8 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The samples [copyPacketsWithin] steps a cursor over, against every sample an asset reader hands back for the same
- * track in decode order.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CopyPacketsTest {
-  // A window opening past the fixture's second sync sample, so the walk has to step back to it rather than start on the
-  // track's first sample.
   @Test
   fun `walks the same samples as a reader from the opening to past the margin`() =
     runTest {

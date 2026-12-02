@@ -32,14 +32,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Where a [Bloom] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * Every read is held against the signal worked over what the picture reads with no [Bloom]. A flat clip is read off
- * its decoded source, so only the bloom's own encode moves it, and off the chain's own output through
- * [RenderedFrames], which holds it to [RENDER_CODES] before the encoder and to [WRITTEN_COLOUR_CODES] after. How close
- * each pixel lands to the signal is read off the shader's own output in the filters module.
- */
 class AndroidBloomMediaTest {
   private val probe = Media3ExportProbe { filters() }
   private val rendered = RenderedFrames(probe.context)
@@ -129,7 +121,6 @@ class AndroidBloomMediaTest {
       val plain = probe.writtenBy(probe.finish(probe.plan(bare, spec)))
       val rect = placementOf(SOURCE, listOf(listOf(crop)), plan.output.size).drawnRect
 
-      // One sigma off the picture, where a glow left in the bar is at its widest clear of the picture's own edge.
       val blur = BloomSignal.blurPlan(1.0, plan.output.size.width)
       val fx = rect.right + (blur.sigmaPx * blur.factor / plan.output.size.width).toFloat()
       val drawn = rendered.frameAt(bloomed, spec).rgbAt(fx, 0.5f)
@@ -227,20 +218,16 @@ class AndroidBloomMediaTest {
     const val BAR_FILL = 0xFF2F4F6F.toInt()
     const val SMALL_HEIGHT = 240
 
-    // Sits part way up the default knee, so the response neither vanishes nor passes the whole colour.
     const val ON_THE_KNEE = 0.8
 
-    // Past the default knee's end, so the picture gives the blur its whole colour.
     const val BRIGHT = 0.95
 
-    // Bright enough to glow were the bloom to reach it.
     const val SWATCH_COLOR = 0xFFCCCCCC.toInt()
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f
     const val SWATCH_FX = 0.15f
     const val SWATCH_FY = 0.2f
 
-    // The same bar written twice, with nothing drawn in it either time.
     const val BAR_CODES = 2.0
   }
 }

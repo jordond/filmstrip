@@ -15,10 +15,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Reads the capabilities of a stand-in ffmpeg whose only encoder refuses every frame under one rung of
- * [FLOOR_LADDER], the way libx265 refuses a frame under 16 pixels a side.
- */
 class FfmpegFloorProbeTest {
   private val directory = Files.createTempDirectory("filmstrip-floor").toFile()
   private val encodes = File(directory, "encodes")
@@ -52,7 +48,6 @@ class FfmpegFloorProbeTest {
       asked.count { it == "${floor.width}x${floor.height}" } shouldBe 1
     }
 
-  // Answers the toolchain lookup, lists only libx264, writes down every encode and fails the ones under the floor.
   private fun ffmpeg(): File =
     script(
       "ffmpeg",

@@ -21,8 +21,6 @@ import java.io.File
 
 const val COMMENT_BASELINE_PATH: String = "gradle/comment-baseline.txt"
 
-private val REGION_MARKER = Regex("""^//\s*(region|endregion)\b""")
-
 private val DECLARATION =
   Regex(
     """^\s*(?:@[\w.:]+(?:\([^)]*\))?\s+)*((?:[a-z]+\s+)*?)""" +
@@ -44,8 +42,7 @@ fun bannedComments(
   val scopes = if (docsAllowed) declarationScopes(scanned.code) else null
   return scanned.comments.filter { comment ->
     when (comment.kind) {
-      SourceComment.Kind.Line -> !REGION_MARKER.containsMatchIn(comment.text)
-      SourceComment.Kind.Block -> true
+      SourceComment.Kind.Line, SourceComment.Kind.Block -> true
       SourceComment.Kind.Doc -> scopes == null || !scopes.documentsPublicDeclaration(comment.lastLine)
     }
   }
@@ -281,6 +278,7 @@ private val COMMENT_SCAN_EXCLUDES =
     ".idea/**",
     "docs/**",
     "dokka/**",
+    "internal/docs-samples/**",
     "scratchpad/**",
     "website/dist/**",
   )

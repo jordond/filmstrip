@@ -113,12 +113,6 @@ public class StripGrid(
   ): StripGrid = StripGrid(scale, tileWidthPx)
 }
 
-/**
- * The leading edge times of [count] tiles [tileWidthPx] wide, computed on read.
- *
- * A grid over a long source at a close zoom runs to six figures of tiles, and the strip only ever reads the handful
- * around the viewport.
- */
 private class TilePositions(
   private val scale: TimelineScale,
   private val tileWidthPx: Int,

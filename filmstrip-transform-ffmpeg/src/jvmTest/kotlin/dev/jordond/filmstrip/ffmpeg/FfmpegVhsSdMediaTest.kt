@@ -23,11 +23,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Reads a [Vhs] over an SD clip against the signal over the colour that clip displays.
- *
- * The tape's figures are all BT.709's, so an SD clip's head has to run first, whatever else the plan holds.
- */
 class FfmpegVhsSdMediaTest {
   private val draw = FilterFrames()
 
@@ -100,7 +95,6 @@ class FfmpegVhsSdMediaTest {
     graph.lastIndexOf(BT709_TAGS) shouldBeGreaterThan graph.lastIndexOf(TAPE)
   }
 
-  // Mid-range, with green holding the frame up, which is where SMPTE C and BT.709 are furthest apart.
   private fun sdRampAt(x: Double): DoubleArray = doubleArrayOf(RED, GREEN_LOW + x.coerceIn(0.0, 1.0) * GREEN_SPAN, BLUE)
 
   private fun displayedAt(x: Double): DoubleArray = sdSourceDisplayed(sdRampAt(x), SMPTE_C_PRIMARIES)

@@ -26,10 +26,6 @@ import java.io.File
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * The smallest frame each real encoder of this build reports, held against the encoder itself, and exports asked for
- * under it read back at the size the planner lifted them to.
- */
 class FfmpegMinFrameMediaTest {
   private val runtime = FfmpegRuntime.unshared(FfmpegConfig())
   private val fixture = FfmpegExportFixture()
@@ -105,10 +101,8 @@ class FfmpegMinFrameMediaTest {
   }
 
   private companion object {
-    // Under every floor measured so far but libx264's, so an encoder with a floor has to lift it.
     const val SMALL_HEIGHT = 8
 
-    // Between every measured floor and the fixture's own height, where nothing is lifted.
     const val MIDDLE_HEIGHT = 180
   }
 }

@@ -32,9 +32,6 @@ import kotlin.time.Duration.Companion.seconds
 private val FRAME_SIZE = Size(320, 180)
 private const val MICROS_PER_SECOND = 1_000_000L
 
-/**
- * A video clip of [length] cut from the start of a source running at [sourceRate], laid at [at] and played at [speed].
- */
 internal fun resolvedClip(
   sourceRate: Int,
   length: Duration,
@@ -74,9 +71,6 @@ internal fun resolvedClip(
     speed = speed,
   )
 
-/**
- * Every sample of a source running at [sourceRate] for [seconds], and where its track ends.
- */
 internal fun samplesAt(
   sourceRate: Int,
   seconds: Int,
@@ -85,9 +79,6 @@ internal fun samplesAt(
   return FrameBounds(samples, samples.last() + (MICROS_PER_SECOND / sourceRate).microseconds)
 }
 
-/**
- * The plan of [clips] on one track at [frameRate].
- */
 internal fun resolvedTrack(
   clips: List<ResolvedClip>,
   frameRate: FrameRate,
@@ -117,9 +108,6 @@ internal fun resolvedTrack(
     path = ExportPath.Transcode,
   )
 
-/**
- * What a driver reads for [clips], each one off [bounds].
- */
 internal fun readsOf(
   clips: List<ResolvedClip>,
   bounds: FrameBounds,

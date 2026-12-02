@@ -21,9 +21,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Drives the browser's loader against a stand-in `fetch` the test answers by hand.
- */
 class PresetLoaderAbortTest {
   private val preset = samplePresets.first()
 
@@ -81,7 +78,6 @@ class PresetLoaderAbortTest {
   @Test
   fun `a url minted just before the cancel is revoked`() =
     runTest {
-      // A scheduler that only advances when told, so the load has its answer and has not yet been resumed with it.
       val scheduler = TestCoroutineScheduler()
       val held = CoroutineScope(StandardTestDispatcher(scheduler))
       val load = held.async(start = CoroutineStart.UNDISPATCHED) { loadPreset(preset) }

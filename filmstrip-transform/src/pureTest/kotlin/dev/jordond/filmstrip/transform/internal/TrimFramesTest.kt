@@ -6,9 +6,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which trims hold no frame of a source, read against the source's own frame grid.
- */
 class TrimFramesTest {
   private val frame = 1.seconds / RATE
 
@@ -29,7 +26,6 @@ class TrimFramesTest {
     trimHoldsNoFrame(frame, frame + 1.milliseconds, RATE) shouldBe false
   }
 
-  // Closes on a frame's own time, which belongs to the next clip.
   @Test
   fun `a trim ending on a frame does not hold it`() {
     trimHoldsNoFrame(frame * 0.3, frame, RATE) shouldBe true

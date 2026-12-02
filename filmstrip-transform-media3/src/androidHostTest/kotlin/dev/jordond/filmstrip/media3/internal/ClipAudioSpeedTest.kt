@@ -22,10 +22,6 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What [clipAudioSpeed] makes of a ramp decoded from an access unit ahead of the trim start, at a speed of one, the
- * slowest speed and two in between.
- */
 @OptIn(InternalFilmstripApi::class)
 class ClipAudioSpeedTest {
   @Test
@@ -61,7 +57,6 @@ class ClipAudioSpeedTest {
       listOf(AudioStartDrop::class, AudioLengthPin::class)
   }
 
-  // A processor seeded at the pinned length reads a gain ramp at the end of its curve from the first frame.
   @Test
   fun `a processor run over the result starts counting from the trim start`() {
     listOf(1.0, 1.0 / 32, 0.3, 1.7).forEach { speed ->
@@ -84,7 +79,6 @@ class ClipAudioSpeedTest {
 
     val output = run(clipAudioSpeed(LEAD, speed, outputLengthOf(TRIM, speed)), tone)
 
-    // The first half, so the silence a pin pads a short stretch out with is left out.
     val played = output.take(output.size / 2)
     val rises = played.zipWithNext().count { (before, after) -> before < 0 && after >= 0 }
     (rises * RATE.toDouble() / played.size) shouldBe (TONE_HZ plusOrMinus TONE_HZ * PITCH_TOLERANCE)
@@ -98,7 +92,6 @@ class ClipAudioSpeedTest {
     output.size.toLong() shouldBe audioFramesOf(length, RATE)
   }
 
-  // A mono ramp whose frame at each position holds that position, so a frame's value names the source frame it is.
   private fun ramp(frames: Int): ShortArray = ShortArray(frames) { it.toShort() }
 
   private fun run(
@@ -131,7 +124,6 @@ class ClipAudioSpeedTest {
     return output.toShortArray()
   }
 
-  // Passes its input through and keeps the position media3 last flushed it at.
   private class PositionSeen : BaseAudioProcessor() {
     var positionOffsetUs: Long? = null
 

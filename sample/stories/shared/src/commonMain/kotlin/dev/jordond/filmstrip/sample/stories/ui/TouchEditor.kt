@@ -29,17 +29,6 @@ import dev.jordond.filmstrip.sample.stories.allows
 import dev.jordond.filmstrip.sample.stories.press
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The editor as a phone lays it out: the picture fills the screen and every tool floats over it.
- *
- * A row of round buttons sits along the top and the share button at the bottom. Both hide while an element is held,
- * so nothing sits between the finger and the picture.
- *
- * @param editor The session being edited.
- * @param preview What plays the clip and draws its frames, or null to show the elements over an empty stage.
- * @param overlays What the stage records its elements into, and what the export sheet bakes from.
- * @param modifier Modifier for the editor.
- */
 @Composable
 internal fun TouchEditor(
   editor: StoryEditor,
@@ -95,9 +84,6 @@ private fun ToolButton(
   RoundButton(button.label, { editor.press(button) }, icon = button.icon(), enabled = editor.allows(button))
 }
 
-/**
- * The icon a button is drawn with, or null for one that writes its label.
- */
 internal fun StoryToolButton.icon(): StoryIcon? =
   when (this) {
     StoryToolButton.ChangeClip -> StoryIcon.Close

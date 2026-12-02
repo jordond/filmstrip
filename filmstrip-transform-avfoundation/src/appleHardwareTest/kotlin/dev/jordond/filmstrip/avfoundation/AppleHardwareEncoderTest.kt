@@ -19,14 +19,6 @@ import kotlin.native.Platform
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The video encoders VideoToolbox lists on macOS and on an iPhone, every one of them hardware, the HDR encoder both
- * advertise and the Display P3 HEIC ImageIO writes on both.
- *
- * The `appleHardwareTest` source set is shared by `macosArm64Test` and `iosArm64Test`. The simulator reports no
- * hardware flag, which AppleSimulatorEncoderHardwareTest holds on that target along with its own HDR and HEIC answers.
- * The HDR and HEIC pins are unmeasured on an iPhone, so the first device run confirms them.
- */
 class AppleHardwareEncoderTest {
   @OptIn(ExperimentalNativeApi::class)
   @Test
@@ -61,7 +53,6 @@ class AppleHardwareEncoderTest {
     withClue("ImageIO wrote no Display P3 HEIC") { imageIoWrites("public.heic").shouldBeTrue() }
   }
 
-  // VideoToolbox's limit. The session key that says whether an encoder is hardware arrived in iOS 17.4.
   @OptIn(ExperimentalForeignApi::class)
   private fun reportsHardware(): Boolean =
     NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(

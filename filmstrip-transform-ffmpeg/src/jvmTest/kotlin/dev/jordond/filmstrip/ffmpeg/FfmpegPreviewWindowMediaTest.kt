@@ -38,13 +38,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which graphs a preview windows with an input seek, held against the clock an animated overlay's own branch counts on.
- *
- * A windowed preview moves an overlay's branch to the composition time the scrub lands on, while the branch counts
- * its frames from the slot the overlay's span opens on. The two agree only for a span opening at zero, so every graph
- * the preview windows has to open its overlay there, and every other one is read from the head on the export's clock.
- */
 class FfmpegPreviewWindowMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -77,8 +70,6 @@ class FfmpegPreviewWindowMediaTest {
       }
     }
 
-  // Whether the preview of [edit] is windowed. A windowed one moves every rebased branch onto the index its span counts
-  // to the slot the preview opens on. One read from the head moves and seeks nothing.
   private suspend fun assertBranchAgreesWithIndex(edit: Composition): Boolean {
     val (toolchain, invocation) =
       engine.runs
@@ -120,7 +111,6 @@ class FfmpegPreviewWindowMediaTest {
     return true
   }
 
-  // The -itsoffset each rebased input is opened with, null where it has none.
   private fun Invocation.rebasedOffsets(arguments: List<String>): List<Duration?> {
     val opened = mutableListOf<Duration?>()
     var pending: Duration? = null
@@ -155,7 +145,6 @@ class FfmpegPreviewWindowMediaTest {
     val CLIP_TRIM = TimeRange.of(Duration.ZERO, 1.seconds)
     val LEAD = 500.milliseconds
 
-    // Half the clip and a third of a frame period on, so the scrub lands inside the fade and off the grid.
     val INTO_SPAN = 510.milliseconds
 
     const val MICROS_PER_SECOND = 1_000_000

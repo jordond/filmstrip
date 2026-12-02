@@ -42,14 +42,8 @@ private val LedGlow = 8.dp
 private val FitFloor = 10.sp
 private val FitStep = 1.sp
 
-/**
- * What an export will do with the settings on screen, a word on a solid fill so it reads on the blue setup menu.
- */
 public enum class Verdict { Ready, WillAdjust, CannotExport }
 
-/**
- * A filled status marker for a [Verdict], always holding its word.
- */
 @Composable
 public fun VerdictPill(
   verdict: Verdict,
@@ -70,16 +64,8 @@ public fun VerdictPill(
   }
 }
 
-/**
- * What an [Led] is showing. Ready is on and healthy, busy is working, recording is an export writing, off is dark.
- */
 public enum class LedState { Off, Ready, Busy, Recording }
 
-/**
- * A round status light, the one small round thing in an otherwise square set.
- *
- * With [blinking] it steps on and off like hardware, and stays lit when the device asks for reduced motion.
- */
 @Composable
 public fun Led(
   state: LedState,
@@ -115,10 +101,6 @@ public fun Led(
   )
 }
 
-/**
- * The container for anything grouped, a [title] on a faint scanline strip above its [content]. A list that draws its
- * own rows passes a [bodyPadding] of zero.
- */
 @Composable
 public fun Panel(
   title: String,
@@ -166,10 +148,6 @@ public fun Panel(
   }
 }
 
-/**
- * How far apart the two colour layers of a [FringeText] sit. Small is for status lines and small titles, large is for
- * the wordmark.
- */
 public enum class Fringe(
   internal val offset: Dp,
   internal val pink: Color,
@@ -179,15 +157,6 @@ public enum class Fringe(
   Large(3.dp, Tokens.fringePink, Tokens.fringeCyan),
 }
 
-/**
- * Text with the CRT's chromatic fringe, a pink and a cyan copy either side of it.
- *
- * A fringe needs two shadows and Compose's `TextStyle` takes one, which is a limit of Compose, so this draws three
- * layers. Only the top one is exposed to accessibility.
- *
- * @param fitWidth Hold the text to one line, stepping down from the style's font size until it fits the width on offer
- * at the system's font scale.
- */
 @Composable
 public fun FringeText(
   text: String,
@@ -225,9 +194,6 @@ public fun FringeText(
   }
 }
 
-/**
- * Draws the faint scanlines of a header strip or the stage floor behind the content, one line every three dp.
- */
 public fun Modifier.scanlinesFaint(): Modifier =
   drawBehind {
     val thickness = ScanlineThickness.toPx()
@@ -239,9 +205,6 @@ public fun Modifier.scanlinesFaint(): Modifier =
     }
   }
 
-/**
- * Darkens the edges of the element over [reach] from every side, the way a tube's vignette falls off.
- */
 public fun Modifier.insetVignette(reach: Dp): Modifier =
   drawBehind {
     val edge = reach.toPx()
@@ -256,18 +219,12 @@ public fun Modifier.insetVignette(reach: Dp): Modifier =
     drawRect(left)
   }
 
-/**
- * Draws a 1dp line along the bottom edge, the border between a strip and what sits under it.
- */
 public fun Modifier.bottomLine(color: Color): Modifier =
   drawBehind {
     val thickness = 1.dp.toPx()
     drawRect(color, topLeft = Offset(0f, size.height - thickness), size = Size(size.width, thickness))
   }
 
-/**
- * Tracks a blink that stays lit when reduced motion is on.
- */
 @Composable
 internal fun rememberBlink(periodMillis: Long = BLINK_MILLIS): Boolean {
   var lit by remember { mutableStateOf(true) }

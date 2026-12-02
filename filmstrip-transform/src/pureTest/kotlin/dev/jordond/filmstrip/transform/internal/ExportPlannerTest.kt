@@ -29,12 +29,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * When the planner copies a clip untouched and when it transcodes it instead.
- *
- * Covers the codec and audio format a copy reports, each edit that forces an encode, hdr sources on a device that can
- * neither encode nor tone-map them, and protected sources.
- */
 class ExportPlannerTest {
   private val fixture = PlannerFixture()
 
@@ -57,8 +51,6 @@ class ExportPlannerTest {
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Copy
   }
 
-  // The ladder's first pick for Auto is H264, and this source is HEVC, so a plan that reported the
-  // ladder rather than the source would pass this by coincidence.
   @Test
   fun `a copy reports the source's real codec rather than the ladder's pick`() {
     val verdict = fixture.plan(composition(fixture.clip(codec = "hvc1")))
@@ -68,9 +60,6 @@ class ExportPlannerTest {
       .plan.output.videoCodec shouldBe VideoCodec.Hevc
   }
 
-  // A permissive muxerAccepts agrees to copy anything the muxer takes, which is a wider set than the
-  // codecs VideoCodec and AudioCodec have members for. Transcoding instead of naming the wrong
-  // thing is what keeps the plan honest when a backend's own muxerAccepts does not narrow this itself.
   @Test
   fun `a source whose codec neither enum can name transcodes rather than crashing`() {
     val verdict = fixture.plan(composition(fixture.clip(codec = "some-future-codec")))
@@ -178,8 +167,6 @@ class ExportPlannerTest {
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Transcode
   }
 
-  // A copy would already have kept this untouched clip's grade with no tone map at all, so the
-  // muxerAccepts refusal below is what actually forces the tone map this test is about.
   @Test
   fun `a tone-mapped hdr source that cannot copy transcodes`() {
     val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Hlg)), muxerAccepts = { false })
@@ -187,8 +174,6 @@ class ExportPlannerTest {
     verdict.shouldBeInstanceOf<Verdict.Degraded>().plan.path shouldBe ExportPath.Transcode
   }
 
-  // The cheapest fix for HDR on a device with no HDR encoder: an untouched clip needs no encoder at
-  // all, so a copy keeps the grade exactly whatever the device can do.
   @Test
   fun `an untouched hdr clip copies when the device can neither encode nor tone-map it`() {
     val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Hlg)), canToneMap = false)
@@ -204,8 +189,6 @@ class ExportPlannerTest {
     resolved.hdr shouldBe ResolvedHdr.Keep
   }
 
-  // Test the middle of the range a copy can cover, not just its ends: any one of an effect, a trim
-  // or a size change is enough on its own to take the clip off the copy path.
   @Test
   fun `an hdr clip with an effect still refuses when it can neither encode nor tone-map`() {
     val verdict =
@@ -222,8 +205,6 @@ class ExportPlannerTest {
     verdict.shouldBeInstanceOf<Verdict.Incapable>()
   }
 
-  // A cut at zero opens on the first sample of the stream, which is always a sync sample, so the
-  // copy is reachable without moving the cut and the grade rides across on it.
   @Test
   fun `an hdr clip trimmed from its start copies and keeps the grade`() {
     val trimmed = fixture.clip(hdr = HdrTransfer.Hlg, trim = TimeRange.of(Duration.ZERO, 3_000.milliseconds))

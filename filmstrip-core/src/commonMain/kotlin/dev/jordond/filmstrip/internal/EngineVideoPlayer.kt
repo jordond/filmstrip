@@ -39,8 +39,6 @@ import kotlin.concurrent.Volatile
 import kotlin.coroutines.resume
 import kotlin.time.Duration
 
-// Turns an engine's callbacks into the flows and suspend members VideoPlayer exposes. Transport goes straight to the
-// engine, apart from a seek, which moves the playhead first.
 internal class EngineVideoPlayer(
   private val engine: PlayerEngine,
   initial: Composition,
@@ -57,8 +55,6 @@ internal class EngineVideoPlayer(
   private val positionState = MutableStateFlow(Duration.ZERO)
   private val frameRevisionState = MutableStateFlow(0)
 
-  // Swapped whole on every change, so a listener cancelled from inside a callback does not
-  // disturb the walk that called it.
   private var positionListeners: List<(Duration) -> Unit> = emptyList()
 
   private val listenerHandle: Cancellable =
@@ -70,7 +66,6 @@ internal class EngineVideoPlayer(
         }
 
         override fun onEvent(event: PlaybackEvent) {
-          // A load can leave and reach a presentable status inside one dispatch, which state alone conflates away.
           if (event == PlaybackEvent.FirstFrameRendered) onFrameRedrawn()
           _events.tryEmit(event)
         }
@@ -89,18 +84,12 @@ internal class EngineVideoPlayer(
       },
     )
 
-  // The composition last handed to the engine, named in a failure event. A failure that lands while a swap is still
-  // loading names the composition being loaded, which is the one that failed in every case but a late error from the
-  // one before it.
   @Volatile
   private var composition: Composition = initial
 
-  // The error last reported, so a status republished with the same error is not a second failure.
   private var reported: PlaybackError? = null
 
   init {
-    // The result is dropped. A failure surfaces as PlaybackStatus.Error on state, which is where a
-    // UI reads it.
     engine.setComposition(SetCompositionRequest(initial)) { }
   }
 
@@ -124,7 +113,6 @@ internal class EngineVideoPlayer(
     if (tick <= Duration.ZERO) {
       positionState
     } else {
-      // Snapped to the tick grid so a collector only wakes when the displayed value changes.
       positionState.map { it.snapTo(tick) }.distinctUntilChanged()
     }
 
@@ -154,7 +142,6 @@ internal class EngineVideoPlayer(
     position: Duration,
     accuracy: SeekAccuracy,
   ) {
-    // Optimistic, so a scrubber thumb does not snap backwards while the engine catches up.
     movePlayhead(position)
     engine.seekTo(position, accuracy)
   }
@@ -212,8 +199,6 @@ internal class EngineVideoPlayer(
     return Cancellable { positionListeners = positionListeners - onPosition }
   }
 
-  // The one place the playhead moves, so the flow and the listeners read the same value, an
-  // optimistic seek included.
   private fun movePlayhead(position: Duration) {
     positionState.value = position
     positionListeners.forEach { it(position) }

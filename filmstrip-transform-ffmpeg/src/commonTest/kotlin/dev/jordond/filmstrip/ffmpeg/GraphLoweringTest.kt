@@ -52,26 +52,17 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-// GraphLowering is exercised directly, on a hand-built ResolvedComposition, so a fit and a fill
-// can be asserted on without a toolchain to gate them or a full composition to negotiate.
 class GraphLoweringTest : GraphLoweringCase() {
-  // overlay writes 8-bit yuv420 unless it is asked not to, so any overlay left at that default takes
-  // a kept 10-bit grade down and back up on its way to the encoder. Nothing about the exported file
-  // says it happened, so every overlay the backend can emit is checked rather than just the one the
-  // fill flatten adds.
   @Test
   fun `every overlay on a kept grade leaves the depth its inputs arrived at alone`() {
     overlaysOf(hdrTransfer = HdrTransfer.Pq).forEach { it shouldContain "format=auto" }
   }
 
-  // Under auto an 8-bit 4:2:0 frame is taken to RGB to meet the picture and back again, and the scaler truncates
-  // both ways, so every overlay on such a frame blends in its planes instead.
   @Test
   fun `every overlay on an eight bit frame blends in its own planes`() {
     overlaysOf(hdrTransfer = null).forEach { it shouldContain "format=yuv420" }
   }
 
-  // overlay in yuv420 lands an odd position on the even pixel below it, so the graph says where the picture lands.
   @Test
   fun `an overlay merge on an eight bit frame is placed on the chroma grid`() {
     val odd =
@@ -89,8 +80,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     kept shouldContain "overlay@mark=x=43:y=7:eof_action=pass:format=auto"
   }
 
-  // ffmpeg 9.0's auto follows a frame's premultiplied tag into a blend that drops an opaque texel's luma, so every
-  // overlay states straight, a merge that names its own alpha included.
   @Test
   fun `every overlay blends straight alpha`() {
     val premultiplied =
@@ -109,7 +98,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     merged shouldNotContain "premultiplied"
   }
 
-  // Every overlay the solid flatten, the blurred tail and a composition overlay write.
   private fun overlaysOf(hdrTransfer: HdrTransfer?): List<String> {
     val effects = listOf(compositionEffect(), logoOverlay())
     val tall = Size(1080, 1920)
@@ -127,9 +115,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     }
   }
 
-  // A node names its file by placeholder, and only the invocation carries the bytes, so a fragment
-  // whose sidecar is dropped on the way through reaches ffmpeg naming a file nobody wrote. Both
-  // scopes are checked, because they are gathered on two separate lines.
   @Test
   fun `gathers the files an effect's nodes name, from either scope`() {
     val sidecar = Sidecar(CUBE.encodeToByteArray(), "cube")
@@ -142,8 +127,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     clip.filterGraph shouldContain "lut3d=file=${sidecar.placeholder}"
   }
 
-  // Two clips carrying the same grade lower to the same file, and a placeholder names its contents,
-  // so the one path serves both references.
   @Test
   fun `writes one file for a grade two effects share`() {
     val sidecar = Sidecar(CUBE.encodeToByteArray(), "cube")
@@ -157,8 +140,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     invocation.sidecars shouldBe listOf(sidecar)
   }
 
-  // A copy runs no graph, so the only place a trim can land is the input's own bounds. Without
-  // them ffmpeg would remux the whole source and the window would disappear silently.
   @Test
   fun `a windowed copy carries the clip's bounds onto its input`() {
     val clip = trimmedClip()
@@ -169,8 +150,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     input.durationSeconds shouldBe clip.sourceDuration.toDouble(DurationUnit.SECONDS)
   }
 
-  // Nothing is windowed away, so bounds would only ask ffmpeg to trim the container to the length
-  // it already has, and a rounded one at that.
   @Test
   fun `an untrimmed copy carries no bounds at all`() {
     val clip = trimmedClip(start = Duration.ZERO, end = SOURCE_LENGTH)
@@ -181,8 +160,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     input.durationSeconds shouldBe null
   }
 
-  // Only the start moved, so the copy runs to the source's own end and asking for a length would
-  // clip the tail by however far the trim start was rounded.
   @Test
   fun `a copy trimmed only at the front seeks without bounding its length`() {
     val clip = trimmedClip(end = SOURCE_LENGTH)
@@ -193,8 +170,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     input.durationSeconds shouldBe null
   }
 
-  // The input bound ends the audio, and the video stops on the packet count every frame on the grid needs. The frame on
-  // the grid's last slot decodes behind two references presented past it, so the count runs two past the slots.
   @Test
   fun `a copy ending before its source stops its video on the packets the grid needs`() {
     val clip = trimmedClip(end = TRIM_START + 200.milliseconds)
@@ -211,7 +186,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     arguments[arguments.indexOf("-bsf:v") + 1] shouldBe "noise=drop=gte(n\\,$expected)"
   }
 
-  // A copy that runs to the source's end has nothing past it to drop.
   @Test
   fun `a copy running to its source's end carries no packet count`() {
     val clip = trimmedClip(end = SOURCE_LENGTH)
@@ -219,7 +193,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     copyInvocationFor(clip, reorderedPackets(from = TRIM_START, frames = 12)).copyVideoPackets shouldBe null
   }
 
-  // A looping track mixed with a longer one reads first, and the mix runs on to the longer track's end.
   @Test
   fun `a mix reads every track and runs as long as its longest`() {
     val looping = loopingTrack()
@@ -234,9 +207,6 @@ class GraphLoweringTest : GraphLoweringCase() {
     graph shouldContain "[at0][ad1]amix=inputs=2:duration=longest:"
   }
 
-  /**
-   * An audio-only track that opens after the loop does and ends after it too.
-   */
   private fun underlayTrack(): ResolvedTrack {
     val clip = loopedClip(start = Duration.ZERO, length = UNDERLAY_LENGTH, offset = UNDERLAY_START, sourceIndex = 0)
     return ResolvedTrack(content = TrackContent.Audio, looping = false, start = UNDERLAY_START, clips = listOf(clip))
@@ -255,10 +225,6 @@ class GraphLoweringTest : GraphLoweringCase() {
       stage = EffectStage.Color,
     )
 
-  /**
-   * A clip windowed inside a longer source, so neither bound sits on an end the lowering could hit
-   * by ignoring one of them.
-   */
   private fun trimmedClip(
     start: Duration = TRIM_START,
     end: Duration = TRIM_END,
@@ -296,7 +262,6 @@ class GraphLoweringTest : GraphLoweringCase() {
       speed = speed,
     )
 
-  // A sync sample at [from], then groups of four in the order x264 writes them with two B-frames.
   private fun reorderedPackets(
     from: Duration,
     frames: Int,
@@ -351,11 +316,9 @@ class GraphLoweringTest : GraphLoweringCase() {
   }
 
   private companion object {
-    // An audio-only track opening inside the loop's first pass and running past the loop's end.
     val UNDERLAY_START = 700.milliseconds
     val UNDERLAY_LENGTH = 4_600.milliseconds
 
-    // The header of the smallest table this backend writes, standing in for the file an effect brings.
     const val CUBE = "LUT_3D_SIZE 2"
   }
 }

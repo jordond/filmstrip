@@ -21,12 +21,9 @@ internal fun MediaSource.toAndroidUri(): Uri =
       Uri.parse(arm.uri)
     }
     is MediaSource.Bytes -> {
-      // The probe already wrote this to the cache under a name taken from the bytes themselves, so
-      // this finds the file rather than writing a second copy of it.
       cached { context -> AndroidScratch.fileFor(context, arm) }
     }
     is MediaSource.Image -> {
-      // Lowered by imageItem, which reaches the still through ImageSource.toAndroidUri instead.
       throw Media3LoweringFailure(
         FilmstripError.Underlying(
           null,
@@ -39,12 +36,6 @@ internal fun MediaSource.toAndroidUri(): Uri =
     }
   }
 
-/**
- * The URI media3 opens a still through, written to the cache first when the still is bytes.
- *
- * @param format The still format the probe named, used as the extension a cached copy is written
- *   under.
- */
 internal fun ImageSource.toAndroidUri(format: String?): Uri =
   when (val arm = this) {
     is ImageSource.Path -> {
@@ -67,9 +58,6 @@ internal fun ImageSource.toAndroidUri(format: String?): Uri =
     }
   }
 
-/**
- * The URI of the file [write] put the bytes in.
- */
 private fun cached(write: (Context) -> File): Uri {
   val context =
     FilmstripContext.get()

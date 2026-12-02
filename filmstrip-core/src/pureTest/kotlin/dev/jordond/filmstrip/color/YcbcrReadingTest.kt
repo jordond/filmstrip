@@ -10,10 +10,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Checks each ITU-T H.273 matrix coefficients code point reads as Table 4 and section 8.3 say, and that a
- * chromaticity derived one takes Kr and Kb from its primaries.
- */
 class YcbcrReadingTest {
   @Test
   fun `each named matrix reads with its Table 4 Kr and Kb`() {
@@ -148,7 +144,6 @@ class YcbcrReadingTest {
     }
   }
 
-  // An HEVC coding at ten bits, 4:4:4 unless chromaFormat says otherwise.
   private fun coding(
     matrix: Int,
     fullRange: Boolean = true,
@@ -167,7 +162,6 @@ class YcbcrReadingTest {
     transfer = transfer,
   )
 
-  // Kr and Kb from red, green, blue and white chromaticities, x then y, by the closed form of H.273 section 8.3.
   private fun closedForm(primaries: Int): Pair<Double, Double> {
     val c = cicpChromaticities(primaries).shouldNotBeNull()
     val (xr, yr, xg, yg) = listOf(c[0], c[1], c[2], c[3])
@@ -198,7 +192,6 @@ class YcbcrReadingTest {
     const val TOLERANCE = 0.0001
     val TABLE_PRIMARIES = listOf(1, 4, 5, 6, 7, 8, 9, 11, 12, 22)
 
-    // Kr and Kb of each named matrix, as ITU-T H.273 Table 4 gives them.
     val TABLE_4 =
       mapOf(
         1 to (0.2126 to 0.0722),

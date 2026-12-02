@@ -93,8 +93,6 @@ public fun KenBurns.regionAt(
   )
 }
 
-// A span with no measurable length has no travel to be partway through, which is the trim that
-// collapsed to a single frame and the open-ended range nothing has probed yet.
 private fun TimeRange.fractionAt(time: Duration): Float {
   val length = duration ?: return 0f
   if (length <= Duration.ZERO) return 0f

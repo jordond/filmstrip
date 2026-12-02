@@ -2,12 +2,6 @@ package dev.jordond.filmstrip.sample
 
 import dev.jordond.filmstrip.player.PlaybackError
 
-/**
- * What the size chip over the stage reads: the frame the composition outputs.
- *
- * The preview's own report where there is one. Before that, or with no preview at all, the size the edit works out to
- * from the source, or null with no source to work from.
- */
 internal fun SampleAppState.compositionFrameLabel(): String? {
   preview.previewOutput?.let { return "${it.width} x ${it.height}" }
   if (edit.frameMode == FrameMode.Fixed) return "${edit.frameSize.width} x ${edit.frameSize.height}"
@@ -15,11 +9,6 @@ internal fun SampleAppState.compositionFrameLabel(): String? {
   return "${(height * edit.outputAspect(sourceAspect)).toInt()} x $height"
 }
 
-/**
- * The sentence the stage shows for a preview that stopped.
- *
- * What a platform says for itself is written for a bug report, so it goes to the session log and stays off the stage.
- */
 internal fun PlaybackError.stageSentence(): String =
   when (this) {
     is PlaybackError.BackendMissing -> "This build has no preview backend. $SEE_DIAGNOSTICS"

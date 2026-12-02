@@ -32,13 +32,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The letterbox fill, checked against the pixels a real export writes.
- *
- * Every clip here is 16:9, and forcing a square output with [Crop] leaves top and bottom bars with
- * nothing else changing the frame's aspect. That is what turns a fill into something a pixel can
- * confirm rather than only the plan.
- */
 class AndroidFillMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -52,8 +45,6 @@ class AndroidFillMediaTest {
       withClue("bar $bar is not magenta") { (colorDistance(bar, MAGENTA) < COLOR_TOLERANCE) shouldBe true }
     }
 
-  // The fill-paint-order regression: a composition-scope grade must not reach a bar it was not
-  // given a color for, whatever it does to the frame it sits around.
   @Test
   fun aCompositionBrightnessLeavesASolidFillsBarsUntouched() =
     runTest(timeout = TIMEOUT) {
@@ -71,9 +62,6 @@ class AndroidFillMediaTest {
       }
     }
 
-  // The same regression with a bias in the matrix, which is the half a brightness cannot cover. The
-  // flatten mixes the fill under a pixel by that pixel's alpha, so a bar comes out the fill's own
-  // color and never picks up the offset the contrast adds to the frame around it.
   @Test
   fun aCompositionContrastLeavesASolidFillsBarsUntouched() =
     runTest(timeout = TIMEOUT) {
@@ -91,15 +79,10 @@ class AndroidFillMediaTest {
       }
     }
 
-  // The §5.1 regression: a color operation changes a pixel's RGB without touching its alpha, so a
-  // letterbox bar cleared to black with zero alpha reads back grey once something downstream of
-  // Presentation touches color. Tone-mapping an HDR source to SDR is exactly such an operation, and
-  // it is the one every export with an HDR source and Fill.Black is required to run.
   @Test
   fun aBlackFillStaysBlackThroughToneMapping() =
     runTest(timeout = TIMEOUT) {
       val source = probe.fixture(HDR_CLIP)
-      // Tone mapping runs on a device with no HDR encoder, but not on one with no HDR decoder.
       assumeDecodesTenBitHevc()
       val bitmap =
         probe.frame(
@@ -129,9 +112,6 @@ class AndroidFillMediaTest {
       }
     }
 
-  // dim is a multiply of the background's color channels, never an offset, so half dim has to land
-  // the background halfway to black rather than at some other fraction. An endpoint check would not
-  // catch a backend applying dim as an offset, since dim = 1f is black either way.
   @Test
   fun aMidRangeDimLandsMidRangeNotAtAnEndpoint() =
     runTest(timeout = TIMEOUT) {
@@ -158,10 +138,6 @@ class AndroidFillMediaTest {
       withClue("the sharp centre drifted from the source by $distance") { (distance < COLOR_TOLERANCE) shouldBe true }
     }
 
-  // An HDR frame reaches an effect as linear light normalised to a thousand nits, where an sRGB
-  // channel written straight in means several times the brightness it was authored at. Comparing two
-  // fills rather than reading one absolute value is what survives the tone mapping the retriever
-  // applies on the way back out.
   @Test
   fun aSolidFillOnHdrIsWrittenAtGraphicsWhiteNotAtThePanelPeak() =
     runTest(timeout = TIMEOUT) {
@@ -182,9 +158,6 @@ class AndroidFillMediaTest {
       }
     }
 
-  // A kept grade blurs and dims on the SDR signal. The retriever tone maps an HDR frame on the way out and never says
-  // how, so what a code there means is not something to read an exact figure from, and this reads direction only. It
-  // also builds the cover's HDR shaders on the device.
   @Test
   fun aBlurredFillOnHdrDimsOnTheSignalNotTheLight() =
     runTest(timeout = TIMEOUT) {
@@ -218,7 +191,6 @@ class AndroidFillMediaTest {
       }
     }
 
-  // The sum of the red, green and blue signal a kept PQ grade holds a solid fill of [color] at.
   private fun signalSumOf(color: Int): Float = HdrTransfer.Pq.signalFromNits(authoredHdrNits(color)).sum()
 
   private fun squareCrop(): EffectSpec = Crop(AspectRatio.Square, fit = Fit.Contain)
@@ -233,7 +205,6 @@ class AndroidFillMediaTest {
     return probe.export(composition, ExportSpec(hdr = hdr))
   }
 
-  // A magenta fill export, read back as the codes its encoder wrote so the bar's color is exact.
   private suspend fun magentaExport(
     source: MediaSource,
     effects: List<EffectSpec>,
@@ -250,9 +221,6 @@ class AndroidFillMediaTest {
     return Rgb(red, green, blue)
   }
 
-  /**
-   * The average color of a small patch centred at the fractional coordinate ([fx], [fy]).
-   */
   private fun Bitmap.averageAt(
     fx: Float,
     fy: Float,
@@ -292,15 +260,12 @@ class AndroidFillMediaTest {
   private companion object {
     const val PATCH = 8
 
-    // Both safely inside the bar a square crop of a 16:9 clip leaves along its top edge.
     const val BAR_Y = 0.05f
     const val CENTRE_X = 0.5f
     const val CENTRE_Y = 0.5f
     const val LEFT_X = 0.15f
     const val RIGHT_X = 0.85f
 
-    // The middle of one of the pattern's color bars, which a contrast has to move. The frame's own
-    // centre sits on the seam between two of them and reads as a mid grey the pivot leaves alone.
     const val COLOR_BAR_X = 0.19f
 
     const val MAGENTA_ARGB = 0xFFFF00FF.toInt()
@@ -315,8 +280,6 @@ class AndroidFillMediaTest {
 
     const val WHITE_ARGB = 0xFFFFFFFF.toInt()
 
-    // A mid grey is 43.8 nits against white's 203, which the PQ signal holds at 0.74 of it. Writing sRGB straight
-    // into media3's linear space would put them at 500 and 1000 nits instead, which lands at 0.90.
     const val HDR_GREY_RATIO_TOLERANCE = 0.03f
   }
 }

@@ -7,26 +7,12 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
-/**
- * How the pitch of a steady tone moves over a stretch of decoded audio.
- *
- * @property pitch The change in pitch at each reading, as a fraction of the pitch.
- * @property stepSeconds The time from one reading to the next.
- */
 public class PitchBend(
   public val pitch: DoubleArray,
   public val stepSeconds: Double,
 ) {
-  /**
-   * The largest change in pitch at any reading.
-   */
   public val steepest: Double get() = pitch.maxOfOrNull { abs(it) } ?: 0.0
 
-  /**
-   * How much of the bend repeats [rateHz] times a second, as a fraction of the pitch.
-   *
-   * The readings should span a whole number of repeats or close to it.
-   */
   public fun depthAt(rateHz: Double): Double {
     if (pitch.isEmpty()) return 0.0
     var real = 0.0
@@ -39,14 +25,6 @@ public class PitchBend(
   }
 
   public companion object {
-    /**
-     * Reads the bend of the tone at [carrierHz] over the [length] samples of mono [samples] from [from].
-     *
-     * The phase of the tone is read over each [windowSeconds] in turn, and how far it moved from one window to the
-     * next is how far the sound was running ahead or behind.
-     *
-     * @param windowSeconds How long each reading covers. It should hold a whole number of cycles of the tone.
-     */
     public fun of(
       samples: FloatArray,
       from: Int,
@@ -79,9 +57,6 @@ public class PitchBend(
       return PitchBend(pitch, window.toDouble() / sampleRate)
     }
 
-    /**
-     * How long a reading covers unless it is given a length, which holds ten cycles of a tone at 1 kHz.
-     */
     public const val DEFAULT_WINDOW_SECONDS: Double = 0.01
   }
 }

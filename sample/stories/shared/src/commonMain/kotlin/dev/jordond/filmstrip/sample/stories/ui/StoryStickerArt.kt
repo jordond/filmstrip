@@ -31,9 +31,6 @@ import dev.jordond.filmstrip.sample.StoryStickerArt
 import dev.jordond.filmstrip.sample.stories.StoryContent
 import dev.jordond.filmstrip.sample.stories.StoryStickerKind
 
-/**
- * Draws [sticker] in its style. The stage, the capture and the tray all draw a sticker through this.
- */
 @Composable
 internal fun StickerContent(sticker: StoryContent.Sticker) {
   val look = STICKER_LOOKS[sticker.style % STICKER_LOOKS.size]

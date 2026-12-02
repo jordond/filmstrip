@@ -9,13 +9,6 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernels' own output for a [Film]'s light leaks, with no encoder in the way, against the signal.
- *
- * The picture is a gray edge down the middle, so the screen is read on a dark code and a bright one. Every test reads
- * the place [FilmLeak.leakAt] is brightest and first checks the leak is lit there, so a seed that draws its spots
- * somewhere else fails the test rather than passing it on nothing.
- */
 @OptIn(ExperimentalForeignApi::class)
 class FilmLeakCoreImageHardwareTest {
   @Test
@@ -154,7 +147,6 @@ class FilmLeakCoreImageHardwareTest {
         film.leak.toDouble(),
       ).max()
 
-  // Every eighth pixel each way, clear of the frame's edge.
   private fun placesOf(
     width: Int,
     height: Int,
@@ -172,7 +164,6 @@ class FilmLeakCoreImageHardwareTest {
   private fun unlit(film: Film): List<Pair<Int, Int>> =
     placesOf(WIDTH, HEIGHT).filter { lightAt(it, film, WIDTH, HEIGHT) == 0.0 }
 
-  // The first seed from 1 whose leak leaves some of the frame dark at the read's tick.
   private fun darkSeed(): Int =
     (1..SEED_SEARCH).first { seed -> unlit(Film(grain = 0f, halation = 0f, leak = 0.5f, seed = seed)).isNotEmpty() }
 
@@ -214,10 +205,8 @@ class FilmLeakCoreImageHardwareTest {
     const val CANVAS_LEFT = 128
     const val CANVAS_RIGHT = 384
 
-    // What a float kernel's own arithmetic leaves of the leak's sine and falloff.
     const val TOLERANCE = 1e-4
 
-    // Core Image's Gaussian is Core Image's own limit, the one the film's kernel test pins.
     const val BLUR_CODES = 2.0
     val CLEAR_BLACK = floatArrayOf(0f, 0f, 0f, 0f)
   }

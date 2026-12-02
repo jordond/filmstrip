@@ -113,10 +113,6 @@ private object ReadbackSources {
     factory ?: ChosenTrackMediaSourceFactory(context).also { factory = it }
 }
 
-/**
- * What `CompositionPlayer` builds when it is handed no factory, with the extractors narrowed to [chosen] when it is
- * set.
- */
 internal fun playerFactory(
   context: Context,
   chosen: ChosenTracks?,
@@ -129,9 +125,6 @@ internal fun playerFactory(
   return DefaultMediaSourceFactory(context, narrowed).setEnableClippingInMediaPeriod(true)
 }
 
-/**
- * Every extractor [extractors] makes, each one handing on only the tracks [chosen] names.
- */
 private class ChosenTrackExtractors(
   private val extractors: ExtractorsFactory,
   private val chosen: ChosenTracks,
@@ -146,9 +139,6 @@ private class ChosenTrackExtractors(
   private fun Array<Extractor>.narrowed(): Array<Extractor> = map { ChosenTrackExtractor(it, chosen) }.toTypedArray()
 }
 
-/**
- * [extractor] with its output narrowed to the tracks [chosen] names.
- */
 private class ChosenTrackExtractor(
   private val extractor: Extractor,
   private val chosen: ChosenTracks,
@@ -158,10 +148,6 @@ private class ChosenTrackExtractor(
   }
 }
 
-/**
- * Hands [output] the first video track and the audio track at [ChosenTracks.audioOrdinal], counted in the order the
- * extractor declares them, and every track of another type. A video or audio track past those is read and dropped.
- */
 private class ChosenTrackOutput(
   private val output: ExtractorOutput,
   private val chosen: ChosenTracks,

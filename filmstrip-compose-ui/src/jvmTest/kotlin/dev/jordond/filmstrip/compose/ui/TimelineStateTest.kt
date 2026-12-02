@@ -43,7 +43,6 @@ class TimelineStateTest {
       val explicit = TimelineZoom.of(6)
       lateinit var state: TimelineState
       setContent {
-        // A viewport this narrow would fit at the bottom of the ladder if it were consulted.
         state = rememberTimelineState(DURATION, viewportWidthPx = 1f, TILE_WIDTH_PX, zoom = explicit)
       }
 
@@ -58,7 +57,6 @@ class TimelineStateTest {
         state = rememberTimelineState(DURATION, VIEWPORT_WIDTH_PX, TILE_WIDTH_PX, zoom = TimelineZoom.of(3))
       }
 
-      // 60s at 16px per second is 960px, which 46px tiles cover in 21.
       state.scale.pixelsPerSecond shouldBe 16f
       state.grid.count shouldBe 21
       val positionsBefore = state.grid.positions
@@ -66,8 +64,6 @@ class TimelineStateTest {
       state.zoom = TimelineZoom.of(4)
       waitForIdle()
 
-      // Doubling the zoom doubles the tile count and keeps every position the step below it asked
-      // for, at twice the index.
       state.scale.pixelsPerSecond shouldBe 32f
       state.grid.count shouldBe 42
       state.grid.positions shouldNotBe positionsBefore
@@ -126,13 +122,9 @@ class TimelineStateTest {
       state.listState.scrollStripTo(state.grid, 160f)
       waitForIdle()
 
-      // A viewport x in the middle of the strip and a step in the middle of the ladder, so the
-      // test cannot pass by accident at either end of either range.
       state.zoomTo(TimelineZoom.of(4), focusViewportPx = 100f)
       waitForIdle()
 
-      // 260 content px at 16px/s is 16.25s, which sits at 520 content px at 32px/s. Holding the
-      // focal point still means the strip lands 100px short of that.
       state.zoom shouldBe TimelineZoom.of(4)
       state.scrollPx() shouldBe 420f
     }
@@ -145,9 +137,6 @@ class TimelineStateTest {
   }
 }
 
-/**
- * A bare row over [state]'s grid, laid out so a scroll on [state]'s list state has real content to act on.
- */
 @Composable
 internal fun strip(
   state: TimelineState,

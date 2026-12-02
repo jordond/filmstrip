@@ -5,10 +5,6 @@ import dev.jordond.filmstrip.player.contract.contractTest
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The transport tick and the render pump the browser engine runs while it plays, driven off the page's own clock and
- * frame callback.
- */
 class BrowserPlaybackLoopsTest {
   @Test
   fun `both loops run while playback does`() =
@@ -22,7 +18,6 @@ class BrowserPlaybackLoopsTest {
       loops.stop()
     }
 
-  // The pump stops once there is nothing left to draw ahead of, and the tick keeps the transport moving.
   @Test
   fun `the pump stops when a frame has nothing to draw and the tick carries on`() =
     contractTest { scope ->

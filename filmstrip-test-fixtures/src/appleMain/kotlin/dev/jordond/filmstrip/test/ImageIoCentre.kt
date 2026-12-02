@@ -30,7 +30,6 @@ import platform.ImageIO.CGImageSourceCreateWithData
 import platform.ImageIO.CGImageSourceGetPrimaryImageIndex
 import kotlin.test.fail
 
-// The eight-bit red, green and blue ImageIO decodes bytes to at their centre, copied out of its own bitmap.
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun imageIoCentre(bytes: ByteArray): List<Int> {
   val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
@@ -61,7 +60,6 @@ internal fun imageIoCentre(bytes: ByteArray): List<Int> {
   }
 }
 
-// The alpha layouts that put red, green and blue in the first three bytes of a texel.
 internal val RGB_FIRST: List<UInt> =
   listOf(
     CGImageAlphaInfo.kCGImageAlphaLast,

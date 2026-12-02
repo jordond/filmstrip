@@ -66,8 +66,6 @@ internal class FfmpegRegistrar : FilmstripRegistrar {
   override fun transformVersion(): String = compiledTransformVersion()
 
   override fun register(builder: FilmstripBuilder) {
-    // One runtime behind both, so resolving the binaries, probing a clip and measuring the encoder ladder happen once
-    // for every component. It is looked up on first use, after the block and every registrar have set their options.
     val runtime =
       lazy {
         FfmpegRuntime.of(
@@ -117,9 +115,6 @@ public fun ffmpegExportEngine(
 public fun FilmstripComponents.registeredFfmpegEngine(): FfmpegExportEngine? =
   exportEngineFactories.firstNotNullOfOrNull { (it as? FfmpegEngineFactory)?.create(this) }
 
-/**
- * Builds engines over one registration's runtime, which is what [registeredFfmpegEngine] finds it by.
- */
 private class FfmpegEngineFactory(
   private val runtime: Lazy<FfmpegRuntime>,
 ) : ExportEngineFactory {

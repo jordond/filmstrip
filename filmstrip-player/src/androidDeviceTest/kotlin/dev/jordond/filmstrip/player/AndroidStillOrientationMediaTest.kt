@@ -34,13 +34,6 @@ import kotlin.coroutines.resume
 import kotlin.test.Test
 import kotlin.test.fail
 
-/**
- * A photo read back as a strip tile and as a preview frame, which has to come back the way up it was painted.
- *
- * The photo carries a different color in each quarter, so a picture turned upside down reads the bottom colors at
- * the top and one mirrored reads the end colors at the start. Every quarter is read at its own middle, a quarter and
- * three quarters of the way across and down, and every expected color is the one that quarter was painted.
- */
 class AndroidStillOrientationMediaTest {
   @Test
   fun aPhotoThumbnailKeepsItsTopAtTheTopAndItsStartAtTheStart() =
@@ -96,7 +89,6 @@ class AndroidStillOrientationMediaTest {
       tracks = listOf(Track(listOf(Clip(MediaSource.Image(ImageSource.of(quarteredPhotoFile().path), PHOTO_LENGTH))))),
     )
 
-  // Painted top down and start to end, the way a Bitmap's rows and columns run.
   private fun quarteredPhotoFile(): File {
     val file = File(contractContext().cacheDir, PHOTO_NAME)
     if (file.exists()) return file
@@ -127,12 +119,9 @@ class AndroidStillOrientationMediaTest {
 
     val PROBE = PHOTO_LENGTH * PHOTO_FRACTION
 
-    // The middle of the start or top half, and of the end or bottom half.
     const val NEAR = 0.25f
     const val FAR = 0.75f
 
-    // Every two quarters differ by 0xA0 on at least one channel, so a flip, a mirror or both reads as a different
-    // quarter.
     val TOP_START = Triple(0xD0, 0x30, 0x30)
     val TOP_END = Triple(0x30, 0xD0, 0x30)
     val BOTTOM_START = Triple(0x30, 0x30, 0xD0)
@@ -140,9 +129,6 @@ class AndroidStillOrientationMediaTest {
   }
 }
 
-/**
- * The color at a point given as a fraction of this frame's width and height.
- */
 private fun TestFrame.colorAt(
   fx: Float,
   fy: Float,

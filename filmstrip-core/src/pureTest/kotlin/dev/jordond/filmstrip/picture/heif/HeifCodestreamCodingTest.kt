@@ -13,10 +13,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Reads the codec and codestream signal of hand-built AVIFs and HEICs with and without an `nclx`, and the matrix and
- * range each lands with.
- */
 class HeifCodestreamCodingTest {
   private val silentSps = SpsShape().nal()
   private val bt709LimitedSps = SpsShape(vui = minimalVui(CodestreamSignal(1, 13, 1, false))).nal()
@@ -37,7 +33,6 @@ class HeifCodestreamCodingTest {
       coded = header.obu() + STAND_IN_FRAME,
     ).bytes()
 
-  // A coding of 8-bit samples, 4:2:0 unless chromaFormat says otherwise, as every file here is.
   private fun coding(
     matrix: Int,
     fullRange: Boolean,
@@ -156,7 +151,6 @@ class HeifCodestreamCodingTest {
   }
 
   private companion object {
-    // The av1C marker and version, then profile 0 with 4:2:0 samples or profile 1 with 4:4:4 ones, each at 8 bits.
     val AV1C_420 = byteArrayOf(0x81.toByte(), 0x0D, 0x0C, 0)
     val AV1C_444 = byteArrayOf(0x81.toByte(), 0x2D, 0, 0)
   }

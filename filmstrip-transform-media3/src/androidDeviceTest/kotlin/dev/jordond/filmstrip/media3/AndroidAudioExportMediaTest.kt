@@ -32,10 +32,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports read back for their sound: which tracks are written, and a bed mixed under the primary at the gain
- * the plan folded.
- */
 class AndroidAudioExportMediaTest : AndroidExportCase() {
   @Test
   fun removingAudioWritesNoAudioTrack() =
@@ -48,9 +44,6 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       withClue("AudioSpec.Remove must not leave an audio track behind") { written.audio.shouldBeNull() }
     }
 
-  // The whole point of AudioSpec.AudioOnly is a file with no video track, so an assertion that
-  // only checked the audio survived would pass even if a full video track were written alongside
-  // it.
   @Test
   fun audioOnlyWritesAnAudioTrackAndNoVideoTrack() =
     runTest(timeout = TIMEOUT) {
@@ -65,7 +58,6 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       if (finished is ExportStatus.Failure) throw AssertionError("export failed: ${finished.error.message}")
       val success = finished.shouldBeInstanceOf<ExportStatus.Success>()
 
-      // Read it back the way a caller would, without trusting what the encoder reported.
       val written = probe.infoOf(success.output.asSource())
       val audio = withClue("the written file has no audio track") { written.audio.shouldNotBeNull() }
       withClue("expected a sane sample rate, got ${audio.sampleRate}") { (audio.sampleRate > 0) shouldBe true }
@@ -73,14 +65,6 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       written.duration shouldBeCloseTo 2_000.milliseconds
     }
 
-  /**
-   * A music bed mixed under the primary, read back out of the file the encoder wrote.
-   *
-   * The two sources carry different tones, so a level measured in the output can be attributed to
-   * one of them instead of to their sum. The bed opens late and its clip is trimmed short enough to
-   * repeat inside the primary's two seconds, which is what puts a later pass under the middle of
-   * the timeline where an offset that never applied and a loop that never repeated both show up.
-   */
   @Test
   fun mixesALoopingBedUnderThePrimaryAtTheGainThePlanFolded() =
     runTest(timeout = TIMEOUT) {
@@ -112,17 +96,12 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
         (written.duration >= MIDDLE_AT + WINDOW) shouldBe true
       }
 
-      // Before the bed opens the plan has it silent, which is what a track that ignored its start
-      // breaks.
       val early = EARLY_AT + WINDOW / 2
       val beforeStart = written.bedGainAt(early, WINDOW, tones, primaryClip.gain.gainAt(early))
       withClue("the bed plays at $beforeStart before it starts, so the start never applied") {
         (beforeStart <= MEASURED_GAIN_TOLERANCE) shouldBe true
       }
 
-      // The middle of the timeline, inside a pass the bed only reaches by repeating. The planner
-      // holds one clip per pass, so which pass covers the reading and how far into it the reading
-      // sits both come off the laid list instead of being worked out from the fixture's length.
       val middle = MIDDLE_AT + WINDOW / 2
       val pass = laid.passCovering(middle)
       val measured = written.bedGainAt(middle, WINDOW, tones, primaryClip.gain.gainAt(middle))
@@ -135,14 +114,6 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       }
     }
 
-  /**
-   * A fade on the bed, read off the written file at points across the ramp rather than at its ends.
-   *
-   * Written through the DSL, with every reading inside the bed's first pass, so what is measured is
-   * the ramp itself rather than what a repeat does with it. Each point is compared against the curve
-   * the planner folded at the same instant. A midpoint on its own would not be enough, since a
-   * symmetric ramp reads the same at its centre whichever way it runs.
-   */
   @Test
   fun fadesTheBedInAlongTheCurveThePlanFolded() =
     runTest(timeout = TIMEOUT) {
@@ -183,15 +154,6 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       }
     }
 
-  /**
-   * Every pass of a trimmed, offset bed, read out of the written file against the gain the planner
-   * laid for that pass.
-   *
-   * The track's fade runs once over the whole run rather than restarting each pass, so pass two
-   * opens well above zero and the ramp is read at a quarter and at three quarters of its length
-   * instead of only at its middle. The last pass is cut where the composition ends, and a backend
-   * that laid a whole pass there runs long.
-   */
   @Test
   fun measuresEveryPassOfALoopingBedAgainstTheLaidGain() =
     runTest(timeout = TIMEOUT) {
@@ -213,7 +175,6 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       val primaryClip = lowered.tracks[0].clips.single()
       val laid = lowered.tracks[1].clips
       lowered.tracks[1].pinSchedule(LoopingCases.BED_LENGTHS, lowered.duration)
-      // Without this the whole case reads zero against zero and passes while the fade replays.
       withClue(
         "pass two opens at ${laid[1].gain.gainAt(Duration.ZERO)}, so the track fade restarted rather than carried on",
       ) {
@@ -236,14 +197,6 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       assertRunsFor(probe.infoOf(MediaSource.of(file.path)), written, tones, plan)
     }
 
-  /**
-   * A looping track of two clips, told apart in the mix by the volume the second one carries.
-   *
-   * Both clips carry the same tone, so what separates them is the level, and reading each of them a
-   * pass or more past the first is what catches a track that went silent after pass one. The reading
-   * inside the quieter clip is also held below the louder one, since a lowering that played both
-   * clips of a pass over each other reads their sum there.
-   */
   @Test
   fun tellsTwoLoopingBedClipsApartByTheVolumeTheyCarry() =
     runTest(timeout = TIMEOUT) {
@@ -290,9 +243,6 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       assertRunsFor(probe.infoOf(MediaSource.of(file.path)), written, tones, plan)
     }
 
-  /**
-   * Which laid pass covers [at].
-   */
   private fun List<ResolvedClip>.passCovering(at: Duration): Int {
     val index = indexOfLast { it.span.start <= at }
     withClue("$at sits before the first of $size laid passes") { (index >= 0) shouldBe true }
@@ -306,25 +256,14 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
   private companion object {
     const val BED_VOLUME = 0.5f
 
-    // The bed's clip, and the gap in front of it. Different lengths on purpose. A pass has to open
-    // every BED_PASS once the bed has started, the way it does on the other three backends, and a
-    // reading that counted the gap into the period would open one every BED_START + BED_PASS and
-    // leave silence between. Equal lengths hide that, since a pass lands under MIDDLE_AT either way.
     val BED_START = 600.milliseconds
     val BED_PASS = 400.milliseconds
 
-    // The fade test's own bed, whose pass is longer than the loop test's so the ramp has room to be
-    // read across its range, with a stretch past the ramp's top to read the plateau on.
     val FADE_PASS = 1_200.milliseconds
     val FADE_LENGTH = 800.milliseconds
 
-    // Where the ramp is read, in the bed clip's own time. Three points across it and one past its
-    // top, which is what says the ramp stopped at the peak instead of climbing through it. Every
-    // window sits 150ms clear of the stretch it measures.
     val RAMP_AT = listOf(200.milliseconds, 400.milliseconds, 600.milliseconds, 1_000.milliseconds)
 
-    // Short enough to sit inside the stretch it measures, and a whole number of cycles of both
-    // tones, so neither leaks into the other's reading.
     val RAMP_WINDOW = 100.milliseconds
   }
 }

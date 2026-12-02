@@ -11,9 +11,6 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How one phase of a negotiation hands its outcome to the next, and the run a laid timeline covers.
- */
 class NegotiationPhasesTest {
   @Test
   fun `a phase that settled hands its value on without refusing`() {

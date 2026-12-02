@@ -9,14 +9,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The shape of the pictures described by PNG color chunks and by HEIF `colr` boxes.
- *
- * Each PNG is walked chunk by chunk, every checksum is worked again from a lookup table, every color chunk is read
- * back field by field and the image data is inflated to the texel. Each AVIF and HEIC is walked box by box down to its
- * item properties, and its `iloc` extent must land on the codestream inside `mdat`. The HEVC configuration is walked
- * down to its parameter sets, and core reads its sequence parameter set as far as the range and color it signals.
- */
 class ColorPicturesTest : ColorPicturesCase() {
   @Test
   fun everyPngWritesItsColorChunksBetweenTheHeaderAndTheImageData() {
@@ -170,10 +162,6 @@ class ColorPicturesTest : ColorPicturesCase() {
     }
   }
 
-  /**
-   * One picture per color description [picture] carries, each holding only that description, in the order a reader
-   * prefers them.
-   */
   private fun singleDescriptions(picture: PngPicture): List<PngPicture> {
     val color = picture.color
     val gamma = PngColor(gamma = color.gamma, chromaticities = color.chromaticities)
@@ -195,7 +183,6 @@ class ColorPicturesTest : ColorPicturesCase() {
   private companion object {
     val SIZE = Size(5, 3)
 
-    // An sRGB chunk with the perceptual intent, and a gAMA of 45455, as every PNG writer emits them.
     val SRGB_CHUNK = hex("0000000173524742" + "00" + "aece1ce9")
     val SRGB_GAMA_CHUNK = hex("0000000467414d41" + "0000b18f" + "0bfc6105")
 

@@ -20,9 +20,6 @@ import dev.jordond.filmstrip.effects.color.glsl
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlin.js.ExperimentalWasmJsInterop
 
-// The quad is a fixed unit square and the letterbox is a uniform, so the texture coordinates always
-// span the whole frame. Deriving them from a shrunken quad instead would sample a centre crop out
-// of every clip that had to be letterboxed.
 internal val COMPOSITE_VERTEX_SHADER =
   """
   #version 300 es
@@ -37,9 +34,6 @@ internal val COMPOSITE_VERTEX_SHADER =
   }
   """.trimIndent()
 
-// A full-screen quad with no letterbox and no texture matrix: the blur, unpack, pack and present
-// passes all read a texture that already covers the whole viewport, so there is nothing left to
-// scale or warp.
 internal val FULLSCREEN_VERTEX_SHADER =
   """
   #version 300 es
@@ -51,16 +45,6 @@ internal val FULLSCREEN_VERTEX_SHADER =
   }
   """.trimIndent()
 
-/**
- * The composite pass, on the signal an eight-bit frame carries or on the light a kept grade holds.
- *
- * The clip's grade and the composition's are two matrices with a clamp between them rather than one
- * product, because the planner folds a run of color effects per stage and every backend writes the
- * clip's stage into a frame before the composition's runs. On SDR the color arithmetic is highp:
- * mediump is fp16 on a mobile GPU, and a matrix with a bias moves an eight-bit code by one there. A
- * grade is highp throughout instead, since the light it carries runs past one and the shared body
- * takes its arguments at the default precision.
- */
 internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
   if (transfer == null) {
     """
@@ -106,9 +90,6 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
     """.trimIndent()
   }
 
-// What the composite reads at a point of the quad. A clip with a canvas lands that point on the canvas, where it either
-// falls inside the content, read through the matrix that takes it to the source, or on a bar. A clip without one reads
-// its source straight through the identity.
 private val CLIP_TEXEL_GLSL =
   """
   uniform highp mat3 uContentMatrix[$MAX_CANVASES];
@@ -128,13 +109,6 @@ private val CLIP_TEXEL_GLSL =
   }
   """.trimIndent()
 
-/**
- * Ten-bit limited-range BT.2020 NCL planes to linear display light, with one at
- * [HDR_REFERENCE_WHITE_NITS].
- *
- * HLG's opto-optical transfer is driven by the color's luminance, the one `hlgSceneFromNits`
- * inverts, so a blend in the buffer is a blend in display light for any color.
- */
 internal fun unpackShader(transfer: HdrTransfer): String =
   """
   #version 300 es
@@ -148,10 +122,6 @@ internal fun unpackShader(transfer: HdrTransfer): String =
   }
   """.trimIndent()
 
-/**
- * Ten-bit limited-range BT.2020 NCL planes of this transfer through the shared tone curve, to the eight-bit BT.709
- * SDR signal an uploaded SDR frame carries.
- */
 internal fun toneMapShader(transfer: HdrTransfer): String =
   """
   #version 300 es
@@ -164,7 +134,6 @@ internal fun toneMapShader(transfer: HdrTransfer): String =
   }
   """.trimIndent()
 
-// The planes arrive top-down where every texture here is +Y-up, so the sample is flipped on the way in.
 private val PLANE_SIGNAL_GLSL =
   """
   uniform usampler2D uY;
@@ -186,18 +155,6 @@ private val PLANE_SIGNAL_GLSL =
   }
   """.trimIndent()
 
-/**
- * Linear display light back to ten-bit limited-range BT.2020 NCL planes, packed as the bytes of an
- * `I420P10` frame.
- *
- * The framebuffer is half the output's width and twice its height: one row per plane row, luma
- * first, then Cb, then Cr, two samples to an `RGBA8` texel written little-endian. Chroma is
- * averaged over the two by two block of re-derived samples rather than taken from one of them, and
- * fills half of its row, which the layout the frame is built with accounts for.
- *
- * A read back row is bottom-up, so a buffer row maps to its own framebuffer row directly and the
- * flip happens where the linear texture is sampled instead.
- */
 internal fun packShader(transfer: HdrTransfer): String =
   """
   #version 300 es
@@ -260,8 +217,6 @@ internal fun packShader(transfer: HdrTransfer): String =
   }
   """.trimIndent()
 
-// What a preview draws: the same picture the browser's own upload of an HDR frame produces, which
-// is reference white clipped at one through the SDR display curve.
 internal val PRESENT_FRAGMENT_SHADER =
   """
   #version 300 es

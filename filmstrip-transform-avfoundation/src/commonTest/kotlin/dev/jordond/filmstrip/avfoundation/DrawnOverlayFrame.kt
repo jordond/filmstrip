@@ -36,13 +36,6 @@ import platform.Foundation.setValue
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * An SDR BT.709 frame of [size] filled with [fill] with [overlays] drawn over it by the built-in resolver at [at] of
- * [span], the image Core Image hands an SDR export's encoder.
- *
- * Each overlay is paired with the one cause it must resolve degraded with, or null when it must resolve exact. An
- * overlay that resolves any other way fails, and a degraded one is drawn the way it resolved.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun drawnSdrFrame(
   size: Size,
@@ -101,11 +94,6 @@ internal fun drawnSdrFrame(
   }
 }
 
-/**
- * A context with a float working format to read pixels through.
- *
- * Fails the calling test when this process cannot build one.
- */
 @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST")
 @OptIn(ExperimentalForeignApi::class)
 internal fun floatContext(): CIContext {
@@ -118,12 +106,6 @@ internal fun floatContext(): CIContext {
   }
 }
 
-/**
- * The unrounded red, green and blue codes of the pixel holding ([xFraction], [yFraction]) of this image of [size],
- * read in the BT.709 code space an SDR export's buffer is written in, `0..255`.
- *
- * Fractions run from the top-left, the way filmstrip's geometry does.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.sdrCodesAt(
   context: CIContext,

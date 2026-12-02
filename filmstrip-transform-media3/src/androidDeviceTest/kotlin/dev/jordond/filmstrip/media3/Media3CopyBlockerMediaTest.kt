@@ -25,16 +25,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Which sources media3's planner keeps off the copy path for reasons of media3's own, read against a real fixture whose
- * probe is changed in the one field under test.
- */
 class Media3CopyBlockerMediaTest {
   private val probe = Media3ExportProbe()
   private val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()
 
-  // media3's Transformer re-encodes a source with non-square pixels on its own when a copy lowers to one sequence, and
-  // copies it with no check when the copy lowers to two, so the planner sends it down the transcode and says why.
   @Test
   fun aSourceWithNonSquarePixelsTranscodesAndNamesItsPixels() =
     runTest(timeout = TIMEOUT) {
@@ -100,7 +94,6 @@ class Media3CopyBlockerMediaTest {
   private companion object {
     const val CLIP = "android_export_a.mp4"
 
-    // The four by three pixels of an anamorphic 1440 wide HD frame.
     const val ANAMORPHIC = 4f / 3f
   }
 }

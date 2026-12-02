@@ -29,10 +29,6 @@ import kotlin.math.max
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * Draws a tape look in a browser preview and reads the frame against [TapePictureSignal], for the tests of each tape
- * format.
- */
 abstract class BrowserTapePictureFrames {
   internal suspend fun drawn(
     composition: Composition,
@@ -86,9 +82,6 @@ abstract class BrowserTapePictureFrames {
       },
     )
 
-  // The largest gap between the frame and the signal across rows and columns from edge to edge of the picture and one
-  // row inside the head band, in eight bit codes, with the picture bilinear over its columns the way the sampler reads
-  // it.
   internal fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -107,7 +100,6 @@ abstract class BrowserTapePictureFrames {
     return worst
   }
 
-  // The gap between the frame and the signal at one pixel, in eight bit codes, the widest of its channels.
   internal fun codesAt(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -146,7 +138,6 @@ abstract class BrowserTapePictureFrames {
     const val RAMP_MIDDLE = 128
     const val BLACK_ARGB = 0xFF000000.toInt()
 
-    // A read and the picture it is held against each round to one eight bit code. Measured at 0.49.
     const val SIGNAL_CODES = 1.0
   }
 }

@@ -37,10 +37,6 @@ import platform.CoreImage.createCGImage
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The Core Image steps a chain lays every frame through: the baked rotation, the canvas a crop builds, the placement in
- * the output rect, the fill behind it and the blend that paints the fill in after a grade.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ChainFrameHardwareTest {
   @Test
@@ -108,9 +104,6 @@ class ChainFrameHardwareTest {
     assertPixel(pixels.at(40, 50), BLUE, "past the red quarter")
   }
 
-  // Four by five into 1366 by 768 lands its sides between whole pixels. Core Image reports the extent as the whole
-  // pixels the frame touches, so what is read is how much of a row the frame covers, which a rect rounded on its way
-  // in moves by at least 0.4 of a pixel.
   @Test
   fun `a frame is laid at the shared rect with no rounding`() {
     val rect = placeIn(PORTRAIT, MID_RANGE, Fit.Contain)
@@ -255,9 +248,6 @@ class ChainFrameHardwareTest {
     }
   }
 
-  // The cover crops this 64 by 32 frame at 16 and 48 pixels across it. Blue runs from just outside the left crop line
-  // to an edge, so a blur held at the frame's edge takes in the red past the line and reads apart from one held at the
-  // crop's. Read on blue against the shared plan run on the plain cover.
   @Test
   fun `a blurred cover lands on the shared plan mid-frame and at the cover crop edge`() {
     val frame =
@@ -307,9 +297,6 @@ class ChainFrameHardwareTest {
     assertPixel(covered.linearPixels(100, 100).at(50, 50), BLACK, "an empty frame's cover")
   }
 
-  // The edge sits off the centre the cover is cropped about, so a cover drawn at any other scale moves it, and the
-  // radius is mid-range, where a blur of the wrong size spreads it measurably wider or narrower. Red falls to the
-  // Gaussian's one-sigma tails one sigma either side of the edge.
   @Test
   fun `a blurred cover spreads an edge by the shared sigma at the shared cover scale`() {
     val source = Size(64, 32)
@@ -366,7 +353,6 @@ class ChainFrameHardwareTest {
     height: Double,
   ): CIImage = CIImage(color = ciColor(color)).imageByCroppingToRect(CGRectMake(x, y, width, height))
 
-  // A red band redWidth wide down the left of a blue frame.
   private fun split(
     width: Double,
     height: Double,
@@ -375,14 +361,12 @@ class ChainFrameHardwareTest {
     y: Double = 0.0,
   ): CIImage = solid(RED, x, y, redWidth, height).imageByCompositingOverImage(solid(BLUE, x, y, width, height))
 
-  // Where red first falls to level along a row, read between the centres of the two pixels either side of it.
   private fun List<Float>.crossing(level: Float): Double {
     val after = (1 until size).first { this[it] <= level }
     val before = this[after - 1]
     return after - 0.5 + (before - level) / (before - this[after])
   }
 
-  // This rect in a frame of size, as the x, y, width and height Core Image measures from the bottom left.
   private fun NormalizedRect.inCoreImage(size: Size): List<Double> =
     listOf(
       left * size.width.toDouble(),
@@ -402,13 +386,11 @@ class ChainFrameHardwareTest {
     val BLACK = listOf(0f, 0f, 0f, 1f)
     const val RED_ARGB = 0xFFFF0000.toInt()
 
-    // A sigma of 12 pixels on the square, which the plan boxes down by 2 onto whole pixels.
     const val MID_RADIUS = 0.12f
     const val STRIP_FROM = 14.0
     const val STRIP_TO = 24.0
     const val WHOLE_WIDTH = 200
 
-    // Two eight bit codes, as a GaussianBlur on Core Image is held to.
     const val BLUR_LEVEL = 2.0 / 255.0
 
     val SQUARE = Size(100, 100)
@@ -424,7 +406,6 @@ class ChainFrameHardwareTest {
   }
 }
 
-// The pixels as the codes of the frame's SDR space, which is what the SDR cover is blurred on.
 internal fun CIImage.codePixels(
   width: Int,
   height: Int,
@@ -437,11 +418,9 @@ internal fun CIImage.codePixels(
   return codes.linearPixels(width, height)
 }
 
-// The cover scaled on the codes of the frame's SDR space, the way the SDR cover is drawn before its blur.
 private fun CIImage.coverOnCodes(size: Size): CIImage =
   inCodesOf(ColorSpace.Bt709) { toCodes -> toCodes(this).coverOf(size).shouldNotBeNull() }
 
-// This image as the pixels of a decoded frame, so a step on it reads a frame and not a graph of constant colours.
 @OptIn(ExperimentalForeignApi::class)
 private fun CIImage.materialised(): CIImage {
   val image = CIContext().createCGImage(this, fromRect = extent).shouldNotBeNull()

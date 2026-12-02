@@ -19,13 +19,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What the JDK's encoder writes, read back through a decoder that never saw the encoder.
- *
- * Counting bytes proves only that something was written, so every format that round trips is
- * decoded and its color compared. WebP is the format the JDK has no writer for, and refusing it by
- * name is the behaviour a caller reads before shipping.
- */
 class StillEncodeJvmTest {
   @Test
   fun `a png round trips the color it was given`() =
@@ -182,10 +175,6 @@ class StillEncodeJvmTest {
 
     fun solidFrame(color: Int): PlatformImage = frame { _, _ -> color }
 
-    /**
-     * A deterministic gradient, which is what gives a JPEG encoder something to spend quality on.
-     * A flat color compresses to nearly the same size whatever quality is asked for.
-     */
     fun gradientFrame(): PlatformImage =
       frame { x, y -> ALPHA or ((x * 7 % CHANNEL) shl 16) or ((y * 13 % CHANNEL) shl 8) or ((x * y) % CHANNEL) }
 

@@ -13,17 +13,12 @@ import dev.jordond.filmstrip.picture.bytes.fourcc
 import dev.jordond.filmstrip.picture.bytes.malformed
 import dev.jordond.filmstrip.picture.iccDescription
 
-/**
- * The `cICP` and `iCCP` descriptions of a PNG a decoder wrote, leaving out the chunks it guesses, or null for any
- * other format and a malformed PNG.
- */
 internal fun decodedPngColor(bytes: ByteArray): EmbeddedColor? {
   val png = ByteView(bytes, bytes.size)
   if (!png.matches(0, PNG_SIGNATURE)) return null
   return deferring { pngColor(png, decoded = true) }
 }
 
-// A decoded PNG keeps only cICP and iCCP, since its decoder writes the other chunks from what it guessed.
 internal fun pngColor(
   png: ByteView,
   decoded: Boolean,
@@ -52,9 +47,6 @@ internal fun pngColor(
   return EmbeddedColor(descriptions, channels)
 }
 
-// PNG carries RGB samples only, so a cICP whose matrix is not the identity is not understood. A range flag other than
-// 1 is not understood either, so a narrow-range PNG defers to its next description. Reading one would mean expanding
-// its samples to full range and running its curve over the negative values that gives, which core does not do.
 private fun ByteView.cicp(chunk: PngChunk): Cicp? {
   if (chunk.size != 4 || u8(chunk.start + 2) != 0 || u8(chunk.start + 3) != 1) return null
   return Cicp(u8(chunk.start), u8(chunk.start + 1), 0, fullRange = true)
@@ -83,10 +75,8 @@ internal val GAMA = fourcc("gAMA")
 internal val CHRM = fourcc("cHRM")
 private val PNG_COLOR_CHUNKS = setOf(PNG_IHDR, CICP, ICCP_PNG, SRGB, GAMA, CHRM)
 
-// The color channels each PNG color type stores. A palette's entries are color.
 private val PNG_CHANNELS = mapOf(0 to 1, 2 to 3, 3 to 3, 4 to 1, 6 to 3)
 
-// An sRGB chunk stands for exactly what sRGB's own code points do.
 private val SRGB_DESCRIPTION = Cicp(primaries = 1, transfer = 13, matrix = 0, fullRange = true)
 
 private const val MAX_GAMMA = Int.MAX_VALUE.toLong()

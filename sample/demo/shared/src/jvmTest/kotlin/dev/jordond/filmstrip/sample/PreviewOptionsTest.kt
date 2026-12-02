@@ -17,9 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The preview cap and the frame save, on a session with no backend behind it.
- */
 @OptIn(InternalFilmstripApi::class)
 class PreviewOptionsTest {
   private val recorder = DiagnosticsRecorder()

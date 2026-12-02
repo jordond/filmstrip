@@ -25,17 +25,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.test.Test
 
-/**
- * What [Media3CallbackFence.awaitDrained] waits for, staged so the event arrives after any fixed wait would have ended.
- *
- * The test names are camel case because this class is compiled into an Android instrumented APK.
- */
 class AndroidCallbackFenceMediaTest {
-  /**
-   * The player's thread is held shut behind a gate, so the seek media3 answers sits in its queue through a settle and
-   * is only handed over once the fence is already waiting. A check after the settle sees no completion, which is the
-   * absence a contract would wrongly have claimed, and the fenced check sees it land.
-   */
   @Test
   fun aSeekHeldOnTheBusyPlayerThreadLandsBeforeTheFenceReturns(): TestResult =
     contractTest { scope ->
@@ -63,11 +53,6 @@ class AndroidCallbackFenceMediaTest {
       }
     }
 
-  /**
-   * media3's playback thread is held shut behind a gate with a report queued behind it, the way a state change waits
-   * there before it is handed back to the player's thread. The fence is still waiting once a settle has passed, and
-   * the report has landed by the time it returns.
-   */
   @Test
   fun aReportHeldOnThePlaybackThreadLandsBeforeTheFenceReturns(): TestResult =
     contractTest { scope ->
@@ -99,10 +84,6 @@ class AndroidCallbackFenceMediaTest {
       }
     }
 
-  /**
-   * A callback already scheduled on the player's thread one mirror interval out, the way the next playhead reading is,
-   * launches onto the engine. The fence returns only after that launch has run.
-   */
   @Test
   fun aCallbackScheduledOneMirrorIntervalOutLandsBeforeTheFenceReturns(): TestResult =
     contractTest { scope ->
@@ -117,10 +98,6 @@ class AndroidCallbackFenceMediaTest {
       }
     }
 
-  /**
-   * A callback the fence drains issues a seek, and media3 answers it well after the pass that found the callback has
-   * ended. The fence goes round again until the answer has landed.
-   */
   @Test
   fun aSeekIssuedWhileTheFenceDrainsLandsBeforeItReturns(): TestResult =
     contractTest { scope ->
@@ -151,11 +128,6 @@ class AndroidCallbackFenceMediaTest {
       }
     }
 
-  /**
-   * Work on a thread that is neither the player's nor media3's playback thread, the way a codec's callback or the video
-   * graph's work is, has not reached either looper and is not waited for. The thread is held until the fence has
-   * returned, so its report cannot have landed.
-   */
   @Test
   fun workOnAThreadOutsideBothLoopersIsNotWaitedFor(): TestResult =
     contractTest { scope ->
@@ -177,10 +149,6 @@ class AndroidCallbackFenceMediaTest {
       }
     }
 
-  /**
-   * Builds a fence over a player's thread and a playback thread of its own, on an engine scope that is a child of
-   * [scope], and hands both to [body].
-   */
   private suspend fun withFence(
     scope: CoroutineScope,
     seekInFlight: () -> Boolean = { false },
@@ -199,10 +167,8 @@ class AndroidCallbackFenceMediaTest {
   }
 
   private companion object {
-    // A ceiling on how long the gate can hold a thread should the test fail before opening it.
     const val GATE_SECONDS = 30L
 
-    // Far past one pass of the fence, so a fence that stopped after one pass returns before the answer.
     const val LATE_ANSWER_MS = MIRROR_INTERVAL_MS * 10
   }
 }

@@ -73,10 +73,6 @@ public class OverlayCapturer {
     return captured.toImageOverlay(output, opacity, visibleDuring, animation)
   }
 
-  /**
-   * Draws [content] the way [capture] does and hands back the raster with the bounds it was drawn for, before any
-   * encode.
-   */
   internal suspend fun captureRaster(
     transform: OverlayTransform,
     canvas: OverlayCanvas,
@@ -86,7 +82,6 @@ public class OverlayCapturer {
   ): Captured? {
     if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_HOST)
     return turn.withLock {
-      // The host may have left while this capture waited its turn.
       if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_HOST)
       val pending = CaptureRequest(transform, canvas, output, ready, content)
       request = pending
@@ -107,9 +102,6 @@ public class OverlayCapturer {
 @Composable
 public fun rememberOverlayCapturer(): OverlayCapturer = remember { OverlayCapturer() }
 
-/**
- * One capture waiting on the host, completed with the raster or with null when the element is off the frame.
- */
 internal class CaptureRequest(
   val transform: OverlayTransform,
   val canvas: OverlayCanvas,

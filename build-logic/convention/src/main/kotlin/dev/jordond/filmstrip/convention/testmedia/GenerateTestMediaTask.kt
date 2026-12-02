@@ -15,25 +15,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import javax.inject.Inject
 
-/**
- * Encodes the test fixtures with host ffmpeg, then verifies each one with ffprobe.
- *
- * Each row in [manifest] ends with the SHA-256 of the file it describes, taken after the file passed verification. The
- * publish task reads it to tell a freshly generated fixture from one that changed since.
- *
- * Every ffmpeg pass runs on one thread and on libav's C code paths, with no copied metadata, see [DETERMINISTIC_ARGS]
- * and [FFMPEG]. libx264 runs without its assembly and libx265 leaves its host details out of the stream. So the same
- * spec on the same ffmpeg, libx264 and libx265 for one architecture gives the same bytes at any core count and CPU
- * tier. That build is the [build] input, so a different one runs the task again instead of leaving old bytes under a
- * new header. The list opens with it, and the publish task compares it against the pinned one.
- *
- * ffmpeg is host tooling only. Nothing it produces is linked into the library. The fixtures are
- * input bytes, the same as a checked-in sample clip would be.
- *
- * The verification pass is the point of the task doing more than shelling out: ffmpeg falls back
- * silently when a codec cannot honour a request, and a fixture whose sample rate is not the one
- * under test would invalidate the audio-boundary results without ever failing a build.
- */
 abstract class GenerateTestMediaTask
   @Inject
   constructor(
@@ -42,10 +23,6 @@ abstract class GenerateTestMediaTask
     @get:Input
     abstract val specs: ListProperty<FixtureSpec>
 
-    /**
-     * The encoder build the host would use now, normally read by [FixtureBuildSource]. Gradle reads it again on every
-     * up-to-date check.
-     */
     @get:Input
     abstract val build: Property<String>
 
@@ -120,16 +97,10 @@ abstract class GenerateTestMediaTask
             ),
           )
         }
-        // Seeded noise, so the clips carry camera-like entropy instead of testsrc's ~0.5 Mbps.
-        // Without it the decoder feeding the effect pipeline does almost no work and the realtime
-        // benchmark would understate the total per-frame cost. The seed keeps it reproducible.
         val filters =
           buildList {
             if (spec.hue != 0) add("hue=h=${spec.hue}")
             add("noise=alls=14:allf=t+u:all_seed=20260819")
-            // After the noise, so the patch is flat. That is the whole point of it: a test that
-            // predicts what an operation did to one pixel cannot read a pixel whose neighbours
-            // disagree with it.
             spec.patch?.let { patch ->
               add(
                 "drawbox=x=(iw-${patch.size})/2:y=(ih-${patch.size})/2:" +
@@ -171,12 +142,6 @@ abstract class GenerateTestMediaTask
         add(target)
       }
 
-    /**
-     * Maps every audio input of a fixture with more than one audio track to its own stream, with its language and
-     * whether it is the default.
-     *
-     * A single track is left to ffmpeg's own stream selection, so a clip that always had one encodes as it always did.
-     */
     internal fun audioTrackArgs(spec: FixtureSpec): List<String> =
       buildList {
         if (spec.audioTracks.size == 1 && spec.audioTracks.single().language == null) return@buildList
@@ -188,12 +153,6 @@ abstract class GenerateTestMediaTask
         }
       }
 
-    /**
-     * Writes the track ids a fixture asks for into its track headers, the video stream first and then each audio
-     * stream.
-     *
-     * Empty for a fixture that asks for none, which ffmpeg numbers from one in stream order.
-     */
     internal fun trackIdArgs(spec: FixtureSpec): List<String> =
       buildList {
         val ids = spec.trackIds ?: return@buildList
@@ -201,11 +160,6 @@ abstract class GenerateTestMediaTask
         addAll(listOf("-use_stream_ids_as_track_ids", "1"))
       }
 
-    /**
-     * Silence with one click at [seconds], on the nearest sample to it, at [CLICK_LEVEL].
-     *
-     * The click stays under full scale so the AAC encoder has room for the ringing it adds around it.
-     */
     internal fun clickSource(
       spec: FixtureSpec,
       seconds: Double,
@@ -215,16 +169,9 @@ abstract class GenerateTestMediaTask
         "duration=${spec.durationSeconds}"
     }
 
-    // -cpuflags does not reach libx264, which detects the CPU itself and encodes other frames on an AVX2 host.
     private fun sdrVideoArgs(): List<String> =
       listOf("-c:v", "libx264", "-pix_fmt", "yuv420p", "-x264-params", "threads=1:lookahead-threads=1:asm=0")
 
-    /**
-     * Rewrites the container with a display matrix, leaving the encoded frames alone.
-     *
-     * Rotation cannot ride on the encode pass, since it is a container field rather than anything
-     * the codec sees. The stream copy is what puts it there.
-     */
     private fun rotate(
       spec: FixtureSpec,
       target: File,
@@ -258,16 +205,6 @@ abstract class GenerateTestMediaTask
         DETERMINISTIC_ARGS +
         target
 
-    /**
-     * Ten-bit HEVC in BT.2020, tagged in the container and in the bitstream.
-     *
-     * The x265 parameters tag the bitstream and the ffmpeg flags tag the container. MediaExtractor
-     * reads one and media3's decoder reads the other, so both have to say the same thing.
-     *
-     * `hdr10` is set only for PQ, since the static metadata it writes is defined against an
-     * absolute signal and HLG carries none. `info=0` drops x265's SEI, which holds the host's SIMD
-     * mask.
-     */
     private fun hdrVideoArgs(transfer: FixtureTransfer): List<String> {
       val x265 =
         buildList {
@@ -299,9 +236,6 @@ abstract class GenerateTestMediaTask
       )
     }
 
-    /**
-     * Reads back what was actually written and fails on any drift from [spec].
-     */
     private fun verify(
       spec: FixtureSpec,
       target: String,
@@ -345,7 +279,6 @@ abstract class GenerateTestMediaTask
       val duration = single("duration").toDouble()
       val bytes = single("size").toLong()
       val frames = single("nb_read_frames").toInt()
-      // Matroska keeps no bitrate per stream, so a clip written in it records none.
       val videoBitrate = fields["bit_rate"]?.firstOrNull()?.toLongOrNull() ?: 0L
 
       val drift =
@@ -359,13 +292,10 @@ abstract class GenerateTestMediaTask
           ) {
             add("duration $duration != ${spec.durationSeconds}")
           }
-          // A transport stream lists its streams under its program as well, ahead of the streams themselves, and only
-          // the streams carry a disposition, so the count is read off the last of them.
           val streams = fields["DISPOSITION:default"].orEmpty().size
           val audioCount = fields["codec_type"].orEmpty().takeLast(streams).count { it == "audio" }
           if (audioCount != spec.audioTracks.size) add("audio tracks $audioCount != ${spec.audioTracks.size}")
           if (spec.audioTracks.size > 1) {
-            // The video stream comes first and writes its own default and language, so the audio ones follow it.
             val languages = fields["TAG:language"].orEmpty().takeLast(spec.audioTracks.size)
             val defaults = fields["DISPOSITION:default"].orEmpty().takeLast(spec.audioTracks.size)
             val askedLanguages = spec.audioTracks.map { it.language ?: "und" }
@@ -419,11 +349,6 @@ internal fun ExecOperations.capture(command: List<String>): String {
   return stdout.toString(Charsets.UTF_8)
 }
 
-/**
- * One frame from [encoder] written to stdout as a raw [format] stream, whose SEI names that encoder's build.
- *
- * [executable] is the ffmpeg that runs it, bare `ffmpeg` from the PATH unless a caller names one.
- */
 internal fun encoderProbeArgs(
   encoder: String,
   pixelFormat: String,
@@ -448,21 +373,9 @@ internal fun encoderProbeArgs(
       "-",
     )
 
-/**
- * What every ffmpeg pass opens with. `-cpuflags 0` keeps libav on its C code paths, since its SIMD tiers encode other
- * AAC and build other 8-bit frames.
- */
 private val FFMPEG =
   listOf("ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-nostdin", "-cpuflags", "0", "-filter_threads", "1")
 
-/**
- * Output options every ffmpeg pass ends with, so a fixture's bytes do not depend on the core count.
- *
- * One encoder thread keeps x264's rate control from depending on the core count, and the x264 and x265 parameters pin
- * their lookahead and pool threads the same way. Bitexact drops libav's own version strings from the container and the
- * audio stream, and no metadata is copied from the inputs. x264's SEI still names its core version, which is why the
- * build record names libx264.
- */
 internal val DETERMINISTIC_ARGS: List<String> =
   listOf(
     "-threads",
@@ -477,5 +390,4 @@ internal val DETERMINISTIC_ARGS: List<String> =
     "-1",
   )
 
-// Where a fixture's click peaks, as a fraction of full scale.
 private const val CLICK_LEVEL = 0.5

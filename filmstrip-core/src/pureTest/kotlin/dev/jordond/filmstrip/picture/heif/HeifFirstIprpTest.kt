@@ -17,11 +17,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Adds `ipma` boxes to hand-built HEICs, inside their `iprp` or in a second one after it, and checks that the alpha
- * and color readers take them only from the first, up to the `ipma` cap. The `mdat` sits ahead of `meta`, so growing
- * `meta` moves no item.
- */
 class HeifFirstIprpTest {
   private val agreeing = SpsShape(vui = minimalVui(CodestreamSignal(1, 13, 1, true))).nal()
 
@@ -80,7 +75,6 @@ class HeifFirstIprpTest {
 
   private fun nclxOf(file: ByteArray): Cicp? = heifCodedItems(ByteView(file, file.size))?.nclx
 
-  // The one-based index of the first property of type in the file's first ipco.
   private fun ByteArray.propertyIndex(type: String): Int {
     val view = ByteView(this, size)
     val ipco =
@@ -97,7 +91,6 @@ class HeifFirstIprpTest {
 
   private fun ByteArray.inSecondIprp(ipma: ByteArray): ByteArray = withIprp { iprp -> listOf(iprp, box("iprp", ipma)) }
 
-  // The file with its meta box's iprp replaced by the boxes change makes of it.
   private fun ByteArray.withIprp(change: (ByteArray) -> List<ByteArray>): ByteArray {
     val view = ByteView(this, size)
     return bytes {
@@ -113,7 +106,6 @@ class HeifFirstIprpTest {
     }
   }
 
-  // Every box in parent past its first skip bytes, each whole.
   private fun childrenOf(
     parent: ByteArray,
     skip: Int,

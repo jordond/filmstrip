@@ -14,12 +14,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The priming an export's AAC encoder writes ahead of its stream, against the encoder delay its file names.
- *
- * Each run is silence with one click, encoded and decoded back with nothing trimmed. How far the click comes back late
- * is the priming. A file that names any other delay starts its audio that far off the start of the stream.
- */
 class AacEncoderPrimingMediaTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -59,7 +53,6 @@ class AacEncoderPrimingMediaTest {
       MeasuredEncoderColor.Device,
     )
 
-  // How many frames after its own the click peaks in what the decoder gives back.
   private fun primingOf(
     stream: AacStream,
     encoded: EncodedAac,
@@ -71,7 +64,6 @@ class AacEncoderPrimingMediaTest {
   private fun clickAt(frame: Int): Short = if (frame == CLICK_FRAME) CLICK_LEVEL else 0
 
   private companion object {
-    // Partway into an access unit, well clear of the head and the tail, at both rates and channel counts.
     val STREAMS = listOf(AacStream(24_000), AacStream(24_000, 44_100, 1))
     const val CLICK_FRAME = 5_000
     const val CLICK_LEVEL: Short = 16_000

@@ -58,18 +58,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The clip every Apple contract suite plays, downloaded by the module's fixture task.
- *
- * Both `macosArm64Test` and `iosSimulatorArm64Test` depend on that task, so the file is there or
- * the build failed before a test ran. Nothing here skips: a suite that returns early on a missing
- * fixture reports green without having asserted anything.
- */
 internal fun appleFixtureClip(): String = appleFixture(CLIP_NAME)
 
-/**
- * The path of the fixture file [name] the module's fixture task downloaded, failing when it is not there.
- */
 internal fun appleFixture(name: String): String {
   val directory =
     NSProcessInfo.processInfo.environment[FIXTURES] as? String
@@ -79,18 +69,12 @@ internal fun appleFixture(name: String): String {
   return path
 }
 
-/**
- * One trimmed clip of the fixture, with [effects] over the whole composition.
- */
 internal fun appleFixtureComposition(effects: List<EffectSpec> = emptyList()): Composition =
   Composition(
     tracks = listOf(Track(listOf(Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
     effects = effects,
   )
 
-/**
- * The fixture composition with its clip handed over as the bytes of the file.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun appleFixtureBytesComposition(): Composition {
   val path = appleFixtureClip()
@@ -103,15 +87,6 @@ internal fun appleFixtureBytesComposition(): Composition {
   )
 }
 
-/**
- * The frame the export writes at [position], tapped where the encoder takes it.
- *
- * This is the export path and not a second preview: the edit is negotiated again through
- * [avFoundationExportEngine], lowered again by [toAvComposition] into its own composition and its
- * own chain, and pulled through the `AVAssetReaderVideoCompositionOutput` the writer run itself
- * uses, with the pixel format the writer run asks for. Only VideoToolbox is left out, and what the
- * encoder does to a frame is the one thing a preview is documented not to carry.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun appleExportFrame(
   composition: Composition,
@@ -122,10 +97,6 @@ internal suspend fun appleExportFrame(
   return av.composition.readFrame(av.videoComposition, resolved.duration, position)
 }
 
-/**
- * [composition] as the AVFoundation export engine resolves it, failing the test when the engine
- * refuses it.
- */
 internal suspend fun appleExportLowering(
   composition: Composition,
   spec: ExportSpec = ExportSpec(),
@@ -139,16 +110,6 @@ internal suspend fun appleExportLowering(
   }
 }
 
-/**
- * The frame a reader pulls from this asset at [position], through [composition] and in the pixel
- * format the writer run asks for.
- *
- * Frames are pulled from the start of the asset rather than by seeking the reader to [position].
- * The reader renders on the video composition's own frame grid counted from its time range's start,
- * so a range that opens mid-frame would hand back a composition time neither side asked for.
- *
- * @param duration How long the asset runs, which is how far the reader may go.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun AVAsset.readFrame(
   composition: AVVideoComposition?,
@@ -184,13 +145,6 @@ internal suspend fun AVAsset.readFrame(
   }
 }
 
-/**
- * This BGRA pixel buffer as the tightly packed RGBA the comparison helpers take.
- *
- * The row stride is read off the buffer rather than assumed: CoreVideo aligns rows to its own
- * width, so a frame whose width is not a multiple of that alignment carries padding the packed
- * form must not.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun CVPixelBufferRef.toTestFrame(): TestFrame {
   CVPixelBufferLockBaseAddress(this, READ_ONLY)
@@ -224,57 +178,21 @@ private const val CLIP_NAME = "apple_export_a.mp4"
 private const val CHANNELS = 4
 private const val READ_ONLY = 1uL
 
-// The documented value of kCVPixelBufferPixelFormatTypeKey. The CoreVideo constants are CFStringRef
-// and do not bridge into a Kotlin map as NSString keys, so AVFoundation reads the whole dictionary
-// as carrying nothing it recognises.
 internal const val PIXEL_FORMAT_KEY = "PixelFormatType"
 
-/**
- * Long enough to play through and seek inside, and a whole number of frames at the fixture's rate.
- */
 internal val CLIP_LENGTH: Duration = 1500.milliseconds
 
-/**
- * The frame the fixture decodes at, which is the frame an export of it writes.
- *
- * Pinned by the module's `FixtureSpec`, and asserted against a real export before anything is
- * measured from it.
- */
 internal val FIXTURE_FRAME: Size = Size(640, 360)
 
-/**
- * A preview cap in the middle of the range rather than at either end.
- *
- * A half or a whole agrees with a scale that adds where it should multiply, so a suite that only
- * capped at those would pass while the arithmetic was wrong.
- */
 internal const val CAP_FRACTION: Float = 0.6f
 
-/**
- * The height a capped preview of the fixture renders at.
- */
 internal val CAP_HEIGHT: Int = (FIXTURE_FRAME.height * CAP_FRACTION).roundToInt()
 
-/**
- * A caption that wraps, and wraps onto a different number of lines at [CAP_HEIGHT] than at
- * [FIXTURE_FRAME].
- *
- * The system font's metrics are not a straight multiple of its point size, so a block laid out at
- * the preview's own width breaks on different words than the export's. The plate is opaque and
- * saturated so the block's footprint dominates the comparison rather than the glyph edges.
- */
 internal const val CAPTION: String = "The quick brown fox jumps over the lazy dog while everyone watches"
 
 internal val CAPTION_STYLE: TextStyle =
   TextStyle(fontSize = 0.06f, backgroundColor = 0xFFFF00FF.toInt(), maxWidth = 0.5f)
 
-/**
- * This frame resampled to [target], by averaging the source area each target pixel covers.
- *
- * An export frame is compared against a preview rendered smaller, and the two have to be the same
- * size before any metric will look at them. Area averaging rather than nearest, so the resample is
- * not itself the largest difference between the two.
- */
 internal fun TestFrame.scaledTo(target: Size): TestFrame {
   if (target == size) return this
 
@@ -315,46 +233,17 @@ internal fun TestFrame.scaledTo(target: Size): TestFrame {
 
 private const val BYTE_MASK = 0xFF
 
-/**
- * Composition times both suites compare at, each landing exactly on the fixture's 30fps grid.
- */
 internal val PROBE_POSITIONS: List<Duration> = listOf(300.milliseconds, 900.milliseconds)
 
-/**
- * The frame rate the fixture's `FixtureSpec` pins, which is the output frame rate a composition of it plays at.
- */
 internal const val FIXTURE_FRAME_RATE: Int = 30
 
-/**
- * How long one frame of the fixture runs for, at [FIXTURE_FRAME_RATE].
- */
 internal val FIXTURE_FRAME_STEP: Duration = 1.seconds / FIXTURE_FRAME_RATE
 
-/**
- * How far apart the fixture's sync samples sit, which is the keyframe interval it was encoded at.
- *
- * An upper bound rather than the exact spacing: x264 is free to place one early and does.
- */
 internal val FIXTURE_SYNC_INTERVAL: Duration = 1.seconds
 
-/**
- * A composition time well inside a group of pictures rather than near either end of one, and still
- * exactly on the fixture's frame grid.
- *
- * What tells a decode to the requested frame apart from a snap to the nearest sync sample. A
- * position at either end agrees under both, which is what a probe on the grid's edges would miss.
- */
 internal val MID_GOP_POSITION: Duration = 700.milliseconds
 
-// Half a frame at 30fps. A frame is accepted from the presentation time that rounds to the one
-// asked for, rather than from the first that is not before it.
 private val HALF_FRAME: Duration = 1.seconds / 60
 
-/**
- * The components a host that registered the AVFoundation backend would hand a preview.
- *
- * Both sides of the pixel contract lower through this one registry, so a difference between them is
- * a difference in how the graph is built rather than in what was registered.
- */
 internal val CONTRACT_COMPONENTS: ComponentRegistry =
   ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()

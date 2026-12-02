@@ -7,9 +7,6 @@ import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The pixel signal's grid, dither and colour cuts against their definitions.
- */
 class PixelSignalTest {
   @Test
   fun theColumnsAreTheNearestWholeCountToSquareCells() {
@@ -49,7 +46,6 @@ class PixelSignalTest {
 
   @Test
   fun aCentreOnAPixelEdgeReadsThePixelAfterIt() {
-    // Eight pixels a cell puts every centre on the edge between the fourth and fifth pixel of the cell.
     PixelSignal.centreOf(0, 135, 1080) shouldBe 4
     PixelSignal.centreOf(1, 135, 1080) shouldBe 12
   }
@@ -175,5 +171,4 @@ private const val WIDTH = 1366
 private const val HEIGHT = 768
 private const val TOLERANCE = 1e-12
 
-// Room for a centre exactly on an edge, which belongs to the cell or pixel after it.
 private const val EDGE = 1e-12

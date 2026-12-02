@@ -14,16 +14,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.Test
 
-/**
- * The texture matrix the overlay pass lays a raster uploaded as stored out by, read the way its shader reads it.
- *
- * The centre of every shown texel is carried through the matrix into the stored raster and the texel it lands in is
- * held to the one [orientedSamples] lays there, for all eight orientations of a picture that reads differently under
- * each, so the middle of every quadrant is read.
- *
- * A cell is read the way the shader reads it too, holding the point half a texel inside the cell before the matrix, and
- * the stored texels a bilinear read of it can blend are held to the ones the cell holds.
- */
 class BrowserOverlayOrientationTest {
   @Test
   fun everyOrientationReadsTheTexelCoreLaysOut() {
@@ -42,8 +32,6 @@ class BrowserOverlayOrientationTest {
     }
   }
 
-  // Every fragment of a cell, across and past its edges, reads only texels of that cell whichever way the sheet is
-  // turned. The stored texels are numbered so the ones a cell holds are the ones orientedSamples lays inside it.
   @Test
   fun aCellReadsNoTexelBesideItInAnyOrientation() {
     val stored = Size(STORED_WIDTH, STORED_HEIGHT)
@@ -78,7 +66,6 @@ class BrowserOverlayOrientationTest {
     }
   }
 
-  // With no cell the read is the one a plain overlay makes, for every point the shader draws.
   @Test
   fun noCellLeavesTheReadWhereItWas() {
     val window = cellWindowOf(null, Size(STORED_WIDTH, STORED_HEIGHT))
@@ -88,7 +75,6 @@ class BrowserOverlayOrientationTest {
     }
   }
 
-  // The shader's clamp, which holds a point of the cell half a texel inside it.
   private fun readWindow(
     window: FloatArray,
     at: FloatArray,
@@ -99,7 +85,6 @@ class BrowserOverlayOrientationTest {
       max(low, min(high, window[axis] + at[axis] * window[AXIS_SIZE + axis]))
     }
 
-  // The stored texels a bilinear read at a shown point blends, which are the four around it with a weight above zero.
   private fun footprint(
     matrix: FloatArray,
     shown: FloatArray,
@@ -114,7 +99,6 @@ class BrowserOverlayOrientationTest {
     }
   }
 
-  // The stored texel a point u, v of the shown picture reads, carried through the column-major matrix.
   private fun storedIndex(
     matrix: FloatArray,
     u: Float,

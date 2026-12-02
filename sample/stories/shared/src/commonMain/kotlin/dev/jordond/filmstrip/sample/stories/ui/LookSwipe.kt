@@ -27,11 +27,6 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Steps the story's look on a sideways swipe: to the next one on a swipe towards the start edge, to the previous one
- * the other way. It sits on the bare picture, under the elements, so a swipe that starts on an element moves the
- * element instead.
- */
 internal fun Modifier.lookSwipe(story: StoryState): Modifier =
   pointerInput(story) {
     var travelled = 0f
@@ -46,9 +41,6 @@ internal fun Modifier.lookSwipe(story: StoryState): Modifier =
     }
   }
 
-/**
- * The name of [look], shown in the middle of the picture for a moment after it changes.
- */
 @Composable
 internal fun BoxScope.LookName(look: StoryLook) {
   var shown by remember { mutableStateOf<StoryLook?>(null) }

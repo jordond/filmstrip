@@ -7,13 +7,6 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.floor
 import kotlin.test.Test
 
-/**
- * Runs [GlitchExpressions.rowShift] and [GlitchExpressions.split] through ffmpeg's own `geq` and reads them back a byte
- * at a time, against [GlitchSignal.rowShift] and [GlitchSignal.channelSplit].
- *
- * Each column is a tick across a burst at half intensity and each row a virtual row down the frame. The ffmpeg is
- * [hostFfmpeg], the one the build declares as this suite's input.
- */
 class GlitchExpressionMediaTest {
   @Test
   fun `the geq row shift equals the signal's on a mid grid across a burst`() {
@@ -145,7 +138,6 @@ class GlitchExpressionMediaTest {
     const val SCALE = 1_048_576.0
     val BYTE_SHIFTS = listOf(1L, 256L, 65536L)
 
-    // Small enough that every column and row fits a byte, tall enough for blocks of 9 pixels.
     const val BLOCK_WIDTH = 250
     const val BLOCK_HEIGHT = 240
     const val BROKEN_ROWS = 3

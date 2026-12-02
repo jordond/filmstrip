@@ -32,16 +32,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * What the browser export suites share: the fixtures they export, the exports themselves and the readings
- * taken from what was written.
- */
 abstract class BrowserExportCase {
-  /**
-   * Exports a clip of [clipFrames] frames at [frameRate] behind a gap of [start], then checks the file holds the fill
-   * on every slot the grid puts in front of the start and the clip on every slot after, one frame to a slot. The gap
-   * and the clip are each read in their middle, since a file that dropped the gap still opens and closes on a frame.
-   */
   internal suspend fun assertOpensOnTheFill(
     start: Duration,
     frameRate: FrameRate = FrameRate.of(LATE_FRAME_RATE),
@@ -79,8 +70,6 @@ abstract class BrowserExportCase {
     val filled = frames.count { it.at(x = 0.5, y = 0.5).isNear(PURPLE_RGB) }
     withClue("a gap of $start wrote $filled frames of fill") { filled shouldBe gapFrames }
 
-    // Each slot is drawn at the time the encoder writes, so the frames land one per slot of the grid
-    // rather than bunched at the gap's opening or strung off the grid from the clip's own start.
     assertEveryFrameHoldsItsOwnSlot(frames, frameRate)
 
     val inGap = frames.nearestTo(startUs / 2).at(x = 0.5, y = 0.5)
@@ -102,10 +91,6 @@ abstract class BrowserExportCase {
     }
   }
 
-  /**
-   * Checks frame `i` of [frames] sits on slot `i` of the shared grid at [frameRate] and runs one slot, so nothing
-   * landed between two slots, twice on one, or ran short of the next.
-   */
   internal fun assertEveryFrameHoldsItsOwnSlot(
     frames: List<OutputFrame>,
     frameRate: FrameRate,
@@ -122,11 +107,6 @@ abstract class BrowserExportCase {
     }
   }
 
-  /**
-   * The engine on its own, for a test that reads what the shared negotiator resolved to rather than
-   * only what the facade published. One engine plans, resolves and exports, so all three answers
-   * come from the same negotiation.
-   */
   internal fun browserEngine(): BrowserExportEngine =
     webCodecsExportEngine(
       components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
@@ -168,14 +148,10 @@ abstract class BrowserExportCase {
     )
 
   internal companion object {
-    // An audio encoder writes whole frames, 1024 samples for AAC and 20 milliseconds for Opus, so two lengths can land
-    // one of them apart at 48kHz either way.
     const val ENCODER_SLACK_US = 22_000.0
     const val HALF = 32
     const val STRETCHED_CONTRAST = 1.5f
 
-    // One channel under mid grey, one over it and one on it, so a contrast has to push two apart
-    // and leave the third where it was.
     val PIVOT_SPREAD = Rgb(80, 200, 128)
     const val WIDE_RED_ROWS = 8
     const val FLAT_TOLERANCE = 20
@@ -183,23 +159,16 @@ abstract class BrowserExportCase {
     const val PURPLE_ARGB = 0xFFA060C8.toInt()
     val PURPLE_RGB = Rgb(0xA0, 0x60, 0xC8)
 
-    // Both starts sit ahead of a clip a second long at thirty frames a second. The first is on the
-    // frame grid and the second falls between two slots.
     val ON_GRID_START = 600.milliseconds
     val OFF_GRID_START = 510.milliseconds
     const val LATE_CLIP_FRAMES = 30
     const val LATE_FRAME_RATE = 30
 
-    // The encoder takes seconds and the container writes them on its own timescale, a decoded frame
-    // carries whole microseconds, and the shared grid reads a slot in whole microseconds rounded down,
-    // so a written time comes back a hair off the slot it was handed.
     const val TIMESTAMP_TOLERANCE_US = 1.0
     const val RATE_TOLERANCE = 2f
     const val RAMP_STEP = 4
     const val TRIM_START_FRAME = 30
 
-    // A copy carries whole packets, and an audio packet is a few milliseconds either way of where
-    // a frame boundary falls.
     const val TRACK_SKEW_TOLERANCE_US = 60_000.0
     const val CONTEXT_CHURN = 24
     val AUDIO_ONLY_DURATION = 1.seconds

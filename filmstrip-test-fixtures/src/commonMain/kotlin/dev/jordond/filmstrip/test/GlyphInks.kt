@@ -1,11 +1,5 @@
 package dev.jordond.filmstrip.test
 
-/**
- * The opaque text colors a glyph ink test draws ordinary text in, as ARGB.
- *
- * They run from black and white through greys, the primaries and secondaries, dark saturated colors and mid colors
- * apart in every channel. `0xFF172E1B` is the ink Chrome's premultiply was measured drifting furthest on.
- */
 public val GLYPH_INKS: List<Int> =
   listOf(
     0xFF000000,

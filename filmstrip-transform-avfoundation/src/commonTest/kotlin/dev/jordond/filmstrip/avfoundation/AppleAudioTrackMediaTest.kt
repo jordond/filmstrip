@@ -40,10 +40,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which audio track of a source with three of them an export plays, heard by the tone each track carries, in an MP4
- * and in a transport stream whose tracks are named by their place.
- */
 @OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
 class AppleAudioTrackMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -59,7 +55,6 @@ class AppleAudioTrackMediaTest {
       }
     }
 
-  // On iOS AVFoundation opens no transport stream at all, which is that platform's limit, so the export is refused.
   @Test
   fun `a transport stream clip plays each track it names and none of the others`() =
     runTest(timeout = TIMEOUT) {
@@ -146,7 +141,6 @@ class AppleAudioTrackMediaTest {
       filmstrip.export(composition, ExportSpec(), MediaSink.of(output)).toList().last()
     }
 
-  // The chosen tone stands well clear of the other two, which a track mixed in or swapped for another would not.
   private fun assertHears(
     audio: AudioProbe,
     id: AudioTrackId,

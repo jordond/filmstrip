@@ -33,8 +33,6 @@ class FilmstripStripTest {
 
       state.stripScrollPx(GRID) shouldBe 0f
 
-      // On a tile boundary, then off one, so a reading that only works at multiples of the tile
-      // width fails the second half.
       runBlocking { state.scrollStripTo(GRID, 500f) }
       waitForIdle()
       state.stripScrollPx(GRID) shouldBe 500f
@@ -60,8 +58,6 @@ class FilmstripStripTest {
       laidOut.first().index shouldBe predicted.first
       laidOut.last().index shouldBe predicted.last
 
-      // And the strip actually asked for that window rather than merely being able to predict it.
-      // Overscan widens what is fetched, so the visible tiles are a subset of what was requested.
       val asked = source.requested.toSet()
       predicted.forEach { index -> asked.contains(GRID.positions[index]) shouldBe true }
     }

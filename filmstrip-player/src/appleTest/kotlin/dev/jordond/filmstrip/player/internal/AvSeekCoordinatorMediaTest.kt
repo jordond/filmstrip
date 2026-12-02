@@ -34,9 +34,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the Apple engine hands seeks to an item and answers them, against a real item rather than the engine around it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AvSeekCoordinatorMediaTest {
   init {
@@ -204,9 +201,6 @@ class AvSeekCoordinatorMediaTest {
         ),
     )
 
-  /**
-   * A coordinator over [item] whose engine side is recorded.
-   */
   private class Rig(
     scope: CoroutineScope,
     var item: AVPlayerItem?,
@@ -231,11 +225,8 @@ class AvSeekCoordinatorMediaTest {
   }
 
   private companion object {
-    // Where a superseded seek says playback is, away from every position a test seeks to.
     val PLAYHEAD = 100.milliseconds
 
-    // Measured on the long fixture, whose sync samples sit 29 frames apart. Each position has one within the
-    // tolerance on one side and none on the other.
     val SPARSE_SYNC_FRAMES: List<Triple<Duration, Side, Boolean>> =
       listOf(
         Triple(4_011.milliseconds, Side.Behind, true),
@@ -246,7 +237,6 @@ class AvSeekCoordinatorMediaTest {
         Triple(3_811.milliseconds, Side.Behind, false),
       )
 
-    // AVFoundation rounds the time asked for to the item's timescale before it settles on it.
     val TIMESCALE_SLACK = 1.milliseconds
   }
 

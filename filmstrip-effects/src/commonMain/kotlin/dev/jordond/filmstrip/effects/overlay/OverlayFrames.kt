@@ -189,7 +189,4 @@ public fun OverlayPlacement.animatedBy(frame: OverlayFrame): OverlayPlacement {
   )
 }
 
-// A NaN passes through both coerceIn and coerceAtLeast and an infinity through coerceAtLeast, so
-// neither is clamped into anything a backend can draw. Both read as the value that leaves the
-// property as it was authored.
 private fun Float.orUnchanged(unchanged: Float): Float = if (isFinite()) this else unchanged

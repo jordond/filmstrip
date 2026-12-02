@@ -115,10 +115,6 @@ internal class TimelineKeysNode(
   }
 
   override fun onDetach() {
-    // A gesture left open by a KeyUp the platform never delivers, or by focus moving away
-    // mid-press, would leave the scrub permanently relaxed rather than merely a little late to
-    // settle. Ending it here, on top of the idle timeout, is the same belt-and-braces the timeout
-    // itself is for.
     endGesture()
   }
 
@@ -190,9 +186,6 @@ internal class TimelineKeysNode(
       }
     }
 
-  /**
-   * The burst gesture and its idle timer over the current [scrub], built the first time a key asks for them.
-   */
   private fun scrubGesture(): ArrowScrubGesture? {
     arrowScrub?.let { return it }
     val scrubbing = scrub ?: return null
@@ -212,12 +205,6 @@ internal class TimelineKeysNode(
   }
 }
 
-/**
- * The middle of the timeline's viewport, in viewport pixels, held still by a keyboard zoom step.
- */
 private fun TimelineState.viewportCenterX(): Float = listState.layoutInfo.viewportSize.width / 2f
 
-/**
- * How many times [FilmstripTimelineDefaults.KeyStep] a shifted arrow seeks by.
- */
 private const val SHIFT_STEP_MULTIPLIER = 5

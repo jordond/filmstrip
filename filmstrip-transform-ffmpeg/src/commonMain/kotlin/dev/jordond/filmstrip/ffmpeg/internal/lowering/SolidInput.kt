@@ -8,14 +8,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * The lavfi `color` source a [solid] is read from, at the size the planner laid [clip] at and one frame per slot of
- * [frameRate].
- *
- * It runs one frame past the clip's end so the trim the clip reads through never comes up short. A translucent colour
- * is read as RGBA so its alpha reaches the merge. On a kept HDR grade on [transfer] the frame is repainted by
- * [hdrPaintNodes], the same way the fill is.
- */
 internal fun solidInput(
   solid: MediaSource.Solid,
   clip: ResolvedClip,

@@ -28,9 +28,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * What every SD colour test shares, the bars it writes and the reads it holds them to.
- */
 internal abstract class SdColorTestCase {
   protected val fixture = FfmpegExportFixture()
   protected val folder = createTempDirectory("filmstrip-sd-color").toFile()
@@ -187,13 +184,11 @@ internal abstract class SdColorTestCase {
     const val BAR_TOP = 20
     const val PICTURE_TOP = BARRED_HEIGHT / 2 - READ_SIDE / 2
 
-    // Two H.264 encodes of one frame move a colour by a few codes on their own.
     const val SD_CODES = 4.0
 
     val BARS = listOf("0xC88C6E", "0x78B482", "0x7882BE", "0xBEAA6E", "0x33CC80")
     val BAR_CENTRES = BARS.indices.map { (it + 0.5) / BARS.size }
 
-    // On setparams, since an encoder writes what its frames say over a -colorspace or -color_primaries flag.
     const val TAGS_170M = "colorspace=smpte170m:color_primaries=smpte170m:color_trc=smpte170m"
     const val TAGS_EBU = "colorspace=bt470bg:color_primaries=bt470bg:color_trc=smpte170m"
     const val TAGS_709 = "colorspace=bt709:color_primaries=bt709:color_trc=bt709"
@@ -201,7 +196,6 @@ internal abstract class SdColorTestCase {
 
     val BT709_TAGS = listOf("bt709", "bt709", "bt709")
 
-    // A frame taller than the clip, which leaves a fill bar above and below it.
     val BARRED_FRAME = Size(CLIP_WIDTH, BARRED_HEIGHT)
     val UNKNOWN_TAGS = listOf("unknown", "unknown", "unknown")
     val KEPT_CLIPS =

@@ -70,8 +70,6 @@ class PlannerTest : PlannerCase() {
     plan.effectOrder.map { it.spec.id } shouldBe listOf(EffectIds.CROP)
   }
 
-  // The planner takes every effect that renders nothing out before this backend lowers anything, so the graph is the
-  // one the same clip with no effects at all builds.
   @Test
   fun `is handed no effect that renders nothing`() {
     val inert = listOf(Brightness(1f), HueRotate(360f), Crop(AspectRatio(16, 9)), Rotate(360))
@@ -82,8 +80,6 @@ class PlannerTest : PlannerCase() {
     capablePlan(composition, ExportSpec(heightPx = 360)).inertNotices.size shouldBe inert.size
   }
 
-  // A clip's effects and its track's fold as one run here, so a track brightness that undoes the clip's leaves the
-  // run with nothing to lower.
   @Test
   fun `is handed no brightness its track undoes`() {
     val composition =
@@ -96,8 +92,6 @@ class PlannerTest : PlannerCase() {
     capablePlan(composition, ExportSpec(heightPx = 360)).inertNotices.size shouldBe 2
   }
 
-  // concat refuses inputs that differ in resolution or sample aspect, so every clip carries the
-  // size stage before the join.
   @Test
   fun `normalises every clip before the concat`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape), Clip(portrait)))))
@@ -111,9 +105,6 @@ class PlannerTest : PlannerCase() {
     Regex("scale=").findAll(graph).count() shouldBe 2
   }
 
-  // concat pins every clip to the output frame before the join, so there is no composited frame
-  // left to crop. Composition geometry runs on each clip's own frame instead, which is why the two
-  // clips get different pixel rectangles out of the one spec.
   @Test
   fun `crops each clip in its own frame when the crop is on the composition`() {
     val composition =
@@ -128,9 +119,6 @@ class PlannerTest : PlannerCase() {
     graph shouldContain "crop=w=540:h=1920:x=0:y=0"
   }
 
-  // An overlay brings an input of its own, so it cannot be spelled inline the way a crop can. The
-  // clip's chain has to break at the merge, and the second clip's input has to keep its index once
-  // the overlay image has claimed one.
   @Test
   fun `overlays a watermark declared on a clip`() {
     val mark = ImageOverlay(ImageSource.ofBytes(OrientedPictures.png()), Corner.TopStart)
@@ -139,19 +127,12 @@ class PlannerTest : PlannerCase() {
 
     val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos)).graph!!
 
-    // A chain's input labels link to its first filter, so the clip's own trim sits on a pad of its
-    // own and the merge reads that pad. Written in one chain the graph is refused outright.
     invocation.filterGraph shouldContain "[v0m0pre][v0m0a0]overlay=x=42:y=42:eof_action=pass:format=yuv420"
-    // The image claims an input after both clips, so the graph reads it at index 2.
     val height = mark.placedOn(Size(1920, 1080), OrientedPictures.SIZE).size.height
     invocation.filterGraph shouldContain "[2:v]scale=w=384:h=$height,format=pix_fmts=rgba"
     invocation.inputs.size shouldBe 3
   }
 
-  // An image input carries one frame at t = 0, so the branch ends on it and overlay hands every
-  // frame after the first on undrawn. The branch is looped over the clip the overlay is drawn on,
-  // a frame longer than the clip so a length that does not divide the frame interval cannot land
-  // short.
   @Test
   fun `loops the overlay image across the clip it is drawn on`() {
     val mark = ImageOverlay(ImageSource.ofBytes(OrientedPictures.png()), Corner.TopStart)
@@ -165,11 +146,6 @@ class PlannerTest : PlannerCase() {
     image.durationSeconds shouldBe 4.0 + 1.0 / 30f
   }
 
-  // The span the planner hands a clip effect is that clip's slot on the composition, and the branch
-  // it lowers onto counts from its own start, so the window has to be moved onto that clock. The
-  // second clip here occupies four to seven seconds, and a window over five to six is its own one
-  // to two. The gate rides the overlay's branch, so it reaches the graph ahead of the setpts that
-  // closes it.
   @Test
   fun `writes a clip's window against the clip's own clock`() {
     val mark =
@@ -187,14 +163,10 @@ class PlannerTest : PlannerCase() {
     val gate =
       Regex("""colorchannelmixer=aa=0:enable=not\(gte\(t\\,([^)]+)\)\*lt\(t\\,([^)]+)\)\),setpts=expr=PTS-STARTPTS""")
     val (open, shut) = withClue(graph) { gate.find(graph).shouldNotBeNull() }.destructured
-    // A bound is compared against a frame's own time on the branch, so the frames it lets through
-    // run from the first whose time reaches the one bound to the first whose time reaches the other.
     ceil(open.toDouble() * 30).toLong() shouldBe outputSlotOf(1.seconds, FrameRate.of(30))
     ceil(shut.toDouble() * 30).toLong() shouldBe outputSlotOf(2.seconds, FrameRate.of(30))
   }
 
-  // A composition overlay merges onto the joined timeline, so its branch has to cover both clips
-  // rather than the first one.
   @Test
   fun `loops a composition overlay across the whole composition`() {
     val mark = ImageOverlay(ImageSource.ofBytes(OrientedPictures.png()), Corner.TopStart)
@@ -216,8 +188,6 @@ class PlannerTest : PlannerCase() {
     capableGraph(composition, ExportSpec()) shouldContain "trim=start=1.000000:end=3.000000"
   }
 
-  // normalize defaults to true and divides by the input count, so adding a bed would silently
-  // halve the dialogue.
   @Test
   fun `mixes a music bed without normalising`() {
     val composition =
@@ -238,13 +208,10 @@ class PlannerTest : PlannerCase() {
     graph shouldContain "amix=inputs=2:duration=longest:dropout_transition=0:normalize=0"
     graph shouldContain "adelay=delays=1000:all=1"
     graph shouldContain "volume=volume=0.3"
-    // A gain that holds one number needs neither a per-frame read nor the frames a ramp is cut to.
     graph shouldNotContain "asetnsamples"
     graph shouldNotContain "eval=frame"
   }
 
-  // The curve the planner folded is what the expression has to spell, so the breakpoint and the
-  // gains either side of it are read off it rather than written out again.
   @Test
   fun `a clip fade lowers to a volume expression over the curve it resolved`() {
     val fade = 1_000.milliseconds
@@ -259,13 +226,9 @@ class PlannerTest : PlannerCase() {
     graph shouldContain "eval=frame"
     graph shouldContain "if(lt(t\\,${formatSeconds(ramp.end.toDouble(DurationUnit.SECONDS))})"
     graph shouldContain "${ramp.startGain}+(${ramp.endGain}-${ramp.startGain})*clip("
-    // The gain the curve holds once the fade is over, which is the chain's innermost branch.
     graph shouldContain "\\,${curve.gainAt(clipLength)})"
   }
 
-  // ffmpeg's expression parser refuses a nest much deeper than a hundred ifs, and a curve folded
-  // from an envelope runs past that, so a long one is chained across several nodes that multiply
-  // back to it. How many they split into is read off the curve rather than counted out here.
   @Test
   fun `a curve too long for one volume node is chained across several`() {
     val level =
@@ -281,12 +244,9 @@ class PlannerTest : PlannerCase() {
       (segments + EXPRESSION_SEGMENTS - 1) / EXPRESSION_SEGMENTS
     Regex(":eval=frame").findAll(graph).count() shouldBe
       (segments + EXPRESSION_SEGMENTS - 1) / EXPRESSION_SEGMENTS
-    // One asetnsamples for the branch, not one for each node the curve was split across.
     Regex("asetnsamples").findAll(graph).count() shouldBe 1
   }
 
-  // volume reads its expression once per frame, so the frame size is ffmpeg's own bound on how
-  // finely a ramp steps. The literal pins that bound, not anything the shared curve says.
   @Test
   fun `a ramping gain cuts the frames volume steps on`() {
     val level = AudioLevel.Envelope(listOf(EnvelopePoint(Duration.ZERO, 0f), EnvelopePoint(1_000.milliseconds, 1f)))
@@ -317,8 +277,6 @@ class PlannerTest : PlannerCase() {
     verdict.reasons.single().shouldBeInstanceOf<FilmstripError.InvalidComposition>()
   }
 
-  // This backend has no stills support, and the old refusal named the wrong problem: a still names
-  // a real, readable file, so blaming an unreadable source was never the actual reason.
   @Test
   fun `refuses a still by kind`() {
     val still = MediaSource.Image(ImageSource.of("/photos/one.png"), 3_000.milliseconds)
@@ -330,8 +288,6 @@ class PlannerTest : PlannerCase() {
     reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>().message shouldBe stillUnsupportedMessage("ffmpeg")
   }
 
-  // The scan is over every track's clips, not just the primary one, so a still parked on a music
-  // bed is caught the same way as a still leading the timeline.
   @Test
   fun `refuses a still on a secondary track`() {
     val still = MediaSource.Image(ImageSource.of("/photos/one.png"), 3_000.milliseconds)
@@ -349,8 +305,6 @@ class PlannerTest : PlannerCase() {
     reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>().message shouldBe stillUnsupportedMessage("ffmpeg")
   }
 
-  // How a file: URL reads is filePathOf's answer, pinned in filmstrip-core. What this pins is that
-  // the source arm asks it rather than stripping the scheme itself.
   @Test
   fun `reads a file uri as the path it names`() {
     readablePath(MediaSource.ofUri("file:///clips/my%20holiday.mp4")) shouldBe "/clips/my holiday.mp4"
@@ -368,8 +322,6 @@ class PlannerTest : PlannerCase() {
     readablePath(MediaSource.ofUri("content://media/external/video/1")) shouldBe null
   }
 
-  // file://host/one.mp4 names a file on another machine, and stripping the scheme off it would hand
-  // ffmpeg "host/one.mp4", a relative path in whatever directory the process happens to be in.
   @Test
   fun `refuses a file uri naming another host`() {
     readablePath(MediaSource.ofUri("file://host/clips/one.mp4")) shouldBe null
@@ -413,8 +365,6 @@ class PlannerTest : PlannerCase() {
     verdict.adjustments.map { it.kind } shouldBe listOf(AdjustmentKind.ResolutionClamped)
   }
 
-  // The rate reaching the command line is the one the planner settled on, which is the shared bitrate for the default
-  // tier at the size and rate the export writes.
   @Test
   fun `encodes at the bitrate the planner settled on`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
@@ -434,8 +384,6 @@ class PlannerTest : PlannerCase() {
   }
 
   private companion object {
-    // Enough pinned points that the curve they resolve to outruns what one volume node carries, laid
-    // close enough together to stay inside the landscape fixture's own length.
     const val MANY_POINTS = 60
   }
 }

@@ -25,17 +25,6 @@ import dev.jordond.filmstrip.still.FrameRenderer
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * When the selected element shows: a strip of the clip with a window whose two handles set the element's start and
- * end.
- *
- * Nothing is drawn with no element selected or before the clip's length is known.
- *
- * @param editor The session being edited.
- * @param clock Where the clip is and how long it runs.
- * @param renderer Draws the strip's frames.
- * @param composition The edit the strip shows.
- */
 @Composable
 internal fun TimingBar(
   editor: StoryEditor,

@@ -362,8 +362,6 @@ class PreviewLoweringTest {
       resolver.calls shouldBe emptyList()
     }
 
-  // Answers the natural frame for an uncapped spec and the capped height for a capped one, refusing the call at
-  // [refuseAt] when there is one.
   private class RecordingResolve(
     private val refuseAt: Int? = null,
     private val answer: ExportGrade = ExportGrade.Settled(ResolvedHdr.Keep),
@@ -388,8 +386,6 @@ class PreviewLoweringTest {
       } else {
         val height = spec.heightPx ?: NATURAL.height
         ResolveResult.Resolved(
-          // An edit with a transfer is HDR and lowers to the grade it is asked for. One without is whatever it was
-          // built to answer.
           if (transfer == null) {
             resolvedAt(Size(NATURAL.width * height / NATURAL.height, height), resolvedHdr, null)
           } else {

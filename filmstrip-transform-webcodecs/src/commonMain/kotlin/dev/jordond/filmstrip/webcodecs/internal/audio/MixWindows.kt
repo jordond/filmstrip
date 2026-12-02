@@ -19,12 +19,6 @@ import kotlin.time.Duration
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
-/**
- * The mix rendered a window after another from one place on the timeline, carrying what has to join across them:
- * the stretch of every clip a boundary cut and the kernels of the composition's audio effects.
- *
- * @param origin The frame of the timeline the first window opens at, counted at [format]'s rate.
- */
 internal class MixWindows(
   private val format: AudioFormat,
   private val sources: SourceCache,
@@ -38,13 +32,6 @@ internal class MixWindows(
   private var chain: KernelChain? = null
   private var last: OfflineAudioContext? = null
 
-  /**
-   * Renders the [length] frames of [tracks] that open at frame [start], which is where the window before closed,
-   * then runs [mixEffects] over them.
-   *
-   * @return The next frames of the mix, or null when the effects' latency held all of them back. What is held comes
-   * out of later windows and of [drain].
-   */
   suspend fun render(
     tracks: List<ResolvedTrack>,
     mixEffects: List<ResolvedAudioEffect>,
@@ -75,10 +62,6 @@ internal class MixWindows(
     return if (written == 0) null else bufferOf(context, samples, written)
   }
 
-  /**
-   * The next frames the composition's effects still hold once the last window is rendered, or null when none are
-   * left.
-   */
   fun drain(): AudioBuffer? {
     val running = chain ?: return null
     val context = last ?: return null
@@ -131,15 +114,10 @@ internal class MixWindows(
   }
 
   private companion object {
-    // How many frames of what the composition's effects hold are handed on at a time.
     const val DRAIN_FRAMES = 4_096
   }
 }
 
-/**
- * What says two resolved clips are the same pass of the same track, which holds across a parameter swap that
- * resolves them all again.
- */
 internal data class Pass(
   val track: Int,
   val index: Int,

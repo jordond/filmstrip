@@ -20,27 +20,12 @@ import platform.posix.pread
 import platform.posix.stat
 import kotlin.time.Duration
 
-/**
- * How long the file at [url] plays for by its MP4 or QuickTime movie header, read through [movieDurationOf].
- *
- * Null when [url] is not a file URL, the file cannot be opened, or [movieDurationOf] finds no length in it.
- */
 internal suspend fun movieDurationAt(url: NSURL): Duration? =
   readMovieAt(url) { size, read -> movieDurationOf(size, read) }
 
-/**
- * The track headers of the file at [url], read through [trackHeadersOf].
- *
- * Null when [url] is not a file URL, the file cannot be opened, or [trackHeadersOf] finds no movie in it.
- */
 internal suspend fun trackHeadersAt(url: NSURL): List<TrackHeader>? =
   readMovieAt(url) { size, read -> trackHeadersOf(size, read) }
 
-/**
- * How many bytes the file at [url] is missing for its last sample to fit, read through [sampleTableOverrunOf].
- *
- * Null when [url] is not a file URL, the file cannot be opened, or nothing is missing.
- */
 internal suspend fun sampleTableOverrunAt(url: NSURL): Long? =
   readMovieAt(url) { size, read -> sampleTableOverrunOf(size, read) }
 

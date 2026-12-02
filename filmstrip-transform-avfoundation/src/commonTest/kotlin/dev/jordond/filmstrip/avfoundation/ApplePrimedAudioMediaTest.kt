@@ -46,12 +46,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Lays an untrimmed audio-only MP4 whose AAC track opens on an encoder delay its edit list skips, which AVFoundation
- * reads a little shorter than the movie header the probe reports, and checks its audio reaches the preview and the
- * export at the header's length. The same track written as a fragmented file reaches both at the length core reads off
- * its fragments.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ApplePrimedAudioMediaTest {
   private val path = TestScratch.directory + "filmstrip-primed-aac-${NSUUID().UUIDString}.mp4"
@@ -96,7 +90,6 @@ class ApplePrimedAudioMediaTest {
       val decoded = (audioOf(output).samples.size.toDouble() / PROBE_SAMPLE_RATE).seconds
       withClue("the export decodes to $decoded and reports ${success.info.duration}") {
         (success.info.duration - PrimedAudio.presentedLength).absoluteValue shouldBeLessThanOrEqualTo AAC_FRAME
-        // Reading an Apple AAC export back decodes about two frames short of its track, however the clip was laid.
         (PrimedAudio.presentedLength - decoded).absoluteValue shouldBeLessThanOrEqualTo AAC_FRAME * 3
       }
     }
@@ -151,8 +144,6 @@ class ApplePrimedAudioMediaTest {
       }
     }
 
-  // AVFoundation's limit: it skips its own AAC priming off a fragmented track and ignores the edit list, so the track
-  // opens AVFOUNDATION_PRIMING less the file's delay further into the decode and runs that much short.
   @Test
   fun `AVFoundation reads a fragmented AAC track short by its own priming less the edit`() =
     runTest(timeout = TIMEOUT) {

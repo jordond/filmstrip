@@ -50,14 +50,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the AVFoundation writer asks VideoToolbox for, and where the file it writes puts its key frames against the
- * spacing the plan settled on.
- *
- * VideoToolbox takes the spacing as a ceiling. It starts a key frame only where one of its reorder groups starts and
- * adds key frames of its own, at places that move from one run to the next, so two key frames sit as far apart as the
- * plan asks or closer and never further.
- */
 class AppleKeyFrameHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
@@ -137,7 +129,6 @@ class AppleKeyFrameHardwareTest {
       keyFrames.first() shouldBe 0
       val gaps = (keyFrames + frames).zipWithNext { from, to -> to - from }
       gaps.max() shouldBeLessThanOrEqual spacing
-      // Longer than half the spacing, so a ceiling half as long would have cut it.
       gaps.max() shouldBeGreaterThan spacing / 2
     }
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
@@ -162,8 +153,6 @@ class AppleKeyFrameHardwareTest {
     finished.shouldBeInstanceOf<ExportStatus.Success>()
   }
 
-  // The index of every sync sample on the video track in the order the frames are shown, and how many samples the
-  // track holds.
   private fun keyFramesOf(path: String): Pair<List<Int>, Int> {
     val track =
       AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)

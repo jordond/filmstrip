@@ -104,7 +104,6 @@ class EngineVideoPlayerTest {
       reads shouldBe listOf(Duration.ZERO, Duration.ZERO)
     }
 
-  // Preparing and Ready inside one dispatch reach a state collector as nothing at all.
   @Test
   fun aSurfaceReadsTheStandingPlayheadAgainWhenAReloadConflatesItsStatusMoves() =
     runTest {
@@ -141,7 +140,6 @@ class EngineVideoPlayerTest {
       reads shouldBe emptyList()
     }
 
-  // A scrubber reads the position straight after it seeks, before the engine has caught up.
   @Test
   fun aSeekMovesThePositionBeforeTheEngineReportsIt() {
     val engine = FakePlayerEngine()
@@ -202,8 +200,6 @@ class EngineVideoPlayerTest {
     heard shouldBe listOf(Duration.ZERO, 250.milliseconds, 750.milliseconds)
   }
 
-  // A scrubber driven by the listener form has to hold the seek target the same way one driven by
-  // the flow does, rather than snapping back until the engine lands.
   @Test
   fun aPositionListenerHearsASeekBeforeTheEngineLandsOnIt() {
     val engine = FakePlayerEngine()

@@ -18,12 +18,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner sizes the output frame and picks its codec and frame rate.
- *
- * Covers target heights, encoder alignment and size ceilings, codec fallbacks and what strict refuses of them, and
- * frame rates clamped to the encoder or kept through a copy.
- */
 class OutputFormatTest {
   private val fixture = PlannerFixture()
 
@@ -65,8 +59,6 @@ class OutputFormatTest {
     degraded.adjustments.single().kind shouldBe AdjustmentKind.ResolutionClamped
   }
 
-  // An encoder's alignment is the encoder's problem, and a copy runs none, so the odd frame goes
-  // across whole rather than being reported as a clamp that never happens.
   @Test
   fun `an odd frame copies whole rather than rounding when it can copy`() {
     val verdict = fixture.plan(composition(fixture.clip(size = Size(1921, 1081))))
@@ -183,8 +175,6 @@ class OutputFormatTest {
     degraded.adjustments.single().kind shouldBe AdjustmentKind.ResolutionClamped
   }
 
-  // A 16:9 source against a 16:9 ceiling scales the same under a per-side clamp and an
-  // aspect-preserving one, so the shape only shows on a frame whose ratio differs from the ceiling's.
   @Test
   fun `a clamped frame keeps its aspect rather than being squashed onto the ceiling`() {
     val landscapeOnly = fixture.encoder(VideoCodec.H264, maxSize = Size(1920, 1080))
@@ -215,8 +205,6 @@ class OutputFormatTest {
     error.shouldBeInstanceOf<FilmstripError.UnsupportedResolution>().max shouldBe Size(1280, 720)
   }
 
-  // strict says the numbers were not negotiable, and a copy negotiates none of them: the frame goes
-  // across at its own size, so there is no clamp to refuse.
   @Test
   fun `strict still copies an oversized frame untouched`() {
     val small = fixture.encoder(VideoCodec.H264, maxSize = Size(1280, 720))
@@ -306,8 +294,6 @@ class OutputFormatTest {
     resolved.duration shouldBe 12_000.milliseconds
   }
 
-  // A copy runs no encoder, so the encoder's rate ceiling is not a ceiling on anything here and the
-  // source's own rate is what the file keeps.
   @Test
   fun `a copy keeps a source rate above the encoder's ceiling`() {
     val capped = fixture.encoder(VideoCodec.H264, maxFrameRate = 60)
@@ -337,8 +323,6 @@ class OutputFormatTest {
     plan.output.frameRate shouldBe FrameRate.of(60)
   }
 
-  // The encoder's ceiling is a box too. Coercing each side on its own would leave this 1280x1080,
-  // which is a frame nobody asked for in a shape nobody asked for.
   @Test
   fun `a frame clamped to the encoder keeps its aspect`() {
     val narrow = fixture.encoder(VideoCodec.H264, maxSize = Size(1280, 1280))

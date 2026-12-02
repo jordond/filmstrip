@@ -13,12 +13,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * When a play from a later slot of a held sample starts the player, with the player's thread run only when asked.
- *
- * The replay seek reaches the player some hops after the play, and a player started before it draws the next sample
- * from where it rested and then jumps back.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3ReplayStartTest {
   @Test
@@ -109,7 +103,6 @@ class Media3ReplayStartTest {
       rig.runQueued()
       rig.runPlayback()
 
-      // The scrub seek is handed over between the play and the start it posted.
       rig.seeks.resume(at = HELD_AT, asked = rig.seeks.seeksAsked)
       runCurrent()
       rig.runQueued()

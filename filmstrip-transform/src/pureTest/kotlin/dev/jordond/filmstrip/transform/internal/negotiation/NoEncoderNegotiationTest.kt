@@ -34,10 +34,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * A negotiation handed its grade writes no file, so a missing encoder refuses nothing there, and an export still
- * refuses or drops what it has no encoder for.
- */
 class NoEncoderNegotiationTest {
   private val fixture = PlannerFixture()
   private val noVideo = fixture.device(video = emptyList())
@@ -81,7 +77,6 @@ class NoEncoderNegotiationTest {
     }
   }
 
-  // The source would copy, which is how the export keeps its grade, and only the cap puts it on the encoder path.
   @Test
   fun `a capped preview of a copied grade reads the HDR ladder with no encoder for it`() {
     val edit = composition(clip(HdrTransfer.Pq))
@@ -125,7 +120,6 @@ class NoEncoderNegotiationTest {
     }
   }
 
-  // The device holds a codec, just not one this engine's ladder tries.
   @Test
   fun `an encoder off the ladder never refuses a graded negotiation and still refuses an export`() {
     val offLadder = fixture.device(video = listOf(fixture.encoder(VideoCodec.Vp9)))
@@ -161,7 +155,6 @@ class NoEncoderNegotiationTest {
     output.audioCodec shouldBe AudioCodec.Auto
   }
 
-  // An export runs on this device and writes no audio, so its preview has none either.
   @Test
   fun `a graded negotiation with a video encoder and no audio encoder stays as silent as its export`() {
     val edit = composition(clip(audioRate = AUDIO_RATE))
@@ -202,7 +195,6 @@ class NoEncoderNegotiationTest {
       .shouldBeRefusedFor(CompositionProblem.StrictRefused(AdjustmentKind.AudioDropped))
   }
 
-  // With the audio gone there is no stream left to write, so the file would have no track in it.
   @Test
   fun `an audio-only export with no audio encoder is refused by name`() {
     val edit = composition(clip(audioRate = AUDIO_RATE)).withAudio(AudioSpec.AudioOnly)
@@ -277,7 +269,6 @@ class NoEncoderNegotiationTest {
     resolved.output.audioFormat shouldBe plan.output.audioFormat
   }
 
-  // The preview reads its grade off the export, so it refuses here before it ever reaches the encoder.
   @Test
   fun `a required HDR grade with no HDR encoder is refused on the preview's read in the export's words`() {
     val edit = composition(clip(HdrTransfer.Pq))

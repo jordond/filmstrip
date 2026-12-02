@@ -45,22 +45,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The chroma a media3 file stores under a caption, held to the chroma of the preview around it.
- *
- * Every 2x2 block of a 4:2:0 file carries one Cb and one Cr, and an encoder picks them from the block by its own rule.
- * The bound takes the preview's chroma over the block and the pixels around it, which holds whether an encoder reads
- * one corner, a box average or MPEG-2 siting, and fails on a frame whose color is wrong. The contract in
- * [AndroidClipSpeedParityMediaTest] reads luma, so this is what covers the chroma it leaves out. The file is read at
- * the slot the preview is read at, which every slot of a slowed clip holds a frame for.
- *
- * The software encoder's first [MEASURED_OPENING_FRAMES] frames of any file sit further off than that bound. That
- * follows the frame's place in the file, at speed 1 as at any other, whatever the bitrate or setting. So the edits held
- * to the bound open on [LEAD] at speed 1 and the frames read belong to the clip after it. The opening frames are read
- * by their own test with no lead. Their chroma is held to [OPENING_CHROMA_MARGIN], which a frame whose color is wrong
- * still breaks, and their luma has to sit closer to the right frame than to the source frame after it, which is what
- * tells a wrong frame there.
- */
 class AndroidCaptionChromaMediaTest {
   @Test
   fun aFileKeepsEachChromaBlockWithinThePreviewAroundItOnAFadeAndAPlateauAtEverySpeed() =
@@ -134,7 +118,6 @@ class AndroidCaptionChromaMediaTest {
     preview: TestFrame,
   ): Double = compareFrames(written, preview.bt709Luma()).psnrDb
 
-  // A caption fading in across the opening frames, over the clip alone.
   private fun openingEdit(clip: Clip): Composition =
     Composition(
       tracks = listOf(Track(listOf(clip))),
@@ -193,9 +176,6 @@ class AndroidCaptionChromaMediaTest {
   private fun slotAt(position: Duration): Duration =
     outputSlotTime(outputSlotOf(position, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
 
-  // The first slot at or after [position] that shows the same source frame as the slot before it, so a slowed clip's
-  // fade is read where the preview has to draw a held frame at a time of its own. A clip with no held frame reads
-  // [position]'s slot.
   private fun heldSlotFrom(
     position: Duration,
     speed: Double,
@@ -213,10 +193,8 @@ class AndroidCaptionChromaMediaTest {
     return outputSlotTime(held, FrameRate.of(FIXTURE_FRAME_RATE))
   }
 
-  // The bound past the opening frames, which only the encoder it was measured on holds.
   private val chromaMargin: Int get() = if (onMeasuredEncoder) MEASURED_CHROMA_MARGIN else ANY_ENCODER_CHROMA_MARGIN
 
-  // The furthest any channel of any pixel sits from the same pixel of the frame without the caption.
   private fun largestMove(
     bare: TestFrame,
     captioned: TestFrame,
@@ -238,7 +216,6 @@ class AndroidCaptionChromaMediaTest {
     withClue("Cr") { cr.furthestPast(shown) shouldBeLessThanOrEqual margin }
   }
 
-  // Runs of the fixture under a pan, long enough for the fast end of the range to hold a caption across several slots.
   private suspend fun movingFile(): File =
     androidExportedFile(
       Composition(
@@ -266,8 +243,6 @@ class AndroidCaptionChromaMediaTest {
         ),
     )
 
-  // The H.273 matrix the file records, which is limited range or the codes here would mean something else.
-  // The framework extractor, since media3's folds the NTSC and PAL standards into one BT.601 color space.
   private fun limitedRangeMatrixOf(file: File): Int {
     val extractor = MediaExtractor().apply { setDataSource(file.path) }
     try {
@@ -288,17 +263,10 @@ class AndroidCaptionChromaMediaTest {
   }
 
   private companion object {
-    // c2.android.avc.encoder's limit past its opening frames: the worst block was measured 4 codes past the preview
-    // around it on API 30 and 36, where a wrong frame reads 11 and up.
     const val MEASURED_CHROMA_MARGIN = 5
 
-    // Any other encoder's limit, which isn't measured: 6 codes over c2.android.avc.encoder's worst and 1 under the 11 a
-    // wrong frame reads, so a wrong frame still fails.
     const val ANY_ENCODER_CHROMA_MARGIN = 10
 
-    // c2.android.avc.encoder's limit over its opening frames: measured up to 13 codes past the preview on API 30 and
-    // 36, and 16 in an earlier read. A wrong frame reads 11 to 16 on the SD tagged fixture, so this bound catches only
-    // a wrong color. Any other encoder holds the same, the widest bound a wrong color still breaks.
     const val OPENING_CHROMA_MARGIN = 16
     const val MIN_CAPTION_MOVE = 16
     const val SOURCE_RUNS = 8
@@ -311,10 +279,6 @@ class AndroidCaptionChromaMediaTest {
 
     val LEAD = 500.milliseconds
 
-    // Each trim carries on from the lead's last frame, so the join is no cut for the encoder to settle from. Each
-    // length puts a written frame inside the fade. At 1/32 a source frame holds the screen for about a second from
-    // half a frame ahead of its own time, so 160ms writes the second one on the fade's middle. At 32 the trim opens a
-    // quarter of a frame in, clear of a frame's own boundary.
     val SPEEDS =
       listOf(
         CLIP_SPEED_RANGE.start to TimeRange.of(LEAD, LEAD + 160.milliseconds),
@@ -326,16 +290,12 @@ class AndroidCaptionChromaMediaTest {
           TimeRange.of(LEAD + 1.seconds / 120, LEAD + 1.seconds / 120 + 10_240.milliseconds),
       )
 
-    // Source frames in the fixture's runs, and how far past a slot the search for a held one goes.
     const val SOURCE_FRAMES = 450L
     const val HELD_SEARCH_SLOTS = 8L
 
-    // A quarter of a slot short of one slot past the opening frames.
     val SHORT_SLOW_LENGTH =
       outputSlotTime(MEASURED_OPENING_FRAMES + 1, FrameRate.of(FIXTURE_FRAME_RATE)) - FIXTURE_FRAME_STEP / 4
 
-    // The same speeds opening the file. The first is about 8 ms of source at 1/32, short enough that all but its last
-    // frame are opening ones.
     val OPENING_SPEEDS =
       listOf(
         CLIP_SPEED_RANGE.start to
@@ -350,7 +310,6 @@ class AndroidCaptionChromaMediaTest {
   }
 }
 
-// One chroma plane of the file beside the same plane of the preview, in whole codes on both sides.
 internal class PlaneReading(
   val stored: (Int, Int) -> Int,
   val preview: (Int, Int) -> Int,
@@ -367,7 +326,6 @@ internal class PlaneReading(
     return furthest
   }
 
-  // The lowest and highest preview code over the block at [column] and [row] and the ring of pixels around it.
   private fun aroundBlock(
     shown: TestFrame,
     column: Int,

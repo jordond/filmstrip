@@ -3,13 +3,6 @@ package dev.jordond.filmstrip.picture.heif
 import dev.jordond.filmstrip.color.CodestreamSignal
 import dev.jordond.filmstrip.geometry.Size
 
-// Builds AV1 sequence header OBUs field by field, following the AV1 specification's sequence_header_obu syntax.
-
-/**
- * One operating point of a [SequenceShape].
- *
- * @property displayDelay The `initial_display_delay_minus_1`, or null when the point carries none.
- */
 internal data class OperatingPoint(
   val idc: Int = 0,
   val level: Int = 0,
@@ -18,14 +11,6 @@ internal data class OperatingPoint(
   val displayDelay: Int? = null,
 )
 
-/**
- * Every field of an AV1 sequence header, each value written as the syntax lays it out.
- *
- * [timing] adds timing info, with [ticksPerPicture] as its `num_ticks_per_picture_minus_1` when that is set, and
- * [decoderModel] decoder model info after it. [subsampling] is only written by a twelve-bit profile 2 header, and
- * [padding] counts the zero bytes after the trailing bits. [maxFrame] is the largest frame, each side written in four
- * bits or as many more as it needs.
- */
 internal data class SequenceShape(
   val profile: Int = 0,
   val still: Boolean = true,
@@ -54,9 +39,6 @@ internal data class SequenceShape(
 ) {
   private val srgb get() = description == Triple(1, 13, 0)
 
-  /**
-   * The subsampling the header ends up with, as `color_config` derives it.
-   */
   val effectiveSubsampling: Pair<Int, Int>
     get() =
       when {
@@ -68,16 +50,10 @@ internal data class SequenceShape(
         else -> 1 to 0
       }
 
-  /**
-   * The signal core's reader gives for this header.
-   */
   val signal: CodestreamSignal
     get() =
       CodestreamSignal(description?.first, description?.second, description?.third, fullRange || (srgb && !mono))
 
-  /**
-   * This header with [target]'s color description and range in place of its own.
-   */
   fun stating(target: CodestreamSignal): SequenceShape =
     copy(description = Triple(target.primaries!!, target.transfer!!, target.matrix!!), fullRange = target.fullRange!!)
 
@@ -104,9 +80,6 @@ internal data class SequenceShape(
     return bits.rbsp() + ByteArray(padding)
   }
 
-  /**
-   * The header as a sequence header OBU whose `obu_size` takes [sizeBytes] bytes, or none when [sizeBytes] is 0.
-   */
   fun obu(
     sizeBytes: Int = 1,
     extension: Boolean = false,
@@ -187,9 +160,6 @@ internal data class SequenceShape(
   }
 }
 
-/**
- * An OBU of [type] around [payload], with an `obu_size` padded to [sizeBytes] bytes, or none when [sizeBytes] is 0.
- */
 internal fun obu(
   type: Int,
   payload: ByteArray,
@@ -205,8 +175,4 @@ internal fun obu(
   return byteArrayOf(header.toByte()) + (if (extension) byteArrayOf(0x28) else ByteArray(0)) + size + payload
 }
 
-/**
- * A frame OBU whose payload stands in for a coded frame. Nothing reads past its header, so the bytes inside are never
- * decoded.
- */
 internal val STAND_IN_FRAME = obu(6, byteArrayOf(0x10, 0, 0, 0, 0x2D, 0x59, 0x08, 0x16, 0x28))

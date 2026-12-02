@@ -4,13 +4,6 @@ import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.abs
 import kotlin.math.log10
 
-/**
- * A frame held as tightly packed RGBA_8888, row-major, with no row padding.
- *
- * @property pixels The frame's bytes, four per pixel.
- * @property size The frame's dimensions in pixels.
- * @throws IllegalArgumentException When [pixels] is not `width * height * 4` bytes long.
- */
 public class TestFrame(
   public val pixels: ByteArray,
   public val size: Size,
@@ -23,13 +16,6 @@ public class TestFrame(
   }
 }
 
-/**
- * The outcome of comparing two frames.
- *
- * @property psnrDb Peak signal-to-noise ratio in decibels. Infinite when the frames are identical.
- * @property ssim Structural similarity in `0.0..1.0`, where 1.0 is identical.
- * @property meanAbsoluteDifference Mean absolute per-channel difference, in `0.0..255.0`.
- */
 public class FrameComparison(
   public val psnrDb: Double,
   public val ssim: Double,
@@ -45,12 +31,6 @@ public class FrameComparison(
   }
 }
 
-/**
- * Compares two frames of the same size, perceptually rather than byte for byte.
- *
- * @return The PSNR, SSIM and mean absolute difference between the two frames.
- * @throws IllegalArgumentException When the two frames differ in size.
- */
 public fun compareFrames(
   expected: TestFrame,
   actual: TestFrame,
@@ -84,7 +64,6 @@ public fun compareFrames(
   )
 }
 
-// Windowed rather than global, so a small badly wrong region is not averaged away.
 private fun structuralSimilarity(
   expected: TestFrame,
   actual: TestFrame,
@@ -108,7 +87,6 @@ private fun structuralSimilarity(
     top += WINDOW
   }
 
-  // Fall back to the whole frame when it is smaller than one window.
   if (windows == 0) return windowSimilarity(expectedLuma, actualLuma, width, 0, 0)
   return total / windows
 }
@@ -165,7 +143,6 @@ private fun windowSimilarity(
   return if (denominator == 0.0) 1.0 else numerator / denominator
 }
 
-// Rec. 709 luma, the transfer both platforms' pipelines are normalised to.
 private fun TestFrame.luma(): DoubleArray {
   val out = DoubleArray(size.width * size.height)
   for (pixel in out.indices) {
@@ -191,6 +168,5 @@ private const val RED_WEIGHT = 0.2126
 private const val GREEN_WEIGHT = 0.7152
 private const val BLUE_WEIGHT = 0.0722
 
-// SSIM's stabilising constants, for an 8-bit dynamic range.
 private val C1 = (0.01 * MAX_CHANNEL) * (0.01 * MAX_CHANNEL)
 private val C2 = (0.03 * MAX_CHANNEL) * (0.03 * MAX_CHANNEL)

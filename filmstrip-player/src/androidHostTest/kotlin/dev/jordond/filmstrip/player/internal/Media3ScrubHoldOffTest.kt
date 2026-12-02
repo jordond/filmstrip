@@ -17,10 +17,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which players a scrub leaves out of media3's scrubbing mode and what puts them in it, with the seeks and the mode
- * wired as the engine wires them and the player's thread run inline.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3ScrubHoldOffTest {
   @Test
@@ -38,8 +34,6 @@ class Media3ScrubHoldOffTest {
       rig.seeksTo.last() shouldBe TARGET.inWholeMilliseconds
     }
 
-  // media3 skips a seek to the millisecond it holds, which a playing player reports only an estimate of. A seek it
-  // skipped resets nothing the player had read, and the mode entered behind it draws the frame read furthest ahead.
   @Test
   fun `the first seek of a scrub on a playing player goes through the millisecond beside it wherever it is for`() =
     runTest {
@@ -193,7 +187,6 @@ class Media3ScrubHoldOffTest {
     val START = outputSlotTime(6, FrameRate.of(RATE))
     val TARGET = outputSlotTime(20, FrameRate.of(RATE))
 
-    // Slot 3, which starts on the millisecond the player reads.
     val PASSING = outputSlotTime(3, FrameRate.of(RATE))
   }
 }

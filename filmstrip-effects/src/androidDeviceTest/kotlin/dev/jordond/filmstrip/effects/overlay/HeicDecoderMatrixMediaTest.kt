@@ -21,23 +21,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 
-/**
- * Android's HEIC decoder handed every HEIC still the way an overlay hands it over, and handed the file as it stands.
- *
- * Read through [decode], each HEIC with an `nclx` lands on the RGB the matrix [decoderConversionOf] gives for this API
- * level makes of its YCbCr samples at the box's range, and reports the limits it names. So do its two-by-two grid, a
- * 1280 by 768 still and a still recording each matrix, one core refuses or whose nearest matrix lands it past the bound
- * refused instead, such as YCgCo and the identity matrix. A HEIC without an `nclx` lands as [conversionHere] gives.
- * Each band of API levels has a test of its own pinning which of BT.709 and BT.2020 it reads. Handed over with only its
- * color descriptions hidden, each still lands as its codestream signals, BT.601 at limited range when it is silent,
- * and a codestream stating a matrix and primaries inside, or on either side of, each pairing the decoder reads lands
- * as this API level reads it. Those halves are Android's own decoder, pinned so a platform that starts reading `nclx`
- * or another matrix, or changes its default, shows here. The codestream [forAndroidDecoder] hands the decoder lands on
- * that same reading, so both halves agree on one decode per codestream. Each failure lists every matrix and range
- * reading, so the one the decoder took can be read off.
- *
- * Skipped by name on an Android whose HEIC decoder hands back no frame for the test stills.
- */
 class HeicDecoderMatrixMediaTest {
   @Test
   fun everyHeicDecodesWhereItsDecoderLandsIt() {
@@ -209,8 +192,6 @@ class HeicDecoderMatrixMediaTest {
   private fun decoded(file: ByteArray): Bitmap =
     checkNotNull(ImageSource.Bytes(file).decode(context = null)) { "the overlay decode handed back nothing" }.bitmap
 
-  // How [file] read through decode misses where [picture]'s decoder lands it, with the limit it names, or null. A HEIC
-  // without an nclx lands as the codestream it reaches the decoder with states.
   private fun arrival(
     what: String,
     file: ByteArray,
@@ -229,8 +210,6 @@ class HeicDecoderMatrixMediaTest {
     return handedMiss(what, file, lands) ?: miss(what, decoded.bitmap, picture.ycbcr, lands)
   }
 
-  // How a still recording [coding] misses landing as [conversion] says, or null. One core refuses, which has no
-  // conversion, or one landing past the bound misses unless it is refused for it.
   private fun conversion(
     coding: Coding,
     conversion: DecoderConversion?,
@@ -248,11 +227,9 @@ class HeicDecoderMatrixMediaTest {
     return handedMiss("HEIC nclx $coding", file, lands) ?: miss("HEIC nclx $coding", picture.bitmap, YCBCR, lands)
   }
 
-  // How a still recording [coding] misses landing through its own matrix with no limit, or null.
   private fun exact(coding: Coding): String? =
     conversion(coding, DecoderConversion(coding.matrix, coding.fullRange, emptyList()))
 
-  // How a still recording [coding] misses landing through [matrix] within the bound, naming the landing, or null.
   private fun landedThrough(
     coding: Coding,
     matrix: Int,
@@ -264,8 +241,6 @@ class HeicDecoderMatrixMediaTest {
       ?: conversion(coding, conversion)
   }
 
-  // How the codestream [forAndroidDecoder] hands the decoder for [file] misses landing on [lands] by this API level's
-  // reading of each pairing in codestreamConversion, or null. That reading names every BT.601 matrix as 6.
   private fun handedMiss(
     what: String,
     file: ByteArray,
@@ -278,7 +253,6 @@ class HeicDecoderMatrixMediaTest {
     return "$what reaches the decoder as $signal, read as $reading where it lands on $lands".takeIf { reading != want }
   }
 
-  // A HEIC still whose codestream signals nothing, its nclx recording [primaries], [transfer] and [coding].
   private fun recording(
     coding: Coding,
     primaries: Int = BT709,
@@ -291,8 +265,6 @@ class HeicDecoderMatrixMediaTest {
     return file.also { fields.copyInto(it, nclx) }
   }
 
-  // A 1280 by 768 HEIC still painted the flat color of every HEIC here, its codestream silent and its nclx recording
-  // BT.709 primaries, the sRGB transfer and [coding].
   private fun hdRecording(coding: Coding): ByteArray =
     HeifStills.still(
       brand = "heic",
@@ -303,8 +275,6 @@ class HeicDecoderMatrixMediaTest {
       nclx = CicpTag(BT709, SRGB_TRANSFER, coding.matrix, coding.fullRange),
     )
 
-  // The middle sample sits well inside the flat color, away from any edge the decoder filters. Android's HEIC decoder
-  // lands on BT.601, BT.709 or BT.2020, none of which reads the primaries or transfer beside it.
   private fun miss(
     what: String,
     bitmap: Bitmap,
@@ -318,9 +288,6 @@ class HeicDecoderMatrixMediaTest {
     return "$what read ${read.hex()} where $coding gives ${want.hex()}, $off off. Readings: ${readings(ycbcr)}"
   }
 
-  // How a decode of a codestream stating [primaries], [matrix] and [fullRange], each null when the codestream is
-  // silent, misses where this API level lands it, or null. Where it lands on no matrix, a read within a tolerance of
-  // any matrix reading misses.
   private fun codestreamMiss(
     what: String,
     bitmap: Bitmap,
@@ -349,11 +316,6 @@ class HeicDecoderMatrixMediaTest {
     return codestreamMiss(what, bitmap, picture.ycbcr, color?.primaries, color?.matrix, picture.vui.fullRange)
   }
 
-  // Where Android's HEIC decoder on this API level lands a codestream stating [primaries], [matrix] and [fullRange],
-  // or null where it lands on no matrix at all. It reads the matrix of the one pairing in PAIRINGS that holds the
-  // codestream from that pairing's API level, and BT.601 for anything else. Below API 34 it reads full range only
-  // inside a pairing it reads, and limited range otherwise. BT.709 it reads from API 33 at full range and from API 34
-  // at limited range, and below API 33 at neither, landing a few codes off every matrix.
   private fun codestreamConversion(
     primaries: Int?,
     matrix: Int?,
@@ -394,8 +356,6 @@ class HeicDecoderMatrixMediaTest {
     val primaries: Int,
   )
 
-  // A pairing codestreamConversion reads, any of [matrices] beside any of [primaries], which the decoder reads through
-  // [reads] from API [fromApi].
   private data class Pairing(
     val matrices: List<Int>,
     val primaries: List<Int>,
@@ -419,16 +379,12 @@ class HeicDecoderMatrixMediaTest {
     const val BT2020 = 9
     const val HEIC_API = Build.VERSION_CODES.P
 
-    // API 28 lands every HEIC through BT.601 at limited range, so BT.709 pairs from the first level that reads it.
     const val HEIC_CODESTREAM_API = Build.VERSION_CODES.Q
 
-    // Every matrix a still records here. 4, FCC, reads exactly as 6 does beside any primaries, and 10, BT.2020 constant
-    // luminance, reads as BT.601 even beside BT.2020 primaries.
     val MATRICES = listOf(0, BT709, UNSPECIFIED, 4, BT470BG, BT601, SMPTE_240, 8, BT2020, 10, 12, 14)
     val BT601_MATRICES = listOf(UNSPECIFIED, BT470BG, BT601)
     val BT601_PRIMARIES = listOf(BT470BG, BT601)
 
-    // Every pairing codestreamConversion reads, and so every one the codestream pairs are held against.
     val PAIRINGS =
       listOf(
         Pairing(listOf(BT709), listOf(BT709), reads = BT709, fromApi = HEIC_CODESTREAM_API),
@@ -436,12 +392,6 @@ class HeicDecoderMatrixMediaTest {
         Pairing(BT601_MATRICES, BT601_PRIMARIES, reads = BT601, fromApi = HEIC_API),
       )
 
-    // The matrix and primaries each codestream states. The guard needs a pair inside and on each side of every pairing,
-    // and every value of a pairing stated inside it. Three kinds of pair sit beyond that. A BT.709 matrix beside
-    // unspecified primaries and beside BT.601 primaries are deliberate twins, since a decoder could fill unspecified
-    // primaries in from the matrix and read BT.709. Unspecified for both is what an encoder writes for a color
-    // description that states nothing, the case a decoder is likeliest to default. The SMPTE 240 matrix beside BT.601
-    // primaries is the one matrix outside every pairing, so a decoder that starts reading SMPTE 240 shows.
     val CODESTREAM_PAIRS =
       listOf(
         CodestreamPair(BT709, BT709),
@@ -470,14 +420,6 @@ class HeicDecoderMatrixMediaTest {
     const val HEIC_HD_UNDECODED = "Android's HEIC decoder hands back no frame for the 1280 by 768 HEIC still"
     val HD_SIZE = Size(1280, 768)
 
-    // From x265 4.3 and ffmpeg 9.0.2 on macOS, from a raw frame of luma 128, blue difference 96 and red difference 176
-    // at every sample:
-    //   python3 -c "open('hd.yuv','wb').write(bytes([128])*983040+bytes([96])*245760+bytes([176])*245760)"
-    //   x265 --input hd.yuv --input-res 1280x768 --fps 1 --frames 1 --profile mainstillpicture --qp 4 --no-info \
-    //     -o hd.hevc
-    //   ffmpeg -i hd.hevc -c copy -tag:v hvc1 hd.mp4
-    // The configuration is the mp4's hvcC payload and the slice is the one coded slice of hd.hevc behind its length.
-    // Decoding it back with ffmpeg gives 128, 96 and 176 at every sample.
     const val HD_HVCC =
       "0103700000009000000000005df000fcfdf8f800000f03a00001001840010c01ffff03700000030090000003000003005dba0240" +
         "a10001002742010103700000030090000003000003005da002808030165ba924cae01000003e8000003e8080" +

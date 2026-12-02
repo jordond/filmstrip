@@ -16,21 +16,12 @@ import org.gradle.kotlin.dsl.register
 
 private const val PUBLISH_PLUGIN = "com.vanniktech.maven.publish"
 
-/**
- * Docs pages whose module tables must list every published artifact and nothing else, relative to the root.
- */
 val PUBLISHED_MODULE_TABLES: List<String> =
   listOf(
     "website/src/content/docs/start/installation.mdx",
     "website/src/content/docs/reference/targets.mdx",
   )
 
-/**
- * The names a docs page lists in its module tables.
- *
- * A name counts when it is the first backticked text in a table row and starts with `filmstrip`. Backticked names in
- * prose or later cells are not read.
- */
 internal fun documentedArtifacts(mdx: String): Set<String> =
   mdx
     .lineSequence()
@@ -39,11 +30,6 @@ internal fun documentedArtifacts(mdx: String): Set<String> =
 
 private val TABLE_ROW = Regex("""^\|\s*`(filmstrip[\w-]*)`\s*\|""")
 
-/**
- * What a list of artifacts gets wrong against the published set.
- *
- * [missing] holds published names the list leaves out, and [extra] holds listed names that are not published.
- */
 internal data class Drift(
   val missing: Set<String>,
   val extra: Set<String>,
@@ -51,29 +37,16 @@ internal data class Drift(
   val isEmpty: Boolean get() = missing.isEmpty() && extra.isEmpty()
 }
 
-/**
- * Compares the [documented] names against the [published] ones.
- */
 internal fun publishedDrift(
   published: Set<String>,
   documented: Set<String>,
 ): Drift = Drift(missing = published - documented, extra = documented - published)
 
-/**
- * Compares the BOM's [constrained] names against the [published] ones.
- *
- * Every published artifact but the BOM itself must be constrained, and nothing else.
- */
 internal fun bomDrift(
   published: Set<String>,
   constrained: Set<String>,
 ): Drift = publishedDrift(published - BOM_PATH.removePrefix(":"), constrained)
 
-/**
- * Fails when a docs table or the BOM lists an artifact filmstrip does not publish, or misses one it does.
- *
- * The published set is every project that applies the Maven publish plugin.
- */
 abstract class CheckPublishedModulesTask : DefaultTask() {
   @get:Input
   abstract val published: SetProperty<String>
@@ -114,12 +87,6 @@ abstract class CheckPublishedModulesTask : DefaultTask() {
   }
 }
 
-/**
- * Registers `checkPublishedModules` on the root, run by `check`, and gives `filmstrip-bom` its constraints.
- *
- * The published set is collected from every subproject that applies the Maven publish plugin, so no list of names is
- * kept by hand. Each one but the BOM becomes an `api` constraint on the BOM.
- */
 fun Project.configurePublishedModulesCheck() {
   val names = sortedSetOf<String>()
   val bom = project(BOM_PATH)

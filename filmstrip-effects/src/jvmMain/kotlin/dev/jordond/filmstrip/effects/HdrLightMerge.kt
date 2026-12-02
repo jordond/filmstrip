@@ -61,13 +61,6 @@ public fun hdrLightOver(transfer: HdrTransfer): HdrLightOver {
   )
 }
 
-/**
- * The nodes that decode each channel of a signal on planar float to linear display light, as a fraction of the
- * transfer's peak, adding the tables they read to this list.
- *
- * HLG's scene light reaches display light through a gain read off all three channels, which lut1d's per-channel tables
- * cannot apply, so [hlgDisplayGain] multiplies it in.
- */
 internal fun MutableList<Sidecar>.displayLightFromSignal(transfer: HdrTransfer): List<FilterNode> =
   buildList {
     add(lut1d(HdrGradeTables.LIGHT_WARP, LINEAR))
@@ -75,40 +68,23 @@ internal fun MutableList<Sidecar>.displayLightFromSignal(transfer: HdrTransfer):
     if (transfer == HdrTransfer.Hlg) add(hlgDisplayGain())
   }
 
-/**
- * This geq with its alpha read back from the frame, since geq writes an alpha it is given no expression for as opaque.
- */
 internal fun FilterNode.keepingAlpha(): FilterNode =
   FilterNode(name, arguments + FilterArgument("a", "alpha(X,Y)"), fork)
 
-/**
- * A signal expression moved by its [channel]'s share of the chroma offset, which the encode rows read it at.
- */
 internal fun shifted(
   signal: String,
   channel: Int,
 ): String = "($signal)+(${BT2020_CHROMA_SHIFT[channel]})"
 
-/**
- * Sixteen-bit RGBA, the depth a picture with alpha is read at on its way onto planar float.
- */
 internal const val HDR_RGBA: String = "rgba64le"
 
-/**
- * A sixteen-bit RGBA branch carried onto planar float RGBA one plane at a time.
- */
 internal val RGBA_TO_FLOAT: List<FilterNode> =
   listOf(
     FilterNode("format", "pix_fmts" to HDR_RGBA),
     PlaneLanes.node(listOf("r", "g", "b", "a"), PlaneLanes.WITH_ALPHA.format),
   )
 
-/**
- * Every color channel replaced by the alpha, which is what maskedmerge reads plane by plane.
- */
 internal val ALPHA_TO_RGB: FilterNode =
   FilterNode("colorchannelmixer", "rr" to "0", "ra" to "1", "gg" to "0", "ga" to "1", "bb" to "0", "ba" to "1")
 
-// The grade's ten-bit 4:4:4 Y'CbCr with its alpha, which GRADE_WITH_ALPHA_TO_FLOAT reads its codes from. A frame an
-// HDR effect wrote is already in it, so its chroma is read as written.
 private val GRADE_WITH_ALPHA_FORMAT = FilterNode("format", "pix_fmts" to "yuva444p10le")

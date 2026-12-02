@@ -44,13 +44,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the item's own video output shows of an animated picture overlay, which is what a player layer shows.
- *
- * The frame is read after a seek forward into the second play and after seeks back, since the chain draws the frame
- * its own composition time names and a scrub has no memory of the frame drawn before it. The output hands back the time
- * it displays the frame for, and the expected frame is the one the file's timeline gives that time.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleAnimatedPicturePreviewHardwareTest {
   init {
@@ -94,8 +87,6 @@ class AppleAnimatedPicturePreviewHardwareTest {
       }
     }
 
-  // The output can hand over the frame it drew before the seek, so a frame shown anywhere but near the target is
-  // passed over.
   private suspend fun AVPlayerItemVideoOutput.awaitFrameNear(
     item: AVPlayerItem,
     target: Duration,
@@ -124,8 +115,6 @@ class AppleAnimatedPicturePreviewHardwareTest {
       }
     }
 
-  // The counter written in the top left of the canvas drawn in [canvas], or null when a square is neither dark nor
-  // light.
   private fun TestFrame.counterIn(canvas: NormalizedRect): Int? {
     val cell = AnimatedPictures.COUNTER_CELL
     val shown = AnimatedPictures.COUNTER_CANVAS
@@ -148,11 +137,9 @@ class AppleAnimatedPicturePreviewHardwareTest {
     const val RATE = 30
     const val SCALE = 0.6f
 
-    // A play is 20 frames of 40 ms. Forward into the second play, then back through the first, then back again.
     const val FRAMES = 20
     val SEEKS = listOf(1_500.milliseconds, 300.milliseconds, 100.milliseconds)
 
-    // Wider than a frame, and narrower than the way between two seeks.
     val FRAME_SLACK: Duration = 100.milliseconds
     const val CHANNELS = 4
     const val BYTE_MASK = 0xFF

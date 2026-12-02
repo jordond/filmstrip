@@ -26,27 +26,10 @@ import dev.jordond.filmstrip.transform.internal.hdr.TONE_MAP_PQ_GAIN_SCALE
 import dev.jordond.filmstrip.transform.internal.hdr.toneMapLinear
 import dev.jordond.filmstrip.transform.internal.hdr.toneMapOetf
 
-// The shared tone curve from SdrToneCurve.kt, lowered onto filter nodes. Every table and expression is generated from
-// the curve's own pieces.
-
-/**
- * The filters the tone map runs on, all of which ship in every ffmpeg build this backend supports.
- */
 internal val TONE_MAP_FILTERS: List<String> = listOf("lut1d", "geq", "colorchannelmixer")
 
-/**
- * Whether [toolchain] carries every filter in [TONE_MAP_FILTERS].
- */
 internal fun canToneMap(toolchain: Toolchain): Boolean = TONE_MAP_FILTERS.all(toolchain::hasFilter)
 
-/**
- * The grade stage, run on a clip that carries a [transfer] grade before anything else touches it.
- *
- * The grade's codes go onto float planes as BT.2020 signal, a lut1d decodes each channel to linear light, a geq
- * scales all three by the curve's one gain, colorchannelmixer converts to BT.709, and a last lut1d clamps and encodes
- * each channel. swscale then writes the result as BT.709 video range Y'CbCr, tagged as such, so every resolver
- * downstream is handed the SDR frame it was planned for. Every table travels as a sidecar.
- */
 internal fun toneMapFragment(transfer: HdrTransfer): FilterFragment {
   val sidecars = mutableListOf<Sidecar>()
   val chain =
@@ -64,12 +47,6 @@ internal fun toneMapFragment(transfer: HdrTransfer): FilterFragment {
   return FilterFragment(chain = chain, sidecars = sidecars.distinct())
 }
 
-/**
- * The tone curve's gain on a pixel of linear BT.2020 light, as a geq expression over the pixel's own channels.
- *
- * PQ reads the green channel through the knee's two Hermite pieces, HLG raises luminance by the curve's gamma less
- * one.
- */
 internal fun gainExpression(transfer: HdrTransfer): String =
   when (transfer) {
     HdrTransfer.Pq -> {
@@ -90,13 +67,11 @@ internal fun gainExpression(transfer: HdrTransfer): String =
     }
   }
 
-// The piece written as KneePiece.at writes it.
 private fun KneePiece.expression(level: String): String {
   val t = "(($level-$start)/$width)"
   return "($from*(1+2*$t)+$startRise*$t)*(1-$t)*(1-$t)+($to*(3-2*$t)+$endRise*($t-1))*$t*$t"
 }
 
-// Each channel's signal to linear light on this transfer, one entry per sixteen-bit sample.
 private fun linearTable(transfer: HdrTransfer): LutTable = linearTables.getValue(transfer)
 
 private val linearTables: Map<HdrTransfer, LutTable> by lazy {
@@ -109,15 +84,11 @@ private val linearTables: Map<HdrTransfer, LutTable> by lazy {
 private val RgbMatrix.rows: List<DoubleArray>
   get() = listOf(red, green, blue).map { doubleArrayOf(it.r, it.g, it.b) }
 
-// Linear BT.709 SDR light to its signal. lut1d clamps its input to zero to one first, which is the curve's clamp.
 private val oetfTable: LutTable by lazy {
   val column = DoubleArray(MAX_1D_LEVEL) { toneMapOetf(it.toDouble() / (MAX_1D_LEVEL - 1)) }
   LutTable(List(3) { column })
 }
 
-/**
- * The node labelling a frame BT.709 at video range, which is what an encoder then writes on the stream.
- */
 internal fun bt709Tags(): FilterNode =
   FilterNode(
     "setparams",

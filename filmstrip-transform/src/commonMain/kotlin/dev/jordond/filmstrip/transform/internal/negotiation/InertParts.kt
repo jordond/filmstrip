@@ -34,31 +34,11 @@ import dev.jordond.filmstrip.transform.internal.passesCovering
 import dev.jordond.filmstrip.transform.internal.runLengthOf
 import kotlin.time.Duration
 
-/**
- * An edit with every part that renders nothing taken out, and a notice for each part taken.
- */
 internal class InertElision(
   val edit: Composition,
   val notices: List<InertNotice>,
 )
 
-/**
- * Takes every part of [edit] that renders nothing out of it, so no backend is handed one, and names each in a notice.
- *
- * An effect is inert when its color run multiplies out to the identity, when it is a whole turn or a crop that keeps
- * the whole frame it is handed, when it declares [EffectSpec.isInert], or when it is an overlay that draws nothing over
- * any run it is laid on. A clip's color
- * runs are folded with its track's, the way a backend lowers them, and a run is only taken out whole. A track or
- * composition effect has to be inert on every clip it reaches. A fill is inert when no track starts late and every
- * primary clip's own placement covers the frame. A fade is inert when there is no audio under it. A speed on a still is
- * inert, since a still shows the same pixels at any speed and its length ignores it. An audio effect is inert when it
- * declares [AudioEffectSpec.isInert] or when nothing under it is heard: a clip's on a silent clip, a track's when every
- * clip on it is silent, and the composition's when the output keeps no audio or the composition is muted.
- *
- * Every run is measured from where each clip's trim was written, since only a transcode draws an effect and a copy
- * opening earlier on a sync sample draws none. An edit some track of which will be refused is handed back whole, so
- * the refusal reads what the caller wrote.
- */
 internal fun withoutInert(
   edit: Composition,
   ask: Ask,
@@ -151,8 +131,6 @@ internal fun withoutInert(
   return InertElision(elided, notices)
 }
 
-// One run of a declared effect: the chain it sits in, the frame that chain opens on, or null when the clip carries
-// no video to measure, and the slots on the composition timeline it is laid over.
 private class Reach(
   val chain: List<EffectSpec>,
   val entry: Size?,
@@ -164,15 +142,11 @@ private data class LaidSpans(
   val spans: Map<Int, List<TimeRange>>,
 )
 
-// The color effects of one track that can be taken out: per clip, and on the track itself.
 private class IdentityColor(
   val clips: List<List<EffectSpec>>,
   val track: List<EffectSpec>,
 )
 
-// Every color run each clip's chain folds to the identity, with the track's effects folded in. A track effect goes only
-// when every run it sits in is the identity on every clip, and a run goes only when every track effect in it goes, so
-// no run is ever split. Effects are matched by reference, since two equal effects can sit in different runs.
 private fun identityAcross(
   reaches: List<Reach>,
   trackEffects: List<EffectSpec>,
@@ -221,7 +195,6 @@ private fun List<EffectSpec>.withoutInert(
   }
 }
 
-// The audio effects that reach a backend: none under a silent scope, and otherwise every one that changes a sample.
 private fun List<AudioEffectSpec>.withoutInert(
   silent: Boolean,
   where: String,
@@ -256,7 +229,6 @@ private fun EffectSpec.changesNoGeometry(reaches: List<Reach>): Boolean =
     }
   }
 
-// The frame the chain hands [spec], walked in canonical order through every geometry effect ahead of it.
 private fun Reach.frameEntering(spec: EffectSpec): Size? {
   var size = entry ?: return null
   for (step in canonicalOrder(chain)) {
@@ -275,7 +247,6 @@ private fun clipEntryFrame(
     .video
     ?.displaySize
 
-// Where a primary clip lands in the output frame, or null when it carries no video to place.
 private fun clipPlacement(
   clip: Clip,
   track: Track,
@@ -286,28 +257,18 @@ private fun clipPlacement(
     placementOf(entry, listOf(clip.effects + track.effects, framing.compositionGeometry), framing.naturalSize)
   }
 
-// The frame a primary clip hands the composition, after its own and its track's geometry.
 private fun clipOutFrame(
   clip: Clip,
   track: Track,
   ask: Ask,
 ): Size? = clipEntryFrame(clip, ask)?.let { frameThrough(it, listOf(clip.effects + track.effects)) }
 
-/**
- * Whether any clip in [edit] can still be heard once [streams] and every mute along the way are applied.
- *
- * A composition that keeps an audio track but mutes all of it has nothing here.
- */
 internal fun hasAudibleAudio(
   edit: Composition,
   streams: Streams,
   ask: Ask,
 ): Boolean = edit.tracks.any { track -> track.clips.any { !clipIsSilent(edit, streams, track, it, ask) } }
 
-/**
- * Whether nothing of [clip] is heard, because the output keeps no audio, a scope above it is muted or its source
- * carries none.
- */
 internal fun clipIsSilent(
   edit: Composition,
   streams: Streams,

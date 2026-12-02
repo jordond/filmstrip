@@ -33,10 +33,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A clip at speed exported through a real ffmpeg: how many frames land on the grid, how long the audio runs and whether
- * its tone stayed where the source had it.
- */
 class FfmpegClipSpeedMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -65,9 +61,6 @@ class FfmpegClipSpeedMediaTest {
       assertSpeed(CLIP_SPEED_RANGE.endInclusive, sourceLength = 16.seconds)
     }
 
-  // Reads the frame the fixture stamped its own index into, so a frame taken from the wrong place in the source shows
-  // up
-  // here while its length stays right.
   @Test
   fun `each output slot shows the source frame the shared offset reaches`() =
     runTest(timeout = TIMEOUT) {
@@ -132,8 +125,6 @@ class FfmpegClipSpeedMediaTest {
       (abs(written - expected) <= AUDIO_LENGTH_TOLERANCE_SECONDS).shouldBeTrue()
     }
 
-    // Read at the middle of the clip. The tone the source carries is still there, and the one a resampler would have
-    // shifted it to is not.
     val middle = length / 2
     val tone = samples.toneAt(middle, PRIMARY_HZ)
     val shifted = samples.toneAt(middle, shiftedHz(speed))
@@ -146,13 +137,11 @@ class FfmpegClipSpeedMediaTest {
     output.delete()
   }
 
-  // Where a resampler would have moved the fixture's tone, held inside what a reading window can resolve.
   private fun shiftedHz(speed: Double): Int = (PRIMARY_HZ * speed).toInt().coerceIn(MIN_SHIFTED_HZ, MAX_SHIFTED_HZ)
 
   private companion object {
     const val RATE = 30
 
-    // One AAC frame of priming and one of padding either way, which the encoder adds on its own.
     const val AUDIO_LENGTH_TOLERANCE_SECONDS = 2.0 * 1024 / AUDIO_SAMPLE_RATE
 
     const val MIN_TONE = 0.05f

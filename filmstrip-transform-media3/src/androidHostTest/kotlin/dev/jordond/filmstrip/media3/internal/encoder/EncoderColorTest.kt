@@ -28,13 +28,6 @@ import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * How [EncoderColor] swaps an encoder for one tagged with the color its probe measured, against a fake factory, and
- * what [retagReport] says when it did.
- *
- * Each fake encoder counts its releases and refuses to name itself once released, as a released `MediaCodec` does.
- * The factory records the format each one was made from, and stands in for the one pinned to an encoder's name too.
- */
 class EncoderColorTest {
   @Test
   fun `an encoder measured writing bt601 is released once and made again tagged bt601`() {
@@ -434,7 +427,6 @@ class EncoderColorTest {
     const val OTHER_AAC = "c2.vendor.aac.encoder"
     const val OMX_AAC = "OMX.google.aac.encoder"
 
-    // The encoder delay media3 names on the software AAC encoder's output.
     const val MEDIA3_AAC_DELAY = 1_600
     const val SAMPLE_RATE = 48_000
     const val UNCLEAR = "it wrote green as nothing near"

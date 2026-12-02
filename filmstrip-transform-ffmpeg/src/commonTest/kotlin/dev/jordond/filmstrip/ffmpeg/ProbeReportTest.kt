@@ -34,8 +34,6 @@ class ProbeReportTest {
     rateOf("avg_frame_rate=0/0\nr_frame_rate=24000/1001") shouldBe FrameRate.ntsc(24)
   }
 
-  // A display matrix reports the rotation to undo, so -90 in the side data is a clockwise source
-  // and the upright frame is portrait.
   @Test
   fun `reads rotation out of the side data`() {
     val info = parseMediaInfo(ROTATED)!!
@@ -44,8 +42,6 @@ class ProbeReportTest {
     info.video!!.displaySize shouldBe Size(1080, 1920)
   }
 
-  // Anamorphic HDV stores 1440 wide pixels that play back at 1920, and the stretch lands on the
-  // stored width, so a quarter turn moves it to the display height.
   @Test
   fun `stretches an anamorphic frame before it turns it`() {
     val info = parseMediaInfo(ANAMORPHIC)!!
@@ -57,7 +53,6 @@ class ProbeReportTest {
     parseMediaInfo(ROTATED_ANAMORPHIC)!!.video!!.displaySize shouldBe Size(1080, 1920)
   }
 
-  // A transport stream's PID is an id no other prober reads, so only the MP4 one names its track.
   @Test
   fun `names a track by its mp4 id and any other container's by its place`() {
     fun idsOf(format: String): List<Long> = parseMediaInfo(threeAudio(format))!!.audioTracks.map { it.id.value }

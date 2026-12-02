@@ -32,23 +32,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The seam a Compose surface hands its `SurfaceView` across, against a real window.
- *
- * `SurfaceView` is the only output `CompositionPlayer` takes, and it only produces a surface once
- * it is attached to a window, so these run against [SurfaceHostActivity] rather than a detached
- * view.
- */
 class AndroidPreviewSurfaceMediaTest {
   private val context = contractContext()
 
-  /**
-   * Why the surface posts through the engine instead of calling the player itself.
-   *
-   * `CompositionPlayer` confines its command set to the looper it was built on, and the engine
-   * builds it on a thread of its own. A surface that called the player from the composition would
-   * throw on the first thing it asked.
-   */
   @Test
   fun thePlatformPlayerRefusesEveryThreadButTheEnginesOwn() =
     runTest(timeout = TIMEOUT) {
@@ -87,8 +73,6 @@ class AndroidPreviewSurfaceMediaTest {
               events.count { it is PlaybackEvent.FirstFrameRendered } == 1
             }
 
-            // The engine keeps its own record of which view it is drawing into, so cancelling twice
-            // has to be the same as cancelling once.
             handle.cancel()
             handle.cancel()
           } finally {
@@ -99,12 +83,6 @@ class AndroidPreviewSurfaceMediaTest {
       }
     }
 
-  /**
-   * One first frame per loaded composition, rather than one per player.
-   *
-   * A structural change rebuilds the graph, which is a new set of pixels arriving at a surface that
-   * is already showing something, and the shutter over it has to close again.
-   */
   @Test
   fun rebuildingTheGraphReportsAnotherFirstFrame() =
     runTest(timeout = TIMEOUT) {
@@ -127,8 +105,6 @@ class AndroidPreviewSurfaceMediaTest {
               events.count { it is PlaybackEvent.FirstFrameRendered } == 1
             }
 
-            // A shorter trim, which changes the duration and so rebuilds rather than updating
-            // parameters in place.
             val trimmed =
               Composition(listOf(Track(listOf(Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, SHORTER))))))
             val reloaded =
@@ -147,14 +123,6 @@ class AndroidPreviewSurfaceMediaTest {
       }
     }
 
-  /**
-   * A surface let go of and taken up again has to render, and to say so.
-   *
-   * What the system does to a preview it puts in the background: the transport stops and the
-   * surface goes away, then both come back. A host holds its shutter closed until the engine says
-   * a frame reached the surface, so a signal that only ever fires once leaves the preview blank on
-   * the way back with nothing wrong underneath it.
-   */
   @Test
   fun aSurfaceTakenUpAgainRendersAndSaysSo() =
     runTest(timeout = TIMEOUT) {
@@ -193,14 +161,6 @@ class AndroidPreviewSurfaceMediaTest {
       }
     }
 
-  /**
-   * The buffer the graph draws into is fixed to the frame it renders, before a graph is up.
-   *
-   * media3 reads the buffer size off the holder and drops it while `compositionPlayerInternal` is
-   * null, which lasts until a composition set on the player is prepared. Fixing the buffer as the
-   * graph is built lands squarely in that window, so the output has to be handed back for the size
-   * to take.
-   */
   @Test
   fun aBufferFixedBeforeAGraphIsUpIsHandedToThePlayerAgain() =
     runTest(timeout = TIMEOUT) {
@@ -226,9 +186,6 @@ class AndroidPreviewSurfaceMediaTest {
               events.count { it is PlaybackEvent.FirstFrameRendered } == 1
             }
 
-            // One for the attachment, and one for the buffer the graph was built against. Pinned
-            // to that exactly, so a surface handed over on every resize rather than only before a
-            // graph is up fails here as well as below.
             awaitOrFail("the fixed buffer to reach the player") {
               engine.surfaceApplications >= APPLIED_BEFORE_A_GRAPH
             }
@@ -242,13 +199,6 @@ class AndroidPreviewSurfaceMediaTest {
       }
     }
 
-  /**
-   * A view that moves under a graph leaves the buffer, and the player, alone.
-   *
-   * The buffer holds the rendered frame rather than the view, so a fold, a window resize and the
-   * moment a swap is revealed all scale a frame that is already correct instead of reallocating a
-   * buffer that comes up empty.
-   */
   @Test
   fun aViewResizedUnderAGraphLeavesTheBufferAlone() =
     runTest(timeout = TIMEOUT) {
@@ -303,13 +253,6 @@ class AndroidPreviewSurfaceMediaTest {
       }
     }
 
-  /**
-   * A surface that does change shape under a paused graph is seeked back to its slot, not handed over again.
-   *
-   * media3 reads a new buffer size off the holder itself once it has a graph, so all that is
-   * missing is a frame drawn at the new shape. Clearing and setting the output there would cost a
-   * rebuild for pixels the player already has.
-   */
   @Test
   fun aSurfaceChangedUnderAPausedGraphIsSeekedBackRatherThanHandedOverAgain() =
     runTest(timeout = TIMEOUT) {
@@ -357,11 +300,6 @@ class AndroidPreviewSurfaceMediaTest {
       }
     }
 
-  /**
-   * Runs [body] off the test scheduler, so a wait spends real time rather than virtual time.
-   *
-   * The engine settles on the platform's clock, which no test scheduler can advance.
-   */
   private suspend fun realTime(body: suspend () -> Unit) = withContext(Dispatchers.Default) { body() }
 
   private suspend fun VideoPlayer.awaitReady() =
@@ -389,11 +327,9 @@ class AndroidPreviewSurfaceMediaTest {
     val SHORTER: Duration = 900.milliseconds
     val SETTLE: Duration = 500.milliseconds
 
-    // One for the attachment, one for the buffer fixed under a graph that was not up yet.
     const val APPLIED_BEFORE_A_GRAPH = 2
     const val HALVED = 2
 
-    // A 16:9 view and the 9:16 one a quarter turn of the same edit asks for.
     val WIDE = Size(960, 540)
     val TALL = Size(540, 960)
   }

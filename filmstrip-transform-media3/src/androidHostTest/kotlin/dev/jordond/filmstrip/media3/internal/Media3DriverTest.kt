@@ -11,13 +11,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What [Media3Driver.syncSampleAtOrBefore] answers for a source the planner already knows carries
- * no video track.
- *
- * The planner reads a null answer as "this trim blocks the copy", so an exception here would take
- * down the whole plan rather than only the copy this one clip asked for.
- */
 class Media3DriverTest {
   @Test
   fun `a still reports no sync sample rather than throwing`() =

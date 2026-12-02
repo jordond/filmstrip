@@ -65,14 +65,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Image overlays on a kept HDR grade, read back as ten-bit codes against where the shared HDR light puts each color.
- *
- * A composition overlay is drawn over the top letterbox bar of the HDR fixture contained in a portrait frame, so the
- * background is a flat fill, or an opaque overlay drawn first, rather than a picture. Every expected code is
- * [HdrOverlayCells.Cell.codes] of the cell drawn. A blend that misses is reported next to where the cell's signal blend
- * and sRGB blend land, so the failure says which wrong blend ran.
- */
 class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
   private val fixture = FfmpegExportFixture()
 
@@ -99,9 +91,6 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
     }
   }
 
-  // An overlay drawn from its raw sRGB codes, or without the turn from BT.709 to BT.2020 primaries, is the nearest
-  // wrong answer for an opaque cell. On a colored cell both land far enough off that the fill's bound tells them
-  // apart.
   @Test
   fun `a wrong opaque overlay lands outside twice the fill's bound on a colored cell`() {
     val colored = HdrOverlayCells.CELLS.filter { it.opacity == 1f && it.isColored() }
@@ -136,9 +125,6 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
   fun `a fading overlay on a kept HLG grade lands where the rule puts each frame's opacity`() =
     runTest(timeout = TIMEOUT) { assertFadeLandings(HdrTransfer.Hlg) }
 
-  // The slide moves the overlay along the bar, and the branch it moves is the one carried onto the grade's signal, so
-  // the expressions have to move the picture after the pre-map. MID_GREEN is read so a matrix left at BT.601 on the
-  // way into the grade's YUV shows up in the chroma.
   @Test
   fun `an animated overlay on a kept grade is drawn where the sampler puts it`() =
     runTest(timeout = TIMEOUT) {
@@ -170,9 +156,6 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
       exported.file.delete()
     }
 
-  // The size moves on the branch carried onto the grade's signal, so no converter may sit after its scale. Read on the
-  // frame in the middle of the ramp, at the centre of the drawn rectangle and in the band the picture only reaches by
-  // growing, both inside the bar.
   @Test
   fun `a growing overlay on a kept PQ grade is drawn at the size the sampler answers`() =
     runTest(timeout = TIMEOUT) {
@@ -225,7 +208,6 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
       ?.name shouldBe "maskedmerge"
   }
 
-  // The opaque cells of the shared grid, each drawn straight over its fill and held to the fill's bound.
   private suspend fun assertOpaqueLandings(transfer: HdrTransfer) {
     for (cell in HdrOverlayCells.CELLS.filter { it.opacity == 1f }) {
       val exported = exportedOverFill(transfer, cell.background, overlay(cell.overlay))
@@ -235,9 +217,6 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
     }
   }
 
-  // The translucent cells of the shared grid. The fill is black and each cell's background is an opaque overlay of
-  // its own, which lands on the shared light. Every cell is held to the fill's bound, which the guard above keeps
-  // inside the widest one a blend cell still tells a wrong blend apart at.
   private suspend fun assertLinearBlends(transfer: HdrTransfer) {
     for (cell in HdrOverlayCells.CELLS.filter { it.opacity < 1f }) {
       val (color, background, opacity) = cell
@@ -256,8 +235,6 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
     }
   }
 
-  // The fade is read on the output frames a quarter and three quarters of the way up, where the opacity the shared
-  // sampler answers is neither end of the ramp. Each read opens just ahead of its frame, so it lands on that frame.
   private suspend fun assertFadeLandings(transfer: HdrTransfer) {
     val fading = overlay(WHITE, animation = fade(inDuration = RAMP))
     val exported = exportedOverFill(transfer, BLACK, fading, under = overlay(MID_GREY))
@@ -287,7 +264,6 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
     }
   }
 
-  // The overlay's centre, which sits inside the top letterbox bar on the fixture's portrait frame.
   private fun probeOf(plan: ExportPlan): Pair<Int, Int> {
     val span = TimeRange.of(Duration.ZERO, plan.duration)
     val spec = overlay(WHITE)
@@ -334,7 +310,6 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
   private fun hex(color: Int): String = color.toUInt().toString(16)
 
   private companion object {
-    // Doubles the overlay over the ramp, so the middle of it is drawn at one and a half times.
     val GROW = OverlayAnimation { time -> OverlayFrame(scale = 1f + (time.elapsed / RAMP).toFloat().coerceIn(0f, 1f)) }
   }
 }

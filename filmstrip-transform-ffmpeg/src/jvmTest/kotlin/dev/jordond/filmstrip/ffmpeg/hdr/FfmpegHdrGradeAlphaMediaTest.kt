@@ -33,18 +33,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Reads a color effect and an overlay on a kept PQ grade over a contained picture straight off the preview pump, the
- * bars against the fill and the picture against [transformNits].
- *
- * The picture is one flat grey, which a lossless clip holds exactly, so its luma code is each channel's code and the
- * contained picture reads the same code everywhere.
- */
 class FfmpegHdrGradeAlphaMediaTest {
   private val draw = FilterFrames()
 
-  // Brightness runs a mixer with no bias, Contrast a bias through a 3D table and Saturation mixes the channels, so
-  // every way a matrix lowers on a grade carries the frame's alpha to the fill.
   @Test
   fun `a kept PQ composition grade keeps a contained picture graded and the bars exactly the fill`() =
     runBlocking<Unit> {
@@ -70,10 +61,6 @@ class FfmpegHdrGradeAlphaMediaTest {
       }
     }
 
-  // The overlay sits across the top bar and the picture with its left half clear, so the bar under that half and every
-  // sample past the overlay read what the clip reads with no overlay at all, and its opaque half reads the same over
-  // the bar as over the picture. The bar reads exactly the fill, and the picture under the overlay's region reads its
-  // own codes after their trip through light.
   @Test
   fun `a kept PQ clip overlay over a contained picture leaves the bars exactly the fill`() =
     runBlocking<Unit> {
@@ -99,9 +86,6 @@ class FfmpegHdrGradeAlphaMediaTest {
       }
     }
 
-  // The clip carries its own alpha of one half, so the contained picture under the overlay is partly see-through. The
-  // overlay is composited over it once, so through its clear half every sample reads what the clip reads with no
-  // overlay at all, and its opaque half reads the same over the picture as over the bar.
   @Test
   fun `a kept PQ clip overlay over a partly see through clip composites it once`() =
     runBlocking<Unit> {
@@ -138,13 +122,11 @@ class FfmpegHdrGradeAlphaMediaTest {
     return draw.tenBitLumaAt(draw.composition(listOf(clip), fill = Fill.Solid(SLATE)), 0, COLOR_READ_HDR_SPEC)
   }
 
-  // The grey clip carrying an alpha of one half on every pixel.
   private suspend fun halfClearLumaOf(effects: List<EffectSpec>): IntArray {
     val clip = draw.pqClipOfLuma(WIDTH, HEIGHT, { codeOfNits(GREY_NITS) }, effects) { HALF_ALPHA }
     return draw.tenBitLumaAt(draw.composition(listOf(clip), fill = Fill.Solid(SLATE)), 0, COLOR_READ_HDR_SPEC)
   }
 
-  // A white picture as wide as a third of the contained frame, its left half fully clear, at the frame's corner.
   private fun halfClearOverlay(): ImageOverlay {
     val image = BufferedImage(OVERLAY_SIDE, OVERLAY_SIDE, BufferedImage.TYPE_INT_ARGB)
     for (y in 0 until OVERLAY_SIDE) {
@@ -164,23 +146,18 @@ class FfmpegHdrGradeAlphaMediaTest {
     const val WIDTH = 384
     const val HEIGHT = 216
 
-    // An 8 by 9 canvas over the clip is 192 by 216, and its picture fills the width at 108 rows tall, so a bar of 54
-    // rows runs above and below it.
     val CONTAINED = AspectRatio(8, 9)
     const val CONTAINED_WIDTH = 192
     const val BAR_ROWS = 54
     const val SLATE = 0xFF2F4F6F.toInt()
 
-    // A third of the contained width, past the 54 rows of the top bar, drawn at the size it is stored at.
     const val OVERLAY_SCALE = 1f / 3
     const val OVERLAY_SIDE = 64
     const val EDGE_SLACK = 2
     const val WHITE = 0xFFFFFFFF.toInt()
 
-    // Half way between clear and opaque, as a ten-bit alpha code.
     const val HALF_ALPHA = 512
 
-    // Below reference white, so every grade lands short of the ceiling the tables clamp at.
     const val GREY_NITS = 60.0
     const val TEN_BIT_BLACK = 64.0
     const val TEN_BIT_RANGE = 876.0

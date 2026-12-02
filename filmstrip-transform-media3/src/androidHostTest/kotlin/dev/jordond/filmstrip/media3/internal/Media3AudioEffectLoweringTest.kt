@@ -46,10 +46,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where a plan's audio effects land in the media3 graph on an export and on a preview, and what a parameter swap does
- * to the processors a standing preview runs them on.
- */
 @OptIn(InternalFilmstripApi::class)
 class Media3AudioEffectLoweringTest {
   @BeforeTest
@@ -99,8 +95,6 @@ class Media3AudioEffectLoweringTest {
     kernels.effects shouldContainExactly listOf(FIRST)
   }
 
-  // media3's mix ends with its last audio sequence, so the mix's effects are given silence that runs the whole
-  // timeline, whatever the tracks lay.
   @Test
   fun `the composition's effects run over a sequence of silence as long as the timeline`() {
     val plan = composition(clip(Duration.ZERO), mix = listOf(FIRST))
@@ -162,7 +156,6 @@ class Media3AudioEffectLoweringTest {
     plain.toMedia3Preview(NO_READS).updateParameters(mixed, NO_READS) shouldBe false
   }
 
-  // Both tracks open at the same time, so only where a processor sits says which stream a change belongs to.
   @Test
   fun `an effect moving to another track that opens at the same time takes a rebuild`() {
     val onFirst = composition(clip(Duration.ZERO, listOf(FIRST)), clip(Duration.ZERO))
@@ -186,8 +179,6 @@ class Media3AudioEffectLoweringTest {
     kernels.effects shouldContainExactly listOf(FIRST)
   }
 
-  // Each track's one clip, in track order. A clip alone on its track is brought to no level, which media3's mixer
-  // would need the platform for.
   private fun Composition.audioItems() =
     sequences.map { sequence ->
       sequence.editedMediaItems

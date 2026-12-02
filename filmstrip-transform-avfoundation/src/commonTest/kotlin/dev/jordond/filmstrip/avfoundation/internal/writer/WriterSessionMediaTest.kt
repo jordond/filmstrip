@@ -46,10 +46,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * One export's pump and the barrier that finishes the file, driven over a real reader and writer that copy a fixture's
- * video across untouched.
- */
 @OptIn(ExperimentalForeignApi::class)
 class WriterSessionMediaTest {
   private val written = "${TestScratch.directory}writer-session-${NSUUID().UUIDString}.mov"
@@ -75,8 +71,6 @@ class WriterSessionMediaTest {
       }
     }
 
-  // The video stops on the first frame of the held tail and leaves samples unread, and cancelling the reader for them
-  // is still a run that finishes.
   @Test
   fun `a run that stops at the held tail still finishes the file`() =
     runTest {
@@ -91,7 +85,6 @@ class WriterSessionMediaTest {
       (rig.writtenMicros.microseconds >= outputSlotTime(SLOTS - 2, FrameRate.of(RATE))).shouldBeTrue()
     }
 
-  // The step is held open, so a cancel that doesn't wait for it overlaps a read, the overlap AVFoundation faults on.
   @Test
   fun `stop during a run waits out the step then cancels the writer and the reader`() =
     runTest {
@@ -122,7 +115,6 @@ class WriterSessionMediaTest {
       }
     }
 
-  // The reader has run dry by the time this holds, so the pump goes straight on to finish() when it is let go.
   @Test
   fun `stop as the last sample drains finishes nothing`() =
     runTest {
@@ -159,7 +151,6 @@ class WriterSessionMediaTest {
       rig.writtenMicros shouldBe 0L
     }
 
-  // The queue is held while the pump's first ready callback and the stop both line up behind it.
   @Test
   fun `a ready callback behind a stop moves no sample`() =
     runTest {
@@ -183,7 +174,6 @@ class WriterSessionMediaTest {
       rig.outcome.isCompleted shouldBe false
     }
 
-  // A step stuck inside AVFoundation can't hold the caller forever, and the cancel it left queued still runs.
   @Test
   fun `a stop that runs out of wait still cancels once the step comes out`() =
     runTest {
@@ -207,7 +197,6 @@ class WriterSessionMediaTest {
       rig.reader.status shouldBe AVAssetReaderStatusCancelled
     }
 
-  // The outcome has completed before the stop starts, so there is no finish left for its teardown to overlap.
   @Test
   fun `a stop after the run finished leaves the finished file alone`() =
     runTest {
@@ -244,7 +233,6 @@ class WriterSessionMediaTest {
       }
     }
 
-  // The wait has run out before the teardown runs, so the file is discarded with the finish still going.
   @Test
   fun `a finish outlasting the wait is not cancelled and a discard leaves no file`() =
     runTest {
@@ -267,7 +255,6 @@ class WriterSessionMediaTest {
       NSFileManager.defaultManager.fileExistsAtPath(written) shouldBe false
     }
 
-  // The reader has failed by the time the pump is let go into finish(), with the stop already set.
   @Test
   fun `stop as a failed reader drains completes no outcome`() =
     runTest {
@@ -342,7 +329,6 @@ class WriterSessionMediaTest {
       rig.outcome.await() shouldBe failed
     }
 
-  // The read comes up empty the way it does on a failed reader, with the writer already failed by then.
   @Test
   fun `a read that found the reader failed keeps the reader's reason`() =
     runTest {
@@ -366,7 +352,6 @@ class WriterSessionMediaTest {
       rig.reportedErrors.single() shouldBe failedReader.reason
     }
 
-  // No read has come up empty, so the rejection is the first failure this run saw.
   @Test
   fun `a rejected append ahead of any empty read keeps the writer's reason`() =
     runTest {
@@ -381,7 +366,6 @@ class WriterSessionMediaTest {
       rig.reportedErrors.single() shouldBe rig.writer.error
     }
 
-  // The pump is held with the writer already failed, so the stop is set before the rejection and finish() see it.
   @Test
   fun `stop during a rejected append completes no outcome`() =
     runTest {
@@ -414,7 +398,6 @@ class WriterSessionMediaTest {
       rig.reported.shouldBeEmpty()
     }
 
-  // A real writer only rejects once it has stopped writing, so the append seam is what reaches this state.
   @Test
   fun `a rejected append with the writer still writing fails the run with a named error`() =
     runTest {
@@ -432,7 +415,6 @@ class WriterSessionMediaTest {
       NSFileManager.defaultManager.fileExistsAtPath(written) shouldBe false
     }
 
-  // The pump is held inside the read, so the stop is set before the append it goes on to have rejected.
   @Test
   fun `stop ahead of a rejected append with the writer still writing completes no outcome`() =
     runTest {
@@ -463,9 +445,6 @@ class WriterSessionMediaTest {
     return { buffer -> if (appends++ == at) false else rig.input.appendSampleBuffer(buffer) }
   }
 
-  // The last read queues this behind the step it is on, so it lands once finishWriting has been called and ahead of the
-  // handler, which waits on the writer closing the file. Starting undispatched keeps it on the queue up to its first
-  // suspension, which is after the stop has queued its teardown.
   private suspend fun WriterSessionRig.driveThenAtFinish(
     scope: CoroutineScope,
     atFinish: suspend (WriterSession) -> Unit,

@@ -20,12 +20,6 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The frame a filtering request hands over and the image handed back, through a real filter handler on each target.
- *
- * The two targets type the request's image as different classes, so this runs the same handler on both and reads
- * what AVFoundation drew from what was handed back.
- */
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)
 class FilteringRequestHardwareTest {
   @Test

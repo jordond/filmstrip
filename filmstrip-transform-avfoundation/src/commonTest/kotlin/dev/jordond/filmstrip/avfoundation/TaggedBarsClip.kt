@@ -56,12 +56,6 @@ import platform.darwin.dispatch_semaphore_create
 import platform.darwin.dispatch_semaphore_signal
 import platform.darwin.dispatch_semaphore_wait
 
-/**
- * Writes [frames] frames of H.264 to [path], [bars] side by side, tagged with [primaries] and [matrix].
- *
- * No published fixture carries these tags, and an H.264 writer runs on the simulator too. The default bars stay inside
- * BT.709 when read as BT.2020 or Display P3, and [OUT_OF_GAMUT_BARS] do not.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeTaggedBars(
   path: String,
@@ -83,12 +77,6 @@ internal fun writeTaggedBars(
     ),
 )
 
-/**
- * Writes [frames] frames of H.264 to [path] carrying EBU primaries and a BT.601 matrix.
- *
- * The writer takes those primaries on macOS only, so this writes SMPTE C on every OS and rewrites the primaries in the
- * file's `colr` box, the one a reader takes a track's colour from.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun writeEbuBars(
   path: String,
@@ -111,9 +99,6 @@ private fun ByteArray.indexOfBox(name: String): Int {
   return (0..size - tag.size).firstOrNull { at -> tag.indices.all { this[at + it] == tag[it] } } ?: -1
 }
 
-/**
- * Writes [frames] frames of H.264 to [path] at [width] by [height], with no colour tags of its own.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeUntaggedBars(
   path: String,
@@ -204,9 +189,6 @@ private fun barsBuffer(
     buffer
   }
 
-/**
- * Eight saturated bars that land outside BT.709 when read as BT.2020 or Display P3, each clipping at least one channel.
- */
 internal val OUT_OF_GAMUT_BARS =
   listOf(
     Triple(60, 220, 60),
@@ -236,6 +218,5 @@ private const val CLIP_HEIGHT = 360
 private const val CLIP_FRAME_RATE = 30
 private const val BGRA_BYTES = 4
 
-// From the box's name, its four byte colour type and then the primaries as a big endian 16 bit code point.
 private const val COLR_PRIMARIES_OFFSET = 8
 private const val READY_POLL_SECONDS = 0.005

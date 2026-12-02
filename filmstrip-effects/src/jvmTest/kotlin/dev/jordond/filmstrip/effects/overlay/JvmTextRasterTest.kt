@@ -18,11 +18,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.math.ceil
 import kotlin.test.Test
 
-/**
- * The text raster the JVM draws for the filter graph, from the face it finds to the samples it lays.
- *
- * Every case draws in the faces the host has, so each one reads only what any host with a sans serif draws the same.
- */
 class JvmTextRasterTest {
   @Test
   fun `a translucent plate keeps its straight color in every texel the glyphs leave uncovered`() {
@@ -133,7 +128,6 @@ class JvmTextRasterTest {
 
   private fun sansSerif() = awtFont(null, FontWeight.Regular).shouldNotBeNull()
 
-  // The rows a capital covers more than half of somewhere along them, which is its drawn height to a pixel.
   private fun inkRows(picture: StoredPicture): Int {
     val samples = (picture.samples as StoredSamples.Rgba16).rgba
     val width = picture.size.width
@@ -153,12 +147,10 @@ class JvmTextRasterTest {
     const val LARGE_CAP = 0.25f
     const val NARROW = 0.3f
 
-    // The first code point of Supplementary Private Use Area-A, which no font a JDK or an OS ships has a glyph for.
     const val UNCOVERED = 0xF0000
     val UNCOVERED_TEXT = String(Character.toChars(UNCOVERED))
     const val OPAQUE_PLATE = 0xFF202020.toInt()
 
-    // An antialiased edge row counts once it is half covered, which lands within a pixel of the cap at either end.
     const val CAP_TOLERANCE = 1.5f
     const val GREY = 0x010101
     const val ALPHA_SHIFT = 24

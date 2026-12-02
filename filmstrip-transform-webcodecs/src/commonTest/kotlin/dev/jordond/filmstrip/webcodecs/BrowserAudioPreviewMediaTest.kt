@@ -29,12 +29,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * How the live audio graph anchors its clock and walks the timeline a window at a time.
- *
- * Each scheduling pass reads the tracks once, so counting the reads counts the windows. Whether the
- * browser lets the context run depends on its autoplay policy, so nothing here waits on sound.
- */
 class BrowserAudioPreviewMediaTest {
   @Test
   fun aPumpBeforeStartSchedulesNothing() =
@@ -51,7 +45,6 @@ class BrowserAudioPreviewMediaTest {
       }
     }
 
-  // Half a second of look-ahead in quarter-second windows is two passes from a standing start.
   @Test
   fun aStartSchedulesTheLookAheadAWindowAtATime() =
     runTest {
@@ -67,8 +60,6 @@ class BrowserAudioPreviewMediaTest {
       }
     }
 
-  // The playhead a tenth of a second on leaves a tenth of a second the look-ahead has not reached,
-  // which is one short window rather than a full one or none.
   @Test
   fun aPumpSchedulesOnlyWhatCameInsideTheLookAheadSinceTheLast() =
     runTest {
@@ -107,7 +98,6 @@ class BrowserAudioPreviewMediaTest {
       }
     }
 
-  // The stop lands inside the first pass.
   @Test
   fun aStopDuringAStartSchedulesNoFurtherWindow() =
     runTest {
@@ -124,8 +114,6 @@ class BrowserAudioPreviewMediaTest {
       }
     }
 
-  // The new start schedules its own two windows inside the old start's first pass. The old pass must
-  // not move the window cursor back to where it had reached.
   @Test
   fun aStartDuringAStalePassKeepsItsOwnWindowCursor() =
     runTest {
@@ -185,7 +173,6 @@ class BrowserAudioPreviewMediaTest {
       }
     }
 
-  // The tone steps part of the way through the source, so a seek read one to one lands on the wrong tone.
   @Test
   fun aSeekMidClipOpensTheAudioWhereTheSharedFunctionsSay() =
     runTest {
@@ -202,7 +189,6 @@ class BrowserAudioPreviewMediaTest {
       }
     }
 
-  // Each pump asks for a short slice, so a stretcher that started over per slice would click at every join.
   @Test
   fun slicesOfASpedClipJoinWithNoClickOrGap() =
     runTest {
@@ -235,7 +221,6 @@ class BrowserAudioPreviewMediaTest {
         audioFramesOf(outputLengthOf(clip.sourceDuration, clip.speed), RATE).toInt()
     }
 
-  // The export decodes a clip at speed 1 straight through, so the preview has to hear the same samples.
   @Test
   fun aClipAtSpeedOneIsNeverStretched() =
     runTest {

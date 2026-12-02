@@ -27,12 +27,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-// Clips, tracks and plans built the way a planner lays them, for the internal lowering tests that hand
-// one piece of the lowering exactly what the plan would.
-
-/**
- * A clip reading `[from, from + length)` of [source], laid on the timeline at [at].
- */
 internal fun laidClip(
   source: MediaSource,
   at: Duration,
@@ -75,9 +69,6 @@ internal fun laidClip(
     sourceIndex = 0,
   )
 
-/**
- * [clips] laid end to end from [start] on one track of [content].
- */
 internal fun laidTrack(
   content: TrackContent,
   start: Duration,
@@ -88,9 +79,6 @@ internal fun laidTrack(
   return ResolvedTrack(content = content, looping = false, start = start, clips = clips)
 }
 
-/**
- * A transcode of [tracks] into a 320 by 180 output at [frameRate], running for [duration].
- */
 internal fun laidPlan(
   tracks: List<ResolvedTrack>,
   duration: Duration,

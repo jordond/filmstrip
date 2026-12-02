@@ -18,11 +18,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Drops the primary item's `irot`, `imir` and `clap` associations from hand-built HEICs and AVIFs, comparing each
- * result byte for byte with the file built from scratch without them, so every box size, item location and other
- * association is checked.
- */
 class HeifOrientationDropTest {
   private val irot = box("irot", byteArrayOf(1))
   private val imir = box("imir", byteArrayOf(0))
@@ -351,7 +346,6 @@ class HeifOrientationDropTest {
     }
   }
 
-  // A file whose primary item and alpha item list their transforms, and the same file with neither listing them.
   private fun alphaPair(
     transforms: List<ByteArray>,
     alphaTransforms: List<ByteArray>?,
@@ -372,7 +366,6 @@ class HeifOrientationDropTest {
 
   private fun mirror(axis: Int): ByteArray = box("imir", byteArrayOf(axis.toByte()))
 
-  // Where the payload of the first box of type past after starts, past its size and type.
   private fun indexOf(
     bytes: ByteArray,
     type: String,
@@ -385,7 +378,6 @@ class HeifOrientationDropTest {
   private companion object {
     const val ALPHA = TestHeic.FIRST_ALPHA_ITEM
 
-    // The iloc entry of the Exif item ahead of its extent: item 8, method 0, data reference 0, one extent.
     val EXIF_ENTRY = byteArrayOf(0, TestHeic.EXIF_ITEM.toByte(), 0, 0, 0, 0, 0, 1)
   }
 }

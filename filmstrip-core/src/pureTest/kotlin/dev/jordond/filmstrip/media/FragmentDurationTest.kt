@@ -20,10 +20,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The length a fragmented MP4 plays for, read off its fragments, against files built box by box so every tick and
- * default is known.
- */
 class FragmentDurationTest {
   @Test
   fun aFragmentedFilePlaysForItsFragmentsLessItsStartEdit() =
@@ -75,7 +71,6 @@ class FragmentDurationTest {
       durationOf(file) shouldBe 3.seconds
     }
 
-  // Only the third fragment carries a tfdt, so a reading that took only the tfdts or only the running sum would miss.
   @Test
   fun aFragmentWithNoDecodeTimeCarriesOnFromTheOneBefore() =
     runTest {
@@ -122,8 +117,6 @@ class FragmentDurationTest {
       durationOf(file) shouldBe 1.seconds
     }
 
-  // A count and a default of 2^32 - 1 multiply past a Long and wrap negative, and the next run's three samples bring
-  // the sum back to one second, so a reading that only checked the total would take it.
   @Test
   fun aRunWhoseSamplesOverflowGivesNoLength() =
     runTest {

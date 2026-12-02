@@ -31,13 +31,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [Bloom] straight off the preview pump against [BloomSignal], with no encoder in
- * the way, and what it reaches at each scope.
- *
- * The picture is flat columns on either side of an edge, which a lossless clip holds exactly. Its bright side sits in
- * the middle of the default threshold's knee, and its ground under it.
- */
 class FfmpegBloomMediaTest {
   private val draw = FilterFrames()
 
@@ -178,8 +171,6 @@ class FfmpegBloomMediaTest {
 
       val params = BloomParams.of(bloom)
       val plan = BloomSignal.blurPlan(bloom.spread.toDouble(), HEIGHT)
-      // The picture fills the square's width, so bars run above and below it. The glow is read off the frame with no
-      // bloom on it, since a row of the picture landing one off moves a boxed row across the threshold.
       val barTop = (HEIGHT - HEIGHT * HEIGHT / WIDTH) / 2
       val inBar = barTop - (plan.sigmaPx * plan.factor).toInt()
       val lift = frame.channelAt(HEIGHT, HEIGHT / 2, inBar, 0).toDouble()
@@ -198,10 +189,6 @@ class FfmpegBloomMediaTest {
       }
     }
 
-  // The glow takes each pixel's light weighed by its alpha, so where the clip's alpha ramps up from clear it glows far
-  // less than a glow taken from the straight colour would. The look's frame lands on the black fill by its alpha. The
-  // plain clip lands on it the same way, so its straight colour is the opaque side of its flat colour and its alpha is
-  // read where the clip hands it to the fill.
   @Test
   fun `a clip bloom after a contain crop glows on the signal where its alpha ramps`() =
     runBlocking<Unit> {
@@ -252,8 +239,6 @@ class FfmpegBloomMediaTest {
   private suspend fun frameOf(composition: Composition): ByteArray =
     draw.frameAt(composition, Duration.ZERO, FILM_READ_SLOT)
 
-  // A bright side half way up the default knee over a midtone. A column's codes, from the fraction of the width it
-  // sits at.
   private fun edgeAt(x: Double): DoubleArray = if (x < 0.5) PATCH.copyOf() else GROUND.copyOf()
 
   private companion object {
@@ -263,11 +248,9 @@ class FfmpegBloomMediaTest {
     const val FULL_HD_HEIGHT = 1080
     const val SQUARE_BAR_READ = 16
 
-    // The ground's luma sits in this threshold's knee, and the patch's low in the other's.
     const val LOW_THRESHOLD = 0.35f
     const val HIGH_THRESHOLD = 0.75f
 
-    // Plane codes either side of a chroma edge, all of it inside the RGB gamut and under the default threshold.
     const val EDGE_LUMA = 80
     val EDGE_CB = listOf(102, 170)
     val EDGE_CR = listOf(150, 110)
@@ -275,17 +258,14 @@ class FfmpegBloomMediaTest {
 
     const val BAR_CODES = 3.0
 
-    // How far a read through RGBA sits from the glow one sigma into a bar.
     const val BAR_GLOW_CODES = 2.5
 
     val PATCH = doubleArrayOf(0.875, 0.8125, 0.75)
     val GROUND = doubleArrayOf(0.375, 0.5, 0.25)
     val BRIGHT = doubleArrayOf(0.95, 0.9, 0.8)
 
-    // Past the low threshold's knee with green well under full scale, so the glow green takes reads.
     val RAMP_COLOUR = doubleArrayOf(0.9, 0.6, 0.3)
 
-    // The alphas read across the ramp, clear of either end, and how many columns at least hold one.
     val RAMP_READS = 0.55..0.9
     const val RAMP_COLUMNS = 20
     const val BLACK = 0xFF000000.toInt()

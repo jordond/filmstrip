@@ -43,12 +43,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernel's own output, with no encoder in the way, against [NightVisionSignal.pixelAt].
- *
- * A frame goes in and comes out in the codes of the BT.709 buffer, the way the chain hands it over and takes it back.
- * Rows of a render and of a bitmap both run from the top, the way the signal counts them.
- */
 @OptIn(ExperimentalForeignApi::class, InternalFilmstripApi::class)
 @Suppress("UNCHECKED_CAST")
 class NightVisionCoreImageHardwareTest {
@@ -188,7 +182,6 @@ class NightVisionCoreImageHardwareTest {
     return values
   }
 
-  // Core Image works in half floats unless told otherwise, which would round a code before the look reads it.
   private fun floatContext(): CIContext {
     val options =
       NSDictionary.dictionaryWithObject(
@@ -232,7 +225,6 @@ class NightVisionCoreImageHardwareTest {
     }
   }
 
-  // Red runs across and green runs down, each on a step a float holds exactly.
   private fun rampsAt(
     x: Int,
     y: Int,
@@ -273,7 +265,6 @@ class NightVisionCoreImageHardwareTest {
     const val RAMP_STEPS = 2048f
     const val BLUE = 0.375f
 
-    // The GPU's single precision against the signal's doubles, well under a code.
     const val TOLERANCE = 1e-3
   }
 }

@@ -13,12 +13,6 @@ import platform.AppKit.NSWorkspace
 import platform.AppKit.NSWorkspaceWillSleepNotification
 import kotlin.time.Duration
 
-/**
- * The shared engine contracts, run against real AVFoundation on the macOS host.
- *
- * The iOS half of the same coverage is in `IosEngineContractMediaTest`, which stages three occasions to
- * this one's one.
- */
 class AppleEngineContractMediaTest : PlayerEngineContractTest() {
   init {
     pumpMainRunLoopDuringContracts()
@@ -40,20 +34,9 @@ class AppleEngineContractMediaTest : PlayerEngineContractTest() {
 
   override val relaxedSeekTolerance: Duration = NEAREST_SEEK_TOLERANCE
 
-  /**
-   * The one occasion a macOS host process can raise.
-   *
-   * macOS has no `AVAudioSession`, so [Interruption.AudioFocusLost] has no notification to post
-   * here at all, and [Interruption.OutputRouteChanged] arrives through Core Audio HAL device-change
-   * listeners that need a real device to be unplugged. Both are named rather than faked. The two in
-   * `UNSTAGEABLE_INTERRUPTIONS` are out of reach on every platform.
-   */
   override val stageableInterruptions: Set<Interruption> = setOf(Interruption.AppBackgrounded)
 }
 
-/**
- * Posts the notification the system posts on its way to sleep, on the centre the engine listens on.
- */
 private fun stageSleep() {
   NSWorkspace.sharedWorkspace.notificationCenter.postNotificationName(
     aName = NSWorkspaceWillSleepNotification,

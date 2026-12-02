@@ -20,23 +20,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
-/**
- * One frame the pump delivered, and where in the composition it came from.
- */
 internal class PreviewFrame(
   val position: Duration,
   val pixels: ByteArray,
 )
 
-/**
- * Reads forward to the frame on the output slot [at] lands on at [frameRate].
- *
- * A windowed stream opens on that slot, so this takes its first frame and stops. A stream the input seek could not
- * window opens at its head and is read forward one slot a frame until it gets there. Either way the frame carries the
- * time of its own slot.
- *
- * @return The frame, or null when the stream ends before it.
- */
 internal suspend fun PreviewStream.frameAt(
   at: Duration,
   frameRate: FrameRate,
@@ -50,36 +38,12 @@ internal suspend fun PreviewStream.frameAt(
   }
 }
 
-/**
- * Why this stream ran out of frames, once [PreviewStream.next] has returned null.
- *
- * A failed exit reads as [PreviewStream.exitError]. A clean exit, or a status that could not be read, says nothing more
- * than that the frames ran out.
- *
- * @return The failure, or null when the process did not report one.
- */
 internal suspend fun PreviewStream.failedExit(): FilmstripError? =
   exitStatus()
     ?.takeIf {
       it != 0
     }?.let { exitError(it) }
 
-/**
- * Reads a rendered frame back, out of the pump where it is already there and out of a process of
- * its own where it is not.
- *
- * The frame on screen is the frame the transport last presented, so a host drawing the readback at
- * the playhead is handed what it is already showing, with no spawn per tick. Anywhere
- * else is a short-lived process that renders the one frame and exits, which is what keeps this off
- * the transport: nothing about the playing process moves.
- *
- * @param scope The engine's dispatcher, which is where the transport state below is read.
- * @param planner Opens a pump against the plan the engine is holding.
- * @param plan What the engine last lowered, or null with nothing loaded.
- * @param composition The edit that plan came from.
- * @param presented The frame the transport last showed.
- * @param snap Rounds a requested position onto the composition's own frame grid.
- */
 internal class FfmpegFrameReadback(
   private val scope: CoroutineScope,
   private val planner: FfmpegPreviewPlanner,
@@ -152,7 +116,6 @@ internal class FfmpegFrameReadback(
     }
   }
 
-  // The pump writes three planes of little endian samples, and a frame holds each pixel's three codes side by side.
   private fun interleaved(
     planes: ByteArray,
     size: Size,
@@ -164,8 +127,6 @@ internal class FfmpegFrameReadback(
     }
   }
 
-  // A host's tick grid floors the playhead, so a position short of this frame and past the slot before it is this frame
-  // seen through that grid. A position on any other slot's own time asks for that slot.
   private fun PreviewFrame.answers(
     requested: Duration,
     landing: Duration,

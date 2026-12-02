@@ -18,9 +18,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import dev.jordond.filmstrip.edit.OutputFrame as Frame
 
-/**
- * An image overlay placed at a point lands its centre there in the file the browser writes.
- */
 class BrowserOverlayPointMediaTest {
   @Test
   fun aPictureAtAPointCoversTheRectanglePlacedOnGivesOnALandscapeFrame() = runTest { assertLandsWherePlaced(LANDSCAPE) }
@@ -82,11 +79,8 @@ class BrowserOverlayPointMediaTest {
     val PORTRAIT = Size(360, 640)
     val LENGTH = 240.milliseconds
 
-    // How far a channel may read off its colour after a 4:2:0 encode. The picture and the solid sit about 100 codes
-    // apart on red and blue, so a reading on the wrong side of an edge cannot pass.
     const val DRIFT = 12f
 
-    // How far from an edge a reading is centred, clear of the 4:2:0 chroma a sharp edge smears.
     const val EDGE_PX = 10.0
   }
 }

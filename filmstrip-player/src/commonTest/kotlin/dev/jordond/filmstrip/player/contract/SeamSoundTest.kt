@@ -9,10 +9,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * [measureSeam] on tones cut and joined by hand, so a seam the backends write is read by something that is known to see
- * a gap and a skip.
- */
 class SeamSoundTest {
   @Test
   fun aContinuousToneReadsAsNoSeam() {
@@ -39,8 +35,6 @@ class SeamSoundTest {
     measured.quietRun.toDouble(DurationUnit.MILLISECONDS) shouldBe (10.0.plusOrMinus(0.5))
   }
 
-  // A second of 440 Hz at 48 kHz, with [skipped] frames cut from it at the seam (repeated when negative) and [silent]
-  // frames of silence put there.
   private fun tone(
     skipped: Int,
     silent: Int,

@@ -13,16 +13,8 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
 
-/**
- * The widest a KDoc line may be, counted in columns from the start of the line.
- */
 const val KDOC_MAX_WIDTH: Int = 120
 
-/**
- * Fails when a line inside a `/** ... */` block runs past [maxWidth] columns, naming each one as file:line.
- *
- * Only KDoc is checked. Code lines are left to spotless.
- */
 @CacheableTask
 abstract class KDocWidthTask : DefaultTask() {
   @get:InputFiles
@@ -54,12 +46,6 @@ abstract class KDocWidthTask : DefaultTask() {
   }
 }
 
-/**
- * Returns the 1-based numbers of the lines inside a KDoc block that are longer than [maxWidth].
- *
- * A block opens on a line whose first token is `/**` and closes on the first line holding `*/`. Both of those lines
- * count as part of the block.
- */
 fun kdocWidthViolations(
   lines: List<String>,
   maxWidth: Int = KDOC_MAX_WIDTH,
@@ -78,9 +64,6 @@ fun kdocWidthViolations(
   return violations
 }
 
-/**
- * Registers `checkKDocWidth` over the `src` directory of this project and hangs it off `check`.
- */
 fun Project.configureKDocWidthCheck() {
   val task =
     tasks.register<KDocWidthTask>("checkKDocWidth") {

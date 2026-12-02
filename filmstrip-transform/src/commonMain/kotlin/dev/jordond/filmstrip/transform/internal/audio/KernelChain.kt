@@ -111,7 +111,6 @@ public class KernelChain(
     maxFrames: Int,
   ): Int {
     adoptPending()
-    // A stream shorter than the latency still has head frames to leave out before anything it is owed comes through.
     while (owed > 0 && toDrop > 0) {
       val skipped = minOf(toDrop, maxFrames)
       buffer.fill(0f, 0, skipped * channels)
@@ -175,14 +174,10 @@ public class KernelChain(
       return
     }
     if (next.latency > compensated) {
-      // The new kernels delay the stream further than anything before them, so that many more frames are left out
-      // here and handed back in drain.
       toDrop += next.latency - compensated
       compensated = next.latency
       pad = EMPTY
     } else {
-      // The new kernels delay the stream less, so the chain delays it by the difference to hold its place. The buffer
-      // was sized when the swap was asked for, and is only built here when another swap moved the latency since.
       val size = (compensated - next.latency) * channels
       pad = if (next.pad.size == size) next.pad else FloatArray(size)
     }
@@ -219,8 +214,6 @@ public class KernelChain(
     }
   }
 
-  // The kernels of one swap, each with the latency of everything ahead of it. A kernel behind a delay is handed the
-  // position of the frames it is given, which is the stream's position less that delay.
   private class Stage(
     kernels: List<AudioKernel>,
   ) {

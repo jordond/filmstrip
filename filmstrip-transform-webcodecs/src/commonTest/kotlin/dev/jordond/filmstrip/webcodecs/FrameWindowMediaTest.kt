@@ -14,12 +14,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The decoded frames a preview holds ahead of its playhead, read off a generated clip.
- *
- * Every case ends by clearing the window and counting what it closed against what it opened, since a
- * frame the window loses track of is a decoder frame nobody ever releases.
- */
 class FrameWindowMediaTest {
   @Test
   fun fillingStopsAtTheWindowsCapacity() =
@@ -34,8 +28,6 @@ class FrameWindowMediaTest {
       window.assertClearedClean()
     }
 
-  // A quarter of a frame either side of the seventh frame, so the nearer of the two straddling it is
-  // never a tie. Each advance drops what the one before it left behind.
   @Test
   fun advancingDropsWhatThePlayheadLeftAndAnswersWithTheNearerFrame() =
     runTest {
@@ -53,7 +45,6 @@ class FrameWindowMediaTest {
       window.assertClearedClean()
     }
 
-  // An advance never decodes past the window's own bound, however far ahead the playhead is.
   @Test
   fun advancingStopsAtTheWindowsCapacity() =
     runTest {
@@ -66,7 +57,6 @@ class FrameWindowMediaTest {
       window.assertClearedClean()
     }
 
-  // The bound leaves an older frame in hand, which is not what an export draws there, so the window says it fell short.
   @Test
   fun aWindowStoppedAtItsBoundDoesNotReachThePlayhead() =
     runTest {
@@ -103,7 +93,6 @@ class FrameWindowMediaTest {
       window.assertClearedClean()
     }
 
-  // Past the last frame the window keeps that frame as the answer, and still reads the clip.
   @Test
   fun aDrainedClipKeepsItsLastFrame() =
     runTest {

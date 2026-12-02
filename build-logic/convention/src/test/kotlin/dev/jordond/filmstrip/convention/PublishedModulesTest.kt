@@ -5,9 +5,6 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Pins how a docs table is read and how it is compared to the published set.
- */
 class PublishedModulesTest {
   private val published = setOf("filmstrip", "filmstrip-core", "filmstrip-player")
 

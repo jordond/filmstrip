@@ -20,14 +20,7 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Relaxed seeks in the browser preview: each lands on the slot its sync sample plays on, through a trim, a
- * held tail and a speed.
- */
 class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
-  // A sync sample on a whole second is a grid slot the preview can draw, and the floor that puts a
-  // relaxed seek back on the grid used to land a slot short of it, because a slot at thirty frames
-  // a second is not a whole number of microseconds.
   @Test
   fun aRelaxedSeekLandsOnASyncSampleThatSitsOnAWholeSecond() =
     runTest {
@@ -43,9 +36,6 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // A trim between two source frames puts the sync sample on the second between two output slots. A
-  // relaxed seek lands on the slot the grid puts that sample on, which is the slot that draws it,
-  // rather than the one before it, which draws the last frame of the group in front.
   @Test
   fun aRelaxedSeekLandsOnTheSlotTheGridPutsItsSyncSampleOn() =
     runTest {
@@ -69,9 +59,6 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // A clip trimmed past its own sync sample decodes from one that belongs in front of its trim. A
-  // relaxed seek into it settles on the slot the clip opens on rather than reaching back into the clip
-  // before it.
   @Test
   fun aRelaxedSeekIntoAClipTrimmedPastItsSyncSampleStaysInThatClip() =
     runTest {
@@ -107,8 +94,6 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // Every slot of the held tail draws the same held frame, so a relaxed seek into it has nothing to decode and lands on
-  // the slot it was asked for. Either side of a slot in the middle, the tail's first slot and the duration are read.
   @Test
   fun aRelaxedSeekIntoTheHeldTailLandsOnItsOwnSlot() =
     runTest {
@@ -154,8 +139,6 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // The primary's last covered slot is a decoded frame like any other, so a relaxed seek there still goes back to the
-  // sync sample the ramp opens on, however long the tail after it runs.
   @Test
   fun aRelaxedSeekToThePrimarysLastCoveredSlotLandsOnItsSyncSample() =
     runTest {
@@ -180,7 +163,6 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // The sync sample sits a second into the source, which at a speed lands somewhere other than a second in.
   @Test
   fun aRelaxedSeekAtASpeedLandsWhereTheSyncSamplePlays() =
     runTest {
@@ -207,10 +189,6 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
       }
     }
 
-  /**
-   * A clip long enough to carry the sync sample the fixtures write every second, painted in a step
-   * of its own so a frame past that second is still a color a channel can hold.
-   */
   private suspend fun secondKeyFrameClip(): ByteArray =
     makeClip(
       width = WIDTH,
@@ -222,15 +200,10 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
     }
 
   private companion object {
-    // Half a second past the sync sample the fixtures write on the second, so a seek has somewhere
-    // to come back from.
     const val KEY_FRAME_FRAMES = 45
 
-    // Half way between the two sync samples that clip carries.
     const val MID_GOP_FRAME = 15
 
-    // Between that clip's frames at fifteen and sixteen, so its sync sample on the second lands
-    // between two output slots once the trim is taken off, and a slot a little past that sample.
     val OFF_FRAME_TRIM = 510.milliseconds
     const val PAST_THE_KEY = 18
 

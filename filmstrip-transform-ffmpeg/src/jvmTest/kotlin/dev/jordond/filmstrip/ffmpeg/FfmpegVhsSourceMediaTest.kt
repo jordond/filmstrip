@@ -31,14 +31,9 @@ import kotlin.time.Duration
 import io.kotest.matchers.doubles.shouldBeGreaterThan as shouldBeAbove
 import io.kotest.matchers.doubles.shouldBeLessThan as shouldBeBelow
 
-/**
- * Reads a [Vhs] against [TapePictureSignal] where a source's format, the frame's edges or a tiny blur could take it
- * off.
- */
 class FfmpegVhsSourceMediaTest {
   private val draw = FilterFrames()
 
-  // A clip's chain runs on the source's own format, and the tape's expressions are written in 8 bit limited codes.
   @Test
   fun `a clip vhs lands on the signal from a ten bit source`() =
     runBlocking<Unit> { assertClipScopeReadsSignal(TEN_BIT, "tv") }
@@ -51,7 +46,6 @@ class FfmpegVhsSourceMediaTest {
   fun `a clip vhs lands on the signal from an rgb source`() =
     runBlocking<Unit> { assertClipScopeReadsSignal("gbrp", "pc") }
 
-  // A dropout screens to white, so a tape left on the source's own codes lands it short of white.
   @Test
   fun `a dropout on a ten bit source lands on white`() = runBlocking<Unit> { assertDropoutLandsOnWhite(TEN_BIT, "tv") }
 
@@ -59,9 +53,6 @@ class FfmpegVhsSourceMediaTest {
   fun `a dropout on a full range source lands on white`() =
     runBlocking<Unit> { assertDropoutLandsOnWhite("yuv420p", "pc") }
 
-  // The tape is black past either edge, so the outermost columns of a flat picture fade towards it. gblur alone holds
-  // its edge pixel past the frame and would read them as the picture. The picture's colour is faint enough that no
-  // channel clips, which the signal would count and a plane does not.
   @Test
   fun `the outermost columns of a flat picture blur against black`() =
     runBlocking<Unit> {
@@ -85,8 +76,6 @@ class FfmpegVhsSourceMediaTest {
       }
     }
 
-  // The head band moves the picture right, so the frame's last columns read tape that was past the frame's edge and
-  // blur over more of it. They hold the picture, with no step to black anywhere near.
   @Test
   fun `a row moved right blurs over the picture past the frame's edge`() =
     runBlocking<Unit> {
@@ -114,7 +103,6 @@ class FfmpegVhsSourceMediaTest {
       abs(frame.cr(WIDTH / 2 - 1, y / 2) - chroma[1]) shouldBeBelow VHS_CHROMA_CODES
     }
 
-  // These sigmas land under gblur's floor on a frame this narrow, where its filter would darken the frame by a fifth.
   @Test
   fun `a low intensity on a narrow frame blurs at gblur's floor and keeps the picture`() =
     runBlocking<Unit> {
@@ -137,7 +125,6 @@ class FfmpegVhsSourceMediaTest {
       }
     }
 
-  // Every column the read through R'G'B' leaves out, on both sides of a plane this many samples wide.
   private fun outerColumns(samples: Int): List<Int> {
     val reach = samples / VHS_COLUMNS_READ
     return (0 until reach).toList() + (samples - reach until samples)
@@ -179,7 +166,6 @@ class FfmpegVhsSourceMediaTest {
     }
   }
 
-  // Where a dropout on this row is at its fullest, as a fraction of the width, or null when the row holds none.
   private fun peakOf(
     vhs: Vhs,
     tick: Int,
@@ -190,7 +176,6 @@ class FfmpegVhsSourceMediaTest {
       .map { (it + 0.5) / WIDTH }
       .firstOrNull { TapePictureSignal.dropout(vhs.seed, tick, row, it, params) > FULL_DROPOUT }
 
-  // The flat clip's picture as R'G'B', from its plane codes.
   @Suppress("UNUSED_PARAMETER")
   private fun flatAt(at: Double): DoubleArray {
     val y = (FLAT_LUMA - VHS_LUMA_BLACK) / VHS_LUMA_SPAN
@@ -216,12 +201,8 @@ class FfmpegVhsSourceMediaTest {
     const val FLAT_CR = 148
     val FLAT_ROWS = listOf(40, 100, 180, 300)
 
-    // An 8 bit full range source is rounded once more on its way to limited range, half a code at most.
     const val SECOND_ROUNDING = 0.5
 
-    // gblur's limit on the step to black, which grows with the step. At full strength the most measured is 9.7 in luma
-    // and 1.2 in chroma on ffmpeg 8.0.1 x86_64. The picture's own middle column, which a held edge pixel would read,
-    // sits 55.6 and 16.0 away.
     const val FLAT_LUMA_CODES = 18.0
     const val FLAT_CHROMA_CODES = 3.0
   }

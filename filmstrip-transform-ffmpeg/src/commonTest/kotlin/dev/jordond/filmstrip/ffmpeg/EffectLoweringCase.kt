@@ -28,10 +28,6 @@ import kotlin.math.ceil
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the ffmpeg effect lowering suites share: the lowering context a spec is lowered in, and the readers
- * that pick a filter out of the fragment it wrote.
- */
 abstract class EffectLoweringCase {
   internal val resolver = BuiltInEffectResolver()
 
@@ -44,8 +40,6 @@ abstract class EffectLoweringCase {
     return resolution.effect.fragment
   }
 
-  // The animated lowering reads the overlay image's header, since the drawn size is the picture's
-  // own scaled by the animation, so a test hands it real bytes rather than a path nothing opens.
   internal fun overlayImage(size: Size): ImageSource {
     val image = BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB)
     val graphics = image.createGraphics()
@@ -56,8 +50,6 @@ abstract class EffectLoweringCase {
     return ImageSource.ofBytes(ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray())
   }
 
-  // The window, read off the node that carries it on the overlay's own branch. Nothing on the merge
-  // gates the overlay any more, so a test asserting on one there would pass against an empty string.
   internal fun gateOf(fragment: FilterFragment): String =
     fragment.auxInputs
       .single()
@@ -66,9 +58,6 @@ abstract class EffectLoweringCase {
       .render()
       .substringAfter("enable=")
 
-  // The branch frames a window gate lets through at [rate], read off the bounds the graph carries. A
-  // bound is compared against each frame's own time on the branch, so the first frame past it is the
-  // first whose time reaches it.
   internal fun gatedFrames(
     fragment: FilterFragment,
     rate: FrameRate = FrameRate.of(RATE.toInt()),
@@ -78,8 +67,6 @@ abstract class EffectLoweringCase {
     return ceil(open.toDouble() * rate.toDouble()).toInt() until ceil(shut.toDouble() * rate.toDouble()).toInt()
   }
 
-  // The branch frames a window of [from] to [until] covers, on the branch's own clock at the rate
-  // attributes() carries, for a span that opens on a slot.
   internal fun branchFrames(
     from: Duration,
     until: Duration,
@@ -133,10 +120,8 @@ abstract class EffectLoweringCase {
     )
 
   internal companion object {
-    // The output frame rate the lowering samples an animation onto, matching what attributes() carries.
     const val RATE = 30.0
 
-    // The overlay pictures the animated lowerings are measured against.
     val SQUARE = Size(64, 64)
     val WIDE = Size(200, 50)
   }

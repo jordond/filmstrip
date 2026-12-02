@@ -22,10 +22,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the browser preview suites share: the compositions they open, and the helpers that draw a preview
- * slot and read back the frame the export writes for it.
- */
 abstract class BrowserPreviewCase {
   internal suspend fun heldTailComposition(): Composition {
     val bed = makeClip(width = WIDTH, height = HEIGHT, frames = BED_FRAMES, frameRate = FrameRate.of(FRAME_RATE))
@@ -64,10 +60,6 @@ abstract class BrowserPreviewCase {
       audio = AudioSpec.Remove,
     )
 
-  /**
-   * A clip whose every frame is a different flat color, so a frame drawn for the wrong time is a
-   * different color rather than an indistinguishable one.
-   */
   internal suspend fun rampClip(): ByteArray =
     makeClip(
       width = WIDTH,
@@ -87,16 +79,12 @@ abstract class BrowserPreviewCase {
     val SPEEDS = listOf(0.7, 1.5)
     const val MILLIS_PER_SECOND = 1_000
 
-    // One inside the look-ahead, one well past it, so both the buffered path and the sampler path
-    // are compared against the export rather than only whichever the window happened to serve.
     val PROBE_FRAMES = listOf(3, 21)
 
-    // A late primary starts eighteen slots in, and each run is probed at its middle.
     const val LATE_SLOTS = 18
     const val GAP_PROBE = 9
     const val CLIP_PROBE = 15
 
-    // Two seconds, under the one second primary the ramp fixture is.
     const val BED_FRAMES = 60
     const val WIDE_PROBE = 6
     const val BAR = 0.1
@@ -109,9 +97,6 @@ abstract class BrowserPreviewCase {
   }
 }
 
-/**
- * The color at a point given as fractions of the frame, measured from the top left.
- */
 internal fun PreviewFrame.at(
   x: Double,
   y: Double,

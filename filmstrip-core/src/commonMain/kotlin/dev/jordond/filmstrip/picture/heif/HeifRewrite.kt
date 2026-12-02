@@ -17,10 +17,6 @@ import dev.jordond.filmstrip.picture.container
 import dev.jordond.filmstrip.picture.pictureOrientationOf
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
 
-// Rewrites the HEVC sequence parameter sets or AV1 sequence headers an AVIF or HEIC's primary item and its tiles carry
-// so their color states what the item lands with, then moves every box size and item location the longer or shorter
-// units shift.
-
 /**
  * [bytes] with the codestream of an AVIF or HEIC's primary item stating the color it lands with, so a decoder that
  * reads the codestream instead of the `nclx` box, or one that falls back to its own default when the codestream is
@@ -131,8 +127,6 @@ public fun heifWithRestatedColor(
     }
   }
 
-// The bytes with their units stating the target, the bytes themselves when they already do, or null when they are no
-// AVIF or HEIC or on any refusal.
 private fun stated(
   bytes: ByteArray,
   restate: ((Int, Boolean, YcbcrReading) -> RestatedColor)?,
@@ -142,7 +136,6 @@ private fun stated(
   return deferring { rewrite(file, restate) }
 }
 
-// The file with its units stating the target, file's own bytes when they already do, or null on any refusal.
 private fun rewrite(
   file: ByteView,
   restate: ((Int, Boolean, YcbcrReading) -> RestatedColor)?,
@@ -173,7 +166,6 @@ private fun rewrite(
   return rewritten.bytes.takeIf { intact && rewritten.statesTarget(target.signal(), coded.codec) }
 }
 
-// Whether every unit the rewrite walks in the primary item and its tiles now reads back as target.
 private fun Rewritten.statesTarget(
   target: CodestreamSignal,
   codec: CodecKind,
@@ -183,7 +175,6 @@ private fun Rewritten.statesTarget(
   return units.isNotEmpty() && units.all { file.signalOf(it) == target }
 }
 
-// A signal with every field known, the one the units state when nothing is restated.
 private data class StatedSignal(
   val primaries: Int,
   val transfer: Int,
@@ -193,12 +184,9 @@ private data class StatedSignal(
   fun signal(): CodestreamSignal = CodestreamSignal(primaries, transfer, matrix, fullRange)
 }
 
-// The nclx's signal when there is one and otherwise the codestream's own with its matrix made explicit, or null when
-// there is nothing to state.
 private fun CodedItems.stated(restated: Boolean): StatedSignal? =
   if (nclx != null) nclx.stated() else codestream?.explicit(restated)
 
-// What restate gives for the stated matrix and range and the picture's reading, its code points checked.
 private fun CodedItems.restated(
   stated: StatedSignal,
   restate: (Int, Boolean, YcbcrReading) -> RestatedColor,
@@ -209,8 +197,6 @@ private fun CodedItems.restated(
   return restated
 }
 
-// The signal every unit states, stated with the matrix, primaries and range restated gives in place of its own. Null
-// when the restated matrix is identity on samples not 4:4:4.
 private fun CodedItems.target(
   stated: StatedSignal,
   restated: RestatedColor?,
@@ -221,8 +207,6 @@ private fun CodedItems.target(
   return stated.copy(primaries = restated.primaries, matrix = restated.matrix, fullRange = fullRange)
 }
 
-// The splice that makes the colr nclx box state the primaries, matrix and range of target, its transfer and the
-// reserved bits beside the range flag kept, or null when the box already states them.
 private fun ByteView.nclxSplice(
   colr: Box,
   target: StatedSignal,
@@ -243,9 +227,6 @@ private fun ByteView.nclxSplice(
   return Splice(body, body + replacement.size, replacement)
 }
 
-// The codestream's own signal with a matrix it leaves out or leaves unspecified made explicit, and any other field it
-// leaves out written as unspecified or limited. One that names its matrix gives null unless it is to be restated, and
-// is then restated with a chromaticity derived matrix resolved for its own primaries.
 private fun CodestreamSignal.explicit(restated: Boolean): StatedSignal? {
   val stated = primaries ?: UNSPECIFIED
   val named = matrix?.takeIf { it != UNSPECIFIED }
@@ -258,10 +239,6 @@ private fun CodestreamSignal.explicit(restated: Boolean): StatedSignal? {
   )
 }
 
-/**
- * The named matrix coefficients code point a chromaticity derived [matrix] reads the same as beside [primaries] and
- * [transfer], or [matrix] itself for any other code point and for a derived one no named matrix matches.
- */
 internal fun resolvedMatrix(
   matrix: Int,
   primaries: Int,
@@ -284,8 +261,6 @@ private fun Cicp.stated(): StatedSignal? {
   )
 }
 
-// The splice that makes unit state target, an empty list when it already does, or null when it does not parse or its
-// new length does not fit.
 private fun ByteView.splice(
   unit: CodestreamUnit,
   target: CodestreamSignal,
@@ -297,7 +272,6 @@ private fun ByteView.splice(
   return listOf(Splice(obu.start, obu.end, (obuHeader(obu, rewritten.size) ?: return null) + rewritten))
 }
 
-// The NAL unit behind a length field of lengthBytes at at, rewritten with its new length.
 private fun ByteView.rewrittenUnit(
   at: Int,
   end: Int,
@@ -317,7 +291,6 @@ private const val UNSPECIFIED = 2
 private const val CHROMATICITY_DERIVED = 12
 private const val CHROMATICITY_DERIVED_CONSTANT = 13
 
-// Where the code points start in a colr nclx box past its color type, and where the range flag sits past them.
 private const val NCLX_BODY = 4
 private const val NCLX_FLAGS = 6
 private const val NCLX_FULL_RANGE = 0x80

@@ -16,13 +16,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
-/**
- * Reads the alpha a clip's own look hands on, straight off the look's output, against the clip's own alpha.
- *
- * The clip's alpha steps one code a column from clear to opaque, so every code from 129 up, where a sixteen bit sample
- * read over 257 lands a code low, is read once a row. None of these looks touches alpha, so every column reads its own
- * code exactly.
- */
 class FfmpegLookAlphaMediaTest {
   private val draw = FilterFrames()
 
@@ -40,8 +33,6 @@ class FfmpegLookAlphaMediaTest {
   fun `a clip night vision keeps the clip alpha exactly`() =
     assertAlphaKept(listOf(NightVision(intensity = 0.5f, seed = 7)), FILM_READ_SLOT)
 
-  // The tube reads between pixels where the curve bends the frame, so a ramp would move. A flat alpha holds wherever
-  // it is read, here at the bottom, middle and top of the codes a read over 257 loses.
   @Test
   fun `a clip crt keeps a flat clip alpha exactly`() =
     runBlocking<Unit> {
@@ -74,7 +65,6 @@ class FfmpegLookAlphaMediaTest {
     const val MID = 0.5f
     val FLAT_CODES = listOf(129, 192, 255)
 
-    // Super 8 with its weave off, since a weave reads between pixels and moves a ramp's alpha.
     val STILL_SUPER8 =
       Film(
         grain = Film.Super8.grain,

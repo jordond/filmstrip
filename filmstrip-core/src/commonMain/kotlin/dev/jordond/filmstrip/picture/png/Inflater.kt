@@ -1,36 +1,5 @@
-/*
- * This file is adapted from puff.c in zlib's contrib/puff, altered and ported to Kotlin. The original notice follows.
- *
- * puff.h
- * Copyright (C) 2002-2013 Mark Adler, all rights reserved
- * version 2.3, 21 Jan 2013
- *
- * This software is provided 'as-is', without any express or implied
- * warranty.  In no event will the author be held liable for any damages
- * arising from the use of this software.
- *
- * Permission is granted to anyone to use this software for any purpose,
- * including commercial applications, and to alter it and redistribute it
- * freely, subject to the following restrictions:
- *
- * 1. The origin of this software must not be misrepresented; you must not
- *    claim that you wrote the original software. If you use this software
- *    in a product, an acknowledgment in the product documentation would be
- *    appreciated but is not required.
- * 2. Altered source versions must be plainly marked as such, and must not be
- *    misrepresented as being the original software.
- * 3. This notice may not be removed or altered from any source distribution.
- *
- * Mark Adler    madler@alumni.caltech.edu
- */
-
 package dev.jordond.filmstrip.picture.png
 
-// Inflates into output, growing it up to limit. An exact or size prefixed inflater must end on exactly limit bytes.
-// With reads it follows libpng's calls into zlib, and what comes past limit is checked and dropped rather than refused.
-// Input is held in bitBuffer. It is taken early only from bytes libpng's current read already holds, and past those a
-// byte at a time when a code or extra bits need it, since how far the stream is read decides what libpng's reads
-// refuse. position is how far the stream has been read as far as that goes, whole bytes still in bitBuffer not counted.
 internal class Inflater(
   private val input: ZlibStream,
   private var fetched: Int,
@@ -44,7 +13,6 @@ internal class Inflater(
   private var bitCount = 0
   private var size = 0
 
-  // How many bytes were dropped past limit, up to WINDOW_SIZE, and where the next one goes in the window.
   private var past = 0
   private var windowAt = 0
   private var window: ByteArray? = null
@@ -52,7 +20,6 @@ internal class Inflater(
   private var adlerHigh = 0
   private var adlerFrom = 0
 
-  // Output below this size can be written without any of the checks emit makes.
   private var fastEnd = 0
 
   val position: Int get() = fetched - (bitCount ushr 3)
@@ -111,7 +78,6 @@ internal class Inflater(
     fastEnd = if (sizePrefixed && size < SIZE_PREFIX) 0 else minOf(output.size, limit - 1)
   }
 
-  // Adds the output not yet summed to the Adler-32 checksum, in runs short enough that neither sum overflows.
   private fun sumOutput() {
     var low = adlerLow
     var high = adlerHigh
@@ -167,8 +133,6 @@ internal class Inflater(
     updateFastEnd()
   }
 
-  // The byte written distance bytes back. Past the limit only the last WINDOW_SIZE bytes are kept, which is as far
-  // back as a deflate distance reaches.
   private fun written(distance: Int): Int {
     if (past < distance) {
       val at = size - distance + past
@@ -247,9 +211,6 @@ internal class Inflater(
     }
   }
 
-  // Decodes literals and matches for as long as the bits in hand or bytes taken early settle the next code and the
-  // output has room, keeping everything it touches in locals. A code it cannot settle is handed back unread, for decode
-  // and the checks of emit and written to take.
   private fun fastRun(
     literals: Huffman,
     distances: Huffman,
@@ -373,8 +334,6 @@ internal class Inflater(
     repeat(length) { emit(written(distance)) }
   }
 
-  // Reads a code through the lookup table where the bits already held settle it and takes a byte only when they
-  // do not, which is when the bit by bit walk would take one too. A code the table has no entry for is walked.
   private fun decode(huffman: Huffman): Int {
     val table = huffman.table
     if (table != null) {
@@ -423,7 +382,6 @@ private const val WINDOW_SIZE = 32768
 private const val WINDOW_MASK = WINDOW_SIZE - 1
 private const val ADLER_MODULUS = 65521
 
-// The most bytes summed before reducing, so that neither Adler-32 sum passes Int.MAX_VALUE.
 private const val ADLER_RUN = 3800
 private const val LITERAL_TABLE_BITS = 10
 private const val DISTANCE_TABLE_BITS = 8

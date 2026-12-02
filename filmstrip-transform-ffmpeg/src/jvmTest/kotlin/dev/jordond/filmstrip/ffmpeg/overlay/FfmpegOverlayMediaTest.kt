@@ -56,16 +56,9 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Image overlays drawn over the whole edit, on one clip, and cut at a clip's edge, read back from the written file.
- */
 class FfmpegOverlayMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // An image input carries one frame at t = 0, and a branch carrying one frame ends on it, at which
-  // point overlay's eof_action hands every later frame on undrawn. The reads are in the middle of
-  // the run and on its last frame, which is where that was visible and where an aux branch cut a
-  // frame short shows up.
   @Test
   fun `draws a watermark across the whole clip`() =
     runTest(timeout = TIMEOUT) {
@@ -86,10 +79,6 @@ class FfmpegOverlayMediaTest {
       marked.file.delete()
     }
 
-  // A clip opens its chain with its own trim, and a chain's input labels link to its first filter,
-  // so a merge written behind one is refused with "More input link labels specified for filter
-  // 'trim' than it has inputs". Nothing caught that because every overlay test until now asserted
-  // on the graph text rather than running it.
   @Test
   fun `draws a watermark declared on a clip`() =
     runTest(timeout = TIMEOUT) {
@@ -110,8 +99,6 @@ class FfmpegOverlayMediaTest {
       marked.file.delete()
     }
 
-  // An opaque overlay's pixels land as their own codes too. It is drawn over a fill in another color, so a reading of
-  // the overlay's color is the overlay and not the bar under it.
   @Test
   fun `draws an opaque overlay's pixels as their own codes`() =
     runTest(timeout = TIMEOUT) {
@@ -134,9 +121,6 @@ class FfmpegOverlayMediaTest {
       }
     }
 
-  // A clip overlay is placed on the clip's own frame, so the half pushed off its edge must not land in the bar beside
-  // it, and the clip stays where the fit put it rather than moving over to make room. The half still on the clip is
-  // read too, or an overlay that never drew would pass.
   @Test
   fun `cuts a clip overlay pushed off its clip at the clip's edge`() =
     runTest(timeout = TIMEOUT) {
@@ -195,10 +179,6 @@ class FfmpegOverlayMediaTest {
       marked.file.delete()
     }
 
-  // The drawn height is the picture's own aspect scaled, and a wide overlay's short side reaches
-  // the one pixel floor while its long side still has room. Left to the aspect-derived h the short
-  // side rounds to nothing and the filter aborts with "Rescaled dimensions 4x0 are invalid", so
-  // both sides are written out of the shared placement, which holds each at a pixel.
   @Test
   fun `shrinks a wide watermark without aborting the export`() =
     runTest(timeout = TIMEOUT) {
@@ -214,8 +194,6 @@ class FfmpegOverlayMediaTest {
       withClue("the wide watermark is missing at $early") {
         drawnAt(bare, shrunk, drawnProbe(shrinking, size, span, early, WIDE_WATERMARK), early).shouldBeTrue()
       }
-      // The ramp really does run both sides down to the floor by the end, so the export above is
-      // the size a graph left to derive the height would have refused.
       val last = shrunk.plan.duration - FRAME
       shrinking
         .placedOn(size, WIDE_WATERMARK)
@@ -225,10 +203,6 @@ class FfmpegOverlayMediaTest {
       listOf(bare, shrunk).forEach { it.file.delete() }
     }
 
-  /**
-   * One export of the portrait fixture contained in a landscape frame over a [BAR_FILL] fill, with [clipOverlay] on its
-   * only clip or with nothing at all.
-   */
   private suspend fun exportedLetterbox(
     name: String,
     clipOverlay: ImageOverlay?,
@@ -260,7 +234,6 @@ class FfmpegOverlayMediaTest {
     return ExportedOverlay(output, plan)
   }
 
-  // The probe square centred on a point given as a fraction of [picture], which is itself a fraction of [frame].
   private fun probeOn(
     picture: NormalizedRect,
     x: Float,
@@ -288,15 +261,10 @@ class FfmpegOverlayMediaTest {
   }
 
   private companion object {
-    // Twice the default, so the half left on the clip and the half pushed into the bar each hold a probe square with
-    // room to spare once the clip is scaled down into the frame.
     const val CLIP_WATERMARK_SCALE = 0.4f
 
-    // Runs the overlay down to nothing over the first half of the ramp and holds it there, so the
-    // export covers both the shrinking stretch and the floor.
     val VANISH = OverlayAnimation { time -> OverlayFrame(scale = 1f - (time.elapsed / (RAMP / 2)).toFloat()) }
 
-    // Four times as wide as it is tall, so the two sides do not reach the one pixel floor together.
     val WIDE_WATERMARK = Size(200, 50)
   }
 }

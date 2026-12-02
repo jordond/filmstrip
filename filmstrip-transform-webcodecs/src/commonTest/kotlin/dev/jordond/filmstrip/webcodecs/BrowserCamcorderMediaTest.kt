@@ -40,12 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * A [Camcorder] drawn through the real browser compositor, read against [CamcorderOsd.rasterAt].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. A pixel the display
- * leaves clear is held against the same clip drawn without it.
- */
 class BrowserCamcorderMediaTest {
   @Test
   fun everyLitAndEdgePixelLandsOnTheRaster() =
@@ -198,7 +192,6 @@ class BrowserCamcorderMediaTest {
     return count
   }
 
-  // A row near the top, the middle and the bottom of the display's lines.
   private fun textRows(raster: OsdRaster): List<Int> {
     val rows = (0 until raster.height).filter { y -> (0 until raster.width).any { raster.argbAt(it, y) != CLEAR } }
     return listOf(rows.first() + 2, rows[rows.size / 2], rows.last() - 2)
@@ -266,7 +259,6 @@ class BrowserCamcorderMediaTest {
 private val CAMCORDER =
   Camcorder(listOf(OsdElement.Rec(), OsdElement.Counter(start = 900.milliseconds), OsdElement.Tape(TapeSpeed.SP)))
 
-// Read at slot 6 the counter is 0.6 s in, frame 18 of its second.
 private val COUNTING =
   Camcorder(listOf(OsdElement.Rec(), OsdElement.Counter(start = 400.milliseconds, withFrames = true)))
 private const val FRAME_RATE = 30
@@ -278,7 +270,6 @@ private const val SMALL_HEIGHT = 120
 private const val FRAMES = 12
 private val READ_TIME: Duration = outputSlotTime(6, FrameRate.of(FRAME_RATE))
 
-// The counter starts at 0.9 s, so slot 2 reads 0:00:00 and slot 4 reads 0:00:01.
 private val BEFORE_SECOND: Duration = outputSlotTime(2, FrameRate.of(FRAME_RATE))
 private val AFTER_SECOND: Duration = outputSlotTime(4, FrameRate.of(FRAME_RATE))
 private const val MID = 0.5f
@@ -292,11 +283,8 @@ private const val RAMP_FLOOR = 64
 private const val RAMP_CODES = 128
 private const val RAMP_MIDDLE = 128
 
-// A texel the pass copies lands on its own eight bit code.
 private const val EXACT_CODES = 1.0
 
-// A read and the picture it is held against each round to one eight bit code, as the VHS reads find.
 private const val SIGNAL_CODES = 1.0
 
-// How far the tape has to move a display pixel to count as degraded.
 private const val MOVED_CODES = 8.0

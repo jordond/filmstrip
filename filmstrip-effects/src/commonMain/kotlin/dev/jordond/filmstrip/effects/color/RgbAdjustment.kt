@@ -46,10 +46,6 @@ public fun EffectsBuilder.rgbAdjustment(
   blue: Float = 1f,
 ): EffectsBuilder = add(RgbAdjustment(red, green, blue))
 
-/**
- * The matrix behind the adjustment: each channel's factor on the diagonal, read the way
- * [Brightness.scale] reads its one factor.
- */
 internal val RgbAdjustment.matrix: ColorMatrix
   get() = scaleMatrix(red.asChannelScale(), green.asChannelScale(), blue.asChannelScale())
 

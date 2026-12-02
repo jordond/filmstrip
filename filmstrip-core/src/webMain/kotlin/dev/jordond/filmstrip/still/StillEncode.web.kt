@@ -18,14 +18,6 @@ import dev.jordond.filmstrip.media.toByteArray
 import kotlinx.coroutines.await
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * A browser encodes through a canvas, and `convertToBlob` is the only asynchronous encoder of the
- * four, which is what makes the whole path suspend.
- *
- * A browser that will not encode the media type that was asked for does not fail: it falls back to
- * PNG and says so on the blob's own type. Reading that back is what refuses WebP where WebP is not
- * there, rather than handing the caller a PNG named `.webp`.
- */
 internal actual suspend fun PlatformImage.encode(
   spec: StillSpec,
   size: Size,
@@ -51,10 +43,6 @@ internal actual suspend fun PlatformImage.encode(
   return StillBytes.Success(blob.arrayBuffer().await().toByteArray(), size, spec.format)
 }
 
-/**
- * A browser has no filesystem, so a still is delivered rather than written. This follows the same
- * convention the browser export engine hands a finished file over on.
- */
 internal actual suspend fun writeStill(
   bytes: ByteArray,
   to: MediaSink,
@@ -82,10 +70,6 @@ internal actual suspend fun writeStill(
   }
 }
 
-/**
- * The canvas the blob is taken from: this one when it is already [size], and a second one drawn
- * down to [size] otherwise.
- */
 private fun OffscreenCanvas.scaledTo(size: Size): OffscreenCanvas? {
   if (width == size.width && height == size.height) return this
 

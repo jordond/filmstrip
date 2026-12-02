@@ -4,10 +4,6 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.media.MediaInfo
 import kotlin.time.Duration
 
-/**
- * What [FfmpegRuntime.probe] found, separating "there is nothing to run" from "it ran and could not
- * read the file", which are different failures with different fixes.
- */
 internal sealed interface ProbeOutcome {
   class Read(
     val info: MediaInfo,

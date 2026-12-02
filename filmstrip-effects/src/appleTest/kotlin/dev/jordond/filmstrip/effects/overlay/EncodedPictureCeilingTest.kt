@@ -19,12 +19,8 @@ import platform.Foundation.truncateFileAtOffset
 import platform.Foundation.writeToFile
 import kotlin.test.Test
 
-/**
- * A picture's encoded bytes are held under the one picture ceiling, and refused by name past it.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class EncodedPictureCeilingTest {
-  // One byte past the ceiling and sparse, so a read that did not stop at the file's length would cost a whole gigabyte.
   @Test
   fun aFilePastThePictureCeilingIsRefusedByNameWithoutBeingRead() {
     val path = TestScratch.directory + "filmstrip-encoded-past-ceiling.bin"

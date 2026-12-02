@@ -13,10 +13,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What [AudioLengthPin] does to a stream that runs past its length, one that falls short and one a seek interrupts, and
- * the length it reports.
- */
 @OptIn(InternalFilmstripApi::class)
 class AudioLengthPinTest {
   private val format = AudioProcessor.AudioFormat(RATE, CHANNELS, C.ENCODING_PCM_16BIT)
@@ -49,8 +45,6 @@ class AudioLengthPinTest {
     pin.isEnded shouldBe true
   }
 
-  // media3 ends the stream of an item to reconfigure it, and reads none of what that stream writes until the item
-  // has queued a frame, so silence written for a stream that never started would hold the item there for good.
   @Test
   fun `a stream that ends before its first frame writes nothing and ends`() {
     val pin = configured()

@@ -44,15 +44,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Runs the graph each look and the blurred fill lower to, and an overlay on a kept HDR grade, and reads ffmpeg's
- * verbose log for an alpha mode converter it inserted on its own.
- *
- * ffmpeg 9 tags a frame from `premultiply` premultiplied and one from `unpremultiply` straight, and a filter reading
- * two frames tagged apart gets a `premultiply_dynamic` inserted before one of them. Each look runs on a clip whose
- * alpha ramps from clear to opaque, after a contain crop that adds clear bars, in its drawn form and, for a look with
- * live planes, in its live form too. ffmpeg 8 tags no alpha mode and inserts none, so there this reads nothing.
- */
 class FfmpegAlphaModeGuardMediaTest {
   private val draw = FilterFrames()
   private val fixture = FfmpegExportFixture()
@@ -155,7 +146,6 @@ class FfmpegAlphaModeGuardMediaTest {
     }
   }
 
-  // Runs command to its end and reads the alpha mode converters its log says ffmpeg inserted.
   private fun convertersIn(command: List<String>): List<String> {
     val log = File.createTempFile("alpha-mode", ".log").apply { deleteOnExit() }
     val process =
@@ -210,7 +200,6 @@ class FfmpegAlphaModeGuardMediaTest {
         Pixel(),
       )
 
-    // The looks that lower a live form beside their drawn one.
     val LIVE_LOOKS: List<EffectSpec> = listOf(Film(), NightVision(), Vhs())
   }
 }

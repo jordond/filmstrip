@@ -18,12 +18,6 @@ import kotlinx.coroutines.flow.toList
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A step that throws while a thumbnail is drawn, the way an overlay picture too large to draw at its color does.
- *
- * The generator still hands back a frame, drawn without the step's effects, so the tile is refused with the step's
- * reason rather than delivered.
- */
 class AppleThumbnailStepFailureMediaTest {
   init {
     pumpMainRunLoopDuringContracts()

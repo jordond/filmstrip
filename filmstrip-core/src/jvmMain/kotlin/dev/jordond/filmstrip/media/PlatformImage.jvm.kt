@@ -20,13 +20,6 @@ public actual class PlatformImage
     public actual val heightPx: Int
       get() = image?.height ?: 0
 
-    /**
-     * The underlying image, still owned by this object.
-     *
-     * For a caller who wants to draw the frame rather than copy it.
-     *
-     * @return the image, or null once [close] has been called.
-     */
     public fun asBufferedImage(): BufferedImage? = image
 
     public actual fun toRgba8888(): ByteArray {

@@ -41,12 +41,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * A pass made of more than one step, drawn through the real compositor.
- *
- * The passes here come from a resolver of the test's own, so what is measured is the chain and its pooled targets, and
- * nothing about any one effect.
- */
 class BrowserPassStepsMediaTest {
   @Test
   fun aStepReadsTheOutputOfAnEarlierOneAndTheInput() =
@@ -270,8 +264,6 @@ private const val FRAME_RATE = 30
 private const val MIDDLE_SLOT = 6L
 private const val COORD_RANGE = 256
 
-// A read and the picture it is worked out from each round to one eight bit code.
 private const val DRAWN_CODES = 1
 
-// A coordinate lands on a pixel's centre, half a pixel from the quarter point, across a range of 256.
 private const val COORD_CODES = 2

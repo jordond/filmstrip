@@ -30,14 +30,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A preview of the long fixture clip drawing onto a real surface, with what it reported and a way to read the
- * surface back.
- *
- * @param player The preview, loaded, paused and drawn once.
- * @param view The surface it draws onto.
- * @param events Every event the preview has raised, in order.
- */
 internal class ShuttleSurface(
   val player: VideoPlayer,
   private val view: SurfaceView,
@@ -50,11 +42,7 @@ internal class ShuttleSurface(
 
   val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
 
-  /**
-   * A hash of what the surface shows now, scaled down to a patch small enough to copy many times a second.
-   */
   suspend fun picture(): Int {
-    // The compositor times a copy out while the surface is taking a buffer, which an emulator's can be for a while.
     var status = copy()
     awaitOrFail("a copy off the surface to stop timing out") {
       status != PixelCopy.ERROR_TIMEOUT || copy().also { status = it } != PixelCopy.ERROR_TIMEOUT
@@ -64,19 +52,10 @@ internal class ShuttleSurface(
     return pixels.contentHashCode()
   }
 
-  /**
-   * Waits for the compositor to hold a picture of the surface.
-   *
-   * The player reports its first frame once the frame is queued to the surface, a moment before the compositor
-   * takes it, and a copy asked for in between answers that the surface has no data.
-   */
   suspend fun awaitPicture() {
     awaitOrFail("the compositor to hold a picture of the surface") { copy() == PixelCopy.SUCCESS }
   }
 
-  /**
-   * The picture the surface shows once it has moved off [from], or the one it still shows when [within] runs out.
-   */
   suspend fun pictureAfter(
     from: Int,
     within: Duration,
@@ -96,9 +75,6 @@ internal class ShuttleSurface(
       PixelCopy.request(view, bitmap, { continuation.resume(it) }, copies)
     }
 
-  /**
-   * Counts the pictures the surface changes to while [body] runs.
-   */
   suspend fun picturesDuring(body: suspend () -> Unit): Int {
     var shown = 0
     withContext(Dispatchers.Default) {
@@ -133,9 +109,6 @@ internal class ShuttleSurface(
   }
 }
 
-/**
- * Runs [body] against a preview of the long fixture clip under [effects], paused on a surface that has drawn.
- */
 internal suspend fun CoroutineScope.withShuttleSurface(
   effects: List<EffectSpec> = emptyList(),
   configure: FilmstripBuilder.() -> Unit = {},
@@ -185,18 +158,12 @@ internal suspend fun awaitOrFail(
   if (met != true) fail("Timed out after $budget waiting for $description.")
 }
 
-/**
- * Whether the tests run on an emulator, which draws through a software renderer and composites late.
- */
 internal val runsOnEmulator: Boolean
   get() =
     Build.HARDWARE in EMULATOR_HARDWARE || Build.FINGERPRINT.startsWith("generic") || Build.PRODUCT.startsWith("sdk_")
 
 private val EMULATOR_HARDWARE = setOf("ranchu", "goldfish")
 
-/**
- * How long the long fixture clip runs.
- */
 internal val LONG_CLIP_LENGTH: Duration = 12.seconds
 
 internal const val LONG_CLIP_RATE = 30

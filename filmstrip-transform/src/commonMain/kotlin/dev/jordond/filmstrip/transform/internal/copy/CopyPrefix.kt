@@ -178,14 +178,6 @@ public class CopyRun(
   public val end: Duration?,
 )
 
-/**
- * Splits the first [count] of [listed] into runs that are contiguous in presentation order, so a backend can show
- * exactly the frames a copy writes.
- *
- * [listed] is a copy's packets in decode order from the sync sample it opens on. A frame presented before [opensAt]
- * never shows, so a run ending by then is dropped and the first one kept starts on [opensAt] at the earliest. A
- * counted frame whose time [kept] refuses is left out the same way as one past the count.
- */
 internal fun copyPresentationRunsOf(
   listed: List<CopyPacket>,
   count: Int,
@@ -223,13 +215,6 @@ public fun ResolvedComposition.copyPrefixOf(packets: List<CopyPacket>): CopyPref
   return copyPrefixOf(packets, clip.start, videoSlots, output.frameRate)
 }
 
-/**
- * The prefix a copy over [tracks] writes, from [copyPrefixOf] over [packets] on the grid a composition of [duration]
- * at [frameRate] covers. Null when [path] is not a copy or no packets were read, so the copy writes its whole window.
- *
- * A listing that gives no count refuses the copy as an unreadable source, naming whether its packets carry no times or
- * none of them lands on the grid, since either would write no video.
- */
 internal fun copyPrefixPhaseOf(
   packets: List<CopyPacket>?,
   path: ExportPath,
@@ -248,10 +233,6 @@ internal fun copyPrefixPhaseOf(
   return Phase.Refused(FilmstripError.SourceUnreadable(clip.source.describe(), reason))
 }
 
-/**
- * Whether a copy reading these packets cannot count its frames by them, which is an empty listing or one where any
- * packet carries no presentation time.
- */
 internal fun List<CopyPacket>.lacksPresentationTimes(): Boolean = isEmpty() || any { !it.pts.isFinite() }
 
 /**

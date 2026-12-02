@@ -11,9 +11,6 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What `digicam { }` adds to an edit.
- */
 class DigicamBuilderTest {
   @Test
   fun `an empty block adds the default digicam and no stamp`() {

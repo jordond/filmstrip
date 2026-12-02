@@ -17,15 +17,9 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where each window of a composition's clips is read from, which has to reach the frame a clip that plays on from the
- * one before it shows on its first slot.
- */
 class ClipReadsTest {
   private val source = MediaSource.of("a.mp4")
 
-  // The run of one source cut at 585 ms, its first clip closing a quarter of a slot before slot 14 and the second
-  // opening there, so the second reads 8.3 ms before its trim on its first slot.
   private val head = clip(110.milliseconds, 585.milliseconds, at = Duration.ZERO)
   private val playsOn = clip(585.milliseconds, 1_100.milliseconds, at = 475.milliseconds, runStart = 110.milliseconds)
   private val standalone = clip(585.milliseconds, 1_100.milliseconds, at = 990.milliseconds)
@@ -54,7 +48,6 @@ class ClipReadsTest {
     reads.getValue(ClipWindow(source, 110.milliseconds, 585.milliseconds)) shouldBe 110.milliseconds
   }
 
-  // The slot nearest 475 ms is slot 14 at 466.666 ms, 8.334 ms before the span opens.
   private fun ResolvedClip.sourceReadAtItsFirstSlot(): Duration = start - (span.start - 466_666.microseconds)
 
   private fun clip(

@@ -25,9 +25,6 @@ import io.kotest.matchers.collections.shouldContainExactly
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The tape, tape audio and camcorder controls, each checked against what the library builds from the same values.
- */
 class TapeEditTest {
   @Test
   fun `a tape look switched on and left alone is the library default at EP`() {

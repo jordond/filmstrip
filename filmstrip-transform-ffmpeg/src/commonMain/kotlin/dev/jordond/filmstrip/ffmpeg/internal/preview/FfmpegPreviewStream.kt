@@ -13,14 +13,6 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.missingSource
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.time.Duration
 
-/**
- * One ffmpeg process, handing over whole frames.
- *
- * Once the process has rendered the frames [split] takes from it, the last of them is handed over again for every held
- * frame [split] counts, and the stream ends with the process after that. The scratch directory holds whatever an
- * overlay effect had to be written down for, so it lives exactly as long as the process reading it. So do [feeds], and
- * a feed that failed reads as a failed process, since ffmpeg takes its stream ending as a clean end of the graph.
- */
 internal class FfmpegPreviewStream(
   private val frames: FrameStream,
   private val scratch: Scratch,
@@ -36,9 +28,6 @@ internal class FfmpegPreviewStream(
   private var held = 0L
   private var last: ByteArray? = null
 
-  /**
-   * The id of the child process the frames are read from, as [frames] reports it.
-   */
   val processId: Long? get() = frames.processId
 
   override suspend fun next(): ByteArray? {

@@ -10,17 +10,6 @@ import kotlin.math.sin
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * An audio effect that replaces what it is given with steady tones for the first [length] of the composition and
- * silence after.
- *
- * Declared ahead of the effect under test it gives every backend the same input, whose phase is a function of the
- * composition time, so what comes out says what the effect did to a known sound.
- *
- * @property frequenciesHz The tones, each a sine that opens at zero at the start of the composition.
- * @property amplitude The peak of each tone, on the -1 to 1 scale.
- * @property length How long the tones last, from the start of the composition.
- */
 @Poko
 public class TestTones(
   public val frequenciesHz: List<Int>,
@@ -29,15 +18,9 @@ public class TestTones(
 ) : AudioEffectSpec {
   override val id: EffectId get() = ID
 
-  /**
-   * Builds the kernel for one stream at [format].
-   */
   public fun newKernel(format: AudioFormat): AudioKernel = TonesKernel(format, this)
 
   public companion object {
-    /**
-     * The id every plan and notice names this effect by.
-     */
     public val ID: EffectId = EffectId("test.tones")
   }
 }

@@ -23,12 +23,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * How the planner keeps, copies or tone-maps an hdr grade.
- *
- * Covers what an auto or strict export reports when the grade is tone-mapped, the codec an hdr encode falls back to,
- * sdr sources, and clips whose transfers disagree.
- */
 class HdrPlanTest {
   private val fixture = PlannerFixture()
   private val encodesHdr = fixture.device(hdr = true)
@@ -60,8 +54,6 @@ class HdrPlanTest {
       .toString() shouldContain "neither encode it nor tone-map it"
   }
 
-  // The same drop, reached the way a caller actually reaches it: the muxer would have copied this
-  // source, and the edit written over it is what asked for an encoder no HDR fits through.
   @Test
   fun `an auto export tone-maps and reports it when the edit is what forced the encode`() {
     val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Hlg, effects = listOf(Brightness(0.5f)))))
@@ -75,8 +67,6 @@ class HdrPlanTest {
     adjustment.message shouldBe "This device cannot encode HDR, so the grade is tone-mapped to SDR."
   }
 
-  // The adjustment and the graph are read from the same negotiation, so a report that said one
-  // thing while the composition did another would show up here.
   @Test
   fun `the tone map an auto export reports is the one the composition resolves to`() {
     val resolved = fixture.resolve(composition(fixture.clip(hdr = HdrTransfer.Hlg, effects = listOf(Brightness(0.5f)))))
@@ -85,9 +75,6 @@ class HdrPlanTest {
     resolved.hdrTransfer shouldBe null
   }
 
-  // The middle of the range the device answer covers: no HDR encoder is not itself a drop, since a
-  // copy carries the grade without one, and reporting a tone map that never happened is as wrong
-  // as staying quiet about one that did.
   @Test
   fun `an auto export keeps the grade through a copy on a device with no hdr encoder`() {
     val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Pq)))
@@ -97,8 +84,6 @@ class HdrPlanTest {
     plan.copyBlockedBy.shouldBeEmpty()
   }
 
-  // The other end: a device that encodes the grade keeps it through the encoder the edit forced,
-  // so there is still nothing to report.
   @Test
   fun `an auto export that encodes the grade itself reports nothing`() {
     val composition = composition(fixture.clip(hdr = HdrTransfer.Pq, effects = listOf(Brightness(0.5f))))
@@ -110,9 +95,6 @@ class HdrPlanTest {
     fixture.resolve(composition, device = fixture.device(hdr = true)).hdrTransfer shouldBe HdrTransfer.Pq
   }
 
-  // A mix is a reason on its own, so it stays the reason on a device that could not have encoded
-  // the grade either. Blaming the encoder would have whoever reads it fix the wrong thing: another
-  // device would tone-map this mix too.
   @Test
   fun `a mixed grade on a device with no hdr encoder still blames the mix`() {
     val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Pq), fixture.clip()))
@@ -125,8 +107,6 @@ class HdrPlanTest {
       "they are tone-mapped to SDR together."
   }
 
-  // Asking for the tone map is what got it here too. The device could not have kept the grade
-  // either, but a caller who named the outcome learns nothing from being told they reached it.
   @Test
   fun `an asked-for tone map reports nothing on a device that could not have kept the grade`() {
     val verdict =
@@ -138,8 +118,6 @@ class HdrPlanTest {
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Transcode
   }
 
-  // strict is a caller saying they wanted no surprises, and a dropped grade is the surprise the
-  // whole adjustment exists for.
   @Test
   fun `a strict auto export refuses the tone map it did not ask for`() {
     val verdict =
@@ -155,9 +133,6 @@ class HdrPlanTest {
 
   @Test
   fun `an asked-for tone map is not an adjustment`() {
-    // Auto is the mode that can land somewhere else, so it is the one that reports. Asking for a
-    // tone map and getting one is the request honoured, and calling that degraded costs a caller
-    // matching on Capable the plan it can run, and strict the export entirely.
     val verdict =
       fixture.plan(
         composition(fixture.clip(hdr = HdrTransfer.Hlg)),
@@ -184,8 +159,6 @@ class HdrPlanTest {
   fun `hdr is kept when the device can encode it on the only codec that can carry it`() {
     val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Hlg)), device = fixture.device(hdr = true))
 
-    // Not H264, which is what the ladder prefers for everything else. Naming it here would have
-    // the platform swap in HEVC anyway and the plan describe a file nobody wrote.
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()
       .plan.output.videoCodec shouldBe VideoCodec.Hevc
@@ -217,9 +190,6 @@ class HdrPlanTest {
     verdict.shouldBeInstanceOf<Verdict.Incapable>()
   }
 
-  // An engine that can neither encode the grade, copy it across, nor bring it down has nowhere to
-  // put an HDR source, and writing the untouched grade into an SDR file is the one answer that is
-  // always wrong.
   @Test
   fun `an engine that can do none of the three refuses a graded source rather than flattening it`() {
     val composition = composition(fixture.clip(hdr = HdrTransfer.Pq))
@@ -235,7 +205,6 @@ class HdrPlanTest {
       "there is nowhere to put it."
   }
 
-  // The limit can be costly to answer, Apple's compiles kernels, and it only speaks to a plan that really tone maps.
   @Test
   fun `a kept grade never asks for the tone map limit`() {
     var asked = 0
@@ -301,7 +270,6 @@ class HdrPlanTest {
     asked shouldBe listOf(video.source)
   }
 
-  // A device with no kernel can still keep a grade, so the limit is not the reason a kept grade fails.
   @Test
   fun `a refused kept grade does not name the tone map limit`() {
     val composition = composition(fixture.clip(hdr = HdrTransfer.Pq, effects = listOf(Brightness(0.5f))))
@@ -318,8 +286,6 @@ class HdrPlanTest {
 
   @Test
   fun `an sdr source is never tone-mapped whatever was asked for`() {
-    // There is no grade to map, and saying otherwise costs the stream copy: a platform told to
-    // tone-map has to decode every frame to do it.
     val resolved = fixture.resolve(composition(fixture.clip()), ExportSpec(hdr = HdrMode.ToneMapToSdr))
 
     resolved.hdr shouldBe ResolvedHdr.Keep
@@ -332,8 +298,6 @@ class HdrPlanTest {
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Copy
   }
 
-  // Two clips that disagree about the grade have nothing one transfer describes, so keeping either
-  // would tag the other's frames with a grade they do not have.
   @Test
   fun `sources that disagree about the transfer refuse to keep either grade`() {
     val verdict =
@@ -349,7 +313,6 @@ class HdrPlanTest {
       "HdrMode.Auto or HdrMode.ToneMapToSdr to bring them down to SDR together."
   }
 
-  // An HDR clip sat beside an SDR one is the same disagreement, and the one people actually build.
   @Test
   fun `an hdr clip beside an sdr clip refuses to keep the grade`() {
     val verdict =
@@ -373,8 +336,6 @@ class HdrPlanTest {
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
     val adjustment = degraded.adjustments.single()
     adjustment.kind shouldBe AdjustmentKind.HdrToneMapped
-    // This device encodes HDR, so the mix is the whole reason and blaming the encoder would send
-    // whoever reads it looking at the wrong thing.
     adjustment.message shouldBe
       "These sources do not share one HDR transfer, so no single grade describes the output and " +
       "they are tone-mapped to SDR together."
@@ -392,8 +353,6 @@ class HdrPlanTest {
     resolved.hdrTransfer shouldBe null
   }
 
-  // The middle of the range the mix rule covers: more than one clip is not itself a disagreement,
-  // so clips that share a transfer still keep it.
   @Test
   fun `two clips that share a transfer keep it`() {
     val resolved =

@@ -9,26 +9,6 @@ import dev.jordond.filmstrip.export.EngineComponents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/**
- * Everything media3 pushes, marshalled from the player's thread onto the engine's.
- *
- * A player released and rebuilt for a different video graph leaves its own callbacks queued behind it, so each listener
- * carries the generation it was registered for and a stale one is dropped rather than moving the snapshot of a graph
- * that is gone.
- *
- * What a graph says about itself, which is its state, its position and its failure, also goes through [loads], since a
- * rebuild replaces the graph under the same player. A transport change, a first frame and the answer to a seek outlive
- * the graph that raised them, so they still arrive.
- *
- * @param generation The generation of the player this listens to.
- * @param standingGeneration The generation of the player standing now.
- * @param player The player standing now, read on the player's thread.
- * @param scope The engine's scope, on the dispatcher everything a listener sees is confined to.
- * @param loads Drops what a graph reports once a rebuild has replaced it.
- * @param status Hears the player's state, first frames and failures.
- * @param seeks Hears each seek media3 accepted.
- * @param loops Mirrors the playhead while the transport is asked to run.
- */
 @ExperimentalApi
 internal class Media3PlayerListener(
   private val generation: Int,
@@ -57,9 +37,6 @@ internal class Media3PlayerListener(
     playWhenReady: Boolean,
     reason: Int,
   ) {
-    // Whoever starts the player, the filmstrip engine or media3's own controls, the slot a pause pinned is let go of
-    // here on the player's thread, which owns the pin, unless a scrub holds it. Whoever stops it, a pause or media3
-    // itself as the audio focus goes, the pin is put on the frame it stopped on.
     if (generation == standingGeneration()) {
       if (playWhenReady) seeks.started() else seeks.stopped()
     }
@@ -67,12 +44,6 @@ internal class Media3PlayerListener(
     dispatch { status.onPlayWhenReadyChanged(playWhenReady, reason) }
   }
 
-  /**
-   * Mirrors the playhead for as long as the transport is asked to run on a loaded player, buffering or not.
-   *
-   * A composition's clock can run while media3 still reports buffering, as the audio sequence plays ahead of a video
-   * sequence that is not ready yet, so waiting for `isPlaying` would let it run past a loop range unread.
-   */
   private fun followTransport(
     playWhenReady: Boolean,
     playbackState: Int,

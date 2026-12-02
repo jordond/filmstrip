@@ -17,17 +17,11 @@ import java.util.IdentityHashMap
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The media source factory a preview hands `CompositionPlayer`, checked against the one the player builds for itself.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a method name.
- */
 @UnstableApi
 class ChosenTrackSourcesTest {
   private val probe = Media3ExportProbe()
   private val context: Context = probe.context
 
-  // Read off the player's builder, so a media3 release that builds its default differently fails here.
   @Test
   fun anItemWithNoChosenTrackIsBuiltTheWayCompositionPlayerBuildsItsOwn() {
     val supplier =
@@ -42,7 +36,6 @@ class ChosenTrackSourcesTest {
     settingsOf(playerFactory(context, null)) shouldBe own
   }
 
-  // The provider is asked while the source is built, and stops the build there so nothing past it is needed.
   @Test
   fun aSettingHandedToTheFactoryReachesTheSourceOfAnItemWithAChosenTrack() {
     val factory = ChosenTrackMediaSourceFactory(context)
@@ -63,7 +56,6 @@ class ChosenTrackSourcesTest {
     readbackSourceFactory(context) shouldBeSameInstanceAs readbackSourceFactory(context.applicationContext)
   }
 
-  // media3 only lets a source take another trim in place when the trim is cut by the time each frame is shown at.
   @Test
   fun aFrameReadersSourceCutsATrimByTheTimeAFrameIsShownAt() {
     val trimmed = trimmedItem(TRIM_END_MS)
@@ -92,7 +84,6 @@ class ChosenTrackSourcesTest {
     val uri: Uri?,
   ) : RuntimeException()
 
-  // Every field reachable from [root] through media3's own classes, as a primitive value or the class it holds.
   private fun settingsOf(root: Any): Map<String, String> {
     val settings = sortedMapOf<String, String>()
     val seen = IdentityHashMap<Any, Unit>()

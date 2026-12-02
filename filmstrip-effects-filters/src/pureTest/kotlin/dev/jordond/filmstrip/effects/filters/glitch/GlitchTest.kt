@@ -10,9 +10,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import kotlin.test.Test
 
-/**
- * What a [Glitch] declares to the planner, and what its shader carries from the signal.
- */
 class GlitchTest {
   @Test
   fun declaresItsPlaceBeneathOverlaysAndThatItNeedsSdr() {

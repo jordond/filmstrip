@@ -51,15 +51,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A looping clip through the windowed mix: each whole pass decodes once, and a bed keeps its fade and each
- * clip's level in every pass.
- */
 class BrowserMixLoopMediaTest : BrowserMixCase() {
-  // A looping track lays the same clip down over and over, and every pass a window holds whole asks
-  // the source for the same stretch, so the run of them is one decode. A key measured from each
-  // pass's own offset drifts by an ulp between passes and decodes every one of them, which nothing
-  // in the rendered output would show.
   @Test
   fun everyWholePassOfALoopingClipDecodesOnce() =
     runTest {
@@ -81,8 +73,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
         sources.close()
       }
 
-      // Without a tone in the output the decode could have come back empty and been cached as
-      // nothing, which would count one decode and prove nothing.
       val samples = joined(windows)
       val middle = samples.length / 2
       val size = (GAIN_BLOCK.toDouble(DurationUnit.SECONDS) * OUTPUT_RATE).roundToInt()
@@ -92,14 +82,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
       withClue("$LOOP_PASSES passes of one clip cost ${decoded.decodes} decodes") { decoded.decodes shouldBe 1 }
     }
 
-  /**
-   * One trimmed clip on a looping track that opens late, under a track fade written over the whole
-   * run. Every pass has to sound at the level the plan folded for where that pass falls in the
-   * fade, and the run has to stop where the composition does rather than at the end of a pass.
-   *
-   * The two readings inside the ramp sit a quarter and three quarters along it, since a reading at
-   * its midpoint agrees with a curve that is off by a factor as well as with the right one.
-   */
   @Test
   fun aLoopingBedFollowsItsTrackFadeThroughEveryPass() =
     runTest {
@@ -125,9 +107,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
       mix.assertLaysPasses(LoopingCases.BED_LENGTHS)
       mix.faded.length shouldBe framesOf(LoopingCases.PRIMARY_RUN)
 
-      // A planner that restarted the ramp in every pass would fold each of them the same way and
-      // the mix would agree with it, so what says the fade is one ramp over the whole run is that
-      // each pass opens on the gain the pass before it closed on.
       mix.laid.zipWithNext { earlier, later ->
         val closes = earlier.gain.gainAt(earlier.outputDuration)
         val opens = later.gain.gainAt(Duration.ZERO)
@@ -143,14 +122,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
       LoopingCases.BED_READINGS.forEach { assertLevelAt(mix, it.pass, it.into) }
     }
 
-  /**
-   * Two clips on one looping track, told apart by the level the plan folded for each of them. Every
-   * pass lays the loud clip then the quiet one, and the run cuts the loud one short in the last
-   * pass.
-   *
-   * The quiet clip is read in two different passes, which is what separates a track laid pass by
-   * pass from one that played its first pass and stopped.
-   */
   @Test
   fun eachClipOfALoopingBedKeepsItsOwnLevelInEveryPass() =
     runTest {
@@ -183,9 +154,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
       mix.assertLaysPasses(LoopingCases.PAIR_LENGTHS)
       mix.faded.length shouldBe framesOf(LoopingCases.PRIMARY_RUN)
 
-      // Two ways this fails: the bed going silent after its first pass, which the tone reading
-      // catches, and the quiet clip playing over the loud one rather than after it, which reads as
-      // the two summed rather than as the quieter alone and so misses the level the plan folded.
       val readings = LoopingCases.PAIR_READINGS
       val loud = assertLevelAt(mix, readings.first().pass, readings.first().into)
       withClue("the bed went silent at $loud, after its first pass") {
@@ -194,10 +162,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
       readings.drop(1).forEach { assertLevelAt(mix, it.pass, it.into) }
     }
 
-  /**
-   * The bed track as the planner laid it, and that plan mixed twice: once at the gains it folded,
-   * and once with every one of them at unity.
-   */
   private class LaidMix(
     val laid: List<ResolvedClip>,
     val start: Duration,
@@ -206,10 +170,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
     val flat: Float32Array,
   )
 
-  /**
-   * Plans [composition] the way an export does and mixes what it laid, so every expectation below
-   * is the planner's own rather than a number written out again here.
-   */
   private suspend fun mixOf(composition: Composition): LaidMix {
     val lowering =
       BrowserPlanner(listOf(BuiltInEffectResolver())).lower(
@@ -232,10 +192,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
     )
   }
 
-  /**
-   * Pins every laid pass of the bed track by which clip of the track it plays and by the span it
-   * holds, against the run [passesCovering] derives for [lengths] over this mix.
-   */
   private fun LaidMix.assertLaysPasses(lengths: List<Duration>) {
     val expected =
       passesCovering(lengths, duration - start).map { pass ->
@@ -244,15 +200,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
     laid.map { Triple(it.sourceIndex, it.span.start, it.span.endExclusive) } shouldBe expected
   }
 
-  /**
-   * Asserts the gain the mix applied [into] pass [pass] is the one the plan folded there, and hands
-   * back the instant it read so a caller measuring the same place again spells the pass once.
-   *
-   * The instant comes off the slot the planner laid rather than being worked out here. The reading
-   * is the ratio of this mix's block energy to the same block of the same schedule at unity, which
-   * divides the tone, the codec and the resampler back out and leaves the gain. The fixtures carry
-   * one tone between them, so a level is what tells two clips apart here rather than a frequency.
-   */
   private fun assertLevelAt(
     mix: LaidMix,
     pass: Int,
@@ -272,11 +219,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
     return at
   }
 
-  /**
-   * A clip long enough to hold the composition open for the whole run, carrying no audio track of
-   * its own. The fixtures here have one tone between them, so a primary that sounded would be
-   * measured along with the bed rather than under it.
-   */
   private suspend fun silentPrimary(): MediaSource =
     MediaSource.Bytes(makeClip(frames = PRIMARY_FRAMES, frameRate = FrameRate.of(PRIMARY_RATE)))
 
@@ -289,9 +231,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
       .associateWith { source -> prober.probe(source).shouldBeInstanceOf<ProbeResult.Success>().info }
   }
 
-  /**
-   * The same schedule with every laid gain at unity, which is what a reading is divided by.
-   */
   private fun List<ResolvedTrack>.atUnity(): List<ResolvedTrack> =
     map { track ->
       ResolvedTrack(
@@ -335,10 +274,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
     }
   }
 
-  /**
-   * One short window of [source] laid down [LOOP_PASSES] times, the way the planner lays a looping
-   * track, with each pass carrying the slot it was laid at.
-   */
   private fun loopedTrackOf(source: MediaSource): ResolvedTrack {
     var at = Duration.ZERO
     return ResolvedTrack(
@@ -379,9 +314,6 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
     )
   }
 
-  /**
-   * The energy of one block centred on [at], which is what a reading at an instant measures.
-   */
   private fun rmsAt(
     samples: Float32Array,
     at: Duration,
@@ -391,24 +323,15 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
   }
 
   private companion object {
-    // Short enough that several passes of it fit inside one window whole, which is where a repeated
-    // pass is meant to cost nothing, and not a round binary fraction: a key measured from each
-    // pass's own offset lands on the same double for a half second whatever the offset, so a half
-    // second would collapse to one slice however the key was built.
     val LOOP_PASS = 1_700.milliseconds
     const val LOOP_PASSES = 4
 
-    // Which track of the looping cases the bed is, once the planner has laid them.
     const val BED_TRACK = 1
 
-    // Three seconds of bed at thirty frames a second, and a primary long enough to hold the
-    // composition open for the whole run.
     const val BED_FRAMES = 90
     const val PRIMARY_FRAMES = 80
     const val PRIMARY_RATE = 10
 
-    // Enough for the planner to settle on a transcode with a mix, which is the path an export
-    // carrying a bed takes. Nothing here is measured, so the ladder's own picks never show.
     val MIX_DEVICE =
       DeviceCapabilities(
         video =

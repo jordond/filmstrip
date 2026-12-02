@@ -66,13 +66,9 @@ class LoopedReadTest {
     first.shift shouldBe -SEEKING.origin
     val middle = read.passWindow(1).shouldNotBeNull()
     middle.shift shouldBe read.stride - SEEKING.origin
-    // A frame the list hands out at the seek reads as the source time the seek went to.
     (middle.start - middle.shift) shouldBe SEEKING.origin
   }
 
-  // A pass the run cut before its picture has no entry, so the pass after it reads the entry the list holds next.
-  // The end of a pass on the list is the next entry's first frame, so a picture that stops short of the pass has the
-  // end the file gives it written into every pass, the last one included.
   @Test
   fun `a picture that ends short of its pass holds every pass to where the file ends it`() {
     val pictureEnd = 2.seconds
@@ -111,8 +107,6 @@ class LoopedReadTest {
     last.end shouldBe read.stride * 2
   }
 
-  // A pass that opens at the file's start counts from the format's start, which a discontinuous format puts ahead
-  // of the source's own clock. Every frame sits later on the list by that much, and the stride has to hold them.
   @Test
   fun `a source whose seek did not land opens at the file's start and its stride covers the late frames`() {
     val unlanded = PassListing.whole(FORMAT_START, EFFECTIVE_START).read(null)
@@ -123,7 +117,6 @@ class LoopedReadTest {
     read.stride shouldBeGreaterThanOrEqualTo WHOLE_SECONDS - unlanded.origin + STRIDE_GUARD
     val second = read.passWindow(1).shouldNotBeNull()
     second.shift shouldBe read.stride - unlanded.origin
-    // The source's last tick still lands inside its own pass.
     (WHOLE_SECONDS - unlanded.origin) shouldBeLessThan read.stride
   }
 
@@ -167,7 +160,6 @@ class LoopedReadTest {
     picture.passWindow(1)!!.nodes().map { it.name } shouldBe listOf("trim", "setpts")
   }
 
-  // A millisecond clock names a packet's first sample to within 44 samples at 44.1 kHz, a 90 kHz one exactly.
   @Test
   fun `a sound seeks like the picture only when its clock counts every sample`() {
     soundRelInOf(AudioStart(1, Duration.ZERO, countsEverySample = true), 40_370.milliseconds) shouldBe 40.seconds

@@ -8,12 +8,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.math.ceil
 import kotlin.test.Test
 
-/**
- * Which lines each tile of the browser's text raster draws.
- *
- * A tile draws only the lines whose glyphs can reach it, so the ranges stay near one tile tall however many lines the
- * text holds, and text drawn in many tiles matches it drawn in one.
- */
 class WebTextCullingTest {
   @Test
   fun eachTileTakesOnlyTheLinesThatReachIt() {
@@ -87,7 +81,6 @@ class WebTextCullingTest {
   private companion object {
     val FRAME = Size(1280, 720)
 
-    // A fractional advance and baseline, so line tops fall between rows and land on both sides of a tile edge.
     const val LINES = 100_000
     const val TILE = 2048
     const val ADVANCE = 10.75
@@ -95,7 +88,6 @@ class WebTextCullingTest {
     const val REACH_UP = 9.25
     const val REACH_DOWN = 3.5
 
-    // Stacked combining marks, a ring above a capital, descenders, CJK and an emoji, each reaching past its line box.
     val OVERHANGING =
       listOf(
         "Z̷̡͎͑̈́a͛͂l̷g̓o",
@@ -106,7 +98,6 @@ class WebTextCullingTest {
       ).joinToString("\n")
     val SEAM_STYLE = TextStyle(fontSize = 0.06f, maxWidth = 1f)
 
-    // Small and dividing neither side evenly, so tile edges cross every line and the marks above and below it.
     val SEAM_TILE_SIDES = listOf(7, 13)
 
     val LONG_STYLE = TextStyle(fontSize = 0.01f)

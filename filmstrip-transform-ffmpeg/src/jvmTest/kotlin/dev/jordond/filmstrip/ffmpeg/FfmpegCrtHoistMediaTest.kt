@@ -19,9 +19,6 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A look every clip runs moves past the join only where it writes the same samples there.
- */
 class FfmpegCrtHoistMediaTest {
   private val draw = FilterFrames()
 

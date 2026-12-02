@@ -16,11 +16,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlin.time.Duration
 
-/**
- * The shape of the composition rather than the composition itself: every track with where it starts and how it
- * loops and fades, and every clip on it with its cut, pace, fades, level and effects. Sources are named by
- * [redactedName], so no path reaches the report.
- */
 internal fun Composition.asJson(): JsonObject =
   buildJsonObject {
     putJsonArray("tracks") { tracks.forEach { add(it.asJson()) } }
@@ -29,20 +24,11 @@ internal fun Composition.asJson(): JsonObject =
     put("durationMs", duration?.inWholeMilliseconds)
   }
 
-/**
- * The id of every effect in the composition, whole-edit ones first, then each track's and each clip's in order.
- */
 internal fun Composition.effectIds(): List<String> = allEffects().map { it.id.value }
 
-/**
- * Every effect in the composition, whole-edit ones first, then each track's and each clip's in order.
- */
 internal fun Composition.allEffects(): List<EffectSpec> =
   effects + tracks.flatMap { track -> track.effects + track.clips.flatMap { it.effects } }
 
-/**
- * One line a track and one a clip, for the report a human reads. A field left at its default is left out.
- */
 internal fun Composition.trackLines(): List<String> =
   tracks.flatMapIndexed { index, track ->
     val heading =

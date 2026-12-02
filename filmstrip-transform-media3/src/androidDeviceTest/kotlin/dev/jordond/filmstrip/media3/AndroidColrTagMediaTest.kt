@@ -18,16 +18,6 @@ import java.io.File
 import java.io.RandomAccessFile
 import kotlin.test.Test
 
-/**
- * What Android reads back from a file whose `colr` box states BT.709 primaries beside the BT.601 matrix.
- *
- * `MediaFormat` has no color standard for that pair. `MediaExtractor` reports it as [BT709_PRIMARIES_BT601_MATRIX],
- * outside every `MediaFormat` constant, and filmstrip's probe reads that as [ColorSpace.Unknown]. The file is an
- * export whose `colr` box is rewritten in place.
- *
- * Measured on API 31, 32 and 36, and skipped on any other level. Skipped when the fixtures are absent, as in
- * [AndroidExportMediaTest].
- */
 class AndroidColrTagMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -45,7 +35,6 @@ class AndroidColrTagMediaTest {
       probe.infoOf(MediaSource.of(patched.path)).video?.colorSpace shouldBe ColorSpace.Unknown
     }
 
-  // Rewrites the primaries and matrix of the first nclx colr box in place, keeping its transfer and range.
   private fun patchColr(
     file: File,
     primaries: Int,
@@ -72,7 +61,6 @@ class AndroidColrTagMediaTest {
     at: Int,
   ): Boolean = tag.indices.all { this[at + it] == tag[it] }
 
-  // The framework extractor, since media3's folds the NTSC and PAL standards into one BT.601 color space.
   private fun colorStandardOf(video: File): Int {
     val extractor = MediaExtractor()
     try {
@@ -93,7 +81,6 @@ class AndroidColrTagMediaTest {
     const val BT709_PRIMARIES_BT601_MATRIX = 86
     val MEASURED = setOf(31, 32, 36)
 
-    // Counted from the colr type: the nclx tag, then primaries, transfer and matrix of two bytes each and a range byte.
     val COLR = "colr".toByteArray()
     val NCLX = "nclx".toByteArray()
     const val PRIMARIES_OFFSET = 8

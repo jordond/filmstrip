@@ -12,9 +12,6 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 
-/**
- * The 720p H.264 output at 30 fps a preview invocation test lowers for.
- */
 internal val PREVIEW_OUTPUT: OutputFormat =
   OutputFormat(
     size = Size(1280, 720),
@@ -28,9 +25,6 @@ internal val PREVIEW_OUTPUT: OutputFormat =
     container = Container.Mp4,
   )
 
-/**
- * A toolchain on ffmpeg 9 with libx264 and no filters probed.
- */
 internal val PREVIEW_TOOLCHAIN: Toolchain =
   Toolchain(
     ffmpeg = "ffmpeg",

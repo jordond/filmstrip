@@ -14,9 +14,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * HEIF stills written with a thumbnail item ahead of their primary item, read back through core's own readers.
- */
 class HeifThumbnailTest {
   private val heic = ColorPictures.HEIC_NCLX_BT709_LIMITED
   private val avif = ColorPictures.NCLX_BT709_LIMITED
@@ -59,7 +56,6 @@ class HeifThumbnailTest {
     withClue("a PNG") { heifPrimaryGrid(PNG_SIGNATURE).shouldBeNull() }
   }
 
-  // A profile is compared by identity, so only the stills described by code points or by nothing are held equal.
   @Test
   fun aThumbnailLeavesThePrimaryItemsColorWhereCoreReadsIt() {
     for (picture in ColorPictures.HEICS_WITH_SIGNAL_VARIANTS.filter { it.profile == null }) {

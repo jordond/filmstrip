@@ -21,13 +21,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.test.Test
 
-/**
- * A rotation that is not a quarter turn, drawn by media3 onto the frame the planner sized for it.
- *
- * Every expected pixel is read off an export of the same clip with no rotation, at the point a counter-clockwise turn
- * about the centre carries there, so the encoder and the 4:2:0 round trip sit on both sides of the comparison. A turn
- * the wrong way, about the wrong point or onto a frame shrunk or cut to fit reads another part of the picture.
- */
 class AndroidRotateMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -88,7 +81,6 @@ class AndroidRotateMediaTest {
     }
   }
 
-  // A patch a few pixels in from each corner, so the read is the corner's own pixels rather than the encoder's edge.
   private fun corners(frame: Size): List<Point> {
     val near = EDGE.toDouble()
     val farX = (frame.width - EDGE - SIDE).toDouble()
@@ -101,8 +93,6 @@ class AndroidRotateMediaTest {
     val y: Double,
   )
 
-  // A counter-clockwise turn about the centre, on a frame whose y axis points down. A point the turn carries to
-  // (u', v') from the frame's centre came from (u' cos - v' sin, u' sin + v' cos) from the source's.
   private class Turn(
     degrees: Int,
     val source: Size,
@@ -128,9 +118,6 @@ class AndroidRotateMediaTest {
         at.y in margin.toDouble()..(source.height - margin).toDouble()
     }
 
-    // Points on a grid over the frame's lower right quarter, nearest the corner first, that the turn carries inside
-    // the source and whose source pixels are flat around them, so the resampling a turn does cannot move what they
-    // read. The first two are enough to tell a frame shrunk to fit from one drawn at the source's own scale.
     fun flatPoints(plain: Bitmap): List<Point>? =
       (STEPS downTo 1)
         .flatMap { row ->
@@ -150,10 +137,8 @@ class AndroidRotateMediaTest {
     const val FLAT = 12
     const val STEPS = 8
 
-    // Summed across the three channels, for the two encodes behind the comparison and the turn's own resampling.
     const val DRIFT = 36
 
-    // The encoder's black, with room for the 4:2:0 round trip at the edge of the picture.
     const val BLACK = 24
 
     fun Bitmap.patch(at: Point): Triple<Int, Int, Int> {

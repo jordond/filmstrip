@@ -4,17 +4,7 @@ import dev.jordond.filmstrip.test.HeifStills.box
 import dev.jordond.filmstrip.test.HeifStills.int32
 import dev.jordond.filmstrip.test.HeifStills.uInt16
 
-/**
- * Writes `irot` and `imir` properties onto the primary item of a HEIF file a test already has.
- *
- * It walks `meta` to `pitm`, `iloc` and `iprp`, appends the properties to `ipco`, associates them with the primary item
- * in `ipma`, grows every box around them and moves the `iloc` extents that sit past `meta`.
- */
 internal object HeifOrientation {
-  /**
-   * [heif] with an `irot` of [quarterTurns] and an `imir` of [mirrorAxis] on its primary item, as
-   * [OrientedPictures.taggedHeif] describes it.
-   */
   fun tagged(
     heif: ByteArray,
     quarterTurns: Int?,
@@ -31,11 +21,6 @@ internal object HeifOrientation {
     return withProperties(heif, added, unturned = true)
   }
 
-  /**
-   * [heif] with [added] appended to `ipco` in this order and associated as essential at the end of the primary item's
-   * `ipma` entry, as [OrientedPictures.heifWithProperties] describes it. When [unturned] is set the primary item may
-   * not carry `irot` or `imir` already.
-   */
   fun withProperties(
     heif: ByteArray,
     added: List<ByteArray>,
@@ -112,8 +97,6 @@ internal object HeifOrientation {
     throw IllegalArgumentException("The ipma has no entry for primary item $item.")
   }
 
-  // Moves every iloc extent that a reader finds at or past [from] in the file by [by] bytes, through its base offset
-  // when it has one there, and through the extent's own offset otherwise.
   private fun ByteArray.moveExtents(
     iloc: Box,
     from: Int,
@@ -203,7 +186,6 @@ internal object HeifOrientation {
   private fun List<Box>.named(type: String): Box =
     singleOrNull { it.type == type } ?: throw IllegalArgumentException("A HEIF needs one $type box.")
 
-  // A box's type, where its header starts, where its payload starts and where it ends.
   private class Box(
     val type: String,
     val start: Int,
@@ -211,8 +193,6 @@ internal object HeifOrientation {
     val end: Int,
   )
 
-  // The primary item's ipma entry: where its association count sits, where its associations end and the property
-  // indices they name.
   private class IpmaEntry(
     val box: Box,
     val wide: Boolean,
@@ -223,7 +203,6 @@ internal object HeifOrientation {
 
   private const val BOX_HEADER_BYTES = 8
 
-  // A box whose four byte size is 1 carries its size in the eight bytes after its type, as ImageIO writes mdat.
   private const val LARGE_SIZE = 1
   private const val LARGE_SIZE_BYTES = 8
   private const val LARGE_BOX_HEADER_BYTES = BOX_HEADER_BYTES + LARGE_SIZE_BYTES

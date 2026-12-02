@@ -38,15 +38,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Overlays drawn over a blurred fill, exported for real.
- *
- * A blurred fill is composited in before the composition's own effects run, so every overlay step
- * works on a frame that already covers the output. These check that a composition overlay still
- * draws into a bar, and that a clip overlay pushed past its clip's edge is cut there instead of
- * moving the clip over. The bar has no color of its own to predict, so what it should read comes
- * from the same letterbox exported with no overlay at all.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleBlurredFillOverlayHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -75,9 +66,6 @@ class AppleBlurredFillOverlayHardwareTest {
       listOf(plain, box).forEach { remove(it.path) }
     }
 
-  // Half the badge is pushed off the clip's own frame. Were the step not cut back, the clip would
-  // grow by that half and be laid in wider, so the off half would land in the bar and the picture
-  // would slide right by half of what it grew.
   @Test
   fun `cuts a clip overlay pushed off its clip at the clip's edge over a blurred bar`() =
     runTest(timeout = TIMEOUT) {
@@ -100,8 +88,6 @@ class AppleBlurredFillOverlayHardwareTest {
       val bare = frameOf(plain.path, MIDDLE)
       val drawn = frameOf(box.path, MIDDLE)
 
-      // The picture spans the output's full height, so a clip's y is the output's y and only x moves.
-      // Read halfway between the clip's left edge and the badge's right edge.
       assertClose(drawn.average(box.bar + rect.right * box.picture / 2f, rect.middleY), RED, "the badge on the clip")
       val beside = box.bar + rect.left * box.picture / 2f
       assertClose(drawn.average(beside, rect.middleY), bare.average(beside, rect.middleY), "the bar beside it")
@@ -120,11 +106,6 @@ class AppleBlurredFillOverlayHardwareTest {
       listOf(plain, box).forEach { remove(it.path) }
     }
 
-  /**
-   * Exports [portrait] letterboxed into a landscape frame over a blurred fill, with the overlays given.
-   *
-   * [overlay] goes on the composition and [clipOverlay] on the clip.
-   */
   private suspend fun letterboxed(
     portrait: String,
     name: String,
@@ -153,9 +134,6 @@ class AppleBlurredFillOverlayHardwareTest {
     return Letterbox(output, size, source.width.toFloat() / source.height * size.height / size.width)
   }
 
-  /**
-   * A letterboxed export, where [picture] is the share of the output's width the clip covers.
-   */
   private class Letterbox(
     val path: String,
     val size: Size,
@@ -195,7 +173,6 @@ class AppleBlurredFillOverlayHardwareTest {
     val MIDDLE = CLIP / 2
     const val CLIP_BADGE_SCALE = 0.5f
 
-    // Read well below the badge, across the picture's width, where only the clip's own pixels land.
     const val PICTURE_ROW = 0.75f
     val PICTURE_POINTS = BAR_CENTRES
 

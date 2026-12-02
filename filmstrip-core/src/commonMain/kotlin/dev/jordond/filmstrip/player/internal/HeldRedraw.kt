@@ -8,15 +8,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
-/**
- * Draws the frame a preview is holding again, once every interval, for as long as it is asked to.
- *
- * A paused preview shows one frame and draws nothing new. An effect that says `redrawsWhileHeld` moves with the
- * preview's clock instead of the playhead, so the held frame is drawn again each time a frame would have been shown.
- *
- * @param scope Where the redraws run, on the dispatcher the engine is confined to.
- * @param redraw Draws the held frame again.
- */
 internal class HeldRedraw(
   private val scope: CoroutineScope,
   private val redraw: () -> Unit,
@@ -24,9 +15,6 @@ internal class HeldRedraw(
   private var job: Job? = null
   private var running: Duration? = null
 
-  /**
-   * Redraws every [interval] from now on, or stops when it is null. An interval already running carries on.
-   */
   fun sync(interval: Duration?) {
     if (interval == running && (interval == null || job?.isActive == true)) return
     job?.cancel()

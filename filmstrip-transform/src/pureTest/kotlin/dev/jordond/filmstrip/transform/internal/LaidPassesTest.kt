@@ -13,10 +13,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one derivation of a repeat schedule, which every backend consumes through the laid list the
- * planner builds from it.
- */
 class LaidPassesTest {
   @Test
   fun `passes laid from output lengths at speed tile the output run`() {
@@ -31,8 +27,6 @@ class LaidPassesTest {
 
   @Test
   fun `a run lays a whole pass for every length that fits and cuts the last`() {
-    // Two and a half lengths of room is two whole passes and a cut one, which is what tells this
-    // apart from a schedule that rounds the run up or drops what will not fit whole.
     val passes = passesCovering(listOf(1.seconds), 2_500.milliseconds)
 
     passes.size shouldBe 3
@@ -42,8 +36,6 @@ class LaidPassesTest {
 
   @Test
   fun `the passes fill exactly what they were given`() {
-    // Anything longer would run the track past the composition, which is the overrun this exists to
-    // stop.
     passesCovering(listOf(1.seconds), 2_600.milliseconds)
       .fold(Duration.ZERO) { total, pass -> total + pass.length } shouldBe 2_600.milliseconds
   }
@@ -73,9 +65,6 @@ class LaidPassesTest {
     passes.map { it.length } shouldBe lengths
   }
 
-  // The four backend suites build the looping cases from LoopingCases and assert against whatever
-  // this function derives for them, so a change to a shared figure has to land somewhere that spells
-  // the schedule out. Case one is spelled out on the composition clock in ExportPlannerTest.
   @Test
   fun `case two of the looping suite alternates its two clips until the run is covered`() {
     val passes = passesCovering(LoopingCases.PAIR_LENGTHS, LoopingCases.PRIMARY_RUN - LoopingCases.PAIR_START)
@@ -114,9 +103,6 @@ class LaidPassesTest {
       listOf(1_500.milliseconds, 1_500.milliseconds, 1_500.milliseconds, 800.milliseconds)
   }
 
-  // A 1.7 second pass is forty two and a half slots at 25 frames a second, so every other boundary
-  // falls on a half. Rounding each pass's length rather than its boundaries drifts a slot every two
-  // passes, which this run is long enough to show.
   @Test
   fun `passes laid end to end cover slots that meet and add up to where the run ends`() {
     val fill = 7_300.milliseconds
@@ -139,9 +125,6 @@ class LaidPassesTest {
     passesCovering(listOf(1.seconds), -1.seconds).shouldBeEmpty()
   }
 
-  // The planner refuses against the count before it lays anything, so the two have to agree over a
-  // run that cuts its last pass, one that ends on it, runs holding more than one clip, and a run
-  // carrying an entry of no length, which is laid as a pass that moves the offset nowhere.
   @Test
   fun `the count agrees with what laying the same run gives`() {
     listOf(
@@ -156,8 +139,6 @@ class LaidPassesTest {
     }
   }
 
-  // A count read a pass out either refuses a composition that would have laid or lays one that
-  // should have been refused, so the middle of the range is not enough on its own.
   @Test
   fun `the count is exact either side of the ceiling`() {
     val pass = 50.milliseconds

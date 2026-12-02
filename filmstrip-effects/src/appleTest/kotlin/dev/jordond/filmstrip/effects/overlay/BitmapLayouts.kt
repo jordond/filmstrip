@@ -22,17 +22,8 @@ import platform.CoreGraphics.kCGBitmapByteOrder16Little
 import platform.CoreGraphics.kCGBitmapByteOrder32Little
 import platform.CoreGraphics.kCGBitmapFloatComponents
 
-/**
- * The stored layouts the overlay raster's bitmap route is checked against, each a texel repeated over a small image
- * with the straight color it holds.
- *
- * Tests import these by name.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal object BitmapLayouts {
-  /**
-   * One stored layout, [texel] repeated over a four by two image, and the straight color it holds from 0 to 1.
-   */
   class Layout(
     val name: String,
     val grey: Boolean,
@@ -41,9 +32,6 @@ internal object BitmapLayouts {
     val texel: ByteArray,
     val straight: List<Double> = emptyList(),
   ) {
-    /**
-     * The image this layout stores, its samples read in [colors], or in device grey or RGB when that is null.
-     */
     fun image(colors: CGColorSpaceRef? = null): CGImageRef {
       val bytes = ByteArray(texel.size * WIDTH * HEIGHT) { texel[it % texel.size] }
       val data = bytes.usePinned { CFDataCreate(null, it.addressOf(0).reinterpret(), bytes.size.toLong()) }
@@ -100,10 +88,6 @@ internal object BitmapLayouts {
   private val PREMULTIPLIED_FLOATS =
     CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value or kCGBitmapByteOrder32Little or kCGBitmapFloatComponents
 
-  /**
-   * Every layout the bitmap route reads, grey ones first, so an RGB layout read after one would show a grey layout
-   * left behind.
-   */
   val ALL =
     listOf(
       Layout("L8", true, 8, CGImageAlphaInfo.kCGImageAlphaNone.value, bytes(153), List(3) { eight(153) } + 1.0),
@@ -193,7 +177,6 @@ internal object BitmapLayouts {
         16,
         CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value or kCGBitmapByteOrder16Little or
           kCGBitmapFloatComponents,
-        // 0.375, 0.25, 0.125 and 0.5 as halves.
         little16(0x3600, 0x3400, 0x3000, 0x3800),
         listOf(0.75, 0.5, 0.25, 0.5),
       ),
@@ -205,7 +188,6 @@ internal object BitmapLayouts {
         little32(0.375f, 0.25f, 0.125f, 0.5f),
         listOf(0.75, 0.5, 0.25, 0.5),
       ),
-      // A color with no alpha under it, which divides to more than 1 unless the read writes it black.
       Layout(
         "RGBA floats premultiplied transparent",
         false,

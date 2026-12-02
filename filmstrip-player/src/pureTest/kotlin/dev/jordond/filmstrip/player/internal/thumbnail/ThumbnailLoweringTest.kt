@@ -11,9 +11,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * How a thumbnail's lowering still answers its request when part of the lowering throws instead of refusing.
- */
 class ThumbnailLoweringTest {
   @Test
   fun `a lowering that answers is handed back as it is`() =

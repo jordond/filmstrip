@@ -47,13 +47,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A strip frame asked for inside a gap in the timeline, which has to be the frame the export writes there.
- *
- * The export paints the composition's fill across a gap and draws the composition's overlays over it, so a tile there
- * reads the fill and the overlay rather than whichever clip sits nearest. Every color is read off the fill or the
- * badge the case painted, and every position off the overlay's own placement.
- */
 class AndroidThumbnailGapMediaTest {
   @Test
   fun aThumbnailInsideALeadingGapReadsTheFill() =
@@ -92,8 +85,6 @@ class AndroidThumbnailGapMediaTest {
       }
     }
 
-  // A lookup table profile is one Android's decoder converts when it is left in, so the tile has to read the color
-  // the profile gives the picture rather than the platform's own conversion of it.
   @Test
   fun aThumbnailInsideALeadingGapDrawsATaggedOverlayInItsProfileColor() =
     contractTest { scope ->
@@ -149,10 +140,6 @@ class AndroidThumbnailGapMediaTest {
       }
     }
 
-  /**
-   * The bar that holds a thumbnail to the export has to turn away the frames either side of it, or a thumbnail one
-   * frame out would pass. Nothing here dims the picture, since the grain is what tells two frames of the fixture apart.
-   */
   @Test
   fun aThumbnailInsideTheClipFailsTheEncodedBarAgainstTheFramesEitherSideOfIt() =
     contractTest { scope ->
@@ -194,7 +181,6 @@ class AndroidThumbnailGapMediaTest {
     revision: Long,
   ) = ThumbnailRequest(composition, position, FIXTURE_FRAME.height, revision, precise = true)
 
-  // The fixture clip waits GAP_LENGTH on its track, so the video opens on a gap the fill covers.
   private fun lateComposition(effects: List<EffectSpec> = emptyList()): Composition =
     Composition(
       tracks =
@@ -219,7 +205,6 @@ class AndroidThumbnailGapMediaTest {
     val GAP_LENGTH = 1.seconds
     val IN_GAP = 400.milliseconds
 
-    // Two authored colors, far apart on red and blue.
     const val FILL_ARGB = AuthoredColors.MID_GREY
     val FILL_RGB = AuthoredColors.channelsOf(FILL_ARGB)
     const val BADGE_ARGB = AuthoredColors.MID_GREEN
@@ -231,15 +216,11 @@ class AndroidThumbnailGapMediaTest {
     const val BADGE_SCALE = 0.25f
     const val PNG_QUALITY = 100
 
-    // Close to the top start corner, clear of the edge row a resize can blend.
     const val CORNER_FRACTION = 0.05f
     const val HALF = 0.5f
   }
 }
 
-/**
- * The red, green and blue codes at a point given as a fraction of this frame's width and height.
- */
 private fun TestFrame.colorAt(
   fx: Float,
   fy: Float,
@@ -250,10 +231,6 @@ private fun TestFrame.colorAt(
   return List(RGB) { pixels[offset + it].toInt() and BYTE_MASK }
 }
 
-/**
- * Holds every channel within [AuthoredColors.TOLERANCE] of [expected], so a reading of the nearest clip, or a color
- * managed move of the authored codes, fails.
- */
 private infix fun List<Int>.shouldBeCloseTo(expected: List<Int>) {
   val within = zip(expected).all { (read, want) -> abs(read - want) <= AuthoredColors.TOLERANCE }
   if (!within) fail("read $this, expected $expected within ${AuthoredColors.TOLERANCE}")

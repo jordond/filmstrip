@@ -23,14 +23,9 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.DurationUnit
 
-/**
- * Reads a [Vhs] on a clip beside a clear bar of its canvas against [TapePictureSignal.pixelAt].
- */
 class FfmpegVhsBarEdgeMediaTest {
   private val draw = FilterFrames()
 
-  // The canvas holds clear bars either side of the picture, so the slid read beside one weighs by alpha, and alpha
-  // itself mixes the two columns either side. Luma is read since 4:2:0 holds one chroma sample across that edge.
   @Test
   fun `a clip vhs read between the picture and a clear bar weighs by alpha`() =
     runBlocking<Unit> {

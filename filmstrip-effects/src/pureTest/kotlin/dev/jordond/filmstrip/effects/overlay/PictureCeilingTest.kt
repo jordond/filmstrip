@@ -7,10 +7,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Where a text raster stops fitting under the picture ceiling, counted with the band held on the way and the floats an
- * HDR frame draws it from.
- */
 class PictureCeilingTest {
   @Test
   fun aSixteenBitRasterFitsAtTheCeilingAndNotOneTexelPast() {

@@ -41,15 +41,8 @@ public class Contrast(
  */
 public fun EffectsBuilder.contrast(factor: Float): EffectsBuilder = add(Contrast(factor))
 
-/**
- * The gain a backend actually applies, computed here so all four apply the same number.
- */
 internal val Contrast.gain: Float get() = factor.coerceAtLeast(0f)
 
-/**
- * The matrix behind a contrast: each channel scaled by the gain, with the bias that keeps mid grey
- * where it was.
- */
 internal val Contrast.matrix: ColorMatrix
   get() {
     val bias = MID_GREY * (1f - gain)

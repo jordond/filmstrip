@@ -45,20 +45,12 @@ import platform.Foundation.NSNull
 import platform.Foundation.NSURL
 import kotlin.math.abs
 
-/**
- * One frame of an SDR file as the BT.709 codes it was written with, each channel a fraction of one.
- *
- * The reader hands back the file's YCbCr converted straight to RGB, with no colour management on the way.
- */
 internal class CodeFrame(
   val width: Int,
   val height: Int,
   private val bgra: ByteArray,
   private val rowBytes: Int,
 ) {
-  /**
-   * The mean code of the [READ_SIZE] square centred at ([xFraction], [yFraction]) from the top left.
-   */
   fun at(
     xFraction: Float,
     yFraction: Float,
@@ -87,9 +79,6 @@ internal class CodeFrame(
   }
 }
 
-/**
- * The first [count] frames of the SDR file at [path], in the order they are shown.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun codeFramesOf(
   path: String,
@@ -137,18 +126,12 @@ private fun CVPixelBufferRef.toCodeFrame(): CodeFrame {
   }
 }
 
-/**
- * Frame [index] of [graph] as its video composition renders it, before any encoder has touched it.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun renderedFrameOf(
   graph: AvComposition,
   index: Int,
 ): CodeFrame = renderedFrameOf(graph.composition, graph.videoComposition, index)
 
-/**
- * Frame [index] of [asset] as [composition] renders it, before any encoder has touched it.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun renderedFrameOf(
   asset: AVAsset,
@@ -177,9 +160,6 @@ internal fun renderedFrameOf(
   }
 }
 
-/**
- * What [read] makes of the first frame of the SDR file at [path], decoded to the buffers a tone mapped plan reads.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun <T> firstFrameOf(
   path: String,
@@ -195,10 +175,6 @@ internal fun <T> firstFrameOf(
   }
 }
 
-/**
- * The signal the first frame of the HDR file at [path] carries at its centre, read the way the tone map's head reads
- * it.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun signalAtCentreOf(path: String): Rgb {
   val (reader, output) = readerOf(path, kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange.toInt())
@@ -213,9 +189,6 @@ internal fun signalAtCentreOf(path: String): Rgb {
   }
 }
 
-/**
- * This image's centre pixel as Core Image writes it into [space], or as it stands with no space at all.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.pixelAtCentre(space: platform.CoreGraphics.CGColorSpaceRef?): Rgb {
   val texel = FloatArray(TEXEL)
@@ -233,9 +206,6 @@ internal fun CIImage.pixelAtCentre(space: platform.CoreGraphics.CGColorSpaceRef?
   return Rgb(texel[0].toDouble(), texel[1].toDouble(), texel[2].toDouble())
 }
 
-/**
- * Asserts [actual] sits within [tolerance] 8-bit codes of [expected] on every channel.
- */
 internal fun assertCodes(
   actual: Rgb,
   expected: Rgb,
@@ -248,40 +218,15 @@ internal fun assertCodes(
   }
 }
 
-/**
- * What the shared curve puts [transfer]'s graded fixture at, read off the fixture itself.
- */
 internal fun curveOfFixture(transfer: HdrTransfer): Rgb =
   toneMappedSdr(transfer, signalAtCentreOf(hdrFixture(transfer)))
 
 private fun Rgb.inCodes(): List<Double> = listOf(r * MAX_CODE, g * MAX_CODE, b * MAX_CODE)
 
-/**
- * What every backend's tone map meets against `toneMappedSdr`, in 8-bit codes.
- */
 internal const val TONE_MAP_TOLERANCE_CODES = 2.0
 
-/**
- * What a colour read back out of a written file meets, in 8-bit codes.
- *
- * Measured over every encoded colour read in the Apple tone map, ladder, SD colour, film, CRT and LUT tests on a
- * MacBook Pro with an M4 Max (Mac16,5), twice on macOS 26.6.2 through the hardware VideoToolbox encoder and twice on
- * the iOS 27.0 simulator through its software encoder, whose reads repeat exactly. The ladder test runs on macOS only.
- * The largest on macOS is 4.42 codes, a film glow's red over a flat grey, which leaves a margin of 0.58. The largest on
- * the simulator is 4.06 codes, an SMPTE C bar written as BT.709. One 8-bit Cr step in the written H.264 moves red by
- * 1.8 codes, so a colour rounds further in the encoder than a grey does.
- */
 internal const val WRITTEN_COLOUR_CODES = 5.0
 
-/**
- * What a luma read, or a mean of the three channels, read back out of a written file meets, in 8-bit codes.
- *
- * Measured over the film glow's luma and the VHS channel means on a MacBook Pro with an M4 Max (Mac16,5), once on macOS
- * 26.6.2 and twice on the iOS 27.0 simulator, whose reads repeat exactly. The largest on macOS is 1.13 codes, a VHS
- * frame over a tone mapped HLG clip. The largest on the simulator is 1.26 codes, a VHS frame over a tone mapped PQ
- * clip, which leaves a margin of 0.24. Luma is carried at full resolution in the written H.264, and a mean of the
- * channels follows it, so either rounds less than one colour does.
- */
 internal const val WRITTEN_LUMA_CODES = 1.5
 
 private const val MAX_CODE = 255.0

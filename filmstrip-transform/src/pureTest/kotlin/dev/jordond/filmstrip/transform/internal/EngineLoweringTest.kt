@@ -31,9 +31,6 @@ private val NO_GRADE: suspend (
   ExportSpec,
 ) -> ExportGrade = { _, _ -> ExportGrade.Settled(ResolvedHdr.Keep) }
 
-/**
- * Lowerings of one engine run one at a time, so a resolver's prepared reads belong to the lowering drawing them.
- */
 class EngineLoweringTest {
   private val composition = Composition(emptyList())
   private val spec = ExportSpec()

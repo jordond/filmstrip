@@ -55,16 +55,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which source frame each output slot of an AVFoundation export shows, read off a clip that stamps its own index into
- * every frame.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleShownFrameMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
-  // 29.97 fps puts every frame but the first between two ticks, and the trim opens a quarter of a frame in, so on some
-  // slots the nearest frame is the one after the frame at or before the slot's source time.
   @Test
   fun `every slot at speed shows the nearest frame of a source between two ticks`() =
     runTest(timeout = TIMEOUT) {
@@ -93,8 +87,6 @@ class AppleShownFrameMediaTest {
       remove(written)
     }
 
-  // Frames 20, 50 and 30 ms apart in turn, so no one rate reads every slot's nearest frame and the slots split into
-  // many rows, each read on its own.
   @Test
   fun `every slot at speed shows the nearest frame of a source at a varying rate`() =
     runTest(timeout = TIMEOUT) {
@@ -116,8 +108,6 @@ class AppleShownFrameMediaTest {
       remove(written)
     }
 
-  // 24 fps into 30 at speed 1 puts four of every five slots between two frames, so on some slots the nearest frame is
-  // the one after the frame at or before the slot's time.
   @Test
   fun `every slot at speed 1 shows the nearest frame of a source at an unlike rate`() =
     runTest(timeout = TIMEOUT) {
@@ -128,7 +118,6 @@ class AppleShownFrameMediaTest {
       remove(written)
     }
 
-  // A BT.601 matrix sends the plan through the compositor, which draws the frame AVFoundation hands it for each slot.
   @Test
   fun `every slot at speed 1 through the sd compositor shows the nearest frame of a source at an unlike rate`() =
     runTest(timeout = TIMEOUT) {
@@ -139,8 +128,6 @@ class AppleShownFrameMediaTest {
       remove(written)
     }
 
-  // A tone mapped frame carries no index that reads back, so the frame each slot shows is read off the laid segments.
-  // The 30 fps source into 24 puts three of every four slots between two frames.
   @Test
   fun `every slot at speed 1 through the tone map lays the nearest frame of a source at an unlike rate`() =
     runTest(timeout = TIMEOUT) {
@@ -166,9 +153,6 @@ class AppleShownFrameMediaTest {
         nearestFrames(times, targets)
     }
 
-  // A 30 fps source at the two NTSC rates, at speed 1 and at twice its speed, checked on every slot through the middle.
-  // 30 fps into 30000/1001 drifts a thousandth of a frame a slot, so a slot past the middle reads a later frame than
-  // its index, and into 24000/1001 most slots sit between two frames.
   @Test
   fun `every slot at an NTSC rate shows the nearest frame of a whole rate source`() =
     runTest(timeout = TIMEOUT) {
@@ -189,7 +173,6 @@ class AppleShownFrameMediaTest {
       remove(written)
     }
 
-  // Exports written at speed 1 and checks every slot shows its nearest frame, on the route asked for.
   private suspend fun shownAtSpeedOne(
     written: String,
     throughCompositor: Boolean,
@@ -235,7 +218,6 @@ class AppleShownFrameMediaTest {
       .tracksWithMediaType(AVMediaTypeVideo)
       .single() as AVAssetTrack
 
-  // The source frame the video track's segments show at time, the last of times at or before where it reads.
   private fun AvComposition.laidFrameAt(
     time: Duration,
     times: List<Duration>,
@@ -292,7 +274,6 @@ class AppleShownFrameMediaTest {
     targets: List<Duration>,
   ): List<Int> = targets.map { checkNotNull(nearestSourceFrame(times, it)) }
 
-  // The frame each slot shows of an export of written, cut to trim and played at speed.
   private suspend fun shownFrames(
     written: String,
     trim: TimeRange,
@@ -303,15 +284,12 @@ class AppleShownFrameMediaTest {
     val output = TestScratch.directory + "filmstrip-apple-shown-$speed-${rate.numerator}-${rate.denominator}.mp4"
     exported(composition, output, rate)
     val slots = slotsOf(trim, speed, rate)
-    // A slot at a rate the timescale does not divide is written up to a tick after its own time, so each is read at
-    // the time its frame was written.
     val written = assertOnTheGrid(output, slots.last + 1, rate)
     val shown = slots.map { frameIndexOf(frameOf(output, written[it.toInt()])) }
     remove(output)
     return shown
   }
 
-  // The file holds one frame on each of slots, each within a tick of its slot's time. Gives the times they sit at.
   private fun assertOnTheGrid(
     output: String,
     slots: Long,

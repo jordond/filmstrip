@@ -23,11 +23,6 @@ import dev.jordond.filmstrip.sample.ui.SampleTheme
 import dev.jordond.filmstrip.sample.ui.Tokens
 import kotlin.time.Duration
 
-/**
- * The story editor, one clip filling a 9:16 frame with text, stickers and a drawing laid over it.
- *
- * Every shell mounts this and nothing else.
- */
 @Composable
 public fun App() {
   SampleTheme {
@@ -49,7 +44,6 @@ private fun StoryScreen(
   editor: StoryEditor,
   source: MediaSource,
 ) {
-  // Declared ahead of the player, so it runs after the player has closed and nothing reads the clip any more.
   DisposableEffect(source) {
     val picked = editor.sourcePicked
     onDispose { if (picked) releasePicked(source) }
@@ -69,9 +63,6 @@ private fun StoryScreen(
   }
 }
 
-/**
- * The player for a story, which loops the whole clip and plays from the moment it is made.
- */
 @Composable
 private fun rememberStoryPlayer(
   filmstrip: Filmstrip,

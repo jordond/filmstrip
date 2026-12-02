@@ -87,15 +87,13 @@ class CommentRatchetTest {
   }
 
   @Test
-  fun `every line and block comment is banned and region markers are kept`() {
+  fun `every line and block comment is banned`() {
     banned(
       """
-      // region snippet
       // a note
-      /* a block */
-      // endregion
+      val a = 1 /* a block */
       """,
-    ) shouldContainExactly listOf(2, 3)
+    ) shouldContainExactly listOf(1, 2)
   }
 
   @Test
@@ -280,15 +278,13 @@ class CommentRatchetTest {
   }
 
   @Test
-  fun `deleting comments keeps public KDoc and region markers`() {
+  fun `deleting comments keeps public KDoc`() {
     val source =
       """
-      // region a
       /**
        * Doc.
        */
       fun b() = 1
-      // endregion
       """.trimIndent()
     stripped(source) shouldBe source
   }

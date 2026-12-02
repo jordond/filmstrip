@@ -5,7 +5,6 @@ plugins {
   id("filmstrip.library.web")
 }
 
-// The ffmpeg-written clips a browser test reads, served beside the test bundle as test resources.
 val browserFixtures =
   testMedia(
     name = "browser",

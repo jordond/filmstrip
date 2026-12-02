@@ -15,13 +15,6 @@ import platform.Foundation.NSNumber
 import platform.Foundation.allKeys
 import kotlin.test.Test
 
-/**
- * The options a Core Image context is made with arrive as a real dictionary keyed by strings, holding one key for each
- * option asked for. That covers the overlay code reader's and the ones the Apple tests build their contexts with.
- *
- * A Kotlin map bridges into a dictionary that macOS reads as expected and iOS can read as holding nothing, so this
- * checks the dictionary itself rather than a render that would only show the difference on a device.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ContextOptionsTest {
   @Test

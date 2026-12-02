@@ -26,24 +26,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/**
- * Both halves of a report: one to paste into an issue, one to replay from.
- *
- * @property markdown The report a human reads, in the order the bug template asks for it.
- * @property json The composition, the spec and the session log, machine-readable.
- */
 public class DiagnosticsReport(
   public val markdown: String,
   public val json: String,
 )
 
-/**
- * Builds a report out of everything this session knows.
- *
- * Paths never reach it. A picked file's name is the user's, and on Android it is a `content://` uri
- * pointing at their library, so every source is reduced to a hash, an extension and whether it came
- * from the sample's own clip list, which is the part anybody else can reproduce from.
- */
 public fun SampleAppState.diagnosticsReport(): DiagnosticsReport =
   DiagnosticsReport(markdown = diagnosticsMarkdown(), json = diagnosticsJson())
 
@@ -258,9 +245,6 @@ private fun Adjustment.summary(): String = "$kind: $requested became $resolved. 
 
 private fun FilmstripError.line(): String = "${this::class.simpleName ?: "Error"}: $message"
 
-/**
- * The fields of the spec a bug report needs, which is every field a caller can set.
- */
 private fun ExportSpec.asJson(): JsonObject =
   buildJsonObject {
     put("heightPx", heightPx)
@@ -274,9 +258,6 @@ private fun ExportSpec.asJson(): JsonObject =
     put("keyFrameIntervalMs", keyFrameInterval?.inWholeMilliseconds)
   }
 
-/**
- * The source reduced to something that names no file.
- */
 @OptIn(ExperimentalFilmstripApi::class, InternalFilmstripApi::class)
 internal fun MediaSource.redactedName(): String =
   when (this) {

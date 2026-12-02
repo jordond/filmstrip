@@ -48,14 +48,8 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-// How far a measured stream may sit from the planned bitrate, as a fraction of it.
 private const val TOLERANCE = 0.15
 
-/**
- * The end-to-end pass: real clips, a real ffmpeg, a real file, verified with ffprobe.
- *
- * Covers encoders, probing, codecs, progress and cancellation. The other export suites run the same pass by subject.
- */
 class FfmpegExportMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -69,28 +63,18 @@ class FfmpegExportMediaTest {
       val video = result.capabilities.video
       withClue("expected at least one video encoder") { video.isNotEmpty().shouldBeTrue() }
       withClue("every ffmpeg encoder is named") { video.all { it.encoderName != null }.shouldBeTrue() }
-      // Whether this holds depends on what the build carries, so the assertion reads the same
-      // encoder table the probe reads rather than pinning the answer either way. The claim is about
-      // the encoder an HDR export actually opens, which is the first ranked one for the codec a
-      // kept grade is pinned to, so a build that carries a 10-bit encoder further down the ranking
-      // is still expected to answer false.
       val reached =
         DEFAULT_HDR_LADDER.firstNotNullOfOrNull { codec -> video.firstOrNull { it.codec == codec } }
       val encodesHdr =
         FFMPEG_ENCODERS.values.flatten().any { it.name == reached?.encoderName && it.hdrPixelFormat != null }
       result.capabilities.supportsHdrEncoding shouldBe encodesHdr
 
-      // The ranking is this backend's, so what capabilities() resolves is the table's order filtered
-      // by what this build has, not whichever encoder answered the probe first.
       VideoCodec.entries.forEach { codec ->
         val ranked = codec.ffmpegEncoders().map { it.name }.filter { name -> video.any { it.encoderName == name } }
         result.capabilities.encoderFor(codec)?.encoderName shouldBe ranked.firstOrNull()
       }
     }
 
-  // libx264 outruns h264_videotoolbox on this machine and hevc_videotoolbox outruns libx265, so the
-  // two codecs resolve to opposite sides of the hardware flag. The tag matters as much as the
-  // encoder: QuickTime refuses the hev1 an untagged HEVC stream is written as.
   @Test
   fun `encodes HEVC with the encoder the device ranked first`() =
     runTest(timeout = TIMEOUT) {
@@ -114,8 +98,6 @@ class FfmpegExportMediaTest {
 
       ffprobe(output.absolutePath).endsWith("hevc aac") shouldBe true
       probeField(output.absolutePath, "codec_tag_string") shouldBe "hvc1"
-      // ffmpeg writes the encoder it ran into the stream, so this is the file disagreeing with
-      // capabilities() rather than the table being asked twice.
       withClue("the file was written by something other than $expected") {
         probeStreamTag(output.absolutePath, "encoder").endsWith(expected!!).shouldBeTrue()
       }
@@ -144,8 +126,6 @@ class FfmpegExportMediaTest {
       }
     }
 
-  // Bytes are written down and read as a file, so junk is refused the way a junk file is. Core's own
-  // prober is consulted after this one and declines too, so the reported failure is the one that names why.
   @Test
   fun `declines bytes holding no container`() =
     runTest(timeout = TIMEOUT) {
@@ -170,9 +150,6 @@ class FfmpegExportMediaTest {
       failure.error.shouldBeInstanceOf<FilmstripError.ToolchainMissing>()
     }
 
-  // The probe looks for libvpx before allowing VP9. Nothing else in the pipeline is VP9-aware, so the check is that a
-  // whole export survives it. A build without libvpx gets the codec fallback the planner names, and that plan is
-  // exported instead.
   @Test
   fun `exports VP9 or the codec it falls back to without libvpx`() =
     runTest(timeout = TIMEOUT) {
@@ -185,7 +162,6 @@ class FfmpegExportMediaTest {
           .capabilities
       val output = File.createTempFile("filmstrip-vp9", ".mp4").also { it.delete() }
       val composition = compositionOf { clip(MediaSource.of(fixture.landscape.absolutePath)) }
-      // Half of the fixture's 640x360, so nothing rounds and the only adjustment is the fallback, if any.
       val spec = ExportSpec(heightPx = 180, videoCodec = VideoCodec.Vp9)
 
       val verdict = fixture.filmstrip.plan(composition, spec)
@@ -215,9 +191,6 @@ class FfmpegExportMediaTest {
       output.delete()
     }
 
-  // ALAC has never had a CodecKind of its own, so the written file's audio track reads back as one drift() cannot
-  // name. Proving the export still succeeds is what keeps that gap from failing a file that matches the plan exactly.
-  // A build without an ALAC encoder gets the codec fallback the planner names, and that plan is exported instead.
   @Test
   fun `exports ALAC or the codec it falls back to without an ALAC encoder`() =
     runTest(timeout = TIMEOUT) {
@@ -259,8 +232,6 @@ class FfmpegExportMediaTest {
       output.delete()
     }
 
-  // The long fixture is scaled up to 1080p by an effect, since a spec height never upscales. x264 runs average bitrate
-  // under the -maxrate and -bufsize the plan's rate sets, so the stream lands near the rate rather than on it.
   @Test
   fun `writes a 1080p H264 stream near the bitrate the plan settled on`() =
     runTest(timeout = TIMEOUT) {
@@ -288,8 +259,6 @@ class FfmpegExportMediaTest {
       output.delete()
     }
 
-  // Two asks far apart, so an encoder left on its own rate lands outside the tolerance of one of them. The source is
-  // pink noise, since ffmpeg's AAC encoder spends no more than a simple tone needs and lands under a high ask.
   @Test
   fun `writes an AAC stream near the audio bitrate the plan settled on`() =
     runTest(timeout = TIMEOUT) {
@@ -338,8 +307,6 @@ class FfmpegExportMediaTest {
       output.delete()
     }
 
-  // Cancelling the collector cancels the export. ffmpeg is asked to stop with `q` rather than
-  // killed, so what it has written is a readable file rather than a truncated one.
   @Test
   fun `cancelling the collector leaves a readable file`() =
     runTest(timeout = TIMEOUT) {
@@ -356,9 +323,6 @@ class FfmpegExportMediaTest {
             MediaSink.of(output.absolutePath),
           )
         val encoding = CompletableDeferred<Unit>()
-        // Cancelled once a report carries encoded output rather than after a fixed wait. A runner
-        // slow enough to still be starting ffmpeg at the deadline leaves a graceful stop nothing to
-        // close, and the readable file this is about only exists once frames have reached the muxer.
         val collector =
           launch {
             flow.collect { status ->
@@ -392,7 +356,6 @@ class FfmpegExportMediaTest {
         }
 
       val verdict = fixture.filmstrip.plan(composition, ExportSpec(heightPx = 240))
-      // Text is Approximate here, since its glyphs follow this machine's fonts, so the plan is degraded.
       val plan = verdict.shouldBeInstanceOf<Verdict.Degraded>().plan
       plan.effectOrder.map { it.spec.id } shouldBe listOf(EffectIds.TEXT_OVERLAY)
 

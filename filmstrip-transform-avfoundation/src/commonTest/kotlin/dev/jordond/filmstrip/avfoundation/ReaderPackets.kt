@@ -26,12 +26,6 @@ import platform.CoreMedia.CMSampleBufferRef
 import platform.CoreMedia.kCMSampleAttachmentKey_NotSync
 import kotlin.time.Duration
 
-/**
- * Every sample an asset reader hands back for [track], in decode order, on the track's own timeline.
- *
- * The reader is independent of the sample cursor the backend counts a copy with, so a test can check that count
- * against it.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun readerPacketsOf(track: AVAssetTrack): List<CopyPacket> {
   val reader = AVAssetReader.assetReaderWithAsset(track.asset.shouldNotBeNull(), error = null).shouldNotBeNull()
@@ -57,7 +51,6 @@ internal fun readerPacketsOf(track: AVAssetTrack): List<CopyPacket> {
   return read
 }
 
-// A sample is marked only when it is not a sync sample, so one carrying no attachments is one.
 @OptIn(ExperimentalForeignApi::class)
 private fun CMSampleBufferRef.isSyncSample(): Boolean {
   val attachments = CMSampleBufferGetSampleAttachmentsArray(this, createIfNecessary = false) ?: return true

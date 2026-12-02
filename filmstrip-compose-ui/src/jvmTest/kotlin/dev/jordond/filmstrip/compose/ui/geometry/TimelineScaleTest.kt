@@ -13,8 +13,6 @@ class TimelineScaleTest {
   fun `a time in the middle of the range survives a round trip through pixels`() {
     val scale = TimelineScale(30.seconds, PIXELS_PER_SECOND)
 
-    // Deliberately not an endpoint. Zero and the duration agree under any mapping that gets the
-    // ends right, including one that is wrong everywhere between them.
     val middle = 11.seconds + 250.milliseconds
     scale.xOf(middle) shouldBe 1125f
     scale.timeAt(1125f) shouldBe middle
@@ -58,7 +56,6 @@ class TimelineScaleTest {
     fun intervalAt(pixelsPerSecond: Float): Duration =
       TimelineScale(1.hours, pixelsPerSecond).tickInterval(minSpacingPx = 64f)
 
-    // Between the thresholds rather than on them, so a ladder that is off by one step still fails.
     intervalAt(0.35f) shouldBe 5.minutes
     intervalAt(3f) shouldBe 30.seconds
     intervalAt(9f) shouldBe 10.seconds

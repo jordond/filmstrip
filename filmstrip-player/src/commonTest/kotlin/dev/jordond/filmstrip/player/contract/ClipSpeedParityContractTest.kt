@@ -32,19 +32,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * One edit at a clip speed on every backend: a trimmed clip with its audio on, a track fade and a fading caption with
- * its own visible range.
- *
- * Each backend's preview reports the shared output length and shows the source frame the shared offset reaches, the
- * caption keeps to its range in output time, the preview and the export read as the same frame, and the written file
- * runs the shared output length. The two ends of the range carry the same edit through the export and a frame read.
- *
- * The source moves, so a frame taken from the wrong place in it reads differently. A backend whose fixture holds one
- * still picture uses [movingSource] to write one first.
- *
- * Camel case test names, for the reason [PlayerEngineContractTest] gives.
- */
 abstract class ClipSpeedParityContractTest(
   backend: ClipParityBackend,
 ) : ClipParityBackend by backend {
@@ -78,8 +65,6 @@ abstract class ClipSpeedParityContractTest(
     val bare = Composition(listOf(Track(listOf(Clip(source, BASELINE_TRIM, speed = speed)))))
     val plain = Composition(listOf(Track(listOf(Clip(source, BASELINE_TRIM)))))
 
-    // Before the caption opens, inside its fade, and on its plateau. Only an inside reading can tell output time from
-    // source time, and the ramp is where a fade read on the wrong clock shows.
     val before = slotAt(length / 8)
     val inRamp = slotAt(length / 4 + length / 16)
     val middle = slotAt(length / 2)
@@ -111,8 +96,6 @@ abstract class ClipSpeedParityContractTest(
       val bareReads = listOf(engine.readback.awaitFrame(before), engine.readback.awaitFrame(middle))
       val bareBefore = bareReads.first().asTestFrame()
       val bareMiddle = bareReads.last().asTestFrame()
-      // A backend picks the frame at or before a source time, or the nearest, and those are both a source frame either
-      // side of the offset.
       val closest = reached.maxBy { compareFrames(it, bareMiddle).psnrDb }
       assertFramesSimilar(closest, bareMiddle, message = "the preview at $speed against the source frame it reaches")
 
@@ -193,7 +176,6 @@ abstract class ClipSpeedParityContractTest(
     )
   }
 
-  // Whether a read at this output time reaches within this backend's slack of a source frame's own time.
   private fun landsOnAFrame(
     at: Duration,
     trim: TimeRange,
@@ -229,8 +211,6 @@ abstract class ClipSpeedParityContractTest(
   private companion object {
     val SLOW_END_TRIM = TimeRange.of(200.milliseconds, 325.milliseconds)
 
-    // At 32 a slot steps a whole number of source frames, so a trim opening on a frame reads every slot on a frame's
-    // own boundary, where the rounding of a time decides. A quarter of a frame in reads clear of it.
     val FAST_END_TRIM = TimeRange.of(1.seconds / 120, 1_500.milliseconds)
 
     const val CAPTION = "Speed"

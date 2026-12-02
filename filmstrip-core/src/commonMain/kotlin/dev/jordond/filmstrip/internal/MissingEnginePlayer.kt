@@ -32,8 +32,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Duration
 
-// What preview() returns with no playback backend registered, or on an instance holding a version mismatch: it reports
-// the error through state, the same way every other playback failure reaches the UI.
 internal class MissingEnginePlayer(
   private val error: PlaybackError,
 ) : VideoPlayer {

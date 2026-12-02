@@ -22,14 +22,9 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A copy whose source lists its video packets with no presentation times, the way ffprobe reads an AVI holding
- * B-frames.
- */
 class FfmpegUntimedCopyMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // Counted by packets with no times, the copy would drop every video packet and still exit cleanly.
   @Test
   fun `a copy ending before an untimed source's end transcodes and names why`() =
     runTest(timeout = TIMEOUT) {
@@ -82,10 +77,6 @@ class FfmpegUntimedCopyMediaTest {
     return output.trim().toIntOrNull() ?: 0
   }
 
-  /**
-   * Four seconds of H264 with two B-frames per reference, written into AVI with real ffmpeg, whose packets ffprobe
-   * lists with no times. Tagged `avc1` and silent, so the mp4 muxer takes it and nothing but the times blocks the copy.
-   */
   private fun untimedSource(): File {
     val target = File.createTempFile("filmstrip-untimed-source", ".avi")
     ProcessBuilder(
@@ -114,7 +105,6 @@ class FfmpegUntimedCopyMediaTest {
   }
 
   private companion object {
-    // Well short of the source's four seconds, so the copy has to stop its video on a count.
     val END = 1_010.milliseconds
   }
 }

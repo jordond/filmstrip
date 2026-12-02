@@ -48,23 +48,9 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Color effects on a kept HDR grade, read back as the ten-bit luma, Cb and Cr codes the export stores and compared
- * against the codes the shared transfer functions predict.
- *
- * Every prediction starts from the fixture's own patch, read off the source file's planes and decoded to its R'G'B'
- * signal without rounding. The graded signal goes through [tenBitCodesFromSignal], so the export's encoder is the only
- * thing between the prediction and the read, and each plane is held to [CODE_TOLERANCE]. Every wrong answer is turned
- * into codes the same way and has to land more than twice that bound away on each plane the grade does not name as
- * alike, so a grade run in the wrong domain cannot pass. The same matrix run on the HDR signal itself is the wrong
- * answer every grade is checked against.
- */
 class FfmpegHdrEffectMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // What a kept grade turns the same factor into. PQ is absolute, so the factor is read as the
-  // display light ratio an SDR display would have produced and applied to the light the code value
-  // decodes to.
   @Test
   fun `halving brightness on a kept grade halves the light an SDR display would have shown`() =
     runTest(timeout = TIMEOUT) {
@@ -72,15 +58,11 @@ class FfmpegHdrEffectMediaTest {
       val dimmed = exportedHdrGrade(Brightness(HALF))
 
       val expected = lit.pqScaledBy(brightnessDisplayGain(HALF))
-      // Reading the factor as a bare multiply on light is the mistake this rules out. It lands
-      // about twice as bright.
       val wrongs = mapOf("a linear gain" to lit.pqScaledBy(HALF), "the signal" to signalGraded(lit, Brightness(HALF)))
 
       assertGraded(dimmed, expected, lit, wrongs)
     }
 
-  // Where a factor above 1f asks for more light than the format carries, the prediction clips at
-  // PQ's peak, which is the format's own limit.
   @Test
   fun `a factor above one adds light on a kept grade until the format runs out`() =
     runTest(timeout = TIMEOUT) {
@@ -93,8 +75,6 @@ class FfmpegHdrEffectMediaTest {
       assertGraded(brightened, expected, lit, wrongs)
     }
 
-  // The HLG arm, where the three backends disagree about what linear means. Only the inverse OETF
-  // runs here, so what is scaled is scene light and the gain has to be the one that belongs to it.
   @Test
   fun `halving brightness on a kept HLG grade halves the light an SDR display would have shown`() =
     runTest(timeout = TIMEOUT) {
@@ -102,8 +82,6 @@ class FfmpegHdrEffectMediaTest {
       val dimmed = exportedHdrGrade(Brightness(HALF), fixture.hdrHlg)
 
       val expected = lit.hlgScaledBy(brightnessSceneGain(HALF))
-      // Handing HLG the display gain is the mistake this rules out. On a pipeline holding scene
-      // light that darkens by a further system gamma.
       val wrongs =
         mapOf(
           "the display gain" to lit.hlgScaledBy(brightnessDisplayGain(HALF)),
@@ -113,9 +91,6 @@ class FfmpegHdrEffectMediaTest {
       assertGraded(dimmed, expected, lit, wrongs)
     }
 
-  // A contrast on a kept grade runs on the SDR signal the light decodes to, so it pivots on the
-  // light mid grey makes on an SDR display rather than on the middle of PQ's range. The centre of
-  // the fixture is a saturated patch, so every channel sits somewhere different on the line.
   @Test
   fun `a contrast on a kept grade pivots on the light mid grey makes`() =
     runTest(timeout = TIMEOUT) {
@@ -127,9 +102,6 @@ class FfmpegHdrEffectMediaTest {
       assertGraded(flattened, expected, lit, flatteningWrongs(lit), alike = FLATTENING_ALIKE)
     }
 
-  // A contrast above one stretches until the format runs out. The red of the fixture's centre
-  // already sits near PQ's peak, so it asks for more light than the format carries and the
-  // prediction clips it there, which is the format's own limit.
   @Test
   fun `a contrast above one on a kept grade stretches until the format runs out`() =
     runTest(timeout = TIMEOUT) {
@@ -142,10 +114,6 @@ class FfmpegHdrEffectMediaTest {
       assertGraded(stretched, expected, lit, wrongs)
     }
 
-  // A saturation mixes the channels, so on a grade it runs on float planes. lut1d tables and mixer
-  // rows decode the codes to the SDR signal, a colorchannelmixer mixes it, and tables and rows
-  // write it back as whole codes, each table a sidecar beside the graph. The centre of the fixture
-  // is a saturated patch, so pulling it towards grey moves every channel.
   @Test
   fun `a saturation on a kept grade mixes the SDR signal through the table`() =
     runTest(timeout = TIMEOUT) {
@@ -158,8 +126,6 @@ class FfmpegHdrEffectMediaTest {
       assertGraded(desaturated, expected, lit, wrongs)
     }
 
-  // The HLG arm, held to transformHlgCodes, the reading Apple's HLG grade is held to as well. Each code is read as
-  // the SDR signal it stands for, the line runs there, and the result goes back to HLG codes.
   @Test
   fun `a contrast on a kept HLG grade pivots on the light mid grey makes`() =
     runTest(timeout = TIMEOUT) {
@@ -172,8 +138,6 @@ class FfmpegHdrEffectMediaTest {
       assertGraded(flattened, expected, lit, wrongs)
     }
 
-  // A vignette with no radius and no softness takes its whole strength everywhere, so on a kept HLG
-  // grade its gain lands on the SDR signal the way a brightness does.
   @Test
   fun `a vignette on a kept HLG grade takes its gain on the SDR signal`() =
     runTest(timeout = TIMEOUT) {
@@ -192,7 +156,6 @@ class FfmpegHdrEffectMediaTest {
       assertGraded(darkened, expected, lit, wrongs)
     }
 
-  // A narrow blur leaves the flat patch at the centre as it was, through the float planes and back.
   @Test
   fun `a blur on a kept grade keeps a flat patch`() =
     runTest(timeout = TIMEOUT) {
@@ -201,7 +164,6 @@ class FfmpegHdrEffectMediaTest {
       assertGraded(exportedHdrGrade(GaussianBlur(NARROW_SIGMA)), lit, lit, emptyMap())
     }
 
-  // The luma, Cb and Cr codes at the centre of an export of [source] with [spec] on it.
   private suspend fun exportedHdrGrade(
     spec: EffectSpec,
     source: File = fixture.hdr,
@@ -234,9 +196,6 @@ class FfmpegHdrEffectMediaTest {
     return tenBitCodesAt(output, size.width / 2 to size.height / 2).also { output.delete() }
   }
 
-  // Each plane of the read sits within CODE_TOLERANCE of the codes [expected] stores as, and each wrong answer's codes
-  // land more than twice that from them on every plane but the ones [alike] names for it, so a grade that took a wrong
-  // answer reads outside the bound. One plane has to be left to tell the wrong answer apart.
   private fun assertGraded(
     read: IntArray,
     expected: FloatArray,
@@ -281,7 +240,6 @@ class FfmpegHdrEffectMediaTest {
   private companion object {
     const val CENTRE = 0.5
 
-    // A blur this narrow reaches a few pixels, all inside the fixture's centre patch.
     const val NARROW_SIGMA = 0.002f
   }
 }

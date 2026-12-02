@@ -5,12 +5,6 @@ import dev.jordond.filmstrip.color.ycbcrReading
 import dev.jordond.filmstrip.test.TestFrame
 import kotlin.math.roundToInt
 
-/**
- * This frame with each pixel's BT.709 luma in all three channels and its alpha left alone.
- *
- * Two frames read this way compare on luma alone, which is the part of a picture an encoder's chroma reduction leaves
- * where it was.
- */
 internal fun TestFrame.bt709Luma(): TestFrame {
   val weights = krKbOf(BT709_MATRIX)
   val grey = pixels.copyOf()
@@ -22,9 +16,6 @@ internal fun TestFrame.bt709Luma(): TestFrame {
   return TestFrame(grey, size)
 }
 
-/**
- * The limited range Cb code the pixel at [x] and [y] stores under the H.273 [matrix] code.
- */
 internal fun TestFrame.cbCodeAt(
   x: Int,
   y: Int,
@@ -38,9 +29,6 @@ internal fun TestFrame.cbCodeAt(
   return chromaCode((blue - weights.lumaOf(red, green, blue)) / (2 * (1 - weights.kb)))
 }
 
-/**
- * The limited range Cr code the pixel at [x] and [y] stores under the H.273 [matrix] code.
- */
 internal fun TestFrame.crCodeAt(
   x: Int,
   y: Int,
@@ -66,9 +54,6 @@ private fun TestFrame.codeAt(index: Int): Int = pixels[index].toInt() and BYTE_M
 
 private fun chromaCode(difference: Double): Int = (CHROMA_MIDDLE + difference * CHROMA_SPAN / FULL_CODE).roundToInt()
 
-/**
- * The H.273 matrix code of BT.709.
- */
 internal const val BT709_MATRIX = 1
 
 private const val UNSPECIFIED = 2

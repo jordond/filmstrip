@@ -12,9 +12,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.Promise
 
-/**
- * The seam sound contract in the browser, which decodes the file it wrote back through the page's own audio decoder.
- */
 internal object WebSeamSound : SeamSoundBackend, ClipParityBackend by WebClipParity {
   override suspend fun soundOf(composition: Composition): HeardSound {
     val response = fetch(WebClipParity.exportOf(composition).url).await<HeardResponse>()
@@ -31,9 +28,6 @@ internal object WebSeamSound : SeamSoundBackend, ClipParityBackend by WebClipPar
   private const val DECODE_RATE = 48_000f
 }
 
-/**
- * The seam sound cells in the browser.
- */
 class WebSeamSoundMediaTest : SeamSoundContractTest(WebSeamSound)
 
 private external class OfflineAudioContext(

@@ -57,9 +57,6 @@ import kotlin.time.DurationUnit
 import io.kotest.matchers.doubles.shouldBeGreaterThan as shouldBeAbove
 import io.kotest.matchers.doubles.shouldBeLessThan as shouldBeBelow
 
-/**
- * What a [Vhs] reaches on ffmpeg at each scope, and how its clock holds across a seek and an encoder.
- */
 class FfmpegVhsMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -127,8 +124,6 @@ class FfmpegVhsMediaTest {
         )
       val frame = squareFrame(whole(clip, fill = Fill.Solid(SWATCH_FILL)))
 
-      // The canvas runs in an alpha format until the fill lands, so the fill still lands in a bar under the tape. A geq
-      // that dropped the plane would leave the bar holding the canvas's own black, lifted.
       abs(red(frame, CANVAS, CANVAS / 2, 10) - SWATCH_FILL_CODE) shouldBeLessThan CLEAN_CODES
     }
 
@@ -298,7 +293,6 @@ class FfmpegVhsMediaTest {
     clearCanvasNodes(canvas, "yuv420p").first().render() shouldBe "scale=out_range=limited"
   }
 
-  // A clip chain gates the overlay's window on clip time, so a chain left on the composition clock would miss it.
   @Test
   fun `a timed overlay after a clip vhs keeps the clip's own clock`() =
     runBlocking<Unit> {
@@ -319,7 +313,6 @@ class FfmpegVhsMediaTest {
       abs(pastWindow - SWATCH_CODE) shouldBeGreaterThan CLEAN_CODES
     }
 
-  // A window opening at the seek base runs the same chain, so a clock left moved here reads the seek twice.
   @Test
   fun `a timed overlay after a composition vhs keeps the composition clock in a windowed preview`() =
     runBlocking<Unit> {
@@ -335,7 +328,6 @@ class FfmpegVhsMediaTest {
       abs(pastWindow - SWATCH_CODE) shouldBeGreaterThan CLEAN_CODES
     }
 
-  // A track's effect lands once per clip, so these two fragments are longer than Linux takes for one argument.
   @Test
   fun `a track vhs on two clips exports and reads on the signal`() =
     runBlocking<Unit> {
@@ -416,8 +408,6 @@ class FfmpegVhsMediaTest {
     return frame
   }
 
-  // The mean luma across the top bar, since chroma and luma noise move any one pixel by more than the lift it reads.
-  // Half the frame's width keeps clear of a swatch in the top corner.
   private fun barLuma(frame: ByteArray): Double = meanAcrossBar { x, y -> yccOf(readRgb(frame, CANVAS, x, y))[0] }
 
   private fun barLumaOnSignal(vhs: Vhs): Double {
@@ -437,10 +427,8 @@ class FfmpegVhsMediaTest {
     return total / (BAR_ROWS * columns.count())
   }
 
-  // A bar tells lifted from clean when the read lands closer to its own side of this.
   private fun halfLift(vhs: Vhs): Double = TapePictureParams.of(vhs).lift * FULL / 2
 
-  // The mean of the three channels, since chroma noise moves any one of them by more than a swatch's margin.
   private fun red(
     frame: ByteArray,
     width: Int,
@@ -472,7 +460,6 @@ class FfmpegVhsMediaTest {
     const val SWATCH_Y = 40
     const val CLEAN_CODES = 4
 
-    // A square canvas keeps the height of the 640 by 360 fixture, which leaves 79 rows of bar above the picture.
     const val CANVAS = 360
     const val BAR_ROWS = 70
     const val SWATCH_FILL = 0xFF808080.toInt()
@@ -487,13 +474,10 @@ class FfmpegVhsMediaTest {
     const val LATE_IN_WINDOW = 18
     val ENCODED = ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(40)))
 
-    // The encoder's own error at this bitrate, a mean across the frame.
     const val ENCODER_CODES = 1.0
 
-    // What Linux takes for one argument, MAX_ARG_STRLEN.
     const val LINUX_ARGUMENT_CHARACTERS = 131_072
 
-    // A written frame against the signal, the encoder's error on top of the trip through limited range and back.
     const val ENCODED_SIGNAL_CODES = 3.0
   }
 }

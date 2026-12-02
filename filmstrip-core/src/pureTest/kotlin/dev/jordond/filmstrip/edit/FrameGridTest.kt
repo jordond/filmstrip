@@ -11,18 +11,10 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one mapping from composition time onto the output frame grid, which every backend's video
- * lands on.
- *
- * The literals here are the rule itself. They match what ffmpeg's `tpad` and `fps` filters were
- * measured writing for the same starts and lengths, so they are not read off the function they check.
- */
 class FrameGridTest {
   @Test
   fun `a time between two slots takes the nearer one and a time half way takes the later`() {
     outputSlotOf(19.milliseconds, frameRate = FrameRate.of(25)) shouldBe 0
-    // Exactly half of a forty millisecond slot.
     outputSlotOf(20.milliseconds, frameRate = FrameRate.of(25)) shouldBe 1
     outputSlotOf(21.milliseconds, frameRate = FrameRate.of(25)) shouldBe 1
     outputSlotOf(10.milliseconds, frameRate = FrameRate.of(30)) shouldBe 0
@@ -38,8 +30,6 @@ class FrameGridTest {
     outputSlotOf(10.seconds, frameRate = FrameRate.of(30)) shouldBe 300
   }
 
-  // A floor, a ceiling and the nearest slot all agree on 1.000 and 1.040, so the times between them
-  // are what tell the rule apart.
   @Test
   fun `a time inside a slot rounds to the nearer end of it`() {
     outputSlotOf(1_010.milliseconds, frameRate = FrameRate.of(25)) shouldBe 25
@@ -93,8 +83,6 @@ class FrameGridTest {
     outputSlotsOf(TimeRange.of(1.seconds, 1_010.milliseconds), frameRate = FrameRate.of(25)).isEmpty().shouldBeTrue()
   }
 
-  // Five milliseconds either side of the point half way between the first two slots, so a span a
-  // quarter of a slot long still covers one. Its length alone does not say how many it covers.
   @Test
   fun `a short span that reaches a point half way between two slots covers the slot before it`() {
     outputSlotsOf(TimeRange.of(15.milliseconds, 25.milliseconds), frameRate = FrameRate.of(25)) shouldBe (0L until 1L)
@@ -151,8 +139,6 @@ class FrameGridTest {
     outputSlotsOf(TimeRange.of(Duration.ZERO, 1_001.seconds), rate) shouldBe (0L until 30_000L)
   }
 
-  // A rate read off a nanosecond frame duration has parts large enough that the product of a slot,
-  // a million and the denominator no longer fits in a Long.
   @Test
   fun `every slot's own time lands back on that slot at a fractional rate`() {
     listOf(
@@ -178,8 +164,6 @@ class FrameGridTest {
     }
   }
 
-  // A frame written at a slot's time has to be read back into that same slot, which the floor in
-  // outputSlotTime and the nearest slot in outputSlotOf only agree on if neither drifts.
   @Test
   fun `every slot's own time lands back on that slot`() {
     listOf(24, 25, 30, 48, 60, 90, 144).forEach { rate ->

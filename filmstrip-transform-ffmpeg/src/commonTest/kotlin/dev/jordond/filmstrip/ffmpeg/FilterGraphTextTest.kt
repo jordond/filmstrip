@@ -17,10 +17,6 @@ class FilterGraphTextTest {
     FilterNode("hflip").render() shouldBe "hflip"
   }
 
-  // A comma inside an argument would otherwise end the filter, and ffmpeg would read what follows
-  // as another one. A colon separates one option from the next a level further in, and ffmpeg takes
-  // both levels off, so the backslash that hides it has to survive the first pass: escaping the
-  // colon once leaves the filter reading a bare separator.
   @Test
   fun `escapes the separators a value may contain`() {
     escapeFilterValue("between(t,1.0,4.0)") shouldBe "between(t\\,1.0\\,4.0)"
@@ -44,8 +40,6 @@ class FilterGraphTextTest {
     graph.build("b") shouldBe "[0:v]hflip[a];[a]vflip[b]"
   }
 
-  // Reading a label twice is not an error in ffmpeg: the parser matches it once and connects the
-  // second reference to an unused input stream, at exit code 0, rendering the wrong thing.
   @Test
   fun `refuses a pad read twice`() {
     val graph = FilterGraphBuilder()
@@ -98,8 +92,6 @@ class FilterGraphTextTest {
       "format=gbrpf32le,setrange=range=limited,hflip[out]"
   }
 
-  // extractplanes writes red, green, blue and alpha in that order, and gbrapf32le stores green, blue, red and alpha, so
-  // the merge reads each lane by the slot its plane owns.
   @Test
   fun `places each plane in its slot whatever order the node names them in`() {
     fun rendered(planes: List<String>): String =
@@ -145,8 +137,6 @@ class FilterGraphTextTest {
     text shouldContain "[blane0y]"
   }
 
-  // The frame is pinned to the sixteen-bit planar format of the named planes' family before it is cut, with
-  // alpha only when alpha is named, so extractplanes always reads one depth.
   @Test
   fun `pins the frame to the sixteen-bit format of the named planes before cutting it`() {
     fun cut(
@@ -174,7 +164,6 @@ class FilterGraphTextTest {
     }
   }
 
-  // Built raw, past the checks PlaneLanes.node runs, so the lowering's own check is what refuses it.
   @Test
   fun `refuses plane lanes into a format that is not planar float`() {
     assertFailsWith<IllegalArgumentException> {
@@ -212,7 +201,6 @@ class FilterGraphTextTest {
     }
   }
 
-  // Built raw, past the checks PlaneLanes.node runs, so the lowering's own check is what refuses it.
   @Test
   fun `refuses plane lanes into a one plane format`() {
     assertFailsWith<IllegalArgumentException> {

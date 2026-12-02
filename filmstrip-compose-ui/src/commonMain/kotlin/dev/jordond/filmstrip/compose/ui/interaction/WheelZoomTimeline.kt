@@ -32,9 +32,6 @@ public fun Modifier.wheelZoomTimeline(
   pointerInput(state, enabled, requireModifier) {
     if (!enabled) return@pointerInput
 
-    // zoomIn and zoomOut are suspend, and this loop runs on the restricted scope
-    // awaitPointerEventScope gives it, which can only await its own pointer events. They are
-    // launched here, so the loop keeps reading wheel events while a step's scroll settles.
     coroutineScope {
       val gesture =
         WheelZoomGesture(
@@ -44,9 +41,6 @@ public fun Modifier.wheelZoomTimeline(
 
       awaitPointerEventScope {
         while (true) {
-          // Read on the Initial pass, which reaches this modifier before the strip's own
-          // LazyRow sees the event, the same way the pinch does. Leaving the event unconsumed
-          // when the modifier is not held is what lets a plain wheel still reach the row below.
           val event = awaitPointerEvent(PointerEventPass.Initial)
           if (event.type != PointerEventType.Scroll) continue
 
@@ -60,9 +54,4 @@ public fun Modifier.wheelZoomTimeline(
     }
   }
 
-/**
- * Whether Control, or Command on a Mac, is held.
- *
- * Both are checked on every platform. A Windows or Linux host reads Control and a Mac host reads Command.
- */
 private fun PointerKeyboardModifiers.zoomsTimeline(): Boolean = isCtrlPressed || isMetaPressed

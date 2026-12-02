@@ -33,13 +33,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * What the pump puts on the command line, and what it shares with the export that wrote the graph.
- *
- * The first test is the parity claim on this backend at the level a second graph builder would
- * break it: one lowering, two argument lists, one filter graph between them, which the pump ends on
- * the format the encoder writes.
- */
 class PreviewInvocationTest {
   @Test
   fun `runs the export's filter graph byte for byte and ends it on the format the export writes`() {
@@ -76,7 +69,6 @@ class PreviewInvocationTest {
       ";[v]format=pix_fmts=${writtenPixelFormat(null)},colorspace=all=bt709[vshown]"
   }
 
-  // -ss is an input option, so it only means "seek before decoding" ahead of the -i it belongs to.
   @Test
   fun `seeks the first input before opening it`() {
     val previewed = previewArgumentsFor(400.milliseconds)
@@ -85,16 +77,12 @@ class PreviewInvocationTest {
     previewed.after("-ss") shouldBe "0.900000"
   }
 
-  // Without these ffmpeg rebases the seeked input to zero and every trim the graph carries moves
-  // with it, so the frames come back from the wrong part of the clip.
   @Test
   fun `keeps the source timestamps in front of the graph`() {
     previewArgumentsFor(400.milliseconds) shouldContain "-copyts"
     previewArgumentsFor(400.milliseconds) shouldContain "-start_at_zero"
   }
 
-  // -start_at_zero takes an input's first timestamp off it, and on a list that is the pre-roll ahead of the inpoint,
-  // which would move every pass off the window the graph cuts it with.
   @Test
   fun `leaves a list of passes on the list's own clock`() {
     val read =
@@ -110,8 +98,6 @@ class PreviewInvocationTest {
     plain shouldContain "-start_at_zero"
   }
 
-  // A clip that opens on its source's first frame has nothing to seek past at composition time
-  // zero, and -ss 0 would only cost a seek that lands where the demuxer already is.
   @Test
   fun `opens an untrimmed clip without a seek at all`() {
     graphed(seekBase = Duration.ZERO)
@@ -119,14 +105,11 @@ class PreviewInvocationTest {
       .shouldNotContain("-ss")
   }
 
-  // The clip is trimmed, so composition time zero is already 500ms into the source.
   @Test
   fun `opens a trimmed clip at the source time its trim starts on`() {
     previewArgumentsFor(Duration.ZERO).after("-ss") shouldBe "0.500000"
   }
 
-  // A composition the graph cannot window carries no seek base, and reading it forward from the
-  // start is the only correct answer left.
   @Test
   fun `runs unseeked when the graph cannot be windowed`() {
     graphed(seekBase = null)
@@ -134,9 +117,6 @@ class PreviewInvocationTest {
       .shouldNotContain("-ss")
   }
 
-  // An overlay image seeked into delivers nothing at all, so its branch is moved to the scrub
-  // instead. The offset is the composition time, not the source time the clip is seeked to, because
-  // the branch's own clock is what the overlay's window gate and frame time expressions read.
   @Test
   fun `carries a rebased branch to the scrub rather than seeking it`() {
     val previewed =
@@ -150,18 +130,12 @@ class PreviewInvocationTest {
 
     previewed.allAfter("-ss") shouldBe listOf("0.900000")
     previewed.allAfter("-itsoffset") shouldBe listOf("0.400000")
-    // An input option, so it only moves the input it sits ahead of: past the clip's own -i, and
-    // ahead of the image's.
     val offset = previewed.indexOf("-itsoffset")
     withClue(previewed.toString()) {
       (offset > previewed.indexOf("-i") && offset < previewed.lastIndexOf("-i")) shouldBe true
     }
   }
 
-  // A scrub inside a frame period opens on the output slot it lands on, so the seek and the branch's
-  // move are both that slot's own time and the first frame the seek delivers is the slot's frame.
-  // One scrub rounds down onto its slot and the other rounds up, so neither a floor nor a ceil
-  // passes both.
   @Test
   fun `seeks and moves a branch onto the slot a scrub lands on`() {
     listOf(ROUNDS_DOWN, ROUNDS_UP).forEach { at ->
@@ -173,8 +147,6 @@ class PreviewInvocationTest {
     }
   }
 
-  // The engine reports where the stream starts off the same landing the arguments seek to, so a
-  // player walking the stream counts its frames from the slot the first one actually sits on.
   @Test
   fun `lands a windowed preview on the slot and an unwindowed one at the head`() {
     listOf(ROUNDS_DOWN, ROUNDS_UP, 400.milliseconds).forEach { at ->
@@ -183,8 +155,6 @@ class PreviewInvocationTest {
     graphed(seekBase = null).previewLanding(ROUNDS_UP) shouldBe Duration.ZERO
   }
 
-  // The seek has already eaten the landing out of a copied window, so what is left of it is shorter
-  // by the slot's time rather than by the scrub's.
   @Test
   fun `shortens a copied window by the slot the scrub lands on`() {
     val previewed =
@@ -195,7 +165,6 @@ class PreviewInvocationTest {
     previewed.after("-t") shouldBe secondsOf(1.seconds - slotOf(ROUNDS_UP))
   }
 
-  // A scrub lands on a slot of the composition, and the seek and the window read source time from there.
   @Test
   fun `seeks and shortens through the source a scrub at speed reaches`() {
     listOf(0.7, 1.5).forEach { speed ->
@@ -209,7 +178,6 @@ class PreviewInvocationTest {
     }
   }
 
-  // A branch moved over the scrub sits on the composition clock, which speed leaves alone.
   @Test
   fun `moves a rebased branch by the composition time a scrub at speed lands on`() {
     val previewed =
@@ -219,7 +187,6 @@ class PreviewInvocationTest {
     previewed.after("-ss") shouldBe secondsOf(SEEK_BASE + sourceOffsetAt(slotOf(ROUNDS_UP), 0.7))
   }
 
-  // The frame showing when the window opens can sit any distance ahead of the seek, and only a clip at speed reads it.
   @Test
   fun `only a clip at speed opens on the sync sample ahead of the seek`() {
     val atSpeed =
@@ -231,10 +198,6 @@ class PreviewInvocationTest {
       .previewArguments(TOOLCHAIN, FfmpegConfig(), INPUTS, emptyList(), ROUNDS_UP) shouldNotContain "-noaccurate_seek"
   }
 
-  // The graph cuts a clip to its slot count from the first frame it is handed, and a windowed
-  // preview hands it the frame on the scrub's slot, so that cut falls past the end of the video. The
-  // pump stops on the video's last slot instead, and the bound is an option of the pipe's output
-  // rather than of the null muxer the audio goes to.
   @Test
   fun `stops a windowed preview on the last slot the video covers`() {
     listOf(ROUNDS_DOWN, ROUNDS_UP).forEach { at ->
@@ -245,7 +208,6 @@ class PreviewInvocationTest {
     }
   }
 
-  // Read forward from the head, the graph's own cuts line up with the clips they were written for.
   @Test
   fun `leaves a preview read from the head to the graph's own cut`() {
     graphed(seekBase = null)
@@ -253,8 +215,6 @@ class PreviewInvocationTest {
       .shouldNotContain("-frames:v")
   }
 
-  // The offset only cancels where the branch ends on a setpts back to its own first frame. Moving
-  // one that does not would hand the merge frames the clip's have no timestamp in common with.
   @Test
   fun `leaves a branch that is not rebased at its own start`() {
     val previewed =
@@ -264,8 +224,6 @@ class PreviewInvocationTest {
     previewed.shouldNotContain("-itsoffset")
   }
 
-  // Nothing is scrubbed past, so nothing needs moving, and an offset of zero is a flag that says so
-  // and costs a parse.
   @Test
   fun `offsets no branch for a preview opening at the head`() {
     overlaid()
@@ -283,8 +241,6 @@ class PreviewInvocationTest {
     previewed.after("-fps_mode") shouldBe "passthrough"
   }
 
-  // -progress and +faststart belong to a run that writes a container and reports how far through it
-  // is. A pump writes neither.
   @Test
   fun `carries none of the export's own output flags`() {
     val previewed = previewArgumentsFor(Duration.ZERO)
@@ -295,8 +251,6 @@ class PreviewInvocationTest {
     previewed.shouldNotContain("-vsync")
   }
 
-  // ffmpeg refuses a graph whose output nothing reads, so the branch this backend does not monitor
-  // still has to go somewhere.
   @Test
   fun `maps the audio branch into a muxer that writes nothing`() {
     val previewed = previewArgumentsFor(Duration.ZERO)
@@ -314,8 +268,6 @@ class PreviewInvocationTest {
     previewed.shouldNotContain("-filter_complex")
   }
 
-  // The pump writes the same files into its own scratch directory, so a node naming one by
-  // placeholder reaches a real path here as well as on the export.
   @Test
   fun `swaps a sidecar's placeholder for the escaped path the pump wrote it to`() {
     val sidecar = Sidecar(CUBE.encodeToByteArray(), "cube")
@@ -338,8 +290,6 @@ class PreviewInvocationTest {
       .substringBefore(";") shouldBe "[0:v]lut3d=file=/scratch/grade\\\\:1/asset0.cube[v]"
   }
 
-  // The frame comes off OUTPUT. Four bytes a pixel is this backend's own wire format, from the rgba
-  // the pump asks ffmpeg for, so that one stays a literal.
   @Test
   fun `reads four bytes a pixel off the pipe`() {
     graphed().previewFrameBytes(PreviewPixels.Rgba) shouldBe
@@ -391,8 +341,6 @@ class PreviewInvocationTest {
       videoSlots = VIDEO_SLOTS,
     )
 
-  // A clip with an overlay merged onto it: the image is looped at the output rate and its branch
-  // ends on the setpts that [InputSpec.rebased] stands for.
   private fun overlaid(
     rebased: Boolean = true,
     seekSpeed: Double = 1.0,
@@ -447,24 +395,17 @@ class PreviewInvocationTest {
     const val LOOPED = "/fixtures/a.mp4"
     val OVERLAY_INPUTS = listOf("/fixtures/a.mp4", "/fixtures/logo.png")
 
-    // The output's rate, which is the grid a scrub lands on.
     const val RATE = 30
 
-    // The slots the graphed clip's one second covers on that grid.
     val VIDEO_SLOTS = outputSlotOf(1.seconds, FrameRate.of(RATE))
 
-    // Where the overlaid clip's trim opens, which composition time zero maps to.
     val SEEK_BASE = 500.milliseconds
 
-    // A third of the way into a frame period of the output's grid, and three quarters of the way
-    // into one, so one lands on the slot it sits in and the other on the slot after it.
     val ROUNDS_DOWN = 510.milliseconds
     val ROUNDS_UP = 525.milliseconds
 
     const val CUBE = "LUT_3D_SIZE 2"
 
-    // A colon in the directory, because that is the character a filter graph reads as the end of an
-    // argument.
     const val SIDECAR_PATH = "/scratch/grade:1/asset0.cube"
 
     const val RGBA_BYTES_PER_PIXEL = 4

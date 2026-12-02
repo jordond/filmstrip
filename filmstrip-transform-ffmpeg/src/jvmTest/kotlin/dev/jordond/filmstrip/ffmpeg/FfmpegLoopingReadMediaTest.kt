@@ -36,22 +36,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * A looping clip, its picture and its sound each read once a pass off a list, against the same passes laid as separate
- * clips of the same source on a plain track. Every frame the two exports hold has to match, and every sample of a
- * sound the decoder reads the same way on every pass.
- *
- * One decoder reads every pass of a list. An AAC sound coded with noise substitution draws its noise bands from that
- * decoder's running generator, and a pass opening on the first packet of a TS or Matroska file starts with the last
- * frame of the pass before it, so the fixtures, all such sounds, are compared by their picture only. A tone coded
- * without noise substitution is compared sample for sample.
- */
 class FfmpegLoopingReadMediaTest {
   private val fixture = FfmpegExportFixture()
   private val draw = FilterFrames()
 
-  // A rate controlled encode on several threads writes different pictures from the same frames on every run, so both
-  // exports encode on one thread, where equal frames in are equal frames out.
   private val repeatable = Filmstrip { ffmpegBackend(FfmpegConfig(threads = 1)) }
 
   @Test
@@ -61,7 +49,6 @@ class FfmpegLoopingReadMediaTest {
       assertIdentical(fixture.landscape)
     }
 
-  // The window opens off a key frame and off a whole second, so the entry seeks ahead of it and the pass counts back.
   @Test
   fun `a looping window in the middle of a source exports what its passes do as separate clips`() =
     runTest(timeout = TIMEOUT) {
@@ -87,7 +74,6 @@ class FfmpegLoopingReadMediaTest {
       assertIdentical(tone, WINDOW, speed = 2.0, samples = true)
     }
 
-  // A transport stream counts its start from the streams an input reads, and its list counts from the file's.
   @Test
   fun `a looping transport stream exports what its passes do as separate clips`() =
     runTest(timeout = TIMEOUT) {
@@ -104,8 +90,6 @@ class FfmpegLoopingReadMediaTest {
       assertIdentical(matroska)
     }
 
-  // A transport stream whose sound starts after its picture counts the sound's list on the picture's clock, so every
-  // pass of the sound lands where a plain track has it. The window opens inside the file, clear of its first packet.
   @Test
   fun `a looping transport stream whose sound starts late keeps its sound where a plain track has it`() =
     runTest(timeout = TIMEOUT) {
@@ -139,8 +123,6 @@ class FfmpegLoopingReadMediaTest {
       assertIdentical(late, WINDOW, samples = true)
     }
 
-  // The preview lowers through the same graph, so it reads the list too and draws what the plain track draws on every
-  // slot of the first two passes.
   @Test
   fun `a preview of a looping clip draws what its passes do as separate clips`() =
     runTest(timeout = TIMEOUT) {
@@ -161,11 +143,6 @@ class FfmpegLoopingReadMediaTest {
       looped shouldBe plain
     }
 
-  /**
-   * A looping edit of one clip, and the same passes written out as separate clips.
-   *
-   * @property laid The passes the planner laid for [looped].
-   */
   private class Edits(
     val looped: Composition,
     val plain: Composition,
@@ -173,8 +150,6 @@ class FfmpegLoopingReadMediaTest {
     val frameRate: FrameRate,
   )
 
-  // Two and a half passes under a bed that sets the run, so the last pass is cut. The plain track's clips take their
-  // windows from the passes the planner laid rather than from lengths worked out here.
   private suspend fun editsOf(
     file: File,
     trim: TimeRange?,
@@ -232,8 +207,6 @@ class FfmpegLoopingReadMediaTest {
     plain.delete()
   }
 
-  // A picture whose key frames fall off WINDOW's opening and a sine coded with no noise substitution, so a decoder
-  // reads every pass of it the same way.
   private fun tone(): File {
     val tone = File.createTempFile("loop-tone", ".mp4").apply { deleteOnExit() }
     val seconds = TONE_LENGTH.toString()
@@ -275,7 +248,6 @@ class FfmpegLoopingReadMediaTest {
     return output
   }
 
-  // Decoded by ffmpeg itself, so the two files are compared by what a player would show and not by their bytes.
   private fun decoded(
     file: File,
     stream: String,

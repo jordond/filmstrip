@@ -18,13 +18,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 
-/**
- * Who owns the bitmap a still is drawn from.
- *
- * A photo enters the chain as a full size decode, so one that nothing frees is a leaked picture per
- * position a strip scrolls over. media3 recycles what it drew and drops what it did not, which
- * leaves every failing path to the caller.
- */
 class AndroidStillOwnershipTest {
   @Test
   fun aPhotoTheChainDrewIsFreed() =
@@ -72,7 +65,6 @@ private fun brokenReadback(): Media3Readback =
     effects = listOf(BrokenEffect),
   )
 
-// A stage that cannot be built, which fails a draw the same way a shader that will not compile does.
 private object BrokenEffect : GlEffect {
   override fun toGlShaderProgram(
     context: Context,

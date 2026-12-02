@@ -54,8 +54,6 @@ class ZoomTimelineUiTest {
         down(0, Offset(150f, 24f))
         down(1, Offset(250f, 24f))
         advanceEventTime(16L)
-        // Both fingers spread apart by the same amount, doubling the distance between them, so
-        // this is exactly one step on the ladder.
         updatePointerTo(0, Offset(100f, 24f))
         updatePointerTo(1, Offset(300f, 24f))
         move()
@@ -65,8 +63,6 @@ class ZoomTimelineUiTest {
       waitForIdle()
 
       state.zoom shouldBe TimelineZoom.of(4)
-      // The focal point (the centroid, at 200px) held still puts the scroll at exactly 200px. A
-      // pinch mistaken for a two finger drag would leave it wherever that stray drag pushed it.
       state.scrollPx() shouldBe 200f
     }
 

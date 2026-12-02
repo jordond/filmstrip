@@ -14,7 +14,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
 class NearestFrameTest {
-  // 25 fps, so every half way point is a whole number of microseconds and a tie is exact.
   private val frame = 40.milliseconds
   private val times = (0..9).map { frame * it }
 
@@ -38,8 +37,6 @@ class NearestFrameTest {
     nearestSourceFrame(times, frame * 4 + frame / 2) shouldBe 4
   }
 
-  // 30 fps in whole microseconds puts frames 31 and 32 at 1 033 333 and 1 066 666, so half way is 1 049 999.5 and no
-  // target lands on it. A trim at half a frame read at 0.7 reaches 1 050 000.
   @Test
   fun `a target within a microsecond of half way takes the earlier frame`() {
     val thirtieths = (0..40).map { (it * 1_000_000L / 30).microseconds }

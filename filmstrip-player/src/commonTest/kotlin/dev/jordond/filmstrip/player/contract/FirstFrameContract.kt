@@ -30,19 +30,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Checks a surface drawing through [dev.jordond.filmstrip.player.VideoPlayer.readback] stays current on a paused
- * player.
- *
- * Reads the way that surface does, from a player whose load has not finished when it first asks, and must hold the
- * first frame with no play or seek. Then darkens the frame with a parameter edit, and the read following the edit must
- * carry it with the playhead standing still. Darkens because the fixtures are saturated and hide a brighten.
- *
- * On the browser and ffmpeg this read is what reaches the screen. Android and Apple present through a platform surface,
- * so here they only prove the read agrees, and cover that surface in their own tests.
- *
- * @param claimsLiveParameterRedraw Whether this backend says it redraws a parameter edit in place.
- */
 internal suspend fun EngineUnderTest.surfaceReadStaysCurrentWhilePaused(
   scope: CoroutineScope,
   fixture: Composition,
@@ -104,10 +91,6 @@ private fun ReadbackFrame.meanChannel(): Double {
   return sum.toDouble() / (pixels.size / BYTES_PER_PIXEL * COLOUR_CHANNELS)
 }
 
-/**
- * [engine] holding back the first load it is handed until [release], so a host can act on a player whose graph is not
- * up yet.
- */
 private class HeldLoadEngine(
   private val engine: PlayerEngine,
 ) : PlayerEngine by engine {
@@ -130,14 +113,11 @@ private class HeldLoadEngine(
   }
 }
 
-// What a surface snaps the playhead to before it reads a frame.
 private val READBACK_TICK = 33.milliseconds
 
-// The gain the parameter edit applies, and how far below the lit frame's mean its read has to land.
 private const val DARKENED = 0.28f
 private const val DARKENED_READS_BELOW = 0.7
 
-// A frame darker than this has nothing for a darkening edit to take away.
 private const val MIN_LIT_MEAN = 8.0
 
 private const val BYTES_PER_PIXEL = 4

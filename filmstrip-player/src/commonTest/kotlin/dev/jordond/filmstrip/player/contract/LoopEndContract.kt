@@ -21,27 +21,11 @@ import kotlinx.coroutines.test.TestResult
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * What a loop range the composition ends inside does at that end, run by [PlayerEngineContractTest] on every backend.
- *
- * @param createEngine Builds a fresh engine holding no composition.
- * @param fixture The composition each case plays.
- * @param rate The output frame rate [fixture] lands on.
- */
 internal class LoopEndContract(
   private val createEngine: (CoroutineScope) -> EngineUnderTest,
   private val fixture: Composition,
   private val rate: FrameRate,
 ) {
-  /**
-   * Plays into the end of a composition that ends inside the loop range [shape] builds, and checks it wraps there
-   * twice.
-   *
-   * [shape] gets the range's start and the composition's duration. The start sits well inside the composition,
-   * [thirds] thirds of a slot off the slot it rounds to, so a wrap that lands on the raw start rather than on that slot
-   * is caught. Playback starts close to the end, so the first pass is short. The second wrap is what shows playback
-   * ran the whole range again.
-   */
   fun wrapsAtTheCompositionEnd(
     thirds: Int,
     shape: (start: Duration, duration: Duration) -> TimeRange,
@@ -64,16 +48,10 @@ internal class LoopEndContract(
         awaitContract("the seek to $approach to complete") { recorder.seekCompletions.size > seeks }
 
         val eventsMark = recorder.events.size
-        // From the reading the seek landed on, since a lap can wrap before the playhead publishes another reading,
-        // and its drop is then the landing reading to the first slot.
         val positionsMark = (recorder.playheads.size - 1).coerceAtLeast(0)
         subject.engine.play()
         awaitLoopWraps(recorder, eventsMark, positionsMark, count = 2)
 
-        // A wrap landing between the events read and the playheads read below, or the landing playhead
-        // arriving a moment before the RangeLooped event that explains it, is what makes this flaky.
-        // Confirming playback is still running before pausing it, then waiting for that pause to settle,
-        // means both reads see the same still record instead of racing a wrap in progress.
         recorder.lastState.playWhenReady shouldBe true
         recorder.lastState.status shouldNotBe PlaybackStatus.Ended
         subject.engine.pause()
@@ -91,10 +69,6 @@ internal class LoopEndContract(
         drops.size shouldBe looped.size
         positions.drop(drops.first()).forEach { it shouldBeGreaterThanOrEqualTo firstSlot }
 
-        // Once a wrap is decided the playhead reads its landing until the wrap's seek completes, whatever the platform
-        // reads in between, so the first reading after each lap is the first slot and so is every one up to that seek.
-        // From there the platform's own readings stay short of the wrap, up to the one straight before the next drop,
-        // which can read the wrap itself as the clock reaches it.
         val events = recorder.events
         val marks = recorder.playheadsAtEvents
         val playheads = recorder.playheads
@@ -113,13 +87,6 @@ internal class LoopEndContract(
       }
     }
 
-  /**
-   * Plays from near the end of the composition with no loop range and checks the end is reported once, at the
-   * composition's duration.
-   *
-   * The end is the duration on every backend, whatever slot the last frame it drew was on, and the playhead reads it
-   * there too, both once the engine is quiet and after a pause at the end.
-   */
   fun endsAtTheDuration(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
@@ -155,12 +122,6 @@ internal class LoopEndContract(
       }
     }
 
-  /**
-   * Plays to the end, seeks back to the start and plays again, and checks playback runs from there.
-   *
-   * The engine leaves [PlaybackStatus.Ended] for [PlaybackStatus.Ready], reports playing and moves the playhead past
-   * the start, with no second end reported on the way.
-   */
   fun playsAgainAfterTheEnd(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
@@ -199,12 +160,6 @@ internal class LoopEndContract(
       }
     }
 
-  /**
-   * Waits for playback to have wrapped [count] times, with at least [count] drops recorded in the playhead since
-   * [positionsMark].
-   *
-   * Fails as soon as the end is reported, rather than waiting out the budget for a wrap that is not coming.
-   */
   private suspend fun awaitLoopWraps(
     recorder: ContractRecorder,
     eventsMark: Int,
@@ -221,9 +176,6 @@ internal class LoopEndContract(
     }
   }
 
-  /**
-   * How many playhead readings [recorder] held as the last [PlaybackEvent.RangeLooped] since [eventsMark] arrived.
-   */
   private fun lastLapMark(
     recorder: ContractRecorder,
     eventsMark: Int,
@@ -234,16 +186,10 @@ internal class LoopEndContract(
   }
 
   private companion object {
-    // Where across the composition the loop range starts, and where playback into its end begins.
     const val LOOP_FROM = 0.7
     const val APPROACH_AT = 0.9
     const val REPLAY_PAST_SLOTS = 3L
 
-    /**
-     * The index of every reading in [readings] that is lower than the one straight before it.
-     *
-     * That is what a wrap looks like in an ordered position record: a drop, not a plateau or a climb.
-     */
     fun dropIndices(readings: List<Duration>): List<Int> =
       (1 until readings.size).filter { index -> readings[index] < readings[index - 1] }
   }

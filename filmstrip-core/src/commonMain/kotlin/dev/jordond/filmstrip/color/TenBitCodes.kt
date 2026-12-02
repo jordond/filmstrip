@@ -3,9 +3,6 @@ package dev.jordond.filmstrip.color
 import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.math.roundToInt
 
-// The ten-bit video range codes a BT.2020 frame stores, and the conversion between them and an
-// R'G'B' signal on the matrix Bt2020Matrix.kt holds.
-
 /**
  * The ten-bit code black sits at in video range.
  *

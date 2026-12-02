@@ -13,15 +13,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * The description a [PlaybackException] leaves on the [PlaybackError] it is classified as.
- *
- * ExoPlayer gives a failure a fixed message naming the stage it happened in, like "Source error", and puts what went
- * wrong in the cause under it. A preview that reported only the message named the stage and nothing else.
- *
- * A [PlaybackException] stamps itself with `SystemClock.elapsedRealtime()`, which the host's android.jar does not
- * implement, so the clock is stubbed out.
- */
 class Media3PlaybackErrorTest {
   @BeforeTest
   fun stubClock() {

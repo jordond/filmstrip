@@ -24,9 +24,6 @@ import platform.Foundation.create
 import platform.Foundation.dictionaryWithObject
 import platform.Foundation.numberWithUnsignedInt
 
-/**
- * The fixture lowered the way the preview lowers it, on an item a player has made ready to seek.
- */
 internal class LoadedFixture(
   val resolved: ResolvedComposition,
   val av: AvComposition,
@@ -34,11 +31,6 @@ internal class LoadedFixture(
   val player: AVPlayer,
 )
 
-/**
- * Lowers [composition], puts it on a fresh player and waits for the item to be ready.
- *
- * The main run loop has to be pumped for the item to get there, which a contract body does.
- */
 internal suspend fun loadedFixture(composition: Composition = appleFixtureComposition()): LoadedFixture {
   val resolved = appleExportLowering(composition)
   val av = resolved.toAvComposition()
@@ -52,12 +44,6 @@ internal suspend fun loadedFixture(composition: Composition = appleFixtureCompos
   return LoadedFixture(resolved, av, item, player)
 }
 
-/**
- * A video output that hands frames back as BGRA.
- *
- * An item with nothing to draw into decodes no frame for a seek, so a test that reads where a seek settled attaches
- * one of these first.
- */
 @OptIn(BetaInteropApi::class)
 internal fun bgraVideoOutput(): AVPlayerItemVideoOutput =
   AVPlayerItemVideoOutput(

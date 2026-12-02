@@ -29,16 +29,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * An animated caption scoped to the second of two clips, seeked to on every backend.
- *
- * The preview at a seek inside the caption's fade, and at the slot after the second clip opens, reads as the same edit
- * drawn with the caption held at what [frameWithin] answers for that frame, and as the export at the same slot. The
- * caption's plate is opaque, so a fade read on the composition's clock or one restarted at the seek draws a frame the
- * held one does not match.
- *
- * Camel case test names, for the reason [PlayerEngineContractTest] gives.
- */
 abstract class LaterClipOverlayParityContractTest(
   backend: ClipParityBackend,
 ) : ClipParityBackend by backend {
@@ -70,8 +60,6 @@ abstract class LaterClipOverlayParityContractTest(
           )
         }
 
-        // Inside the fade a clock counted from the composition's start reads the ramp as over, and a clock restarted
-        // at the seek reads it as not begun.
         val middle = shown.first()
         val whole = engine.framesOf(recorder, editWith(caption(null)), "the whole caption", listOf(inFade)).single()
         val bare = engine.framesOf(recorder, editWith(null), "the bare clips", listOf(inFade)).single()
@@ -93,8 +81,6 @@ abstract class LaterClipOverlayParityContractTest(
     return positions.map { readback.awaitFrame(it) }
   }
 
-  // A backend that reads within [previewReadSlack] of a source frame's own time may show the frame either side of it,
-  // so the export is read half a frame either way as well and the closest of them is held to the preview.
   private suspend fun assertMatchesExport(
     edit: Composition,
     shown: ReadbackFrame,
@@ -116,7 +102,6 @@ abstract class LaterClipOverlayParityContractTest(
     )
   }
 
-  // The fixture's opening and the run after it as two clips, with [overlay] on the second alone.
   private fun editWith(overlay: TextOverlay?): Composition =
     Composition(
       listOf(
@@ -135,17 +120,13 @@ abstract class LaterClipOverlayParityContractTest(
   private companion object {
     val CLIP_LENGTH = 600.milliseconds
 
-    // Each clip's trim, which is also where it sits on the composition, since the first opens it.
     val FIRST_CLIP = TimeRange.of(Duration.ZERO, CLIP_LENGTH)
     val SECOND_CLIP = TimeRange.of(CLIP_LENGTH, CLIP_LENGTH * 2)
 
-    // Shorter than the second clip, so the middle of the ramp sits well inside it and the end of the ramp is before it
-    // ends.
     val FADE = 400.milliseconds
 
     const val CAPTION = "Later"
 
-    // An opaque plate, large enough that the opacity it is drawn at moves a good part of the frame.
     val PLATED = TextStyle(fontSize = 0.2f, backgroundColor = 0xFF000000.toInt())
   }
 }

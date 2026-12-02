@@ -15,12 +15,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Which view the player draws into and what its buffer is fixed to, with the player's thread run inline.
- *
- * No player stands behind the manager here, since media3's player cannot even be loaded on a host JVM. What it does to
- * the player is the device suite's to check.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3SurfaceManagerTest {
   private val holder = mockk<SurfaceHolder>(relaxed = true)
@@ -146,9 +140,6 @@ class Media3SurfaceManagerTest {
       rig.manager.attached shouldBe null
     }
 
-  /**
-   * A manager whose player's thread runs every post inline.
-   */
   private inner class Rig(
     scope: TestScope,
     rendered: Size?,

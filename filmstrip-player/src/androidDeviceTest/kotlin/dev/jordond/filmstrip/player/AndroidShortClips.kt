@@ -24,20 +24,12 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * The short clip contract on media3, whose frame rate setting can't write faster than a source, so a source at another
- * rate is the moving source's own samples remuxed onto that rate's frame times.
- */
 internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by AndroidClipParity {
-  // media3's limit: the player's getFrame hands back the frame at or after the whole millisecond it is given, so a read
-  // past a frame's own time lands on the next one.
   override fun frameReadLead(rate: FrameRate): Duration = Duration.ZERO
 
   override suspend fun forgetStaleSeamExport(composition: Composition): Boolean =
     staleSeamExportsHappen && forgetAndroidExport(composition)
 
-  // media3's limit, androidx/media#921: its export gives a lengthened last item no more samples, so the video track
-  // ends with the primary's own slots, as AndroidClipSpeedMediaTest reads it, and the preview's ends there too.
   override val writesHeldTail: Boolean get() = false
 
   override suspend fun writtenFrameCount(composition: Composition): Long {
@@ -71,8 +63,6 @@ internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by Andro
     }
   }
 
-  // The encoder's limit: OMX.google.h264.encoder writes its one IDR at the start of the moving source, so a cell built
-  // on a later sync sample has nothing to stand on.
   override fun noSyncSampleAt(
     at: Duration,
     times: List<Duration>,
@@ -126,27 +116,12 @@ internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by Andro
   private const val SAMPLE_BUFFER_BYTES = 1 shl 20
 }
 
-/**
- * The single slot short clip cells on media3.
- */
 class AndroidShortClipSlotMediaTest : ShortClipSlotContractTest(AndroidShortClips)
 
-/**
- * The every slot short clip cells on media3.
- */
 class AndroidShortClipEverySlotMediaTest : ShortClipEverySlotContractTest(AndroidShortClips)
 
-/**
- * The half frame tie short clip cells on media3.
- */
 class AndroidShortClipTieMediaTest : ShortClipTieContractTest(AndroidShortClips)
 
-/**
- * The off grid span short clip cells on media3.
- */
 class AndroidShortClipOffGridMediaTest : ShortClipOffGridContractTest(AndroidShortClips)
 
-/**
- * The seam short clip cells on media3.
- */
 class AndroidShortClipSeamMediaTest : ShortClipSeamContractTest(AndroidShortClips)

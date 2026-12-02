@@ -13,25 +13,6 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlin.math.roundToInt
 
-/**
- * The fragment a [GaussianBlur] lowers to on ffmpeg, for a [frame] stored at [stored] on a [transfer] grade, or SDR
- * when it is null.
- *
- * The blur runs at [BlurPlan.of]'s size on planar RGB, so every plane is blurred by the same sigma, which 4:2:0 chroma
- * would not be. The frame is boxed down by `scale` with `area`, blurred by `convolution` and widened back with
- * `bilinear`.
- * A clip with non-square pixels is blurred as it is stored, with a plan for each axis so the sigma is the one [frame]
- * shows.
- *
- * The frame is blurred on float `gbrapf32le` with its colour premultiplied by its alpha, and divided by the blurred
- * alpha after, so a pixel the frame left empty adds no colour to the picture beside it. Each pixel then takes back the
- * alpha it came with, so an empty pixel stays empty for the fill and the picture's edge keeps its own colour. An SDR
- * frame comes back as `yuva420p`. A kept grade is blurred the same way on planes holding [SpatialSignal]'s scaled SDR
- * signal, and comes back as `yuva444p10le`.
- *
- * The blur is [BlurPlan]'s kernel with the frame's edge pixel held past it. The way through RGB rounds both ways, which
- * is ffmpeg's limit, and a test pins how close it lands.
- */
 internal fun blurFragment(
   blur: GaussianBlur,
   frame: Size,
@@ -40,14 +21,10 @@ internal fun blurFragment(
 ): FilterFragment {
   val sigma = blur.sigma.toDouble()
   val across = BlurPlan.of(sigma, stored.width)
-  // The stored rows held at the shape the frame shows, so a row's sigma is the one the frame's rows take.
   val down = BlurPlan.of(sigma, (frame.width.toDouble() * stored.height / frame.height).roundToInt())
   val signal = transfer?.let(::SpatialSignal)
-  // premultiply reads a frame tagged limited range as holding video range codes, so a kept grade's planes are tagged
-  // full while it and unpremultiply run. setrange only relabels, so no sample moves.
   val opening = signal?.opening?.plus(rangeOf("full")) ?: (RgbRoundTrip.opening() + RgbRoundTrip.toRgb())
   val closing = signal?.let { listOf(rangeOf("limited")) + it.closing } ?: RgbRoundTrip.toCodes()
-  // The sharp frame is split off straight, so both frames mergeplanes reads come back straight.
   val divided =
     listOf(FilterNode("premultiply", "inplace" to "1")) +
       SpatialBlurGraph.boxedDown(across, down, stored, FLOAT_RGBA) +
@@ -192,15 +169,6 @@ public object SpatialBlurGraph {
   }
 }
 
-/**
- * The fragment a [Vignette] lowers to on ffmpeg, for a [frame] stored at [stored] on a [transfer] grade, or SDR when
- * it is null.
- *
- * [GainMaps] draws [vignetteGain] once at [stored]'s size into a sixteen bit sidecar, each pixel taking the gain at
- * the place it shows in [frame], and `blend` multiplies every colour plane by it, leaving alpha as it came. An SDR
- * frame is multiplied on sixteen bit `gbrap16le` and comes back through `gbrap` as `yuva420p`. A kept grade is
- * multiplied on float planes holding [SpatialSignal]'s scaled SDR signal.
- */
 internal fun vignetteFragment(
   vignette: Vignette,
   frame: Size,
@@ -265,7 +233,6 @@ internal fun vignetteFragment(
   )
 }
 
-// Every plane of the format takes the gray plane, the first planes of the gain branch's format.
 private fun onEveryPlane(
   target: String,
   planes: Int,
@@ -276,7 +243,6 @@ private fun onEveryPlane(
     "format" to target,
   )
 
-// The vignette's figures and the frame it shows on, which say whether two vignettes draw the same map.
 private data class VignetteShape(
   val strength: Float,
   val radius: Float,
@@ -286,10 +252,8 @@ private data class VignetteShape(
 
 private fun rangeOf(range: String): FilterNode = FilterNode("setrange", "range" to range)
 
-// The sixteen bit format a blur runs in, which a sixteen bit frame already is.
 private fun wideOf(pixelFormat: String): String = if (pixelFormat.endsWith("16le")) pixelFormat else WIDE_RGBA_BLUR
 
-// One pass of the plan's weights on every plane of the bit mask and none other.
 private fun convolution(
   plan: BlurPlan,
   planes: Int,
@@ -307,8 +271,6 @@ private fun convolution(
 
 private fun format(pixelFormat: String): FilterNode = FilterNode("format", "pix_fmts" to pixelFormat)
 
-// A column pass is a row pass between two of these, since convolution's own column mode answers 0 on sixteen bit
-// frames, which is ffmpeg's limit. dir 0 is the plain transpose, so two put every pixel back where it was.
 private val TRANSPOSE = FilterNode("transpose", "dir" to "0")
 private const val KERNEL_SCALE = 16384
 private const val EIGHT_BIT_RGBA = "gbrap"
@@ -317,7 +279,6 @@ private const val PLANE_COUNT = 4
 private const val ALL_PLANES = 15
 private const val ALPHA_PLANES = 4
 
-// The red, green and blue planes of gbrapf32le, with its alpha left out.
 private const val COLOR_PLANES = 7
 
 private const val FRAME = "frame"
@@ -325,8 +286,6 @@ private const val SHARP = "sharp"
 private const val SOFT = "soft"
 private const val BLURRED = "blurred"
 
-// The blurred colour planes of the first read, under the alpha plane of the second. gbrap holds green, blue, red and
-// alpha in that order.
 private val WITH_SHARP_ALPHA =
   FilterNode(
     "mergeplanes",
@@ -349,5 +308,4 @@ private const val FLOAT_RGBA = "gbrapf32le"
 private const val FLOAT_GRAY = "grayf32le"
 private const val FULL_CODE = 255
 
-// Each colour plane's code read back from its widened sample, times a gain map sample, landing at 65535 full scale.
 private val GAINED = "${RgbRoundTrip.codeOfWidened("A")}*B/$FULL_CODE"

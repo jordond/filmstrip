@@ -19,15 +19,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Where a look counts its settle and its rolling band from, which is the first frame of the scope it is in, and how
- * the band's colour follows the level of a look that settles.
- */
 class TapePictureScopeTest {
   private val settle = TrackingSettle(SETTLE)
   private val rolling = Tracking.Rolling(PERIOD, settle = settle)
 
-  // Slots that open at 10 s: whole, trimmed to a short run, and the shorter slot a clip at speed 2 takes.
   private val lateSlots =
     listOf(
       TimeRange(10.seconds, 40.seconds),
@@ -77,7 +72,6 @@ class TapePictureScopeTest {
         val late = frameAt(look, slot, into)
         val early = frameAt(look, TimeRange(Duration.ZERO), into)
 
-        // The two ticks of a clip's start and of its frame round apart by one tick at most, a period's 1/360th.
         withClue("slot $slot, $into in") {
           TapePictureSignal.trackingBand(look.seed, late.tick, late.params).centre shouldBe
             (TapePictureSignal.trackingBand(look.seed, early.tick, early.params).centre plusOrMinus 6e-3)
@@ -196,8 +190,6 @@ class TapePictureScopeTest {
           val steps = losses.zipWithNext { a, b -> abs(b - a) }
 
           withClue("$easing $from to $to on $tracking") {
-            // The loss is half at most and the level moves by at most a tenth of its range on any tick, which the
-            // easing's steepest slope of 2 over the settle's 240 ticks keeps well under.
             steps.max() shouldBeLessThan 0.01
           }
         }

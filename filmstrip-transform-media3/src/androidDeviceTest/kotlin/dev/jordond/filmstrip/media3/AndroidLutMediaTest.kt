@@ -37,12 +37,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Lut] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * Each read is held against [CubeLut.at] of the same picture written with no [Lut], so the fixture's encoder is in the
- * wanted value. How close a pixel lands with no encoder is read off the shader's own output in the filters module.
- */
 @OptIn(InternalFilmstripApi::class)
 class AndroidLutMediaTest {
   private val probe = Media3ExportProbe { filters() }
@@ -84,7 +78,6 @@ class AndroidLutMediaTest {
       assertBarClean(Fill.Solid(BAR_FILL), Fill.Solid(BAR_FILL))
     }
 
-  // A blurred fill turns a canvas's bars black, so the same crop over a black fill is what they should read.
   @Test
   fun aClipLutLeavesABlurredFillsCanvasBarsBlack() =
     runTest(timeout = TIMEOUT) {
@@ -118,7 +111,6 @@ class AndroidLutMediaTest {
       withClue("the swatch read $read against $wanted") { abs(read - wanted) shouldBeGreaterThan ENCODER_CODES }
     }
 
-  // LutEffect refuses a frame processor in HDR by name, so a finished export says the frame processor got useHdr=false.
   @Test
   fun aLutOverAToneMappedClipRunsInSdr() =
     runTest(timeout = TIMEOUT) {
@@ -235,14 +227,11 @@ class AndroidLutMediaTest {
     const val SWATCH_FX = 0.15f
     const val SWATCH_FY = 0.2f
 
-    // What an encoder moves a flat read by.
     const val ENCODER_CODES = 5.0
     const val BAR_CODES = 2.0
 
-    // An encoder on each of the two exports a read compares.
     const val TABLE_CODES = 8.0
 
-    // Cross-talk in every channel, so a read at mid-range tells trilinear from anything simpler.
     val CURVED =
       CubeLut.parse(
         buildString {

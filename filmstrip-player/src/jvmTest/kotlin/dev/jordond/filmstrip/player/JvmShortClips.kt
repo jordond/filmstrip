@@ -14,13 +14,9 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 import kotlin.test.fail
 
-/**
- * The short clip contract on ffmpeg, where every preview read opens its own window on the source.
- */
 internal object JvmShortClips : ShortClipBackend, ClipParityBackend by JvmClipParity {
   override val readsEveryWindow: Boolean get() = true
 
-  // One line per video packet of the file, taken without decoding, so a frame is counted as it was written.
   override suspend fun writtenFrameCount(composition: Composition): Long {
     val path = jvmExportedFile(composition)
     val process =
@@ -51,7 +47,6 @@ internal object JvmShortClips : ShortClipBackend, ClipParityBackend by JvmClipPa
 
   private val copies = mutableMapOf<FrameRate, MediaSource>()
 
-  // A copy of the moving source's file, so a clip cut from it is cut from another file than the moving source.
   override suspend fun sourceAt(rate: FrameRate): MediaSource =
     copies.getOrPut(rate) {
       val moving = JvmClipParity.movingSourceAt(rate).shouldBeInstanceOf<MediaSource.Path>()
@@ -67,27 +62,12 @@ internal object JvmShortClips : ShortClipBackend, ClipParityBackend by JvmClipPa
     }
 }
 
-/**
- * The single slot short clip cells on ffmpeg.
- */
 class JvmShortClipSlotMediaTest : ShortClipSlotContractTest(JvmShortClips)
 
-/**
- * The every slot short clip cells on ffmpeg.
- */
 class JvmShortClipEverySlotMediaTest : ShortClipEverySlotContractTest(JvmShortClips)
 
-/**
- * The half frame tie short clip cells on ffmpeg.
- */
 class JvmShortClipTieMediaTest : ShortClipTieContractTest(JvmShortClips)
 
-/**
- * The off grid span short clip cells on ffmpeg.
- */
 class JvmShortClipOffGridMediaTest : ShortClipOffGridContractTest(JvmShortClips)
 
-/**
- * The seam short clip cells on ffmpeg.
- */
 class JvmShortClipSeamMediaTest : ShortClipSeamContractTest(JvmShortClips)

@@ -17,9 +17,6 @@ class SeekChaseTest {
       onResolved = { position, resolution -> resolved += position to resolution },
     )
 
-  // The exit criterion. Two and fifty are the endpoints and both agree under a wrong reading, so
-  // the sizes that matter are the ones in between, where a burst dispatches, coalesces, drains and
-  // dispatches again.
   @Test
   fun `every request in a burst resolves exactly once`() {
     for (burst in listOf(2, 3, 4, 5, 7, 11, 23, 50)) {
@@ -33,7 +30,6 @@ class SeekChaseTest {
       resolved.size shouldBe burst
       resolved.map { it.first }.sorted() shouldBe requests
 
-      // Only the first and the last survive coalescing, whatever the burst size.
       platform.issued.map { it.position } shouldBe listOf(requests.first(), requests.last())
       resolved.filter { it.second == SeekResolution.Landed }.map { it.first } shouldBe
         listOf(requests.first(), requests.last())
@@ -48,8 +44,6 @@ class SeekChaseTest {
     resolved shouldBe listOf(7.milliseconds to SeekResolution.Landed)
   }
 
-  // Nothing was shown for a superseded request, so it keeps the position it asked for while the two the platform ran
-  // carry where they landed.
   @Test
   fun `a burst resolves the requests that ran with their landings and the rest with their own`() {
     val requests = (1..5).map { 10.milliseconds * it }
@@ -61,8 +55,6 @@ class SeekChaseTest {
       listOf(requests.first(), requests.last()).map { it - 1.milliseconds }
   }
 
-  // Seeking from inside a completion is the pattern seekTo's KDoc names, and the superseded branch
-  // is the one that used to resolve the outgoing request twice while dropping the incoming one.
   @Test
   fun `a request issued from inside a superseded resolution survives`() {
     lateinit var reentrant: SeekChase
@@ -88,7 +80,6 @@ class SeekChaseTest {
 
     resolved.map { it.first }.sorted() shouldBe
       listOf(10.milliseconds, 20.milliseconds, 30.milliseconds, 99.milliseconds)
-    // The request made from the callback is the one the platform ends on, not the one it superseded.
     platform.issued.last().position shouldBe 99.milliseconds
   }
 
@@ -128,8 +119,6 @@ class SeekChaseTest {
     platform.issued.map { it.position } shouldBe listOf(10.milliseconds, 40.milliseconds)
   }
 
-  // The narrowest window in the machine: the request lands between clearing the in-flight seek and
-  // dispatching whatever was queued behind it.
   @Test
   fun `a request arriving from inside a completion resolves and dispatches once`() {
     val reentrant = mutableListOf<Duration>()
@@ -251,8 +240,6 @@ class SeekChaseTest {
     resolved shouldBe listOf(10.milliseconds to SeekResolution.Landed)
   }
 
-  // Release leaves a cancelled seek behind that the platform may still answer. Its callback must
-  // not resolve the request that replaced it.
   @Test
   fun `a stale callback does not resolve the request that took its place`() {
     chase.request(10.milliseconds, SeekAccuracy.Exact)

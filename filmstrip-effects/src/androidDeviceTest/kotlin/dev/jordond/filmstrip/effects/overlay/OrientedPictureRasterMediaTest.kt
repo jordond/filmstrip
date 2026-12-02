@@ -27,14 +27,6 @@ import org.junit.Assume.assumeTrue
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 
-/**
- * Overlay pictures tagged with an orientation, decoded by Android and prepared for a frame the way core reads the tag.
- *
- * Android's decoder turns nothing, a HEIC included once its `irot` and `imir` are dropped, so [rasterFor] lays the
- * stored samples out through [orientedSamples]. Every expected texel comes from [orientedSamples] over the same picture
- * decoded untagged, compared whole, so the middle of every quadrant is read and all eight orientations read
- * differently.
- */
 class OrientedPictureRasterMediaTest {
   @Test
   fun aHeicTaggedSixDecodesAsStoredOnceItsTurnIsDropped() {
@@ -90,9 +82,6 @@ class OrientedPictureRasterMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
   }
 
-  // A centred and an offset clap, and one listed after a quarter turn. Android's decoder is handed each with its clap
-  // dropped and decodes the whole frame, and the raster is that frame cut at the crop core reads and then turned,
-  // texel by texel against the same HEIC without a clap.
   @Test
   fun aClappedHeicRastersTheWholeFrameCutAtCoresCropAndThenTurned() {
     assumeTrue("Android decodes HEIC from API 28", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
@@ -145,8 +134,6 @@ class OrientedPictureRasterMediaTest {
   private companion object {
     const val BLOCK = 8
 
-    // A centred and an offset clean aperture, and an offset one listed after a quarter turn, which crops the turned
-    // frame and which core carries back to the stored picture.
     val CLAPPED =
       mapOf(
         "centred" to listOf(OrientedPictures.cleanAperture(40, 24)),
@@ -157,7 +144,6 @@ class OrientedPictureRasterMediaTest {
 
     val PNG = OrientedPictures.png()
 
-    // The stored picture at BLOCK texels a texel, compressed by Android at full quality.
     val JPEG: ByteArray by lazy {
       val big = Size(OrientedPictures.SIZE.width * BLOCK, OrientedPictures.SIZE.height * BLOCK)
       val texels = OrientedPictures.samples()
@@ -173,7 +159,6 @@ class OrientedPictureRasterMediaTest {
       out.toByteArray()
     }
 
-    // A PNG 48 by 32 painted in four quadrants with a marker texel top-left, written by heif-enc 1.23.6 at quality 90.
     val HEIC =
       (
         "0000001c6674797068656963000000006d696631686569636d6961660000017d6d657461000000000000002168646c720000" +
@@ -192,7 +177,6 @@ class OrientedPictureRasterMediaTest {
           "b95f9b7141ef0a9d7af25ae7e9f5f1cb2d3fda7394dc3fb59f96a4ee28932d367f1d4559ca47e7af87d3"
       ).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
-    // The irot and imir core folds into orientation, found by asking core's reader, since the fold is core's.
     fun heifTagged(
       heif: ByteArray,
       orientation: PictureOrientation,

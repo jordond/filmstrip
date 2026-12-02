@@ -7,12 +7,6 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
 
-/**
- * The tone measurement, pinned against signals whose answer is known before it runs.
- *
- * Every backend's mix test reads its levels through this, so it is measured here against synthesised
- * samples rather than against a file some encoder produced.
- */
 class ToneAnalysisTest {
   @Test
   fun readsBackTheAmplitudeOfASingleTone() {
@@ -42,8 +36,6 @@ class ToneAnalysisTest {
 
   @Test
   fun measuresTheMiddleOfARampRatherThanItsEnds() {
-    // A tone whose amplitude falls linearly from one to zero, so the middle reads a half and an
-    // endpoint-only measurement would not notice the ramp running the wrong way.
     val faded =
       FloatArray(RATE) { index ->
         val progress = index.toFloat() / RATE

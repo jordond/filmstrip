@@ -10,11 +10,6 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Runs [FilmExpressions.grainPlane] through ffmpeg's own `geq` and reads it back against [FilmSignal.grainAt].
- *
- * The ffmpeg is [hostFfmpeg], the one the build declares as this suite's input.
- */
 class FilmExpressionMediaTest {
   @Test
   fun `the geq grain equals grainAt on a mid-range grid`() {

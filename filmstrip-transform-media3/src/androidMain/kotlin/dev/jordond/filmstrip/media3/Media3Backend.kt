@@ -80,25 +80,14 @@ public fun media3ExportEngine(
     audioResolvers = components.audioEffectResolvers,
     parity = MEDIA3_PARITY,
     ladder = MEDIA3_LADDER,
-    // Transformer names no MIME type on a copy and muxes the source's own samples across, so no
-    // encoder is opened.
     supportsCopy = true,
-    // Every export here writes mp4, so a copy is allowed for exactly what mp4 carries.
     muxerAccepts = { info -> Mp4Copy.accepts(info) },
     copyLimit = ::media3CopyLimit,
     containers = MEDIA3_CONTAINERS,
   )
 
-// media3's muxers write ISO BMFF MP4 only, so a MOV or WebM export is refused when it is planned.
 internal val MEDIA3_CONTAINERS: ContainerSupport = ContainerSupport.Mp4Only
 
-/**
- * The blocker media3 puts on copying [info]'s streams, or null when it can copy them.
- *
- * A source whose pixels are not square is blocked with [CopyBlocker.NonSquarePixels]. media3's own limit: its
- * Transformer re-encodes such a source to square pixels on one sequence, and on the two a copy with audio and video
- * lowers to it writes the samples across with no such check. Blocking the copy puts both on the transcode.
- */
 internal fun media3CopyLimit(info: MediaInfo): CopyBlocker? {
   val video = info.video ?: return null
   return if (video.pixelAspectRatio == SQUARE_PIXELS) null else CopyBlocker.NonSquarePixels

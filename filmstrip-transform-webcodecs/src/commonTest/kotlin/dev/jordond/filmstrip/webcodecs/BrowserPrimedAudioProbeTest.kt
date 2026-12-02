@@ -12,11 +12,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Probes an MP4 whose AAC track opens on an encoder delay its edit list skips, and checks the browser reports the
- * length its movie header gives. The same track written as a fragmented file reports the length core reads off its
- * fragments.
- */
 class BrowserPrimedAudioProbeTest {
   @Test
   fun aPrimedAudioFileReportsTheLengthItsMovieHeaderGives() =

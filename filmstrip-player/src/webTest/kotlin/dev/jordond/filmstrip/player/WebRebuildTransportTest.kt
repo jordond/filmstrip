@@ -29,11 +29,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
-/**
- * What the browser engine's transport does while a rebuild is drawing its first frame.
- *
- * The rebuild's draw is held open, so anything else the engine is asked to do lands inside it.
- */
 class WebRebuildTransportTest {
   @Test
   fun `a parameter edit replacing a rebuild mid draw starts the stopped transport`() =
@@ -55,7 +50,6 @@ class WebRebuildTransportTest {
       }
     }
 
-  // An equal edit has nothing to swap, and its graph still owes the frame the replaced load was drawing.
   @Test
   fun `an equal edit replacing a rebuild mid draw builds it again and plays on`() =
     playing { engine, recorder, draws ->
@@ -98,9 +92,6 @@ class WebRebuildTransportTest {
       engine.clockRunning shouldBe true
     }
 
-  // A headless browser on its stock policy leaves every graph suspended, which is the case this needs. The first start
-  // is refused for real a grace period on, so the rebuild has to land inside it, and nothing here reports a refusal for
-  // a graph no start has reached.
   @Test
   fun `a rebuild drawing its first frame is not read as an autoplay refusal`() =
     held(webFixtureComposition(audio = AudioSpec.Keep)) { engine, recorder, draws ->
@@ -116,7 +107,6 @@ class WebRebuildTransportTest {
       recorder.lastState.playWhenReady shouldBe (refusedAhead == 0)
     }
 
-  // The fixture is SDR, so the planner stubs the grade, which is enough to pin the rebuild and the playhead it keeps.
   @Test
   fun `a spec that flips the grade rebuilds and keeps the playhead`() =
     held(webFixtureComposition(), StubbedGradePlanner()) { engine, recorder, _ ->
@@ -184,7 +174,6 @@ class WebRebuildTransportTest {
     }
   }
 
-  // Sets composition and suspends once its first frame draw is being held.
   private suspend fun BrowserPlayerEngine.loadHeld(
     composition: Composition,
     draws: HeldDraws,
@@ -194,16 +183,12 @@ class WebRebuildTransportTest {
     awaitContract("the rebuild to reach its first frame") { draws.holding }
   }
 
-  // The fixture cut short, which is a structural change from the untrimmed one, under one brightness.
   private fun webFixtureTrimmedBy(
     brightness: Float,
     audio: AudioSpec = AudioSpec.Remove,
   ): Composition =
     webFixtureComposition(listOf(Brightness(brightness)), audio).withClips(webFixtureTrimmed(REBUILT_LENGTH).clips)
 
-  /**
-   * Plans every edit as usual, records each spec, and reports the tone mapped grade whenever a spec asks for it.
-   */
   private class StubbedGradePlanner : BrowserPreviewPlanner(CONTRACT_COMPONENTS) {
     val specs = mutableListOf<ExportSpec>()
 
@@ -237,23 +222,12 @@ class WebRebuildTransportTest {
       )
   }
 
-  /**
-   * Stands in for drawing a new graph's first frame, holding only the draw it was told to.
-   *
-   * A draw cancelled while held counts as let go, so the next edit's draw goes straight through.
-   */
   private class HeldDraws {
     private var armed = false
     private var gate: CompletableDeferred<Unit>? = null
 
-    /**
-     * How many transport starts have reached the audio graph.
-     */
     var starts = 0
 
-    /**
-     * Whether a draw is being held right now.
-     */
     val holding: Boolean get() = gate != null
 
     fun holdNext() {

@@ -22,16 +22,6 @@ import java.nio.ShortBuffer
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/**
- * The band [rasterFor] holds beside the held samples and the floats it makes for a [width] by [height] text raster, or
- * null when the count does not fit in a [Long].
- *
- * [media3HdrTexels] holds the light media3 works in at three floats a texel and the codes it writes at four bytes a
- * texel, both at once with the floats. An SDR frame holds less but is counted the same, so the same text fits or is
- * refused whichever frame it lands on. Drawing holds 12 bytes a texel at its peak, the glyph bytes and the samples
- * made from them once the coverage bitmap is recycled, against the 40 counted with this band, the samples and the
- * floats.
- */
 internal fun textBandBytes(
   width: Long,
   height: Long,
@@ -41,14 +31,6 @@ internal fun textBandBytes(
   return if (width > Long.MAX_VALUE / perTexel / height) null else width * height * perTexel
 }
 
-/**
- * Prepares this text for a frame of [transfer], or for an SDR frame when it is null, the way [Bitmap.rasterFor]
- * prepares a sixteen-bit picture, or refuses it with the reason [textAllocationFailed] gives when Android cannot
- * allocate what that holds.
- *
- * @param rasterOf Makes the raster from the samples, the step every sixteen-bit read shares by default.
- * @return The raster media3 draws, or why there is none.
- */
 internal fun TextSamples.rasterFor(
   transfer: HdrTransfer?,
   rasterOf: (samples: ShortArray, size: Size, transfer: HdrTransfer?, color: PictureColor?) -> Raster = ::rasterOf,
@@ -59,34 +41,11 @@ internal fun TextSamples.rasterFor(
     TextRaster.Refused(textAllocationFailed(size.width, size.height))
   }
 
-/**
- * An overlay's pixels ready for media3, and the HDR luminance multiplier to draw them with.
- *
- * @property bitmap The pixels to hand media3.
- * @property hdrLuminance The multiplier media3 reads [bitmap] through on an HDR frame.
- */
 internal class Raster(
   val bitmap: Bitmap,
   val hdrLuminance: Float,
 )
 
-/**
- * Prepares [this] for a frame of [transfer], or for an SDR frame when it is null.
- *
- * Either way media3 gets a copy stored straight rather than premultiplied, since its overlay shader multiplies by the
- * alpha it reads itself. An SDR frame takes the colors [pictureSrgbCodes] gives the stored samples under [color]. An
- * HDR one takes the codes [media3HdrTexels] writes for the light [pictureLight] gives them. A half float bitmap, the
- * way Android decodes a sixteen-bit picture, is read at its own depth rather than cut to eight bits, through the curve
- * [halfFloatCurve] reads off it.
- *
- * The stored samples are first cut to [crop] through [croppedSamples] and then laid out the way [orientation] shows
- * them through [orientedSamples], so the raster is the picture as shown, its sides swapped for a quarter turn.
- *
- * @param color How the stored samples describe their color, or null for colors that are already sRGB, such as an
- * untagged picture.
- * @param orientation The turn the picture's own tag asks for, or [PictureOrientation.Normal] to keep the stored layout.
- * @param crop The texels of the stored samples kept, or null to keep them all. It has to lie within the bitmap.
- */
 internal fun Bitmap.rasterFor(
   transfer: HdrTransfer?,
   color: PictureColor? = null,
@@ -110,7 +69,6 @@ internal fun Bitmap.rasterFor(
   return Raster(straightBitmap(shown, texels.argb), texels.hdrLuminance)
 }
 
-// Straight sixteen-bit RGBA samples of a raster of size, read at their full depth.
 internal fun rasterOf(
   samples: ShortArray,
   size: Size,
@@ -127,8 +85,6 @@ private fun sdrRaster(
   argb: IntArray,
 ): Raster = Raster(straightBitmap(size, argb), OverlaySettings.DEFAULT_HDR_LUMINANCE_MULTIPLIER)
 
-// getPixels answers unpremultiplied colors whatever the bitmap stores, and setPixels on a bitmap that is not
-// premultiplied keeps the colors it is handed that way.
 internal fun straightBitmap(
   size: Size,
   argb: IntArray,
@@ -145,9 +101,6 @@ internal fun straightBitmap(
   return copy
 }
 
-// A half float bitmap's samples as sixteen-bit sRGB values, red, green, blue and alpha per texel, or null for any
-// other config. A half float carries eleven significant bits, so a sample comes back within 16 of what the file
-// stores. That is the depth Android's decoder hands back, since it has no sixteen-bit integer config.
 internal fun Bitmap.wideSamples(): ShortArray? {
   val curve = halfFloatCurve() ?: return null
   check(curve != HalfFloatCurve.Unknown) { "A half float bitmap in $colorSpace has no sRGB samples to read." }
@@ -160,33 +113,14 @@ internal fun Bitmap.wideSamples(): ShortArray? {
   }
 }
 
-/**
- * How a half float bitmap's color channels are encoded, read off the color space Android decoded it into.
- *
- * A sixteen-bit picture is asked for in extended sRGB, whose curve is the one an undescribed picture is read through.
- * API 26 to 28 refuse that request and decode it into linear extended sRGB, so its channels are linear light and are
- * encoded to sRGB before they are read. Alpha is linear in both.
- */
 internal enum class HalfFloatCurve {
-  /**
-   * Extended sRGB, read as it is.
-   */
   Srgb,
 
-  /**
-   * Linear extended sRGB, encoded to sRGB before it is read.
-   */
   Linear,
 
-  /**
-   * Any other color space, which an overlay refuses rather than read through a curve it does not have.
-   */
   Unknown,
 }
 
-/**
- * The curve this bitmap's color channels are encoded with, or null when it does not hold half floats.
- */
 internal fun Bitmap.halfFloatCurve(): HalfFloatCurve? {
   if (config != Bitmap.Config.RGBA_F16) return null
   return when (colorSpace) {
@@ -231,7 +165,6 @@ public fun media3HdrTexels(
   color: PictureColor? = null,
 ): Media3HdrTexels = media3HdrTexels(pictureLight(color, argb), transfer)
 
-// Each texel of [light] is red, green and blue in nits and then alpha, as pictureLight writes it.
 private fun media3HdrTexels(
   light: FloatArray,
   transfer: HdrTransfer,
@@ -262,9 +195,6 @@ private fun media3HdrTexels(
   return Media3HdrTexels(codes, hdrLuminance)
 }
 
-/**
- * The bitmap's pixel size.
- */
 internal fun Bitmap.size(): Size = Size(width, height)
 
 private const val WHITE = 0xFFFFFFFF.toInt()
@@ -274,6 +204,5 @@ private const val RGBA = 4
 private const val ALPHA = 3
 private val CHANNEL_SHIFTS = intArrayOf(16, 8, 0)
 
-// What media3HdrTexels holds beside the floats it reads, the light it works in and the codes it writes.
 private const val WORKING_TEXEL_BYTES = RGB * Float.SIZE_BYTES
 private const val CODE_TEXEL_BYTES = Int.SIZE_BYTES

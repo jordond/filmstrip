@@ -10,9 +10,6 @@ import kotlin.math.max
 import kotlin.math.sqrt
 import kotlin.test.Test
 
-/**
- * The CRT signal against a numeric integral of its own pattern, and the curve against its formula.
- */
 class CrtSignalTest {
   @Test
   fun aScanlineIsTheMeanOfItsPatternOverAPixelAtEveryHeight() {
@@ -94,12 +91,10 @@ class CrtSignalTest {
     centre[0] shouldBe 0.5
     centre[1] shouldBe 0.5
 
-    // Half way out along the long side sits at a squared distance of a quarter.
     val across = CrtSignal.barrelMap(0.75, 0.5, 1920, 1080, k)
     across[0] shouldBe (0.5 + 0.25 * (1.0 + k * 0.25) plusOrMinus 1e-12)
     across[1] shouldBe 0.5
 
-    // The same fraction down the short side is nearer, at 1080 over 1920 of it.
     val shortSide = 1080.0 / 1920.0
     val down = CrtSignal.barrelMap(0.5, 0.75, 1920, 1080, k)
     down[1] shouldBe (0.5 + 0.25 * (1.0 + k * 0.25 * shortSide * shortSide) plusOrMinus 1e-12)
@@ -288,7 +283,6 @@ class CrtSignalTest {
     }
   }
 
-  // Every column along a few rows and every row along a few columns, so a read crosses each side and nears a corner.
   private fun coverageReads(
     width: Int,
     height: Int,
@@ -299,8 +293,6 @@ class CrtSignalTest {
       columns.flatMap { column -> (0 until height).map { column to it } }
   }
 
-  // The share of a grid of points over a pixel whose source lands inside the frame. A pixel whose corners all agree is
-  // on one side of the edge, so only a pixel the edge crosses counts the whole grid.
   private fun shareInside(
     column: Int,
     row: Int,
@@ -340,7 +332,6 @@ class CrtSignalTest {
     return sum / INTEGRAL_STEPS
   }
 
-  // The largest stretch of the source against the frame over a grid, across and then down.
   private fun worstStretch(
     width: Int,
     height: Int,
@@ -372,13 +363,9 @@ private const val CREST_FREE_Y = 0.123
 private const val TRIADS_IN = 300
 private const val COVERAGE_GRID = 40
 
-// How close the ramp lands on a pixel's true share. It takes the edge as straight over one pixel, and the grid counting
-// the true share is one part in 40 per side.
 private const val COVERAGE_TOLERANCE = 0.05
 private const val STRETCH_GRID = 40
 private const val STRETCH_DELTA = 1e-6
 private const val STRETCH_SLACK = 1e-3
 
-// The most the unwarped footprint can put a corner off by, as a share of the pattern's full depth. The worst counts
-// sit where a pixel holds most of a cycle. Measured at 0.12 on the mask at 1024 columns.
 private const val STRETCH_SHARE = 0.125

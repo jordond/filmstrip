@@ -23,16 +23,8 @@ import platform.Foundation.NSSelectorFromString
 import platform.Foundation.create
 import platform.darwin.NSObjectProtocol
 
-/**
- * Compiled once and shared by every frame of every plan.
- *
- * Null when this device cannot compile the kernel, which is what [lutKernelLimit] reports.
- */
 private val KERNEL: CIKernel? by lazy { compiledKernel() }
 
-/**
- * [lut] as a Core Image step, or refused by name with [limit] when this device has one.
- */
 internal fun lutResolution(
   lut: Lut,
   limit: String?,
@@ -43,14 +35,6 @@ internal fun lutResolution(
     EffectResolution.Resolved(PlatformEffect(lutStep(lut)))
   }
 
-/**
- * The Core Image step that draws [lut], on the frame's own codes.
- *
- * `CIColorCube` holds its table at 8 bits and stops short of the largest grid, so the step reads the table from a float
- * image in the [LutAtlas] layout through a kernel, with the intensity already in the table.
- *
- * @throws IllegalStateException When the kernel will not run, which [lutKernelLimit] refused at plan time.
- */
 @OptIn(ExperimentalForeignApi::class, InternalFilmstripApi::class)
 internal fun lutStep(lut: Lut): CoreImageEffect {
   val table = lut.table.blended(lut.intensity)
@@ -76,9 +60,6 @@ internal fun lutStep(lut: Lut): CoreImageEffect {
   }
 }
 
-/**
- * [table] on the grid a [LutAtlas]'s left half holds, as an unmanaged image of 32 bit floats read at texel centres.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class, InternalFilmstripApi::class)
 internal fun floatAtlas(table: CubeLut): CIImage {
   val size = table.size
@@ -109,15 +90,6 @@ internal fun floatAtlas(table: CubeLut): CIImage {
     ).imageBySamplingNearest()
 }
 
-/**
- * Why this device cannot draw a [Lut], or null when it can.
- *
- * A compile is what settles it, since a device's GPU family and its dynamic library support do not agree with what the
- * simulator really renders.
- *
- * @param kernelsExist Whether this OS has the call that compiles a Metal kernel from source.
- * @param compiles Whether the kernel really compiles, only asked when [kernelsExist].
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun lutKernelLimit(
   kernelsExist: Boolean =
@@ -127,25 +99,12 @@ internal fun lutKernelLimit(
   compiles: () -> Boolean = { KERNEL != null },
 ): String? = LUT_KERNEL_LIMIT.takeUnless { kernelsExist && compiles() }
 
-/**
- * What a plan is refused with on a device that cannot run the kernel.
- */
 internal const val LUT_KERNEL_LIMIT: String =
   "A LUT on Apple runs a Core Image Metal kernel, which takes an Apple6 GPU on iOS or on macOS 12, and this device " +
     "cannot compile one."
 
-/**
- * The name of the Core Image kernel in [lutMetal].
- */
 internal const val LUT_KERNEL: String = "filmstripLut"
 
-/**
- * Metal source for the Core Image kernel [LUT_KERNEL], the same trilinear read [LutShader] takes.
- *
- * The kernel reads the frame's own codes, premultiplied the way Core Image holds them, runs a pixel's straight colour
- * through the table and returns it premultiplied, so a clear bar stays clear. A row of the atlas is counted from the
- * top of the image and Core Image's `y` from the bottom, so a read turns it over.
- */
 internal fun lutMetal(): String =
   """
   #include <metal_stdlib>
@@ -199,5 +158,4 @@ private fun compiledKernel(): CIKernel? =
 private const val KERNELS_FROM_SOURCE = "kernelsWithMetalString:error:"
 private const val RGBA = 4
 
-// The kernel's second sampler, whose whole image any pixel may read.
 private const val ATLAS_ARGUMENT = 1

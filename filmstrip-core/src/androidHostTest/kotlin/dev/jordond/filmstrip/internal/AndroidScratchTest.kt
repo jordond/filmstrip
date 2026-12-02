@@ -22,12 +22,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * The cache an in-memory source is written through before the platform can open it as a file.
- *
- * The claim is that the same buffer costs one file however many times it is read, which is what
- * stops a source probed and then exported being written twice.
- */
 class AndroidScratchTest {
   private val cache = File(System.getProperty("java.io.tmpdir"), "android-scratch-test-${System.nanoTime()}")
 
@@ -129,7 +123,6 @@ class AndroidScratchTest {
   private companion object {
     const val STUBBED_PROCESS_ID = 4242
 
-    // android.system.Os is a stub on the host, so the lstat is answered from java.io here.
     const val PLATFORM_FILE = "dev.jordond.filmstrip.media.MediaBytesPlatform_androidKt"
 
     val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02)

@@ -92,8 +92,6 @@ private fun ByteView.primaryGrid(): HeifGridRead? {
   return grid(primary, iref, parts)
 }
 
-// The layout of grid item [item], its tiles from the dimg reference in [iref] and its rows, columns and size from its
-// data, refused past the bound heifPrimaryGrid names, or null when it is malformed the ways heifPrimaryGrid names.
 internal fun ByteView.grid(
   item: Long,
   iref: Box,

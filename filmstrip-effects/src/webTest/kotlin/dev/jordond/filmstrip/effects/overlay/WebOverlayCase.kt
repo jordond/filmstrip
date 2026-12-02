@@ -20,10 +20,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the web overlay suites share: the resolver under test and the helpers that resolve an overlay and
- * read what it uploads.
- */
 abstract class WebOverlayCase {
   internal fun overlayOf(resolution: EffectResolution?): WebGlOverlay {
     val resolved = resolution.shouldBeInstanceOf<EffectResolution.Resolved>()

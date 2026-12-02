@@ -1,9 +1,5 @@
 package dev.jordond.filmstrip.sample
 
-/**
- * A .cube file held as text, so the sample has one to load on every platform. It cools the shadows and warms the
- * highlights.
- */
 public val TEAL_AND_ORANGE_CUBE: String =
   """
   TITLE "Teal and orange"

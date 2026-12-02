@@ -55,11 +55,6 @@ import kotlin.math.max
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Runs a media3 [Transformer] and reports how far along it is.
- *
- * A [Transformer] never emits progress on its own, so this polls it.
- */
 internal class TransformerRun(
   private val context: Context,
   private val prober: MediaProber,
@@ -69,16 +64,9 @@ internal class TransformerRun(
   private val destination: Media3Destination,
   private val copiedVideoEnd: Duration? = null,
 ) {
-  /**
-   * What media3 negotiated down to once it had the real encoders in hand, or null while it is still
-   * running what was asked for.
-   *
-   * Written on the export's looper and read once it has finished.
-   */
   @Volatile
   private var negotiated: TransformationRequest? = null
 
-  // A composition with no picture has no frame rate to lay a grid at.
   private val copyMuxer =
     CopyEndMuxerFactory(
       sourceEnd = copiedVideoEnd,
@@ -134,12 +122,6 @@ internal class TransformerRun(
       }
     }
 
-  /**
-   * Builds the transformer and hands it the composition.
-   *
-   * `Transformer.start` rejects what it cannot open by throwing rather than by reporting, and every
-   * other failure in this backend reaches the caller as a status, so this one does too.
-   */
   private fun start(
     outcome: CompletableDeferred<Outcome>,
     looper: Looper,
@@ -148,8 +130,6 @@ internal class TransformerRun(
       Transformer
         .Builder(context)
         .apply {
-          // A copy names no MIME type at all, so media3 decides for itself whether it can
-          // copy rather than being asked to encode a codec it may have no encoder for.
           if (resolved.path != ExportPath.Copy) {
             setVideoMimeType(resolved.output.videoCodec.toMimeType())
             resolved.output.audioCodec
@@ -200,14 +180,6 @@ internal class TransformerRun(
     }
   }
 
-  /**
-   * media3's own muxer, told where the video track ends so its last frame lasts until the end of the last slot the
-   * plan covers.
-   *
-   * Without that end the muxer gives the last frame the gap before it, which is a slot rounded to a whole number of
-   * microseconds and so can fall short of the end the plan's grid sits on. A longer audio track holds the last frame to
-   * the same end, which sits on the frame grid like every other frame's.
-   */
   private fun videoEndingOnTheGrid(): InAppMp4Muxer.Factory {
     val rate = resolved.output.frameRate
     return InAppMp4Muxer
@@ -215,9 +187,6 @@ internal class TransformerRun(
       .setVideoDurationUs(outputSlotTime(videoSlotsOf(resolved.duration, rate), rate).inWholeMicroseconds)
   }
 
-  /**
-   * Waits for media3 to finish, emitting progress as it climbs.
-   */
   private suspend fun FlowCollector<ExportStatus>.awaitOutcome(
     outcome: CompletableDeferred<Outcome>,
     transformer: Transformer,
@@ -232,7 +201,6 @@ internal class TransformerRun(
       if (finished != null) return finished
 
       val available = looper.run { transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE }
-      // Monotonic by contract, and media3 is free to report a lower number after a fallback.
       val fraction = if (available) max(reported, (holder.progress / PERCENT).coerceIn(0f, 1f)) else reported
       if (fraction > reported) {
         reported = fraction
@@ -271,8 +239,6 @@ internal class TransformerRun(
       is Media3Destination.PublishResult.Success -> probed(published.output)
     }
 
-  // media3 reports what it encoded, not what landed in the container, and Success carries a
-  // MediaInfo. Reading the written file back is the only answer that is about the real file.
   private suspend fun probed(output: MediaOutput): ExportStatus =
     when (val probe = output.toSourceOrNull()?.let { prober.probe(it) }) {
       null, is ProbeResult.Failure -> {
@@ -286,7 +252,6 @@ internal class TransformerRun(
       }
     }
 
-  // A copy too short to hold one unit of its source's audio writes no audio track, which the plan could not know.
   private fun copiedSilent(): Adjustment? =
     Adjustment(
       kind = AdjustmentKind.AudioDropped,
@@ -295,16 +260,7 @@ internal class TransformerRun(
       message = COPY_AUDIO_SILENT,
     ).takeIf { copyMuxer.leftAudioOut }
 
-  /**
-   * What media3 gave up on once it had the real encoders, as adjustments.
-   *
-   * The plan is resolved against what the codec list advertises, and media3 negotiates again
-   * against what those codecs turn out to accept. Anything it changes there is a difference between
-   * what the caller was promised and what was written, which is what an [Adjustment] is for.
-   */
   private fun negotiatedAway(): List<Adjustment> {
-    // Nothing was requested to fall back from on a copy, and the codecs below are the source's
-    // own rather than anything media3 was asked to encode, so there is nothing to compare.
     if (resolved.path == ExportPath.Copy) return emptyList()
     val applied = negotiated ?: return emptyList()
 
@@ -351,8 +307,6 @@ internal class TransformerRun(
         )
       }
 
-      // KEEP_HDR to tone-mapped is the only direction media3 falls back in, so reaching here at all
-      // means the grade did not survive.
       if (resolved.hdr == ResolvedHdr.Keep && applied.hdrMode != Composition.HDR_MODE_KEEP_HDR) {
         add(
           Adjustment(
@@ -401,12 +355,6 @@ internal class TransformerRun(
   }
 }
 
-/**
- * The thread media3 is driven from.
- *
- * `Transformer` pins itself to one `Looper` and every call has to come from it, so filmstrip brings
- * its own rather than taking over the app's main thread for the length of an export.
- */
 private class LooperThread : AutoCloseable {
   private val thread = HandlerThread("filmstrip-transformer").apply { start() }
 

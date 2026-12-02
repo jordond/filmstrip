@@ -12,13 +12,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.writeString
 import kotlin.test.Test
 
-/**
- * A path keeps the string kotlinx-io renders it as, and a source is drained into bytes. Nothing
- * else happens in this module, so nothing else is asserted.
- */
 class KotlinxIoTest {
-  // Single argument on purpose: the vararg overload joins with SystemPathSeparator, which a
-  // browser cannot read because it comes from Node.
   private val path = Path("/tmp/filmstrip/clip.mp4")
 
   @Test

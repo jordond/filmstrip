@@ -1,8 +1,5 @@
 package dev.jordond.filmstrip.test
 
-// The byte helpers the animated picture writers share. They stand alone so core's tests, which compile this directory
-// in, never reach the rest of the fixtures module.
-
 internal fun String.hexBytes(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
 internal fun le16(value: Int): ByteArray = byteArrayOf(value.toByte(), (value ushr 8).toByte())
@@ -14,9 +11,6 @@ internal fun le32(value: Int): ByteArray = le24(value) + byteArrayOf((value ushr
 
 internal fun be32(value: Int): ByteArray = le32(value).reversedArray()
 
-/**
- * [parts] one after the other, copied once.
- */
 internal fun concat(parts: List<ByteArray>): ByteArray {
   val out = ByteArray(parts.sumOf { it.size })
   var at = 0
@@ -29,9 +23,6 @@ internal fun concat(parts: List<ByteArray>): ByteArray {
 
 internal fun ascii(text: String): ByteArray = text.encodeToByteArray()
 
-/**
- * A PNG chunk of [type] holding [data], with its length and CRC.
- */
 internal fun pngChunk(
   type: String,
   data: ByteArray,
@@ -45,9 +36,6 @@ internal fun pngChunk(
   return out
 }
 
-/**
- * [bytes] as a zlib stream of stored deflate blocks.
- */
 internal fun zlibStored(bytes: ByteArray): ByteArray {
   val parts = mutableListOf(byteArrayOf(0x78, 0x01))
   var from = 0

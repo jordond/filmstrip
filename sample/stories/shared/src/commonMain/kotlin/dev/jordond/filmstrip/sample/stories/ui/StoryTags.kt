@@ -1,8 +1,5 @@
 package dev.jordond.filmstrip.sample.stories.ui
 
-/**
- * The test tags of the editor's parts.
- */
 internal object StoryTags {
   const val CHROME = "story-chrome"
   const val BIN = "story-bin"
@@ -22,9 +19,6 @@ internal object StoryTags {
   const val STAGE = "story-stage"
   const val INSPECTOR_DELETE = "story-inspector-delete"
 
-  /**
-   * The tag of the legend's line for the binding called [name].
-   */
   fun legend(name: String): String = "story-legend-$name"
 
   const val TEXT_FIELD = "story-text-field"

@@ -17,7 +17,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 
 class ImageMeasureAppleTest {
-  // ImageIO names a bitmap com.microsoft.bmp, and only the last component is the name every target shares.
   @Test
   fun aBitmapInMemoryMeasuresToItsBoundsUnderTheTrailingComponentOfItsType() =
     runTest {

@@ -7,9 +7,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every target's own prober answers a solid with the one answer core works out for it.
- */
 class SolidProbeTest {
   @Test
   fun thePlatformProberAnswersASolidWithTheCommonAnswer() =

@@ -74,8 +74,6 @@ class ZoomGestureTest {
     val recorder = Recorder()
     val gesture = recorder.gesture()
 
-    // 1.8 combined with itself crosses 2.0, but a reset between the two calls means neither one
-    // does on its own.
     gesture.accumulate(1.8f, 100f)
     gesture.reset()
     gesture.accumulate(1.8f, 100f)

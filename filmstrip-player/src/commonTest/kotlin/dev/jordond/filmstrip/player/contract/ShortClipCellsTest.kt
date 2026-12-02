@@ -11,11 +11,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which cells count as joining clips, read off the edit a cell holds.
- *
- * Camel case test names, for the reason [PlayerEngineContractTest] gives.
- */
 class ShortClipCellsTest {
   private val source = MediaSource.Solid(0, 1.seconds)
 

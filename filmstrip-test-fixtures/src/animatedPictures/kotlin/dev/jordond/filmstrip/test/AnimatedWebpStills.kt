@@ -1,25 +1,5 @@
 package dev.jordond.filmstrip.test
 
-// Every table here is the chunks a lossless or lossy WebP still carries after its RIFF header, with the VP8X chunk
-// left off, so what is kept is the ALPH, VP8 and VP8L chunks of one frame, each padded to an even size. Each is
-// made once from the PNG the tile or the lossy source describes:
-//
-//   cwebp -lossless -exact -z 9 tile.png -o tile.webp
-//   cwebp -q 70 -alpha_q 100 -exact lossy.png -o lossy.webp
-//
-// The truth of a lossy still is the planes and the straight alpha samples `dwebp -nodither -yuv` and
-// `dwebp -nodither -pam` write for it, both of libwebp 1.6.0.
-
-/**
- * A lossy WebP still with the planes libwebp decodes it to and the samples it converts them to.
- *
- * Every plane and the [truth] are what `dwebp -nodither` writes, so [truth] is the picture's straight alpha samples as
- * red, green, blue and alpha, row by row.
- *
- * @property name What the still is, for test messages.
- * @property width The width of the picture in samples.
- * @property height The height of the picture in samples.
- */
 public class LossyWebpStill internal constructor(
   public val name: String,
   public val width: Int,
@@ -31,46 +11,22 @@ public class LossyWebpStill internal constructor(
   private val alpha: String?,
   private val truth: String,
 ) {
-  /**
-   * The chunks the still holds ahead of any `VP8X`, an `ALPH` chunk when it has alpha and then its `VP8 ` chunk.
-   */
   public fun frameChunks(): ByteArray = frame.hexBytes()
 
-  /**
-   * The luma plane, [width] by [height] samples.
-   */
   public fun luma(): ByteArray = luma.hexBytes()
 
-  /**
-   * The blue difference plane, half the width and height rounded up.
-   */
   public fun blueDifference(): ByteArray = blueDifference.hexBytes()
 
-  /**
-   * The red difference plane, half the width and height rounded up.
-   */
   public fun redDifference(): ByteArray = redDifference.hexBytes()
 
-  /**
-   * The alpha plane, or null for a still with none.
-   */
   public fun alpha(): ByteArray? = alpha?.hexBytes()
 
-  /**
-   * The red, green, blue and alpha samples libwebp converts the planes to, four a texel.
-   */
   public fun truth(): ByteArray = truth.hexBytes()
 
   override fun toString(): String = name
 }
 
-/**
- * The lossy stills, one with every parity of width and height and one with no alpha.
- */
 public object LossyWebpStills {
-  /**
-   * Eight by six with alpha.
-   */
   public val EVEN: LossyWebpStill =
     LossyWebpStill(
       name = "even",
@@ -96,9 +52,6 @@ public object LossyWebpStills {
           "9dc19ab0a3ee9acf61cf81ee59d9904515e0e06948d2f1886975d3a79177b6c6c7dea4e59bef8e3c36ce995b2de8c77a",
     )
 
-  /**
-   * Seven by six with alpha, whose last column has no chroma of its own.
-   */
   public val ODD_WIDTH: LossyWebpStill =
     LossyWebpStill(
       name = "odd width",
@@ -124,9 +77,6 @@ public object LossyWebpStills {
           "58dbe388706ecaa79c7bafc6c6e57be58cfb613c28f4985b",
     )
 
-  /**
-   * Six by five with alpha, whose last row has no chroma of its own.
-   */
   public val ODD_HEIGHT: LossyWebpStill =
     LossyWebpStill(
       name = "odd height",
@@ -151,9 +101,6 @@ public object LossyWebpStills {
           "5eb6e53472b9f153658cd172799ba991aee97ab0bdff5acf",
     )
 
-  /**
-   * Five by five with no alpha.
-   */
   public val OPAQUE_ODD: LossyWebpStill =
     LossyWebpStill(
       name = "opaque odd",
@@ -177,15 +124,9 @@ public object LossyWebpStills {
           "caec73ff",
     )
 
-  /**
-   * Every lossy still.
-   */
   public val ALL: List<LossyWebpStill> = listOf(EVEN, ODD_WIDTH, ODD_HEIGHT, OPAQUE_ODD)
 }
 
-/**
- * The chunks of the lossless tiles the animated fixtures paint their frames with, as hex.
- */
 internal object WebpTileChunks {
   val RED: String =
     "5650384c0b0000002f0fc0020045410a1cfd0f00"

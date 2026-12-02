@@ -42,14 +42,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Pictures core reads as untagged whose decode carries a description anyway, drawn by this ffmpeg as untagged.
- *
- * ffmpeg 9.0 writes `cICP` 1/4 into the PNG it decodes a `gAMA` 45455 and Rec. 709 `cHRM` picture to, which is gamma
- * 2.2 where core reads sRGB, and `cICP` 12/13 for an AVIF with no `colr` box whose AV1 sequence header signals
- * Display P3. Neither is the picture's own description, so each lands on SDR, PQ and HLG grades exactly where an
- * untagged picture of the same decoded texel does.
- */
 class FfmpegPictureUntaggedMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -85,8 +77,6 @@ class FfmpegPictureUntaggedMediaTest {
     assertLandsUntagged("P3 codestream AVIF", spec, decoded)
   }
 
-  // [spec]'s middle on PQ and HLG grades against the untagged light of [decoded]'s middle texel, and, where this
-  // ffmpeg's decode carried a description, a check that taking it would have landed elsewhere.
   private fun assertLandsUntagged(
     name: String,
     spec: ImageOverlay,
@@ -136,7 +126,6 @@ class FfmpegPictureUntaggedMediaTest {
       .image
   }
 
-  // An eight-by-eight AVIF with no colr box around an AV1 still whose sequence header signals Display P3.
   private fun p3CodestreamAvif(): ByteArray =
     HeifStills.still(
       brand = "avif",
@@ -165,14 +154,8 @@ class FfmpegPictureUntaggedMediaTest {
         storedSize = FRAME,
       )
 
-    // The mdat payload of an AVIF from ffmpeg 6.1.1 with libaom, on Ubuntu 24.04:
-    //   ffmpeg -f lavfi -i "color=c=black:s=8x8,format=yuv420p,geq=lum=128:cb=96:cr=176" -frames:v 1 \
-    //     -color_range pc -color_primaries smpte432 -color_trc iec61966-2-1 -colorspace smpte170m \
-    //     -c:v libaom-av1 -aom-params lossless=1 -still-picture 1 -f avif p3.avif
-    // Its sequence header signals primaries 12, transfer 13 and matrix 6 at full range.
     const val P3_CODESTREAM = "0a081808bf6c86068342320c10000002dd90816283ea9354"
 
-    // The same file's whole av1C box, Main profile 4:2:0 with no config OBUs.
     const val AV1_CONFIGURATION_BOX = "0000000c" + "61763143" + "81000c00"
   }
 }

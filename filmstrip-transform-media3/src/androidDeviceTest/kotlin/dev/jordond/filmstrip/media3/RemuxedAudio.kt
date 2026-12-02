@@ -13,20 +13,10 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.roundToLong
 
-/**
- * One copy of a source's audio track in a remuxed file.
- *
- * @property sampleRate The AAC-LC sample rate the copy is relabelled to, which puts its access units on another grid,
- * or null to keep the source's.
- */
 internal class AudioCopy(
   val sampleRate: Int? = null,
 )
 
-/**
- * Writes [source]'s video track to [target] followed by one audio track per entry in [copies], each a copy of the
- * source's first audio track.
- */
 internal fun remuxed(
   source: File,
   target: File,
@@ -43,7 +33,6 @@ internal fun remuxed(
     }
   val video = formats.indexOfFirst { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
   val audio = formats.indexOfFirst { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
-  // media3's muxer, since the framework one takes a single audio track below API 29.
   val muxer = Mp4Muxer.Builder(SeekableMuxerOutput.of(target.path)).build()
   try {
     val videoOut = muxer.addTrack(MediaFormatUtil.createFormatFromMediaFormat(formats[video]))
@@ -88,12 +77,6 @@ private fun copySamples(
   }
 }
 
-/**
- * [format] relabelled to [copy]'s sample rate by an AAC-LC config naming that rate, or [format] itself when [copy]
- * names no rate.
- *
- * The format is built afresh because copying one takes a constructor from API 29.
- */
 private fun relabelled(
   format: MediaFormat,
   copy: AudioCopy,
@@ -102,7 +85,6 @@ private fun relabelled(
   val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
   val index = AAC_RATES.indexOf(rate)
   check(index >= 0) { "$rate Hz is not an AAC sample rate" }
-  // AudioSpecificConfig: five bits of object type, four of rate index, four of channel layout.
   val config = (AAC_LC shl 11) or (index shl 7) or (channels shl 3)
   return MediaFormat.createAudioFormat(checkNotNull(format.getString(MediaFormat.KEY_MIME)), rate, channels).apply {
     setByteBuffer("csd-0", ByteBuffer.wrap(byteArrayOf((config shr 8).toByte(), config.toByte())))

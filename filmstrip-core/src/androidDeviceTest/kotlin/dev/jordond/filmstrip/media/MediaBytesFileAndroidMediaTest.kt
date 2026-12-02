@@ -15,9 +15,6 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * The shared file cache on the Android platform calls, which a host test can only stub.
- */
 class MediaBytesFileAndroidMediaTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
   private val root = File(context.cacheDir, "media-bytes-device-test-${System.nanoTime()}")

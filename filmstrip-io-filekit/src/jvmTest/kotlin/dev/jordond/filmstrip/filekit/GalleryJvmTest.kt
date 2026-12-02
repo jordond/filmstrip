@@ -12,10 +12,6 @@ import kotlin.test.Test
 
 private val BYTES = byteArrayOf(1, 2, 3, 4)
 
-/**
- * The JVM gallery is the user's own videos and pictures directories, so each test reads the saved
- * file back out of one and deletes it again.
- */
 class GalleryJvmTest {
   @Test
   fun `a sink lands in the videos directory`() =
@@ -77,8 +73,6 @@ class GalleryJvmTest {
   private fun sourceFile(extension: String): File =
     File.createTempFile("filmstrip-gallery-", ".$extension").apply { writeBytes(BYTES) }
 
-  // FileKit's JVM lookup calls mkdirs(), so on a bare machine this creates the user's Movies and
-  // Pictures directories rather than failing.
   private fun assertSaved(
     result: Result<Unit>,
     directory: FileKitUserDirectory,

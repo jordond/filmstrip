@@ -30,11 +30,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A [TapeAudio] in a media3 export, read back as decoded samples and held to [tapeAudioParams].
- *
- * [TestTones] runs ahead of it, so the tape is handed tones whose level and pitch are known.
- */
 @OptIn(InternalFilmstripApi::class)
 class AndroidTapeAudioMediaTest {
   private val probe =
@@ -165,7 +160,6 @@ class AndroidTapeAudioMediaTest {
     const val HALF_SPEED = 0.5
     const val CORNER = 0.7071f
 
-    // What an AAC encoder and the read of a short window leave of a level, a corner, a noise floor and a bend.
     const val LEVEL_TOLERANCE = 0.1f
     const val CORNER_TOLERANCE = 0.07f
     const val HISS_TOLERANCE = 0.2f

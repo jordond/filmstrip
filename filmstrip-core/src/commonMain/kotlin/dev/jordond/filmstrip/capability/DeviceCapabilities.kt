@@ -28,16 +28,6 @@ public class DeviceCapabilities
     public val supportsHdrEncoding: Boolean,
     public val concurrentSessionBudget: Int?,
   ) {
-    /**
-     * Looks up what the device can do with [codec].
-     *
-     * The first entry for [codec] wins, since [video] is ordered. Ranking is the backend's to
-     * declare. [VideoEncoderCapability.isHardwareAccelerated] is reported for a caller that wants
-     * it, and is not what selection sorts on.
-     *
-     * @param codec The codec to look up.
-     * @return The capability entry, or null when the device has no encoder for [codec].
-     */
     public fun encoderFor(codec: VideoCodec): VideoEncoderCapability? = video.firstOrNull { it.codec == codec }
 
     override fun toString(): String =
@@ -76,12 +66,6 @@ public class VideoEncoderCapability
     public val isHardwareAccelerated: Boolean?,
     public val sizeAlignment: Int,
   ) {
-    /**
-     * Checks a frame size against this encoder's limits.
-     *
-     * @param size The frame size to check.
-     * @return True when the encoder accepts [size] as-is, without rounding or downscaling.
-     */
     public fun accepts(size: Size): Boolean =
       size.width <= maxSize.width &&
         size.height <= maxSize.height &&

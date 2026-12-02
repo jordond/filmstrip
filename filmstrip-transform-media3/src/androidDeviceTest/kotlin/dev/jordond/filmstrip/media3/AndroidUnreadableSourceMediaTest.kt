@@ -24,14 +24,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Exports of a source that cannot be read, one per way of being unreadable, each timed from the plan to the export's
- * last status.
- *
- * Every case has to end in a refused plan or a failed export, never a written file, and a truncated `mdat` has to be
- * refused at the plan with the message [UnreadableCase.refusalAt] gives. The times and errors go to logcat under [TAG],
- * one line per case.
- */
 @OptIn(InternalFilmstripApi::class)
 class AndroidUnreadableSourceMediaTest {
   private val probe = Media3ExportProbe()

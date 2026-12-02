@@ -104,17 +104,11 @@ public class TimelineState internal constructor(
     zoomTo(zoom.zoomedOut(), focusViewportPx)
   }
 
-  /**
-   * Takes [zoom] from the host, which owns it from here and keeps the state from refitting.
-   */
   internal fun hostZoom(zoom: TimelineZoom) {
     followsViewport = false
     this.zoom = zoom
   }
 
-  /**
-   * Fits [duration] into [viewportWidthPx], for as long as nothing has set a zoom since the state was built.
-   */
   internal fun fitViewport(viewportWidthPx: Float) {
     if (followsViewport) zoom = TimelineZoom.fitting(duration, viewportWidthPx)
   }
@@ -174,7 +168,4 @@ public fun rememberTimelineState(
   return state
 }
 
-/**
- * How long the viewport has to hold one width before a fit refits to it.
- */
 internal val REFIT_SETTLE: Duration = 200.milliseconds

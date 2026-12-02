@@ -19,12 +19,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * The fill drawn beside an SD clip, held to the colour it was given.
- *
- * A solid fill in a colour moves the plan onto BT.709, where its codes display as written. A grey one and a blurred
- * one leave the plan on its SD colour.
- */
 internal class FfmpegSdFillMediaTest : SdColorTestCase() {
   @Test
   fun `a coloured fill beside an SD clip displays the colour it was given in the export and the preview`() =
@@ -69,8 +63,6 @@ internal class FfmpegSdFillMediaTest : SdColorTestCase() {
       }
     }
 
-  // The dim scales encoded channels, which is not the same sum on SD codes as on BT.709's. Held to the BT.709 route,
-  // which a BT.709 clip joined after the SD one forces.
   @Test
   fun `a dimmed blurred fill on a kept SD plan displays what the BT709 route draws`() =
     runTest(timeout = TIMEOUT) {
@@ -114,7 +106,6 @@ internal class FfmpegSdFillMediaTest : SdColorTestCase() {
     )
 
   private companion object {
-    // Mid-range values, so a move of the primaries has room to show either way.
     const val RED_FILL = 0xFFC84632.toInt()
     const val GREY_FILL = 0xFF808080.toInt()
     const val MID_DIM = 0.5f

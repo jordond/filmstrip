@@ -91,8 +91,6 @@ public fun webpRgbaOf(
   return out
 }
 
-// Fills [top] with the chroma of the texels of the row that sits nearer [topRow] and [bottom] with the one nearer
-// [currentRow], each texel the weighted mean of the four chroma samples around it.
 private fun upsampleChroma(
   plane: ByteArray,
   chromaWidth: Int,

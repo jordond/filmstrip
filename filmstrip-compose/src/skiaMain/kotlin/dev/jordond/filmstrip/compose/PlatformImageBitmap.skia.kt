@@ -8,8 +8,6 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 
-// PlatformImage hands out tightly packed RGBA_8888 with no row padding, which is what Skia's raster
-// of the same type wants, so this is one copy and no reformatting.
 public actual fun PlatformImage.toImageBitmap(): ImageBitmap? {
   if (widthPx <= 0 || heightPx <= 0) return null
   val info = ImageInfo(widthPx, heightPx, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)

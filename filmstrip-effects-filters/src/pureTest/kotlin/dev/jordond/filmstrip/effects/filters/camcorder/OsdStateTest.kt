@@ -15,9 +15,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a [Camcorder] shows at a composition time.
- */
 class OsdStateTest {
   @Test
   fun `a twelve hour clock reads noon as PM 12 and midnight as AM 12`() {

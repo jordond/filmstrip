@@ -7,19 +7,8 @@ import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 
-/**
- * How many threads a clip's decoder runs on when the plan runs a look.
- */
 internal const val LOOK_DECODER_THREADS: Int = 1
 
-/**
- * Opens the inputs a plan's clips read and hands each laid clip the pad it reads its own branch from.
- *
- * @param inputs The plan's inputs, which [declare] adds the clips' to.
- * @param loopedReads The lists each clip [loopedAsks] names reads its picture and its sound off, by the clip's source
- * index.
- * @param decoderThreads How many threads each file clip's decoder runs on, or null for ffmpeg's own count.
- */
 internal class ClipBranches(
   private val negotiated: ResolvedComposition,
   private val graph: FilterGraphBuilder,
@@ -31,30 +20,15 @@ internal class ClipBranches(
   private val tracks = negotiated.tracks
   private val frameRate = negotiated.output.frameRate
 
-  // The input each track's clips are opened through, by track and then by
-  // ResolvedClip.sourceIndex, so every pass of one clip reads the same input.
   private val clipInput = mutableListOf<Map<Int, Int>>()
 
-  // The primary's clips whose picture is read off a list, by source index, and the input of the list each of them
-  // reads its sound off.
   private val loopedAsks: Map<Int, LoopedAsk> = negotiated.loopedAsks().associateBy { it.sourceIndex }
   private val looped: Map<Int, LoopedSource> =
     loopedAsks.mapValues { (sourceIndex, _) -> checkNotNull(loopedReads[sourceIndex]) { UNPROVEN_LOOP } }
   private val loopedAudioInput = mutableMapOf<Int, Int>()
 
-  // The pads waiting to be handed out for an input whose branch was split, keyed by the pad the
-  // split reads. Filled the first time a pass asks for a branch of a clip the plan laid more than
-  // once, and drained in the order the passes are lowered.
   private val branches = mutableMapOf<String, ArrayDeque<String>>()
 
-  /**
-   * Opens one input per clip the caller wrote, not per pass the plan laid.
-   *
-   * A looping track names the same clip once for every pass, and an input per pass would open a decoder for each,
-   * whose frames add up with every pass laid. A file clip's picture is read off a list naming the file once a pass,
-   * so the split its passes read from holds only the frames of the pass being drawn. Its sound is read off a list of
-   * its own the same way. A solid's passes split one generated input, whose frames are one shared picture.
-   */
   fun declare() {
     tracks.forEachIndexed { trackIndex, track ->
       val indices = mutableMapOf<Int, Int>()
@@ -74,14 +48,6 @@ internal class ClipBranches(
     }
   }
 
-  /**
-   * The pad the [index]th laid clip of [trackIndex] reads its own branch from.
-   *
-   * A pad may be read only once, so a clip the plan laid more than once cannot have every pass read
-   * its input directly. The first pass to ask splits the branch into one pad per pass, and the rest
-   * take theirs from what that left. A picture or sound read off a list is cut to the pass's own window of it
-   * on the way.
-   */
   fun pad(
     trackIndex: Int,
     index: Int,
@@ -97,11 +63,7 @@ internal class ClipBranches(
       } else {
         clipInput[trackIndex].getValue(sourceIndex)
       }
-    // The planner settled which audio track the clip plays, and ffprobe lists a source's audio tracks in the order
-    // ffmpeg numbers its audio streams, so the track's ordinal is the stream to read.
     val pad = if (audio) "$input:a:${checkNotNull(clips[index].audioTrack).ordinal}" else "$input:v"
-    // A pass that lays no picture reads no video branch, and a split outlet nothing reads is a graph
-    // ffmpeg refuses to run.
     val laid = clips.filter { it.sourceIndex == sourceIndex }
     val count = laid.count { audio || it.pictureSlots(frameRate) > 0 }
     if (count == 1) return pad

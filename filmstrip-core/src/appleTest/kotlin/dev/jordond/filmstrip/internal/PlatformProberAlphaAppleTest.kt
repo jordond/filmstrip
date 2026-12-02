@@ -8,9 +8,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 
-/**
- * What AVFoundation's format description says about a ProRes 4444 track written with an alpha channel.
- */
 class PlatformProberAlphaAppleTest {
   @Test
   fun `a prores 4444 clip written with alpha reads as alpha`() =
@@ -24,7 +21,6 @@ class PlatformProberAlphaAppleTest {
     }
 
   private companion object {
-    // One 16 by 16 frame of 0xC82828 at half alpha, written by ffmpeg's prores_ks as yuva444p12le.
     const val PRORES_4444_WITH_ALPHA =
       "AAAAFGZ0eXBxdCAgAAACAHF0ICAAAAAId2lkZQAAAd9tZGF0AAAB12ljcGYAlAABTGF2YwAQABDAAAICAgIAAwQEBAQEBAQEBAQE" +
         "BAQEBAQEBAQEBAQEBAQEBAQEBAQFBAQEBAQEBQUEBAQEBAUFBgQEBAQFBQYHBAQEBAUGBwcEBAQEBAQEBAQEBAQEBAQEBAQEBAQE" +

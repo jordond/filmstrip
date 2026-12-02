@@ -40,10 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports and previews one clip with nothing but this artifact's ffmpeg, the way an app that only added the
- * dependency does.
- */
 class BundledExportSmokeTest {
   private val scratch = Files.createTempDirectory("filmstrip-bundled-smoke").toFile()
   private val toolchains = mutableListOf<DiagnosticEvent>()
@@ -86,7 +82,6 @@ class BundledExportSmokeTest {
       ranTheCarriedFfmpeg()
     }
 
-  // The LGPL build has no libx264, so H264 lands on VideoToolbox where there is one and on openh264 everywhere else.
   @Test
   fun `H264 resolves to the encoder the carried build has for this machine`() =
     runTest(timeout = TIMEOUT) {
@@ -135,7 +130,6 @@ class BundledExportSmokeTest {
     val FRAME_WAIT = 60.seconds
     val POLL = 100.milliseconds
 
-    // A channel value the test pattern is well above and a frame that never drew is not.
     const val LIT = 32
   }
 }

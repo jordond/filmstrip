@@ -8,10 +8,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Damaged and truncated pictures handed to [withColorDescriptionsHidden], which come back as they were or with
- * their descriptions hidden, never as an exception.
- */
 class DamagedColorDescriptionsHostTest {
   @Test
   fun aFormatWithNoKnownProfileComesBackAsTheSameArray() {
@@ -105,7 +101,6 @@ class DamagedColorDescriptionsHostTest {
   }
 }
 
-// A big endian length of [width] bytes, or a little endian one, at [at].
 private class LengthField(
   val at: Int,
   val width: Int,
@@ -122,7 +117,6 @@ private class LengthField(
   }
 }
 
-// Every small length, every length within reach of the picture's own size and the largest ones.
 private fun lengthsAround(size: Int): List<Int> =
   (0..48).toList() + (size - 48..size + 8).toList() + listOf(0xFFFF, Int.MAX_VALUE, -1)
 
@@ -146,7 +140,6 @@ private fun riffLengthFields(webp: ByteArray): List<LengthField> =
     }
   }
 
-// Every box's size field, walking into meta, iprp and ipco, the boxes the hiding walks.
 private fun boxLengthFields(
   file: ByteArray,
   from: Int,

@@ -15,12 +15,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * What a media3 export failure says about itself on the failure event.
- *
- * The exceptions are built with media3's own factories. An [ExportException] stamps itself with
- * `SystemClock.elapsedRealtime()`, which the host's android.jar does not implement, so the clock is stubbed out.
- */
 class Media3ExportFailureTest {
   @BeforeTest
   fun stubClock() {

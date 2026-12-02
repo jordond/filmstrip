@@ -52,12 +52,6 @@ public fun audioCodecOf(kind: CodecKind): AudioCodec? =
     CodecKind.Vp9, CodecKind.Av1, CodecKind.Pcm, CodecKind.Other -> null
   }
 
-/**
- * What [this] names, or [CodecKind.Other].
- *
- * An exact token match wins. Failing that, a substring sweep catches the vendor-shaped names that
- * survive tokenising with the codec buried in the middle, such as Android's `video/x-vnd.on2.vp9`.
- */
 private fun String.toCodecKind(): CodecKind {
   val lowered = lowercase()
   TOKENS[lowered.token()]?.let { return it }
@@ -65,12 +59,6 @@ private fun String.toCodecKind(): CodecKind {
   return MARKERS.firstOrNull { (marker, _) -> lowered.contains(marker) }?.second ?: CodecKind.Other
 }
 
-/**
- * The part of a codec name that identifies the codec and nothing else.
- *
- * A MIME type carries a media type in front of it, a codecs parameter carries a profile and level
- * behind it, and a four-character code is padded out with spaces. All three are stripped here.
- */
 private fun String.token(): String = substringAfterLast('/').substringBefore('.').trim()
 
 private val TOKENS: Map<String, CodecKind> =
@@ -88,7 +76,6 @@ private val TOKENS: Map<String, CodecKind> =
     listOf("lpcm", "pcm", "raw", "sowt").forEach { put(it, CodecKind.Pcm) }
   }
 
-// Ordered, because "vp9" has to be tried before "vp8" would ever match something like "vp90".
 private val MARKERS: List<Pair<String, CodecKind>> =
   listOf(
     "vp9" to CodecKind.Vp9,

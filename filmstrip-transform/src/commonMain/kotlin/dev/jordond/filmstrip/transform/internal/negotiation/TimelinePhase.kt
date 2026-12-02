@@ -13,13 +13,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.flatGain
 import dev.jordond.filmstrip.transform.internal.runLengthOf
 import kotlin.time.Duration
 
-/**
- * Every track laid onto the composition timeline, and how long that timeline runs.
- *
- * Every clip's window is settled before any gain is folded, because a looping track's curve is
- * written against the run it covers and there is no length to anchor a fade out to until the
- * composition's own duration is known.
- */
 internal fun timelineOf(
   edit: Composition,
   ask: Ask,
@@ -31,8 +24,6 @@ internal fun timelineOf(
   naturalSize: Size,
   solidSize: Size,
 ): Phase<Timeline> {
-  // The structural refusals already turned away an edit where every track loops, so at least one
-  // track bounds the composition.
   val windows =
     laidWindows(edit, ask, grade.copyOpensAt) { trackIndex, clipIndex, clip ->
       return Phase.Refused(
@@ -76,8 +67,6 @@ internal fun timelineOf(
       invalid(CompositionProblem.PrimaryTrackEmpty, PRIMARY_LAYS_NOTHING, trackIndex = 0),
     )
   }
-  // The passes tile the primary's run, so the run covers no output slot exactly when none of its
-  // passes does. An audio-only export writes no picture for it to cover.
   val primaryRun =
     TimeRange.of(
       primary.start,

@@ -8,56 +8,22 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import kotlin.random.Random
 
-/**
- * The ways a source can be unreadable, each built from the bytes of a whole MP4 written with its `moov` before its
- * `mdat`.
- *
- * A backend is checked against every case for how soon it gives up and with what error.
- */
 public enum class UnreadableCase {
-  /**
-   * The `moov` is whole and the `mdat` stops halfway, the shape of a recording cut off after its header was written.
-   */
   TruncatedMdat,
 
-  /**
-   * The `moov` is whole and the `mdat` keeps its length, but every byte of its payload is noise. Its sample table opens
-   * and points at nothing that decodes.
-   */
   GarbledMdat,
 
-  /**
-   * The video track's sample entry renamed to a four character code no codec uses, so its track opens and lists every
-   * sample but no platform has a decoder for it.
-   */
   UnknownCodec,
 
-  /**
-   * Every box but the `moov`, the shape of a recording cut off before its header was written.
-   */
   NoMoov,
 
-  /**
-   * An empty file.
-   */
   ZeroBytes,
 
-  /**
-   * A kilobyte of text with an `.mp4` name.
-   */
   NotVideo,
 
-  /**
-   * A file that does not exist, so [bytesFrom] gives null and a test points at a path nothing was written to.
-   */
   Missing,
   ;
 
-  /**
-   * This case built from [mp4], or null for [Missing].
-   *
-   * Fails when [mp4] has no top level `moov` and `mdat` in that order.
-   */
   public fun bytesFrom(mp4: ByteArray): ByteArray? =
     when (this) {
       TruncatedMdat -> {
@@ -92,14 +58,6 @@ public enum class UnreadableCase {
       }
     }
 
-  /**
-   * The message a prober refuses this case at [source] with, given the [bytes] [bytesFrom] built, or null for a case a
-   * prober turns away for its own reasons.
-   *
-   * [TruncatedMdat] meets the sample table check, since its `moov` still opens and lists every sample, and fails when
-   * the check finds nothing missing from it. [GarbledMdat] meets the first frame decode every prober runs, and
-   * [UnknownCodec] the decoder lookup every prober runs before it.
-   */
   public suspend fun refusalAt(
     source: MediaSource,
     bytes: ByteArray?,
@@ -115,13 +73,6 @@ public enum class UnreadableCase {
   }
 }
 
-/**
- * A copy of [mp4] whose first video sample entry is renamed to [fourCharacterCode], leaving every other byte alone.
- *
- * A demuxer then reads the same samples as the codec [fourCharacterCode] names, such as `apcn` for ProRes, which turns
- * an H.264 or HEVC clip into one a platform without that decoder cannot play. Fails when [mp4] has no H.264 or HEVC
- * sample entry.
- */
 public fun withVideoCodec(
   mp4: ByteArray,
   fourCharacterCode: String,
@@ -182,7 +133,6 @@ private fun ByteArray.uint32At(at: Int): Long =
 private const val HEADER = 8
 private const val FOUR_CC = 4
 
-// From the stsd type, past its version and flags, its entry count and the first entry's size.
 private const val STSD_TO_ENTRY_TYPE = 16
 private const val UNKNOWN_CODEC = "zzzz"
 private val VIDEO_SAMPLE_ENTRIES = setOf("avc1", "avc3", "hvc1", "hev1")

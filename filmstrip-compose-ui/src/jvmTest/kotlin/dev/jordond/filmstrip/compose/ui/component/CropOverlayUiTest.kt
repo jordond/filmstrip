@@ -20,10 +20,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.absoluteValue
 import kotlin.test.Test
 
-/**
- * A 400x400 box laid out over a square output, so the content rect fills the box exactly and a pixel offset is a
- * four-hundredth of the normalized frame.
- */
 @OptIn(ExperimentalTestApi::class)
 class CropOverlayUiTest {
   @Test
@@ -37,9 +33,6 @@ class CropOverlayUiTest {
         }
       }
 
-      // The top-left corner sits at (80, 80). The first move only clears touch slop, landing
-      // close enough to the corner to still be recognised as it, so only the delta added after
-      // it is measured, the same way TrimOverlayTest measures a drag.
       onRoot().performTouchInput {
         down(Offset(80f, 80f))
         advanceEventTime(16L)
@@ -72,7 +65,6 @@ class CropOverlayUiTest {
         }
       }
 
-      // (180, 180) is well inside the rectangle (120..240 on both axes) and away from its edges.
       onRoot().performTouchInput {
         down(Offset(180f, 180f))
         advanceEventTime(16L)
@@ -110,8 +102,6 @@ class CropOverlayUiTest {
         }
       }
 
-      // The right edge's midpoint sits at (240, 180). Dragging it far past the left edge must
-      // stop the rectangle at the minimum width rather than crossing over it.
       onRoot().performTouchInput {
         down(Offset(240f, 180f))
         advanceEventTime(16L)
@@ -152,7 +142,6 @@ class CropOverlayUiTest {
       }
       waitForIdle()
 
-      // The rectangle already satisfies the free constraint, so nothing has been asked for yet.
       reports shouldBe 0
 
       constraint = CropConstraint.FixedAspect(ratio = 1f, minWidth = 0.1f)
@@ -197,8 +186,6 @@ class CropOverlayUiTest {
     val BOX_SIZE = 400.dp
     val OUTPUT = Size(400, 400)
 
-    // Every expected value here is hand-computed independently of the code under test, and the
-    // mapping runs through Float, so the arrival is compared within a small tolerance.
     const val EPSILON = 0.001f
 
     infix fun Float.shouldBeCloseTo(expected: Float) {

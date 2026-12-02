@@ -143,12 +143,6 @@ public class AvComposition internal constructor(
     stretched?.discard()
   }
 
-  /**
-   * Where each clip sits on the timeline, and what it draws.
-   *
-   * Read off the chain wherever there is one, so a parameter swap shows here rather than leaving
-   * this describing an edit that stopped rendering.
-   */
   internal val spans: List<ClipSpan> get() = chain?.spans ?: laidSpans
 
   /**
@@ -213,21 +207,6 @@ public suspend fun ResolvedComposition.toPreviewComposition(
   }
 }
 
-/**
- * Builds the AVFoundation composition this plan runs as, with [sdKernelLimit] saying why this device cannot draw an SD
- * clip's primaries. It stops when the caller is cancelled.
- *
- * @param bytesRoot The directory an in-memory source lands under.
- * @param stretched The clips whose audio was rendered to files, each laid at speed 1 in place of its clip's source.
- * Null when every clip lays its source's audio track.
- * @param writesCopy Whether an export reads a copy's packets through this composition, which picks how
- * [copiedRuns] lays its counted video.
- * @param plays Whether a player plays the composition, which has its taps apply each clip's gain and run the
- * composition's audio effects, and hands it [stretched] to discard.
- * @throws AvLoweringFailure when a source or a track cannot be opened, a clip's frames cannot be laid, or the plan
- * draws an SD clip's primaries and [sdKernelLimit] names a limit.
- * @throws MediaBytesFileFailure when an in-memory source could not be written to a file.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun ResolvedComposition.toAvComposition(
   sdKernelLimit: () -> String?,
@@ -250,9 +229,6 @@ internal suspend fun ResolvedComposition.toAvComposition(
         val media =
           composition.addMutableTrackWithMediaType(AVMediaTypeVideo, kCMPersistentTrackID_Invalid)
             ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_VIDEO_TRACK))
-        // The preferred transform is a player instruction, and a composition carrying a video
-        // composition ignores it. Every clip bakes its own rotation instead, so this says the frames
-        // are already the way round they should be shown.
         media.preferredTransform = CGAffineTransformIdentity.readValue()
         track.layOnto(media, AVMediaTypeVideo, assets, output.frameRate, laysVideoOnGrid, tail, copiedRuns(writesCopy))
       }.orEmpty()
@@ -271,8 +247,6 @@ internal suspend fun ResolvedComposition.toAvComposition(
       FilmstripError.InvalidComposition(CompositionProblem.NothingToEncode, NOTHING_INSERTED, null, null),
     )
   }
-  // The composition's audio effects run over the whole timeline, whatever audio the tracks lay under it. A player
-  // can be handed them later without a new composition, so one that runs any audio effect lays the silence too.
   val silence =
     if (keepAudio && (mixAudioEffects.isNotEmpty() || (plays && hasAudioEffects))) {
       composition.laySilence(duration, pcmReaderFormat(output), bytesRoot)?.let { LaidAudio(it, emptyList(), null) }
@@ -283,10 +257,8 @@ internal suspend fun ResolvedComposition.toAvComposition(
   val spans = placements.toSpans(composition.duration.toDuration(), output.size, layoutSize, hdrTransfer, previewClock)
   val chain = if (keepVideo) CoreImageChain(this, spans, encodesHdr) else null
   val timedByGrid = laysVideoOnGrid && placements.isNotEmpty()
-  // An audio-only clip can bring a grade into the plan that no laid video carries, which leaves nothing to tone map.
   val toneMaps = hdr == ResolvedHdr.ToneMap && spans.any { it.sourceTransfer != null }
   val holdsSd = spans.any { it.sdColor != null }
-  // A still's picture is swapped in by the chain, so only a video with alpha needs the compositor's BGRA frames.
   val holdsAlpha = spans.any { it.hasAlpha && it.still == null }
   val drawnByCompositor = chain != null && (toneMaps || holdsSd || holdsAlpha)
   val videoComposition =
@@ -312,19 +284,6 @@ internal suspend fun ResolvedComposition.toAvComposition(
   )
 }
 
-/**
- * The video composition of a plan with neither a graded clip to tone map nor an SD clip to draw, with the filter
- * handler already attached.
- *
- * That composition renders a frame for each sample the video track holds, so a tick stretched over
- * a held tail would be rendered once however many slots it covers. When [timedByGrid] is set it
- * renders one frame every frame duration instead, up to the end of the composition. The audio under
- * the tail can run up to half a slot past the last one, and the export stops the video on the last
- * slot so that time gets no frame of its own.
- *
- * @param timedByGrid Whether the frame grid rather than the source track says when frames fall, which every plan laying
- * its video on the grid needs, since each slot's segment holds the frame nearest it and not the source's own timing.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun AVMutableComposition.videoComposition(
   chain: CoreImageChain,
@@ -347,8 +306,6 @@ private fun AVMutableComposition.videoComposition(
     composition.setColorPrimaries(AVVideoColorPrimaries_ITU_R_2020)
     composition.setColorTransferFunction((chain.transfer ?: HdrTransfer.Hlg).avTransferFunction())
     composition.setColorYCbCrMatrix(AVVideoYCbCrMatrix_ITU_R_2020)
-    // The source's mastering and content-light metadata is carried through, since nothing in the
-    // chain changes what the grade was mastered for.
     composition.setPerFrameHDRDisplayMetadataPolicy(AVVideoCompositionPerFrameHDRDisplayMetadataPolicyPropagate)
   } else {
     composition.setColorPrimaries(AVVideoColorPrimaries_ITU_R_709_2)
@@ -359,13 +316,6 @@ private fun AVMutableComposition.videoComposition(
   return composition
 }
 
-/**
- * The video composition of a tone mapped plan or one holding an SD clip, drawn by [AvCompositor].
- *
- * It names no colour of its own, since a clip's frame reaches the compositor as its own file carries it and each clip
- * can carry a different one. The one instruction covers the whole composition, gaps included, so a gap asks for a
- * frame with no source.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun AVMutableComposition.compositorComposition(chain: CoreImageChain): AVMutableVideoComposition {
   val output = chain.output

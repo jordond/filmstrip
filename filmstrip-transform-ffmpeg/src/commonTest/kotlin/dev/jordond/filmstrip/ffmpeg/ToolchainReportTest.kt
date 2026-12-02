@@ -66,8 +66,6 @@ class ToolchainReportTest {
     }
   }
 
-  // A git build names no release, so its libavformat version is held against the one the floor ships. Master reached
-  // major 62 ahead of the 8.0 branch, so a 62 below the floor's minor is refused.
   @Test
   fun `holds a build with no release number to its libavformat version`() {
     val cases =
@@ -93,7 +91,6 @@ class ToolchainReportTest {
     }
   }
 
-  // The libavformat lines 8.0.1 and 9.0.2 print, under a banner that names no release.
   @Test
   fun `accepts the libavformat versions 8_0_1 and 9_0_2 print`() {
     val floor = parseVersion(versionOutput("N-121284-g4c9e0eb0e6", 62, 3))
@@ -125,8 +122,6 @@ class ToolchainReportTest {
     parseVersion(versionOutput("9.0.2", 63)).meetsFloor() shouldBe true
   }
 
-  // What `ffmpeg -version` prints for [banner], with the libavformat line at [libavformat].[minor].[micro] among the
-  // libraries.
   private fun versionOutput(
     banner: String,
     libavformat: Int,

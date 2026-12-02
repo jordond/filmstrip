@@ -53,12 +53,6 @@ public object MediaBytesFile {
     extension: String,
   ): String = write(root, bytes, digestOf(bytes), extension)
 
-  /**
-   * Holds the file for [digest] under [root], with [writer] in place of the real write for a test to watch.
-   *
-   * The check and the write sit under a lock for that file, so concurrent first calls on one buffer write one copy and
-   * nothing moves over a file a reader already opened.
-   */
   internal fun write(
     root: String,
     bytes: ByteArray,
@@ -73,16 +67,9 @@ public object MediaBytesFile {
       }
       file.toString()
     } catch (failure: Exception) {
-      // kotlinx-io throws its IOException and a platform's security manager throws its own, and no backend tells them
-      // apart.
       throw MediaBytesFileFailure(MediaSource.Bytes(bytes).describe(), failure.message, failure)
     }
 
-  /**
-   * Writes beside [file] and moves onto it, so a run dying part way leaves nothing a later one takes for a whole file.
-   *
-   * The partial's name is unique, so two threads writing one buffer never share a half written file.
-   */
   private fun writeWhole(
     bytes: ByteArray,
     file: Path,
@@ -117,13 +104,6 @@ public object MediaBytesFile {
     sweep(parent)
   }
 
-  /**
-   * Removes what processes that are gone left under [parent].
-   *
-   * This process's own directory is left alone, so a thread writing into it never races the sweep. Anything left there
-   * by an earlier process holding the same id is named for its own contents, so reading it is still correct. A failed
-   * delete only means another process got there first, or that the next one tries again, so it never stops the others.
-   */
   private fun sweep(parent: Path) {
     val own = currentProcessId()
     ignoringFailure {
@@ -134,7 +114,6 @@ public object MediaBytesFile {
     }
   }
 
-  // kill(0) and kill(-1) signal a whole group and always succeed, so neither name can stand for a process.
   private fun isHeld(
     name: String,
     own: Int,
@@ -143,13 +122,6 @@ public object MediaBytesFile {
     return id > 0 && (id == own || isProcessRunning(id))
   }
 
-  /**
-   * Removes [entry], descending only into a real directory, so a link goes and what it points at stays.
-   *
-   * kotlinx-io has no `openat` or `O_NOFOLLOW`, so its limit is that a link swapped in between the read of the entry
-   * and the listing is listed through. That swap takes write access to the parent, which is `0700`, so only the same
-   * user can make it.
-   */
   private fun deleteEntry(entry: Path) {
     ignoringFailure {
       if (entryAt(entry)?.kind == MediaBytesEntryKind.Directory) SystemFileSystem.list(entry).forEach(::deleteEntry)
@@ -179,7 +151,6 @@ public object MediaBytesFile {
 
   private const val PARTIAL_SUFFIX = ".partial"
 
-  // Enough of the digest that two sources cannot land on one name, short enough that the name stays readable in a log.
   private const val NAME_BYTES = 16
 
   private const val HEX = 16

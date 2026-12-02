@@ -43,11 +43,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/**
- * A fake look with a live form and a drawn form that write one code per tick, read through a real ffmpeg.
- *
- * The drawn form is the oracle, so a frame that reads the wrong tick shows up against the graph's own clock.
- */
 class FfmpegLiveInputMediaTest {
   private var planeAt: (Int) -> ByteArray = { tick -> ByteArray(WIDTH * HEIGHT) { codeOf(tick).toByte() } }
   private val resolver =
@@ -224,7 +219,6 @@ class FfmpegLiveInputMediaTest {
       val opened = live.opened(plan(clip()))
       withTimeout(EXPORT_BOUND) {
         while (opened.next() != null) {
-          // Reads until the graph runs out of its stream.
         }
       }
 
@@ -260,7 +254,6 @@ class FfmpegLiveInputMediaTest {
     frame: ByteArray,
     slot: Int,
   ) {
-    // A frame exactly on a tick reads the side its source's stamp rounds to, which the drawn graph settles.
     if (slot * TICK_RATE % FILTER_RATE == 0) return
     val tick = FilmSignal.grainTickAt(slot.toDouble() / FILTER_RATE)
     val red = frame[0].toInt() and 0xFF

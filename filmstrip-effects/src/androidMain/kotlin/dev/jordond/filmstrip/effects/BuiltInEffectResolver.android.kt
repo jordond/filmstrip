@@ -123,18 +123,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     }
   }
 
-  // Which effects are one matrix is the shared helper's answer, so the catalogue can grow without
-  // this listing the types again, brightness included.
-  //
-  // On SDR media3's own matrix multiplies the encoded signal, which is where the entries are
-  // written. A kept grade reaches the shader as linear light, so the matrix goes through a pass of
-  // its own that moves each channel into that signal and back around it.
-  //
-  // A matrix that scales all three channels alike is the exception on a grade: it commutes with the
-  // transfer function, so it stays one of media3's own matrices with the gain moved into the domain
-  // the frame is held in, and costs no pass of its own. Which lowering an effect takes is the
-  // matrix's shape rather than the type that wrote it, so a folded run takes the same one a
-  // Brightness does.
   private fun EffectSpec.toColorMatrix(transfer: HdrTransfer?): EffectResolution? {
     val matrix = colorMatrixOf(this) ?: return null
     val scale = matrix.uniformScale
@@ -151,10 +139,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
   private fun KenBurns.toTransformation(attributes: Attributes): EffectResolution =
     resolved(KenBurnsTransformation(this, attributes.span))
 
-  // The frame an overlay measures against is the one entering it, not the composition's output.
-  // They are the same for a composition-scoped overlay. A clip-scoped one runs in that item's own
-  // chain, before the size stage pins every clip to the output frame, so measuring it against the
-  // output would size it against a frame it never sees.
   private fun ImageOverlay.toOverlay(
     capabilities: RenderCapabilities,
     attributes: Attributes,
@@ -202,14 +186,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     return media3OverlayResolution(effect, attributes.hdrTransfer)
   }
 
-  /**
-   * Resolves this overlay onto a frame of [attributes] from its already [read] [picture], or refuses it when the
-   * picture could not be read, had no Context to open its provider through, was refused before or by Android's
-   * decoder, was decoded into a space its samples cannot be read back from, or is longer on a side than [maxSide].
-   *
-   * @param maxSide The most pixels a texture holds on a side, OpenGL ES's `GL_MAX_TEXTURE_SIZE`, the limit of the
-   * texture media3 uploads the picture to.
-   */
   internal fun ImageOverlay.toOverlay(
     picture: PictureRead,
     attributes: Attributes,
@@ -234,8 +210,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     return resolved(decoded, this, placedOn(attributes.inputSize, shown), attributes)
   }
 
-  // Every cell is cut from the sheet once, here, and the sheet's own raster is recycled with the last cut. What the
-  // overlay holds from then on is a bitmap per cell, and a graph makes a texture for each cell it draws.
   private fun ImageOverlay.toSheetOverlay(
     sheet: SpriteSheet,
     decoded: DecodedPicture,
@@ -290,9 +264,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
         is TextRaster.Refused -> {
           unsupported(id, prepared.reason)
         }
-        // Laid out against the frame an export writes and only resampled here, so a graph lowered
-        // smaller than that breaks its lines on the same words. The two frames agree for an export,
-        // which composites one to one.
         is TextRaster.Drawn -> {
           resolved(prepared.pixels, plated.size, this, placedOn(attributes.drawnTextSize(plated.size)), attributes)
         }
@@ -301,10 +272,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
 
   private fun resolved(effect: Effect): EffectResolution = EffectResolution.Resolved(PlatformEffect(effect))
 
-  // An overlay resolves to a TextureOverlay, not an Effect: the backend collects a run of them
-  // into one OverlayEffect, which draws the whole run in one GL pass. What it reports keys on
-  // the grade being written, not on what the device could write, so an SDR export on an HDR capable
-  // device resolves cleanly.
   private fun resolved(
     decoded: DecodedPicture,
     spec: OverlayEffect,
@@ -324,8 +291,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     attributes: Attributes,
     limits: List<DecoderLimit> = emptyList(),
   ): EffectResolution {
-    // Derived once here, and read by the per-frame sampling on the GL thread for every frame of
-    // the export.
     val drawnRange = spec.drawnRangeWithin(attributes.span)
     val effect = PlatformEffect { RasterOverlay(raster.bitmap, spec, placement, size, drawnRange, raster.hdrLuminance) }
     return media3OverlayResolution(effect, attributes.hdrTransfer, limits)
@@ -336,8 +301,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     message: String,
   ): EffectResolution = EffectResolution.Unsupported(id, message)
 
-  // Mirroring goes through a negative scale, which media3 leaves unspecified, so both axes are
-  // checked against the pixels a real export writes rather than against the effect it resolves to.
   private fun Flip.toMedia3(): Effect =
     ScaleAndRotateTransformation
       .Builder()
@@ -348,13 +311,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
         }
       }.build()
 
-  // media3 keeps the input's own transfer function as its SDR working color space, so on SDR the
-  // scale multiplies the encoded signal, which is where it is defined. An HDR grade is processed in
-  // linear light, and which linear is media3's own: PQ goes through its EOTF and comes out display
-  // referred, while HLG gets only the inverse OETF and stays scene referred.
-  //
-  // Nothing clamps a scale on a grade the way the matrix pass does. The light has headroom above
-  // white and the encoder cuts it off at the transfer's peak, which is where the pass clamps too.
   private fun Float.toRgbAdjustment(transfer: HdrTransfer?): Effect {
     val gain =
       when (transfer) {
@@ -371,22 +327,13 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
       .build()
   }
 
-  // Height and aspect are all a scale decides on its own. How a frame whose aspect does not match
-  // the output gets laid into it belongs to the output frame, so the pipeline pins that once from
-  // Scale.fit.
   private fun Scale.toMedia3(): Effect = Presentation.createForHeight(heightPx)
 
-  // filmstrip uses `0..1` from the top-left with +Y down. Media3 uses `[-1, 1]` from the centre
-  // with +Y up, and takes its arguments as (left, right, bottom, top).
   private fun NormalizedRect.toMedia3(): Effect =
     Media3Crop(
-      // left =
       2f * left - 1f,
-      // right =
       2f * right - 1f,
-      // bottom =
       1f - 2f * bottom,
-      // top =
       1f - 2f * top,
     )
 }
@@ -394,9 +341,6 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
 private fun unreadableImage(image: ImageSource): String =
   "The overlay image ${image.describe()} could not be read. Check that the path or Uri is readable by this process."
 
-// Android decodes a sixteen-bit picture to half floats in extended sRGB or its linear form, and an overlay reads
-// either back to the samples the file stores. A decoder that picks any other space is Android's to answer for, so the
-// overlay is refused by name rather than drawn through a curve it does not have.
 internal const val UNKNOWN_HALF_FLOAT_SPACE =
   "Android decoded the overlay image into a color space other than extended sRGB, so its samples cannot be read " +
     "back as the file stores them."

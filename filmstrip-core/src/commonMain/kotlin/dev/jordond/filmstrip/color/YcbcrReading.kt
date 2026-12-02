@@ -152,10 +152,6 @@ public fun YcbcrReading.rgbMatrix(
   fullRange: Boolean,
 ): YcbcrMatrix? = linearMatrix(this, sampleRange(bitDepth, fullRange))
 
-/**
- * The Kr and Kb H.273 derives from [primaries], the luminance row of their RGB to XYZ matrix, or null when core has no
- * chromaticities for them.
- */
 internal fun derivedKrKb(primaries: Int): YcbcrReading.KrKb? {
   val toXyz = cicpChromaticities(primaries)?.let { rgbToXyz(it) } ?: return null
   return YcbcrReading.KrKb(toXyz[3], toXyz[5])
@@ -208,7 +204,6 @@ private const val KR_KB_TOLERANCE = 0.0001
 private val BT601_READING = YcbcrReading.KrKb(0.299, 0.114)
 private val BT2020_READING = YcbcrReading.KrKb(BT2020_KR, BT2020_KB)
 
-// Kr and Kb of each matrix H.273 Table 4 gives for the non-constant luminance equations.
 private val NAMED_READINGS: Map<Int, YcbcrReading.KrKb> =
   mapOf(
     1 to YcbcrReading.KrKb(0.2126, 0.0722),

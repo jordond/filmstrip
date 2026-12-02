@@ -12,10 +12,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The sampler on plain values, read next to the form every backend calls on an [OverlayEffect]. A caller holding no
- * effect, like a stage drawing an element at the playhead, has to get the frame a backend gets.
- */
 class OverlayPlainSamplerTest {
   @Test
   fun `the plain forms answer what the effect forms answer over a span longer than the window`() {

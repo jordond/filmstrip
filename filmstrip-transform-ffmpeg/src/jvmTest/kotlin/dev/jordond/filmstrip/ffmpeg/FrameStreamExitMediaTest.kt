@@ -15,11 +15,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The exit status a frame stream reads back off a real ffmpeg once its frames run out.
- *
- * The status is what tells a render that reached its end from one that failed, since both end the same way on the pipe.
- */
 class FrameStreamExitMediaTest {
   private val runner = ProcessRunner()
 
@@ -63,7 +58,6 @@ class FrameStreamExitMediaTest {
       }
     }
 
-  // A child the caller kills exits non-zero as well, so a status read after close would look like a failure.
   @Test
   fun `a stream the caller closed reads back no status`() =
     runTest(timeout = TIMEOUT) {
@@ -74,7 +68,6 @@ class FrameStreamExitMediaTest {
       stream.exitStatus() shouldBe null
     }
 
-  // A caller can stop reading before the child is done, and the child is then still running when the status is asked.
   @Test
   fun `a stream still running reads back no status`() =
     runTest(timeout = TIMEOUT) {
@@ -101,7 +94,6 @@ class FrameStreamExitMediaTest {
   private fun generated(seconds: Int): List<String> =
     listOf("-f", "lavfi", "-i", "color=c=red:s=${SIDE}x$SIDE:r=$RATE:d=$seconds") + RAW_OUTPUT
 
-  // No duration, so the source never runs out and the child only stops once it is killed.
   private fun endless(): List<String> = listOf("-f", "lavfi", "-i", "color=c=red:s=${SIDE}x$SIDE:r=$RATE") + RAW_OUTPUT
 
   private companion object {

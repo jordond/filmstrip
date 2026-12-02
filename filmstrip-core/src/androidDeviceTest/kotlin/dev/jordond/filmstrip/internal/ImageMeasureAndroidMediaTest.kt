@@ -15,10 +15,6 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 
-/**
- * `BitmapFactory` reads the bounds and `ExifInterface` the tag, each from a stream of its own, so the two reads have
- * to agree on which source they opened.
- */
 class ImageMeasureAndroidMediaTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -61,8 +57,6 @@ class ImageMeasureAndroidMediaTest {
       measureImage(ImageSource.of(context.cacheDir.path)).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 
-  // A content URI nothing serves is a source this app cannot read, which is an answer rather than a crash, and the
-  // resolver's own words say why.
   @Test
   fun aContentUriNoProviderServesIsUnreadableInTheResolversWords() =
     runTest {

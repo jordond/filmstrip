@@ -28,9 +28,6 @@ import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
 
-/**
- * The drawing as the stage bakes it: one raster the size of the frame, clear where the eraser went.
- */
 @OptIn(ExperimentalTestApi::class)
 class StoryDrawingCaptureTest {
   @Test

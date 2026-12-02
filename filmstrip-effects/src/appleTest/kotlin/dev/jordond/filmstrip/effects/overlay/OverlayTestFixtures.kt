@@ -31,11 +31,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The frame, span, resolver and pixel readers the Apple overlay tests share.
- *
- * Tests import these by name, so a test's own constant of the same name stays its own.
- */
 internal object OverlayFixtures {
   val FRAME = Size(640, 360)
 
@@ -45,8 +40,6 @@ internal object OverlayFixtures {
   val RASTER = Size(4, 2)
   val SPAN = TimeRange.of(Duration.ZERO, 10.seconds)
 
-  // Where a draw carrying no animation is sampled. Any frame of the run does, since nothing about
-  // such a draw varies with time.
   val BASELINE = 1.seconds
 
   const val CHANNELS = 4
@@ -89,13 +82,6 @@ internal object OverlayFixtures {
 
   fun at(time: Duration) = FrameInfo(ATTRIBUTES, time)
 
-  /**
-   * The whole of [FRAME] in the codes of the color space [spaceName] names, four floats per pixel
-   * from the top row down.
-   *
-   * With no [spaceName] that is the frame's own BT.709 code space, the codes an encoder writes and the
-   * ones an SDR overlay blends on.
-   */
   @OptIn(ExperimentalForeignApi::class)
   fun pixels(
     image: CIImage,
@@ -124,10 +110,6 @@ internal object OverlayFixtures {
     }
 }
 
-/**
- * The value read, failing the test when the picture is unreadable or refused. A refusal fails with the reason the
- * raster gave, and [what] names the picture in either failure.
- */
 internal fun <T> PictureRead<T>.orFail(what: String = "the picture"): T =
   when (this) {
     is PictureRead.Read -> value

@@ -45,11 +45,6 @@ private fun solid(
   block: PathBuilder.() -> Unit,
 ): ImageVector = vector(name, stroked = false, block = block)
 
-/**
- * The sample's icon set, drawn here rather than pulled from a dependency.
- *
- * Every glyph is a 24 by 24 vector on the same 1.7 stroke, so a row of tools reads as one family.
- */
 public object SampleIcons {
   public val Play: ImageVector =
     solid("play") {

@@ -27,18 +27,6 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.muxAudioCodecKey
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
-/**
- * The encode-and-mux half of the pipeline.
- *
- * mediabunny owns the WebCodecs encoder here rather than the pipeline, because its sample source
- * resolves [add] only once the encoder and the writer are ready for another frame. That is the
- * backpressure: a pipeline that awaits every add cannot outrun the encoder, however fast the
- * demuxer yields.
- *
- * Every frame is added with its own key frame flag, counted off [keyFrameSpacing] from the first frame. mediabunny's
- * own interval is measured in seconds against each frame's timestamp, which lands a key frame one frame off where a
- * timestamp rounds, so it is never left to decide.
- */
 internal class BrowserEncoder private constructor(
   private val output: Output,
   private val videoSource: VideoSampleSource?,
@@ -58,18 +46,10 @@ internal class BrowserEncoder private constructor(
     videoSite.running { source.add(frame, JsOptions().put("keyFrame", keyFrame).build()).await() }
   }
 
-  /**
-   * Adds the whole mix in one call. A null [audioSource] means the render carries no audio track,
-   * and the buffer is dropped rather than encoded into a file that never claimed one.
-   */
   suspend fun addAudio(buffer: AudioBuffer) {
     audioSite.running { audioSource?.add(buffer)?.await() }
   }
 
-  /**
-   * Flushes the encoder and closes the container. A failure while flushing names the encoder, and its codec string
-   * when only one encoder was running.
-   */
   suspend fun finish(): EncodedFile {
     val flushing = listOfNotNull(videoSite, audioSite).singleOrNull() ?: CodecSite(CodecRole.Encoder, null)
     flushing.running { output.finalize().await() }
@@ -77,10 +57,6 @@ internal class BrowserEncoder private constructor(
     return EncodedFile(buffer, mimeType)
   }
 
-  /**
-   * Tears the output down without writing a file. Safe to call after a failure or a cancellation,
-   * including one that landed before the output was ever started.
-   */
   fun cancel() {
     runCatching { output.cancel() }
   }
@@ -156,42 +132,21 @@ internal class BrowserEncoder private constructor(
   }
 }
 
-/**
- * The codec strings one video encode is opened with.
- *
- * @property encoderCodec The WebCodecs string [BrowserEncoder] opens its encoder with.
- * @property muxCodec The codec key [BrowserEncoder] hands mediabunny.
- */
 internal class VideoEncoding(
   val encoderCodec: String,
   val muxCodec: String,
 )
 
-/**
- * A finished file, still in memory.
- *
- * Nothing is handed to the caller until the file has been demuxed back, so a broken container is
- * caught before a download starts rather than after.
- */
 internal class EncodedFile(
   private val buffer: ArrayBuffer,
   private val mimeType: String,
 ) {
   val byteLength: Int get() = buffer.byteLength
 
-  /**
-   * Reads the file back through a demuxer that never saw the encoder.
-   */
   fun reader(): SourceReader = SourceReader.ofBuffer(buffer)
 
-  /**
-   * Mints an object URL for the file. The caller owns it and has to revoke it.
-   */
   fun objectUrl(): String = URL.createObjectURL(blob())
 
-  /**
-   * Saves the file under [filename] through a download anchor.
-   */
   fun download(filename: String): Unit = downloadBlob(blob(), filename)
 
   private fun blob(): Blob = Blob(jsArrayOf(buffer), JsOptions().put("type", mimeType).build())

@@ -9,14 +9,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * How far the browser's ordinary glyph texels sit from the text color, against the reach [platedSamples] reads ink
- * by.
- *
- * A canvas stores a glyph premultiplied on eight bits and reads it back divided out, and Chrome's premultiply drifts
- * each channel on its own by a few premultiplied steps. Every texel has to sit within [glyphInkReach], or an ordinary
- * texel would keep its eight-bit color rather than the text's.
- */
 class WebGlyphInkTest {
   @Test
   fun ordinaryGlyphsSitWithinTheInkReachOfTheirColor() {
@@ -86,7 +78,6 @@ class WebGlyphInkTest {
   private fun Int.hex(): String = toUInt().toString(HEX)
 
   private companion object {
-    // Small to large in the faces a page falls back to, at sizes that land glyph edges between pixels.
     val FONTS =
       listOf(9.0, 13.0, 18.5, 27.0, 40.0, 72.0).flatMap { size ->
         listOf("${size}px sans-serif", "${size}px serif", "bold ${size}px monospace")

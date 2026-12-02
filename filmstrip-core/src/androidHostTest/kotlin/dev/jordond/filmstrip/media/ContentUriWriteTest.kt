@@ -13,9 +13,6 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlin.test.Test
 
-/**
- * How a write to a content URI reports a provider that gives no stream, fails, or refuses the caller.
- */
 class ContentUriWriteTest {
   private val uri = mockk<Uri>()
   private val resolver = mockk<ContentResolver>()

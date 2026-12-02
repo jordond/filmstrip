@@ -10,9 +10,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * The refusal for a source whose picture data is damaged, and the garbled case every backend is checked against.
- */
 @OptIn(InternalFilmstripApi::class)
 class GarbledMdatTest {
   @Test

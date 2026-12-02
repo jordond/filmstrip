@@ -10,10 +10,6 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.OffscreenCanvas
 import dev.jordond.filmstrip.webcodecs.internal.interop.toFloat32Array
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * Builds the context, programs and passes a [BrowserCompositor] for a [width] by [height] output draws with, filled
- * with [fill] wherever no clip's pixels land.
- */
 internal fun compositorOf(
   width: Int,
   height: Int,
@@ -42,8 +38,6 @@ internal fun compositorOf(
   gl.bufferData(GL_ARRAY_BUFFER, UNIT_QUAD.toFloat32Array(), GL_STATIC_DRAW)
   bindQuad(gl, program)
 
-  // The SDR path uploads a decoded frame straight into this. A grade uploads three planes of
-  // its own instead and has no use for it.
   val texture = if (hdrTransfer == null) createTexture(gl, GL_LINEAR) else null
 
   gl.viewport(0, 0, width, height)
@@ -55,8 +49,6 @@ internal fun compositorOf(
   val hdr = hdrTransfer?.let { buildHdrPass(gl, width, height, it, buffer) }
   val blur =
     if (fill is Fill.Blurred) buildBlurPass(gl, width, height, fill, buffer, hdrTransfer) else null
-  // Both builders leave their own program bound to upload uniforms. Put the main one back so
-  // clip() and draw() find what they expect.
   gl.useProgram(program)
 
   val compositor =
@@ -85,14 +77,6 @@ internal fun compositorOf(
   return compositor
 }
 
-/**
- * The clear color [Fill.Solid] paints outright. A blurred fill has no single color of its own, so
- * every pixel it reaches is drawn over before the frame is handed back, and this is only what a
- * stray uncovered one or a slot with no clip at all falls back to.
- *
- * On a kept grade the color is linear light rather than an encoded value, held where
- * [compositorLightOf] puts it, which is the same place an overlay texel of that color lands.
- */
 private fun Fill.clearColor(transfer: HdrTransfer?): FloatArray =
   when (val arm = this) {
     is Fill.Solid -> {

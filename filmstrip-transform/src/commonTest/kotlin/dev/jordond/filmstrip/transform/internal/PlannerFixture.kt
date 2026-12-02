@@ -50,12 +50,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The planner, device and fabricated sources the planner tests build their edits from.
- *
- * Each clip made here registers its own source and info, and [infos] hands back the map the planner reads for an
- * edit made of them. A test holds its own instance, so every test gets a fresh set of sources.
- */
 internal class PlannerFixture {
   fun planner(
     resolvers: List<EffectResolver> = listOf(FakeResolver()),
@@ -96,15 +90,11 @@ internal class PlannerFixture {
     containers = containers,
   )
 
-  // Every fabricated clip carries its own source, so the map is keyed the way the planner reads it.
   fun infos(composition: Composition): Map<MediaSource, MediaInfo> =
     composition.tracks
       .flatMap { it.clips }
       .associate { it.source to registry.getValue(it.source) }
 
-  /**
-   * Negotiates [composition] against [spec] and [device] on a fresh planner and hands back the verdict.
-   */
   fun plan(
     composition: Composition,
     spec: ExportSpec = ExportSpec(),
@@ -126,9 +116,6 @@ internal class PlannerFixture {
   ).negotiate(composition, Ask(spec, device, infos(composition), openings, layoutSize, grade))
     .verdict
 
-  /**
-   * Negotiates [composition] the way [plan] does and hands back the negotiated composition, failing when there is none.
-   */
   fun resolve(
     composition: Composition,
     spec: ExportSpec = ExportSpec(),
@@ -212,12 +199,6 @@ internal class PlannerFixture {
     )
   }
 
-  /**
-   * A video source carrying [defaults].size audio tracks, numbered from two after the video track the way an MP4 muxer
-   * numbers them, each flagged the container default where [defaults] says so.
-   *
-   * Each track is AAC at 48 kHz unless [codecs] or [rates] say otherwise for it.
-   */
   fun multiAudioClip(
     defaults: List<Boolean> = listOf(false, true, false),
     codecs: List<String> = defaults.map { "mp4a" },
@@ -246,9 +227,6 @@ internal class PlannerFixture {
     return plain
   }
 
-  /**
-   * A source with an audio track and no video track, the way a music file reads.
-   */
   fun audioOnlyClip(duration: Duration = 6_000.milliseconds): Clip {
     val source = MediaSource.of("/fixtures/audio-${registry.size}.m4a")
     registry[source] =
@@ -264,9 +242,6 @@ internal class PlannerFixture {
     return Clip(source)
   }
 
-  /**
-   * A still of [size] held for [duration], reported the way core's probe reports one.
-   */
   fun imageClip(
     size: Size = Size(1920, 1080),
     duration: Duration = 6_000.milliseconds,
@@ -277,9 +252,6 @@ internal class PlannerFixture {
     return Clip(source, trim)
   }
 
-  /**
-   * A solid of [color] held for [duration], reported the way core's probe reports one.
-   */
   fun solidClip(
     color: Int = BLACK,
     duration: Duration = 2_000.milliseconds,
@@ -318,25 +290,14 @@ internal class PlannerFixture {
   private val registry = mutableMapOf<MediaSource, MediaInfo>()
 }
 
-/**
- * An edit of one video track holding [clips] in order.
- */
 internal fun composition(vararg clips: Clip) = Composition(listOf(Track(clips.toList())))
 
-/**
- * The first clip on the first track of [resolved].
- */
 internal fun firstClipOf(resolved: ResolvedComposition) =
   resolved.tracks
     .first()
     .clips
     .first()
 
-/**
- * Hands back opaque handles, so the lowering can be asserted on without media3.
- *
- * An id in [degrade] resolves degraded for every cause in [causes], in order.
- */
 internal class FakeResolver(
   private val refuse: Set<EffectId> = emptySet(),
   private val degrade: Set<EffectId> = emptySet(),
@@ -364,11 +325,6 @@ internal class FakeResolver(
     }
 }
 
-/**
- * Hands back opaque audio handles and records the span each effect was asked over.
- *
- * An id in [degrade] resolves degraded for [ROUNDS_IT], and one in [fail] fails with [AUDIO_READ_FAILED].
- */
 internal class FakeAudioResolver(
   private val refuse: Set<EffectId> = emptySet(),
   private val degrade: Set<EffectId> = emptySet(),
@@ -392,25 +348,13 @@ internal class FakeAudioResolver(
   }
 }
 
-/**
- * The error [FakeAudioResolver] fails an effect with.
- */
 internal val AUDIO_READ_FAILED: FilmstripError =
   FilmstripError.Underlying(null, "the impulse response did not load")
 
-/**
- * The cause [FakeResolver] gives for an effect it degrades, unless a test hands it others.
- */
 internal val ROUNDS_IT = Degradation(DegradationReason.ApproximateAlgorithm, "this resolver rounds it")
 
-/**
- * A second cause a test can hand [FakeResolver], so the order of several causes can be checked.
- */
 internal val CONVERTS_IT = Degradation(DegradationReason.ColorSpaceConverted, "this resolver converts its color")
 
-/**
- * A third cause a test can hand [FakeResolver], so a cause between the first and last can be checked.
- */
 internal val CLAMPS_IT = Degradation(DegradationReason.ResolutionClamped, "this resolver clamps its size")
 
 private const val BLACK = 0xFF000000.toInt()

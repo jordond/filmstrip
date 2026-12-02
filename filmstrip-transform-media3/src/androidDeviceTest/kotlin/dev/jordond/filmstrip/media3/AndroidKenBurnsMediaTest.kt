@@ -29,18 +29,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A pan over a photo, read off the pixels a real export wrote.
- *
- * The photo is red on the left and blue on the right, and the pan travels from a window inside the
- * red half to one inside the blue half, so how much red survives is a direct reading of which
- * region the transform cut out. It is compared against `regionAt`, the same function the Apple
- * lowering draws from, rather than against a number copied out of it. A backend that eased a curve
- * of its own fails here and so does one that agreed only at the two ends.
- *
- * A pan at a constant rate is read at 40% and 60% through the span for that reason, and a pan on a
- * curve at the halfway point, where the curve is furthest from the straight line.
- */
 class AndroidKenBurnsMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -58,14 +46,6 @@ class AndroidKenBurnsMediaTest {
       }
     }
 
-  /**
-   * The same pan, on a photo that does not start at zero.
-   *
-   * media3 measures a clip effect's presentation time from the start of the sequence rather than
-   * from the start of the item, so a lowering that subtracted the wrong start would hold the first
-   * region for the whole of this span. Reading it against the composition-relative slot is what
-   * separates the two.
-   */
   @Test
   fun aPanIsMeasuredFromWhereTheClipSitsOnTheCompositionTimeline() =
     runTest(timeout = TIMEOUT) {
@@ -81,14 +61,6 @@ class AndroidKenBurnsMediaTest {
       }
     }
 
-  /**
-   * The same pan, paced by a curve rather than at a constant rate.
-   *
-   * A lowering that interpolated the two regions itself instead of reading the shared one draws the
-   * straight-line position whatever curve it was handed. At the halfway point that is a quarter of
-   * the travel from where either of these curves sits, which this window reads as nearly four times
-   * the slack the measurement allows.
-   */
   @Test
   fun aCurvedPanShowsTheRegionItsCurveNames() =
     runTest(timeout = TIMEOUT) {
@@ -103,10 +75,6 @@ class AndroidKenBurnsMediaTest {
       }
     }
 
-  /**
-   * A pan is a pan whether the frames under it were decoded or held, so a video clip takes one on
-   * the same terms a photo does.
-   */
   @Test
   fun aPanOverAVideoClipMovesTheFrameAsItRuns() =
     runTest(timeout = TIMEOUT) {
@@ -139,12 +107,6 @@ class AndroidKenBurnsMediaTest {
     }
   }
 
-  /**
-   * The share of one full-width row that came out of the red half of the photo.
-   *
-   * Red against blue rather than a color match, since the two are opposite ends of the one channel
-   * an encoder cannot move without moving the other.
-   */
   private fun Bitmap.redSpan(): Float {
     var red = 0
     for (column in 0 until SAMPLES) {
@@ -160,10 +122,6 @@ class AndroidKenBurnsMediaTest {
 
   private fun stillSource() = MediaSource.Image(ImageSource.of(splitPhotoFile().path), PHOTO)
 
-  /**
-   * A photo that is red on the left of [BOUNDARY] and blue on the right, written into the cache
-   * once.
-   */
   private fun splitPhotoFile(): File {
     val file = File(probe.context.cacheDir, "ken-burns-split.png")
     if (file.exists()) return file
@@ -181,29 +139,18 @@ class AndroidKenBurnsMediaTest {
   }
 
   private companion object {
-    // What the fixture generator was asked for, so a change to it fails here rather than drifting.
     val CLIP_LENGTH = 2.seconds
 
-    // Long enough that the frame a retriever lands on either side of a request moves the reading by
-    // well under the slack the boundary itself costs.
     val PHOTO = 4.seconds
 
-    // Neither end of the span, and either side of its halfway point, which a symmetric curve
-    // agrees with a straight line on.
     val FRACTIONS = listOf(0.4, 0.6)
 
-    // The halfway point is where a curve that only accelerates and one that only decelerates sit
-    // furthest from a straight line, a quarter of the travel either side of it.
     const val MIDPOINT = 0.5
 
-    // EaseInOut is left to the Apple reading, since it never leaves the straight line by enough for
-    // this path's TOLERANCE to tell the two apart.
     val CURVES = listOf(Easing.EaseIn, Easing.EaseOut)
 
     const val BOUNDARY = 0.5f
 
-    // Windows wide enough that the boundary is a long way inside both readings, travelling far
-    // enough that 40% and 60% are plainly different frames.
     val PAN =
       KenBurns(
         from = NormalizedRect(0f, 0f, 0.4f, 1f),
@@ -217,12 +164,8 @@ class AndroidKenBurnsMediaTest {
     const val CENTRE = 0.5f
     const val SAMPLES = 40
 
-    // Two of forty columns for where the boundary resamples, and two more for the frame the
-    // retriever lands on either side of the one asked for.
     const val TOLERANCE = 0.1f
 
-    // Well past what an encode moves a flat patch by, and well under what the pattern's own bars
-    // differ from each other by.
     const val MOVED = 60
   }
 }

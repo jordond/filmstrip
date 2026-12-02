@@ -39,10 +39,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A real AVFoundation failure, played and exported through `Filmstrip`, reaches a diagnostic listener as exactly one
- * failure event that names AVFoundation and carries its error's code and domain.
- */
 @OptIn(ExperimentalAtomicApi::class, ExperimentalForeignApi::class, BetaInteropApi::class)
 class AppleFailureEventHardwareTest {
   init {
@@ -121,8 +117,6 @@ class AppleFailureEventHardwareTest {
     return copy
   }
 
-  // A clip cut short is refused by the probe before AVFoundation opens it, and so is a garbled first frame. Filling
-  // the second half of the mdat with 0xFF leaves the container and the opening frames whole.
   private fun garbledClip(): String {
     val copy = copyOfFixture("garbled")
     val data = NSData.create(contentsOfFile = copy) ?: fail("Nothing to read at $copy.")
@@ -156,12 +150,10 @@ class AppleFailureEventHardwareTest {
   private companion object {
     const val BOX_HEADER = 8
 
-    // A copy checks its source's samples before AVFoundation reads them, so the export scales to reach the reader.
     val TRANSCODE = ExportSpec(heightPx = 144)
     const val GARBAGE: Byte = -1
     val BUDGET = 30.seconds
 
-    // Long enough for a repeated error from the same failure to have reached the listener too.
     val SETTLE = 2.seconds
   }
 }

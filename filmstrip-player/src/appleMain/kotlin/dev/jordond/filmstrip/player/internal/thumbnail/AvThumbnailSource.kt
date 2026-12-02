@@ -33,22 +33,6 @@ import kotlin.concurrent.AtomicInt
 import kotlin.concurrent.AtomicReference
 import kotlin.time.Duration
 
-/**
- * Renders strip frames through the graph an export of the same edit would run.
- *
- * The lowering is the one the preview uses: the request's composition goes through the AVFoundation
- * export engine and [toAvComposition], so an `AVAssetImageGenerator` over the resulting
- * `AVMutableComposition` renders each frame through the same `CoreImageChain` an export writes
- * from. Nothing here builds a second graph.
- *
- * One generator per request, cancelled by the returned handle. Requests arrive serialised from the
- * dispatcher and nothing here parallelises them, since extraction running alongside a preview
- * contends with it for the device's decoders.
- *
- * @param scope Where the lowering runs. Generator callbacks arrive on AVFoundation's own queue and
- *   are passed straight through.
- * @param planner Lowers an edit the way an export of it would be lowered.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class AvThumbnailSource(
   private val scope: CoroutineScope,
@@ -76,29 +60,12 @@ internal class AvThumbnailSource(
     }
   }
 
-  /**
-   * Suspends until every request already made has finished lowering and every frame a generator was asked for has
-   * been answered.
-   *
-   * A request cancelled before its generator was asked never asks, and a generator cancelled after it was asked still
-   * answers, with a cancellation. Never returns while a generator holds a frame it does not answer, so a caller bounds
-   * the wait.
-   */
   suspend fun awaitRequestsSettled() {
     scope.coroutineContext.job.children
       .forEach { it.join() }
     generating.first { it == 0 }
   }
 
-  /**
-   * Asks [av]'s generator for the frame at [position].
-   *
-   * A [precise] request pins both tolerances to zero, which is what stops a generator answering
-   * from the nearest sync sample. The video composition attached here renders on the output's own
-   * frame grid and already lands on the frame covering [position] whatever the tolerances say, so
-   * pinning them makes that a property of the request.
-   * Which frame came back is reported as [FrameResult.Success.presentationTime] either way.
-   */
   private fun generate(
     av: AvComposition,
     position: Duration,
@@ -119,7 +86,6 @@ internal class AvThumbnailSource(
     generator.generateCGImagesAsynchronouslyForTimes(
       listOf(NSValue.valueWithCMTime(position.toCMTime())),
     ) { _, image, actualTime, result, error ->
-      // AVFoundation's own queue. Nothing past this point may throw back into it.
       val outcome =
         try {
           toResult(av, image, actualTime, result, error)
@@ -141,13 +107,6 @@ internal class AvThumbnailSource(
     }
   }
 
-  /**
-   * The generator's answer as a result the caller owns.
-   *
-   * A step [av]'s chain could not run while drawing the frame refuses the tile with the step's reason, since the frame
-   * the generator hands back is drawn without that step's effects. The `CGImage` the handler is given lives only for
-   * the length of the callback, so it is retained on its way into the [PlatformImage] the caller closes.
-   */
   private fun toResult(
     av: AvComposition,
     image: CGImageRef?,
@@ -176,13 +135,6 @@ internal class AvThumbnailSource(
   }
 }
 
-/**
- * One request's callback, delivered at most once, and the generator serving it.
- *
- * Cancellation and delivery race by construction: the handle is cancelled from whichever thread the
- * consumer scrolled on while the generator's queue is answering. Whichever gets there first wins,
- * and the loser does nothing.
- */
 @OptIn(ExperimentalForeignApi::class)
 private class ThumbnailDelivery(
   private val callback: ThumbnailCallback,
@@ -190,24 +142,15 @@ private class ThumbnailDelivery(
   private val settled = AtomicInt(OPEN)
   private val generator = AtomicReference<AVAssetImageGenerator?>(null)
 
-  /**
-   * Hands the result to the callback, unless this request already settled.
-   */
   fun deliver(result: FrameResult) {
     if (!settled.compareAndSet(OPEN, SETTLED)) return
     generator.value = null
     callback.onThumbnail(result)
   }
 
-  /**
-   * Takes ownership of [running], or refuses because the request was already cancelled.
-   *
-   * @return whether the generator should go on to be asked for a frame.
-   */
   fun attach(running: AVAssetImageGenerator): Boolean {
     if (settled.value != OPEN) return false
     generator.value = running
-    // Cancelled between the check and the store, which leaves nobody else holding this generator.
     if (settled.value != OPEN) {
       running.cancelAllCGImageGeneration()
       return false
@@ -215,9 +158,6 @@ private class ThumbnailDelivery(
     return true
   }
 
-  /**
-   * Stops the decode and gives up on delivering anything.
-   */
   fun cancel() {
     settled.value = SETTLED
     generator.value?.cancelAllCGImageGeneration()

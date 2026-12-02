@@ -80,21 +80,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/**
- * Writes a movie of [frames] flat frames at [frameRate] to [path], whose video track runs until [endsAt].
- *
- * Every frame is one flat color chosen by its own index, which [frameIndexOf] reads back, so a frame decoded out of
- * an export names the frame of this clip it came from. The session ends at [endsAt] rather than one frame after the
- * last, so the track is exactly that long and its last frame is held until then.
- *
- * @param audioUntil How long a silent audio track runs, when the movie carries one. An audio track longer than the
- *   picture makes the movie as long as its audio, the way a camera file often is.
- * @param encodesAudio Whether that silence is written as AAC, which an mp4 copy can carry, rather than as PCM.
- * @param side How wide and how tall every frame is.
- * @param timescale The timescale the video track is written at.
- * @param frameTime When each frame, counted from zero, is presented. One frame at [frameRate] apart by default.
- * @param matrix The YCbCr matrix the frames are tagged and encoded with.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeOffGridClip(
   path: String,
@@ -122,7 +107,6 @@ internal fun writeOffGridClip(
           AVVideoCodecKey to AVVideoCodecTypeH264,
           AVVideoWidthKey to side,
           AVVideoHeightKey to side,
-          // Tagged, so every platform decodes the colors with the matrix they were encoded with.
           AVVideoColorPropertiesKey to
             mapOf(
               AVVideoColorPrimariesKey to AVVideoColorPrimaries_ITU_R_709_2,
@@ -165,7 +149,6 @@ internal fun writeOffGridClip(
   writer.startSessionAtSourceTime(Duration.ZERO.toCMTime())
 
   val deadline = TimeSource.Monotonic.markNow() + WRITE_BUDGET
-  // All of the audio goes first and is finished, so the writer is never left waiting on it to interleave the frames.
   audio?.let { (audioInput, silence) ->
     val appended = audioInput.appendSampleBuffer(silence)
     CFRelease(silence)
@@ -193,17 +176,11 @@ internal fun writeOffGridClip(
   }
 }
 
-/**
- * Which frame of a clip [writeOffGridClip] wrote this one is, read off the color at its centre.
- */
 internal fun frameIndexOf(frame: FrameProbe): Int {
   val (red, green, blue) = frame.average(0.5f, 0.5f)
   return (levelOf(red) * LEVELS + levelOf(green)) * LEVELS + levelOf(blue)
 }
 
-/**
- * The settings an audio input encodes the silence to AAC with, at the rate and channel count it is written in.
- */
 private fun aacSettings(): Map<Any?, Any?> =
   mapOf(
     AVFormatIDKey to kAudioFormatMPEG4AAC,
@@ -212,11 +189,6 @@ private fun aacSettings(): Map<Any?, Any?> =
     AVEncoderBitRateKey to AAC_BITRATE,
   )
 
-/**
- * One buffer of silent mono 16-bit PCM running for [length] from zero, and the format it is written in.
- *
- * The caller releases both.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun silenceFor(length: Duration): Pair<CMAudioFormatDescriptionRef, CMSampleBufferRef> =
   memScoped {
@@ -270,9 +242,6 @@ private fun silenceFor(length: Duration): Pair<CMAudioFormatDescriptionRef, CMSa
     checkNotNull(format.value) to checkNotNull(buffer.value)
   }
 
-/**
- * Appends a frame of the color [index] is written as, presented at [at].
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun AVAssetWriterInputPixelBufferAdaptor.appendFlatFrame(
   index: Int,
@@ -292,9 +261,6 @@ private fun AVAssetWriterInputPixelBufferAdaptor.appendFlatFrame(
     }
   }
 
-/**
- * Fills the whole buffer with the color [index] is written as, one base-[LEVELS] digit a channel.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun CVPixelBufferRef.paint(index: Int) {
   val red = channelOf(index / (LEVELS * LEVELS))
@@ -323,8 +289,6 @@ private fun levelOf(channel: Int): Int =
     LEVELS - 1,
   )
 
-// Three levels a channel, far enough apart that neither an encode nor a color conversion moves a flat frame from one
-// to the next.
 private const val LEVELS = 3
 private const val DARKEST = 32
 private const val LEVEL_STEP = 96

@@ -28,21 +28,10 @@ public class Media3ClipReads internal constructor(
   private val sdPrimaries: Map<MediaSource, Int> = emptyMap(),
   private val audioPrerolls: Map<AudioWindow, AudioPreroll> = emptyMap(),
 ) {
-  /**
-   * The bounds read for [clip]'s window, or null when none were.
-   */
   internal operator fun get(clip: ResolvedClip): FrameBounds? = windows[clip.window]
 
-  /**
-   * Where [clip]'s audio decode opens on its source, or null when it was not read.
-   */
   internal fun audioPrerollOf(clip: ResolvedClip): AudioPreroll? = clip.audioWindow?.let(audioPrerolls::get)
 
-  /**
-   * The SD color primaries code point an SDR [clip]'s source names, or null when it names none.
-   *
-   * A clip with an HDR transfer gets null whatever its source names, since it is not a signal on BT.709's curve.
-   */
   internal fun sdPrimariesOf(clip: ResolvedClip): Int? =
     sdPrimaries[clip.source].takeIf { clip.info.video?.hdrTransfer == null }
 
@@ -71,13 +60,6 @@ public class Media3ClipReads internal constructor(
 @InternalFilmstripApi
 public suspend fun ResolvedComposition.readClips(): Media3ClipReads = readClips(ownsAudioSpeed = false)
 
-/**
- * Reads what [readClips] does, and with [ownsAudioSpeed] set also the audio access unit every audio clip opens its
- * decode on.
- *
- * @param ownsAudioSpeed Whether the lowering these reads go to opens each clip's audio on its trim start and runs its
- * speed itself, as an export does.
- */
 internal suspend fun ResolvedComposition.readClips(ownsAudioSpeed: Boolean): Media3ClipReads {
   val rate = output.frameRate
   val clips = tracks.flatMap { track -> track.clips.map { track.content to it } }
@@ -130,16 +112,9 @@ internal suspend fun ResolvedComposition.readClips(ownsAudioSpeed: Boolean): Med
 private suspend fun List<MediaSource>.sdPrimaries(): Map<MediaSource, Int> =
   distinct().mapNotNull { source -> sdPrimariesNamedBy(source)?.let { source to it } }.toMap()
 
-/**
- * Where each window of [this] is read from on a grid of [frameRate], the earliest any clip over it reads.
- *
- * Clips with one trim share a window, and one that plays on from the clip before it can read ahead of that trim, so the
- * window opens early enough for each of them.
- */
 internal fun Collection<ResolvedClip>.readsFrom(frameRate: FrameRate): Map<ClipWindow, Duration> =
   groupBy { it.window }.mapValues { (_, clips) -> clips.minOf { it.earliestReadTime(frameRate) } }
 
 private val ResolvedClip.window: ClipWindow get() = ClipWindow(source, start, end)
 
-// Null for a clip whose source has no audio track to open.
 private val ResolvedClip.audioWindow: AudioWindow? get() = audioTrack?.let { AudioWindow(source, start, it.ordinal) }

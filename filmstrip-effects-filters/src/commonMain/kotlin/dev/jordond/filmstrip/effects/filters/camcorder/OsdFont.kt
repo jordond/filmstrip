@@ -1,7 +1,5 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
-// A square cornered dot font drawn for filmstrip's camcorder display. Every glyph is seven dots tall, letters and
-// digits five wide, punctuation and icons as wide as they need. A '#' is a lit dot.
 internal object OsdFont {
   const val HEIGHT = 7
 
@@ -13,12 +11,10 @@ internal object OsdFont {
   const val FAST_FORWARD = ''
   const val BATTERY_EMPTY = ''
 
-  // The battery icon showing [bars] of three.
   fun battery(bars: Int): Char = BATTERY_EMPTY + bars.coerceIn(0, BATTERY_BARS)
 
   const val BATTERY_BARS = 3
 
-  // The characters a label may hold.
   const val TEXT: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:./-'+ "
 
   fun glyph(char: Char): Glyph = glyphs[char] ?: throw IllegalArgumentException(unknown(char))
@@ -88,7 +84,6 @@ internal object OsdFont {
       battery(3) to batteryGlyph(3),
     )
 
-  // A thirteen dot wide cell with a terminal on the right and [bars] two dot bars filling from the left.
   private fun batteryGlyph(bars: Int): Glyph {
     val inside = StringBuilder("#.")
     for (bar in 1..BATTERY_BARS) inside.append(if (bar <= bars) "##." else "...")
@@ -104,7 +99,6 @@ internal object OsdFont {
   }
 }
 
-// One glyph's dots, row by row from the top.
 internal class Glyph(
   vararg rows: String,
 ) {

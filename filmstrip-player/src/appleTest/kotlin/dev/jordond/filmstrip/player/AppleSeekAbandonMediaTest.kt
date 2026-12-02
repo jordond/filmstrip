@@ -21,13 +21,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * Which seeks the engine stops waiting for when playback fails or the item goes, and which it still waits for.
- *
- * Each test holds the main queue first, which is where AVFoundation answers a seek on both platforms, so the seek is
- * still unanswered when the failure or the new item arrives. A failed item is not staged here, since no fixture makes
- * AVFoundation fail an item it has already loaded.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSeekAbandonMediaTest {
   init {
@@ -45,12 +38,6 @@ class AppleSeekAbandonMediaTest {
       engine.fence.unansweredSeeks shouldBe 0
     }
 
-  /**
-   * The detached item still answers the seek once the main queue is served. That late answer is neither counted against
-   * the item that replaced it nor taken as where playback is, so a frame step afterwards starts from the new item's
-   * start rather than from where the old seek was going. The new item is asked to start at zero, since a load left to
-   * itself holds the playhead the old seek was holding.
-   */
   @Test
   fun `a new item abandons the seek its predecessor was holding`(): TestResult =
     withSeekHeld { engine, recorder, mainQueue ->
@@ -71,11 +58,6 @@ class AppleSeekAbandonMediaTest {
       recorder.playhead shouldBe landing
     }
 
-  /**
-   * Loads the fixture, holds the main queue, and hands a seek to the item before running [body].
-   *
-   * The main queue stays held until [body] opens the gate it is handed, or until [body] ends.
-   */
   private fun withSeekHeld(body: suspend (AvPlayerEngine, ContractRecorder, QueueGate) -> Unit): TestResult =
     contractTest { scope ->
       val engine = AppleEngineUnderTest(scope) { _, _ -> }.engine

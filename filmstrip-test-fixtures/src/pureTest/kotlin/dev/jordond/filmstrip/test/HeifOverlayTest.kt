@@ -19,9 +19,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * HEIF stills whose primary item is an `iovl`, read back through core's own reader.
- */
 class HeifOverlayTest {
   private val input = ColorPictures.NCLX_BT709_LIMITED.thumbnail()
 
@@ -140,7 +137,6 @@ class HeifOverlayTest {
   fun aPeakAtTheCeilingReadsAndOneRowPastIsRefused() {
     val width = 16384
     val strip = HeifThumbnail(input.itemType, input.configuration, input.codestream, Size(width, 8))
-    // The canvas and an input eight rows high and as wide, held together.
     val rows = (PICTURE_PEAK_CEILING / (ASSEMBLY_TEXEL_BYTES * width) - 8).toInt()
     val at = { canvas: Int ->
       HeifOverlays.overlay("avif", input, listOf(0 to canvas / 2), Size(width, canvas), images = listOf(strip))

@@ -25,8 +25,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
-// A backend with no platform under it. Everything the base calls down into is recorded, and the
-// protected axis pushes are re-exposed so a test can drive them the way a real engine would.
 internal class FakePlayerEngine(
   parent: CoroutineScope,
   positionTick: Duration = 16.milliseconds,
@@ -38,18 +36,14 @@ internal class FakePlayerEngine(
   val shuttling: MutableList<Boolean> = mutableListOf()
   val steps: MutableList<Int> = mutableListOf()
 
-  // The span a shuttle may show, which a real engine reads off its plan.
   var shuttleSpan: ClosedRange<Duration>? = null
 
-  // The frame grid a landing snaps to, or null to land where asked.
   var slot: Duration? = null
 
   var position: Duration = Duration.ZERO
 
-  // Makes performSeek throw on a wrap seek, after the platform has recorded it.
   var throwOnWrapSeek: Boolean = false
 
-  // The wrap flag as seen from outside performSeek, where it should always read false.
   val wrapFlag: Boolean get() = isWrapSeek
   var plays: Int = 0
     private set
@@ -66,7 +60,6 @@ internal class FakePlayerEngine(
 
   override val nativePlayer: Any? = null
 
-  // The engine's own scope, so a test can pin what dispose() takes down.
   fun launchOnEngine(block: suspend () -> Unit): Job = scope.launch { block() }
 
   override fun readPosition(): Duration = position
@@ -104,7 +97,6 @@ internal class FakePlayerEngine(
 
   override fun shuttleBounds(): ClosedRange<Duration>? = shuttleSpan
 
-  // How often a held frame is redrawn, which a real engine reads off its plan. Call resync after moving it.
   var heldInterval: Duration? = null
   var heldRedraws: Int = 0
     private set
@@ -161,7 +153,6 @@ internal class FakePlayerEngine(
 
   fun wrapTo(position: Duration): Unit = seekToWrap(position)
 
-  // A reading pushed outside the ticker, the way a backend reports a frame it just showed.
   fun push(position: Duration): Unit = emitPosition(position)
 
   fun jump(position: Duration): Unit = movePlayhead(position)
@@ -169,7 +160,6 @@ internal class FakePlayerEngine(
   val reported: Duration get() = reportedPosition
 }
 
-// Records everything an engine pushes, in order.
 internal class RecordingListener : EngineListener {
   val states: MutableList<PlayerState> = mutableListOf()
   val events: MutableList<PlaybackEvent> = mutableListOf()

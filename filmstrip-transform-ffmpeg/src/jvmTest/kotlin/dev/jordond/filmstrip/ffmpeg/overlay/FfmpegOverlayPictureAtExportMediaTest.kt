@@ -48,12 +48,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * An overlay picture named by path is read when the export lowers, and that read is what the export draws.
- *
- * The engine reports the command it is about to spawn after lowering and before ffmpeg opens anything, so a listener on
- * that event changes the file in exactly the window a graph opening the caller's path would read it in.
- */
 class FfmpegOverlayPictureAtExportMediaTest {
   private val fixture = FfmpegExportFixture()
   private val root: File = createTempDirectory("filmstrip-picture-at-export").toFile()
@@ -110,8 +104,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
       assertReads(writtenFrames(output.path, probe = probe), channelsOf(OVERLAY_COLOR), "the picture it lowered")
     }
 
-  // A TGA has no signature, so ffmpeg names its decoder from the file's extension, and bytes written under the scratch
-  // file's name would never decode. The render would spin rather than fail.
   @Test
   fun `draws a picture with no signature from its decode and survives its deletion`() =
     runTest(timeout = TIMEOUT) {
@@ -142,14 +134,12 @@ class FfmpegOverlayPictureAtExportMediaTest {
       failure.shouldBeInstanceOf<ExportStatus.Failure>().error.message shouldContain picture.name
     }
 
-  // The graph opens these from a scratch file named for a PNG, so each must be found from its own bytes.
   @Test
   fun `every format ffmpeg probes by content draws from a scratch file named for a PNG`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val png = File(root, "source.png").apply { writeBytes(pngOf(OVERLAY_COLOR, OVERLAY_SIZE)) }
       for (extension in listOf("jpg", "webp", "tif", "bmp", "ppm", "qoi")) {
-        // Not every build writes every format, the Homebrew one has no WebP encoder.
         val file = encodedAs(png, extension) ?: continue
         val badge = ImageOverlay(ImageSource.ofBytes(file.readBytes()), Corner.TopStart)
         val engine = engineWith {}
@@ -164,7 +154,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
       }
     }
 
-  // Each of these sits on the content probe list, so its bytes reach the graph under the scratch file's PNG name.
   @Test
   fun `a JPEG 2000 on the content probe list draws through the real path`() = drawsThroughTheRealPath("jp2")
 
@@ -183,7 +172,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
   @Test
   fun `a Sun raster on the content probe list draws through the real path`() = drawsThroughTheRealPath("ras")
 
-  // An XBM holds one bit a texel, so its picture is white, which it stores.
   @Test
   fun `an XBM on the content probe list draws through the real path`() = drawsThroughTheRealPath("xbm", WHITE)
 
@@ -204,8 +192,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
     assertReads(writtenFrames(output.path, probe = probe), channelsOf(color), extension, LOSSY_TOLERANCE)
   }
 
-  // Each sample sits nearly halfway between two eight-bit codes, where an eight-bit read of it lands on another code
-  // than ffmpeg's own sixteen-bit conversion does.
   @Test
   fun `a sixteen bit PAM reads where a sixteen bit PNG of the same samples does`() =
     runTest(timeout = TIMEOUT) {
@@ -220,10 +206,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
       }
     }
 
-  // ffmpeg 9.x's OpenEXR encoder takes premultiplied alpha, so the alpha mode negotiation premultiplies the PNG's codes
-  // as they are written and the decoder tags them premultiplied. They read back straight once the overlay negotiates
-  // straight alpha. Both draws run the same path, so they land within rounding of each other, and the round trip
-  // through premultiplied codes moves a channel near zero by up to 4 on 9.0.2.
   @Test
   fun `a half transparent OpenEXR draws where the PNG it was written from does`() =
     runTest(timeout = TIMEOUT) {
@@ -236,8 +218,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
       withClue("exr read $drawn, the PNG reads $expected") { drawn.isNear(expected, SAME_PATH_TOLERANCE) shouldBe true }
     }
 
-  // ffmpeg 8.0's OpenEXR decoder tags no alpha, so premultiplied codes reach a straight blend as they are stored and
-  // draw where a PNG holding those codes does. 9.x tags them and the straight blend divides them out.
   @Test
   fun `an OpenEXR holding premultiplied codes draws as stored on ffmpeg 8 and divided out past it`() =
     runTest(timeout = TIMEOUT) {
@@ -254,7 +234,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
       }
     }
 
-  // Whether the host's OpenEXR decoder tags its frames premultiplied, which it does from ffmpeg 9.0.
   private val hostTagsExrAlpha: Boolean
     get() =
       hostVersion.major?.let { it >= ALPHA_TAG_MAJOR }
@@ -265,15 +244,12 @@ class FfmpegOverlayPictureAtExportMediaTest {
     parseVersion(process.inputStream.bufferedReader().readText()).also { process.waitFor() }
   }
 
-  // [argb] with its colour multiplied through by its alpha, rounded to the nearest code.
   private fun premultiplied(argb: Int): Int {
     val alpha = argb ushr 24
     val (red, green, blue) = channelsOf(argb).toList().map { (it * alpha + CODE_MAX / 2) / CODE_MAX }
     return (alpha shl 24) or (red shl 16) or (green shl 8) or blue
   }
 
-  // An uncompressed scanline OpenEXR of [size] filled flat with [argb], its colour stored premultiplied as 32-bit
-  // floats on the same 0 to 1 scale ffmpeg reads a code onto.
   private fun premultipliedExrOf(
     argb: Int,
     size: Size,
@@ -327,7 +303,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
     repeat(size.height) { line ->
       out.writeLong(java.lang.Long.reverseBytes((tableEnd + line * (2 * Int.SIZE_BYTES + lineBytes)).toLong()))
     }
-    // Channels are stored in name order, A, B, G then R.
     val texel = listOf(alpha, blue, green, red)
     repeat(size.height) { line ->
       int(line)
@@ -470,8 +445,6 @@ class FfmpegOverlayPictureAtExportMediaTest {
   private companion object {
     const val SWAPPED_COLOR = 0xFF20C040.toInt()
 
-    // The two-frame GIF shows its first frame for 40 ms, so a frame written before 30 ms is the first and one from
-    // 80 ms on is the held second.
     val GIF_FIRST_ENDS = 30.milliseconds
     val GIF_HELD_FROM = 80.milliseconds
     val SWAPPED_SIZE = Size(128, 32)

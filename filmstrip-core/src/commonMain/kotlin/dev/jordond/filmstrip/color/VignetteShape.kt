@@ -32,7 +32,6 @@ public fun vignetteGain(
   return 1.0 - strength * falloff(radius - softness, radius + softness, distance)
 }
 
-// GLSL's smoothstep, with an edge that has no width read as a step at it.
 private fun falloff(
   from: Double,
   to: Double,

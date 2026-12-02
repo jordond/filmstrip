@@ -14,13 +14,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * After a player is paused and has settled, the slot it reports is the slot on its surface.
- *
- * An app that stops on a picture and stamps a trim point at the position it reads has to get the frame it was looking
- * at. Each case plays on from the start, pauses at a point and compares the surface with the export of the slot the
- * playhead names, then steps a frame each way from there.
- */
 class AndroidPausePositionMediaTest {
   @Test
   fun aFullSpeedClipPausedAtSeveralPointsShowsTheSlotItReports() =
@@ -34,7 +27,6 @@ class AndroidPausePositionMediaTest {
   fun aSlowerSourcePausedAtSeveralPointsShowsTheSlotItReports() =
     onHeldSurface(Case.Slower) { rig -> PAUSE_POINTS.forEach { rig.pausedAt(it) } }
 
-  // The opening ends on slot 15, where the slower source starts.
   @Test
   fun aPausePastTheBoundaryBetweenTwoClipsShowsTheSlotItReports() =
     onHeldSurface(Case.Slower) { rig -> rig.pausedAt(BOUNDARY_SLOT) }
@@ -49,8 +41,6 @@ class AndroidPausePositionMediaTest {
       rig.stepAndShow(shown - 1, forward = false)
     }
 
-  // media3 draws the frame it had read furthest ahead for a seek in scrubbing mode that finds a player which has played
-  // since its last seek, so the first seek of such a scrub is handed over outside the mode.
   @Test
   fun aScrubRightAfterAPauseDrawsTheSlotAskedForAndReportsIt() =
     onHeldSurface(Case.Half) { rig ->
@@ -62,7 +52,6 @@ class AndroidPausePositionMediaTest {
       }
     }
 
-  // Scrubbing mode stops a playing player where it is, so each seek of the scrub rests on the slot it asked for.
   @Test
   fun aScrubBegunWhilePlayingDrawsTheSlotAskedForAndReportsIt() =
     onHeldSurface(Case.Half) { rig ->
@@ -88,8 +77,6 @@ class AndroidPausePositionMediaTest {
       }
     }
 
-  // media3's limit: its scrubbing mode stops a player that is playing on the frame each seek lands on, and nothing
-  // tells the engine, so the transport reads as playing for as long as the scrub holds the picture still.
   @Test
   fun aScrubOfAPlayingPlayerPlaysOnUntilItsFirstSeekThenHoldsEachSlotUntilItEnds() =
     onHeldSurface(Case.Full) { rig ->
@@ -118,8 +105,6 @@ class AndroidPausePositionMediaTest {
       rig.player.pause()
     }
 
-  // Seeks ahead of slot [from] twice in the scrub under way, holds the surface to each slot asked for, and ends it. The
-  // two are an odd number of slots apart, so one of them is the later slot of a sample the slowed clip shows twice.
   private suspend fun HeldRig.scrubTwiceAhead(from: Int) {
     seekAndSettle(from + SCRUB_AHEAD)
     shouldShow(from + SCRUB_AHEAD)
@@ -145,8 +130,6 @@ class AndroidPausePositionMediaTest {
   fun aPlayRightAfterAPauseNeverReadsBehindTheSlotShown() =
     onHeldSurface(Case.Full) { rig -> playedFrom(rig, rig.pausedAt(PAUSE_POINTS.first())) }
 
-  // The play replays the sample the pause rested a later slot of, through a seek of its own, so the playhead has to
-  // hold the slot the pause rested on across it.
   @Test
   fun aPlayFromAPausedRepeatOfASlowerSourceNeverReadsBehindTheSlotShown() =
     onHeldSurface(Case.Slower) { rig ->
@@ -165,8 +148,6 @@ class AndroidPausePositionMediaTest {
       playedFrom(rig, shown)
     }
 
-  // The frame last drawn is the playhead only while a surface still shows it. Once the surface is gone the clock is,
-  // so a play and a pause on a player with none does not take the playhead back to the frame that was drawn before.
   @Test
   fun aPlayAndPauseWithNoSurfaceLeavesThePlayheadPastTheFrameLastDrawn() =
     onHeldSurface(Case.Full) { rig ->
@@ -185,8 +166,6 @@ class AndroidPausePositionMediaTest {
       }
     }
 
-  // A surface goes and comes back as a device turns or an app leaves the screen. media3's clock stopped a slot or two
-  // behind the frame the pause rests on, and the frame drawn for the surface handed back has to be that one.
   @Test
   fun aSurfaceDetachedAndAttachedAfterAPauseShowsTheSameSlotAndReportsIt() =
     onHeldSurface(Case.Half) { rig ->
@@ -207,7 +186,6 @@ class AndroidPausePositionMediaTest {
       }
     }
 
-  // Plays on from a pause on slot [shown] until the playhead is two slots past it, and holds every reading to the slot.
   private suspend fun CoroutineScope.playedFrom(
     rig: HeldRig,
     shown: Int,
@@ -225,8 +203,6 @@ class AndroidPausePositionMediaTest {
     }
   }
 
-  // A slow decoder draws fewer frames than the clock passes, so the slot reported can trail the point passed. What is
-  // held is that it is the slot on the surface.
   private suspend fun HeldRig.pausedAt(past: Int): Int {
     val reported = playThenPause(past)
     shouldShow(reported)

@@ -26,13 +26,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * AVIF and HEIC stills carrying an alpha item beside their color item, decoded by this ffmpeg.
- *
- * Each still's alpha item is one of [AlphaPlanes], and every texel's alpha is checked against the code the plane
- * stores at its column and row, expanded through [fullRangeAlpha] for a limited range plane. Its color is checked
- * against the same still decoded without its alpha item.
- */
 class FfmpegPictureAlphaMediaTest {
   private val decoder = FfmpegPictureDecoder(hostFfmpeg)
 
@@ -146,7 +139,6 @@ class FfmpegPictureAlphaMediaTest {
     expected: (Int, Int) -> Int,
   ) = assertAlpha(decoded(alphaStill(item, null)), decoded(alphaStill(item, alpha)), expected)
 
-  // [drawn] carries [plain]'s color at every texel and the alpha [expected] gives its column and row.
   private fun assertAlpha(
     plain: DecodedPicture,
     drawn: DecodedPicture,
@@ -162,7 +154,6 @@ class FfmpegPictureAlphaMediaTest {
     }
   }
 
-  // The eight-bit alpha a limited range eight-bit [code] draws at.
   private fun expanded(code: Int): Int = (fullRangeAlpha(code * WIDE_PER_BYTE, 8) / WIDE * BYTE).roundToInt()
 
   private fun decoded(bytes: ByteArray): DecodedPicture {

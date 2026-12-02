@@ -7,12 +7,6 @@ import android.view.TextureView
 import android.view.WindowManager
 import android.widget.FrameLayout
 
-/**
- * A window holding one `TextureView`, the texture counterpart of [SurfaceHostActivity].
- *
- * A `TextureView` has no texture until it is attached to a hardware accelerated window and laid out. The engine takes
- * the view's listener when it attaches, so a test polls [TextureView.isAvailable] instead of listening for it.
- */
 class TextureHostActivity : Activity() {
   lateinit var textureView: TextureView
     private set
@@ -37,9 +31,6 @@ class TextureHostActivity : Activity() {
     setContentView(root)
   }
 
-  /**
-   * Resizes the view the way a layout whose aspect changed would.
-   */
   fun resizeTexture(
     width: Int,
     height: Int,
@@ -50,16 +41,10 @@ class TextureHostActivity : Activity() {
     }
   }
 
-  /**
-   * Takes the view out of the window, which destroys its texture, the way a host that leaves the screen does.
-   */
   fun removeTexture() {
     runOnUiThread { root.removeView(textureView) }
   }
 
-  /**
-   * Puts the view back in the window, where it is given a new texture.
-   */
   fun restoreTexture() {
     runOnUiThread { root.addView(textureView) }
   }

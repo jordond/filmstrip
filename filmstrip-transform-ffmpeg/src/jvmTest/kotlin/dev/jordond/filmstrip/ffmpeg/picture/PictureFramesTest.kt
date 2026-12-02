@@ -13,9 +13,6 @@ import java.io.ByteArrayInputStream
 import java.io.InputStream
 import kotlin.test.Test
 
-/**
- * How the frames a run child writes are read back, and where a stream that is not one a child writes is refused.
- */
 class PictureFramesTest {
   @Test
   fun `a y4m header line one short of the longest reads and the longest does not`() {
@@ -72,7 +69,6 @@ class PictureFramesTest {
     frames.stream.available() shouldBe TEXELS * 3
   }
 
-  // How many frames the stream reads as, every one admitted, or null when it does not read.
   private fun Frames.frameCount(): Int? = reader(stream, { _, _ -> true }) { true }
 
   private class Frames(
@@ -99,10 +95,8 @@ class PictureFramesTest {
   }
 
   private companion object {
-    // Two by two texels.
     const val TEXELS = 4
 
-    // WIDTH, HEIGHT, DEPTH and MAXVAL.
     const val REQUIRED_FIELDS = 4
   }
 }

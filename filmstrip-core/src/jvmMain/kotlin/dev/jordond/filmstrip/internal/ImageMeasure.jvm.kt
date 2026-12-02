@@ -14,11 +14,6 @@ import java.io.IOException
 import javax.imageio.ImageIO
 import javax.imageio.stream.ImageInputStream
 
-/**
- * ImageIO picks a reader off the stream's own magic bytes and answers the bounds from the header, so nothing here pulls
- * the picture into memory. The readers the JDK ships do not surface an orientation, so it is read through
- * [exifOrientationOf] first, straight out of the array for bytes and from the ranges of a file that hold the tag.
- */
 internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
   withContext(Dispatchers.IO) {
     val stream = image.openImageStream() ?: return@withContext ImageMeasurement.Unreadable()
@@ -57,9 +52,6 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
     }
   }
 
-/**
- * Up to [count] bytes from [start], or fewer when the stream ends first.
- */
 private fun ImageInputStream.readAt(
   start: Long,
   count: Int,

@@ -102,8 +102,6 @@ class AvDestinationTest {
     refused.error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
   }
 
-  // Everything at the path belongs to the run once the writer opens it, so an abandoned export
-  // leaves nothing behind.
   @Test
   fun `discards unconditionally`() {
     val path = TestScratch.directory + "filmstrip-discard.mp4"

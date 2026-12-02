@@ -30,12 +30,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Reads the media3 pass a [Camcorder] draws, with no encoder in the way, against [CamcorderOsd.rasterAt].
- *
- * Frames are drawn into a 32 bit float target over a ramp, so a pixel the display leaves clear reads the ramp and a
- * lit or edge pixel reads the raster's code exactly.
- */
 class CamcorderEffectMediaTest {
   private var display = EGL14.EGL_NO_DISPLAY
   private var context = EGL14.EGL_NO_CONTEXT
@@ -71,8 +65,6 @@ class CamcorderEffectMediaTest {
     assertOnRaster(frame, OSD.rasterAt(BLINK_ON, WIDTH, HEIGHT))
   }
 
-  // The display lays over straight colour, so a clear pixel keeps the frame's colour and half alpha, and a lit one is
-  // the display's own colour, opaque.
   @Test
   fun aHalfAlphaFrameKeepsItsStraightColourUnderTheDisplay() {
     val frame = drawn(listOf(display()), WIDTH, HEIGHT, listOf(BLINK_ON), alpha = HALF).single()
@@ -191,7 +183,6 @@ class CamcorderEffectMediaTest {
     lit shouldNotBe 0
   }
 
-  // Draws [programs] in order over a ramp once for each of [times], with the same programs throughout.
   private fun drawn(
     programs: List<BaseGlShaderProgram>,
     width: Int,
@@ -295,7 +286,6 @@ class CamcorderEffectMediaTest {
     GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
   }
 
-  // A ramp whose every step a half float holds exactly, red and blue running opposite ways.
   private fun ramp(
     column: Int,
     width: Int,
@@ -304,13 +294,11 @@ class CamcorderEffectMediaTest {
     return floatArrayOf(code, 0.5f, 1f - code)
   }
 
-  // The rows through the middle of the first line of each corner's text.
   private fun textRows(raster: OsdRaster): List<Int> =
     (0 until raster.height).filter { y -> (0 until raster.width).any { raster.argbAt(it, y) != HIDDEN } }.let {
       listOf(it.first() + 2, it[it.size / 2], it.last() - 2)
     }
 
-  // A frame read back from GL, its rows bottom up.
   private class Frame(
     val width: Int,
     val height: Int,

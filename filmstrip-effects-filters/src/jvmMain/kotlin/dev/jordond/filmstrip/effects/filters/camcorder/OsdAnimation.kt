@@ -7,13 +7,6 @@ import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
 import kotlin.time.Duration
 
-// The display from [from] until [until] as an animated PNG starting at zero, one frame a state.
-//
-// ffmpeg's APNG demuxer counts time in units of 10 microseconds and rescales each delay onto them alone, so a delay is
-// written over 50000, which lands two units for every state clock tick, or over 1 for whole seconds. A state longer
-// than a second is a whole second frame and the remainder after it, which repeat one pixel the state already holds.
-//
-// Every frame count is hidden, for the loops osdFrameLoops makes of them to be laid under it.
 internal fun osdAnimation(
   osd: CamcorderOsd,
   frame: Size,
@@ -43,7 +36,6 @@ internal fun osdAnimation(
   return writer.finish()
 }
 
-// The delays one state's frames carry, from when it starts until the next one does or [until], counted from zero.
 private fun framesFor(
   changes: List<OsdChange>,
   index: Int,
@@ -72,7 +64,6 @@ internal class Delay(
   val denominator: Int,
 )
 
-// Writes an APNG frame by frame, every frame replacing its region and leaving the rest as it was.
 internal class ApngWriter(
   private val size: Size,
   frames: Int,

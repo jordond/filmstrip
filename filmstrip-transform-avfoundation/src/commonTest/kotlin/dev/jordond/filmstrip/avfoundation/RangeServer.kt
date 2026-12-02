@@ -38,12 +38,6 @@ import platform.posix.socket
 import platform.posix.socklen_tVar
 import platform.posix.timeval
 
-/**
- * Serves [bytes] over plain HTTP on the loopback address, answering the byte range requests AVFoundation streams a
- * remote file with.
- *
- * A source at [url] is one only AVFoundation can read, since nothing else in the prober opens a URL that is not a file.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class RangeServer(
   private val bytes: ByteArray,
@@ -52,9 +46,6 @@ internal class RangeServer(
   private val listener = socket(AF_INET, SOCK_STREAM, 0)
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-  /**
-   * Where the served file is reached.
-   */
   val url: String
 
   init {
@@ -95,7 +86,6 @@ internal class RangeServer(
       memScoped {
         val noSignal = alloc<IntVar>().apply { value = 1 }
         setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, noSignal.ptr, sizeOf<IntVar>().convert())
-        // A client that connects and sends nothing would otherwise hold this thread for good.
         val wait =
           alloc<timeval>().apply {
             tv_sec = READ_TIMEOUT_SECONDS.convert()
@@ -167,7 +157,6 @@ internal class RangeServer(
   }
 
   private companion object {
-    // 127.0.0.1 in network order, on the little endian hosts Apple ships.
     const val LOOPBACK = 0x0100007Fu
     const val BACKLOG = 16
     const val REQUEST_LIMIT = 16 * 1024

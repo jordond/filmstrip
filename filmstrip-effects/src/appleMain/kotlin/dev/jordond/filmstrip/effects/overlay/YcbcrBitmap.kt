@@ -42,13 +42,6 @@ import platform.posix.malloc
 import platform.posix.memcpy
 import kotlin.math.roundToInt
 
-/**
- * The primary image ImageIO decodes from this data under the identity matrix, each texel's stored samples turned into
- * color by `landing`'s evaluator and handed to Core Image with no color space as sixteen-bit RGBA.
- *
- * It is [PictureRead.Unreadable] when ImageIO decodes no image, and refused when [evaluatedCodes] cannot read the
- * samples it hands out.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun NSData.evaluatedCodes(route: PictureRoute.Evaluated): PictureRead<HeldCodes> =
   withImageSource { source ->
@@ -62,11 +55,6 @@ internal fun NSData.evaluatedCodes(route: PictureRoute.Evaluated): PictureRead<H
     }
   } ?: PictureRead.Unreadable
 
-/**
- * This image's samples, green holding luma, blue the blue difference and red the red difference at [bitDepth] bits,
- * turned into red, green and blue by [evaluator] and handed to Core Image with no color space as sixteen-bit RGBA,
- * the way [evaluatedImage] makes them.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CGImageRef.evaluatedCodes(
   evaluator: YcbcrEvaluator,
@@ -74,27 +62,6 @@ internal fun CGImageRef.evaluatedCodes(
 ): PictureRead<HeldCodes> =
   evaluatedImage(evaluator, bitDepth).map { image -> image.heldCodes().also { CGImageRelease(image) } }
 
-/**
- * This image's samples, green holding luma, blue the blue difference and red the red difference at [bitDepth] bits,
- * turned into red, green and blue by [evaluator] as a sixteen-bit little endian RGBA image in device RGB. The caller
- * releases it.
- *
- * ImageIO hands a 4:4:4 picture stated under the identity matrix at full range out as eight-bit RGB for an eight-bit
- * picture and as ten-bit RGB packed into 32-bit little endian words for a ten-bit one. Those two layouts are read, rows
- * at the image's own stride, with the alpha of an eight-bit one kept when it is not premultiplied. Any other is refused
- * by [unreadLayout].
- *
- * The result is written a row at a time straight into the one buffer Core Graphics reads it from, eight bytes a texel.
- * It is held beside ImageIO's own decode and the copy of its samples this reads, which [evaluatedPeakBytes] counts. A
- * picture whose peak passes [ceiling], whose result does not fit in a [Long] count of bytes or one row of it in a
- * [ByteArray], or whose result cannot be allocated is refused by [tooLarge]. At 48 MP the result is 384 MB and the peak
- * 768 MB.
- *
- * On an Apple M4 Max under macOS 26.6.2 (25G83), an eight-bit 8000 by 6000 picture takes 0.65 s under the linear
- * SMPTE 240M reading and 3.2 s under BT.2020 constant luminance in a release build, and 8.5 s and 23 s in a debug one.
- *
- * @param ceiling The most bytes the read may hold at its peak, [PICTURE_PEAK_CEILING] by default.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CGImageRef.evaluatedImage(
   evaluator: YcbcrEvaluator,
@@ -147,10 +114,6 @@ internal fun CGImageRef.evaluatedImage(
   }
 }
 
-/**
- * The bytes a sixteen-bit RGBA copy of [width] by [height] texels takes, or null when that count does not fit in a
- * [Long] or one row of it does not fit in a [ByteArray].
- */
 internal fun sixteenBitRgbaBytes(
   width: Long,
   height: Long,
@@ -160,11 +123,6 @@ internal fun sixteenBitRgbaBytes(
   return width * height * RGBA_BYTES
 }
 
-/**
- * The bytes [evaluatedImage] holds at its peak for a picture of [height] rows, [row] bytes a row, whose result takes
- * [result] bytes, as [picturePeakBytes] counts it. ImageIO's decode is held, the copy of it read is the band and the
- * result is what is made. It is null when that count does not fit in a [Long].
- */
 internal fun evaluatedPeakBytes(
   result: Long,
   row: Long,
@@ -174,10 +132,6 @@ internal fun evaluatedPeakBytes(
   return picturePeakBytes(held = decode, band = decode, made = result)
 }
 
-/**
- * The reason a [width] by [height] picture is refused when its sixteen-bit RGBA copy does not fit, held to [ceiling]
- * bytes at the read's peak.
- */
 internal fun tooLarge(
   width: Long,
   height: Long,
@@ -187,8 +141,6 @@ internal fun tooLarge(
     "must fit in an array, and the copy, ImageIO's decode and the samples read from it must fit in $ceiling bytes " +
     "and in the memory this process can allocate."
 
-// Writes each texel of the samples at bytes, row bytes a row, into rgba as sixteen-bit little endian RGBA, one row at a
-// time through a row of samples and a row of results.
 @OptIn(ExperimentalForeignApi::class)
 private fun evaluate(
   bytes: CPointer<UByteVar>,
@@ -223,22 +175,15 @@ private fun evaluate(
   }
 }
 
-/**
- * Where one texel's red, green, blue and alpha sit in a decoded buffer, and whether its alpha is stored.
- */
 private sealed class CodeLayout(
   val alpha: Boolean,
 ) {
-  /**
-   * Reads the texel at [at] into [into] as red, green and blue at the picture's depth and alpha at sixteen bits.
-   */
   abstract fun read(
     bytes: ByteArray,
     at: Int,
     into: IntArray,
   )
 
-  // Eight bits a channel, each channel at its own byte of the four.
   class EightBit(
     private val offsets: IntArray,
     alpha: Boolean,
@@ -253,7 +198,6 @@ private sealed class CodeLayout(
     }
   }
 
-  // Ten bits a channel packed into a little endian word, red highest and two unused bits above it.
   data object TenBit : CodeLayout(alpha = false) {
     override fun read(
       bytes: ByteArray,
@@ -270,7 +214,6 @@ private sealed class CodeLayout(
   }
 }
 
-// The layout of this image's texels when it is one evaluatedCodes reads at bitDepth, or null.
 @OptIn(ExperimentalForeignApi::class)
 private fun CGImageRef.codeLayout(bitDepth: Int): CodeLayout? {
   val info = CGImageGetBitmapInfo(this)
@@ -299,10 +242,6 @@ private fun CGImageRef.codeLayout(bitDepth: Int): CodeLayout? {
   return CodeLayout.EightBit(offsets.toIntArray(), stored)
 }
 
-/**
- * The reason a picture is refused when ImageIO decodes its [bitDepth]-bit samples to a layout [evaluatedImage] does not
- * read.
- */
 internal fun unreadLayout(bitDepth: Int): String =
   "ImageIO decoded the $bitDepth-bit picture to a layout its stored samples are not read from. Eight-bit samples " +
     "are read four bytes a texel without premultiplied alpha, and ten-bit ones packed into 32-bit little endian words."
@@ -312,7 +251,6 @@ private val ALPHA_LAST =
 private val ALPHA_FIRST =
   setOf(CGImageAlphaInfo.kCGImageAlphaNoneSkipFirst.value, CGImageAlphaInfo.kCGImageAlphaFirst.value)
 
-// Core Graphics' pixel format bits in a bitmap info, and the format packing ten-bit red, green and blue into a word.
 private const val PIXEL_FORMAT_MASK = 0xF0000u
 private const val RGB101010 = 0x30000u
 

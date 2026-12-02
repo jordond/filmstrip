@@ -16,9 +16,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The tracking band a [Vhs] draws, its snow, and the builder that describes it.
- */
 class TapePictureTrackingTest {
   @Test
   fun `the default tracking holds the tuned values`() {

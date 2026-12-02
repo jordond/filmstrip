@@ -43,13 +43,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * A clip trimmed before its source ends is drawn to its last slot by everything that reads it.
- *
- * The fixture stores its frames out of the order they are shown in, so the first sample at or past a trim's end sits
- * in the file ahead of frames shown before that end. The moving source is this backend's own export, which stores its
- * frames in the order they are shown.
- */
 class AndroidClipEndReadMediaTest {
   @Test
   fun aReadbackShowsEverySlotOfAClipWhoseFramesAreStoredOutOfOrder() =
@@ -133,10 +126,6 @@ class AndroidClipEndReadMediaTest {
       }
     }
 
-  /**
-   * What is wrong with the preview's readback of [edit] at each of [slots], nothing when every one reads its own slot
-   * and the frame the file holds there.
-   */
   private suspend fun readbackMisses(
     engine: PlayerEngine,
     edit: Composition,
@@ -185,10 +174,6 @@ class AndroidClipEndReadMediaTest {
   private fun slotsOf(edit: Composition): List<Long> =
     (0 until outputSlotOf(checkNotNull(edit.duration), FrameRate.of(FIXTURE_FRAME_RATE))).toList()
 
-  /**
-   * The time of every video sample of [source] in the order its file stores them, which is the order a decoder is
-   * handed them in.
-   */
   private fun storedSampleTimesOf(source: MediaSource): List<Duration> {
     val file = File(source.shouldBeInstanceOf<MediaSource.Path>().path)
     val extractor = MediaExtractorCompat().apply { setDataSource(Uri.fromFile(file), 0L) }
@@ -232,15 +217,12 @@ class AndroidClipEndReadMediaTest {
     }
 
   private companion object {
-    // Each end falls where the fixture stores a later frame ahead of the last ones shown before it.
     val ENDS: List<Duration> = listOf(500.milliseconds, 1_500.milliseconds)
 
-    // One more than the most slots the fixture stores behind the first sample past either end.
     const val LAST_SLOTS = 4
 
     const val REVISION = 1L
 
-    // The floors a pan over a clip holds against its export, as AndroidPausedSurfaceMediaTest holds a surface to it.
     const val MIN_PSNR_DB = 32.0
     const val MIN_SSIM = 0.975
 

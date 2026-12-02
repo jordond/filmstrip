@@ -18,10 +18,6 @@ const MARKS: Record<string, { className: string; label: string }> = {
   '✗': { className: 'mark-no', label: 'No' },
 }
 
-/**
- * The span that replaces a table cell's only text when that text is a ✓ or a ✗, with a class to colour it and a label
- * for screen readers. Any other cell gets null.
- */
 export function markFor(cell: Node): Mark | null {
   const [only, ...rest] = cell.children ?? []
   if (!only || rest.length > 0 || only.type !== 'text') return null
@@ -36,9 +32,6 @@ export function markFor(cell: Node): Mark | null {
   }
 }
 
-/**
- * A Sätteri hast plugin that swaps a lone ✓ or ✗ in a table cell for the span [markFor] builds.
- */
 export const tableMarks: HastPluginDefinition = {
   name: 'table-marks',
   element: [

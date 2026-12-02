@@ -20,14 +20,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Reads the digicam chain's own output, with no encoder in the way, against [DigicamSignal.pixelAt].
- *
- * The input is a warm ramp from dark at the top to bright at the bottom beside a flat grey, in codes half floats hold
- * exactly, drawn into a 32 bit float target. The ramp runs through every luma, clips near its bottom, and meets the
- * grey darker at one end and brighter at the other. A device with no float color target skips, since 8 bits cannot
- * read the signal this closely.
- */
 class DigicamShaderProgramMediaTest {
   private val gl = FilmGlContext()
 
@@ -193,7 +185,6 @@ class DigicamShaderProgramMediaTest {
     }
   }
 
-  // The largest gap between the frame and the signal over every pixel a step apart, alpha included.
   private fun worstGap(
     frame: FloatArray,
     digicam: Digicam,
@@ -215,7 +206,6 @@ class DigicamShaderProgramMediaTest {
         val read = source(x, y)
         val rgb = DoubleArray(RGB) { read[it].toDouble() }
         val wanted = DigicamSignal.pixelAt(x, y, height, digicam.seed, tick, params, rgb, blur.at(x, y))
-        // The frame reads bottom up, the way GL hands it back.
         val at = ((height - 1 - y) * width + x) * CHANNELS
         for (channel in 0 until RGB) worst = max(worst, abs(frame[at + channel] - wanted[channel]))
         worst = max(worst, abs(frame[at + RGB] - read[RGB]).toDouble())
@@ -224,13 +214,11 @@ class DigicamShaderProgramMediaTest {
     return worst
   }
 
-  // Each blur step rounds to half a half float step, and the halo and the clip gain scale that up.
   private fun tolerance(digicam: Digicam): Double {
     val params = DigicamParams.of(digicam)
     return HALF_FLOAT_STEP / 2 * BLUR_STEPS * params.haloGain * params.clipGain + FLOAT_SLACK
   }
 
-  // A warm ramp down the left half, which a frame of any height runs through in the same steps, against flat grey.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -274,8 +262,6 @@ class DigicamShaderProgramMediaTest {
     const val WIDTH = 512
     const val HEIGHT = 480
 
-    // Large enough for a cell several pixels wide and a halo a pixel across, and small enough for the signal's blur
-    // of the whole frame to fit a test's heap.
     const val LARGE_WIDTH = 1280
     const val LARGE_HEIGHT = 720
     const val LARGE_READ_STEP = 7
@@ -286,20 +272,15 @@ class DigicamShaderProgramMediaTest {
     const val SHEER = 0.5
     const val SECONDS = 25.0
 
-    // A half float's step from a half to one, an eight bit target's step, and the steps a code is rounded on before
-    // the last one reads it.
     const val HALF_FLOAT_STEP = 1.0 / 2048.0
     const val EIGHT_BIT_STEP = 1.0 / 255.0
     const val BLUR_STEPS = 3
 
-    // What 32 bit arithmetic leaves between the shader and the signal's doubles.
     const val FLOAT_SLACK = 1e-4
 
-    // A halo that stands clear of rounding beside an edge, and a blur weight that moves a code.
     const val HALO = 0.01
     const val REACHING_WEIGHT = 0.1
 
-    // The ramp climbs in 480 steps of 1/512 from its top colour and ends just under white.
     const val RAMP_STEPS = 480
     const val RAMP_DIVISOR = 512.0
     val RAMP_TOP = doubleArrayOf(0.0625, 0.046875, 0.03125)

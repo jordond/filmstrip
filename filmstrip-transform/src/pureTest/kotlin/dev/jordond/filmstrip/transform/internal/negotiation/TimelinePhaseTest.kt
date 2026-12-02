@@ -22,10 +22,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the timeline phase sizes the composition from the tracks that bound it, lays every track over that, and the
- * refusals it reaches before anything is lowered.
- */
 class TimelinePhaseTest {
   private val fixture = PlannerFixture()
 
@@ -42,7 +38,6 @@ class TimelinePhaseTest {
     timeline.tracks.map { it.duration } shouldBe listOf(3_500.milliseconds, 4.seconds)
   }
 
-  // A trim is the window the composition is sized from, not the source's own length.
   @Test
   fun `a trimmed clip bounds the composition by its window`() {
     val clip = fixture.clip(duration = 6.seconds, trim = TimeRange.of(1.seconds, 3_500.milliseconds))
@@ -50,8 +45,6 @@ class TimelinePhaseTest {
     next(Composition(listOf(Track(listOf(clip))))).duration shouldBe 2_500.milliseconds
   }
 
-  // The looping bed is laid over the run the bounded track sets, as many passes as that takes, and
-  // never sets the duration itself.
   @Test
   fun `a looping track fills the run its bounded neighbour sets`() {
     val primary = Track(listOf(fixture.clip(duration = 5.seconds)))
@@ -82,8 +75,6 @@ class TimelinePhaseTest {
       "starts at or after the composition ends"
   }
 
-  // Both ends of a 10 ms primary land on the first slot of a 30 fps grid, so it starts and ends on
-  // the same frame.
   @Test
   fun `a primary whose video covers no output frame is refused`() {
     val sliver = Track(listOf(fixture.clip(duration = 10.milliseconds)))

@@ -29,9 +29,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-// [BrowserAudioMix.schedule] is the part of the mixer that touches no decoded media, so it is the
-// part a test can reach without mediabunny or a wired-up pipeline. It runs in real headless Chrome,
-// so the OfflineAudioContext and the rendered samples here are the real ones.
 class BrowserAudioMixTest {
   @Test
   fun gainScalesTheSignal() =
@@ -76,9 +73,6 @@ class BrowserAudioMixTest {
       assertNear(1f, samples.at(HALF_SECOND / 2))
     }
 
-  // A curve that ramps is scheduled as automation rather than written once, so the samples have to
-  // follow it through the middle of its run. Only its two ends would agree with a flat gain read
-  // off either end of the same curve.
   @Test
   fun aRampingGainFollowsItsCurve() =
     runTest {
@@ -95,8 +89,6 @@ class BrowserAudioMixTest {
       }
     }
 
-  // Rendering a window at a time is what makes an hour cost the same as a minute. If this ever
-  // starts tracking the timeline again, the ceiling is back.
   @Test
   fun aLongerTimelineCostsNoMoreThanAShortOne() {
     val hour = BrowserAudioMix.peakBytes(listOf(trackOf(60.minutes)), OUTPUT, 60.minutes)
@@ -106,9 +98,6 @@ class BrowserAudioMixTest {
     withClue("one window of an hour cost $hour") { (hour < BrowserAudioMix.MAX_MIX_BYTES) shouldBe true }
   }
 
-  // Every pass of a looping clip asks the decode cache for the same slice, so a bed laid a thousand
-  // times costs a window no more than one laid a handful of times. Counting the passes instead
-  // would refuse a real loop long before it ran out of memory.
   @Test
   fun theRepeatedPassesOfALoopingClipCostOneBufferBetweenThem() {
     val few = BrowserAudioMix.peakBytes(listOf(trackOf(3.seconds, looping = true, passes = 4)), OUTPUT, 60.minutes)
@@ -119,10 +108,6 @@ class BrowserAudioMixTest {
     withClue("1200 passes of a three second bed cost $many") { (many < BrowserAudioMix.MAX_MIX_BYTES) shouldBe true }
   }
 
-  // Nothing here repeats, so every clip holds a buffer of its own and there is no shared one for a
-  // window's edge to cut a second copy off. Charging an edge allowance per clip instead would
-  // report three times what a plain composition actually holds, and refuse at a third of the real
-  // ceiling. The expected figure comes from the same function over one clip at a time.
   @Test
   fun aCompositionThatRepeatsNothingCostsOneBufferPerClip() {
     val lengths = listOf(2.seconds, 5.seconds, 11.seconds)
@@ -133,8 +118,6 @@ class BrowserAudioMixTest {
     BrowserAudioMix.peakBytes(listOf(trackOf(lengths)), OUTPUT, total) shouldBe expected
   }
 
-  // One source read by several tracks is one buffer in the cache, since every track asks for the
-  // same trim, and only the pass each window edge cuts is a track's own.
   @Test
   fun tracksSharingOneTrimShareItsBuffer() {
     val bed = trackOf(3.seconds, looping = true, passes = 4)
@@ -145,8 +128,6 @@ class BrowserAudioMixTest {
     withClue("four tracks over one trim cost ${four - output}") { (four - output < (one - output) * 4) shouldBe true }
   }
 
-  // Every pass sounds at the slot the planner laid it at, read off the plan rather than worked out
-  // again here, so a plan that moved a pass moves the mix with it.
   @Test
   fun aLoopingTrackPlacesEveryPassWhereThePlanLaidIt() {
     val track = trackOf(1_700.milliseconds, looping = true, passes = 4, start = 700.milliseconds)
@@ -159,14 +140,8 @@ class BrowserAudioMixTest {
     }
   }
 
-  // The span a flat curve covers never reaches the graph, since a constant is one write on the gain
-  // parameter rather than any automation.
   private fun flat(gain: Float): ResolvedGain = ResolvedGain.constant(gain, Duration.ZERO, HALF_SECOND_SPAN)
 
-  /**
-   * A track carrying [passes] copies of one clip, laid end to end the way the planner lays a
-   * looping track.
-   */
   private fun trackOf(
     duration: Duration,
     looping: Boolean = false,
@@ -174,9 +149,6 @@ class BrowserAudioMixTest {
     start: Duration = Duration.ZERO,
   ): ResolvedTrack = trackOf(List(passes) { duration }, looping, start, repeating = true)
 
-  /**
-   * A track carrying one clip of each of [lengths], which for distinct lengths repeats nothing.
-   */
   private fun trackOf(lengths: List<Duration>): ResolvedTrack = trackOf(lengths, repeating = false)
 
   private fun trackOf(

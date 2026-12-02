@@ -2,14 +2,6 @@ package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * A rectangle on a frame, in whole pixels.
- *
- * @property x The left edge.
- * @property y The top edge.
- * @property width The width.
- * @property height The height.
- */
 internal class PixelRect(
   val x: Int,
   val y: Int,
@@ -17,18 +9,6 @@ internal class PixelRect(
   val height: Int,
 )
 
-/**
- * Where an overlay on an HDR grade is blended, and how its picture is laid out to line up with that part of the frame.
- *
- * The blend runs on [region] alone, cut out of the frame, and both of its inputs have to be that size. The picture is
- * padded onto a transparent canvas of [canvas] with its corner at [left] and [top], and the window of the canvas the
- * region covers is cut out wherever the picture is drawn, so the layer and the region line up pixel for pixel.
- *
- * @property region The part of the frame every drawn position of the overlay falls inside.
- * @property canvas The size of the transparent canvas the picture is padded onto.
- * @property left Where the picture's left edge sits on the canvas.
- * @property top Where the picture's top edge sits on the canvas.
- */
 internal class HdrOverlayLayout(
   val region: PixelRect,
   val canvas: Size,
@@ -36,19 +16,11 @@ internal class HdrOverlayLayout(
   val top: Int,
   private val largest: Size,
 ) {
-  // Where the window is cut from the canvas for a picture drawn at a position on the frame. A picture drawn wholly
-  // outside the region is held just clear of its edge, where the window reads nothing but the transparent canvas.
   fun windowX(drawnX: Int): Int = left - (drawnX - region.x).coerceIn(-largest.width, region.width)
 
   fun windowY(drawnY: Int): Int = top - (drawnY - region.y).coerceIn(-largest.height, region.height)
 }
 
-/**
- * Lays out an overlay drawn at every rectangle in [drawn] on a frame of [frame]'s size.
- *
- * The region is the smallest one holding every rectangle's part of the frame, widened to even pixels so a 4:2:0 frame
- * is cut on a chroma sample. The canvas is as small as it can be while every window stays on it.
- */
 internal fun hdrOverlayLayout(
   drawn: List<PixelRect>,
   frame: Size,
@@ -84,5 +56,4 @@ internal fun hdrOverlayLayout(
   )
 }
 
-// Clears the lowest bit, which rounds a non-negative pixel position down to an even one.
 private const val EVEN = 1.inv()

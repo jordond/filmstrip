@@ -40,10 +40,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * The bounds an AVIF or HEIC built from other images is held to before ffmpeg reads it, core's ceiling on the bytes a
- * picture holds, and a grid past the coded images ffmpeg opens in one file, which is read without opening it.
- */
 class FfmpegPictureBoundsMediaTest {
   private val fixture = FfmpegExportFixture()
   private val directory = createTempDirectory("filmstrip-bounds").toFile()
@@ -126,9 +122,7 @@ class FfmpegPictureBoundsMediaTest {
   fun `a grid of fifteen hundred tiles reads its middle and both sides of a run boundary`() {
     if (!fixture.available()) return
     val edge = ColorPictures.NCLX_BT709_FULL_EDGE_CHROMA.thumbnail()
-    // A second av1C that differs only past the fields a decoder reads, so the tiles after it start a run of their own.
     val second = tile.configuration.copyOf().also { it[it.size - 1] = SECOND_RUN_DELAY }
-    // One instance each, since the generator writes a configuration for every distinct image.
     val firstTile = HeifThumbnail(tile.itemType, tile.configuration, tile.codestream, tile.size)
     val firstEdge = HeifThumbnail(tile.itemType, tile.configuration, edge.codestream, tile.size)
     val laterTile = HeifThumbnail(tile.itemType, second, tile.codestream, tile.size)
@@ -184,7 +178,6 @@ class FfmpegPictureBoundsMediaTest {
     directory.deleteRecursively()
   }
 
-  // A decoder whose ffmpeg only records that it was launched.
   @Test
   fun `a picture whose coded item holds another size than it declares is refused before any child starts`() {
     val recording = recording()
@@ -258,7 +251,6 @@ class FfmpegPictureBoundsMediaTest {
   private companion object {
     val decoder = FfmpegPictureDecoder(hostFfmpeg)
 
-    // Fifty columns of thirty rows, fifteen hundred tiles, past the thousand streams ffmpeg opens in one file.
     const val BIG_COLUMNS = 50
     const val BIG_ROWS = 30
     const val SECOND_RUN_DELAY: Byte = 0x10

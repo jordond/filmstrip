@@ -19,11 +19,6 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Probes a file the shell wrote under `/data/local/tmp`, which the app can open but whose media server may not be
- * allowed to read it, and checks the platform prober either reads its track or reports it unreadable, never a source
- * with no tracks. A stock emulator's SELinux policy denies the media server and a Samsung phone's allows it.
- */
 class UnreadableSourceAndroidMediaTest {
   private val instrumentation = InstrumentationRegistry.getInstrumentation()
   private val context: Context = instrumentation.targetContext
@@ -39,7 +34,6 @@ class UnreadableSourceAndroidMediaTest {
   @Test
   fun aFileTheMediaServerMayNotReadIsReadInFullOrUnreadable() =
     runTest {
-      // Writing to the shell's own directory needs a shell with stdin, which UiAutomation hands out from API 31.
       assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
       writeAsShell(shellPath, PrimedAudio.mp4())
 
@@ -74,7 +68,6 @@ class UnreadableSourceAndroidMediaTest {
     path: String,
     bytes: ByteArray,
   ) {
-    // UiAutomation splits a command on spaces and runs it without a shell, so there is no redirect to write with.
     val (stdout, stdin) = instrumentation.uiAutomation.executeShellCommandRw("dd of=$path")
     ParcelFileDescriptor.AutoCloseOutputStream(stdin).use { it.write(bytes) }
     ParcelFileDescriptor.AutoCloseInputStream(stdout).use { it.readBytes() }

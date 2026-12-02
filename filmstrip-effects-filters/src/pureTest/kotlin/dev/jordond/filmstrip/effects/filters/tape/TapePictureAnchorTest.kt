@@ -17,9 +17,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where a rolling band is at the top of the frame, which `at` pins to a composition time.
- */
 class TapePictureAnchorTest {
   private val anchor = 7.seconds
   private val anchorTick = TapePictureSignal.tickAt(7.0)

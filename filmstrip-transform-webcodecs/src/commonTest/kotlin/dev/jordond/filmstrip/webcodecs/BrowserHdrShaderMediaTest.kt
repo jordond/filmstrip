@@ -32,13 +32,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import dev.jordond.filmstrip.transform.internal.hdr.Rgb as SignalRgb
 
-/**
- * The shaders a kept grade decodes and packs through and the one a tone map runs, compiled and linked on a bare WebGL2
- * context, with the HLG opto-optical transfer and the shared tone curve read back off the GPU against their references.
- *
- * Every export test that reaches them first asks the browser for an HDR encoder, so a page without one would never
- * find out a shader had stopped building. This needs only the context, and skips only where WebGL2 itself is missing.
- */
 class BrowserHdrShaderMediaTest {
   @Test
   fun theUnpackPackAndToneMapShadersCompileAndLinkOnBothTransfers() {
@@ -66,8 +59,6 @@ class BrowserHdrShaderMediaTest {
     }
   }
 
-  // A colored value in the middle of the range, where a per channel power and the luminance driven transfer part
-  // company. The GPU's pow is not bit exact, so the read is held to a relative bound far inside that gap.
   @Test
   fun theShadersForwardHlgTransferIsCores() {
     val scene = hlgSceneFromNits(authoredHdrNits(AuthoredColors.MID_GREEN))
@@ -84,10 +75,6 @@ class BrowserHdrShaderMediaTest {
     assertOnCore(hlgSceneFromNits(nits), read, FloatArray(3) { hlgSceneFromDisplayNits(nits[it]) }, "inverse")
   }
 
-  // PQ at 200, 500 and 800 cd/m2 reads the straight part and each Hermite piece, a colour with 2000 cd/m2 green reads
-  // the clamp above the mastering peak, HLG reads mid signals, and on both an off-grey colour takes one gain on every
-  // channel and a colour with no green takes the black green gain. The GPU's pow is not bit exact, so each channel is
-  // held to a bound far inside one eight-bit code.
   @Test
   fun theToneMapShaderIsTheSharedCurveOnPq() {
     val greys = listOf(200.0, 500.0, 800.0).map { nits -> List(CHANNELS) { pqSignalFromNits(nits) } }
@@ -124,10 +111,6 @@ class BrowserHdrShaderMediaTest {
     }
   }
 
-  /**
-   * Runs [function] from the compositor's own GLSL in [prelude] on [input] and reads its three channels back exactly,
-   * as the bits of each float packed into an eight-bit texel. Null where the page has no WebGL2.
-   */
   private fun onTheGpu(
     prelude: String,
     function: String,
@@ -176,7 +159,6 @@ class BrowserHdrShaderMediaTest {
     gl.drawArrays(GL_TRIANGLE_STRIP, 0, QUAD.size / 2)
   }
 
-  // Each pixel of the three wide target carries one channel, written as its float's bytes with the low byte in red.
   private fun probeShader(
     prelude: String,
     function: String,
@@ -224,10 +206,8 @@ class BrowserHdrShaderMediaTest {
     const val BYTE_BITS = 8
     const val BYTE_MASK = 0xFF
 
-    // Far inside the gap between the two transfers on a colored value, and far outside a GPU pow's own error.
     const val RELATIVE_TOLERANCE = 1e-4f
 
-    // A fortieth of an eight-bit code on the SDR signal.
     const val TONE_MAP_TOLERANCE = 1e-4f
 
     val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)

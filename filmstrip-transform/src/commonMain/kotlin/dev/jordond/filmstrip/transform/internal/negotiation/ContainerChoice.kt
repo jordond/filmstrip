@@ -34,11 +34,6 @@ public class ContainerSupport(
   }
 }
 
-/**
- * Whether a file in this container can hold a video track in [codec].
- *
- * MP4 holds H.264, HEVC, VP9 and AV1. MOV holds H.264 and HEVC. WebM holds VP8, VP9 and AV1.
- */
 internal fun Container.carries(codec: VideoCodec): Boolean =
   when (this) {
     Container.Mp4 -> codec in MP4_VIDEO
@@ -46,11 +41,6 @@ internal fun Container.carries(codec: VideoCodec): Boolean =
     Container.WebM -> codec in WEBM_VIDEO
   }
 
-/**
- * Whether a file in this container can hold an audio track in [codec]. No track at all fits in any of them.
- *
- * MP4 holds AAC, ALAC, Opus, MP3 and FLAC. MOV holds AAC, ALAC and MP3. WebM holds Opus and Vorbis.
- */
 internal fun Container.carries(codec: AudioCodec): Boolean =
   codec == AudioCodec.None ||
     when (this) {
@@ -59,12 +49,6 @@ internal fun Container.carries(codec: AudioCodec): Boolean =
       Container.WebM -> codec == AudioCodec.Opus || codec == AudioCodec.Vorbis
     }
 
-/**
- * Why [spec] is refused before any codec is chosen, or null when its container leaves the export open.
- *
- * A container the engine does not write is refused, as is one that cannot hold a codec the spec names outright.
- * [VideoCodec.MatchSource] names none, since the source's codec is only a first choice.
- */
 internal fun containerRefusal(
   spec: ExportSpec,
   support: ContainerSupport,
@@ -80,17 +64,6 @@ internal fun containerRefusal(
   return FilmstripError.UnsupportedContainer(asked, reason)
 }
 
-/**
- * The container an export writes, or its refusal.
- *
- * A container the spec asks for is kept unless the engine's own [ContainerSupport.limit] stops it with this video. One
- * left to the engine is its [ContainerSupport.pick], except on a copy, which writes MP4 on every engine.
- *
- * @param video The video codec the export writes, or null when it writes no video.
- * @param audio The audio codec the export writes.
- * @param hdr Whether the video keeps HDR.
- * @param copied Whether the plan copies the source's streams across.
- */
 internal fun resolveContainer(
   spec: ExportSpec,
   video: VideoCodec?,
@@ -104,10 +77,6 @@ internal fun resolveContainer(
   return Phase.Refused(FilmstripError.UnsupportedContainer(asked, limit))
 }
 
-/**
- * Whether the file an export writes holds [audio], with the container the spec asks for or else the one the engine
- * picks for that audio.
- */
 internal fun carriesAudio(
   spec: ExportSpec,
   video: VideoCodec?,
@@ -116,9 +85,6 @@ internal fun carriesAudio(
   support: ContainerSupport,
 ): Boolean = (spec.container ?: support.pick(video, audio, hdr)).carries(audio)
 
-/**
- * How the audio messages name the file an encode writes, with the video codec that chose its container.
- */
 internal fun containerLabel(
   spec: ExportSpec,
   video: VideoCodec?,

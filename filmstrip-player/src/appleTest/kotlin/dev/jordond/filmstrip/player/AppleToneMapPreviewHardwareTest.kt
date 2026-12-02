@@ -95,13 +95,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The frame a preview shows of a tone mapped edit, off every surface that reads one.
- *
- * Two clips of differing grades are what make `HdrMode.Auto` tone map on any device, so the edit here takes the same
- * route on macOS, where a lone HDR clip keeps its grade, as on the simulator. Each surface is held to the frame the
- * export renders at that time and to the shared curve, frame 0 and a later frame alike.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class AppleToneMapPreviewHardwareTest {
   init {
@@ -152,9 +145,6 @@ class AppleToneMapPreviewHardwareTest {
           .shouldBeInstanceOf<PlanResult.Ready<PreviewPlan>>()
           .plan
       val laid = plan.resolved.toAvComposition()
-      // The iOS 27.0 simulator runtime fails an item with a video composition and a video output with -12784, where
-      // 26.5 and 27.2 reach ready. So a simulator proves the item plays and seeks through the compositor, and macOS and
-      // an iPhone read the pixels too.
       val output = if (runsOnSimulator()) null else bgraOutput()
       val item =
         AVPlayerItem(asset = laid.composition).apply {
@@ -216,8 +206,6 @@ class AppleToneMapPreviewHardwareTest {
       val edit =
         Composition(listOf(Track(listOf(Clip(MediaSource.of(hdrClip()), TimeRange.of(Duration.ZERO, CLIP))))))
       val planner = AvPreviewPlanner(CONTRACT_COMPONENTS)
-      // Only macOS keeps a lone HDR clip, and a simulator already tone maps it, so only one has a compositor to swap
-      // in.
       val autoKeeps =
         planner
           .plan(edit, PreviewQualityPolicy.Full, ExportSpec())
@@ -241,7 +229,6 @@ class AppleToneMapPreviewHardwareTest {
 
         recorder.playheads.last() shouldBe LATER
         val read = engine.readback.awaitFrame(LATER)
-        // The same clip at the same time, so the export of the mixed edit writes the same patch.
         assertOnTheCurve(read.asTestFrame(), toneMappedEdit(), LATER, "the frame read after the flip")
       }
     }
@@ -329,7 +316,6 @@ class AppleToneMapPreviewHardwareTest {
     const val THUMBNAIL_HEIGHT = 720
     const val REVISION = 300L
 
-    // What every backend's tone map meets against the shared curve, in 8-bit codes.
     const val CURVE_CODES = 2.0
     val CLIP = 500.milliseconds
     val LATER = 200.milliseconds
@@ -337,10 +323,6 @@ class AppleToneMapPreviewHardwareTest {
   }
 }
 
-/**
- * The signal the first frame of the HDR file at [path] carries at its centre, read the way the tone map's head reads
- * it.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun signalAtCentreOf(path: String): Rgb {
   val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)

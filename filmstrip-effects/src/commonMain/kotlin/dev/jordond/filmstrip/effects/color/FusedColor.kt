@@ -42,8 +42,6 @@ public class FoldedSpec(
 @InternalFilmstripApi
 public fun List<EffectSpec>.fusedColorMatrices(): List<FoldedSpec> {
   val folded = mutableListOf<FoldedSpec>()
-  // Each effect's matrix is worked out once here, and that one serves both to decide the run and
-  // to fold it, since a hue rotation and a sepia each cost trig to build.
   val pending = mutableListOf<Pair<EffectSpec, ColorMatrix>>()
 
   fun flush() {

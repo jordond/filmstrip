@@ -27,11 +27,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What [drift] reports when the file ffmpeg wrote is read back against the plan it was written for.
- *
- * Each case changes one field of a file that otherwise matches, so the message names the field that moved.
- */
 class OutputDriftTest {
   @Test
   fun `a file that matches the plan has no drift`() {
@@ -60,7 +55,6 @@ class OutputDriftTest {
     drift(plan(), written(video = video(codec = TrackCodec("prores", CodecKind.Other)))) shouldBe null
   }
 
-  // The tolerance is half a frame per second either way, so the NTSC rate just under the planned one reads as it.
   @Test
   fun `a frame rate within the tolerance is not drift`() {
     drift(plan(), written(video = video(frameRate = FrameRate.ntsc(30)))) shouldBe null

@@ -34,34 +34,16 @@ public class PlayerState
     public val duration: Duration?,
     public val shuttleRate: Float?,
   ) {
-    /**
-     * Strictly playing: ready, wanted, and not stalled.
-     *
-     * Answers "is video advancing", so it drives analytics rather than buttons. It is false while
-     * buffering even though the user pressed play.
-     *
-     * On Android it stays true through a scrub of a playing player, though media3 holds the picture on each frame the
-     * scrub seeks to until [PlayerTransport.endScrub].
-     */
     public val isPlaying: Boolean
       get() = status == PlaybackStatus.Ready && playWhenReady && !isStalled
 
-    /**
-     * True when something is in flight that the user should see a spinner for.
-     */
     public val isBusy: Boolean
       get() = status == PlaybackStatus.Preparing || isStalled || isSeeking
 
-    /**
-     * True when a composition is loaded and presentable.
-     */
     public val hasComposition: Boolean
       get() = status == PlaybackStatus.Ready || status == PlaybackStatus.Ended
 
     public companion object {
-      /**
-       * Idle, not wanted, not stalled, not seeking, no duration, no shuttle.
-       */
       public val Initial: PlayerState = PlayerState(PlaybackStatus.Idle, false, false, false, null, shuttleRate = null)
     }
   }

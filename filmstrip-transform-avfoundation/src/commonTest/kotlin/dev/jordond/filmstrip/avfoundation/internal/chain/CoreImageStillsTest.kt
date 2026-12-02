@@ -16,9 +16,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The stills a chain holds open for as long as it runs, and what it says when one cannot be opened.
- */
 class CoreImageStillsTest {
   @Test
   fun `a path is opened once and handed back on every later frame`() {

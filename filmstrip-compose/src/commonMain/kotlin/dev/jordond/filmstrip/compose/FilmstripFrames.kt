@@ -57,9 +57,6 @@ public class FilmstripFrames internal constructor(
    */
   public operator fun get(index: Int): ImageBitmap? = frames[index]?.bitmap()
 
-  /**
-   * Whether a decoded frame for [index] is held, without asking for a drawable form of it.
-   */
   internal fun holds(index: Int): Boolean = index in frames
 
   /**
@@ -81,12 +78,6 @@ public class FilmstripFrames internal constructor(
     visible = first.coerceIn(indices)..last.coerceIn(indices)
   }
 
-  /**
-   * Fetches what [next] asks for, and keeps fetching as the reported window moves.
-   *
-   * Suspends until cancelled. A window that moves cancels the fetch in flight, which is what stops
-   * a decode the strip has already scrolled past.
-   */
   internal suspend fun fill(next: StripSpec) {
     val previous = strip
     if (next.invalidates(previous)) {
@@ -109,12 +100,6 @@ public class FilmstripFrames internal constructor(
     }
   }
 
-  /**
-   * Moves what is already decoded onto [next]'s indices, and closes what [next] has no place for.
-   *
-   * A strip that only moves its positions, such as one being zoomed, renders the same picture at a
-   * position it kept. Clearing there would re-decode the whole strip on every step.
-   */
   private fun remap(
     previous: StripSpec,
     next: StripSpec,
@@ -122,8 +107,6 @@ public class FilmstripFrames internal constructor(
     if (frames.isEmpty()) return
     if (previous.positions == next.positions) return
 
-    // Keyed by the position a frame was decoded for, so what is built here is the size of what is
-    // held, not the size of the strip.
     val source = mutableMapOf<Duration, StripFrame>()
     frames.forEach { (index, frame) ->
       val position = previous.positions.getOrNull(index)
@@ -135,8 +118,6 @@ public class FilmstripFrames internal constructor(
       }
     }
 
-    // Walked backwards so a position appearing twice in the new strip keeps its frame at the later
-    // of the two indices.
     val moved = mutableMapOf<Int, StripFrame>()
     for (index in next.positions.indices.reversed()) {
       if (source.isEmpty()) break
@@ -153,18 +134,12 @@ public class FilmstripFrames internal constructor(
     frames.putAll(moved)
   }
 
-  /**
-   * Closes every frame held and forgets the strip.
-   */
   internal fun clear() {
     frames.values.forEach { it.close() }
     frames.clear()
     held = 0
   }
 
-  /**
-   * The indices worth holding: everything on screen, plus the overscan either side.
-   */
   private fun window(): List<Int> {
     val indices = strip?.positions?.indices ?: return emptyList()
     val overscan = strip?.overscan ?: return emptyList()
@@ -176,13 +151,6 @@ public class FilmstripFrames internal constructor(
     frames.keys.filterNot { it in window }.forEach(::evict)
   }
 
-  /**
-   * Files a decoded frame at [index], as long as [spec] is still the strip that asked for it.
-   *
-   * A fill whose job is cancelled can deliver one more frame after the next fill has taken over,
-   * and that frame's index was resolved against positions the strip no longer has. Writing it would
-   * put one source time's picture under another's.
-   */
   private fun store(
     spec: StripSpec,
     index: Int,
@@ -202,12 +170,6 @@ public class FilmstripFrames internal constructor(
     trim()
   }
 
-  /**
-   * Drops frames until the cap is met, furthest from the visible items first.
-   *
-   * One frame is always kept, so a cap set below the size of a single frame still shows something
-   * rather than clearing itself on every arrival.
-   */
   private fun trim() {
     val cap = strip?.maxBytes ?: return
     while (held > cap && frames.size > 1) {
@@ -215,9 +177,6 @@ public class FilmstripFrames internal constructor(
     }
   }
 
-  /**
-   * How far [index] sits outside the visible items, and zero for one inside them.
-   */
   private fun distance(index: Int): Int {
     if (visible.isEmpty()) return index
     return maxOf(visible.first - index, index - visible.last, 0)
@@ -296,9 +255,6 @@ public fun rememberFilmstripFrames(
   return frames
 }
 
-/**
- * Everything one strip renders against.
- */
 internal class StripSpec(
   val composition: Composition,
   val revision: Long,
@@ -308,13 +264,6 @@ internal class StripSpec(
   val overscan: Int,
   val exportSpec: ExportSpec,
 ) {
-  /**
-   * Whether a strip already filled against [previous] holds frames this one cannot reuse.
-   *
-   * Positions are not part of this. A frame is rendered from the edit, the height and the export spec alone, so one
-   * decoded for a position both strips ask for is still the right picture at whatever index it has moved to. Only the
-   * engine can say whether a new spec moves the grade, so every new spec counts.
-   */
   fun invalidates(previous: StripSpec?): Boolean =
     previous == null ||
       revision != previous.revision ||
@@ -322,13 +271,6 @@ internal class StripSpec(
       exportSpec != previous.exportSpec
 }
 
-/**
- * One decoded frame, and the drawable form of it.
- *
- * A frame that arrives for an item the strip is showing is converted there and then, on the
- * coroutine that fetched it. One that arrives into the overscan waits until something asks for it,
- * since it may never be drawn at all and on every target but Android the conversion costs a copy.
- */
 internal class StripFrame(
   private val image: PlatformImage,
 ) {
@@ -344,7 +286,4 @@ internal class StripFrame(
   }
 }
 
-/**
- * What one pixel costs the strip's cache, four bytes for each pixel of a decoded frame.
- */
 internal const val BYTES_PER_PIXEL = 4

@@ -17,12 +17,6 @@ import platform.CoreFoundation.CFNumberGetValue
 import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.kCFNumberIntType
 
-/**
- * Reads [key] off this dictionary as an [Int], or null when it holds no number.
- *
- * A CoreFoundation dictionary hands back an untyped pointer, so the type is checked before the
- * pointer is reinterpreted.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CFDictionaryRef.intValue(key: CFStringRef?): Int? {
   val value = CFDictionaryGetValue(this, key) ?: return null
@@ -34,9 +28,6 @@ internal fun CFDictionaryRef.intValue(key: CFStringRef?): Int? {
   }
 }
 
-/**
- * Reads [key] off this dictionary as a [Boolean], or false when it holds no boolean.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CFDictionaryRef.boolValue(key: CFStringRef?): Boolean {
   val value = CFDictionaryGetValue(this, key) ?: return false

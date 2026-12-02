@@ -44,35 +44,10 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The pictures and fixtures the color described overlay export cases share, each case drawing them into an export and
- * reading them back out of the written file.
- *
- * Every picture in [IccPictures.ALL], a Display P3 red, a Display P3 HEIC and JPEG where ImageIO writes them, three
- * [ColorPictures] PNGs, both HDR PNGs, every still in [ColorPictures.EXPORT_REPRESENTATIVES], a HEIC grid and an
- * untagged picture are drawn as badges over the letterbox fill.
- * So are two HEICs under the SMPTE 240M matrix Apple's decoder does not read, a 4:4:4 one drawn from its stored
- * samples through core's evaluator and a 4:2:0 one restated to the nearest matrix the decoder reads. A described badge
- * is read through the description core reads out of the picture's bytes, and an AVIF or HEIC is held to what the
- * shared functions make of one of the texels Apple's decoder may hand back for it, each its own answer.
- *
- * An export case fails when `FILMSTRIP_FIXTURES` is unset or names a directory missing its clip. Gradle sets it for
- * both Apple test tasks, and the iPhone runner sets it to the fixtures copied into the app bundle.
- */
 @OptIn(ExperimentalForeignApi::class)
 abstract class AppleOverlayIccCase {
   protected val filmstrip: Filmstrip = Filmstrip { avFoundationBackend() }
 
-  /**
-   * A badge picture, its encoded [bytes] and pixel [size], the [color] its texels are read through and the
-   * [samples] those texels may decode to, one texel each as sixteen-bit red, green, blue and alpha, worked out the
-   * first time a case asks.
-   *
-   * [texel] is the eight-bit color a picture painted in one is stored as, and null for a still whose decoder hands
-   * back one of several [samples]. With [fromFile] set the picture is read from a file rather than from its bytes, so
-   * a path source carries its description too. [degradedBy] is the one cause its overlay resolves degraded with, and
-   * null when it resolves exact.
-   */
   protected class Picture(
     val name: String,
     val bytes: ByteArray,
@@ -97,16 +72,10 @@ abstract class AppleOverlayIccCase {
       return ImageOverlay(ImageSource.of(path), corner, scale = scale)
     }
 
-    /**
-     * Removes the file [badgeAt] wrote, once the export that read it is done.
-     */
     fun removeFile() {
       if (fromFile) NSFileManager.defaultManager.removeItemAtPath(path, error = null)
     }
 
-    /**
-     * The sRGB codes this badge draws at for each texel its decoder may hand back, unrounded for an untagged picture.
-     */
     fun srgbCodes(): List<List<Float>> =
       samples.map { texel ->
         if (color == null) {
@@ -116,9 +85,6 @@ abstract class AppleOverlayIccCase {
         }
       }
 
-    /**
-     * The ten-bit codes this badge carries over [BAR] on a [transfer] grade for each texel its decoder may hand back.
-     */
     fun hdrCodes(transfer: HdrTransfer): List<List<Int>> {
       if (color == null && texel != null) return listOf(HdrOverlayCells.Cell(texel, BAR, 1f).codes(transfer).toList())
       return samples.map { texel ->
@@ -145,8 +111,6 @@ abstract class AppleOverlayIccCase {
     val SDR = ExportSpec(heightPx = 180, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     val HDR = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
 
-    // What a real encode, a 4:2:0 round trip and the probe's color match leave on one channel of a flat color, as
-    // AppleEffectHardwareTest holds its overlays to.
     const val CHANNEL_DRIFT = 6
     const val FULL_SCALE = 255f
     const val SAMPLE_MASK = 0xFFFF
@@ -157,14 +121,11 @@ abstract class AppleOverlayIccCase {
     const val RED = 0xFFFF0000.toInt()
     const val P3_RED_NAME = "Display P3 red"
 
-    // Dark enough that the grey profile's gamma moves it past the drift, where a mid grey moves under a code.
     const val DARK_GREY = 0xFF101010.toInt()
     val SRGB_BY_DESIGN = setOf(IccPictures.SRGB.name, IccPictures.LUT_SRGB.name)
 
-    // A quarter of the default badge.
     const val SMALL_SCALE = 0.05f
 
-    // Core Image hands over unrounded codes, and a badge is drawn at whole ones.
     const val DRAWN_TOLERANCE = 0.1f
 
     const val BT709_PRIMARIES = 1
@@ -172,17 +133,11 @@ abstract class AppleOverlayIccCase {
     const val SMPTE_240M = 7
     const val EIGHT_BITS = 8
 
-    // A badge at the default scale and margin sits inside the bars at each corner, two to a bar.
     val CORNERS = listOf(Corner.TopStart, Corner.TopEnd, Corner.BottomStart, Corner.BottomEnd)
     val RASTER = ICC_RASTER
 
-    // A still is square, and only its aspect sets a badge's height.
     val STILL = Size(1, 1)
 
-    /**
-     * A picture painted [texel] all over, read through [color], the description core reads out of [bytes] unless one
-     * is given.
-     */
     fun painted(
       name: String,
       texel: Int,
@@ -195,11 +150,8 @@ abstract class AppleOverlayIccCase {
       return Picture(name, bytes, RASTER, color, { listOf(samples) }, texel, fromFile)
     }
 
-    // Formats that keep a Display P3 profile outside a PNG, for ImageIO to write.
     val ENCODED_TYPES = listOf("public.heic", "public.jpeg")
 
-    // The Display P3 pictures ImageIO wrote. A type it cannot write on this platform is left out, which
-    // [imageIoWrites] pins per target as ImageIO's limit.
     val ENCODED: List<Picture> by lazy {
       ENCODED_TYPES.mapNotNull { type ->
         encodedDisplayP3(type)?.let { bytes ->
@@ -220,11 +172,8 @@ abstract class AppleOverlayIccCase {
       } + painted(P3_RED_NAME, RED, OverlayPixels.pngOf(RASTER, RED, IccPictures.DISPLAY_P3.profile)) + ENCODED
     }
 
-    // A cICP wide gamut PNG, a cICP linear light one and a wide gamut one described by gAMA and cHRM.
     val PNGS = listOf(ColorPictures.CICP_DISPLAY_P3, ColorPictures.CICP_LINEAR, ColorPictures.GAMMA_DISPLAY_P3)
 
-    // The export representatives and a grid. Their HEICs decode through the raster's rewrite, and the grid's rewrite
-    // reaches the parameter sets its tiles share. Each is held to the decode ImageIO hands back for that rewrite.
     val DESCRIBED: List<Picture> by lazy {
       PNGS.map { painted(it.name, it.texel, it.pngOf(RASTER)) } +
         ColorPictures.HDR_PNGS.map { picture ->
@@ -246,8 +195,6 @@ abstract class AppleOverlayIccCase {
 
     val SMPTE_240M_NCLX = CicpTag(BT709_PRIMARIES, SRGB_TRANSFER, SMPTE_240M, true)
 
-    // A 4:4:4 HEIC whose stored samples ImageIO hands out and core's evaluator draws, and a 4:2:0 one landed through
-    // the nearest matrix Apple's decoder reads, which resolves degraded.
     val LANDED: List<Picture> by lazy {
       listOf(
         HeicIdentityPictures.bytes(SMPTE_240M_NCLX).let { bytes ->
@@ -273,24 +220,13 @@ abstract class AppleOverlayIccCase {
   }
 }
 
-/**
- * The Display P3 picture the ICC overlay cases draw, painted [P3_TEXEL] and written by ImageIO as [type], or null when
- * ImageIO cannot write that type on this platform.
- */
 internal fun encodedDisplayP3(type: String): ByteArray? = AppleDisplayP3.picture(type, ICC_RASTER, P3_TEXEL)
 
-/**
- * Whether ImageIO writes [encodedDisplayP3] as [type] on this platform.
- *
- * It opens an ImageIO destination for [type] and reports whether finalizing it succeeds, the same calls the ICC overlay
- * cases write their encoded pictures with.
- */
 internal fun imageIoWrites(type: String): Boolean = encodedDisplayP3(type) != null
 
 internal const val P3_TEXEL = 0xFFC08040.toInt()
 
 private val ICC_RASTER = Size(4, 2)
 
-// The texel ImageIO decodes a HEIF's bytes to once the overlay raster's rewrite states its color in the codestream.
 internal fun imageIoRead(bytes: ByteArray): ShortArray =
   AppleStillSamples.imageIoRead(heifWithExplicitCodestreamColor(bytes).shouldBeInstanceOf<UnturnedHeif.Handed>().bytes)

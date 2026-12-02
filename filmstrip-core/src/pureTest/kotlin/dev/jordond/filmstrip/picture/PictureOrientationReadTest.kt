@@ -77,9 +77,6 @@ class PictureOrientationReadTest {
     pictureOrientationOf(pngWithExif(exifBlock(6, type = TIFF_LONG_TYPE))) shouldBe PictureOrientation.Normal
   }
 
-  // HEIF applies irot and imir in the order the item lists them. The expected pictures are built by turning and
-  // mirroring a grid in that order, so the fold is checked against what the two properties do rather than against a
-  // second copy of its own table. imir axis 0 swaps top and bottom and axis 1 swaps left and right.
   @Test
   fun everyTurnAndMirrorFoldsToTheOrientationThatShowsTheSamePicture() {
     val stored = Size(3, 2)
@@ -101,8 +98,6 @@ class PictureOrientationReadTest {
     }
   }
 
-  // libheif applies every irot and imir an item lists, not only the first of each. Each run of two and of three is
-  // checked against a grid turned and mirrored by each property in turn.
   @Test
   fun everyTurnAndMirrorAnItemListsFoldsInTheOrderItListsThem() {
     val stored = Size(3, 2)
@@ -146,8 +141,6 @@ class PictureOrientationReadTest {
     pictureOrientationOf(AVIFENC_IMIR_1) shouldBe PictureOrientation.FlipHorizontal
   }
 
-  // A copy cut to the prefix's length makes any read past its end throw out of the array rather than land on bytes
-  // the prefix does not hold.
   @Test
   fun everyPrefixOfEveryContainerReadsWithoutGoingPastItsEnd() {
     val tagged =
@@ -220,7 +213,6 @@ class PictureOrientationReadTest {
 
     pictureOrientationOf(chunkSize) shouldBe PictureOrientation.Normal
     pictureOrientationOf(webpWithExif(exifBlock(6), riffSize = 30)) shouldBe PictureOrientation.Normal
-    // A RIFF size past the end of the file is held to the file, which still holds the whole chunk.
     pictureOrientationOf(webpWithExif(exifBlock(6), riffSize = 0xFFFFFFF0)) shouldBe PictureOrientation.Rotate90
   }
 
@@ -269,7 +261,6 @@ class PictureOrientationReadTest {
     pictureOrientationOf(tooShort) shouldBe PictureOrientation.Normal
     pictureOrientationOf(noIndex) shouldBe PictureOrientation.Normal
     pictureOrientationOf(notACodestream) shouldBe PictureOrientation.Normal
-    // A codestream box claiming more than the file holds is the head of a file, read as far as it goes.
     val cut = signature + bytes { u32(4096).ascii("jxlc") } + jxlCodestream(6)
     pictureOrientationOf(cut) shouldBe PictureOrientation.Rotate90
   }
@@ -292,11 +283,9 @@ class PictureOrientationReadTest {
       y: Int,
     ): Int = texels[y * width + x]
 
-    // A stored column read bottom to top becomes a shown row, starting from the rightmost column.
     fun turnedAnticlockwise(): Grid =
       Grid(height, width, IntArray(texels.size) { at(width - 1 - it / height, it % height) })
 
-    // Axis 0 swaps top and bottom, axis 1 swaps left and right and null leaves the grid as it is.
     fun mirrored(axis: Int?): Grid =
       when (axis) {
         null -> this
@@ -309,24 +298,12 @@ class PictureOrientationReadTest {
     val EXIF_IDENTIFIER = asciiBytes("Exif\u0000\u0000")
     const val TIFF_LONG_TYPE = 4
 
-    /**
-     * The high byte of the first directory's offset in the probe's big endian Exif block, four bytes into the TIFF
-     * block that starts twelve bytes into the file.
-     */
     const val JPEG_DIRECTORY_OFFSET = 12 + 4
 
-    /**
-     * The bytes a full size JPEG XL codestream needs before its orientation reads, the signature and 44 bits.
-     */
     const val JXL_ORIENTATION_END = 2 + 6
 
-    /**
-     * The JPEG XL signature box, the first twelve bytes of a boxed file.
-     */
     const val JXL_SIGNATURE_BOX = 12
 
-    // The AVIFs below are a 2x2 black 8 bit greyscale PNG put through avifenc 1.4.2 with aom, using
-    // `avifenc -l --irot 1 --imir 0 grey.png out.avif`, then `--imir 0` and `--imir 1` alone.
     val AVIFENC_IROT_1_IMIR_0 =
       hex(
         "0000001c667479706176696600000000617669666d6966316d696166000000fd6d657461000000000000002168646c72" +

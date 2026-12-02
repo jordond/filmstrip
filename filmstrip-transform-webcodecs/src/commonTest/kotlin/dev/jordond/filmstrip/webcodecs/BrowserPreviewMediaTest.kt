@@ -26,14 +26,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * What the browser preview draws, and what it does with the frames it decoded to draw it.
- *
- * Two things are worth proving here and nowhere else. The preview lands on the frame the export
- * writes for the same composition time, which is the whole parity claim on this backend. And every
- * decoded frame is closed exactly once, because a `VideoFrame` is not promptly collected and a
- * preview holds them across event-loop turns where the export never does.
- */
 class BrowserPreviewMediaTest : BrowserPreviewCase() {
   @Test
   fun aFrameIsTheOneTheExportWritesAtTheSameTime() =
@@ -62,9 +54,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // A pass whose uniforms vary with time reads the slot's composition time at the draw, so the draw
-  // has to be told where the slot sits rather than deriving it again. The gap and the clip are both
-  // read, since they reach the compositor through different entry points.
   @Test
   fun everyDrawnSlotTellsTheCompositorWhereItSits() =
     runTest {
@@ -109,9 +98,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // The export writes the fill until a late primary starts, so the preview draws it there too, and
-  // a frame after the start is the one that far into the clip rather than that far into the
-  // composition. Both are read in the middle of their run.
   @Test
   fun aPrimaryThatStartsLateShowsTheFillUntilItDoes() =
     runTest {
@@ -123,8 +109,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
         filled.presentationTime shouldBe gap
         withClue("the gap drew ${filled.at(0.5, 0.5)}") { filled.at(x = 0.5, y = 0.5).isNear(PURPLE_RGB) shouldBe true }
 
-        // Nothing is decoded in the gap, so a relaxed seek stays put and the look-ahead reads the
-        // clip that comes next.
         preview.syncSampleAt(gap) shouldBe gap
         preview.fillAhead(gap)
         withClue("the look-ahead decoded nothing ahead of the clip") { (preview.buffered > 0) shouldBe true }
@@ -140,10 +124,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // A start between two slots leaves the gap the export writes, fifteen slots here, so the grid slot
-  // just short of the start is already the clip's opening frame, and every frame of the clip reports
-  // the slot the export writes it on rather than the time the clip was laid at. A relaxed seek into
-  // the clip lands on that same opening slot rather than on the fill in front of it.
   @Test
   fun aPrimaryThatStartsBetweenTwoSlotsOpensWhereTheExportDoes() =
     runTest {
@@ -154,7 +134,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
         val filled = withClue("no preview frame in the gap") { preview.frameAt(frameTime(GAP_PROBE)).shouldNotBeNull() }
         withClue("the gap drew ${filled.at(0.5, 0.5)}") { filled.at(x = 0.5, y = 0.5).isNear(PURPLE_RGB) shouldBe true }
 
-        // Ten milliseconds short of the start and a whole slot past the last gap frame.
         val shortOfStart = outputSlotTime(lead, FrameRate.of(FRAME_RATE))
         withClue("the probe at $shortOfStart is not short of $OFF_GRID_START") {
           (shortOfStart < OFF_GRID_START) shouldBe true
@@ -164,8 +143,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
         withClue("$shortOfStart drew ${opening.at(0.5, 0.5)} where the clip opens on ${ramp(0)}") {
           opening.at(x = 0.5, y = 0.5).isNear(ramp(0)) shouldBe true
         }
-        // The clip's own sync sample sits after this position, so a relaxed seek has nowhere earlier
-        // to go and stays put.
         val shortSeek = preview.syncSampleAt(shortOfStart)
         withClue("a relaxed seek to $shortOfStart moved forward to $shortSeek") {
           (shortSeek <= shortOfStart) shouldBe true
@@ -193,9 +170,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // A first clip trimmed between two slots gives up the slot its end rounds past, so the frame just
-  // after its end is already the next clip's first. Both frames either side of the seam report the
-  // shared grid's own time for their slot, and the one before it sits between two whole microseconds.
   @Test
   fun aSeamBetweenTwoSlotsDrawsTheNextClipOnTheSlotTheGridGivesIt() =
     runTest {
@@ -244,8 +218,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // A blurred fill has nothing to blur in the gap, so the gap is its plain black even straight after
-  // a letterboxed frame ran the background passes through the same compositor.
   @Test
   fun aBlurredFillLeavesTheGapBlack() =
     runTest {
@@ -272,9 +244,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // A bed that outlasts the primary leaves a tail the export holds the primary's last frame over. A position in its
-  // middle draws that frame at the last covered slot's time, as the export does, and reports the slot it was asked
-  // for, which is where the export writes it. The playhead sitting on the duration reports the last slot the file has.
   @Test
   fun aSlotInTheHeldTailDrawsThePrimarysLastFrameWhereTheExportWritesIt() =
     runTest {
@@ -314,7 +283,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       fill = fill,
     )
 
-  // The middle of the clip tells a one to one read from the shared one, where both ends would agree.
   @Test
   fun aSeekMidClipAtASpeedDrawsTheSourceFrameTheSharedFunctionsName() =
     runTest {
@@ -345,8 +313,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       }
     }
 
-  // A 20 fps source on a 30 fps grid puts slot 4 at 133 ms, between frame 2 at 100 ms and frame 3 at 150 ms. The export
-  // draws the nearer one, and a read of the frame at or before that time would draw the other.
   @Test
   fun aReadAtSpeedOneDrawsTheNearerFrameTheWayTheExportDoes() =
     runTest {
@@ -375,14 +341,11 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
     const val DIM = 0.4f
     const val BRIGHT = 1.6f
 
-    // Fifteen slots and three tenths of another.
     val OFF_GRID_START = 510.milliseconds
 
-    // Thirty slots and three tenths of another, cut from a clip long enough to carry it.
     val OFF_GRID_SEAM = 1_010.milliseconds
     const val SEAM_SOURCE_FRAMES = 45
 
-    // Two short clips, the second half as tall as the output, probed in its middle and in its top bar.
     const val SHORT_FRAMES = 12
 
     const val PURPLE_ARGB = 0xFFA060C8.toInt()

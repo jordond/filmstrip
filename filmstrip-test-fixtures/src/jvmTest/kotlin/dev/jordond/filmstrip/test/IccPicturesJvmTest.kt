@@ -31,17 +31,6 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * The tagged pictures read by the JDK, as an independent check that their bytes mean what they were built to.
- *
- * Every profile is parsed by [ICC_Profile] and converted to D50 XYZ by [ColorConvertOp] over a grid of 17 steps
- * per channel. The XYZ each one was built to give is worked out here from the published primaries, the D65 white
- * adapted to D50 with Bradford and each profile's own curve, and every RGB profile's `chad` tag is read back against
- * that same Bradford adaptation. Every PNG is decoded by ImageIO back to its texel and its profile.
- *
- * The same grid checks [pictureLight] and [pictureSrgbCodes] on every profile, against the JDK's XYZ adapted to D65
- * with Bradford and taken to linear BT.2020 and BT.709.
- */
 class IccPicturesJvmTest {
   @Test
   fun sRgbGivesTheXyzOfSrgb() {
@@ -148,7 +137,6 @@ class IccPicturesJvmTest {
       codes.indices.forEach { index ->
         val expected = PCS_TO_BT709 * xyz[index]
         for (channel in 0 until 3) {
-          // The JDK's light is known to within the tolerance, so any code that range rounds to is right.
           val lowest = srgbCode(expected[channel] - TOLERANCE)
           val highest = srgbCode(expected[channel] + TOLERANCE)
           val code = srgb[index] shr (16 - channel * 8) and 0xFF
@@ -165,8 +153,6 @@ class IccPicturesJvmTest {
     return withClue("$picture profile") { pictureColorFromDecodedProfile(picture.profile, channels).shouldNotBeNull() }
   }
 
-  // Every stored code on a grid of 17 steps per channel, or 17 greys for a grey picture, and the D50 XYZ the JDK
-  // reads each one as.
   private fun jdkGrid(picture: IccPicture): Pair<List<IntArray>, List<List<Double>>> {
     val source = ICC_ColorSpace(ICC_Profile.getInstance(picture.profile))
     val channels = source.numComponents
@@ -209,7 +195,6 @@ class IccPicturesJvmTest {
 
     samples.forEachIndexed { x, sample ->
       val read = output.getPixel(x, 0, null as FloatArray?)
-      // The JDK's XYZ space holds nothing below zero, so P3 red's slightly negative Z reads as zero there.
       val built = intended(sample).map { it.coerceAtLeast(0.0) }
       val off = (0 until 3).maxOf { abs(read[it] - built[it]) }
       withClue("$picture at $sample read ${read.toList()}, built for $built, off by $off") {
@@ -244,17 +229,13 @@ class IccPicturesJvmTest {
     map { row -> row.indices.sumOf { row[it] * rgb[it] } }
 
   private companion object {
-    // A grid of 17 steps per channel, so the middle of every curve and of the lookup table's cells is read.
     const val STEPS = 17
     const val TOLERANCE = 1.0 / 1000
 
-    // A chad entry is s15Fixed16, which steps by about 1.5e-5, so this holds half a step of rounding and little more.
     const val CHAD_TOLERANCE = 1.0 / 100_000
 
-    // The u8Fixed8 nearest 2.2 the grey profile's curv stores.
     const val GREY_GAMMA = 563.0 / 256
 
-    // Wider than one stored deflate block holds, so the decoder joins several.
     val LARGE = Size(200, 100)
 
     val D50 = listOf(0.9642, 1.0, 0.8249)
@@ -277,7 +258,6 @@ class IccPicturesJvmTest {
     val SRGB_TO_XYZ = toD50Xyz(SRGB_PRIMARIES)
     val P3_TO_XYZ = toD50Xyz(P3_PRIMARIES)
 
-    // D50 XYZ adapted to D65 with Bradford, then to each output's linear primaries.
     val PCS_TO_BT2020 = product(inverse(toD65Xyz(BT2020_PRIMARIES)), bradford(D50, xyz(D65[0], D65[1])))
     val PCS_TO_BT709 = product(inverse(toD65Xyz(BT709_PRIMARIES)), bradford(D50, xyz(D65[0], D65[1])))
 
@@ -286,7 +266,6 @@ class IccPicturesJvmTest {
       y: Double,
     ) = listOf(x / y, 1.0, (1 - x - y) / y)
 
-    // The primaries' matrix to XYZ for a D65 white.
     fun toD65Xyz(primaries: List<Pair<Double, Double>>): List<List<Double>> {
       val columns = primaries.map { (x, y) -> xyz(x, y) }
       val primariesMatrix = List(3) { row -> List(3) { column -> columns[column][row] } }
@@ -294,7 +273,6 @@ class IccPicturesJvmTest {
       return List(3) { row -> List(3) { column -> primariesMatrix[row][column] * scale[column] } }
     }
 
-    // The primaries' matrix to XYZ for a D65 white, then the Bradford adaptation of that white to D50.
     fun toD50Xyz(primaries: List<Pair<Double, Double>>): List<List<Double>> =
       product(BRADFORD_D65_TO_D50, toD65Xyz(primaries))
 

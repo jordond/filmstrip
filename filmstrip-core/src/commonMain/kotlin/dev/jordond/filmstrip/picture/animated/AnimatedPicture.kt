@@ -235,7 +235,6 @@ internal fun animatedCanvasEmpty(): String = "This animated picture has a canvas
 
 private val AVIF_SEQUENCE = ascii("avis")
 
-// Whether the file is an AVIF image sequence, which names `avis` as its major brand or among its compatible ones.
 private fun ByteView.isAnimatedAvif(): Boolean {
   if (container() != PictureContainer.Heif) return false
   if (matches(AVIF_BRAND_AT, AVIF_SEQUENCE)) return true

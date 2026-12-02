@@ -39,11 +39,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A [TapeAudio] written as ffmpeg filters, read back as decoded samples and held to [tapeAudioParams].
- *
- * [TestTones] runs ahead of it as a filter expression, so the tape is handed tones whose level and pitch are known.
- */
 @OptIn(InternalFilmstripApi::class)
 class FfmpegTapeAudioMediaTest {
   private val fixture = FfmpegExportFixture()
@@ -142,7 +137,6 @@ class FfmpegTapeAudioMediaTest {
       export(composition).rms(Duration.ZERO, 2.seconds) shouldBe 0f
     }
 
-  // Two passes of the fixture with the effects on the composition, so they run on the whole timeline.
   private fun overTimeline(
     tones: TestTones,
     tape: TapeAudio,
@@ -171,7 +165,6 @@ class FfmpegTapeAudioMediaTest {
   private fun FloatArray.tone(hz: Int): Float =
     ToneAnalysis.levelOver(this, frames(TONE_FROM), frames(TONE_READ), hz, AUDIO_SAMPLE_RATE)
 
-  // The hiss as one channel carries it, read where the tones have stopped.
   private fun FloatArray.hiss(): Float = rms(HISS_FROM, HISS_READ) / MONO_FOLD
 
   private fun FloatArray.rms(
@@ -199,18 +192,14 @@ class FfmpegTapeAudioMediaTest {
     const val HALF_SPEED = 0.5
     const val CORNER = 0.7071f
 
-    // What an AAC encoder and the read of a short window leave of a level, a corner and a noise floor.
     const val LEVEL_TOLERANCE = 0.1f
     const val CORNER_TOLERANCE = 0.07f
     const val HISS_TOLERANCE = 0.2f
     const val STOPPED = 0.1f
     const val FADED = 0.5f
 
-    // ffmpeg's vibrato reads between two samples and rounds its rate to a whole table.
     const val BEND_TOLERANCE = 0.1
 
-    // The probe folds the export's two channels to one at full level each over the square root of two, and the tape
-    // writes the same samples to both, so a level reads that much higher than it was written.
     val MONO_FOLD = sqrt(2f)
     val SPEC = ExportSpec(heightPx = 240)
     val WHOLE = 4.seconds

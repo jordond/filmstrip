@@ -25,9 +25,6 @@ import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the overlays sample moves both of its overlays.
- */
 internal enum class OverlayMotion(
   val label: String,
 ) {
@@ -37,9 +34,6 @@ internal enum class OverlayMotion(
   Pulse("PULSE"),
 }
 
-/**
- * When the overlays sample draws its overlays, the whole clip or a window inside it.
- */
 internal enum class OverlayWindow(
   val label: String,
 ) {
@@ -47,9 +41,6 @@ internal enum class OverlayWindow(
   Timed("1S TO 9S"),
 }
 
-/**
- * How many times the spinner's sprite sheet plays before its last frame holds.
- */
 internal enum class SpinnerPlays(
   val label: String,
   val plays: FramePlays,
@@ -59,9 +50,6 @@ internal enum class SpinnerPlays(
   Once("ONCE", FramePlays.Once, "FramePlays.Once"),
 }
 
-/**
- * The file the sticker is read from. Each holds the same 24 frame bouncing star, so only the format changes.
- */
 internal enum class StickerFormat(
   val label: String,
   val file: String,
@@ -71,10 +59,6 @@ internal enum class StickerFormat(
   Apng("APNG", "sticker.png"),
 }
 
-/**
- * What the overlays sample draws: a caption, a logo in a corner, a spinner drawn from a sprite sheet, an animated
- * sticker, how the caption and logo move and when they show.
- */
 internal data class OverlaySettings(
   val caption: Boolean = true,
   val text: String = "Day one",
@@ -112,9 +96,6 @@ private val Timed = 1.seconds..9.seconds
 private const val SPINNER_COLUMNS = 4
 private const val SPINNER_ROWS = 3
 
-/**
- * Grows an overlay by up to 8% and back once a second. It's one instance so every rebuilt composition compares equal.
- */
 internal val pulse: OverlayAnimation =
   OverlayAnimation { time ->
     val beat = (time.elapsed.inWholeMilliseconds % 1000) / 1000f
@@ -124,9 +105,6 @@ internal val pulse: OverlayAnimation =
 private val fadeBoth: OverlayAnimation = fade(Ramp, Ramp)
 private val slideBoth: OverlayAnimation = fadeBoth + slideIn(Drop, Ramp) + slideOut(Drop, Ramp)
 
-/**
- * The animation [motion] names, or null for none.
- */
 internal fun animationOf(motion: OverlayMotion): OverlayAnimation? =
   when (motion) {
     OverlayMotion.None -> null
@@ -135,10 +113,6 @@ internal fun animationOf(motion: OverlayMotion): OverlayAnimation? =
     OverlayMotion.Pulse -> pulse
   }
 
-/**
- * The edit [settings] describe over [source], with [logo] as the picture in the corner, [sheet] as the sprite sheet
- * the spinner draws and [sticker] giving the animated picture for each format.
- */
 internal fun overlaysEdit(
   source: MediaSource,
   logo: ImageSource,
@@ -201,9 +175,6 @@ private fun styleOf(settings: OverlaySettings): TextStyle =
     backgroundColor = if (settings.plate) OverlaySettings.PLATE else null,
   )
 
-/**
- * The Kotlin that builds the same overlays as [settings], naming only the arguments that differ from their defaults.
- */
 internal fun overlaysCode(settings: OverlaySettings): List<List<CodePart>> {
   val animated = settings.motion != OverlayMotion.None
   val at = if (settings.window == OverlayWindow.Timed) "1.seconds..9.seconds" else null
@@ -331,9 +302,6 @@ private fun argument(
 ): List<CodePart> =
   listOf(CodePart("    $name = ", CodeKind.Call), CodePart(value, CodeKind.Value), CodePart(",", CodeKind.Call))
 
-/**
- * [text] escaped to sit inside a Kotlin string literal.
- */
 internal fun kotlinString(text: String): String =
   text
     .replace("\\", "\\\\")
@@ -341,9 +309,6 @@ internal fun kotlinString(text: String): String =
     .replace("$", "\\$")
     .replace("\n", "\\n")
 
-/**
- * What the status line says about [settings], such as `CAPTION · LOGO · FADE`.
- */
 internal fun overlaySummary(settings: OverlaySettings): String {
   val parts =
     buildList {

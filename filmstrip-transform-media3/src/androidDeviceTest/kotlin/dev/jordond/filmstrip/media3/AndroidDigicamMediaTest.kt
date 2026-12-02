@@ -33,14 +33,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Where a [Digicam] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * A written read is of the clip gain on a flat clip, which is large enough to survive an encoder, and is held against
- * the signal worked over the clip's decoded source. The noise is a pixel wide, which no encoder keeps, so it is read
- * off the chain's own output through [RenderedFrames] against [DigicamSignal.pixelAt] over the same edit drawn with
- * no [Digicam]. How close the halo lands to the signal is read off the shader's own output in the filters module.
- */
 class AndroidDigicamMediaTest {
   private val probe = Media3ExportProbe { filters() }
   private val rendered = RenderedFrames(probe.context)
@@ -130,7 +122,6 @@ class AndroidDigicamMediaTest {
       val plain = probe.writtenBy(probe.finish(probe.plan(bare, spec)))
       val rect = placementOf(SOURCE, listOf(listOf(crop)), plan.output.size).drawnRect
 
-      // Two pixels off the picture, clear of the picture's own edge and inside what a halo left in the bar would reach.
       val fx = rect.right + BAR_PIXELS / plan.output.size.width
       val drawn = rendered.frameAt(shot, spec).rgbAt(fx, 0.5f)
       val drawnPlain = rendered.frameAt(bare, spec).rgbAt(fx, 0.5f)
@@ -196,8 +187,6 @@ class AndroidDigicamMediaTest {
     return read
   }
 
-  // A read rounds to one eight bit code. The chain reads the decoder's picture finer than the eight bits the plain
-  // frame comes back at, and the halo and the clip gain scale both that and the blur's own rounding up.
   private fun renderCodes(digicam: Digicam): Double {
     val params = DigicamParams.of(digicam)
     val blurred = ROUNDING_CODES * params.haloGain * params.clipGain
@@ -246,7 +235,6 @@ class AndroidDigicamMediaTest {
   }
 
   private companion object {
-    // The halo and the clip at the middle of their ranges with no noise, which an encoder would smear.
     val QUIET = Digicam(sharpness = 0.5f, noise = 0f, clip = 0.5f)
     val QUIET_PARAMS = DigicamParams.of(QUIET)
     val SOURCE = Size(640, 360)
@@ -257,13 +245,10 @@ class AndroidDigicamMediaTest {
     const val READ_STEP = 3
     const val BAR_PIXELS = 2f
 
-    // Under white after the clip gain at the middle of its range.
     const val MID_GREY = 0.5
 
-    // Dark enough to take most of the noise.
     const val DARK = 0.2
 
-    // Mid grey, which the clip gain would lift were the look to reach it.
     const val SWATCH_COLOR = 0xFF606060.toInt()
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f
@@ -273,7 +258,6 @@ class AndroidDigicamMediaTest {
     const val ROUNDING_CODES = 0.5
     const val SLACK_CODES = 0.25
 
-    // The same bar written twice, with nothing drawn in it either time.
     const val BAR_CODES = 2.0
   }
 }

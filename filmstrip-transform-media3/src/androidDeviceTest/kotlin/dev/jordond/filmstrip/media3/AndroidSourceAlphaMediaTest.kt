@@ -23,13 +23,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A picture with alpha exported over a solid and a blurred fill, read against [blendOverFill].
- *
- * The picture fills the frame, so no bar shows and the fill is reached only through the picture's own alpha. Every
- * expectation reads the source off an export of the same picture at full alpha, so the codes carry the encoder's own
- * rounding, and the alpha is a middle value so a pass that applies it twice or not at all reads apart from the blend.
- */
 class AndroidSourceAlphaMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -131,7 +124,6 @@ class AndroidSourceAlphaMediaTest {
     fill: Fill,
   ): Composition = Composition(listOf(Track(listOf(Clip(source)))), fill = fill)
 
-  // Warm on the left and cool on the right, the whole picture at [alpha].
   private fun picture(alpha: Int): MediaSource {
     val file = File(probe.context.cacheDir, "source-alpha-$alpha.png")
     if (!file.exists()) {
@@ -146,7 +138,6 @@ class AndroidSourceAlphaMediaTest {
     return MediaSource.Image(ImageSource.of(file.path), LENGTH)
   }
 
-  // Opaque warm on the left and clear black on the right.
   private fun clearHalfPicture(): MediaSource {
     val file = File(probe.context.cacheDir, "source-alpha-clear-half.png")
     if (!file.exists()) {
@@ -172,7 +163,6 @@ class AndroidSourceAlphaMediaTest {
     const val ALPHA_SHIFT = 24
     const val PNG_QUALITY = 100
 
-    // A sigma wide enough that the cover under the left half is part way to the right.
     const val RADIUS = 0.5f
     const val LEFT_AT = 0.25f
     const val RIGHT_AT = 0.75f

@@ -8,11 +8,6 @@ import dev.jordond.filmstrip.effects.overlay.slideIn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How a caption arrives when its window opens.
- *
- * @property animation The animation the caption carries on the stage and in the export, or null to draw it still.
- */
 internal enum class StoryEntrance(
   val animation: OverlayAnimation?,
 ) {
@@ -23,9 +18,6 @@ internal enum class StoryEntrance(
   ;
 
   companion object {
-    /**
-     * How long every entrance takes.
-     */
     val DURATION: Duration get() = ENTRANCE
   }
 }

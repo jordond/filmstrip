@@ -80,7 +80,6 @@ class SourceStartTest {
     start.effectiveStart(readsVideo = false, audioOrdinal = 2) shouldBe start.audio[2].start
   }
 
-  // A packet's timestamp names the sample it opens on only when the clock ticks at least once a sample.
   @Test
   fun `an audio clock counts every sample when it ticks at least once a sample`() {
     fun counts(
@@ -101,7 +100,6 @@ class SourceStartTest {
     counts("1/44100", "0") shouldBe false
   }
 
-  // ffmpeg leaves an input whose streams name no start where the format put it.
   @Test
   fun `a discontinuous format whose read streams name no start falls back to the format's`() {
     val start = parseSourceStart(probe(TRANSPORT, format = "1.400000", video = "N/A", audio = listOf("N/A")))!!
@@ -123,7 +121,6 @@ class SourceStartTest {
     parseSourceStart("[STREAM]\ncodec_type=video\nstart_time=0.000000\n[/STREAM]") shouldBe null
   }
 
-  // ffprobe prints every name a demuxer answers to, comma separated.
   @Test
   fun `names the formats ffmpeg flags as discontinuous`() {
     DISCONTINUOUS_FORMATS shouldContain TRANSPORT

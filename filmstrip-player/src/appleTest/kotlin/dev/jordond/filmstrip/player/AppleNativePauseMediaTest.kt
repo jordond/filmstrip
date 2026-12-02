@@ -29,12 +29,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What a pause made on the native player does to playback the AVFoundation engine started.
- *
- * The engine stops with the player. It reports the change as one made outside filmstrip and where playback stopped,
- * plays no further laps of a loop range, and plays on from there when asked to.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleNativePauseMediaTest {
   init {
@@ -112,7 +106,6 @@ class AppleNativePauseMediaTest {
     awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
   }
 
-  // Waits for the playhead to report MOVING_READINGS positions past where it stood, each later than the one before.
   private suspend fun awaitMoving(
     recorder: ContractRecorder,
     what: String,
@@ -131,7 +124,6 @@ class AppleNativePauseMediaTest {
     const val LOOP_END_SLOT = 28L
     const val MOVING_READINGS = 3
 
-    // Long enough for a wrap tick still running to report a reading or a lap.
     val STILL_FOR: Duration = 300.milliseconds
   }
 }

@@ -29,7 +29,6 @@ class CornerBracketsTest {
     bitmap.pixel(BOX.left.toInt(), BOX.bottom.toInt() - 5) shouldBe Color.Red
   }
 
-  // Halfway along an arm is drawn and past its length is not, which an arm running the whole edge cannot pass.
   @Test
   fun `an arm runs inward for its length and stops`() {
     bitmap.pixel(BOX.left.toInt() + (LENGTH / 2).toInt(), BOX.top.toInt()) shouldBe Color.Red

@@ -8,12 +8,6 @@ import kotlin.math.absoluteValue
 import kotlin.test.Test
 import androidx.compose.ui.geometry.Size as ComposeSize
 
-/**
- * The rectangle every surface lays its video out in, which each platform then applies its own way.
- *
- * Asserted against the aspect the geometry type derives rather than against numbers typed here, so
- * a surface that started sizing itself from the source frame instead of the output one shows up.
- */
 class VideoRectTest {
   @Test
   fun fitLeavesBarsOnTheAxisWithRoomToSpare() {
@@ -54,9 +48,6 @@ class VideoRectTest {
     videoRect(OUTPUT, available, VideoContentScale.Stretch) shouldBe available
   }
 
-  /**
-   * The aspect is preserved away from the ends of the range, where a fit and a crop agree.
-   */
   @Test
   fun bothAspectPreservingScalesKeepTheOutputAspect() {
     val available = ComposeSize(731f, 419f)
@@ -73,9 +64,6 @@ class VideoRectTest {
     videoRect(OUTPUT, ComposeSize(500f, 0f), VideoContentScale.Fit) shouldBe ComposeSize.Zero
   }
 
-  /**
-   * An engine that has reported nothing yet, which is every player before its first load.
-   */
   @Test
   fun anUnreportedOutputSizeFillsTheSpace() {
     val available = ComposeSize(300f, 900f)
@@ -84,11 +72,6 @@ class VideoRectTest {
     videoRect(Size(0, 0), available, VideoContentScale.Crop) shouldBe available
   }
 
-  /**
-   * A host that bounds the surface on one side only, such as a row that scrolls. The unbounded
-   * side has no far edge for a crop to overflow into, so it falls back to the same rectangle a fit
-   * would use rather than a rectangle sized to that infinite axis.
-   */
   @Test
   fun cropAgreesWithFitWhenHeightIsUnbounded() {
     val available = ComposeSize(1000f, Float.POSITIVE_INFINITY)
@@ -168,13 +151,10 @@ class VideoRectTest {
   }
 
   private companion object {
-    // 16:9 rather than square, so a rectangle that swapped its axes is not the same rectangle.
     val OUTPUT = Size(1920, 1080)
 
     const val TOLERANCE = 0.01
 
-    // A rectangle's width and height are read back as right-minus-left, so a dimension folded into
-    // an offset and back out can land a bit off the value it started as.
     const val PIXEL_TOLERANCE = 0.01f
   }
 }

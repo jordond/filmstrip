@@ -12,11 +12,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * Rewrites hand-built AVIFs and HEICs through [heifWithRestatedColor], comparing each result byte for byte with the
- * file built from scratch around units stating the restated matrix and primaries beside the `nclx` or codestream's own
- * transfer and range.
- */
 class HeifRestatedColorTest {
   private fun CodestreamSignal.description() = Triple(primaries!!, transfer!!, matrix!!)
 
@@ -24,7 +19,6 @@ class HeifRestatedColorTest {
 
   private fun paired(matrix: Int): Int = PAIRED.getValue(matrix)
 
-  // The restated color for a matrix a decoder cannot read, and any other matrix kept beside its paired primaries.
   private val restated: (Int, Boolean, YcbcrReading) -> RestatedColor =
     { matrix, _, _ -> RESTATED[matrix] ?: RestatedColor(matrix, paired(matrix)) }
 
@@ -408,12 +402,8 @@ class HeifRestatedColorTest {
   }
 
   private companion object {
-    // The primaries each matrix is read beside, BT.709 with BT.709, BT.601 with its own primaries and both BT.2020
-    // matrices with BT.2020.
     val PAIRED = mapOf(1 to 1, 5 to 5, 6 to 6, 9 to 9, 10 to 9)
 
-    // A matrix a decoder cannot read restated as one beside the primaries it reads it with, from both ends and the
-    // middle of the named matrices.
     val RESTATED =
       mapOf(
         10 to RestatedColor(9, 9),
@@ -422,11 +412,9 @@ class HeifRestatedColorTest {
         5 to RestatedColor(1, 1),
       )
 
-    // EBU Tech 3213 primaries, which no matrix here is paired with.
     const val EBU_3213 = 22
   }
 }
 
-// A restate that keeps the matrix it is handed and states the primaries pick gives for it.
 internal fun keepingMatrix(pick: (matrix: Int) -> Int): (Int, Boolean, YcbcrReading) -> RestatedColor =
   { matrix, _, _ -> RestatedColor(matrix, pick(matrix)) }

@@ -11,19 +11,6 @@ import android.os.Build
 import android.view.Surface
 import androidx.media3.common.util.MediaFormatUtil
 
-/**
- * Measures the color the encoder [request] names writes by encoding one green frame through it and reading the codes
- * back, giving up at [deadline] in [System.nanoTime] terms or once the thread is interrupted.
- *
- * The encoder is configured at the largest size its capabilities list within the width and height of the request's
- * [SizeTier], or answers [WrittenColor.Unclear] when none of them falls in that tier. The frame is drawn as RGB onto
- * the encoder's input surface through OpenGL ES, the way media3 draws. The first coded frame is decoded to YCbCr and
- * its middle sample is named by [nearestColor], with the transfer the request asked for. Every codec wait polls in
- * steps of [DEQUEUE_US] and checks the deadline and the interrupt between them. The encoder, decoder, surface and EGL
- * context are released before this returns or throws.
- *
- * @param portrait Whether the frame is that size turned on its side, taller than it is wide.
- */
 internal fun measureOnDevice(
   request: EncoderColorRequest,
   deadline: Long,
@@ -69,7 +56,6 @@ internal fun measureOnDevice(
   }
 }
 
-// The tier's width and height, each cut to what this encoder takes and aligned down, when that size falls in the tier.
 private fun MediaCodecInfo.VideoCapabilities.largestWithin(tier: SizeTier): Pair<Int, Int>? {
   val width = alignedDown(minOf(tier.width, supportedWidths.upper), widthAlignment)
   val heights =
@@ -114,7 +100,6 @@ private fun drawGreen(
     EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
     EGL14.eglDestroySurface(display, window)
     EGL14.eglDestroyContext(display, context)
-    // The default display is shared with media3 in this process, so it is never terminated here.
     EGL14.eglReleaseThread()
   }
 }

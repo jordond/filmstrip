@@ -6,10 +6,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * The text metrics every platform's rasteriser reads, pinned at a style off the ends of both ranges so a
- * formula that only agrees at zero or one still fails.
- */
 class TextMetricsTest {
   @Test
   fun capHeightIsTheFontSizeAsAFractionOfFrameHeight() {

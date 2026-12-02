@@ -18,16 +18,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a seek and a shuttle put on a real surface through media3.
- *
- * media3 accepts a seek well before it draws the frame, so the engine answers a seek from the frame and not from the
- * acceptance. A shuttle is paced by those answers, which is why they have to follow the picture.
- */
 class AndroidShuttleMediaTest {
-  /**
-   * The surface already shows the frame a seek landed on when the seek completes.
-   */
   @Test
   fun aSeekCompletesOnceItsFrameIsOnTheSurface() =
     onSurface { surface ->
@@ -47,9 +38,6 @@ class AndroidShuttleMediaTest {
       }
     }
 
-  /**
-   * A seek to where the paused player already rests completes, though media3 draws nothing for it.
-   */
   @Test
   fun aSeekToTheFrameShowingCompletesAfterAPause() =
     onSurface { surface ->
@@ -62,10 +50,6 @@ class AndroidShuttleMediaTest {
       }
     }
 
-  /**
-   * A shuttle lands every frame on the output grid, which is media3's limit: it has no relaxed seek to land on a
-   * sync frame with.
-   */
   @Test
   fun aShuttleLandsEveryFrameExactlyOnTheOutputGrid() =
     onSurface { surface ->
@@ -84,7 +68,6 @@ class AndroidShuttleMediaTest {
       val shown = positions.distinct()
       shown shouldHaveAtLeastSize MIN_SHUTTLE_FRAMES
       shown.shouldBeMonotonicallyIncreasing()
-      // A position listener hears whole ticks, so a slot is told apart from a time between two by its millisecond.
       val grid = (0..LAST_SLOT).map { outputSlotTime(it.toLong(), FrameRate.of(RATE)).inWholeMilliseconds.milliseconds }
       withClue("a shuttle frame landed between two slots") {
         shown.filter { it !in grid } shouldBe emptyList()
@@ -101,9 +84,6 @@ class AndroidShuttleMediaTest {
     val TIMEOUT: Duration = 3.minutes
     val SETTLE: Duration = 500.milliseconds
 
-    // The engine completes a seek when media3 hands the frame to the surface. A phone's compositor shows it by the
-    // time the surface is read. An emulator's software compositor shows it some refreshes later, so there the surface
-    // gets this long to move.
     val COMPOSITOR_LAG: Duration = if (runsOnEmulator) 250.milliseconds else Duration.ZERO
     val PLAY_SPELL: Duration = 150.milliseconds
     val TICK: Duration = 1.milliseconds

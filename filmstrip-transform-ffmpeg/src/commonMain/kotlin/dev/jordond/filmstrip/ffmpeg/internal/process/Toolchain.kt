@@ -10,13 +10,6 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlin.time.Duration
 
-/**
- * A usable pair of binaries, and what the ffmpeg one can do.
- *
- * @property filters Every filter this build carries. Gate on it: a prebuilt ffmpeg without
- *   libfreetype has no `drawtext` at all, and that is the common case rather than an exotic one.
- * @property inputProtocols Every protocol this build can read an input over.
- */
 internal class Toolchain(
   val ffmpeg: String,
   val ffprobe: String,
@@ -32,11 +25,6 @@ internal class Toolchain(
   fun hasInputProtocol(name: String): Boolean = name in inputProtocols
 }
 
-/**
- * Whether there is anything to run.
- *
- * A sealed value whose failure is a [FilmstripError], which is not a `Throwable`.
- */
 internal sealed interface ToolchainResult {
   class Available(
     val toolchain: Toolchain,
@@ -47,26 +35,6 @@ internal sealed interface ToolchainResult {
   ) : ToolchainResult
 }
 
-/**
- * Finds the binaries and remembers them once found.
- *
- * A missing or too old ffmpeg is looked for again on the next call, so a host that installs one or
- * sets `FILMSTRIP_FFMPEG` after the first attempt is picked up without a new runtime. A build without the
- * [PACKET_DROP_FILTER] bitstream filter is refused the same way, here rather than part way through an export. So is one
- * still answering its version or one of its listings at [deadline], naming the option it hung on. A binary that exits
- * without printing a version, such as one built for a C library this machine does not have, is refused with what it
- * printed instead.
- *
- * Resolution is [FfmpegConfig.executablePath], then `FILMSTRIP_FFMPEG`, then [binaries], then a `PATH` search, and
- * the result is always made absolute before it is spawned. A [binaries] that has nothing for this machine ends the
- * lookup there, so `PATH` is only searched when there is no such source. `ffprobe` resolves the same way, and when
- * `ffmpeg` came from [binaries] it is the one that source paired with it.
- *
- * @param deadline How long each of the binary's listings may run before it is stopped.
- * @param binaries A source of binaries asked ahead of `PATH`, or null to drive the machine's own.
- * @param environment Reads an environment variable.
- * @param searchEntries The directories a `PATH` search walks.
- */
 internal class ToolchainLocator(
   private val config: FfmpegConfig,
   private val runner: ProcessRunner,
@@ -135,8 +103,6 @@ internal class ToolchainLocator(
     )
   }
 
-  // A path the config or the environment named, which is the answer whether or not a file is there. Null when
-  // neither named one.
   private fun named(
     configured: String?,
     variable: String,
@@ -202,8 +168,6 @@ internal class ToolchainLocator(
           "or $BUNDLED.",
     )
 
-  // A binary that never answers one of its own listings is broken whatever version it is, so it is refused naming the
-  // listing rather than read as one that carries nothing.
   private fun hung(
     option: String,
     found: String?,
@@ -254,7 +218,6 @@ internal class ToolchainLocator(
     const val PROTOCOLS = "-protocols"
     const val BUNDLED = "add `filmstrip-transform-ffmpeg-bundled`, which carries its own"
 
-    // Asked in this order, so a build without the bitstream filter is refused for it before the rest are asked.
     val LISTINGS = listOf(BITSTREAM_FILTERS, FILTERS, ENCODERS, PROTOCOLS)
   }
 }

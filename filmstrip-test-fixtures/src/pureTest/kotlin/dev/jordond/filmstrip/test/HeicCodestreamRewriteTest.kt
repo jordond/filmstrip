@@ -10,10 +10,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Rewrites the codestream of every test HEIC to state its `nclx`, then reads the result back through core's own
- * reader, walks its boxes and compares its item data with the original's.
- */
 class HeicCodestreamRewriteTest {
   private val pictures = ColorPictures.HEICS_WITH_SIGNAL_VARIANTS
 
@@ -39,8 +35,6 @@ class HeicCodestreamRewriteTest {
 
   @Test
   fun rewritingKeepsEveryOtherParameterSetField() {
-    // Each picture's parameter sets differ from the x265 FullRangeBt709 ones only in their video signal type, so
-    // stating that signal over any of them must give those units back exactly.
     val reference = HevcVui.FullRangeBt709.configuration.hex()
     for (picture in pictures.filter { it.nclx != null }) {
       val first = heifWithExplicitCodestreamColor(picture.bytes()).handed
@@ -77,7 +71,6 @@ class HeicCodestreamRewriteTest {
     }
   }
 
-  // A 2 by 2 grid of the picture's codestream, the grid item holding the nclx and its descriptor sitting in idat.
   private fun grid(picture: HeicPicture): ByteArray {
     val ftyp = HeifStills.box("ftyp", "heic".encodeToByteArray() + int32(0) + "mif1heic".encodeToByteArray())
     val codestream = picture.codestream()
@@ -124,7 +117,6 @@ class HeicCodestreamRewriteTest {
     return ftyp + meta(mdatPayload) + HeifStills.box("mdat", List(4) { codestream }.reduce(ByteArray::plus))
   }
 
-  // Every item's data, read through an iloc of version 0 or 1 with four byte offsets and lengths and one extent each.
   private fun itemData(file: ByteArray): Map<Int, List<Byte>> {
     val meta = heifBoxes(file).named("meta")
     val children = file.childrenOf(meta, fullBox = true)
@@ -144,7 +136,6 @@ class HeicCodestreamRewriteTest {
     }.toMap()
   }
 
-  // The hvcC payload of the file's only hvcC, after checking every box from the top down to it adds up.
   private fun hvccPayload(file: ByteArray): ByteArray {
     val meta = heifBoxes(file).named("meta")
     val iprp = file.childrenOf(meta, fullBox = true).named("iprp")

@@ -45,8 +45,6 @@ public class ComponentRegistry internal constructor(
    */
   public fun newBuilder(): Builder = Builder(this)
 
-  // Everything here ahead of everything in [base], so a resolver or factory in this registry wins, and [base]'s
-  // backend infos and listeners come first in their lists.
   internal fun layeredOver(base: ComponentRegistry): ComponentRegistry =
     ComponentRegistry(
       effectResolvers = effectResolvers + base.effectResolvers,

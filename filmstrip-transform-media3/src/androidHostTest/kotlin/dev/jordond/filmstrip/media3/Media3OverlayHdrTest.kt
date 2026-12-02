@@ -10,13 +10,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What media3 is handed for an overlay on a kept grade.
- *
- * media3 reads an HDR overlay texel as its luminance multiplier times the sRGB decode of the code, so
- * every check here decodes the mapped codes that way and compares against [media3WorkingLight] of the
- * authored color, the figure a fill of the same color is written at.
- */
 class Media3OverlayHdrTest {
   @Test
   fun `every texel read the way media3 reads it lands on the light of its authored color`() {
@@ -49,8 +42,6 @@ class Media3OverlayHdrTest {
     }
   }
 
-  // Every row of the change of primaries sums to one, so on PQ, where the working light is a plain
-  // scale of display light, a neutral texel has nothing to move by.
   @Test
   fun `a neutral texel keeps its own code on a pq grade`() {
     val greys = IntArray(CODES) { code -> OPAQUE or (code shl 16) or (code shl 8) or code }
@@ -78,8 +69,6 @@ class Media3OverlayHdrTest {
     }
   }
 
-  // Half the distance to the neighbouring code on either side, in the linear light the code decodes
-  // to, which is as close as an eight-bit texel can land.
   private fun halfCodeStep(code: Int): Float {
     val below = srgbToLinear((code - 0.5f) / MAX_CODE)
     val above = srgbToLinear((code + 0.5f) / MAX_CODE)

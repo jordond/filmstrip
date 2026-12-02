@@ -21,23 +21,11 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-/**
- * [camcorder] as a Core Image step, laying the display [CamcorderOsd.rasterAt] draws over the frame.
- *
- * @param frameRate The output frame rate a counter counts frames at, or null when the output does not say.
- */
 internal fun camcorderEffect(
   camcorder: Camcorder,
   frameRate: FrameRate?,
 ): PlatformEffect = PlatformEffect(camcorderStep(CamcorderOsd(camcorder, frameRate)))
 
-/**
- * The Core Image step that draws [osd] source over the frame, on the frame's own codes.
- *
- * The raster is drawn at the frame's extent with one pixel per texel, so every pixel lands where the shared shader puts
- * it on the other backends. The display reads the frame's composition time, and a new image is only built when what it
- * shows or the frame size changes, drawing only the region that changed.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun camcorderStep(osd: CamcorderOsd): CoreImageEffect {
   val images = OsdImages(osd)
@@ -52,10 +40,6 @@ internal fun camcorderStep(osd: CamcorderOsd): CoreImageEffect {
   }
 }
 
-// The image for the last display drawn, held so frames sharing a state reuse it. Every pixel of the raster is fully
-// clear or fully opaque, so its straight bytes are already premultiplied, and with no colour space they pass as codes.
-// A new state copies the last image's bytes and draws only the region that changed over them, so frames drawn on
-// other threads never see bytes change under them.
 @OptIn(BetaInteropApi::class, ExperimentalAtomicApi::class, ExperimentalForeignApi::class)
 private class OsdImages(
   private val osd: CamcorderOsd,

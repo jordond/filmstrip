@@ -25,12 +25,6 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSFileManager
 
-/**
- * A frame of the graded fixture carrying [transfer], square cropped over a [color] fill and exported keeping its grade.
- *
- * Fails the calling test when the fixture is missing, the plan is refused, the export fails or the file is written
- * with another transfer.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun Filmstrip.exportedFrame(
   transfer: HdrTransfer,
@@ -70,18 +64,15 @@ internal suspend fun Filmstrip.exportedFrame(
   }
 }
 
-// How far each channel of the fill bar's light reads from the shared color fill, as a fraction of it.
 internal fun HdrFrameProbe.lightOff(color: Int): List<Float> {
   val expected = authoredHdrNits(color)
   val read = nitsAt(FILL_CENTRE, FILL_BAR)
   return List(3) { (read[it] - expected[it]) / expected[it] }
 }
 
-// Inside the bar a square crop of a 16:9 frame leaves along one edge, well clear of the picture.
 internal const val FILL_BAR = 0.05f
 internal const val FILL_CENTRE = 0.5f
 
 internal const val MID_BLUE = 0xFF6699CC.toInt()
 
-// What a hardware encode leaves on a flat color, a code or two either way.
 internal const val FILL_CODE_TOLERANCE = 2

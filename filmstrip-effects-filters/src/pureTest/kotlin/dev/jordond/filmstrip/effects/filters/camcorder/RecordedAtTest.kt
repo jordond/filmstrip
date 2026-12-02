@@ -6,9 +6,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
 
-/**
- * The calendar a [RecordedAt] carries the composition time across.
- */
 class RecordedAtTest {
   @Test
   fun `a second past the last of a month lands on the first of the next`() {

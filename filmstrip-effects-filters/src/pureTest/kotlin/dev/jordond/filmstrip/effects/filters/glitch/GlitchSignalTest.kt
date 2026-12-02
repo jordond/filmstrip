@@ -12,9 +12,6 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.test.Test
 
-/**
- * The numbers every glitch lowering reads, at the middle of their ranges.
- */
 class GlitchSignalTest {
   private val params = GlitchParams.at(HALF)
   private val full = GlitchParams.at(1.0)
@@ -152,7 +149,6 @@ class GlitchSignalTest {
     val row = 600
     val shift = GlitchSignal.rowShift(SEED, tick, row, params)
     val split = GlitchSignal.channelSplit(SEED, tick, params)
-    // A ramp at each column's centre, so a read between two columns lands on the ramp at the read.
     val texel = { column: Int -> ((column + HALF) / WIDTH).let { doubleArrayOf(it, it, it) } }
     val edge = HALF / WIDTH
     val held = { at: Double -> at.coerceIn(edge, 1.0 - edge) }
@@ -172,7 +168,6 @@ class GlitchSignalTest {
     val none = GlitchParams.at(0.0)
     val picture = doubleArrayOf(0.8, 0.4, 0.2, 1.0)
     val texel = { column: Int -> if (column < WIDTH / 2) DoubleArray(4) else picture }
-    // A quarter of the way from the last clear column's centre to the first picture column's centre.
     val x = (WIDTH / 2 - HALF + QUARTER) / WIDTH
 
     val read = GlitchSignal.pixelAt(x, 500, 40, SEED, WIDTH, none, texel)
@@ -215,7 +210,6 @@ class GlitchSignalTest {
     GlitchSignal.virtualRow(1079, 1080) shouldBe 1079
   }
 
-  // The first tick and the length of the first burst at half intensity at least [minLength] ticks long.
   private fun firstBurst(minLength: Int = BURST_MIN_TICKS): Pair<Int, Int> {
     var tick = 0
     while (true) {

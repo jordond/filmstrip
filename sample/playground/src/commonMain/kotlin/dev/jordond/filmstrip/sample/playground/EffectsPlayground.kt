@@ -77,9 +77,6 @@ private val TwoColumns = 560.dp
 private val SCALE_HEIGHTS = listOf<Int?>(null, 1080, 720, 480)
 private val ROTATIONS = listOf(0, 90, 180, 270)
 
-/**
- * The clip every playground sample edits.
- */
 internal val beachClip: SamplePreset by lazy { samplePresets.first { it.file == "beach-sunset.mp4" } }
 
 private enum class Tab(
@@ -91,13 +88,6 @@ private enum class Tab(
   Motion("PAN & ZOOM", Stage.Motion),
 }
 
-/**
- * The effects sample: the beach clip on a loop, a strip listing every active effect in the order the plan runs it,
- * a tab of controls for each stage and the Kotlin that gives the same picture. COMPARE plays the untouched clip.
- *
- * @param filmstrip Opens the player.
- * @param copy Puts the code listing on the clipboard.
- */
 @Composable
 internal fun EffectsPlayground(
   filmstrip: Filmstrip,
@@ -354,10 +344,6 @@ private fun stageColour(stage: Stage): Color =
     Stage.Motion -> Tokens.pink
   }
 
-/**
- * Rounds a slider's [value] to hundredths, or whole degrees for hue, landing on the neutral value of [control] when it
- * is close so a drag can find the value that leaves the frame unchanged.
- */
 internal fun snap(
   value: Float,
   control: ColorControl,

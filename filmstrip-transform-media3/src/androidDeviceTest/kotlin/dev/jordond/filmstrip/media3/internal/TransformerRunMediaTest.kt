@@ -46,14 +46,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * One media3 export driven start to finish, and what it reports along the way.
- *
- * The statuses are collected off the test scheduler, whose virtual clock would spin the progress poll instead of
- * pacing it.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a method name.
- */
 class TransformerRunMediaTest {
   private val probe = Media3ExportProbe()
   private val context = probe.context
@@ -165,8 +157,6 @@ class TransformerRunMediaTest {
 
   private fun output(name: String): File = File(context.cacheDir, "transformer-run-$name").apply { delete() }
 
-  // A clip media3 is free to copy finishes before the first progress poll, so a run that has to report progress is
-  // scaled, which makes media3 decode and encode every frame.
   private fun compositionOf(
     source: File,
     scaled: Boolean,
@@ -186,7 +176,6 @@ class TransformerRunMediaTest {
     return Composition.Builder(sequence).build()
   }
 
-  // Only what the run reads off a plan is meaningful here. The composition it drives is built above.
   private fun resolved(duration: Duration): ResolvedComposition =
     ResolvedComposition(
       tracks = emptyList(),

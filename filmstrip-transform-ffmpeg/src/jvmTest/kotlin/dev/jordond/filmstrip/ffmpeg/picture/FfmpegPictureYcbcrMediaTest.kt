@@ -49,18 +49,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * AVIF and HEIC overlays, whose samples this ffmpeg turns from YCbCr into RGB with the matrix and range their `nclx`
- * box records.
- *
- * ffmpeg lets the codestream's color description win over the box, so the decoder converts an AVIF with the
- * box itself and hands ffmpeg a HEIC whose codestream core rewrote to state the box. Each [ColorPictures] still is
- * decoded and its stored texel held against the ITU-T H.273 conversion of its codes, then resolved on SDR, PQ and HLG
- * grades against [pictureSrgbCodes] and [pictureLight] of that texel, and exported on SDR so the graph's own render is
- * read. HEICs whose codestream disagrees with their box, and tiled AVIFs and HEICs, prove the box wins over the
- * codestream, and HEICs with no box prove the codestream is read when it is all there is. ffmpeg's limits are pinned by
- * name: a conversion to sixteen-bit RGB tops out at 255/256 at limited range and 1023/1024 at full.
- */
 class FfmpegPictureYcbcrMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -79,8 +67,6 @@ class FfmpegPictureYcbcrMediaTest {
     }
   }
 
-  // ffmpeg takes the matrix and range from the codestream's VUI, so the codestream core rewrites to state the box is
-  // what lands each of these where the box says.
   @Test
   fun `a HEIC whose codestream disagrees with its nclx decodes with the box, tiled or not`() {
     if (!fixture.available()) return
@@ -101,7 +87,6 @@ class FfmpegPictureYcbcrMediaTest {
           picture.vui.fullRange,
         )
       val box = ycbcrToRgb(y, cb, cr, nclx.matrix, nclx.primaries, nclx.transfer, nclx.fullRange)
-      // A codestream that differs from the nclx only in its primaries reads alike here.
       val primariesOnly = picture.vui.color?.let { it.matrix == nclx.matrix && it.fullRange == nclx.fullRange } == true
       val apart = vui.indices.any { abs(vui[it] - box[it]) > PICTURE_DRIFT }
       withClue("${picture.name} reads alike either way") { (apart || primariesOnly).shouldBeTrue() }
@@ -110,7 +95,6 @@ class FfmpegPictureYcbcrMediaTest {
     for (picture in disagreeing) assertStill("tiled ${picture.name}", picture.gridBytes(), picture.nclx, picture.ycbcr)
   }
 
-  // Every decoder reads a HEIC's VUI when it has no nclx, so its codestream alone says where it lands.
   @Test
   fun `a HEIC with no nclx decodes with the matrix and range its codestream signals, tiled or not`() {
     if (!fixture.available()) return
@@ -131,8 +115,6 @@ class FfmpegPictureYcbcrMediaTest {
     }
   }
 
-  // Android's HEIC decoder reads a codestream's matrix only beside primaries it pairs it with, so the rewritten
-  // codestream is held to land the BT.709 matrix beside Display P3's primaries 12 here too.
   @Test
   fun `a HEIC with the BT709 matrix beside primaries 12 decodes with its nclx, tiled or not`() {
     if (!fixture.available()) return
@@ -149,7 +131,6 @@ class FfmpegPictureYcbcrMediaTest {
     }
   }
 
-  // A grid's nclx sits on the grid item, which the decode reads beside the tiles it assembles.
   @Test
   fun `a tiled AVIF and HEIC decode and measure at the grid's size with the grid's nclx`() {
     if (!fixture.available()) return
@@ -180,13 +161,6 @@ class FfmpegPictureYcbcrMediaTest {
       fixture.assertSdrLandings(landings, "filmstrip-ycbcr")
     }
 
-  /**
-   * ffmpeg's own limit: a ten-bit picture converts to sixteen-bit RGB at 255/256 of full scale.
-   *
-   * Limited mid grey 502 reads 32641 where 32768 is exact, and limited white 940 reads 65283. No flag or format hop
-   * moves it, so a picture deeper than eight bits lands that much low and nothing here rescales it. A platform fix
-   * flips this test.
-   */
   @Test
   fun `a ten bit picture decodes to sixteen bits at ffmpeg's 255 over 256 of full scale`() {
     if (!fixture.available()) return
@@ -197,11 +171,6 @@ class FfmpegPictureYcbcrMediaTest {
     }
   }
 
-  /**
-   * ffmpeg's own limit at full range: ten-bit white converts to sixteen-bit RGB at 1023/1024 of full scale.
-   *
-   * Full range white 1023 reads 65472 where 65535 is exact, ten bits shifted up by six. A platform fix flips this test.
-   */
   @Test
   fun `a full range ten bit picture decodes to sixteen bits at ffmpeg's 1023 over 1024 of full scale`() {
     if (!fixture.available()) return
@@ -214,12 +183,6 @@ class FfmpegPictureYcbcrMediaTest {
     withClue("full range white read at full scale") { white.all { it < SIXTEEN_BIT_MAX }.shouldBeTrue() }
   }
 
-  /**
-   * ffmpeg's limit carried onto a grade: a ten-bit picture lands from the sixteen-bit samples ffmpeg hands back.
-   *
-   * Limited mid grey lands where [pictureLight] puts ffmpeg's 32641, which is short of where the exact 32768 would land
-   * it. A platform fix flips the second check.
-   */
   @Test
   fun `a ten bit picture lands on PQ and HLG from ffmpeg's samples short of full scale`() {
     if (!fixture.available()) return
@@ -256,7 +219,6 @@ class FfmpegPictureYcbcrMediaTest {
     }
   }
 
-  // The picture path keeps an eight-bit picture at eight bits, which ffmpeg converts exactly.
   @Test
   fun `an eight bit picture decodes to eight bits without ffmpeg's sixteen bit scale`() {
     if (!fixture.available()) return
@@ -264,10 +226,6 @@ class FfmpegPictureYcbcrMediaTest {
     withClue("eight-bit limited white") { argb.first() shouldBe 0xFFFFFFFF.toInt() }
   }
 
-  // [bytes] decoded and held at its middle against the H.273 conversion of [ycbcr] with [nclx]'s matrix and range,
-  // then resolved on every grade against core's functions of the texel this ffmpeg decoded.
-  // Without an nclx the decoder's own reading of the codestream stands, [codestreamMatrix] and [codestreamFullRange],
-  // which for an AVIF here is its sequence header's full range and for a HEIC its VUI.
   private fun assertStill(
     name: String,
     bytes: ByteArray,
@@ -316,7 +274,6 @@ class FfmpegPictureYcbcrMediaTest {
     }
   }
 
-  // The sixteen-bit codes a grade's raster holds for the opaque light in the first three of [light].
   private fun wideCodes(
     transfer: HdrTransfer,
     light: FloatArray,
@@ -337,8 +294,6 @@ class FfmpegPictureYcbcrMediaTest {
     return argb[decoded.size.height / 2 * decoded.size.width + decoded.size.width / 2]
   }
 
-  // A flat grey 16 by 16 YUV 4:2:0 picture of [luma], limited range unless [fullRange], as a Y4M file, decoded by this
-  // ffmpeg.
   private fun decodedY4m(
     luma: Int,
     tenBit: Boolean,
@@ -349,8 +304,6 @@ class FfmpegPictureYcbcrMediaTest {
       withClue("this ffmpeg decoded nothing: $read") { (read as? OverlayPictureRead.Read)?.value.shouldNotBeNull() }
     }
 
-  // A flat grey 16 by 16 YUV 4:2:0 picture of [luma], limited range unless [fullRange], as a Y4M file that lives for
-  // the length of [use].
   private fun <T> withY4m(
     luma: Int,
     tenBit: Boolean,
@@ -409,20 +362,17 @@ class FfmpegPictureYcbcrMediaTest {
     const val BT709 = 1
     const val UNSPECIFIED = 2
 
-    // ffmpeg's limit, as read on 9.0: limited mid grey and white at ten bits, and what each reads at sixteen.
     const val MID_LUMA = 502
     const val MID_READ = 32641
     const val WHITE_LUMA = 940
     const val WHITE_READ = 65283
 
-    // ffmpeg's limit at full range, as read on 9.0: ten-bit white and what it reads at sixteen bits.
     const val FULL_WHITE_LUMA = 1023
     const val FULL_WHITE_READ = 65472
 
     const val DISPLAY_P3_PRIMARIES = 12
     const val SRGB_TRANSFER = 13
 
-    // Limited mid grey 502 at sixteen bits, (502 - 64) / 876 of full scale.
     const val EXACT_MID = 32768
     const val TEN_BIT_MID_CHROMA = 512
     const val EIGHT_BIT_MID_CHROMA = 128

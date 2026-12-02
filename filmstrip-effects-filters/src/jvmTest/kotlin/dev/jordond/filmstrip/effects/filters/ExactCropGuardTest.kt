@@ -31,12 +31,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Pins that every `crop` an effect lowers to is cut exactly, on frames of an odd width, an odd height and both.
- *
- * A `crop` without `exact` rounds its size down to the chroma grid of a 4:2:0 frame, so a frame the planner sizes
- * as odd would come out a pixel short.
- */
 class ExactCropGuardTest {
   @Test
   fun `no effect lowers to a crop that rounds to the chroma grid`() {
@@ -60,9 +54,6 @@ class ExactCropGuardTest {
     (crops.size > 0) shouldBe true
   }
 
-  // The chain a pad sits in takes the frame to full chroma first (4:4:4 or RGB), so the pad drops no chroma. A pad in
-  // 4:4:4 goes back to the subsampled format after, so the picture is not left in a format the encoder was never asked
-  // for. A chain that pads with no such format before the pad fails, and so does one that holds no pad at all.
   @Test
   fun `a look that pads an odd frame does so in full chroma and restores the subsampled format after`() {
     var padded = 0

@@ -29,10 +29,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the browser prober stops a read that has not settled at its deadline, with injected reads so nothing real decodes
- * inside the window.
- */
 class BrowserProbeDeadlineTest {
   @Test
   fun aPromiseThatNeverSettlesExpiresOnceAtTheDeadline() =

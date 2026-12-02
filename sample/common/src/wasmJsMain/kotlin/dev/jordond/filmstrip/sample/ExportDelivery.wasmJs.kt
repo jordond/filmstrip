@@ -5,8 +5,6 @@ package dev.jordond.filmstrip.sample
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 
-// A uri sink reports an object url of the finished file. The browser picks the url itself, so the one asked for names
-// nothing.
 public actual fun exportSink(): MediaSink = MediaSink.ofUri("blob:")
 
 public actual fun saveExport(output: MediaOutput) {

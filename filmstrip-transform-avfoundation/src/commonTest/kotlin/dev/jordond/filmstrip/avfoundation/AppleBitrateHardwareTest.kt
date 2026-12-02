@@ -47,9 +47,6 @@ import platform.Foundation.NSURL
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the AVFoundation writer asks VideoToolbox for, and what the file it writes measures against the plan.
- */
 class AppleBitrateHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
@@ -75,7 +72,6 @@ class AppleBitrateHardwareTest {
     (compression[AVVideoAverageBitRateKey] as? Number)?.toLong() shouldBe planned.bitsPerSecond
   }
 
-  // The long fixture is scaled up to 1080p by an effect, since a spec height never upscales.
   @Test
   fun `a 1080p H264 export lands near the bitrate the plan settled on`() =
     runTest(timeout = TIMEOUT) {
@@ -115,7 +111,6 @@ class AppleBitrateHardwareTest {
       NSFileManager.defaultManager.removeItemAtPath(output, error = null)
     }
 
-  // Two asks far apart, so a writer left on its own rate lands outside the tolerance of one of them.
   @Test
   fun `an AAC export lands near the audio bitrate the plan settled on`() =
     runTest(timeout = TIMEOUT) {
@@ -156,7 +151,6 @@ class AppleBitrateHardwareTest {
 
   private fun videoDataRate(path: String): Double = dataRate(path, AVMediaTypeVideo)
 
-  // AVFoundation works the rate out of the track's own sample sizes over its duration.
   private fun dataRate(
     path: String,
     mediaType: String?,
@@ -170,7 +164,6 @@ class AppleBitrateHardwareTest {
   private companion object {
     val TIMEOUT = 2.seconds * 60
 
-    // How far a measured stream may sit from the planned bitrate, as a fraction of it.
     const val TOLERANCE = 0.15
   }
 }

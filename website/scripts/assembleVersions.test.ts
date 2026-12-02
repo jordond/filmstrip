@@ -24,7 +24,6 @@ function pack(name: string, marker: string, extra: string[]): void {
   expect(exitCode).toBe(0)
 }
 
-/** Stores the release [tag] the way the workflow does, its own site and the one built for latest. */
 function store(tag: string, extra: string[] = []): void {
   pack(`${tag}.tar.gz`, tag, extra)
   pack(`${tag}${LATEST_ARCHIVE}`, `${tag} as latest`, extra)

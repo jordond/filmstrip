@@ -13,9 +13,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * What the browser preview says about how the exported grade looks, which follows the grade the plan settled on.
- */
 class BrowserFidelityTest {
   @Test
   fun `a kept grade is not what the canvas shows`() {
@@ -27,7 +24,6 @@ class BrowserFidelityTest {
     hdrAppearance(ResolvedHdr.ToneMap) shouldBe PreviewFidelity.Exact
   }
 
-  // The fixture is SDR, so every mode settles on the kept grade and the note follows that, not the mode asked for.
   @Test
   fun `a planned preview under a mirrored mode carries the note for the grade it settled on`() =
     runTest {

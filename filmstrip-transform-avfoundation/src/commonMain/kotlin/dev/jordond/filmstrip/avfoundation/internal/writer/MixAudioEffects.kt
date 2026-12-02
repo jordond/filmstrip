@@ -37,20 +37,6 @@ import platform.CoreMedia.CMSampleBufferRefVar
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.kCMBlockBufferAssureMemoryNowFlag
 
-/**
- * Runs the composition's audio effects over the mixed samples an export reads, between the reader and the writer.
- *
- * The mix arrives with every clip's level already applied, as interleaved 16-bit PCM at [format]. Each buffer goes
- * through one [KernelChain], which is handed the timeline position of the first buffer through [timelineFrameOf] and
- * counts on from there. What comes out is written to buffers of its own, timed by the frames handed on so far, so
- * kernels with latency leave the mix its length and its place on the timeline.
- *
- * Everything here runs on the queue the audio pump reads on.
- *
- * @param effects The effects to run, first to last.
- * @param format The rate and channel count [read] hands its samples over at.
- * @param read Takes the next mixed buffer from the reader, following the create rule, or null at the end.
- */
 internal class MixAudioEffects(
   private val effects: List<ResolvedAudioEffect>,
   private val format: AudioFormat,
@@ -62,20 +48,9 @@ internal class MixAudioEffects(
   private var handedOn = 0L
   private var ended = false
 
-  /**
-   * What stopped the effects running, or null while they run. The mix ends where it was set, and the run reads it to
-   * fail the export.
-   */
   var failure: FilmstripError? = null
     private set
 
-  /**
-   * The next buffer of the mix with the effects run over it, following the create rule, or null once the mix and
-   * what the kernels held of it have both been handed on.
-   *
-   * A kernel that throws ends the mix here and sets [failure], since an exception leaving the pump's queue would
-   * terminate the process.
-   */
   fun next(): CMSampleBufferRef? =
     try {
       processed()
@@ -103,7 +78,6 @@ internal class MixAudioEffects(
     return if (held > 0) bufferOf(held) else null
   }
 
-  // Runs the kernels over the samples of [buffer], leaving what they made at the head of [samples].
   private fun process(buffer: CMSampleBufferRef): Int {
     val frames = CMSampleBufferGetNumSamples(buffer).toInt()
     val block = CMSampleBufferGetDataBuffer(buffer)
@@ -124,7 +98,6 @@ internal class MixAudioEffects(
       KernelChain(effects.map { it.effect.newKernel(format) }, format.channelCount, opens, frames).also { chain = it }
     }
 
-  // A buffer of the first [frames] frames of [samples], timed by how many frames went before it.
   private fun bufferOf(frames: Int): CMSampleBufferRef? =
     memScoped {
       val bytes = frames * format.channelCount * Short.SIZE_BYTES

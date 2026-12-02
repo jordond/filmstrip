@@ -66,17 +66,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The chain a color effect on a kept HDR grade lowers to, driven by the ffmpeg on PATH with no encoder after it.
- *
- * A dense grid of in-gamut codes goes through each effect at 4:4:4, so every pixel keeps its own chroma, and flat
- * colors go through the whole chain, the grade's 4:2:0 step included. Every expected code comes from
- * [signalFromTenBitCodes], the shared grade in [transformNits] and [tenBitCodesFromSignal], so a matrix or a rounding
- * of ffmpeg's own between the codes read and the codes written shows as a miss.
- */
 class FfmpegHdrColorGraphMediaTest {
-  // A code that sits on a half may round either way, since the graph works it out on float tables and the shared grade
-  // in float arithmetic.
   @Test
   fun `each color effect lands every pixel of an in-gamut grid on the codes the shared grade rounds it to`() {
     val misses =
@@ -87,9 +77,6 @@ class FfmpegHdrColorGraphMediaTest {
     }
   }
 
-  // A saturation past two and a quarter turn of hue mix the most between the tables, and the float32 planes they run
-  // on are ffmpeg's limit: on PQ a code lands up to FLOAT32_PLANES past a half, further than FLOAT_PRECISION, at the
-  // codes in WIDE_EXTREMES.
   @Test
   fun `the widest mixes land within the float planes' precision and their furthest codes need it`() {
     val misses =
@@ -115,8 +102,6 @@ class FfmpegHdrColorGraphMediaTest {
     }
   }
 
-  // The second effect reads the first one's codes pixel for pixel. A chroma grid coarser than the frame's between the
-  // two would hand it the mean of its neighbours' chroma instead.
   @Test
   fun `two chained color effects land every pixel on the second's grade of the codes the first rounds to`() {
     val misses =
@@ -143,7 +128,6 @@ class FfmpegHdrColorGraphMediaTest {
     }
   }
 
-  // Each table a grade reads fills lut1d to ffmpeg's MAX_1D_LEVEL, the most it holds, and one entry more is refused.
   @Test
   fun `the grade's tables are as large as lut1d takes`() {
     val fragment = fragmentOf(Brightness(HALF), HdrTransfer.Pq)
@@ -175,14 +159,11 @@ class FfmpegHdrColorGraphMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // The overlay's decode reads the frame the color effect wrote, so the light it blends on has to be the light of the
-  // codes the shared grade rounds to, short only of the float precision the light is carried in.
   @Test
   fun `an overlay after a color effect reads the codes the color effect wrote`() {
     val misses =
       flatCases().mapNotNull { (transfer, spec, codes) ->
         val nodes = fragmentOf(spec, transfer).writtenChain() + overlayOn(transfer).writtenChain()
-        // The overlay's decode ends premultiplied by the frame's alpha, so the light is divided back out by it.
         val written = rendered(codes, nodes, FLOAT_RGBA)
         val alpha =
           ByteBuffer
@@ -213,8 +194,6 @@ class FfmpegHdrColorGraphMediaTest {
       }
     }
 
-  // Each pixel of the grid that [spec] writes away from the codes the shared grade rounds it to, by more than
-  // [precision] past a half, read off the whole chain with every pixel on its own chroma.
   private fun gridMisses(
     transfer: HdrTransfer,
     spec: EffectSpec,
@@ -227,8 +206,6 @@ class FfmpegHdrColorGraphMediaTest {
     }
   }
 
-  // Each pixel of the grid that [second] after [first] writes away from the shared grade of the codes [first] rounds
-  // it to. A code of the first that sits on a half may have gone either way, so each way is tried.
   private fun chainedMisses(
     transfer: HdrTransfer,
     first: EffectSpec,
@@ -244,13 +221,11 @@ class FfmpegHdrColorGraphMediaTest {
     }
   }
 
-  // The grid's codes after [chain], plane by plane, with the frame written as the chain left it.
   private fun gridCodes(chain: List<FilterNode>): List<IntArray> {
     withClue("the chain ends on the exact step to ten-bit 4:4:4") { chain.takeLast(2) shouldBe EXACT_TAIL }
     return gridSamples(GRID_FRAME.rendered(chain, FRAME_YUVA).withoutAlpha(FRAME_YUVA), GRID_CODES.size)
   }
 
-  // Every set of codes [spec] may write for a pixel of [codes], one for each way its planes on a half may round.
   private fun roundings(
     transfer: HdrTransfer,
     spec: EffectSpec,
@@ -261,8 +236,6 @@ class FfmpegHdrColorGraphMediaTest {
     return planes[0].flatMap { luma -> planes[1].flatMap { cb -> planes[2].map { cr -> intArrayOf(luma, cb, cr) } } }
   }
 
-  // The codes the shared grade rounds [graded] to, and the codes it rounds to with the signal moved by [precision]
-  // along any of its channels.
   private fun nearCodes(
     graded: FloatArray,
     precision: Float,
@@ -271,7 +244,6 @@ class FfmpegHdrColorGraphMediaTest {
     return NUDGES.map { by -> tenBitCodesFromSignal(FloatArray(3) { (graded[it] + by[it] * nudge).coerceIn(0f, 1f) }) }
   }
 
-  // The entries a .cube file says each of its columns holds.
   private fun sizeOf(cube: ByteArray): Int =
     cube
       .decodeToString()
@@ -279,7 +251,6 @@ class FfmpegHdrColorGraphMediaTest {
       .substringAfter(SIZE_KEY)
       .toInt()
 
-  // An identity lut1d of [size] entries, as a node reading the file it is written to.
   private fun lut1dOf(size: Int): FilterNode = FilterNode("lut1d", "file" to tableFile(size))
 
   private fun tableFile(size: Int): String {
@@ -289,8 +260,6 @@ class FfmpegHdrColorGraphMediaTest {
     return file.path
   }
 
-  // Null when [written] is the codes the shared grade rounds [codes] to, or the codes it rounds to with the graded
-  // signal moved by [precision] along any of its channels, which differ only on a plane whose code sits on a half.
   private fun gradedMiss(
     transfer: HdrTransfer,
     spec: EffectSpec,
@@ -314,8 +283,6 @@ class FfmpegHdrColorGraphMediaTest {
     codes: IntArray,
   ): IntArray = tenBitCodesFromSignal(gradedSignal(transfer, spec, codes))
 
-  // The signal the shared grade writes for a pixel of [codes]: each channel's light, through the matrix on its SDR
-  // signal, back onto the transfer's signal. HLG reaches display light per channel, the way the grade reads it.
   private fun gradedSignal(
     transfer: HdrTransfer,
     spec: EffectSpec,
@@ -338,7 +305,6 @@ class FfmpegHdrColorGraphMediaTest {
     }
   }
 
-  // One flat frame of [codes] at the grade's own 4:2:0, run through [nodes] and written raw as [format].
   private fun rendered(
     codes: IntArray,
     nodes: List<FilterNode>,
@@ -362,24 +328,17 @@ class FfmpegHdrColorGraphMediaTest {
     fragmentOf(ImageOverlay(ImageSource.ofBytes(pngOf(WHITE, OVERLAY_SIZE)), Corner.TopStart), transfer)
 
   private companion object {
-    // A dimming and a brightening brightness, a flattening and a stretching contrast, and a saturation, which mixes the
-    // channels. The stretches push a bright channel past the transfer's peak, where the grade clips.
     val EFFECTS: List<EffectSpec> =
       listOf(Brightness(HALF), Brightness(BRIGHTER), Contrast(HALF), Contrast(BRIGHTER), Saturation(HALF))
 
-    // A pair that dims then mixes the channels, and one that clips at the peak then dims what it clipped.
     val CHAINED: List<Pair<EffectSpec, EffectSpec>> =
       listOf(Brightness(HALF) to Saturation(HALF), Contrast(BRIGHTER) to Brightness(HALF))
 
-    // The step a whole-frame grade ends on: swscale with its dither off, so sixteen bits round to the nearest ten-bit
-    // code, and every pixel keeps its own chroma.
     val EXACT_TAIL =
       listOf(FilterNode("scale", "sws_dither" to "none"), FilterNode("format", "pix_fmts" to FRAME_YUVA))
 
-    // Every format with a chroma sample for each pixel.
     val FULL_CHROMA = Regex("(yuva?444p|gbra?p).*")
 
-    // White, where a gain error is widest, and two colors in the middle of the range.
     val COLORS = listOf(WHITE, MID_GREY, MID_GREEN)
 
     val GRID = HdrGrid.SIGNALS
@@ -387,9 +346,6 @@ class FfmpegHdrColorGraphMediaTest {
     val GRID_FRAME =
       RawFrame(planarShorts((0..2).map { plane -> IntArray(GRID_CODES.size) { GRID_CODES[it][plane] } }), FRAME_YUV)
 
-    // A saturation whose gains reach past two and a quarter turn of hue, whose mix reads every channel by a weight of
-    // its own sign, each with the luma, Cb and Cr codes a sweep of every in-gamut code found furthest past a half on
-    // PQ.
     val WIDE_EXTREMES: Map<EffectSpec, IntArray> =
       mapOf(
         Saturation(WIDE_SATURATION) to intArrayOf(715, 540, 116),
@@ -398,17 +354,12 @@ class FfmpegHdrColorGraphMediaTest {
     const val WIDE_SATURATION = 2.5f
     const val QUARTER_TURN = 90f
 
-    // How far past a half, in ten-bit codes, a code read off ffmpeg's float32 planes lands on the widest mixes, which
-    // is ffmpeg's limit rather than this backend's.
     const val FLOAT32_PLANES = 0.0025f
 
-    // The line a .cube file names its size on.
     const val SIZE_KEY = "LUT_1D_SIZE "
 
-    // How far, in ten-bit codes, a signal carried as float may move from the shared grade's, which works in float too.
     const val FLOAT_PRECISION = 0.001f
 
-    // Every way of moving a signal's three channels down, not at all or up.
     val NUDGES: List<IntArray> = (0 until 27).map { intArrayOf(it % 3 - 1, it / 3 % 3 - 1, it / 9 - 1) }
   }
 }

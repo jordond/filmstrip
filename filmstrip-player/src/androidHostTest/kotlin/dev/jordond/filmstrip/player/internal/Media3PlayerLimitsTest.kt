@@ -8,12 +8,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
-/**
- * The decisions the media3 engine makes where media3 says less than filmstrip's contract does, taken apart from the
- * player they are made for.
- *
- * The decision is the whole of the behaviour, so none of it needs a decoder to check.
- */
 class Media3PlayerLimitsTest {
   @Test
   fun `a relaxed seek is clamped up to exact, which is all media3 offers`() {
@@ -21,13 +15,6 @@ class Media3PlayerLimitsTest {
     clampedAccuracy(SeekAccuracy.Exact) shouldBe SeekAccuracy.Exact
   }
 
-  /**
-   * Which half of the resize path a change of shape takes.
-   *
-   * media3 applies the size it reads off the holder itself, and drops it only while it has no graph
-   * to hand it to. Handing the output back tears the graph's surface down and blocks the player's
-   * thread until it is gone, so it is spent on the window that needs it and nowhere else.
-   */
   @Test
   fun `a surface that changed before a graph is up is handed back, playing or not`() {
     for (playing in listOf(false, true)) {
@@ -42,10 +29,6 @@ class Media3PlayerLimitsTest {
     surfaceChangeAction(hasGraph = true, SurfaceChange.Shape, playing = true) shouldBe SurfaceResize.Redraw
   }
 
-  /**
-   * media3 draws the frame queued behind the one on screen onto an output it is handed, so a player that is not
-   * playing is seeked back to the slot it holds.
-   */
   @Test
   fun `an output handed to a player that is not playing is seeked back to the held slot`() {
     surfaceChangeAction(hasGraph = true, SurfaceChange.Handed, playing = false) shouldBe SurfaceResize.Represent
@@ -68,9 +51,6 @@ class Media3PlayerLimitsTest {
     surfaceChangeAction(hasGraph = false, SurfaceChange.Lost, playing = true) shouldBe SurfaceResize.Leave
   }
 
-  /**
-   * media3 skips a seek to the millisecond it rests on, so the way back goes through one two milliseconds off.
-   */
   @Test
   fun `the nudge is two milliseconds before, or two after near zero`() {
     seekNudgeMs(0) shouldBe 2
@@ -79,9 +59,6 @@ class Media3PlayerLimitsTest {
     seekNudgeMs(4_171) shouldBe 4_169
   }
 
-  /**
-   * media3 maps a seek into a slowed clip through its speed and back, which moved 1000 us to 999 us on a device.
-   */
   @Test
   fun `a nudge drifting under a millisecond never shares a millisecond with its target`() {
     listOf(0L, 1L, 2L, 33L, 4_171L).forEach { targetMs ->
@@ -98,9 +75,6 @@ class Media3PlayerLimitsTest {
     }
   }
 
-  /**
-   * A paused player can rest on a millisecond other than the one it reports, and media3 skips by the one it rests on.
-   */
   @Test
   fun `a paused seek outside a scrub goes through the nudge unless the player reports resting on its target`() {
     seekGoesThroughNudge(fresh = false, skipped = false, playing = false, scrubbing = false, resting = false) shouldBe
@@ -147,12 +121,6 @@ class Media3PlayerLimitsTest {
     }
   }
 
-  /**
-   * The buffer follows the frame the graph renders, and nothing else.
-   *
-   * A buffer that tracked the view would reallocate as the view moved, and the reallocation a swap
-   * causes would land at the moment the swap is revealed, which is the one place it is visible.
-   */
   @Test
   fun `the buffer is fixed to a rendered frame that changed, and left alone otherwise`() {
     previewBufferChange(current = null, rendered = Size(1920, 1080)) shouldBe Size(1920, 1080)

@@ -40,12 +40,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the planner takes every part of an edit that renders nothing out before it settles, and names each one.
- *
- * Each inert part gets a notice with its reason and reaches no backend, the same part at a value that changes the
- * frame gets none, and an edit whose only effects did nothing still copies.
- */
 class InertPlanTest {
   private val fixture = PlannerFixture()
 
@@ -125,8 +119,6 @@ class InertPlanTest {
     clipEffectsOf(edit).size shouldBe 1
   }
 
-  // The track brightness undoes the first clip's and darkens the second, so neither half of the first clip's run can
-  // go without the other.
   @Test
   fun `a track brightness that undoes only one clip is kept along with that clip's`() {
     val edit =
@@ -182,7 +174,6 @@ class InertPlanTest {
     reasonsOf(halfInside).shouldBeEmpty()
   }
 
-  // The resolver refuses every text overlay, so text that reached it would leave the plan incapable rather than inert.
   @Test
   fun `empty text is never visible and never reaches a backend`() {
     val edit = single(fixture.clip(effects = listOf(TextOverlay(""))))
@@ -379,8 +370,6 @@ class InertPlanTest {
   private fun reasonsOf(edit: Composition): List<Pair<String, InertReason>> =
     planOf(edit).inertNotices.map(InertNotice::subjectAndReason)
 
-  // The notices at the natural frame, at an export asked for a smaller and a larger frame, and at a preview capped
-  // under the natural frame, which lays text out against it.
   private fun noticesAtEveryHeight(edit: Composition): List<List<Pair<String, InertReason>>> =
     listOf(
       fixture.plan(edit),
