@@ -68,7 +68,6 @@ internal fun cropRect(): Composition {
   return composition
 }
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun fixedFrame(): Composition {
   // region output-frame
   val composition =

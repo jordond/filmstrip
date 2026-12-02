@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.edit
 
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
 
@@ -27,7 +26,6 @@ public sealed interface OutputFrame {
    * @throws IllegalArgumentException when a side of [aspect] is zero or less.
    */
   @Poko
-  @ExperimentalFilmstripApi
   public class Aspect(
     public val aspect: AspectRatio,
   ) : OutputFrame {
@@ -47,7 +45,6 @@ public sealed interface OutputFrame {
    * @throws IllegalArgumentException when a side of [size] is zero or less.
    */
   @Poko
-  @ExperimentalFilmstripApi
   public class Fixed(
     public val size: Size,
   ) : OutputFrame {

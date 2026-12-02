@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
-
 package dev.jordond.filmstrip.sample
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effect.canonicalOrder

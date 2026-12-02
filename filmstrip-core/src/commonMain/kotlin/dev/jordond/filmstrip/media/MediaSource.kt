@@ -109,7 +109,6 @@ public sealed interface MediaSource {
    * @throws IllegalArgumentException when [duration] is zero or less.
    */
   @Poko
-  @ExperimentalFilmstripApi
   public class Solid(
     public val color: Int,
     public val duration: Duration,
@@ -150,7 +149,6 @@ public sealed interface MediaSource {
     /**
      * A source holding the packed ARGB [color] on screen for [duration].
      */
-    @ExperimentalFilmstripApi
     public fun ofSolid(
       color: Int,
       duration: Duration,

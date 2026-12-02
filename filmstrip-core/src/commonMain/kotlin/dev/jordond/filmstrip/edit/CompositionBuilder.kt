@@ -67,7 +67,6 @@ public class CompositionBuilder public constructor() {
   /**
    * Appends the packed ARGB [color] to the primary track, held for [duration] and configured by [block].
    */
-  @ExperimentalFilmstripApi
   public fun solid(
     color: Int,
     duration: Duration,
@@ -197,7 +196,6 @@ public class TrackBuilder public constructor(
   /**
    * Appends the packed ARGB [color], held for [duration] and configured by [block].
    */
-  @ExperimentalFilmstripApi
   public fun solid(
     color: Int,
     duration: Duration,

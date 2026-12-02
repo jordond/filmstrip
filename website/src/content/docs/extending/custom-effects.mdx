@@ -67,6 +67,7 @@ platform's function below.
   <TabItem label="Android">
     A media3 `Effect` that runs as its own pass, or a function that builds a `TextureOverlay`. It runs once for every graph
     that draws the effect, so answer a new overlay each time, since an overlay holds the texture of the graph it drew in.
+    Both constructors are `@ExperimentalFilmstripApi` while media3 marks `Effect` and `TextureOverlay` unstable.
     <Snippet file="androidMain/kotlin/dev/jordond/filmstrip/docs/extending/CustomEffects.android.kt" region="android" />
   </TabItem>
   <TabItem label="iOS">
