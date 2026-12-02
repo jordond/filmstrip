@@ -1,13 +1,7 @@
-@file:OptIn(ExperimentalObjCRefinement::class)
-
 package dev.jordond.filmstrip.effects.filters.camcorder
 
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.effects.filters.tape.TapeStock
-import dev.jordond.filmstrip.internal.unlisted
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Duration
 
 /**
@@ -15,18 +9,8 @@ import kotlin.time.Duration
  *
  * Each element sits in its [corner]. Elements sharing a corner stack in the order they are declared, the first one on
  * top.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface OsdElement {
-  /**
-   * Returns this member's arm of [OsdElementArm], the view filmstrip's own modules switch on.
-   */
-  @InternalFilmstripApi
-  @HiddenFromObjC
-  public fun arm(): OsdElementArm
-
+public sealed interface OsdElement {
   /**
    * The corner of the frame this element sits in.
    */
@@ -38,11 +22,7 @@ public interface OsdElement {
   @Poko
   public class Rec(
     override val corner: OsdCorner = OsdCorner.TopLeft,
-  ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Rec(this)
-  }
+  ) : OsdElement
 
   /**
    * The tape transport's [mode] as an icon and its label, like `PLAY` or `PAUSE`.
@@ -51,11 +31,7 @@ public interface OsdElement {
   public class Transport(
     public val mode: TransportMode,
     override val corner: OsdCorner = OsdCorner.TopLeft,
-  ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Transport(this)
-  }
+  ) : OsdElement
 
   /**
    * The date in [style], reading [Camcorder.recordedAt] plus the composition time.
@@ -64,11 +40,7 @@ public interface OsdElement {
   public class Date(
     public val style: DateStyle = DateStyle.MonthDayYear,
     override val corner: OsdCorner = OsdCorner.BottomLeft,
-  ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Date(this)
-  }
+  ) : OsdElement
 
   /**
    * The time of day in [style], reading [Camcorder.recordedAt] plus the composition time.
@@ -77,11 +49,7 @@ public interface OsdElement {
   public class Clock(
     public val style: ClockStyle = ClockStyle.TwelveHour,
     override val corner: OsdCorner = OsdCorner.BottomLeft,
-  ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Clock(this)
-  }
+  ) : OsdElement
 
   /**
    * A tape counter reading [start] plus the composition time, as `0:00:00`.
@@ -96,10 +64,6 @@ public interface OsdElement {
     public val withFrames: Boolean = false,
     override val corner: OsdCorner = OsdCorner.TopRight,
   ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Counter(this)
-
     init {
       require(!start.isNegative() && start.isFinite()) { "A counter start can not be negative, not $start." }
     }
@@ -118,10 +82,6 @@ public interface OsdElement {
     public val blinkWhenLow: Boolean = true,
     override val corner: OsdCorner = OsdCorner.TopRight,
   ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Battery(this)
-
     init {
       require(level in 0f..1f) { "A battery level has to be within 0 to 1, not $level." }
     }
@@ -135,11 +95,7 @@ public interface OsdElement {
   public class Tape(
     public val speed: TapeStock,
     override val corner: OsdCorner = OsdCorner.TopRight,
-  ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Tape(this)
-  }
+  ) : OsdElement
 
   /**
    * Fixed [text] in capitals.
@@ -152,10 +108,6 @@ public interface OsdElement {
     public val text: String,
     override val corner: OsdCorner = OsdCorner.BottomRight,
   ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Label(this)
-
     init {
       OsdFont.requireDrawable(text)
     }
@@ -170,99 +122,11 @@ public interface OsdElement {
   @Poko
   public class Stamp(
     override val corner: OsdCorner = OsdCorner.BottomRight,
-  ) : OsdElement {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): OsdElementArm = OsdElementArm.Stamp(this)
-  }
-}
-
-/**
- * The sealed view of [OsdElement] that filmstrip's own modules switch on, so a `when` over it lists every member.
- *
- * Each arm mirrors the member of [OsdElement] with the same name and is reached through [OsdElement.arm]. It shares no
- * supertype with [OsdElement], so a consumer's list of members still infers [OsdElement].
- */
-@InternalFilmstripApi
-@HiddenFromObjC
-public sealed interface OsdElementArm {
-  /**
-   * The arm of [OsdElement.Rec].
-   */
-  @InternalFilmstripApi
-  public class Rec(
-    public val source: OsdElement.Rec,
-  ) : OsdElementArm
-
-  /**
-   * The arm of [OsdElement.Transport].
-   */
-  @InternalFilmstripApi
-  public class Transport(
-    public val source: OsdElement.Transport,
-  ) : OsdElementArm
-
-  /**
-   * The arm of [OsdElement.Date].
-   */
-  @InternalFilmstripApi
-  public class Date(
-    public val source: OsdElement.Date,
-  ) : OsdElementArm
-
-  /**
-   * The arm of [OsdElement.Clock].
-   */
-  @InternalFilmstripApi
-  public class Clock(
-    public val source: OsdElement.Clock,
-  ) : OsdElementArm
-
-  /**
-   * The arm of [OsdElement.Counter].
-   */
-  @InternalFilmstripApi
-  public class Counter(
-    public val source: OsdElement.Counter,
-  ) : OsdElementArm
-
-  /**
-   * The arm of [OsdElement.Battery].
-   */
-  @InternalFilmstripApi
-  public class Battery(
-    public val source: OsdElement.Battery,
-  ) : OsdElementArm
-
-  /**
-   * The arm of [OsdElement.Tape].
-   */
-  @InternalFilmstripApi
-  public class Tape(
-    public val source: OsdElement.Tape,
-  ) : OsdElementArm
-
-  /**
-   * The arm of [OsdElement.Label].
-   */
-  @InternalFilmstripApi
-  public class Label(
-    public val source: OsdElement.Label,
-  ) : OsdElementArm
-
-  /**
-   * The arm of [OsdElement.Stamp].
-   */
-  @InternalFilmstripApi
-  public class Stamp(
-    public val source: OsdElement.Stamp,
-  ) : OsdElementArm
+  ) : OsdElement
 }
 
 /**
  * A corner of the frame, inset by the title safe margin.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class OsdCorner {
   /**
@@ -288,8 +152,6 @@ public enum class OsdCorner {
 
 /**
  * What the tape transport is doing, shown by [OsdElement.Transport].
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class TransportMode {
   /**
@@ -320,8 +182,6 @@ public enum class TransportMode {
 
 /**
  * The order an [OsdElement.Date] shows its parts in.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class DateStyle {
   /**
@@ -342,8 +202,6 @@ public enum class DateStyle {
 
 /**
  * How an [OsdElement.Clock] shows the time of day.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class ClockStyle {
   /**

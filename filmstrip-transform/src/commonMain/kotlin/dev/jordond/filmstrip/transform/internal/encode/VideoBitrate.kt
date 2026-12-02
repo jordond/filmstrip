@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.transform.internal.encode
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.codec.VideoCodecArm
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.ceil
@@ -54,12 +53,12 @@ private val VideoQuality.position: Double
 
 private val VideoCodec.efficiency: Double
   get() =
-    when (arm()) {
-      VideoCodecArm.H264 -> 1.0
-      VideoCodecArm.Hevc, VideoCodecArm.Vp9 -> 0.6
-      VideoCodecArm.Av1 -> 0.4
-      VideoCodecArm.Vp8 -> 1.2
-      VideoCodecArm.Auto, VideoCodecArm.MatchSource -> error("$this is resolved to a codec before a bitrate is.")
+    when (this) {
+      VideoCodec.H264 -> 1.0
+      VideoCodec.Hevc, VideoCodec.Vp9 -> 0.6
+      VideoCodec.Av1 -> 0.4
+      VideoCodec.Vp8 -> 1.2
+      VideoCodec.Auto, VideoCodec.MatchSource -> error("$this is resolved to a codec before a bitrate is.")
     }
 
 private const val REFERENCE_BITRATE = 3_000_000.0

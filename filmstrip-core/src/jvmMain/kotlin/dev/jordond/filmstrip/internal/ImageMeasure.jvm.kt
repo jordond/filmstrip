@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.filePathOf
 import dev.jordond.filmstrip.picture.ALPHA_HEADER_BYTES
 import dev.jordond.filmstrip.picture.exifOrientationOf
@@ -26,11 +25,11 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
 
     try {
       val orientation =
-        when (val arm = image.arm()) {
-          is ImageSourceArm.Bytes -> {
-            exifOrientationOf(arm.source.bytes)
+        when (val arm = image) {
+          is ImageSource.Bytes -> {
+            exifOrientationOf(arm.bytes)
           }
-          is ImageSourceArm.Path, is ImageSourceArm.Uri -> {
+          is ImageSource.Path, is ImageSource.Uri -> {
             exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
           }
         }
@@ -79,16 +78,16 @@ private fun ImageInputStream.readAt(
 
 private fun ImageSource.openImageStream(): ImageInputStream? =
   try {
-    when (val arm = arm()) {
-      is ImageSourceArm.Path -> {
-        File(arm.source.path).takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
+    when (val arm = this) {
+      is ImageSource.Path -> {
+        File(arm.path).takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
-      is ImageSourceArm.Uri -> {
-        val named = filePathOf(arm.source.uri)?.let(::File)
+      is ImageSource.Uri -> {
+        val named = filePathOf(arm.uri)?.let(::File)
         named?.takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
-      is ImageSourceArm.Bytes -> {
-        ImageIO.createImageInputStream(ByteArrayInputStream(arm.source.bytes))
+      is ImageSource.Bytes -> {
+        ImageIO.createImageInputStream(ByteArrayInputStream(arm.bytes))
       }
     }
   } catch (unreadable: IOException) {

@@ -4,7 +4,6 @@ import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
-import dev.jordond.filmstrip.edit.OutputFrameArm
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -75,10 +74,10 @@ internal fun frameOf(
   edit: Composition,
   infos: Map<MediaSource, MediaInfo>,
 ): MeasuredFrame? =
-  when (val frame = edit.frame.arm()) {
-    is OutputFrameArm.Fixed -> MeasuredFrame(frame.source.size)
-    is OutputFrameArm.Aspect -> autoFrameOf(edit, infos)?.let { frameAfter(Crop(frame.source.aspect, Fit.Contain), it) }
-    OutputFrameArm.Auto -> autoFrameOf(edit, infos)
+  when (val frame = edit.frame) {
+    is OutputFrame.Fixed -> MeasuredFrame(frame.size)
+    is OutputFrame.Aspect -> autoFrameOf(edit, infos)?.let { frameAfter(Crop(frame.aspect, Fit.Contain), it) }
+    OutputFrame.Auto -> autoFrameOf(edit, infos)
   }
 
 private fun autoFrameOf(

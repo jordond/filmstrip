@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.FilmstripErrorArm
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.capability.FidelityNote
 import dev.jordond.filmstrip.capability.ParityNote
@@ -252,41 +251,41 @@ private fun Verdict.plan(): ExportPlan? =
  * reads as an unsupported format whichever it was.
  */
 internal fun FilmstripError.toPlaybackError(): PlaybackError =
-  when (val arm = arm()) {
-    is FilmstripErrorArm.SourceUnreadable -> {
+  when (val arm = this) {
+    is FilmstripError.SourceUnreadable -> {
       PlaybackError.SourceUnreadable(message)
     }
-    is FilmstripErrorArm.SourceNotExportable -> {
+    is FilmstripError.SourceNotExportable -> {
       PlaybackError.SourceNotExportable(message)
     }
-    is FilmstripErrorArm.BackendMissing -> {
-      PlaybackError.BackendMissing(arm.source.artifact, message)
+    is FilmstripError.BackendMissing -> {
+      PlaybackError.BackendMissing(arm.artifact, message)
     }
-    is FilmstripErrorArm.ContextMissing -> {
+    is FilmstripError.ContextMissing -> {
       PlaybackError.ContextMissing(message)
     }
-    is FilmstripErrorArm.ToolchainMissing -> {
-      PlaybackError.ToolchainMissing(arm.source.tool, arm.source.foundVersion, message)
+    is FilmstripError.ToolchainMissing -> {
+      PlaybackError.ToolchainMissing(arm.tool, arm.foundVersion, message)
     }
-    is FilmstripErrorArm.NoEncoder,
-    is FilmstripErrorArm.UnsupportedResolution,
-    is FilmstripErrorArm.DecoderRejectedInput,
-    is FilmstripErrorArm.InvalidComposition,
-    is FilmstripErrorArm.UnsupportedEffect,
-    is FilmstripErrorArm.UnpreviewableEffect,
-    is FilmstripErrorArm.PlatformEffectAsymmetry,
-    is FilmstripErrorArm.UnsupportedStillFormat,
+    is FilmstripError.NoEncoder,
+    is FilmstripError.UnsupportedResolution,
+    is FilmstripError.DecoderRejectedInput,
+    is FilmstripError.InvalidComposition,
+    is FilmstripError.UnsupportedEffect,
+    is FilmstripError.UnpreviewableEffect,
+    is FilmstripError.PlatformEffectAsymmetry,
+    is FilmstripError.UnsupportedStillFormat,
     -> {
       PlaybackError.UnsupportedFormat(message)
     }
-    is FilmstripErrorArm.Underlying -> {
-      PlaybackError.Underlying(arm.source.platformCode, message)
+    is FilmstripError.Underlying -> {
+      PlaybackError.Underlying(arm.platformCode, message)
     }
-    is FilmstripErrorArm.InterruptedByBackgrounding,
-    is FilmstripErrorArm.InsufficientStorage,
-    is FilmstripErrorArm.SinkUnwritable,
-    is FilmstripErrorArm.TimedOut,
-    is FilmstripErrorArm.OverlayBakeFailed,
+    is FilmstripError.InterruptedByBackgrounding,
+    is FilmstripError.InsufficientStorage,
+    is FilmstripError.SinkUnwritable,
+    is FilmstripError.TimedOut,
+    is FilmstripError.OverlayBakeFailed,
     -> {
       PlaybackError.Underlying(null, message)
     }

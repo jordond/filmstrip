@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.export
 
-import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
@@ -16,195 +15,155 @@ import dev.jordond.filmstrip.edit.Composition
  *
  * None of these is an [Adjustment]: the caller asked for an output and got exactly that output, so
  * nothing was changed behind their back and [ExportSpec.strict] has nothing to refuse.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface CopyBlocker {
+public enum class CopyBlocker {
   /**
    * More than one track, whose audio has to be mixed.
    */
-  public data object MultipleTracks : CopyBlocker
+  MultipleTracks,
 
   /**
    * More than one clip, which has to be joined.
    */
-  public data object MultipleClips : CopyBlocker
+  MultipleClips,
 
   /**
    * Composition-level effects, which have to be rendered.
    */
-  public data object CompositionHasEffects : CopyBlocker
+  CompositionHasEffects,
 
   /**
    * Track-level effects, which have to be rendered.
    */
-  public data object TrackHasEffects : CopyBlocker
+  TrackHasEffects,
 
   /**
    * Clip-level effects, which have to be rendered.
    */
-  public data object ClipHasEffects : CopyBlocker
+  ClipHasEffects,
 
   /**
    * Audio effects on the composition, which have to run on decoded samples.
    */
-  public data object CompositionHasAudioEffects : CopyBlocker
+  CompositionHasAudioEffects,
 
   /**
    * Audio effects on the track, which have to run on decoded samples.
    */
-  public data object TrackHasAudioEffects : CopyBlocker
+  TrackHasAudioEffects,
 
   /**
    * Audio effects on the clip, which have to run on decoded samples.
    */
-  public data object ClipHasAudioEffects : CopyBlocker
+  ClipHasAudioEffects,
 
   /**
    * [ExportSpec.frameRate] names a rate, which only an encoder can deliver.
    */
-  public data object FrameRateSet : CopyBlocker
+  FrameRateSet,
 
   /**
    * [ExportSpec.videoCodec] names a codec rather than leaving it to the source's own. Neither
    * [VideoCodec.Auto] nor [VideoCodec.MatchSource] blocks a copy.
    */
-  public data object VideoCodecNamed : CopyBlocker
+  VideoCodecNamed,
 
   /**
    * [ExportSpec.audioCodec] names a codec rather than leaving it to the source's own.
    */
-  public data object AudioCodecNamed : CopyBlocker
+  AudioCodecNamed,
 
   /**
    * [ExportSpec.heightPx] names a height below the source's own, which only an encoder can deliver.
    * A height at or above it keeps the source's frame and blocks nothing.
    */
-  public data object HeightSet : CopyBlocker
+  HeightSet,
 
   /**
    * [ExportSpec.bitrate] names a rate or [ExportSpec.quality] names a tier, which only an encoder can
    * deliver.
    */
-  public data object BitrateSet : CopyBlocker
+  BitrateSet,
 
   /**
    * Geometry moves the frame away from the source's, whether from a target height or an effect.
    */
-  public data object FrameResized : CopyBlocker
+  FrameResized,
 
   /**
    * [Composition.audio] leaves a stream the source carries out of the file, the way
    * [dev.jordond.filmstrip.edit.AudioSpec.Remove] and [dev.jordond.filmstrip.edit.AudioSpec.AudioOnly] do.
    */
-  public data object AudioSpecChanged : CopyBlocker
+  AudioSpecChanged,
 
   /**
    * The track is held off until after the composition starts, so the output opens on a gap.
    */
-  public data object TrackStartsLate : CopyBlocker
+  TrackStartsLate,
 
   /**
    * The track contributes only audio or only video, so a stream the source carries is dropped.
    */
-  public data object TrackDropsAStream : CopyBlocker
+  TrackDropsAStream,
 
   /**
    * The clip's audio level is not unity, so the samples have to be scaled.
    */
-  public data object ClipGainChanged : CopyBlocker
+  ClipGainChanged,
 
   /**
    * The track's audio level is not unity, so the samples have to be scaled.
    */
-  public data object TrackGainChanged : CopyBlocker
+  TrackGainChanged,
 
   /**
    * The composition's audio level is not unity, so the samples have to be scaled. That is
    * [dev.jordond.filmstrip.edit.AudioSpec.Mute], or a volume other than one.
    */
-  public data object CompositionGainChanged : CopyBlocker
+  CompositionGainChanged,
 
   /**
    * The clip's speed is not one, so its frames have to be retimed and its audio stretched.
    */
-  public data object ClipSpeedChanged : CopyBlocker
+  ClipSpeedChanged,
 
   /**
    * The clip is trimmed and no sync sample sits within [Clip.snapWithin] of the cut, so reaching it
    * means decoding.
    */
-  public data object TrimNotOnSyncSample : CopyBlocker
+  TrimNotOnSyncSample,
 
   /**
    * The clip ends before its source does and the source's video packets carry no presentation times, the way an AVI
    * with B-frames lists them, so a copy has no frame it knows to stop on. Running the clip to the source's end keeps
    * the copy.
    */
-  public data object SourceUntimed : CopyBlocker
+  SourceUntimed,
 
   /**
    * The muxer will not take this source's streams without re-encoding them.
    */
-  public data object MuxerRefusesSource : CopyBlocker
+  MuxerRefusesSource,
 
   /**
    * The source's pixels are not square and the backend cannot copy such a source as it is. On Android, media3's
    * Transformer re-encodes it to square pixels or writes it across unchecked, so a copy never runs there.
    */
-  public data object NonSquarePixels : CopyBlocker
+  NonSquarePixels,
 
   /**
    * The source's codecs have no [VideoCodec] or [AudioCodec] member to name them by, so a copy
    * could not report what it wrote.
    */
-  public data object SourceCodecUnnameable : CopyBlocker
+  SourceCodecUnnameable,
 
   /**
    * This backend has no stream copy at all.
    */
-  public data object BackendCannotCopy : CopyBlocker
+  BackendCannotCopy,
 
   /**
    * The grade has to come down to SDR, which only a decode and re-encode can do.
    */
-  public data object GradeMustToneMap : CopyBlocker
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<CopyBlocker> =
-      listOf(
-        MultipleTracks,
-        MultipleClips,
-        CompositionHasEffects,
-        TrackHasEffects,
-        ClipHasEffects,
-        CompositionHasAudioEffects,
-        TrackHasAudioEffects,
-        ClipHasAudioEffects,
-        FrameRateSet,
-        VideoCodecNamed,
-        AudioCodecNamed,
-        HeightSet,
-        BitrateSet,
-        FrameResized,
-        AudioSpecChanged,
-        TrackStartsLate,
-        TrackDropsAStream,
-        ClipGainChanged,
-        TrackGainChanged,
-        CompositionGainChanged,
-        ClipSpeedChanged,
-        TrimNotOnSyncSample,
-        SourceUntimed,
-        MuxerRefusesSource,
-        NonSquarePixels,
-        SourceCodecUnnameable,
-        BackendCannotCopy,
-        GradeMustToneMap,
-      )
-  }
+  GradeMustToneMap,
 }

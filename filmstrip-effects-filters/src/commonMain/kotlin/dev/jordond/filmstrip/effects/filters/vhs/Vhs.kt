@@ -93,8 +93,6 @@ public class Vhs(
  *
  * An export always draws from composition time, so two exports of one edit match whichever is chosen. Thumbnails and
  * frames read out of an edit do the same.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class TapeClock {
   /**
@@ -115,7 +113,7 @@ public enum class TapeClock {
 /**
  * How long a VHS tape was stretched, and so how much picture detail it kept.
  *
- * The set is closed, so a `when` over it needs no `else`.
+ *
  *
  * @property lumaMHz The luma bandwidth, in megahertz.
  * @property chromaMHz The chroma bandwidth, in megahertz.

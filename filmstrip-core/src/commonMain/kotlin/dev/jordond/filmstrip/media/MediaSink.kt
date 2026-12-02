@@ -1,26 +1,11 @@
-@file:OptIn(ExperimentalObjCRefinement::class)
-
 package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.InternalFilmstripApi
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 
 /**
  * Defines where a media file should be exported to.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface MediaSink {
-  /**
-   * Returns this member's arm of [MediaSinkArm], the view filmstrip's own modules switch on.
-   */
-  @InternalFilmstripApi
-  @HiddenFromObjC
-  public fun arm(): MediaSinkArm
-
+public sealed interface MediaSink {
   /**
    * A file on disk.
    *
@@ -29,11 +14,7 @@ public interface MediaSink {
   @Poko
   public class Path(
     public val path: String,
-  ) : MediaSink {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): MediaSinkArm = MediaSinkArm.Path(this)
-  }
+  ) : MediaSink
 
   /**
    * A platform-native destination.
@@ -45,11 +26,7 @@ public interface MediaSink {
   @Poko
   public class Uri(
     public val uri: String,
-  ) : MediaSink {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): MediaSinkArm = MediaSinkArm.Uri(this)
-  }
+  ) : MediaSink
 
   /**
    * A library-chosen temporary location, reported back on
@@ -57,11 +34,7 @@ public interface MediaSink {
    *
    * The file belongs to the caller once the export finishes: filmstrip never deletes it.
    */
-  public data object Temporary : MediaSink {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): MediaSinkArm = MediaSinkArm.Temporary
-  }
+  public data object Temporary : MediaSink
 
   public companion object {
     /**
@@ -79,36 +52,4 @@ public interface MediaSink {
      */
     public fun temporary(): MediaSink = Temporary
   }
-}
-
-/**
- * The sealed view of [MediaSink] that filmstrip's own modules switch on, so a `when` over it lists every member.
- *
- * Each arm mirrors the member of [MediaSink] with the same name and is reached through [MediaSink.arm]. It shares no
- * supertype with [MediaSink], so a consumer's list of members still infers [MediaSink].
- */
-@InternalFilmstripApi
-@HiddenFromObjC
-public sealed interface MediaSinkArm {
-  /**
-   * The arm of [MediaSink.Path].
-   */
-  @InternalFilmstripApi
-  public class Path(
-    public val source: MediaSink.Path,
-  ) : MediaSinkArm
-
-  /**
-   * The arm of [MediaSink.Uri].
-   */
-  @InternalFilmstripApi
-  public class Uri(
-    public val source: MediaSink.Uri,
-  ) : MediaSinkArm
-
-  /**
-   * The arm of [MediaSink.Temporary].
-   */
-  @InternalFilmstripApi
-  public data object Temporary : MediaSinkArm
 }

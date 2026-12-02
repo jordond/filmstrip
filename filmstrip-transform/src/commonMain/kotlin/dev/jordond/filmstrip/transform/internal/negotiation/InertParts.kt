@@ -8,8 +8,6 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.carriesAudio
-import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.canonicalOrder
@@ -127,7 +125,7 @@ internal fun withoutInert(
       edit.tracks.none { it.start > Duration.ZERO } &&
       primary.clips.all { clip -> clipPlacement(clip, primary, framing, ask)?.leavesBars == false } &&
       edit.tracks.none { track ->
-        track.content.carriesVideo &&
+        track.content != TrackContent.Audio &&
           track.clips.any {
             ask.infos
               .getValue(it.source)
@@ -319,7 +317,7 @@ internal fun clipIsSilent(
 ): Boolean =
   !streams.keepAudio ||
     edit.audio == AudioSpec.Mute ||
-    !track.content.carriesAudio ||
+    track.content == TrackContent.Video ||
     track.audio == AudioLevel.Mute ||
     clip.audio == AudioLevel.Mute ||
     ask.infos.getValue(clip.source).audio == null

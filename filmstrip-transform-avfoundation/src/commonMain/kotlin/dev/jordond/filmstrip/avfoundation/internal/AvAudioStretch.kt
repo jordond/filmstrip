@@ -5,7 +5,6 @@ import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.audioFramesOf
-import dev.jordond.filmstrip.edit.carriesAudio
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
@@ -189,7 +188,7 @@ internal class StretchedAudio(
 
   private fun ResolvedComposition.clipsToRender(): List<ResolvedClip> =
     tracks
-      .filter { it.content.carriesAudio }
+      .filter { it.content != TrackContent.Video }
       .flatMap { it.clips }
       .filter { it.source.heldFor == null }
       .filter { it.speed != 1.0 || (bakesEffects && it.audioEffects.isNotEmpty()) }

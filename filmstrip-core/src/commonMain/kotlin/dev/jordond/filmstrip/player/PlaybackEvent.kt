@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player
 
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.Adjustment
 import kotlin.time.Duration
@@ -13,11 +12,8 @@ import kotlin.time.Duration
  * looping at the out point, auto-advance, analytics. Passive UI reads [PlayerState] instead.
  *
  * Delivered with no replay, so subscribe before issuing commands.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface PlaybackEvent {
+public sealed interface PlaybackEvent {
   /**
    * Playback reached the end of the composition.
    *
@@ -128,8 +124,6 @@ public interface PlaybackEvent {
  * An end of the span a shuttle may show.
  *
  * The span is the playback range when one is set, or the whole composition.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class ShuttleEdge {
   /**

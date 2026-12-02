@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.audioFramesOf
-import dev.jordond.filmstrip.edit.carriesAudio
 import dev.jordond.filmstrip.effect.FilterArgument
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -33,7 +32,7 @@ internal class AudioLowering(
   fun build(): String {
     val contributing =
       tracks.withIndex().filter { (_, track) ->
-        track.content.carriesAudio && track.clips.isNotEmpty()
+        track.content != TrackContent.Video && track.clips.isNotEmpty()
       }
     if (contributing.isEmpty()) return silence()
 

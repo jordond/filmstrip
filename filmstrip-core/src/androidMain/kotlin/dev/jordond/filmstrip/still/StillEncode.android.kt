@@ -66,14 +66,14 @@ internal fun compressFormatOf(
   format: StillFormat,
   sdkInt: Int,
 ): Bitmap.CompressFormat =
-  when (format.arm()) {
-    StillFormatArm.Png -> {
+  when (format) {
+    StillFormat.Png -> {
       Bitmap.CompressFormat.PNG
     }
-    StillFormatArm.Jpeg -> {
+    StillFormat.Jpeg -> {
       Bitmap.CompressFormat.JPEG
     }
-    StillFormatArm.Webp -> {
+    StillFormat.Webp -> {
       if (sdkInt >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
     }
   }

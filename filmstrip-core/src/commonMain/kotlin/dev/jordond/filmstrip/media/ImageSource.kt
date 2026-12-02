@@ -1,11 +1,7 @@
-@file:OptIn(ExperimentalObjCRefinement::class)
-
 package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 
 /**
  * A still image, either composited over video as a watermark or shown on the timeline in its own
@@ -14,18 +10,8 @@ import kotlin.native.HiddenFromObjC
  * A reference to an image rather than decoded pixels, so a composition holding one stays cheap to
  * copy and to compare. The backend decodes it when it renders. Construct one through the companion
  * factories, which are also what a Swift caller uses.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface ImageSource {
-  /**
-   * Returns this member's arm of [ImageSourceArm], the view filmstrip's own modules switch on.
-   */
-  @InternalFilmstripApi
-  @HiddenFromObjC
-  public fun arm(): ImageSourceArm
-
+public sealed interface ImageSource {
   /**
    * An image file on disk.
    *
@@ -34,11 +20,7 @@ public interface ImageSource {
   @Poko
   public class Path(
     public val path: String,
-  ) : ImageSource {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): ImageSourceArm = ImageSourceArm.Path(this)
-  }
+  ) : ImageSource
 
   /**
    * A platform URI or URL string.
@@ -49,11 +31,7 @@ public interface ImageSource {
   @Poko
   public class Uri(
     public val uri: String,
-  ) : ImageSource {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): ImageSourceArm = ImageSourceArm.Uri(this)
-  }
+  ) : ImageSource
 
   /**
    * Encoded image bytes, in any format the backend can decode.
@@ -63,11 +41,7 @@ public interface ImageSource {
   @Poko
   public class Bytes(
     @Poko.ReadArrayContent public val bytes: ByteArray,
-  ) : ImageSource {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): ImageSourceArm = ImageSourceArm.Bytes(this)
-  }
+  ) : ImageSource
 
   public companion object {
     /**
@@ -88,40 +62,6 @@ public interface ImageSource {
 }
 
 /**
- * The sealed view of [ImageSource] that filmstrip's own modules switch on, so a `when` over it lists every member.
- *
- * Each arm mirrors the member of [ImageSource] with the same name and is reached through [ImageSource.arm]. It shares
- * no supertype with [ImageSource], so a consumer's list of members still infers [ImageSource].
- */
-@InternalFilmstripApi
-@HiddenFromObjC
-public sealed interface ImageSourceArm {
-  /**
-   * The arm of [ImageSource.Path].
-   */
-  @InternalFilmstripApi
-  public class Path(
-    public val source: ImageSource.Path,
-  ) : ImageSourceArm
-
-  /**
-   * The arm of [ImageSource.Uri].
-   */
-  @InternalFilmstripApi
-  public class Uri(
-    public val source: ImageSource.Uri,
-  ) : ImageSourceArm
-
-  /**
-   * The arm of [ImageSource.Bytes].
-   */
-  @InternalFilmstripApi
-  public class Bytes(
-    public val source: ImageSource.Bytes,
-  ) : ImageSourceArm
-}
-
-/**
  * Renders an image source as a short string for an error message.
  *
  * A path or URI is itself, except a `data:` URI, whose payload is the picture. That one keeps its head and says how
@@ -129,21 +69,21 @@ public sealed interface ImageSourceArm {
  */
 @InternalFilmstripApi
 public fun ImageSource.describe(): String =
-  when (val arm = arm()) {
-    is ImageSourceArm.Path -> {
-      arm.source.path
+  when (val arm = this) {
+    is ImageSource.Path -> {
+      arm.path
     }
-    is ImageSourceArm.Uri -> {
-      if (arm.source.uri.isLongDataUri()) {
-        "${arm.source.uri.take(
+    is ImageSource.Uri -> {
+      if (arm.uri.isLongDataUri()) {
+        "${arm.uri.take(
           DATA_URI_HEAD,
-        )}... (${arm.source.uri.length} characters)"
+        )}... (${arm.uri.length} characters)"
       } else {
-        arm.source.uri
+        arm.uri
       }
     }
-    is ImageSourceArm.Bytes -> {
-      "bytes[${arm.source.bytes.size}]"
+    is ImageSource.Bytes -> {
+      "bytes[${arm.bytes.size}]"
     }
   }
 

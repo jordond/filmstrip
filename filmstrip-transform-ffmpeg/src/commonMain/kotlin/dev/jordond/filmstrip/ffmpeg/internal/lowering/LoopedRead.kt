@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.carriesAudio
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.export.ExportPath
@@ -216,7 +215,7 @@ internal fun ResolvedComposition.loopedAsks(): List<LoopedAsk> {
   val primary = tracks.firstOrNull() ?: return emptyList()
   if (path == ExportPath.Copy || audio == AudioSpec.AudioOnly) return emptyList()
   val frameRate = output.frameRate
-  val readsAudio = output.audioFormat != null && primary.content.carriesAudio
+  val readsAudio = output.audioFormat != null && primary.content != TrackContent.Video
   return primary.clips.groupBy { it.sourceIndex }.mapNotNull { (sourceIndex, passes) ->
     val clip = passes.first()
     val windows = passes.filter { it.pictureSlots(frameRate) > 0 }.map { it.readWindow(frameRate) }

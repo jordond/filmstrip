@@ -18,14 +18,12 @@ import kotlin.time.Duration
  * What this device will do with an edit, decided before any decoding, encoding or writing happens.
  *
  * Returned by [dev.jordond.filmstrip.Filmstrip.plan], and the only source of an [ExportPlan].
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface Verdict {
   /**
    * A verdict with a plan to export, either [Capable] or [Degraded].
    *
-   * The set is closed, so a `when` over it needs no `else`.
+   *
    *
    * @property plan What will run.
    */
@@ -109,30 +107,27 @@ public class Adjustment
  * Not every kind needs to reach the user. [HdrToneMapped] and [EffectDropped] change how the output looks next to the
  * preview the user just watched, [AudioDropped] takes away audio the composition has, and [ColorSpaceChanged] can
  * change it on a color-managed player, so surface those.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface AdjustmentKind {
+public enum class AdjustmentKind {
   /**
    * The requested codec was unavailable and a different one was chosen.
    */
-  public data object CodecFallback : AdjustmentKind
+  CodecFallback,
 
   /**
    * Above the encoder's maximum, or odd dimensions rounded to even.
    */
-  public data object ResolutionClamped : AdjustmentKind
+  ResolutionClamped,
 
   /**
    * Above the encoder's bitrate ceiling.
    */
-  public data object BitrateClamped : AdjustmentKind
+  BitrateClamped,
 
   /**
    * Above what the encoder accepts, or above the source's own rate.
    */
-  public data object FrameRateClamped : AdjustmentKind
+  FrameRateClamped,
 
   /**
    * A grade could not be kept, so it was brought down to SDR.
@@ -141,12 +136,12 @@ public interface AdjustmentKind {
    * grade describes the output. Asking for [HdrMode.ToneMapToSdr] reports nothing here, since that
    * got what it asked for.
    */
-  public data object HdrToneMapped : AdjustmentKind
+  HdrToneMapped,
 
   /**
    * A resolver returned a degraded realisation of an effect.
    */
-  public data object EffectApproximated : AdjustmentKind
+  EffectApproximated,
 
   /**
    * An effect was removed because this device cannot run it.
@@ -154,7 +149,7 @@ public interface AdjustmentKind {
    * Only carried by [Verdict.Incapable.withoutUnsupported], and by the [ExportStatus.Success] of an
    * export that ran its plan.
    */
-  public data object EffectDropped : AdjustmentKind
+  EffectDropped,
 
   /**
    * The composition has audio to hear and the output is written without it.
@@ -164,12 +159,12 @@ public interface AdjustmentKind {
    * or with every clip at [dev.jordond.filmstrip.edit.AudioLevel.Mute], reports nothing here, and neither does a spec
    * asking for [AudioCodec.None].
    */
-  public data object AudioDropped : AdjustmentKind
+  AudioDropped,
 
   /**
    * A hardware path was unavailable and a slower one was substituted.
    */
-  public data object SoftwareFallback : AdjustmentKind
+  SoftwareFallback,
 
   /**
    * The file records a different color space than was asked for, because the encoder was measured converting into
@@ -178,7 +173,7 @@ public interface AdjustmentKind {
    * The colors decode as authored through the recorded matrix. A color-managed player can still show them a shade
    * apart where the recorded primaries differ from the requested ones.
    */
-  public data object ColorSpaceChanged : AdjustmentKind
+  ColorSpaceChanged,
 
   /**
    * Key frames a player can start decoding from sit further apart than [ExportSpec.keyFrameInterval] asked, because
@@ -187,27 +182,7 @@ public interface AdjustmentKind {
    * Every frame still decodes and plays. A seek lands on the frame asked for, though a player may decode from further
    * back to reach it, and a cut copied from the file can only start on one of those key frames.
    */
-  public data object KeyFrameIntervalClamped : AdjustmentKind
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<AdjustmentKind> =
-      listOf(
-        CodecFallback,
-        ResolutionClamped,
-        BitrateClamped,
-        FrameRateClamped,
-        HdrToneMapped,
-        EffectApproximated,
-        EffectDropped,
-        AudioDropped,
-        SoftwareFallback,
-        ColorSpaceChanged,
-        KeyFrameIntervalClamped,
-      )
-  }
+  KeyFrameIntervalClamped,
 }
 
 /**
@@ -343,30 +318,20 @@ public class PlannedEffect
 
 /**
  * Which path an export will take.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface ExportPath {
+public enum class ExportPath {
   /**
    * No re-encode at all. Near-instant, and the video is bit-for-bit the source.
    */
-  public data object Copy : ExportPath
+  Copy,
 
   /**
    * Re-encode only what the trim requires, and stream-copy the rest.
    */
-  public data object TrimOptimized : ExportPath
+  TrimOptimized,
 
   /**
    * A full decode, effect and re-encode pass.
    */
-  public data object Transcode : ExportPath
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<ExportPath> = listOf(Copy, TrimOptimized, Transcode)
-  }
+  Transcode,
 }

@@ -42,16 +42,16 @@ internal fun osdStateAt(
   val lines =
     spec.elements.map { element ->
       val runs =
-        when (val arm = element.arm()) {
-          is OsdElementArm.Rec -> listOf(OsdRun(OsdFont.RECORD.toString(), recordColour(blink)), text(" REC"))
-          is OsdElementArm.Transport -> transportRuns(arm.source.mode)
-          is OsdElementArm.Date -> listOf(text(dateText(spec.recordedAt.plusSeconds(wholeSeconds), arm.source.style)))
-          is OsdElementArm.Clock -> listOf(text(clockText(spec.recordedAt.plusSeconds(wholeSeconds), arm.source.style)))
-          is OsdElementArm.Counter -> counterRuns(arm.source, micros, frameRate)
-          is OsdElementArm.Battery -> listOf(batteryRun(arm.source, blink))
-          is OsdElementArm.Tape -> listOf(text(arm.source.speed.label))
-          is OsdElementArm.Label -> listOf(text(arm.source.text))
-          is OsdElementArm.Stamp -> listOf(stampRun(spec.recordedAt.plusSeconds(wholeSeconds)))
+        when (val arm = element) {
+          is OsdElement.Rec -> listOf(OsdRun(OsdFont.RECORD.toString(), recordColour(blink)), text(" REC"))
+          is OsdElement.Transport -> transportRuns(arm.mode)
+          is OsdElement.Date -> listOf(text(dateText(spec.recordedAt.plusSeconds(wholeSeconds), arm.style)))
+          is OsdElement.Clock -> listOf(text(clockText(spec.recordedAt.plusSeconds(wholeSeconds), arm.style)))
+          is OsdElement.Counter -> counterRuns(arm, micros, frameRate)
+          is OsdElement.Battery -> listOf(batteryRun(arm, blink))
+          is OsdElement.Tape -> listOf(text(arm.speed.label))
+          is OsdElement.Label -> listOf(text(arm.text))
+          is OsdElement.Stamp -> listOf(stampRun(spec.recordedAt.plusSeconds(wholeSeconds)))
         }
       OsdLine(element.corner, runs)
     }

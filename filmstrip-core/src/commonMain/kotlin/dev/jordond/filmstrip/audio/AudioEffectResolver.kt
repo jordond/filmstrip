@@ -47,8 +47,6 @@ public class AudioAttributes
 
 /**
  * The outcome of asking one resolver to realize one audio spec.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface AudioEffectResolution {
   /**

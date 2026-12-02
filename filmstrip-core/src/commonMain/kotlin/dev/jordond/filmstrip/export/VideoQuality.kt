@@ -7,8 +7,6 @@ package dev.jordond.filmstrip.export
  * [OutputFormat.bitrate] reports. The reference rate is 3 Mbps for a 1080p H.264 frame at 30 fps, and it scales with
  * the frame's pixel count, the codec and any frame rate above 30. A transcode that names neither a bitrate nor a tier
  * runs at [High].
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class VideoQuality {
   /**

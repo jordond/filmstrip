@@ -22,7 +22,6 @@ import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
-import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
 import dev.jordond.filmstrip.media.trackCodecOf
@@ -277,22 +276,22 @@ public class BrowserExportEngine internal constructor(
     to: MediaSink,
     extension: String,
   ): MediaSink =
-    when (val arm = to.arm()) {
-      is MediaSinkArm.Uri -> {
+    when (val arm = to) {
+      is MediaSink.Uri -> {
         MediaSink.Uri(file.objectUrl())
       }
-      is MediaSinkArm.Path -> {
+      is MediaSink.Path -> {
         // A browser has no directories to write into, so only the last segment survives, as the name the download is
         // saved under. That is the browser's limit, and it is why the parent is never checked here the way
         // sinkParentRefusal checks it on every backend with a filesystem.
         file.download(
-          arm.source.path
+          arm.path
             .substringAfterLast('/')
-            .ifBlank { arm.source.path },
+            .ifBlank { arm.path },
         )
         to
       }
-      is MediaSinkArm.Temporary -> {
+      is MediaSink.Temporary -> {
         val name = "filmstrip-export-${Date.now().toLong()}.$extension"
         file.download(name)
         MediaSink.Path(name)

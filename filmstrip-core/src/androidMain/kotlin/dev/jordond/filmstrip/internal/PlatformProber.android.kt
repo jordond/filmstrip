@@ -16,7 +16,6 @@ import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.VideoTrackInfo
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.displaySizeOf
@@ -36,19 +35,19 @@ import kotlin.time.Duration.Companion.milliseconds
 
 internal actual class PlatformProber actual constructor() {
   actual suspend fun read(source: MediaSource): SourceRead =
-    when (val arm = source.arm()) {
+    when (val arm = source) {
       // A still carries no container to open, and the retriever throws a bare RuntimeException on
       // an image file, so this is answered from the image's own header instead.
-      is MediaSourceArm.Image -> {
-        probeImage(arm.source).toSourceRead()
+      is MediaSource.Image -> {
+        probeImage(arm).toSourceRead()
       }
-      is MediaSourceArm.Solid -> {
-        probeSolid(arm.source).toSourceRead()
+      is MediaSource.Solid -> {
+        probeSolid(arm).toSourceRead()
       }
-      is MediaSourceArm.Path -> {
-        source.readContainer { setDataSource(arm.source.path) }
+      is MediaSource.Path -> {
+        source.readContainer { setDataSource(arm.path) }
       }
-      is MediaSourceArm.Uri -> {
+      is MediaSource.Uri -> {
         // A content:// URI resolves through the app's ContentResolver.
         val android = FilmstripContext.get()
         if (android == null) {
@@ -56,13 +55,13 @@ internal actual class PlatformProber actual constructor() {
             FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT),
           )
         } else {
-          source.readContainer { setDataSource(android, Uri.parse(arm.source.uri)) }
+          source.readContainer { setDataSource(android, Uri.parse(arm.uri)) }
         }
       }
       // The retriever opens a path, so the buffer is written to the cache and probed as the file it
       // landed on. The export that follows finds the same file rather than writing its own.
-      is MediaSourceArm.Bytes -> {
-        when (val cached = arm.source.cached()) {
+      is MediaSource.Bytes -> {
+        when (val cached = arm.cached()) {
           is Cached.Failed -> SourceRead.Failed(cached.error)
           is Cached.Written -> read(MediaSource.Path(cached.file.path))
         }
@@ -131,17 +130,17 @@ internal actual class PlatformProber actual constructor() {
   private fun MediaSource.tracks(): TrackRead {
     val extractor = MediaExtractor()
     return try {
-      when (val arm = arm()) {
-        is MediaSourceArm.Path -> {
-          extractor.setDataSource(arm.source.path)
+      when (val arm = this) {
+        is MediaSource.Path -> {
+          extractor.setDataSource(arm.path)
         }
-        is MediaSourceArm.Uri -> {
+        is MediaSource.Uri -> {
           val context = FilmstripContext.get() ?: return TrackRead.Skipped
-          extractor.setDataSource(context, Uri.parse(arm.source.uri), null)
+          extractor.setDataSource(context, Uri.parse(arm.uri), null)
         }
         // A still names no container, and bytes reach the extractor as the path they were cached
         // to rather than as themselves.
-        is MediaSourceArm.Bytes, is MediaSourceArm.Image, is MediaSourceArm.Solid -> {
+        is MediaSource.Bytes, is MediaSource.Image, is MediaSource.Solid -> {
           return TrackRead.Skipped
         }
       }
@@ -174,20 +173,20 @@ internal actual class PlatformProber actual constructor() {
    */
   private suspend fun MediaSource.movieHeaders(): MovieHeaders =
     try {
-      when (val arm = arm()) {
-        is MediaSourceArm.Path -> {
-          FileInputStream(arm.source.path).channel.use { it.movieHeaders(start = 0, length = it.size()) }
+      when (val arm = this) {
+        is MediaSource.Path -> {
+          FileInputStream(arm.path).channel.use { it.movieHeaders(start = 0, length = it.size()) }
         }
-        is MediaSourceArm.Uri -> {
+        is MediaSource.Uri -> {
           val android = FilmstripContext.get() ?: return MovieHeaders.None
           val asset =
-            android.contentResolver.openAssetFileDescriptor(Uri.parse(arm.source.uri), "r") ?: return MovieHeaders.None
+            android.contentResolver.openAssetFileDescriptor(Uri.parse(arm.uri), "r") ?: return MovieHeaders.None
           ParcelFileDescriptor.AutoCloseInputStream(asset.parcelFileDescriptor).channel.use {
             val length = asset.declaredLength.takeIf { it != AssetFileDescriptor.UNKNOWN_LENGTH }
             it.movieHeaders(asset.startOffset, length ?: (it.size() - asset.startOffset))
           }
         }
-        is MediaSourceArm.Bytes, is MediaSourceArm.Image, is MediaSourceArm.Solid -> {
+        is MediaSource.Bytes, is MediaSource.Image, is MediaSource.Solid -> {
           MovieHeaders.None
         }
       }

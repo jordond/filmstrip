@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.PlaneLanes
 import dev.jordond.filmstrip.geometry.Fill
-import dev.jordond.filmstrip.geometry.FillArm
 
 // Renders the filter vocabulary in filmstrip-core into the text a filter graph is written in.
 
@@ -24,9 +23,9 @@ internal fun List<FilterNode>.render(): String = joinToString(",") { it.render()
 internal fun fillColor(fill: Fill): String = renderColor(fillArgb(fill))
 
 internal fun fillArgb(fill: Fill): Int =
-  when (val arm = fill.arm()) {
-    is FillArm.Solid -> arm.source.color
-    is FillArm.Blurred -> BLACK
+  when (val arm = fill) {
+    is Fill.Solid -> arm.color
+    is Fill.Blurred -> BLACK
   }
 
 private fun renderColor(argb: Int): String = "0x" + (argb and 0xFFFFFF).toString(16).padStart(HEX_DIGITS, '0')

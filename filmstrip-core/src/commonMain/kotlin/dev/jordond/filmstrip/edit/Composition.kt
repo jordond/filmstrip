@@ -222,6 +222,30 @@ public class Track(
 }
 
 /**
+ * Which media streams a track contributes to the output.
+ *
+ * A music bed is [Audio], and anything read straight from a camera roll is [AudioAndVideo]. Only the primary track
+ * may carry video, so a later track set to [Video] or [AudioAndVideo] is refused at plan time. Selecting one here
+ * drops the other before mixing, rather than muting it.
+ */
+public enum class TrackContent {
+  /**
+   * Audio only. Video from these clips is never decoded.
+   */
+  Audio,
+
+  /**
+   * Video only. Audio from these clips is never decoded.
+   */
+  Video,
+
+  /**
+   * Both, which is what a plain video clip contributes.
+   */
+  AudioAndVideo,
+}
+
+/**
  * One source contributing a time range to a track.
  *
  * Clip effects run before track effects, which run before composition effects. All three are sorted

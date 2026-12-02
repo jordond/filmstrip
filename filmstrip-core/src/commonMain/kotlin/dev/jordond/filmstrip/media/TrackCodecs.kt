@@ -24,14 +24,14 @@ public fun trackCodecOf(name: String): TrackCodec = TrackCodec(name = name, kind
  */
 @InternalFilmstripApi
 public fun videoCodecOf(kind: CodecKind): VideoCodec? =
-  when (kind.arm()) {
-    CodecKindArm.H264 -> VideoCodec.H264
-    CodecKindArm.Hevc -> VideoCodec.Hevc
-    CodecKindArm.Vp8 -> VideoCodec.Vp8
-    CodecKindArm.Vp9 -> VideoCodec.Vp9
-    CodecKindArm.Av1 -> VideoCodec.Av1
-    CodecKindArm.Aac, CodecKindArm.Opus, CodecKindArm.Vorbis -> null
-    CodecKindArm.Flac, CodecKindArm.Mp3, CodecKindArm.Pcm, CodecKindArm.Other -> null
+  when (kind) {
+    CodecKind.H264 -> VideoCodec.H264
+    CodecKind.Hevc -> VideoCodec.Hevc
+    CodecKind.Vp8 -> VideoCodec.Vp8
+    CodecKind.Vp9 -> VideoCodec.Vp9
+    CodecKind.Av1 -> VideoCodec.Av1
+    CodecKind.Aac, CodecKind.Opus, CodecKind.Vorbis -> null
+    CodecKind.Flac, CodecKind.Mp3, CodecKind.Pcm, CodecKind.Other -> null
   }
 
 /**
@@ -42,14 +42,14 @@ public fun videoCodecOf(kind: CodecKind): VideoCodec? =
  */
 @InternalFilmstripApi
 public fun audioCodecOf(kind: CodecKind): AudioCodec? =
-  when (kind.arm()) {
-    CodecKindArm.Aac -> AudioCodec.Aac
-    CodecKindArm.Opus -> AudioCodec.Opus
-    CodecKindArm.Vorbis -> AudioCodec.Vorbis
-    CodecKindArm.Flac -> AudioCodec.Flac
-    CodecKindArm.Mp3 -> AudioCodec.Mp3
-    CodecKindArm.H264, CodecKindArm.Hevc, CodecKindArm.Vp8 -> null
-    CodecKindArm.Vp9, CodecKindArm.Av1, CodecKindArm.Pcm, CodecKindArm.Other -> null
+  when (kind) {
+    CodecKind.Aac -> AudioCodec.Aac
+    CodecKind.Opus -> AudioCodec.Opus
+    CodecKind.Vorbis -> AudioCodec.Vorbis
+    CodecKind.Flac -> AudioCodec.Flac
+    CodecKind.Mp3 -> AudioCodec.Mp3
+    CodecKind.H264, CodecKind.Hevc, CodecKind.Vp8 -> null
+    CodecKind.Vp9, CodecKind.Av1, CodecKind.Pcm, CodecKind.Other -> null
   }
 
 /**

@@ -3,7 +3,6 @@
 package dev.jordond.filmstrip.webcodecs.internal.render
 
 import dev.jordond.filmstrip.geometry.Fill
-import dev.jordond.filmstrip.geometry.FillArm
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.webcodecs.internal.BrowserExportFailure
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
@@ -95,19 +94,19 @@ internal fun compositorOf(
  * [compositorLightOf] puts it, which is the same place an overlay texel of that color lands.
  */
 private fun Fill.clearColor(transfer: HdrTransfer?): FloatArray =
-  when (val arm = arm()) {
-    is FillArm.Solid -> {
+  when (val arm = this) {
+    is Fill.Solid -> {
       if (transfer == null) {
         floatArrayOf(
-          ((arm.source.color shr RED_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
-          ((arm.source.color shr GREEN_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
-          (arm.source.color and BYTE_MASK) / MAX_CHANNEL,
+          ((arm.color shr RED_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
+          ((arm.color shr GREEN_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
+          (arm.color and BYTE_MASK) / MAX_CHANNEL,
         )
       } else {
-        authoredCompositorLightOf(arm.source.color)
+        authoredCompositorLightOf(arm.color)
       }
     }
-    is FillArm.Blurred -> {
+    is Fill.Blurred -> {
       floatArrayOf(0f, 0f, 0f)
     }
   }

@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.animated.FrameSamples
 import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
@@ -74,10 +73,10 @@ internal fun ImageSource.encoded(): ByteArray? = encodedRead().bytes
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): HeldBytes {
   val url =
-    when (val arm = arm()) {
-      is ImageSourceArm.Path -> NSURL.fileURLWithPath(arm.source.path)
-      is ImageSourceArm.Uri -> NSURL.URLWithString(arm.source.uri)
-      is ImageSourceArm.Bytes -> return HeldBytes(arm.source.bytes)
+    when (val arm = this) {
+      is ImageSource.Path -> NSURL.fileURLWithPath(arm.path)
+      is ImageSource.Uri -> NSURL.URLWithString(arm.uri)
+      is ImageSource.Bytes -> return HeldBytes(arm.bytes)
     } ?: return HeldBytes(null)
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   if ((url.fileLength() ?: 0L) > ceiling) return tooLarge

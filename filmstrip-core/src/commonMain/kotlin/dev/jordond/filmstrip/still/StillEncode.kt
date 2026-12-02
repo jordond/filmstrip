@@ -5,7 +5,6 @@ import dev.jordond.filmstrip.geometry.MAX_STILL_FRAME
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
 import dev.jordond.filmstrip.media.MediaSink
-import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.sinkParentRefusal
 import kotlinx.io.IOException
@@ -60,10 +59,10 @@ internal val StillSpec.qualityFraction: Double
  */
 internal val StillFormat.mimeType: String
   get() =
-    when (arm()) {
-      StillFormatArm.Png -> "image/png"
-      StillFormatArm.Jpeg -> "image/jpeg"
-      StillFormatArm.Webp -> "image/webp"
+    when (this) {
+      StillFormat.Png -> "image/png"
+      StillFormat.Jpeg -> "image/jpeg"
+      StillFormat.Webp -> "image/webp"
     }
 
 /**
@@ -71,10 +70,10 @@ internal val StillFormat.mimeType: String
  */
 internal val StillFormat.fileExtension: String
   get() =
-    when (arm()) {
-      StillFormatArm.Png -> "png"
-      StillFormatArm.Jpeg -> "jpg"
-      StillFormatArm.Webp -> "webp"
+    when (this) {
+      StillFormat.Png -> "png"
+      StillFormat.Jpeg -> "jpg"
+      StillFormat.Webp -> "webp"
     }
 
 /**
@@ -159,16 +158,16 @@ internal inline fun writeStillToFiles(
   temporaryPath: () -> String,
   writeUri: (uri: String) -> StillWrite,
 ): StillWrite =
-  when (val arm = to.arm()) {
-    is MediaSinkArm.Path -> {
-      writeStillFile(bytes, arm.source.path, to)
+  when (val arm = to) {
+    is MediaSink.Path -> {
+      writeStillFile(bytes, arm.path, to)
     }
-    is MediaSinkArm.Temporary -> {
+    is MediaSink.Temporary -> {
       val path = temporaryPath()
       writeStillFile(bytes, path, MediaSink.Path(path))
     }
-    is MediaSinkArm.Uri -> {
-      writeUri(arm.source.uri)
+    is MediaSink.Uri -> {
+      writeUri(arm.uri)
     }
   }
 

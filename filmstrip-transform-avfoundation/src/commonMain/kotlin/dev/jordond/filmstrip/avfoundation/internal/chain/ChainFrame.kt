@@ -5,7 +5,6 @@ import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.effects.spatial.blurredOnSignal
 import dev.jordond.filmstrip.geometry.Fill
-import dev.jordond.filmstrip.geometry.FillArm
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
@@ -196,9 +195,9 @@ internal fun CIImage.fillImage(
   transfer: HdrTransfer?,
   colorSpace: ColorSpace,
 ): CIImage =
-  when (val arm = fill.arm()) {
-    is FillArm.Solid -> CIImage(color = fillCIColor(arm.source.color, transfer))
-    is FillArm.Blurred -> blurredCover(size, arm.source, transfer, colorSpace)
+  when (val arm = fill) {
+    is Fill.Solid -> CIImage(color = fillCIColor(arm.color, transfer))
+    is Fill.Blurred -> blurredCover(size, arm, transfer, colorSpace)
   }
 
 /**

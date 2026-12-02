@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.filekit
 
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
-import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.MediaSource
 import io.github.vinceglb.filekit.PlatformFile
 
@@ -18,10 +17,10 @@ import io.github.vinceglb.filekit.PlatformFile
  *   location. Read the resolved path off `ExportStatus.Success.output` instead.
  */
 public fun MediaSink.toPlatformFile(): PlatformFile =
-  when (val arm = arm()) {
-    is MediaSinkArm.Path -> platformFileAt(arm.source.path)
-    is MediaSinkArm.Uri -> platformFileOf(arm.source.uri)
-    is MediaSinkArm.Temporary -> error("A temporary sink has no location until the export resolves it.")
+  when (val arm = this) {
+    is MediaSink.Path -> platformFileAt(arm.path)
+    is MediaSink.Uri -> platformFileOf(arm.uri)
+    is MediaSink.Temporary -> error("A temporary sink has no location until the export resolves it.")
   }
 
 internal expect fun platformFileAt(path: String): PlatformFile

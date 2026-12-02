@@ -10,7 +10,6 @@ import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.YcbcrCoding
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.PictureContainer
 import dev.jordond.filmstrip.picture.PictureCrop
@@ -139,15 +138,15 @@ internal fun ImageSource.encoded(
   context: Context?,
   ceiling: Long = PICTURE_PEAK_CEILING,
 ): EncodedPicture =
-  when (val arm = arm()) {
-    is ImageSourceArm.Path -> {
-      fileRead(arm.source.path, ceiling)
+  when (val arm = this) {
+    is ImageSource.Path -> {
+      fileRead(arm.path, ceiling)
     }
-    is ImageSourceArm.Bytes -> {
-      EncodedPicture.Read(arm.source.bytes)
+    is ImageSource.Bytes -> {
+      EncodedPicture.Read(arm.bytes)
     }
-    is ImageSourceArm.Uri -> {
-      val parsed = runCatching { arm.source.uri.toUri() }.getOrNull()
+    is ImageSource.Uri -> {
+      val parsed = runCatching { arm.uri.toUri() }.getOrNull()
       when {
         parsed == null -> {
           EncodedPicture.Unread(UnreadablePicture)

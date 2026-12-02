@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.probeSolid
 
@@ -17,14 +16,14 @@ internal actual class PlatformProber actual constructor() {
   actual suspend fun read(source: MediaSource): SourceRead = answer(source).toSourceRead()
 
   private suspend fun answer(source: MediaSource): ProbeResult =
-    when (val arm = source.arm()) {
-      is MediaSourceArm.Image -> {
-        probeImage(arm.source)
+    when (val arm = source) {
+      is MediaSource.Image -> {
+        probeImage(arm)
       }
-      is MediaSourceArm.Solid -> {
-        probeSolid(arm.source)
+      is MediaSource.Solid -> {
+        probeSolid(arm)
       }
-      is MediaSourceArm.Path, is MediaSourceArm.Uri, is MediaSourceArm.Bytes -> {
+      is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
         ProbeResult.Failure(
           FilmstripError.BackendMissing(
             artifact = EXPORT_BACKEND.artifact,

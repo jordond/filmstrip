@@ -179,10 +179,10 @@ private fun COpaquePointer.asDictionary(): CFDictionaryRef = reinterpret()
 
 private val StillFormat.uti: String
   get() =
-    when (arm()) {
-      StillFormatArm.Png -> "public.png"
-      StillFormatArm.Jpeg -> "public.jpeg"
-      StillFormatArm.Webp -> "org.webmproject.webp"
+    when (this) {
+      StillFormat.Png -> "public.png"
+      StillFormat.Jpeg -> "public.jpeg"
+      StillFormat.Webp -> "org.webmproject.webp"
     }
 
 private fun noContext(size: Size) =

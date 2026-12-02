@@ -7,7 +7,6 @@ import dev.jordond.filmstrip.internal.awaitCatching
 import dev.jordond.filmstrip.internal.sampleTableOverrunOf
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.audioTrackIdOf
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.movieAudioTrackIdsOf
@@ -352,28 +351,28 @@ internal class SourceReader(
       firstSampleOf: suspend (VideoSampleSink) -> VideoSample? = ::firstSampleAtStart,
     ): SourceReader? =
       try {
-        when (val arm = source.arm()) {
-          is MediaSourceArm.Uri -> {
+        when (val arm = source) {
+          is MediaSource.Uri -> {
             SourceReader(
-              Input(inputOptions(UrlSource(arm.source.uri))),
-              { headerBytesOf(arm.source.uri) },
+              Input(inputOptions(UrlSource(arm.uri))),
+              { headerBytesOf(arm.uri) },
               tenBitDeadline,
               firstSampleOf,
             )
           }
-          is MediaSourceArm.Bytes -> {
+          is MediaSource.Bytes -> {
             SourceReader(
-              Input(inputOptions(BufferSource(arm.source.bytes.toUint8Array()))),
-              { headerBytesOf(arm.source.bytes) },
+              Input(inputOptions(BufferSource(arm.bytes.toUint8Array()))),
+              { headerBytesOf(arm.bytes) },
               tenBitDeadline,
               firstSampleOf,
             )
           }
-          is MediaSourceArm.Path -> {
+          is MediaSource.Path -> {
             null
           }
           // A still has no container for the demuxer to open.
-          is MediaSourceArm.Image, is MediaSourceArm.Solid -> {
+          is MediaSource.Image, is MediaSource.Solid -> {
             null
           }
         }

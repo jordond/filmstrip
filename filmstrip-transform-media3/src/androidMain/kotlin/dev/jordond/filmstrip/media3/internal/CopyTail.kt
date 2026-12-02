@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.media3.internal
 import android.media.MediaFormat
 import androidx.media3.inspector.MediaExtractorCompat
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
@@ -28,7 +27,7 @@ import kotlin.time.Duration.Companion.microseconds
  */
 internal suspend fun ResolvedComposition.copiedVideoEnd(): Duration? {
   if (path != ExportPath.Copy) return null
-  val track = tracks.lastOrNull { it.content.carriesVideo } ?: return null
+  val track = tracks.lastOrNull { it.content != TrackContent.Audio } ?: return null
   val last = track.clips.lastOrNull() ?: return null
   val sourceEnd = videoTrackEndOf(last.source, last.end) ?: return null
   if (last.end < sourceEnd || sourceEnd <= last.start) return null

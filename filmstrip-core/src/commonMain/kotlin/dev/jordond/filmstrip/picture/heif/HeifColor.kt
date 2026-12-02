@@ -7,7 +7,6 @@ import dev.jordond.filmstrip.color.Icc
 import dev.jordond.filmstrip.color.YcbcrCoding
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
-import dev.jordond.filmstrip.media.CodecKindArm
 import dev.jordond.filmstrip.picture.EmbeddedColor
 import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.picture.PictureOrientation
@@ -282,19 +281,19 @@ private class HeifPrimary(
     codec: CodecKind,
     file: ByteView,
   ): CodestreamSignal? =
-    when (codec.arm()) {
-      CodecKindArm.Hevc -> firstSps(file)?.signal
-      CodecKindArm.Av1 -> sequenceHeader(file)?.signal
-      CodecKindArm.H264,
-      CodecKindArm.Vp8,
-      CodecKindArm.Vp9,
-      CodecKindArm.Aac,
-      CodecKindArm.Opus,
-      CodecKindArm.Vorbis,
-      CodecKindArm.Flac,
-      CodecKindArm.Mp3,
-      CodecKindArm.Pcm,
-      CodecKindArm.Other,
+    when (codec) {
+      CodecKind.Hevc -> firstSps(file)?.signal
+      CodecKind.Av1 -> sequenceHeader(file)?.signal
+      CodecKind.H264,
+      CodecKind.Vp8,
+      CodecKind.Vp9,
+      CodecKind.Aac,
+      CodecKind.Opus,
+      CodecKind.Vorbis,
+      CodecKind.Flac,
+      CodecKind.Mp3,
+      CodecKind.Pcm,
+      CodecKind.Other,
       -> null
     }
 

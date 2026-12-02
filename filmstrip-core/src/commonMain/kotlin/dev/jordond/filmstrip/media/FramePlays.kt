@@ -4,8 +4,6 @@ import dev.drewhamilton.poko.Poko
 
 /**
  * How many times a sequence of frames plays through before it holds its last frame.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface FramePlays {
   /**

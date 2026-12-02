@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.effect
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 
 /**
@@ -51,8 +50,6 @@ public fun interface EffectResolver {
 
 /**
  * The outcome of asking one resolver to realize one spec.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface EffectResolution {
   /**
@@ -136,60 +133,41 @@ public class Degradation(
 
 /**
  * Why a resolution is [EffectResolution.Degraded] rather than exact.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface DegradationReason {
+public enum class DegradationReason {
   /**
    * Reduced numeric precision, such as fp16 where fp32 was asked for.
    */
-  public data object PrecisionReduced : DegradationReason
+  PrecisionReduced,
 
   /**
    * A different algorithm with the same intent, such as a separable blur for a true Gaussian.
    */
-  public data object ApproximateAlgorithm : DegradationReason
+  ApproximateAlgorithm,
 
   /**
    * Clamped to the platform's maximum texture size.
    */
-  public data object ResolutionClamped : DegradationReason
+  ResolutionClamped,
 
   /**
    * Converted between color spaces, including HDR tone-mapped to SDR.
    */
-  public data object ColorSpaceConverted : DegradationReason
+  ColorSpaceConverted,
 
   /**
    * No GPU path was available and a CPU implementation was substituted.
    */
-  public data object SoftwareFallback : DegradationReason
+  SoftwareFallback,
 
   /**
    * A cheaper kernel was chosen to hold the preview's frame budget. Preview only.
    */
-  public data object RealtimeApproximation : DegradationReason
+  RealtimeApproximation,
 
   /**
    * The alpha a picture's file carries was not read, so the picture draws opaque. The color still lands as the file
    * stores it.
    */
-  public data object AlphaDiscarded : DegradationReason
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<DegradationReason> =
-      listOf(
-        PrecisionReduced,
-        ApproximateAlgorithm,
-        ResolutionClamped,
-        ColorSpaceConverted,
-        SoftwareFallback,
-        RealtimeApproximation,
-        AlphaDiscarded,
-      )
-  }
+  AlphaDiscarded,
 }

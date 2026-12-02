@@ -12,7 +12,6 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.ffmpeg.internal.process.probeDeadline
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.filePathOf
 import dev.jordond.filmstrip.picture.heif.HeifAlpha
 import dev.jordond.filmstrip.picture.heif.UnturnedHeif
@@ -374,10 +373,10 @@ private fun assemblyOf(
 
 // The file path [image] names, a URI read as the file it names, or null for bytes handed over as bytes.
 private fun pathOf(image: ImageSource): String? =
-  when (val arm = image.arm()) {
-    is ImageSourceArm.Path -> arm.source.path
-    is ImageSourceArm.Uri -> filePathOf(arm.source.uri) ?: arm.source.uri
-    is ImageSourceArm.Bytes -> null
+  when (val arm = image) {
+    is ImageSource.Path -> arm.path
+    is ImageSource.Uri -> filePathOf(arm.uri) ?: arm.uri
+    is ImageSource.Bytes -> null
   }
 
 // The encoded bytes of [image], or null when this process cannot read them.

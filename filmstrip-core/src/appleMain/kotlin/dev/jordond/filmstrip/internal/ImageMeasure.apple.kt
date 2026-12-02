@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.internal
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.ImageSourceArm
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -78,10 +77,10 @@ private fun CGImageSourceRef.formatName(): String {
 
 @OptIn(ExperimentalForeignApi::class)
 private fun ImageSource.openImageSource(): CGImageSourceRef? =
-  when (val arm = arm()) {
-    is ImageSourceArm.Path -> NSURL.fileURLWithPath(arm.source.path).openImageSource()
-    is ImageSourceArm.Uri -> NSURL.URLWithString(arm.source.uri)?.openImageSource()
-    is ImageSourceArm.Bytes -> arm.source.bytes.openImageSource()
+  when (val arm = this) {
+    is ImageSource.Path -> NSURL.fileURLWithPath(arm.path).openImageSource()
+    is ImageSource.Uri -> NSURL.URLWithString(arm.uri)?.openImageSource()
+    is ImageSource.Bytes -> arm.bytes.openImageSource()
   }
 
 @OptIn(ExperimentalForeignApi::class)

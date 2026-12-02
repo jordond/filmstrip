@@ -4,8 +4,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.carriesAudio
-import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.media.MediaSource
@@ -86,7 +84,7 @@ internal suspend fun ResolvedComposition.readClips(ownsAudioSpeed: Boolean): Med
     if (audio == AudioSpec.AudioOnly) return Media3ClipReads.None
     val primaries =
       clips
-        .filter { (content, clip) -> content.carriesVideo && clip.info.video != null }
+        .filter { (content, clip) -> content != TrackContent.Audio && clip.info.video != null }
         .map { (_, clip) -> clip.source }
         .sdPrimaries()
     return if (primaries.isEmpty()) Media3ClipReads.None else Media3ClipReads(emptyMap(), primaries)
@@ -98,7 +96,7 @@ internal suspend fun ResolvedComposition.readClips(ownsAudioSpeed: Boolean): Med
     } else {
       clips
         .filter { (content, clip) ->
-          content.carriesVideo &&
+          content != TrackContent.Audio &&
             clip.source.heldFor == null &&
             clip.info.video != null &&
             !outputSlotsOf(clip.span, rate).isEmpty()
@@ -110,7 +108,7 @@ internal suspend fun ResolvedComposition.readClips(ownsAudioSpeed: Boolean): Med
       emptyList()
     } else {
       clips
-        .filter { (content, _) -> content.carriesAudio }
+        .filter { (content, _) -> content != TrackContent.Video }
         .mapNotNull { (_, clip) -> clip.audioWindow }
         .distinct()
     }

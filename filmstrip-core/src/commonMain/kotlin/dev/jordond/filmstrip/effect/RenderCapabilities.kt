@@ -43,47 +43,37 @@ public class RenderCapabilities
  *
  * Every resolver gates on the one it was written for and declines the rest, which is what keeps a new
  * member from silently routing effects into a resolver that cannot render them.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface RenderApi {
+public enum class RenderApi {
   /**
    * Android's Media3 effect pipeline.
    */
-  public data object OpenGlEs : RenderApi
+  OpenGlEs,
 
   /**
    * Apple, with a Metal-backed context.
    */
-  public data object Metal : RenderApi
+  Metal,
 
   /**
    * Apple, with a CPU or unspecified Core Image context.
    */
-  public data object CoreImage : RenderApi
+  CoreImage,
 
   /**
    * No GPU path available.
    */
-  public data object Software : RenderApi
+  Software,
 
   /**
    * A browser, with a WebGL 2 context on an `OffscreenCanvas`.
    */
-  public data object WebGl : RenderApi
+  WebGl,
 
   /**
    * A declarative filter graph, run by an external toolchain rather than in this process.
    */
-  public data object FilterGraph : RenderApi
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<RenderApi> = listOf(OpenGlEs, Metal, CoreImage, Software, WebGl, FilterGraph)
-  }
+  FilterGraph,
 }
 
 /**
@@ -91,41 +81,30 @@ public interface RenderApi {
  *
  * Ask [RenderCapabilities.has] for the ones a resolver needs. A resolver that does not recognize a
  * flag never asks for it, so new ones can be added without breaking it.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface RenderFeature {
+public enum class RenderFeature {
   /**
    * Tone-mapping between HDR and SDR is available.
    */
-  public data object HdrToneMapping : RenderFeature
+  HdrToneMapping,
 
   /**
    * YUV frames can be sampled directly.
    */
-  public data object YuvSampling : RenderFeature
+  YuvSampling,
 
   /**
    * Decoder output can be sampled directly as an external texture.
    */
-  public data object ExternalTexture : RenderFeature
+  ExternalTexture,
 
   /**
    * An effect may render in more than one pass.
    */
-  public data object MultipassRender : RenderFeature
+  MultipassRender,
 
   /**
    * Text can be rasterized into a frame.
    */
-  public data object TextRendering : RenderFeature
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<RenderFeature> =
-      listOf(HdrToneMapping, YuvSampling, ExternalTexture, MultipassRender, TextRendering)
-  }
+  TextRendering,
 }

@@ -4,7 +4,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.color.YcbcrReading
 import dev.jordond.filmstrip.color.ycbcrReading
 import dev.jordond.filmstrip.media.CodecKind
-import dev.jordond.filmstrip.media.CodecKindArm
 import dev.jordond.filmstrip.picture.PictureContainer
 import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.ascii
@@ -148,19 +147,19 @@ internal fun ByteView.configurationOf(
   listed: List<Box>,
 ): Box? {
   val type =
-    when (codec.arm()) {
-      CodecKindArm.Av1 -> AV1C
-      CodecKindArm.Hevc -> HVCC
-      CodecKindArm.H264,
-      CodecKindArm.Vp8,
-      CodecKindArm.Vp9,
-      CodecKindArm.Aac,
-      CodecKindArm.Opus,
-      CodecKindArm.Vorbis,
-      CodecKindArm.Flac,
-      CodecKindArm.Mp3,
-      CodecKindArm.Pcm,
-      CodecKindArm.Other,
+    when (codec) {
+      CodecKind.Av1 -> AV1C
+      CodecKind.Hevc -> HVCC
+      CodecKind.H264,
+      CodecKind.Vp8,
+      CodecKind.Vp9,
+      CodecKind.Aac,
+      CodecKind.Opus,
+      CodecKind.Vorbis,
+      CodecKind.Flac,
+      CodecKind.Mp3,
+      CodecKind.Pcm,
+      CodecKind.Other,
       -> return null
     }
   for (ipma in ipmas) {

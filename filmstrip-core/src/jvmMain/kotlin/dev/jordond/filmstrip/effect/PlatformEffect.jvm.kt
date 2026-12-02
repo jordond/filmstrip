@@ -275,8 +275,6 @@ public class AuxInput(
 
 /**
  * Who repeats the one frame of a still [AuxInput] across its [AuxTimeline].
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class StillRepeat {
   /**

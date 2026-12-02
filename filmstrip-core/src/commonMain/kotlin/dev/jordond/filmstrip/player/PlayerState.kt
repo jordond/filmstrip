@@ -71,8 +71,6 @@ public class PlayerState
  *
  * [Ready] means presentable, not buffered: whether data is available is [PlayerState.isStalled], on
  * its own axis.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface PlaybackStatus {
   /**
@@ -117,11 +115,8 @@ public sealed interface PlaybackStatus {
  * Everything a player reports carries one of these, its status, its events, setting a composition and reading a frame
  * back alike. A preview planned or read through the lowering an export uses fails there with a [FilmstripError], which
  * the player maps onto the arm here that means the same thing to playback.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface PlaybackError {
+public sealed interface PlaybackError {
   /**
    * A human-readable description, safe to log and unsuitable for parsing.
    */

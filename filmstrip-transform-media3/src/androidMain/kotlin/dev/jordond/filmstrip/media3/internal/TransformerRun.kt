@@ -25,7 +25,6 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
-import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTrackAssetLoaderFactory
@@ -358,17 +357,17 @@ internal class TransformerRun(
   }
 
   private fun MediaSink.asSource(): MediaSource =
-    when (val arm = arm()) {
-      is MediaSinkArm.Path -> MediaSource.Path(arm.source.path)
-      is MediaSinkArm.Uri -> MediaSource.Uri(arm.source.uri)
-      is MediaSinkArm.Temporary -> MediaSource.Path(destination.path)
+    when (val arm = this) {
+      is MediaSink.Path -> MediaSource.Path(arm.path)
+      is MediaSink.Uri -> MediaSource.Uri(arm.uri)
+      is MediaSink.Temporary -> MediaSource.Path(destination.path)
     }
 
   private fun MediaSink.describe(): String =
-    when (val arm = arm()) {
-      is MediaSinkArm.Path -> arm.source.path
-      is MediaSinkArm.Uri -> arm.source.uri
-      is MediaSinkArm.Temporary -> destination.path
+    when (val arm = this) {
+      is MediaSink.Path -> arm.path
+      is MediaSink.Uri -> arm.uri
+      is MediaSink.Temporary -> destination.path
     }
 
   private sealed interface Outcome {

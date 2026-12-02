@@ -5,11 +5,8 @@ import dev.jordond.filmstrip.export.AdjustmentKind
 
 /**
  * What about an edit [FilmstripError.InvalidComposition] refused.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface CompositionProblem {
+public sealed interface CompositionProblem {
   /**
    * The composition has no tracks.
    */

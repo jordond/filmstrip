@@ -9,8 +9,6 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.carriesAudio
-import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.effect.EffectScope
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.AudioTrackId
@@ -54,7 +52,7 @@ internal fun structuralRefusal(
 ): FilmstripError? {
   val primary = edit.tracks.firstOrNull() ?: return invalid(CompositionProblem.NoTracks, NO_TRACKS)
 
-  edit.tracks.withIndex().drop(1).firstOrNull { it.value.content.carriesVideo }?.let {
+  edit.tracks.withIndex().drop(1).firstOrNull { it.value.content != TrackContent.Audio }?.let {
     return invalid(CompositionProblem.VideoOffPrimaryTrack, SECOND_VIDEO_TRACK, trackIndex = it.index)
   }
   if (primary.clips.isEmpty()) {
@@ -64,7 +62,11 @@ internal fun structuralRefusal(
       trackIndex = 0,
     )
   }
-  if (!primary.content.carriesVideo) return invalid(CompositionProblem.NoPrimaryVideo, NO_PRIMARY_VIDEO, trackIndex = 0)
+  if (primary.content ==
+    TrackContent.Audio
+  ) {
+    return invalid(CompositionProblem.NoPrimaryVideo, NO_PRIMARY_VIDEO, trackIndex = 0)
+  }
   if (edit.tracks.all { it.looping }) return invalid(CompositionProblem.EveryTrackLoops, EVERY_TRACK_LOOPS)
   if (edit.frame !is OutputFrame.Fixed && primary.clips.all { it.source is MediaSource.Solid }) {
     return invalid(CompositionProblem.FrameNeeded, SOLIDS_NEED_A_FRAME, trackIndex = 0)
@@ -135,7 +137,7 @@ internal const val NO_AUDIO_TO_WRITE =
 private fun Track.contributes(
   keepAudio: Boolean,
   keepVideo: Boolean,
-): Boolean = (keepVideo && content.carriesVideo) || (keepAudio && content.carriesAudio)
+): Boolean = (keepVideo && content != TrackContent.Audio) || (keepAudio && content != TrackContent.Video)
 
 private fun unknownAudioTrack(
   clip: Clip,

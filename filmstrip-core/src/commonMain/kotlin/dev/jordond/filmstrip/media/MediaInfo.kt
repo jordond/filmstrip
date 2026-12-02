@@ -1,15 +1,10 @@
-@file:OptIn(ExperimentalObjCRefinement::class)
-
 package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.geometry.Size
-import kotlin.experimental.ExperimentalObjCRefinement
-import kotlin.native.HiddenFromObjC
 import kotlin.time.Duration
 
 /**
@@ -127,212 +122,40 @@ public class TrackCodec(
  *
  * Covers video and audio alike. Which media type a codec belongs to is already settled by whether
  * it arrived on a [VideoTrackInfo] or an [AudioTrackInfo].
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface CodecKind {
-  /**
-   * Returns this member's arm of [CodecKindArm], the view filmstrip's own modules switch on.
-   */
-  @InternalFilmstripApi
-  @HiddenFromObjC
-  public fun arm(): CodecKindArm
-
-  public data object H264 : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.H264
-  }
-
-  public data object Hevc : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Hevc
-  }
-
-  public data object Vp8 : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Vp8
-  }
-
-  public data object Vp9 : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Vp9
-  }
-
-  public data object Av1 : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Av1
-  }
-
-  public data object Aac : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Aac
-  }
-
-  public data object Opus : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Opus
-  }
-
-  public data object Vorbis : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Vorbis
-  }
-
-  public data object Flac : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Flac
-  }
-
-  public data object Mp3 : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Mp3
-  }
-
-  public data object Pcm : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Pcm
-  }
+public enum class CodecKind {
+  H264,
+  Hevc,
+  Vp8,
+  Vp9,
+  Av1,
+  Aac,
+  Opus,
+  Vorbis,
+  Flac,
+  Mp3,
+  Pcm,
 
   /**
    * A codec filmstrip does not recognize. Read [TrackCodec.name] to find out what it was.
    */
-  public data object Other : CodecKind {
-    @InternalFilmstripApi
-    @HiddenFromObjC
-    override fun arm(): CodecKindArm = CodecKindArm.Other
-  }
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<CodecKind> = listOf(H264, Hevc, Vp8, Vp9, Av1, Aac, Opus, Vorbis, Flac, Mp3, Pcm, Other)
-  }
-}
-
-/**
- * The sealed view of [CodecKind] that filmstrip's own modules switch on, so a `when` over it lists every member.
- *
- * Each arm mirrors the member of [CodecKind] with the same name and is reached through [CodecKind.arm]. It shares no
- * supertype with [CodecKind], so a consumer's list of members still infers [CodecKind].
- */
-@InternalFilmstripApi
-@HiddenFromObjC
-public sealed interface CodecKindArm {
-  /**
-   * The arm of [CodecKind.H264].
-   */
-  @InternalFilmstripApi
-  public data object H264 : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Hevc].
-   */
-  @InternalFilmstripApi
-  public data object Hevc : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Vp8].
-   */
-  @InternalFilmstripApi
-  public data object Vp8 : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Vp9].
-   */
-  @InternalFilmstripApi
-  public data object Vp9 : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Av1].
-   */
-  @InternalFilmstripApi
-  public data object Av1 : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Aac].
-   */
-  @InternalFilmstripApi
-  public data object Aac : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Opus].
-   */
-  @InternalFilmstripApi
-  public data object Opus : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Vorbis].
-   */
-  @InternalFilmstripApi
-  public data object Vorbis : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Flac].
-   */
-  @InternalFilmstripApi
-  public data object Flac : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Mp3].
-   */
-  @InternalFilmstripApi
-  public data object Mp3 : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Pcm].
-   */
-  @InternalFilmstripApi
-  public data object Pcm : CodecKindArm
-
-  /**
-   * The arm of [CodecKind.Other].
-   */
-  @InternalFilmstripApi
-  public data object Other : CodecKindArm
+  Other,
 }
 
 /**
  * A color space, as far as both platforms agree on one.
  *
  * Describes what a source is. The composition declares the space its output is rendered in.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface ColorSpace {
-  public data object Bt601 : ColorSpace
-
-  public data object Bt709 : ColorSpace
-
-  public data object Bt2020 : ColorSpace
-
-  public data object Unknown : ColorSpace
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<ColorSpace> = listOf(Bt601, Bt709, Bt2020, Unknown)
-  }
+public enum class ColorSpace {
+  Bt601,
+  Bt709,
+  Bt2020,
+  Unknown,
 }
 
 /**
  * An HDR transfer function.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class HdrTransfer {
   Hlg,
@@ -343,8 +166,6 @@ public enum class HdrTransfer {
  * The result of probing a source.
  *
  * An unreadable file is a [Failure] arm, never a thrown exception, so branch on it.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface ProbeResult {
   /**

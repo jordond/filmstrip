@@ -10,16 +10,11 @@ import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.AudioCodecArm
 import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.codec.VideoCodecArm
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.carriesAudio
-import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Fill
-import dev.jordond.filmstrip.geometry.FillArm
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
@@ -99,8 +94,8 @@ internal fun ResolvedComposition.toMedia3(
           track.trackTypes(keepAudio, keepVideo).mapNotNull { lowering.exactSequence(track, setOf(it)) }
         } else {
           listOfNotNull(
-            if (keepVideo && track.content.carriesVideo) lowering.gridSequence(track) else null,
-            if (keepAudio && track.content.carriesAudio) {
+            if (keepVideo && track.content != TrackContent.Audio) lowering.gridSequence(track) else null,
+            if (keepAudio && track.content != TrackContent.Video) {
               lowering.exactSequence(track, setOf(C.TRACK_TYPE_AUDIO))
             } else {
               null
@@ -150,17 +145,17 @@ internal fun ResolvedComposition.toMedia3(
  * The output video MIME type, which is always one media3 will encode.
  */
 internal fun VideoCodec.toMimeType(): String =
-  when (arm()) {
-    VideoCodecArm.H264 -> {
+  when (this) {
+    VideoCodec.H264 -> {
       MimeTypes.VIDEO_H264
     }
-    VideoCodecArm.Hevc -> {
+    VideoCodec.Hevc -> {
       MimeTypes.VIDEO_H265
     }
     // The planner resolves Auto and MatchSource against the device's real encoder list before a plan exists, and
     // media3's ladder never offers Vp9, Vp8 or Av1, so none of them should reach here. They error,
     // so a ladder change that forgets this function fails loudly.
-    VideoCodecArm.Auto, VideoCodecArm.MatchSource, VideoCodecArm.Vp9, VideoCodecArm.Vp8, VideoCodecArm.Av1 -> {
+    VideoCodec.Auto, VideoCodec.MatchSource, VideoCodec.Vp9, VideoCodec.Vp8, VideoCodec.Av1 -> {
       error(
         "media3 has no encoder for $this.",
       )
@@ -171,15 +166,15 @@ internal fun VideoCodec.toMimeType(): String =
  * The output audio MIME type, or null when the output carries no audio track.
  */
 internal fun AudioCodec.toMimeType(): String? =
-  when (arm()) {
-    AudioCodecArm.None -> null
+  when (this) {
+    AudioCodec.None -> null
     // Android's only muxer-supported audio encoder in the AAC family, and the only one an export
     // resolves to on this platform.
-    AudioCodecArm.Aac -> MimeTypes.AUDIO_AAC
+    AudioCodec.Aac -> MimeTypes.AUDIO_AAC
     // These error, so a resolver change that starts picking one for an export fails loudly. A graded
     // plan can carry any of them, but it writes no file and never asks for a MIME type.
-    AudioCodecArm.Auto, AudioCodecArm.Alac, AudioCodecArm.Opus -> error("media3 has no encoder for $this.")
-    AudioCodecArm.Mp3, AudioCodecArm.Flac, AudioCodecArm.Vorbis -> error("media3 has no encoder for $this.")
+    AudioCodec.Auto, AudioCodec.Alac, AudioCodec.Opus -> error("media3 has no encoder for $this.")
+    AudioCodec.Mp3, AudioCodec.Flac, AudioCodec.Vorbis -> error("media3 has no encoder for $this.")
   }
 
 /**
@@ -220,9 +215,9 @@ internal fun ResolvedComposition.compositionVideoEffects(wrapper: EffectWrapper 
 
 // Only Fill.Solid names a color of its own. A gap has no frame to blur, so Fill.Blurred flattens to black.
 private fun Fill.flattenColor(): Int =
-  when (val arm = arm()) {
-    is FillArm.Solid -> arm.source.color
-    is FillArm.Blurred -> BLACK
+  when (val arm = this) {
+    is Fill.Solid -> arm.color
+    is Fill.Blurred -> BLACK
   }
 
 private fun ResolvedTrack.trackTypes(
@@ -230,8 +225,8 @@ private fun ResolvedTrack.trackTypes(
   keepVideo: Boolean,
 ): Set<Int> =
   buildSet {
-    if (keepVideo && content.carriesVideo) add(C.TRACK_TYPE_VIDEO)
-    if (keepAudio && content.carriesAudio) add(C.TRACK_TYPE_AUDIO)
+    if (keepVideo && content != TrackContent.Audio) add(C.TRACK_TYPE_VIDEO)
+    if (keepAudio && content != TrackContent.Video) add(C.TRACK_TYPE_AUDIO)
   }
 
 private const val BLACK = 0xFF000000.toInt()

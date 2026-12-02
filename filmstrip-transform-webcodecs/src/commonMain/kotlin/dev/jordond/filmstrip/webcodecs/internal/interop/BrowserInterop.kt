@@ -3,9 +3,7 @@
 package dev.jordond.filmstrip.webcodecs.internal.interop
 
 import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.AudioCodecArm
 import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.codec.VideoCodecArm
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
@@ -186,8 +184,8 @@ internal fun webCodecString(
   size: Size,
   hdr: Boolean = false,
 ): String =
-  when (codec.arm()) {
-    VideoCodecArm.H264, VideoCodecArm.Hevc -> {
+  when (codec) {
+    VideoCodec.H264, VideoCodec.Hevc -> {
       // Neither has a browser encoder for its 10-bit profile, so the HDR ladder never picks one and
       // an 8-bit string here can never end up carrying a grade.
       check(!hdr) { "$codec has no browser encoder for a 10-bit profile" }
@@ -205,13 +203,13 @@ internal fun webCodecString(
         }
       }
     }
-    VideoCodecArm.Vp9 -> {
+    VideoCodec.Vp9 -> {
       if (hdr) HDR_VP9_CODEC else "vp09.00.10.08"
     }
-    VideoCodecArm.Auto, VideoCodecArm.MatchSource -> {
+    VideoCodec.Auto, VideoCodec.MatchSource -> {
       error("$codec is resolved by the planner before this is called")
     }
-    VideoCodecArm.Vp8, VideoCodecArm.Av1 -> {
+    VideoCodec.Vp8, VideoCodec.Av1 -> {
       error("$codec is never the ladder's encode pick, only ever copied across")
     }
   }
@@ -220,27 +218,27 @@ internal fun webCodecString(
  * The codec key mediabunny's encoder takes for [webCodecString]'s codec.
  */
 internal fun muxCodecKey(codec: VideoCodec): String =
-  when (codec.arm()) {
-    VideoCodecArm.H264 -> "avc"
-    VideoCodecArm.Hevc -> "hevc"
-    VideoCodecArm.Vp9 -> "vp9"
-    VideoCodecArm.Auto, VideoCodecArm.MatchSource -> error("$codec is resolved by the planner before this is called")
-    VideoCodecArm.Vp8, VideoCodecArm.Av1 -> error("$codec is never the ladder's encode pick, only ever copied across")
+  when (codec) {
+    VideoCodec.H264 -> "avc"
+    VideoCodec.Hevc -> "hevc"
+    VideoCodec.Vp9 -> "vp9"
+    VideoCodec.Auto, VideoCodec.MatchSource -> error("$codec is resolved by the planner before this is called")
+    VideoCodec.Vp8, VideoCodec.Av1 -> error("$codec is never the ladder's encode pick, only ever copied across")
   }
 
 /**
  * The codec key mediabunny's audio encoder takes for [codec].
  */
 internal fun muxAudioCodecKey(codec: AudioCodec): String =
-  when (codec.arm()) {
-    AudioCodecArm.Aac -> "aac"
-    AudioCodecArm.Opus -> "opus"
-    AudioCodecArm.Auto,
-    AudioCodecArm.Alac,
-    AudioCodecArm.Mp3,
-    AudioCodecArm.Flac,
-    AudioCodecArm.Vorbis,
-    AudioCodecArm.None,
+  when (codec) {
+    AudioCodec.Aac -> "aac"
+    AudioCodec.Opus -> "opus"
+    AudioCodec.Auto,
+    AudioCodec.Alac,
+    AudioCodec.Mp3,
+    AudioCodec.Flac,
+    AudioCodec.Vorbis,
+    AudioCodec.None,
     -> error("$codec has no browser audio encoder")
   }
 

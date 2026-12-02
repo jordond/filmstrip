@@ -11,7 +11,6 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSink
-import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
@@ -138,9 +137,9 @@ class AndroidHdrMediaTest {
   }
 
   private fun MediaSink.asSource(): MediaSource =
-    when (val arm = arm()) {
-      is MediaSinkArm.Path -> MediaSource.of(arm.source.path)
-      is MediaSinkArm.Uri -> MediaSource.ofUri(arm.source.uri)
-      is MediaSinkArm.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
+    when (val arm = this) {
+      is MediaSink.Path -> MediaSource.of(arm.path)
+      is MediaSink.Uri -> MediaSource.ofUri(arm.uri)
+      is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
     }
 }

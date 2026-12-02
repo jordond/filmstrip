@@ -26,17 +26,17 @@ internal actual suspend fun PlatformImage.encode(
   withContext(Dispatchers.IO) {
     val source = asBufferedImage() ?: return@withContext StillBytes.Failure(closedFrame())
 
-    when (spec.format.arm()) {
-      StillFormatArm.Png -> {
+    when (spec.format) {
+      StillFormat.Png -> {
         pngBytes(source.prepared(spec.format, size))?.let { StillBytes.Success(it, size, spec.format) }
           ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_PNG_WRITER))
       }
-      StillFormatArm.Jpeg -> {
+      StillFormat.Jpeg -> {
         jpegBytes(source.prepared(spec.format, size), spec.qualityFraction.toFloat())
           ?.let { StillBytes.Success(it, size, spec.format) }
           ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_JPEG_WRITER))
       }
-      StillFormatArm.Webp -> {
+      StillFormat.Webp -> {
         StillBytes.Failure(unsupportedStillFormat(spec.format, TARGET))
       }
     }

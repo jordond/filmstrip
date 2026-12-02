@@ -6,37 +6,35 @@ import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.internal.AndroidScratch
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import java.io.File
 
 internal fun MediaSource.toAndroidUri(): Uri =
-  when (val arm = arm()) {
-    is MediaSourceArm.Path -> {
-      Uri.fromFile(File(arm.source.path))
+  when (val arm = this) {
+    is MediaSource.Path -> {
+      Uri.fromFile(File(arm.path))
     }
-    is MediaSourceArm.Uri -> {
-      Uri.parse(arm.source.uri)
+    is MediaSource.Uri -> {
+      Uri.parse(arm.uri)
     }
-    is MediaSourceArm.Bytes -> {
+    is MediaSource.Bytes -> {
       // The probe already wrote this to the cache under a name taken from the bytes themselves, so
       // this finds the file rather than writing a second copy of it.
-      cached { context -> AndroidScratch.fileFor(context, arm.source) }
+      cached { context -> AndroidScratch.fileFor(context, arm) }
     }
-    is MediaSourceArm.Image -> {
+    is MediaSource.Image -> {
       // Lowered by imageItem, which reaches the still through ImageSource.toAndroidUri instead.
       throw Media3LoweringFailure(
         FilmstripError.Underlying(
           null,
-          "${arm.source.image.describe()} is a still, which is not lowered as a plain URI.",
+          "${arm.image.describe()} is a still, which is not lowered as a plain URI.",
         ),
       )
     }
-    is MediaSourceArm.Solid -> {
+    is MediaSource.Solid -> {
       throw Media3LoweringFailure(FilmstripError.Underlying(null, "${describe()} has no file to open as a URI."))
     }
   }
@@ -48,14 +46,14 @@ internal fun MediaSource.toAndroidUri(): Uri =
  *   under.
  */
 internal fun ImageSource.toAndroidUri(format: String?): Uri =
-  when (val arm = arm()) {
-    is ImageSourceArm.Path -> {
-      Uri.fromFile(File(arm.source.path))
+  when (val arm = this) {
+    is ImageSource.Path -> {
+      Uri.fromFile(File(arm.path))
     }
-    is ImageSourceArm.Uri -> {
-      Uri.parse(arm.source.uri)
+    is ImageSource.Uri -> {
+      Uri.parse(arm.uri)
     }
-    is ImageSourceArm.Bytes -> {
+    is ImageSource.Bytes -> {
       val extension =
         format
           ?: throw Media3LoweringFailure(
@@ -65,7 +63,7 @@ internal fun ImageSource.toAndroidUri(format: String?): Uri =
                 "and nothing that read it named the format to write it under.",
             ),
           )
-      cached { context -> AndroidScratch.fileFor(context, arm.source.bytes, extension) }
+      cached { context -> AndroidScratch.fileFor(context, arm.bytes, extension) }
     }
   }
 

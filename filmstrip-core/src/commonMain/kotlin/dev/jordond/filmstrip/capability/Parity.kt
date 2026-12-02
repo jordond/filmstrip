@@ -10,8 +10,6 @@ import dev.jordond.filmstrip.effect.EffectId
  *
  * Every effect filmstrip applies is one of these two. An effect that renders on only one of the two
  * paths is refused at plan time with [FilmstripError.UnpreviewableEffect] rather than classified here.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class EffectParity {
   /**
@@ -60,8 +58,6 @@ public class ParityNote
  *
  * Distinct from [EffectParity]: that describes an effect, this describes an [OutputProperty]. An
  * effect can be [EffectParity.Exact] while [OutputProperty.EncoderArtifacts] is [NotPreviewable].
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class PreviewFidelity {
   /**
@@ -85,85 +81,62 @@ public enum class PreviewFidelity {
 /**
  * An observable characteristic of the output, which the preview may or may not carry information
  * about.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface OutputProperty {
+public enum class OutputProperty {
   /**
    * Crop, aspect, letterbox geometry, output frame size.
    */
-  public data object Framing : OutputProperty
+  Framing,
 
   /**
    * Trim points, clip boundaries, total duration.
    */
-  public data object Timing : OutputProperty
+  Timing,
 
   /**
    * Where overlays land, at what scale and rotation.
    */
-  public data object OverlayPlacement : OutputProperty
+  OverlayPlacement,
 
   /**
    * Line breaks, metrics, measured extent.
    */
-  public data object TextLayout : OutputProperty
+  TextLayout,
 
   /**
    * Grade, range and matrix handling.
    */
-  public data object Color : OutputProperty
+  Color,
 
   /**
    * Resampling detail on downscale.
    */
-  public data object Sharpness : OutputProperty
+  Sharpness,
 
   /**
    * Glyph edges on a downscaled overlay texture.
    */
-  public data object TextAntialiasing : OutputProperty
+  TextAntialiasing,
 
   /**
    * Quantisation, banding, blocking, group-of-pictures structure.
    */
-  public data object EncoderArtifacts : OutputProperty
+  EncoderArtifacts,
 
   /**
    * How HDR looks, which depends on the display rather than on the file.
    */
-  public data object HdrAppearance : OutputProperty
+  HdrAppearance,
 
   /**
    * Whether frames arrive on time. A dropped preview frame is not an exported one.
    */
-  public data object Smoothness : OutputProperty
+  Smoothness,
 
   /**
    * Clicks or gaps at a clip boundary, which the export normalises away and the preview may not.
    */
-  public data object AudioContinuity : OutputProperty
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<OutputProperty> =
-      listOf(
-        Framing,
-        Timing,
-        OverlayPlacement,
-        TextLayout,
-        Color,
-        Sharpness,
-        TextAntialiasing,
-        EncoderArtifacts,
-        HdrAppearance,
-        Smoothness,
-        AudioContinuity,
-      )
-  }
+  AudioContinuity,
 }
 
 /**

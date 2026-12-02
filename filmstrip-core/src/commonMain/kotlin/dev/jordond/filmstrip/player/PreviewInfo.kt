@@ -42,8 +42,6 @@ public class PreviewInfo
 
 /**
  * How hard the preview may work.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public sealed interface PreviewQualityPolicy {
   /**
@@ -75,8 +73,6 @@ public sealed interface PreviewQualityPolicy {
 
 /**
  * How exact a seek needs to be.
- *
- * The set is closed, so a `when` over it needs no `else`.
  */
 public enum class SeekAccuracy {
   /**
@@ -108,51 +104,40 @@ public enum class SeekAccuracy {
  *
  * Query it through [PlayerFeatures.supports] rather than assuming a platform floor. A UI that
  * assumes a feature is always there appears frozen where it is missing, instead of degrading.
- *
- * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-@SubclassOptInRequired(InternalFilmstripApi::class)
-public interface PlayerFeature {
+public enum class PlayerFeature {
   /**
    * Parameter changes redraw the paused frame at finger speed.
    *
    * False means a change made while paused becomes visible on the next decoded frame, so a host can
    * degrade gracefully and show a crop box outline without live pixel feedback.
    */
-  public data object LiveParameterRedraw : PlayerFeature
+  LiveParameterRedraw,
 
   /**
    * The preview can display HDR without tone-mapping.
    */
-  public data object HdrPreview : PlayerFeature
+  HdrPreview,
 
   /**
    * Stepping by whole frames is supported.
    */
-  public data object FrameStepping : PlayerFeature
+  FrameStepping,
 
   /**
    * The transport can run a picture search at a signed rate. See [PlayerTransport.beginShuttle].
    */
-  public data object Shuttle : PlayerFeature
+  Shuttle,
 
   /**
    * Rendered preview frames can be read back. See [PreviewFrameReadback].
    */
-  public data object FrameReadback : PlayerFeature
+  FrameReadback,
 
   /**
    * Monitor volume set through [VideoPlayer.setVolume] is audible.
    */
-  public data object AudioMonitoring : PlayerFeature
-
-  public companion object {
-    /**
-     * Every member, in declaration order.
-     */
-    public val entries: List<PlayerFeature> =
-      listOf(LiveParameterRedraw, HdrPreview, FrameStepping, Shuttle, FrameReadback, AudioMonitoring)
-  }
+  AudioMonitoring,
 }
 
 /**

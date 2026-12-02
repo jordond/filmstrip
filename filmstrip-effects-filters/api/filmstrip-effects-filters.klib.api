@@ -112,7 +112,30 @@ final enum class dev.jordond.filmstrip.effects.filters.vhs/TapeSpeed : dev.jordo
     final fun values(): kotlin/Array<dev.jordond.filmstrip.effects.filters.vhs/TapeSpeed> // dev.jordond.filmstrip.effects.filters.vhs/TapeSpeed.values|values#static(){}[0]
 }
 
-abstract interface dev.jordond.filmstrip.effects.filters.camcorder/OsdElement { // dev.jordond.filmstrip.effects.filters.camcorder/OsdElement|null[0]
+abstract interface dev.jordond.filmstrip.effects.filters.tape/TapeLook : dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effects.filters.tape/TapeLook|null[0]
+    abstract val clock // dev.jordond.filmstrip.effects.filters.tape/TapeLook.clock|{}clock[0]
+        abstract fun <get-clock>(): dev.jordond.filmstrip.effects.filters.vhs/TapeClock // dev.jordond.filmstrip.effects.filters.tape/TapeLook.clock.<get-clock>|<get-clock>(){}[0]
+    abstract val intensity // dev.jordond.filmstrip.effects.filters.tape/TapeLook.intensity|{}intensity[0]
+        abstract fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/TapeLook.intensity.<get-intensity>|<get-intensity>(){}[0]
+    abstract val seed // dev.jordond.filmstrip.effects.filters.tape/TapeLook.seed|{}seed[0]
+        abstract fun <get-seed>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.tape/TapeLook.seed.<get-seed>|<get-seed>(){}[0]
+    abstract val settle // dev.jordond.filmstrip.effects.filters.tape/TapeLook.settle|{}settle[0]
+        abstract fun <get-settle>(): dev.jordond.filmstrip.effects.filters.tape/TapeSettle? // dev.jordond.filmstrip.effects.filters.tape/TapeLook.settle.<get-settle>|<get-settle>(){}[0]
+    abstract val tracking // dev.jordond.filmstrip.effects.filters.tape/TapeLook.tracking|{}tracking[0]
+        abstract fun <get-tracking>(): dev.jordond.filmstrip.effects.filters.vhs/Tracking // dev.jordond.filmstrip.effects.filters.tape/TapeLook.tracking.<get-tracking>|<get-tracking>(){}[0]
+
+    final object Companion { // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion|null[0]
+        final const val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
+            final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
+    }
+}
+
+abstract interface dev.jordond.filmstrip.effects.filters.tape/TapeStock { // dev.jordond.filmstrip.effects.filters.tape/TapeStock|null[0]
+    abstract val label // dev.jordond.filmstrip.effects.filters.tape/TapeStock.label|{}label[0]
+        abstract fun <get-label>(): kotlin/String // dev.jordond.filmstrip.effects.filters.tape/TapeStock.label.<get-label>|<get-label>(){}[0]
+}
+
+sealed interface dev.jordond.filmstrip.effects.filters.camcorder/OsdElement { // dev.jordond.filmstrip.effects.filters.camcorder/OsdElement|null[0]
     abstract val corner // dev.jordond.filmstrip.effects.filters.camcorder/OsdElement.corner|{}corner[0]
         abstract fun <get-corner>(): dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner // dev.jordond.filmstrip.effects.filters.camcorder/OsdElement.corner.<get-corner>|<get-corner>(){}[0]
 
@@ -232,29 +255,6 @@ abstract interface dev.jordond.filmstrip.effects.filters.camcorder/OsdElement { 
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.effects.filters.camcorder/OsdElement.Transport.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.camcorder/OsdElement.Transport.toString|toString(){}[0]
     }
-}
-
-abstract interface dev.jordond.filmstrip.effects.filters.tape/TapeLook : dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effects.filters.tape/TapeLook|null[0]
-    abstract val clock // dev.jordond.filmstrip.effects.filters.tape/TapeLook.clock|{}clock[0]
-        abstract fun <get-clock>(): dev.jordond.filmstrip.effects.filters.vhs/TapeClock // dev.jordond.filmstrip.effects.filters.tape/TapeLook.clock.<get-clock>|<get-clock>(){}[0]
-    abstract val intensity // dev.jordond.filmstrip.effects.filters.tape/TapeLook.intensity|{}intensity[0]
-        abstract fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/TapeLook.intensity.<get-intensity>|<get-intensity>(){}[0]
-    abstract val seed // dev.jordond.filmstrip.effects.filters.tape/TapeLook.seed|{}seed[0]
-        abstract fun <get-seed>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.tape/TapeLook.seed.<get-seed>|<get-seed>(){}[0]
-    abstract val settle // dev.jordond.filmstrip.effects.filters.tape/TapeLook.settle|{}settle[0]
-        abstract fun <get-settle>(): dev.jordond.filmstrip.effects.filters.tape/TapeSettle? // dev.jordond.filmstrip.effects.filters.tape/TapeLook.settle.<get-settle>|<get-settle>(){}[0]
-    abstract val tracking // dev.jordond.filmstrip.effects.filters.tape/TapeLook.tracking|{}tracking[0]
-        abstract fun <get-tracking>(): dev.jordond.filmstrip.effects.filters.vhs/Tracking // dev.jordond.filmstrip.effects.filters.tape/TapeLook.tracking.<get-tracking>|<get-tracking>(){}[0]
-
-    final object Companion { // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion|null[0]
-        final const val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
-            final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
-    }
-}
-
-abstract interface dev.jordond.filmstrip.effects.filters.tape/TapeStock { // dev.jordond.filmstrip.effects.filters.tape/TapeStock|null[0]
-    abstract val label // dev.jordond.filmstrip.effects.filters.tape/TapeStock.label|{}label[0]
-        abstract fun <get-label>(): kotlin/String // dev.jordond.filmstrip.effects.filters.tape/TapeStock.label.<get-label>|<get-label>(){}[0]
 }
 
 sealed interface dev.jordond.filmstrip.effects.filters.vhs/Tracking { // dev.jordond.filmstrip.effects.filters.vhs/Tracking|null[0]

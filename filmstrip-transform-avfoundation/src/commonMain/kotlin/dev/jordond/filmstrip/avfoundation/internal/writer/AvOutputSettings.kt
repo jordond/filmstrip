@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.avfoundation.internal.writer
 import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_FORMAT_KEY
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.codec.VideoCodecArm
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -160,17 +159,17 @@ internal fun videoReaderSettings(encodesHdr: Boolean): Map<Any?, Any?> {
  * The codec type string the writer names, which is always one the device advertised.
  */
 internal fun VideoCodec.toAvCodecType(): String =
-  when (arm()) {
-    VideoCodecArm.H264 -> {
+  when (this) {
+    VideoCodec.H264 -> {
       checkNotNull(AVVideoCodecTypeH264)
     }
-    VideoCodecArm.Hevc -> {
+    VideoCodec.Hevc -> {
       checkNotNull(AVVideoCodecTypeHEVC)
     }
     // The planner resolves Auto and MatchSource against the device's real encoder list before a plan exists, and
     // AVFoundation's ladder never offers Vp9, Vp8 or Av1, so none of them should reach here.
     // The error is what makes a ladder change that forgets this function fail loudly.
-    VideoCodecArm.Auto, VideoCodecArm.MatchSource, VideoCodecArm.Vp9, VideoCodecArm.Vp8, VideoCodecArm.Av1 -> {
+    VideoCodec.Auto, VideoCodec.MatchSource, VideoCodec.Vp9, VideoCodec.Vp8, VideoCodec.Av1 -> {
       error(
         "AVFoundation has no encoder for $this.",
       )

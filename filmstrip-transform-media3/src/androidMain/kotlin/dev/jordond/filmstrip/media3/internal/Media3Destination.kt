@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.media.MediaSink
-import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.sinkParentRefusal
 import dev.jordond.filmstrip.media.writeContentUri
 import java.io.File
@@ -89,15 +88,15 @@ internal fun resolveDestination(
   context: Context,
   sink: MediaSink,
 ): DestinationResult =
-  when (val arm = sink.arm()) {
-    is MediaSinkArm.Path -> {
-      context.forFile(arm.source.path, MediaSink.Path(arm.source.path))
+  when (val arm = sink) {
+    is MediaSink.Path -> {
+      context.forFile(arm.path, MediaSink.Path(arm.path))
     }
-    is MediaSinkArm.Temporary -> {
+    is MediaSink.Temporary -> {
       context.forScratch(target = null, reported = null)
     }
-    is MediaSinkArm.Uri -> {
-      context.forUri(arm.source.uri)
+    is MediaSink.Uri -> {
+      context.forUri(arm.uri)
     }
   }
 
