@@ -19,8 +19,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Probes, plans, exports, previews and renders frames of an edit.
  *
- * One instance per component graph, injectable and created by the [Filmstrip] factory function. Implemented by
- * filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
+ * One instance per component graph, injectable and created by the [Filmstrip] factory function.
  *
  * [probe] asks what a file is, [capabilities] asks what the device can encode, [plan] asks what this device will do
  * with an edit, and [export], [preview] and [frame] do the work, all three over the same [Composition] value,

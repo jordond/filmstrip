@@ -9,8 +9,6 @@ import dev.jordond.filmstrip.edit.Composition
  *
  * The part of [dev.jordond.filmstrip.Filmstrip] that plays an edit. A preview surface takes one of
  * these, and a [dev.jordond.filmstrip.Filmstrip] is one.
- *
- * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
 @Stable
 @SubclassOptInRequired(FilmstripImplementation::class)

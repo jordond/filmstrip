@@ -24,8 +24,6 @@ import kotlin.time.Duration
  * Not a [dev.jordond.filmstrip.thumbnail.ThumbnailSource]. That one serves many cheap approximate
  * frames, keyframe-snapped and downscaled. This one produces a single exact frame out of the live
  * preview pipeline.
- *
- * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
 @SubclassOptInRequired(FilmstripImplementation::class)
 public interface PreviewFrameReadback {

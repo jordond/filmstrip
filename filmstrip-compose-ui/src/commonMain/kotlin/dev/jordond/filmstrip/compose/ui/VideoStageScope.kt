@@ -31,8 +31,6 @@ import dev.jordond.filmstrip.compose.ui.geometry.CropFrame
  * @property aspect Width over height of the frame the stage is showing, which is what a live preview reports while one
  * is running and the aspect the stage was given otherwise. Zero before either is known.
  * @property overlays The state the stage records its composed overlay elements for, which bakes them for an export.
- *
- * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
 @Stable
 @SubclassOptInRequired(FilmstripImplementation::class)

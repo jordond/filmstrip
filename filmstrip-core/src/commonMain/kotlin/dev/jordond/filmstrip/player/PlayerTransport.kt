@@ -9,8 +9,6 @@ import kotlin.time.Duration
  * The transport commands a [VideoPlayer] and a [PlayerEngine] share.
  *
  * A [VideoPlayer] passes each one on to the engine it was built over.
- *
- * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
 @SubclassOptInRequired(FilmstripImplementation::class)
 public interface PlayerTransport {

@@ -13,8 +13,8 @@ import kotlin.time.Duration
 /**
  * A player over a [Composition].
  *
- * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces. State, events and the
- * playhead come in a coroutine form and a listener form, so a caller without coroutines loses nothing.
+ * State, events and the playhead come in a coroutine form and a listener form, so a caller without coroutines
+ * loses nothing.
  *
  * Callable from any thread. Commands apply in the order they were called, and every listener runs on the player's
  * thread.

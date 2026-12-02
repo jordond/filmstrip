@@ -48,8 +48,6 @@ import dev.jordond.filmstrip.compose.ui.interaction.PlayheadFollow
  *
  * @property timeline Where the timeline sits, and the geometry that follows from it.
  * @property follow Whether the strip is keeping the playhead on screen.
- *
- * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
 @Stable
 @SubclassOptInRequired(FilmstripImplementation::class)
