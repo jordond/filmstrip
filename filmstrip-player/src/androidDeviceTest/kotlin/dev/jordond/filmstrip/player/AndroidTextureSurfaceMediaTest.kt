@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.player
 import android.graphics.Bitmap
 import android.view.TextureView
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -41,8 +40,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class AndroidTextureSurfaceMediaTest {
-  private val context = contractContext()
-
   @Test
   fun attachingATextureRendersAFirstFrameAndDetachingLeavesThePlayerReleasable() =
     onTexture(androidFixtureComposition()) { rig ->
@@ -234,7 +231,7 @@ class AndroidTextureSurfaceMediaTest {
       activity.resizeSurface(WIDE.width, WIDE.height)
       awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
-      val player = Filmstrip(context) { playerBackend() }.preview(composition)
+      val player = contractFilmstrip { playerBackend() }.preview(composition)
       val events = CopyOnWriteArrayList<PlaybackEvent>()
       val collector = launch { player.events.collect { events += it } }
       try {
@@ -278,7 +275,7 @@ class AndroidTextureSurfaceMediaTest {
         activity.textureView.isAvailable && activity.textureView.width == WIDE.width
       }
 
-      val player = Filmstrip(context) { playerBackend() }.preview(composition)
+      val player = contractFilmstrip { playerBackend() }.preview(composition)
       val events = CopyOnWriteArrayList<PlaybackEvent>()
       val collector = launch { player.events.collect { events += it } }
       try {

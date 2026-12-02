@@ -9,18 +9,24 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerEngineId
 import dev.jordond.filmstrip.player.PlayerState
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
+import dev.jordond.filmstrip.player.ReadbackResult
 import dev.jordond.filmstrip.player.SeekAccuracy
+import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.frameAt
 import dev.jordond.filmstrip.player.readbackPositions
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -29,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -225,7 +232,7 @@ class EngineVideoPlayerTest {
     engine.push { onEvent(PlaybackEvent.FirstFrameRendered) }
     engine.push { onStateChanged(ready) }
 
-    heard shouldBe listOf(ready)
+    heard shouldBe listOf(PlayerState.Initial, ready)
   }
 
   @Test
@@ -271,6 +278,82 @@ class EngineVideoPlayerTest {
     engine.listeners.size shouldBe 0
     engine.disposed.shouldBeTrue()
   }
+
+  @Test
+  fun theStateReadsReleasedAsSoonAsCloseReturns() {
+    val engine = FakePlayerEngine()
+    val player = EngineVideoPlayer(engine, FIRST, ComponentRegistry.Builder().build())
+    engine.push { onStateChanged(PlayerState(PlaybackStatus.Ready, true, false, false, 4.seconds, null)) }
+
+    player.close()
+
+    player.state.value.status shouldBe PlaybackStatus.Released
+    player.state.value.duration shouldBe 4.seconds
+  }
+
+  @Test
+  fun aStateListenerIsToldReleasedOnce() {
+    val engine = FakePlayerEngine()
+    val player = EngineVideoPlayer(engine, FIRST, ComponentRegistry.Builder().build())
+    val heard = mutableListOf<PlaybackStatus>()
+    player.addStateListener { heard += it.status }
+
+    player.close()
+    player.close()
+
+    heard.count { it == PlaybackStatus.Released } shouldBe 1
+    engine.push { onStateChanged(PlayerState(PlaybackStatus.Released, false, false, false, null, null)) }
+    heard.count { it == PlaybackStatus.Released } shouldBe 1
+  }
+
+  @Test
+  fun aClosedPlayerAnswersEveryLoadSupersededWithoutTheEngine() =
+    runTest {
+      val engine = FakePlayerEngine()
+      val player = EngineVideoPlayer(engine, FIRST, ComponentRegistry.Builder().build())
+      var answered: SetCompositionResult? = null
+      player.close()
+
+      withTimeout(1.seconds) { player.setComposition(SECOND, startAt = null, playWhenReady = true) } shouldBe
+        SetCompositionResult.Superseded
+      player.setComposition(SetCompositionRequest(FIRST)) { answered = it }
+
+      answered shouldBe SetCompositionResult.Superseded
+      engine.requests.size shouldBe 1
+    }
+
+  @Test
+  fun aClosedPlayerAnswersAFrameReadReleasedWithoutTheEngine() =
+    runTest {
+      val engine = FakePlayerEngine()
+      val player = EngineVideoPlayer(engine, FIRST, ComponentRegistry.Builder().build())
+      player.close()
+
+      val result = withTimeout(1.seconds) { player.readback.frameAt(Duration.ZERO) }
+
+      result.shouldBeInstanceOf<ReadbackResult.Failure>().error.shouldBeInstanceOf<PlaybackError.Released>()
+      engine.readbacks shouldBe 0
+    }
+
+  @Test
+  fun aClosedPlayerIgnoresTransportAndEmitsNothing() =
+    runTest {
+      val engine = FakePlayerEngine()
+      val player = EngineVideoPlayer(engine, FIRST, ComponentRegistry.Builder().build())
+      val heard = mutableListOf<PlaybackEvent>()
+      backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { player.events.collect { heard += it } }
+      player.close()
+
+      player.play()
+      player.seekTo(2.seconds, SeekAccuracy.Exact)
+      player.close()
+      engine.push { onEvent(PlaybackEvent.FirstFrameRendered) }
+
+      engine.calls.shouldBeEmpty()
+      engine.seeks.shouldBeEmpty()
+      player.currentPosition() shouldBe Duration.ZERO
+      heard.shouldBeEmpty()
+    }
 
   @Test
   fun transportAndRangeCallsReachTheEngine() {

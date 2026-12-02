@@ -6,7 +6,6 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -41,8 +40,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class AndroidSurfacePixelMediaTest {
-  private val context = contractContext()
-
   @Test
   fun aRotationThatResizesTheSurfaceShowsWhatAFreshLoadShows() =
     surfaceComparison(
@@ -119,7 +116,7 @@ class AndroidSurfacePixelMediaTest {
         val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
         withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-        val player = Filmstrip(context) { playerBackend() }.preview(composition)
+        val player = contractFilmstrip { playerBackend() }.preview(composition)
         val events = mutableListOf<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
 
@@ -178,7 +175,7 @@ class AndroidSurfacePixelMediaTest {
         val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
         withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-        val player = Filmstrip(context) { playerBackend() }.preview(first)
+        val player = contractFilmstrip { playerBackend() }.preview(first)
         val events = mutableListOf<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
 

@@ -4,9 +4,13 @@ import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripComponents
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration
 
@@ -19,6 +23,7 @@ import kotlin.time.Duration
  * @property value The identifier as text, the way it reads in a message or a diagnostic.
  */
 @JvmInline
+@InternalFilmstripApi
 public value class PlayerEngineId(
   public val value: String,
 ) {
@@ -31,12 +36,13 @@ public value class PlayerEngineId(
 }
 
 /**
- * A playback engine.
+ * A playback engine, the platform half of a [VideoPlayer].
  *
- * The extension point behind [VideoPlayer]. Implement it to plug in an engine, from Kotlin or from
- * Swift, and register it with a [PlayerEngineFactory]. Consumers use [VideoPlayer], which is the
- * facade built on top of this.
+ * A [PlayerEngineFactory] builds one per player, and the [VideoPlayer] built over it is what a caller holds. Each
+ * target's engine lives in `filmstrip-player`.
  */
+@OptIn(FilmstripImplementation::class)
+@InternalFilmstripApi
 public interface PlayerEngine : PlayerTransport {
   /**
    * A stable identifier for diagnostics, such as `filmstrip.exoplayer`.
@@ -54,9 +60,11 @@ public interface PlayerEngine : PlayerTransport {
   public val readback: PreviewFrameReadback
 
   /**
-   * The platform player object, for a surface to attach itself to. Null when there is none.
+   * The dispatcher every call on this engine has to arrive on.
+   *
+   * A caller on another thread hands its call over through [runOnEngine]. The engine's own callbacks already run here.
    */
-  public val nativePlayer: Any?
+  public val commandDispatcher: CoroutineDispatcher
 
   /**
    * Loads a composition, or replaces the current one.
@@ -84,17 +92,38 @@ public interface PlayerEngine : PlayerTransport {
   public fun addListener(listener: EngineListener): Cancellable
 
   /**
-   * Releases every resource. Idempotent, and nothing may be called afterwards.
+   * Releases every resource. Idempotent.
+   *
+   * Afterwards a load is answered at once with [SetCompositionResult.Superseded] and nothing more is reported.
    */
   public fun dispose()
+}
+
+/**
+ * Runs [block] on this engine's [PlayerEngine.commandDispatcher].
+ *
+ * The block runs before this returns when the caller is already there. Otherwise it is queued behind every call
+ * handed over before it, so calls from one thread keep their order.
+ *
+ * @param block The work to run on the engine's thread.
+ */
+@InternalFilmstripApi
+public fun PlayerEngine.runOnEngine(block: () -> Unit) {
+  val dispatcher = commandDispatcher
+  if (dispatcher.isDispatchNeeded(EmptyCoroutineContext)) {
+    dispatcher.dispatch(EmptyCoroutineContext, Runnable { block() })
+  } else {
+    block()
+  }
 }
 
 /**
  * Builds a [PlayerEngine], or declines.
  *
  * Factories are asked newest registration first, so one registered later overrides one registered
- * earlier. Registration is always explicit.
+ * earlier.
  */
+@InternalFilmstripApi
 public fun interface PlayerEngineFactory {
   /**
    * Builds an engine for [config].
@@ -214,7 +243,9 @@ public sealed interface SetCompositionResult {
   ) : SetCompositionResult
 
   /**
-   * A later request replaced this one before it completed.
+   * A later request or `close()` ended this load before it completed.
+   *
+   * A load asked of a closed player or a released engine gets this at once.
    */
   public data object Superseded : SetCompositionResult
 }
@@ -222,6 +253,7 @@ public sealed interface SetCompositionResult {
 /**
  * Receives an engine's state and event pushes.
  */
+@InternalFilmstripApi
 public interface EngineListener {
   /**
    * A new state snapshot. Delivered whenever any axis changes.
@@ -248,6 +280,5 @@ public interface EngineListener {
    *
    * Delivered once the changed frame can be read back, which is what sends a surface drawing the readback to read it.
    */
-  @InternalFilmstripApi
   public fun onFrameRedrawn(): Unit = Unit
 }

@@ -24,14 +24,18 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.previewFrameReadback
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal class RecordingEngine(
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } },
-  override val nativePlayer: Any? = null,
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } },
   initialState: PlayerState = READY,
 ) : PlayerEngine {
+  override val commandDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
+
   private var listeners: List<EngineListener> = emptyList()
   private var state = initialState
 
@@ -133,7 +137,7 @@ internal fun testComposition(path: String): Composition =
     tracks = listOf(Track(listOf(Clip(MediaSource.of(path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
   )
 
-internal fun filmstripWith(engine: RecordingEngine): Filmstrip =
+internal fun filmstripWith(engine: PlayerEngine): Filmstrip =
   Filmstrip { autoRegister(false).addPlayerEngineFactory { _, _ -> engine } }
 
 internal fun previewInfo(outputSize: Size): PreviewInfo =

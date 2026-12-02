@@ -21,27 +21,6 @@ public final class dev/jordond/filmstrip/CapabilitiesResult$Success : dev/jordon
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/jordond/filmstrip/ComponentRegistry : dev/jordond/filmstrip/FilmstripComponents {
-	public fun getAudioEffectResolvers ()Ljava/util/List;
-	public final fun getBackends ()Ljava/util/List;
-	public fun getDiagnosticListeners ()Ljava/util/List;
-	public fun getEffectResolvers ()Ljava/util/List;
-	public final fun getPlayerEngineFactories ()Ljava/util/List;
-	public final fun getThumbnailSourceFactories ()Ljava/util/List;
-	public final fun newBuilder ()Ldev/jordond/filmstrip/ComponentRegistry$Builder;
-}
-
-public final class dev/jordond/filmstrip/ComponentRegistry$Builder {
-	public fun <init> ()V
-	public fun <init> (Ldev/jordond/filmstrip/ComponentRegistry;)V
-	public final fun addAudioEffectResolver (Ldev/jordond/filmstrip/audio/AudioEffectResolver;)Ldev/jordond/filmstrip/ComponentRegistry$Builder;
-	public final fun addDiagnosticListener (Ldev/jordond/filmstrip/diagnostics/DiagnosticListener;)Ldev/jordond/filmstrip/ComponentRegistry$Builder;
-	public final fun addEffectResolver (Ldev/jordond/filmstrip/effect/EffectResolver;)Ldev/jordond/filmstrip/ComponentRegistry$Builder;
-	public final fun addPlayerEngineFactory (Ldev/jordond/filmstrip/player/PlayerEngineFactory;)Ldev/jordond/filmstrip/ComponentRegistry$Builder;
-	public final fun addThumbnailSourceFactory (Ldev/jordond/filmstrip/thumbnail/ThumbnailSourceFactory;)Ldev/jordond/filmstrip/ComponentRegistry$Builder;
-	public final fun build ()Ldev/jordond/filmstrip/ComponentRegistry;
-}
-
 public abstract interface class dev/jordond/filmstrip/CompositionProblem {
 }
 
@@ -169,13 +148,17 @@ public abstract interface annotation class dev/jordond/filmstrip/ExperimentalFil
 }
 
 public abstract interface class dev/jordond/filmstrip/Filmstrip : dev/jordond/filmstrip/player/PreviewFactory, dev/jordond/filmstrip/still/FrameRenderer {
+	public static final field Companion Ldev/jordond/filmstrip/Filmstrip$Companion;
 	public abstract fun capabilities (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun export (Ldev/jordond/filmstrip/edit/Composition;Ldev/jordond/filmstrip/export/ExportSpec;Ldev/jordond/filmstrip/media/MediaSink;)Lkotlinx/coroutines/flow/Flow;
 	public abstract fun export (Ldev/jordond/filmstrip/export/ExportPlan;Ldev/jordond/filmstrip/media/MediaSink;)Lkotlinx/coroutines/flow/Flow;
-	public abstract fun getComponents ()Ldev/jordond/filmstrip/ComponentRegistry;
+	public abstract fun getBackends ()Ljava/util/List;
 	public abstract fun parityOf-_D964Gs (Ljava/lang/String;)Ldev/jordond/filmstrip/capability/EffectParity;
 	public abstract fun plan (Ldev/jordond/filmstrip/edit/Composition;Ldev/jordond/filmstrip/export/ExportSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun probe (Ldev/jordond/filmstrip/media/MediaSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/jordond/filmstrip/Filmstrip$Companion {
 }
 
 public final class dev/jordond/filmstrip/FilmstripBuilder {
@@ -183,11 +166,9 @@ public final class dev/jordond/filmstrip/FilmstripBuilder {
 	public final fun addAudioEffectResolver (Ldev/jordond/filmstrip/audio/AudioEffectResolver;)Ldev/jordond/filmstrip/FilmstripBuilder;
 	public final fun addDiagnosticListener (Ldev/jordond/filmstrip/diagnostics/DiagnosticListener;)Ldev/jordond/filmstrip/FilmstripBuilder;
 	public final fun addEffectResolver (Ldev/jordond/filmstrip/effect/EffectResolver;)Ldev/jordond/filmstrip/FilmstripBuilder;
-	public final fun addPlayerEngineFactory (Ldev/jordond/filmstrip/player/PlayerEngineFactory;)Ldev/jordond/filmstrip/FilmstripBuilder;
 	public final fun addThumbnailSourceFactory (Ldev/jordond/filmstrip/thumbnail/ThumbnailSourceFactory;)Ldev/jordond/filmstrip/FilmstripBuilder;
 	public final fun autoRegister (Z)Ldev/jordond/filmstrip/FilmstripBuilder;
 	public final fun build ()Ldev/jordond/filmstrip/Filmstrip;
-	public final fun components (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/FilmstripBuilder;
 }
 
 public final class dev/jordond/filmstrip/FilmstripBuilderKt {
@@ -427,6 +408,9 @@ public final class dev/jordond/filmstrip/FilmstripError$VersionMismatch : dev/jo
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface annotation class dev/jordond/filmstrip/FilmstripImplementation : java/lang/annotation/Annotation {
+}
+
 public final class dev/jordond/filmstrip/FilmstripInitializer : androidx/startup/Initializer {
 	public fun <init> ()V
 	public synthetic fun create (Landroid/content/Context;)Ljava/lang/Object;
@@ -440,9 +424,7 @@ public final class dev/jordond/filmstrip/FilmstripVersion {
 }
 
 public final class dev/jordond/filmstrip/Filmstrip_androidKt {
-	public static final fun Filmstrip (Landroid/content/Context;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/Filmstrip;
-	public static synthetic fun Filmstrip$default (Landroid/content/Context;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/Filmstrip;
-	public static final fun FilmstripBuilder (Landroid/content/Context;)Ldev/jordond/filmstrip/FilmstripBuilder;
+	public static final fun installContext (Ldev/jordond/filmstrip/Filmstrip$Companion;Landroid/content/Context;)V
 }
 
 public abstract interface annotation class dev/jordond/filmstrip/InternalFilmstripApi : java/lang/annotation/Annotation {
@@ -2068,13 +2050,6 @@ public final class dev/jordond/filmstrip/motion/Easing : java/lang/Enum {
 	public static fun values ()[Ldev/jordond/filmstrip/motion/Easing;
 }
 
-public abstract interface class dev/jordond/filmstrip/player/EngineListener {
-	public abstract fun onEvent (Ldev/jordond/filmstrip/player/PlaybackEvent;)V
-	public abstract fun onPosition-LRDsOJo (J)V
-	public abstract fun onPreviewInfo (Ldev/jordond/filmstrip/player/PreviewInfo;)V
-	public abstract fun onStateChanged (Ldev/jordond/filmstrip/player/PlayerState;)V
-}
-
 public abstract interface class dev/jordond/filmstrip/player/PlaybackError {
 	public abstract fun getCode ()Ljava/lang/String;
 	public abstract fun getMessage ()Ljava/lang/String;
@@ -2100,6 +2075,15 @@ public final class dev/jordond/filmstrip/player/PlaybackError$ContextMissing : d
 }
 
 public final class dev/jordond/filmstrip/player/PlaybackError$DecoderUnavailable : dev/jordond/filmstrip/player/PlaybackError {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCode ()Ljava/lang/String;
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/player/PlaybackError$Released : dev/jordond/filmstrip/player/PlaybackError {
 	public fun <init> (Ljava/lang/String;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCode ()Ljava/lang/String;
@@ -2306,34 +2290,6 @@ public final class dev/jordond/filmstrip/player/PlayerConfig {
 	public fun toString ()Ljava/lang/String;
 	public final fun withExportSpec (Ldev/jordond/filmstrip/export/ExportSpec;)Ldev/jordond/filmstrip/player/PlayerConfig;
 	public final fun withQualityPolicy (Ldev/jordond/filmstrip/player/PreviewQualityPolicy;)Ldev/jordond/filmstrip/player/PlayerConfig;
-}
-
-public abstract interface class dev/jordond/filmstrip/player/PlayerEngine : dev/jordond/filmstrip/player/PlayerTransport {
-	public abstract fun addListener (Ldev/jordond/filmstrip/player/EngineListener;)Ldev/jordond/filmstrip/Cancellable;
-	public abstract fun dispose ()V
-	public abstract fun getFeatures ()Ldev/jordond/filmstrip/player/PlayerFeatures;
-	public abstract fun getId-WlM0K_Y ()Ljava/lang/String;
-	public abstract fun getNativePlayer ()Ljava/lang/Object;
-	public abstract fun getReadback ()Ldev/jordond/filmstrip/player/PreviewFrameReadback;
-	public abstract fun setComposition (Ldev/jordond/filmstrip/player/SetCompositionRequest;Ldev/jordond/filmstrip/player/SetCompositionCallback;)Ldev/jordond/filmstrip/Cancellable;
-}
-
-public abstract interface class dev/jordond/filmstrip/player/PlayerEngineFactory {
-	public abstract fun create (Ldev/jordond/filmstrip/player/PlayerConfig;Ldev/jordond/filmstrip/FilmstripComponents;)Ldev/jordond/filmstrip/player/PlayerEngine;
-}
-
-public final class dev/jordond/filmstrip/player/PlayerEngineId {
-	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/jordond/filmstrip/player/PlayerEngineId;
-	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
-	public fun equals (Ljava/lang/Object;)Z
-	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
-	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
-	public final fun getValue ()Ljava/lang/String;
-	public fun hashCode ()I
-	public static fun hashCode-impl (Ljava/lang/String;)I
-	public fun toString ()Ljava/lang/String;
-	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
-	public final synthetic fun unbox-impl ()Ljava/lang/String;
 }
 
 public final class dev/jordond/filmstrip/player/PlayerFeature : java/lang/Enum {
@@ -2552,7 +2508,6 @@ public abstract interface class dev/jordond/filmstrip/player/VideoPlayer : dev/j
 	public abstract fun currentPosition-UwyO8pc ()J
 	public abstract fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
 	public abstract fun getFeatures ()Ldev/jordond/filmstrip/player/PlayerFeatures;
-	public abstract fun getNativePlayer ()Ljava/lang/Object;
 	public abstract fun getPreviewInfo ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun getReadback ()Ldev/jordond/filmstrip/player/PreviewFrameReadback;
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;

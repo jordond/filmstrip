@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.awaitStep
 import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contract.withEngine
+import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -89,7 +90,7 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
 
         features.contains(PlayerFeature.HdrPreview) shouldBe displayAdvertisesHdr()
 
-        subject.engine.nativePlayer.shouldBeInstanceOf<CompositionPlayer>()
+        (subject.engine as Media3PlayerEngine).player.shouldBeInstanceOf<CompositionPlayer>()
       }
     }
 

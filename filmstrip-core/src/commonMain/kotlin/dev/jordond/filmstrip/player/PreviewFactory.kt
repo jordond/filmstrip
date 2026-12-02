@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import androidx.compose.runtime.Stable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.Composition
 
 /**
@@ -8,8 +9,11 @@ import dev.jordond.filmstrip.edit.Composition
  *
  * The part of [dev.jordond.filmstrip.Filmstrip] that plays an edit. A preview surface takes one of
  * these, and a [dev.jordond.filmstrip.Filmstrip] is one.
+ *
+ * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
 @Stable
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface PreviewFactory {
   /**
    * Opens a player over the same composition value that an export takes.

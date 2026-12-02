@@ -9,6 +9,7 @@ import androidx.annotation.RequiresApi
 import androidx.media3.common.Effect
 import androidx.media3.inspector.frame.FrameExtractor
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
@@ -31,6 +32,7 @@ import java.util.concurrent.Executor
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 
+@OptIn(FilmstripImplementation::class)
 internal class Media3FrameReadback(
   private val scope: CoroutineScope,
   private val context: Context,

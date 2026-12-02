@@ -74,6 +74,10 @@ internal abstract class PlannedPlayerEngine<P : PlannedPreview>(
     request: SetCompositionRequest,
     callback: SetCompositionCallback,
   ): Cancellable {
+    if (isReleased) {
+      callback.onResult(SetCompositionResult.Superseded)
+      return Cancellable { }
+    }
     pending.supersede()
     requested = request.composition
 

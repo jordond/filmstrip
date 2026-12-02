@@ -34,6 +34,7 @@ import dev.jordond.filmstrip.player.internal.BasePlayerEngine
 import dev.jordond.filmstrip.player.internal.heldPosition
 import dev.jordond.filmstrip.player.internal.loopWrapOf
 import dev.jordond.filmstrip.player.internal.shuttleBoundsOf
+import dev.jordond.filmstrip.player.previewFrameReadback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -68,7 +69,7 @@ internal class ContractFakeEngine(
     PlayerFeatures(setOf(PlayerFeature.FrameReadback, PlayerFeature.LiveParameterRedraw, PlayerFeature.Shuttle))
 
   override val readback: PreviewFrameReadback =
-    PreviewFrameReadback { position, callback ->
+    previewFrameReadback { position, callback ->
       callback.onReadback(
         loaded?.let { ReadbackResult.Success(frameOf(it, position)) }
           ?: ReadbackResult.Failure(PlaybackError.SourceUnreadable("No composition is loaded.")),
@@ -76,12 +77,14 @@ internal class ContractFakeEngine(
       Cancellable { }
     }
 
-  override val nativePlayer: Any? = null
-
   override fun setComposition(
     request: SetCompositionRequest,
     callback: SetCompositionCallback,
   ): Cancellable {
+    if (isReleased) {
+      callback.onResult(SetCompositionResult.Superseded)
+      return Cancellable { }
+    }
     if (request.composition == FAKE_UNREADABLE || refuses()) {
       val error = PlaybackError.SourceUnreadable("The fake reads nothing from this composition.")
       setStatus(PlaybackStatus.Error(error))

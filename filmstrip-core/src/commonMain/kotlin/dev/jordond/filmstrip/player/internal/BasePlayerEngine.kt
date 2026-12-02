@@ -10,10 +10,15 @@ import dev.jordond.filmstrip.player.PlayerFeature
 import dev.jordond.filmstrip.player.PlayerState
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.player.SeekAccuracy
+import dev.jordond.filmstrip.player.SetCompositionResult
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
@@ -31,6 +36,7 @@ import kotlin.time.TimeSource
  * constructor is marked internal, so a backend cannot route around this even by accident.
  *
  * Not thread safe. Confine every call, including platform callbacks, to [scope]'s dispatcher.
+ * [commandDispatcher] is that dispatcher, or its immediate form when it is a main dispatcher.
  *
  * @param parent The scope this engine's own is a child of. Its dispatcher is where the position
  *   ticker runs, and where every call must arrive.
@@ -58,6 +64,13 @@ public abstract class BasePlayerEngine(
   protected val scope: CoroutineScope =
     CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]))
 
+  override val commandDispatcher: CoroutineDispatcher =
+    when (val dispatcher = parent.coroutineContext[ContinuationInterceptor] as? CoroutineDispatcher) {
+      null -> Dispatchers.Default
+      is MainCoroutineDispatcher -> dispatcher.immediate
+      else -> dispatcher
+    }
+
   private var listeners: List<EngineListener> = emptyList()
   private var isPublishing = false
 
@@ -70,7 +83,13 @@ public abstract class BasePlayerEngine(
 
   private var snapshot: PlayerState = PlayerState.Initial
   private var previewInfo: PreviewInfo? = null
-  private var isReleased = false
+
+  /**
+   * Whether [dispose] has run. A released engine answers every load with [SetCompositionResult.Superseded] and
+   * reports nothing more.
+   */
+  protected var isReleased: Boolean = false
+    private set
 
   /**
    * Whether the lifecycle axis is on [PlaybackStatus.Error], so a load knows there is a failure to clear and an equal

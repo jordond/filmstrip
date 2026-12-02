@@ -6,7 +6,6 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -118,7 +117,7 @@ class AndroidCaptionReadMediaTest {
           val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
           withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-          val player = Filmstrip(contractContext()) { playerBackend() }.preview(edit)
+          val player = contractFilmstrip { playerBackend() }.preview(edit)
           try {
             player.attachPreviewSurface(activity.surfaceView)
             awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }

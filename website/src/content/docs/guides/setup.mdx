@@ -117,7 +117,7 @@ bytedeco built it from. Read [FFmpeg's licence page](https://ffmpeg.org/legal.ht
 
 ### With discovery off
 
-`ffmpegBundled()` registers the ffmpeg backend over the bundled ffmpeg.
+`ffmpegBundledBackend()` registers the ffmpeg backend over the bundled ffmpeg.
 
 <Snippet file="jvmMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.jvm.kt" region="setup-ffmpeg-bundled" />
 
@@ -132,7 +132,7 @@ An instance built this way with nothing in the block can only probe, and only on
 returns `FilmstripError.BackendMissing` on the JVM and in a browser. Anything else reports `BackendMissing` too,
 naming the artifact to add.
 
-`transformBackend()` registers the export backend and the built-in effects without the player.
+`exportBackend()` registers the export backend and the built-in effects without the player.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.kt" region="setup-export-only" />
 
@@ -175,7 +175,7 @@ and the build merges it into your app's, next to any other library's initializer
 </provider>
 ```
 
-If your app turns App Startup off, or a test runs outside it, pass a context yourself.
+If your app turns App Startup off, or a test runs outside it, install a context yourself before building.
 
 <Snippet
   file="androidMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.android.kt"
@@ -218,8 +218,8 @@ An app that runs no App Startup initializers at all removes the provider instead
     tools:node="remove" />
 ```
 
-Either way the app still builds, and `Filmstrip(context)` is then the only thing that hands filmstrip a
-context.
+Either way the app still builds, and `Filmstrip.installContext(context)` is then the only thing that hands
+filmstrip a context.
 
 ### Without a context
 
@@ -228,7 +228,7 @@ says so.
 
 ```text
 filmstrip could not reach an Application Context. Either keep androidx.startup's InitializationProvider in the
-merged manifest, or build with Filmstrip(context).
+merged manifest, or call Filmstrip.installContext(context).
 ```
 
 Previewing, rendering a frame and exporting always need a context. Probing and planning need one only for a uri or

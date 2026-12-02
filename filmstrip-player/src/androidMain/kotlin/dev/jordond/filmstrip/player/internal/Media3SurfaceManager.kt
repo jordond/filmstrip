@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player.internal
 
 import android.os.Handler
+import android.os.Looper
 import android.view.SurfaceView
 import android.view.TextureView
 import android.view.View
@@ -70,6 +71,7 @@ internal class Media3SurfaceManager(
    * A player rebuilt for a different video graph takes the same view with it.
    */
   fun attachSurfaceView(view: SurfaceView) {
+    checkMainThread()
     attach(SurfaceViewTarget(view))
     scope.launch { onTargetMoved() }
   }
@@ -81,6 +83,7 @@ internal class Media3SurfaceManager(
    * its way to the screen.
    */
   fun attachTextureView(view: TextureView) {
+    checkMainThread()
     attach(TextureViewTarget(view, handler))
     scope.launch { onTargetMoved() }
   }
@@ -93,8 +96,13 @@ internal class Media3SurfaceManager(
    * output.
    */
   fun detachView(view: View) {
+    checkMainThread()
     detach(view)
     scope.launch { onTargetMoved() }
+  }
+
+  private fun checkMainThread() {
+    check(Looper.getMainLooper().isCurrentThread) { "A preview surface is attached and detached on the main thread." }
   }
 
   fun attach(target: PreviewTarget) {

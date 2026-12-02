@@ -36,7 +36,7 @@ class AndroidFailureEventMediaTest {
   private val events = CopyOnWriteArrayList<DiagnosticEvent>()
 
   private val filmstrip =
-    Filmstrip(contractContext()) {
+    contractFilmstrip {
       media3Backend()
       playerBackend()
       addDiagnosticListener { event -> events += event }

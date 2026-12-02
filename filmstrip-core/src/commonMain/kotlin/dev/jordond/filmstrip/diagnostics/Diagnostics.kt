@@ -116,7 +116,7 @@ public fun Filmstrip.reportExportFailure(
   reasons: List<FilmstripError>,
   composition: Composition,
 ) {
-  components.reportExportFailure(reasons, composition)
+  components().reportExportFailure(reasons, composition)
 }
 
 private const val NO_BACKEND = "filmstrip"

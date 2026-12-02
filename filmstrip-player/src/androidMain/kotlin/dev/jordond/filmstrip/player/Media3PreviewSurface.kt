@@ -3,12 +3,8 @@ package dev.jordond.filmstrip.player
 import android.graphics.Bitmap
 import android.view.SurfaceView
 import android.view.TextureView
-import androidx.annotation.OptIn
-import androidx.media3.common.util.ExperimentalApi
-import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.player.internal.engineFor
 
 /**
  * Hands the view a preview surface draws into to the engine behind this player.
@@ -17,19 +13,15 @@ import dev.jordond.filmstrip.player.internal.engineFor
  * composition. A player some other backend built, or one with no backend at all, is left alone and
  * the returned handle does nothing.
  *
- * media3 confines every call on its player to the looper the engine built it on, which is not the
- * one a composable runs on, so the attachment is posted rather than applied here. Callable from any
- * thread. Cancel the handle before the view goes away.
+ * Callable from any thread, and so is the handle's cancel. Cancel the handle before the view goes away.
  *
  * @param view The view showing this player's output.
  * @return a handle that stops the engine drawing into [view].
  */
-@OptIn(ExperimentalApi::class)
-@InternalFilmstripApi
 public fun VideoPlayer.attachPreviewSurface(view: SurfaceView): Cancellable {
-  val engine = (nativePlayer as? CompositionPlayer)?.let(::engineFor) ?: return Cancellable { }
-  engine.surfaces.attachSurfaceView(view)
-  return Cancellable { engine.surfaces.detachView(view) }
+  val target = engine() as? Media3ViewTarget ?: return Cancellable { }
+  target.attachSurfaceView(view)
+  return Cancellable { target.detachView(view) }
 }
 
 /**
@@ -40,17 +32,15 @@ public fun VideoPlayer.attachPreviewSurface(view: SurfaceView): Cancellable {
  * from the moment the texture exists until it is destroyed or the handle is cancelled, and takes the view's
  * `surfaceTextureListener` for as long. A texture shows SDR only, and costs a copy of every frame.
  *
- * Callable from any thread. Cancel the handle before the view goes away.
+ * Callable from any thread, and so is the handle's cancel. Cancel the handle before the view goes away.
  *
  * @param view The view showing this player's output.
  * @return a handle that stops the engine drawing into [view].
  */
-@OptIn(ExperimentalApi::class)
-@InternalFilmstripApi
 public fun VideoPlayer.attachPreviewSurface(view: TextureView): Cancellable {
-  val engine = (nativePlayer as? CompositionPlayer)?.let(::engineFor) ?: return Cancellable { }
-  engine.surfaces.attachTextureView(view)
-  return Cancellable { engine.surfaces.detachView(view) }
+  val target = engine() as? Media3ViewTarget ?: return Cancellable { }
+  target.attachTextureView(view)
+  return Cancellable { target.detachView(view) }
 }
 
 /**
@@ -71,13 +61,12 @@ public fun VideoPlayer.attachPreviewSurface(view: TextureView): Cancellable {
  * whatever is standing.
  * @return a handle that stops the reports.
  */
-@OptIn(ExperimentalApi::class)
 @InternalFilmstripApi
 public fun VideoPlayer.observePreviewStill(onStill: (Bitmap?) -> Unit): Cancellable {
-  val engine = (nativePlayer as? CompositionPlayer)?.let(::engineFor)
-  if (engine == null) {
+  val target = engine() as? Media3ViewTarget
+  if (target == null) {
     onStill(null)
     return Cancellable { }
   }
-  return engine.observeStill(onStill)
+  return target.observeStill(onStill)
 }

@@ -57,8 +57,8 @@ public final class dev/jordond/filmstrip/testing/FakeFilmstrip : dev/jordond/fil
 	public fun export (Ldev/jordond/filmstrip/export/ExportPlan;Ldev/jordond/filmstrip/media/MediaSink;)Lkotlinx/coroutines/flow/Flow;
 	public fun frame-WPwdCS8 (Ldev/jordond/filmstrip/edit/Composition;JLjava/lang/Integer;Ldev/jordond/filmstrip/export/ExportSpec;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun frames (Ldev/jordond/filmstrip/edit/Composition;Ljava/util/List;Ljava/lang/Integer;Ldev/jordond/filmstrip/export/ExportSpec;)Lkotlinx/coroutines/flow/Flow;
+	public fun getBackends ()Ljava/util/List;
 	public final fun getCalls ()Ljava/util/List;
-	public fun getComponents ()Ldev/jordond/filmstrip/ComponentRegistry;
 	public final fun getExports ()Ljava/util/List;
 	public final fun getOnCapabilities ()Lkotlin/jvm/functions/Function0;
 	public final fun getOnFrame ()Lkotlin/jvm/functions/Function2;
@@ -98,7 +98,6 @@ public final class dev/jordond/filmstrip/testing/FakeVideoPlayer : dev/jordond/f
 	public fun getEvents ()Lkotlinx/coroutines/flow/SharedFlow;
 	public fun getFeatures ()Ldev/jordond/filmstrip/player/PlayerFeatures;
 	public final fun getHoldSeeks ()Z
-	public fun getNativePlayer ()Ljava/lang/Object;
 	public final fun getOnSetComposition ()Lkotlin/jvm/functions/Function1;
 	public fun getPreviewInfo ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getReadback ()Ldev/jordond/filmstrip/player/PreviewFrameReadback;

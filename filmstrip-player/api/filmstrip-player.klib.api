@@ -1,5 +1,6 @@
 // Klib ABI Dump
 // Targets: [iosArm64, iosSimulatorArm64, js, macosArm64, wasmJs]
+// Alias: apple => [iosArm64, iosSimulatorArm64, macosArm64]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -7,3 +8,6 @@
 
 // Library unique name: <filmstrip-root:filmstrip-player>
 final fun (dev.jordond.filmstrip/FilmstripBuilder).dev.jordond.filmstrip.player/playerBackend(): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip.player/playerBackend|playerBackend@dev.jordond.filmstrip.FilmstripBuilder(){}[0]
+
+// Targets: [apple]
+final fun (dev.jordond.filmstrip.player/VideoPlayer).dev.jordond.filmstrip.player/attachPreviewLayer(platform.AVFoundation/AVPlayerLayer): dev.jordond.filmstrip/Cancellable // dev.jordond.filmstrip.player/attachPreviewLayer|attachPreviewLayer@dev.jordond.filmstrip.player.VideoPlayer(platform.AVFoundation.AVPlayerLayer){}[0]

@@ -3,6 +3,7 @@
 package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
@@ -48,6 +49,7 @@ import platform.Foundation.NSError
 import platform.Foundation.NSValue
 import kotlin.time.Duration
 
+@OptIn(FilmstripImplementation::class)
 internal class AvFrameReadback(
   private val scope: CoroutineScope,
   private val composition: () -> AvComposition?,

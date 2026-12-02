@@ -9,7 +9,6 @@ import android.view.SurfaceView
 import androidx.media3.transformer.CompositionPlayer
 import androidx.test.core.app.ActivityScenario
 import dev.jordond.filmstrip.Cancellable
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -22,7 +21,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.awaitComposition
-import dev.jordond.filmstrip.player.internal.engineFor
+import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
@@ -111,7 +110,7 @@ internal fun onHeldSurface(
       activity.resizeSurface(WIDE.width, WIDE.height)
       awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
-      val player = Filmstrip(contractContext()) { playerBackend() }.preview(edit)
+      val player = contractFilmstrip { playerBackend() }.preview(edit)
       val events = CopyOnWriteArrayList<PlaybackEvent>()
       val collector = launch { player.events.collect { events += it } }
       try {
@@ -140,7 +139,7 @@ internal class HeldRig(
   fun brighter(): Composition = editWith(listOf(Brightness(BRIGHTER)))
 
   val engine
-    get() = withClue("no engine") { engineFor(player.nativePlayer as CompositionPlayer).shouldNotBeNull() }
+    get() = withClue("no engine") { (player.engine() as? Media3PlayerEngine).shouldNotBeNull() }
   internal val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
 
   fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FrameRate.of(FIXTURE_FRAME_RATE))

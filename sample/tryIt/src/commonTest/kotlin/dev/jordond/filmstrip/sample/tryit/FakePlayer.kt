@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.sample.tryit
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -18,7 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration
 
-@OptIn(InternalFilmstripApi::class)
+@OptIn(FilmstripImplementation::class, InternalFilmstripApi::class)
 internal class FakePlayer(
   delegate: VideoPlayer,
 ) : VideoPlayer by delegate {

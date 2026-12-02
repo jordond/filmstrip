@@ -13,8 +13,9 @@ import kotlin.time.Duration
  * internal so a snapshot is only ever assembled where every axis is known.
  *
  * @property status Where the player is in its lifecycle.
- * @property playWhenReady Intent. Flipped synchronously by [VideoPlayer.play] and
- *   [VideoPlayer.pause], and never by buffering, so this is what a play or pause button reads.
+ * @property playWhenReady Intent. Moved by [VideoPlayer.play] and [VideoPlayer.pause], and never by buffering, so
+ *   this is what a play or pause button reads. A call made on the player's thread has moved it by the time it returns,
+ *   and one made elsewhere moves it in call order.
  * @property isStalled Data. True when playback cannot advance at the current position, so this is
  *   what a spinner reads.
  * @property isSeeking True when a seek has been issued and its frame has not been presented.
@@ -87,6 +88,8 @@ public sealed interface PlaybackStatus {
 
   /**
    * The player was closed. Terminal: no flow of this player emits again.
+   *
+   * [VideoPlayer.state] reads this as soon as `close()` returns, and a state listener is told it once.
    */
   public data object Released : PlaybackStatus
 }
@@ -204,6 +207,16 @@ public sealed interface PlaybackError {
     override val message: String,
   ) : PlaybackError {
     override val code: String get() = "toolchain_missing"
+  }
+
+  /**
+   * The player was closed before the request could be answered.
+   */
+  @Poko
+  public class Released(
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "released"
   }
 
   /**

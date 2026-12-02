@@ -40,6 +40,12 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class FakeFilmstripTest {
   @Test
+  fun `a fake lists no backends`() =
+    runTest {
+      FakeFilmstrip(this).backends.shouldBeEmpty()
+    }
+
+  @Test
   fun `a probe answers the default file until a source is scripted`() =
     runTest {
       val filmstrip = FakeFilmstrip(this)

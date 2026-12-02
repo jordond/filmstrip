@@ -10,11 +10,12 @@ import kotlin.test.assertSame
 
 class AllBackendsAndroidTest {
   @Test
-  fun `building with a context retains its application context`() {
+  fun `installing a context before building retains its application context`() {
     val application = mockk<Context>()
     val activity = mockk<Context> { every { applicationContext } returns application }
 
-    Filmstrip(activity) { allBackends() }
+    Filmstrip.installContext(activity)
+    Filmstrip { allBackends() }
 
     assertSame(application, FilmstripContext.get())
   }
@@ -24,11 +25,12 @@ class AllBackendsAndroidTest {
     val application = mockk<Context>()
     val context = mockk<Context> { every { applicationContext } returns application }
 
+    Filmstrip.installContext(context)
     val components =
-      Filmstrip(context) {
+      Filmstrip {
         allBackends()
         addBackendInfo(BackendInfo(name = "custom", artifact = "dev.jordond.filmstrip.test:custom"))
-      }.components
+      }.components()
 
     components.backends.map { it.name } shouldBe listOf("media3", "custom")
     components.playerEngineFactories.size shouldBe 1

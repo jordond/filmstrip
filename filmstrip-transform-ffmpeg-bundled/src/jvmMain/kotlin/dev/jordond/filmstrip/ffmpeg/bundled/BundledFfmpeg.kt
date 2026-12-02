@@ -20,7 +20,7 @@ import dev.jordond.filmstrip.ffmpeg.ffmpegBinaries
  *
  * @return This builder.
  */
-public fun FilmstripBuilder.ffmpegBundled(): FilmstripBuilder = install(BundledFfmpegRegistrar())
+public fun FilmstripBuilder.ffmpegBundledBackend(): FilmstripBuilder = install(BundledFfmpegRegistrar())
 
 internal class BundledFfmpegRegistrar : FilmstripRegistrar {
   override val id: RegistrarId = RegistrarId("filmstrip-transform-ffmpeg-bundled")

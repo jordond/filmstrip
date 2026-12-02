@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.player.PreviewFrameReadback
@@ -49,6 +50,7 @@ internal fun SurfaceBox(content: @Composable () -> Unit) {
   Box(Modifier.size(100.dp).background(Color.Black)) { content() }
 }
 
+@OptIn(FilmstripImplementation::class)
 internal class ScriptedReadback(
   private val answer: (Duration) -> ReadbackResult?,
 ) : PreviewFrameReadback {

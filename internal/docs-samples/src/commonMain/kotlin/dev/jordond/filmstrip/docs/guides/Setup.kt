@@ -2,8 +2,8 @@ package dev.jordond.filmstrip.docs.guides
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.allBackends
+import dev.jordond.filmstrip.exportBackend
 import dev.jordond.filmstrip.player.playerBackend
-import dev.jordond.filmstrip.transformBackend
 
 internal fun setupAll(): Filmstrip {
   // region setup-all
@@ -28,7 +28,7 @@ internal fun setupExportOnly(): Filmstrip {
   val filmstrip =
     Filmstrip {
       autoRegister(false)
-      transformBackend()
+      exportBackend()
     }
   // endregion
   return filmstrip

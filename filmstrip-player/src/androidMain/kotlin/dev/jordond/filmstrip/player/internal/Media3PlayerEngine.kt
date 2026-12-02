@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
+import android.view.SurfaceView
+import android.view.TextureView
+import android.view.View
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
@@ -15,6 +18,7 @@ import dev.jordond.filmstrip.edit.effectsRevision
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.player.Media3ViewTarget
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -25,6 +29,7 @@ import dev.jordond.filmstrip.player.PlayerFeatures
 import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionRequest
+import dev.jordond.filmstrip.player.runOnEngine
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -38,7 +43,8 @@ internal class Media3PlayerEngine(
   private val planner: Media3PreviewPlanner,
   config: PlayerConfig,
   private val lower: (Media3PreviewPlan) -> Media3Preview = { it.resolved.toMedia3Preview(it.bounds) },
-) : PlannedPlayerEngine<Media3PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner) {
+) : PlannedPlayerEngine<Media3PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner),
+  Media3ViewTarget {
   private val thread = HandlerThread(THREAD_NAME).apply { start() }
   private val handler = Handler(thread.looper)
 
@@ -181,15 +187,12 @@ internal class Media3PlayerEngine(
         redraws.frameDrawn()
         pausedFrame.onFrame()
       },
-      onBuilt = {
-        engines[it] = this
-        scrubMode.carry()
-      },
-      onReleased = { engines.remove(it) },
+      onBuilt = { scrubMode.carry() },
+      onReleased = { },
       components = planner.components,
     )
 
-  private val player: CompositionPlayer? get() = host.player
+  internal val player: CompositionPlayer? get() = host.player
 
   /**
    * Records the frames media3 hands the surface and the frames it drops, between a test's start and stop.
@@ -276,8 +279,6 @@ internal class Media3PlayerEngine(
    */
   val hdrReadback: HdrPreviewReadback get() = readback
 
-  override val nativePlayer: Any? get() = player
-
   override val isGraphStanding: Boolean get() = preview != null
 
   override fun readPosition(): Duration = pausedFrame.position()
@@ -351,12 +352,19 @@ internal class Media3PlayerEngine(
     planBasisChanged()
   }
 
-  /**
-   * Follows the frame held over the surface while the graph is rebuilt. See [PreviewShutter].
-   *
-   * @return a handle that stops the reports.
-   */
-  fun observeStill(listener: (Bitmap?) -> Unit): Cancellable = shutter.addListener(listener)
+  override fun attachSurfaceView(view: SurfaceView) {
+    runOnEngine { surfaces.attachSurfaceView(view) }
+  }
+
+  override fun attachTextureView(view: TextureView) {
+    runOnEngine { surfaces.attachTextureView(view) }
+  }
+
+  override fun detachView(view: View) {
+    runOnEngine { surfaces.detachView(view) }
+  }
+
+  override fun observeStill(onStill: (Bitmap?) -> Unit): Cancellable = shutter.addListener(onStill)
 
   override fun onRelease() {
     pending.supersede()

@@ -6,6 +6,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitView
+import dev.jordond.filmstrip.player.AvLayerTarget
 import dev.jordond.filmstrip.player.VideoPlayer
 import dev.jordond.filmstrip.player.attachPreviewLayer
 import kotlinx.cinterop.BetaInteropApi
@@ -16,7 +17,6 @@ import platform.AVFoundation.AVLayerVideoGravity
 import platform.AVFoundation.AVLayerVideoGravityResize
 import platform.AVFoundation.AVLayerVideoGravityResizeAspect
 import platform.AVFoundation.AVLayerVideoGravityResizeAspectFill
-import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerLayer
 import platform.CoreGraphics.CGRectZero
 import platform.UIKit.UIView
@@ -25,10 +25,9 @@ import platform.UIKit.UIViewMeta
 /**
  * iOS renders into a `UIView` whose backing layer is an `AVPlayerLayer`.
  *
- * The layer takes the player from [VideoPlayer.nativePlayer] and reports back to the engine when it
- * has pixels, which is what closes the shutter on [VideoSurfaceState]. A player with no Apple
- * backend under it has no platform player to attach, so this lays out an empty box of the size it
- * was given.
+ * The layer is handed to the Apple engine behind the player, which sets its player on it and reports back when it has
+ * pixels, which is what closes the shutter on [VideoSurfaceState]. A player with no Apple backend under it has nothing
+ * to show in a layer, so this lays out an empty box of the size it was given.
  *
  * The interop view sits below the Metal canvas and Compose punches a hole for it, so content drawn
  * after this composable still composites over the video and `Modifier.clip` still rounds it.
@@ -41,8 +40,7 @@ public actual fun VideoSurface(
   contentScale: VideoContentScale,
   type: VideoSurfaceType,
 ) {
-  val native = player.nativePlayer as? AVPlayer
-  if (native == null) {
+  if (player.engine() !is AvLayerTarget) {
     Box(modifier)
     return
   }
@@ -59,10 +57,8 @@ public actual fun VideoSurface(
     factory = { view },
     modifier = modifier,
     update = { hosted ->
-      hosted.playerLayer.player = native
       hosted.playerLayer.videoGravity = gravity
     },
-    onRelease = { hosted -> hosted.playerLayer.player = null },
   )
 }
 

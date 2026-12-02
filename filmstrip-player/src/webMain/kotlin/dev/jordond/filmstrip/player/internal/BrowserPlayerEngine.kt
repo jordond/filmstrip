@@ -155,8 +155,6 @@ internal class BrowserPlayerEngine(
    */
   val hdrReadback: HdrPreviewReadback get() = frames
 
-  override val nativePlayer: Any? = null
-
   init {
     document.addEventListener(VISIBILITY_CHANGE, onVisibilityChanged)
   }

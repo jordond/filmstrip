@@ -10,6 +10,8 @@ import android.net.Uri
 import androidx.media3.inspector.MediaExtractorCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -25,6 +27,7 @@ import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.installContext
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -46,6 +49,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 internal fun contractContext(): Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+internal fun contractFilmstrip(block: FilmstripBuilder.() -> Unit = {}): Filmstrip {
+  Filmstrip.installContext(contractContext())
+  return Filmstrip(block)
+}
 
 internal fun androidFixtureClip(): MediaSource = androidFixture(CLIP_NAME)
 

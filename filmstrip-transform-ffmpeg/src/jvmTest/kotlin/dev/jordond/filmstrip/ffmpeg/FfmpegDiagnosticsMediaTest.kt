@@ -39,7 +39,7 @@ class FfmpegDiagnosticsMediaTest {
   @Test
   fun `names itself so a report can say which backend ran`() {
     val backend =
-      filmstrip.components.backends
+      filmstrip.backends
         .firstOrNull { it.name == "ffmpeg" }
         .shouldNotBeNull()
     backend.artifact shouldBe "dev.jordond.filmstrip:filmstrip-transform-ffmpeg"

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.FrameResult
@@ -141,6 +142,7 @@ class TimingAndLooksTest {
     waitForIdle()
   }
 
+  @OptIn(FilmstripImplementation::class)
   private object NoFrames : FrameRenderer {
     override suspend fun frame(
       composition: Composition,

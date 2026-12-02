@@ -3,10 +3,9 @@ package dev.jordond.filmstrip.player
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.contractTest
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.launch
-import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerLayer
 import kotlin.test.Test
 
@@ -22,14 +21,15 @@ class AvPreviewSurfaceMacosMediaTest {
       val events = mutableListOf<PlaybackEvent>()
       val collector = scope.launch { player.events.collect { events += it } }
       try {
-        val native = player.nativePlayer.shouldBeInstanceOf<AVPlayer>()
-        val layer = AVPlayerLayer.playerLayerWithPlayer(native)
+        val layer = AVPlayerLayer()
 
         val handle = player.attachPreviewLayer(layer)
         awaitContract("the layer to show the first frame") { PlaybackEvent.FirstFrameRendered in events }
+        layer.player.shouldNotBeNull()
 
         handle.cancel()
         handle.cancel()
+        awaitContract("the layer to let go of the player") { layer.player == null }
         events.count { it == PlaybackEvent.FirstFrameRendered } shouldBe 1
       } finally {
         collector.cancel()

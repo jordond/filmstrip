@@ -39,7 +39,7 @@ internal fun webFixtureTrimmed(length: Duration): Composition {
 
 internal val CONTRACT_FILMSTRIP: Filmstrip = Filmstrip { webCodecsBackend() }
 
-internal val CONTRACT_COMPONENTS: ComponentRegistry = CONTRACT_FILMSTRIP.components
+internal val CONTRACT_COMPONENTS: ComponentRegistry = CONTRACT_FILMSTRIP.components()
 
 internal val CLIP_LENGTH: Duration = 1500.milliseconds
 

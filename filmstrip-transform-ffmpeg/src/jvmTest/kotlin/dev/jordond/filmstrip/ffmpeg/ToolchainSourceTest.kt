@@ -165,7 +165,7 @@ class ToolchainSourceTest {
       Filmstrip {
         ffmpegBackend()
         ffmpegBinaries(source)
-      }.components
+      }.components()
 
     val engine = components.exportEngineFactories.single().create(components)
 

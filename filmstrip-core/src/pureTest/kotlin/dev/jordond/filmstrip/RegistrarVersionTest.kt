@@ -147,7 +147,7 @@ class RegistrarVersionTest {
       val filmstrip = builderOf(Versioned("test-current", CORE, transform = CORE, runs = runs)).build()
 
       runs shouldContainExactly listOf("test-current")
-      filmstrip.components.backends.map { it.name } shouldContainExactly listOf("test-current")
+      filmstrip.backends.map { it.name } shouldContainExactly listOf("test-current")
       filmstrip
         .capabilities()
         .shouldBeInstanceOf<CapabilitiesResult.Failure>()

@@ -4,10 +4,12 @@ import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectId
@@ -39,6 +41,7 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -261,6 +264,18 @@ class DefaultFilmstripTest {
       }
       asked.isEmpty().shouldBeTrue()
     }
+
+  @Test
+  fun backendsListWhatWasRegisteredInOrder() {
+    val filmstrip =
+      Filmstrip {
+        autoRegister(false)
+        addBackendInfo(BackendInfo(name = "first", artifact = "first"))
+        addBackendInfo(BackendInfo(name = "second", artifact = "second"))
+      }
+
+    filmstrip.backends.map { it.name } shouldContainExactly listOf("first", "second")
+  }
 
   @Test
   fun withNoPlayerEngineAPreviewReportsTheMissingBackendOnItsState() {

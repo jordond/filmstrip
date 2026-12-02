@@ -21,7 +21,7 @@ class AvPreviewSurfaceMediaTest {
       val events = mutableListOf<PlaybackEvent>()
       val collector = scope.launch { player.events.collect { events += it } }
       try {
-        player.nativePlayer.shouldBeNull()
+        player.engine().shouldBeNull()
 
         player.attachPreviewLayer(AVPlayerLayer()).cancel()
         settle()

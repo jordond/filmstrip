@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
 import kotlin.time.Duration
@@ -8,7 +9,10 @@ import kotlin.time.Duration
  * The transport commands a [VideoPlayer] and a [PlayerEngine] share.
  *
  * A [VideoPlayer] passes each one on to the engine it was built over.
+ *
+ * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface PlayerTransport {
   /**
    * Starts playback, or resumes it.

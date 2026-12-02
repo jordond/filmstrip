@@ -7,14 +7,12 @@ import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.media3.transformer.CompositionPlayer
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
-import dev.jordond.filmstrip.player.internal.engineFor
 import dev.jordond.filmstrip.player.internal.surfaceRepresents
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
@@ -42,8 +40,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class AndroidPausedSurfaceMediaTest {
-  private val context = contractContext()
-
   @Test
   fun aSurfaceHiddenAndShownUnderAPausedPlayerShowsTheSlotItHeld() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -201,7 +197,7 @@ class AndroidPausedSurfaceMediaTest {
         activity.resizeSurface(WIDE.width, WIDE.height)
         awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
-        val player = Filmstrip(context) { playerBackend() }.preview(composition)
+        val player = contractFilmstrip { playerBackend() }.preview(composition)
         val events = CopyOnWriteArrayList<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
         try {
@@ -223,7 +219,7 @@ class AndroidPausedSurfaceMediaTest {
     val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
     val endings: Int get() = events.count { it is PlaybackEvent.Ended }
     val engine: Media3PlayerEngine
-      get() = withClue("no engine") { engineFor(player.nativePlayer as CompositionPlayer).shouldNotBeNull() }
+      get() = withClue("no engine") { (player.engine() as? Media3PlayerEngine).shouldNotBeNull() }
 
     suspend fun showPausedAt(at: Duration) {
       player.attachPreviewSurface(view)

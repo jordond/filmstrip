@@ -17,7 +17,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class AndroidClipSpeedParityMediaTest : ClipSpeedParityContractTest(AndroidClipParity)
 
 internal object AndroidClipParity : ClipParityBackend {
-  override val filmstrip: Filmstrip = Filmstrip(contractContext()) { media3Backend() }
+  override val filmstrip: Filmstrip = contractFilmstrip { media3Backend() }
 
   override val fixtureClip: MediaSource = androidFixtureClip()
 

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip
 
 import androidx.compose.runtime.Stable
 import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.ExportPlan
@@ -18,8 +19,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Probes, plans, exports, previews and renders frames of an edit.
  *
- * One instance per component graph: injectable, disposable, and created by the [Filmstrip] factory
- * function. Implemented by filmstrip, never by a consumer.
+ * One instance per component graph, injectable and created by the [Filmstrip] factory function. Implemented by
+ * filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  *
  * [probe] asks what a file is, [capabilities] asks what the device can encode, [plan] asks what this device will do
  * with an edit, and [export], [preview] and [frame] do the work, all three over the same [Composition] value,
@@ -36,13 +37,24 @@ import kotlinx.coroutines.flow.Flow
  * rather than as a crash, and one built for another filmstrip version as [FilmstripError.VersionMismatch].
  */
 @Stable
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface Filmstrip :
   FrameRenderer,
   PreviewFactory {
   /**
-   * Everything this instance was built with, for diagnostics.
+   * What each registered backend says about itself, in registration order.
+   *
+   * A bug report reads this to name the engines an instance was built with.
    */
-  public val components: ComponentRegistry
+  public val backends: List<BackendInfo>
+
+  /**
+   * Everything this instance was built with.
+   *
+   * @return The registry the builder made.
+   */
+  @InternalFilmstripApi
+  public fun components(): ComponentRegistry
 
   /**
    * Reads a source's metadata without decoding it.
@@ -131,4 +143,11 @@ public interface Filmstrip :
    *   the only place that distinguishes the three.
    */
   public fun parityOf(specId: EffectId): EffectParity?
+
+  /**
+   * Holds the platform setup calls, such as `Filmstrip.installContext(context)` on Android.
+   *
+   * Nothing common sits on it. Each platform adds its own calls as extensions.
+   */
+  public companion object
 }

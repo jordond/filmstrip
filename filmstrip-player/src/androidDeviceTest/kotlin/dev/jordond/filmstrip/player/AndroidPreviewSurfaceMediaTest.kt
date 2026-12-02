@@ -3,13 +3,12 @@ package dev.jordond.filmstrip.player
 import androidx.media3.common.Player
 import androidx.media3.transformer.CompositionPlayer
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.player.internal.engineFor
+import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.surfaceApplications
 import dev.jordond.filmstrip.player.internal.surfaceRedraws
 import dev.jordond.filmstrip.player.internal.surfaceRepresents
@@ -33,24 +32,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class AndroidPreviewSurfaceMediaTest {
-  private val context = contractContext()
-
-  @Test
-  fun thePlatformPlayerRefusesEveryThreadButTheEnginesOwn() =
-    runTest(timeout = TIMEOUT) {
-      realTime {
-        val player = Filmstrip(context) { playerBackend() }.preview(androidFixtureComposition())
-        try {
-          val native = player.nativePlayer.shouldBeInstanceOf<Player>()
-
-          assertFailsWith<IllegalStateException> { native.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE) }
-          assertFailsWith<IllegalStateException> { native.setVideoSurfaceView(null) }
-        } finally {
-          player.close()
-        }
-      }
-    }
-
   @Test
   fun attachingTheSurfaceRendersAFirstFrameAndDetachingLeavesThePlayerReleasable() =
     runTest(timeout = TIMEOUT) {
@@ -61,7 +42,7 @@ class AndroidPreviewSurfaceMediaTest {
           val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
           withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-          val player = Filmstrip(context) { playerBackend() }.preview(androidFixtureComposition())
+          val player = contractFilmstrip { playerBackend() }.preview(androidFixtureComposition())
           val events = mutableListOf<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
 
@@ -93,7 +74,7 @@ class AndroidPreviewSurfaceMediaTest {
           val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
           withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-          val player = Filmstrip(context) { playerBackend() }.preview(androidFixtureComposition())
+          val player = contractFilmstrip { playerBackend() }.preview(androidFixtureComposition())
           val events = mutableListOf<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
 
@@ -133,7 +114,7 @@ class AndroidPreviewSurfaceMediaTest {
           val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
           withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-          val player = Filmstrip(context) { playerBackend() }.preview(androidFixtureComposition())
+          val player = contractFilmstrip { playerBackend() }.preview(androidFixtureComposition())
           val events = mutableListOf<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
 
@@ -173,12 +154,12 @@ class AndroidPreviewSurfaceMediaTest {
           activity.resizeSurface(WIDE.width, WIDE.height)
           awaitOrFail("the view to take its first shape") { activity.surfaceView.width == WIDE.width }
 
-          val player = Filmstrip(context) { playerBackend() }.preview(androidFixtureComposition())
+          val player = contractFilmstrip { playerBackend() }.preview(androidFixtureComposition())
           val events = mutableListOf<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
 
           try {
-            val engine = withClue("no engine") { engineFor(player.nativePlayer as CompositionPlayer).shouldNotBeNull() }
+            val engine = withClue("no engine") { (player.engine() as? Media3PlayerEngine).shouldNotBeNull() }
             player.attachPreviewSurface(activity.surfaceView)
             player.awaitReady()
             player.play()
@@ -211,12 +192,12 @@ class AndroidPreviewSurfaceMediaTest {
           activity.resizeSurface(WIDE.width, WIDE.height)
           awaitOrFail("the view to take its first shape") { activity.surfaceView.width == WIDE.width }
 
-          val player = Filmstrip(context) { playerBackend() }.preview(androidFixtureComposition())
+          val player = contractFilmstrip { playerBackend() }.preview(androidFixtureComposition())
           val events = mutableListOf<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
 
           try {
-            val engine = withClue("no engine") { engineFor(player.nativePlayer as CompositionPlayer).shouldNotBeNull() }
+            val engine = withClue("no engine") { (player.engine() as? Media3PlayerEngine).shouldNotBeNull() }
             player.attachPreviewSurface(activity.surfaceView)
             player.awaitReady()
             player.play()
@@ -265,12 +246,12 @@ class AndroidPreviewSurfaceMediaTest {
           activity.resizeSurface(WIDE.width, WIDE.height)
           awaitOrFail("the view to take its first shape") { activity.surfaceView.width == WIDE.width }
 
-          val player = Filmstrip(context) { playerBackend() }.preview(androidFixtureComposition())
+          val player = contractFilmstrip { playerBackend() }.preview(androidFixtureComposition())
           val events = mutableListOf<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
 
           try {
-            val engine = withClue("no engine") { engineFor(player.nativePlayer as CompositionPlayer).shouldNotBeNull() }
+            val engine = withClue("no engine") { (player.engine() as? Media3PlayerEngine).shouldNotBeNull() }
             player.attachPreviewSurface(activity.surfaceView)
             player.awaitReady()
             player.play()

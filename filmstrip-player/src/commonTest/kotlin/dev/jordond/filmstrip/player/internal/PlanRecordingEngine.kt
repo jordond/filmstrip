@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionRequest
+import dev.jordond.filmstrip.player.previewFrameReadback
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
 
@@ -29,9 +30,7 @@ internal class PlanRecordingEngine(
 
   override val features: PlayerFeatures = PlayerFeatures(emptySet())
 
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
-
-  override val nativePlayer: Any? = null
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
   override val isGraphStanding: Boolean get() = graphStanding
 

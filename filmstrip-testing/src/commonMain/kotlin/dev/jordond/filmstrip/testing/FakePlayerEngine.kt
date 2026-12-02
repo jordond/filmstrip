@@ -21,6 +21,9 @@ import dev.jordond.filmstrip.player.internal.BasePlayerEngine
 import dev.jordond.filmstrip.player.internal.frameStepLanding
 import dev.jordond.filmstrip.player.internal.seekLandingOf
 import dev.jordond.filmstrip.player.internal.shuttleBoundsOf
+import dev.jordond.filmstrip.player.previewFrameReadback
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -54,9 +57,9 @@ internal class FakePlayerEngine(
 
   override val features: PlayerFeatures = PlayerFeatures(supported)
 
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
-  override val nativePlayer: Any? = null
+  override val commandDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
 
   override fun readPosition(): Duration = (anchor + (running?.elapsedNow() ?: Duration.ZERO)).coerceAtMost(length)
 

@@ -9,16 +9,29 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PlatformPlaybackAndroidTest {
   private val components = ComponentRegistry.Builder().build()
 
   @BeforeTest
   fun forgetTheContext() {
     FilmstripContext.clear()
+    Dispatchers.setMain(UnconfinedTestDispatcher())
+  }
+
+  @AfterTest
+  fun restoreTheMainDispatcher() {
+    Dispatchers.resetMain()
   }
 
   @Test
@@ -31,6 +44,17 @@ class PlatformPlaybackAndroidTest {
     val error = result.shouldBeInstanceOf<SetCompositionResult.Failure>().error
     error.shouldBeInstanceOf<PlaybackError.ContextMissing>().message shouldBe FilmstripContext.MISSING_CONTEXT
     engine.dispose()
+  }
+
+  @Test
+  fun `an engine built without a context answers a load after dispose with superseded`() {
+    val engine = createPlayerEngine(PlayerConfig(), components).shouldNotBeNull()
+    var result: SetCompositionResult? = null
+    engine.dispose()
+
+    engine.setComposition(SetCompositionRequest(Composition(tracks = emptyList()))) { result = it }
+
+    result shouldBe SetCompositionResult.Superseded
   }
 
   @Test

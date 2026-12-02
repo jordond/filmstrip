@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
@@ -23,8 +24,11 @@ import kotlin.time.Duration
  * Not a [dev.jordond.filmstrip.thumbnail.ThumbnailSource]. That one serves many cheap approximate
  * frames, keyframe-snapped and downscaled. This one produces a single exact frame out of the live
  * preview pipeline.
+ *
+ * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
-public fun interface PreviewFrameReadback {
+@SubclassOptInRequired(FilmstripImplementation::class)
+public interface PreviewFrameReadback {
   /**
    * Renders the frame at [position] through the current effect chain and delivers it.
    *
@@ -41,6 +45,27 @@ public fun interface PreviewFrameReadback {
     position: Duration,
     callback: ReadbackCallback,
   ): Cancellable
+}
+
+/**
+ * Builds a [PreviewFrameReadback] that hands each request to [request].
+ *
+ * @param request Renders the frame at a position for a callback and returns a handle that cancels it.
+ * @return A readback over [request].
+ */
+@InternalFilmstripApi
+public fun previewFrameReadback(
+  request: (position: Duration, callback: ReadbackCallback) -> Cancellable,
+): PreviewFrameReadback = LambdaFrameReadback(request)
+
+@OptIn(FilmstripImplementation::class)
+private class LambdaFrameReadback(
+  private val request: (Duration, ReadbackCallback) -> Cancellable,
+) : PreviewFrameReadback {
+  override fun requestFrame(
+    position: Duration,
+    callback: ReadbackCallback,
+  ): Cancellable = request(position, callback)
 }
 
 /**

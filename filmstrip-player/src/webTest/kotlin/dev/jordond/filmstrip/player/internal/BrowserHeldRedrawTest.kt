@@ -41,7 +41,7 @@ class BrowserHeldRedrawTest {
       Filmstrip {
         webCodecsBackend()
         filters()
-      }.components
+      }.components()
     val planner = BrowserPreviewPlanner(components, previewClock = PreviewClock { now })
     val plan =
       when (val result = planner.plan(webFixtureComposition(listOf(vhs)), PreviewQualityPolicy.Full, ExportSpec())) {

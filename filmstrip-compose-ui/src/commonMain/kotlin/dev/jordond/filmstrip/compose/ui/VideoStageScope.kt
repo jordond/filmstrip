@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.compose.ui
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Stable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.ui.geometry.CropFrame
 
@@ -30,8 +31,11 @@ import dev.jordond.filmstrip.compose.ui.geometry.CropFrame
  * @property aspect Width over height of the frame the stage is showing, which is what a live preview reports while one
  * is running and the aspect the stage was given otherwise. Zero before either is known.
  * @property overlays The state the stage records its composed overlay elements for, which bakes them for an export.
+ *
+ * Implemented by filmstrip, never by a consumer, which [FilmstripImplementation] enforces.
  */
 @Stable
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface VideoStageScope : BoxScope {
   public val frame: CropFrame
 
@@ -40,6 +44,7 @@ public interface VideoStageScope : BoxScope {
   public val overlays: ComposedOverlayState
 }
 
+@OptIn(FilmstripImplementation::class)
 internal class VideoStageContent(
   boxScope: BoxScope,
   override val frame: CropFrame,

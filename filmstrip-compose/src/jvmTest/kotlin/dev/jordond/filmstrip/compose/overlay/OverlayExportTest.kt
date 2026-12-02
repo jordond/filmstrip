@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.compose.overlay
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.edit.Composition
@@ -372,6 +373,7 @@ class OverlayExportTest {
       bakes shouldBe 0
     }
 
+  @OptIn(FilmstripImplementation::class)
   private class Scripted(
     real: Filmstrip,
     private val run: Flow<ExportStatus> = emptyFlow(),
