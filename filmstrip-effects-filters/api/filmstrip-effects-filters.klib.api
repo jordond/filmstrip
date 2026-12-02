@@ -125,7 +125,7 @@ abstract interface dev.jordond.filmstrip.effects.filters.tape/TapeLook : dev.jor
         abstract fun <get-tracking>(): dev.jordond.filmstrip.effects.filters.vhs/Tracking // dev.jordond.filmstrip.effects.filters.tape/TapeLook.tracking.<get-tracking>|<get-tracking>(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion|null[0]
-        final const val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
+        final val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
             final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.tape/TapeLook.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
     }
 }
@@ -297,17 +297,16 @@ sealed interface dev.jordond.filmstrip.effects.filters.vhs/Tracking { // dev.jor
     }
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion|null[0]
-        final const val DEFAULT_CHANCE // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_CHANCE|{}DEFAULT_CHANCE[0]
+        final val DEFAULT_CHANCE // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_CHANCE|{}DEFAULT_CHANCE[0]
             final fun <get-DEFAULT_CHANCE>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_CHANCE.<get-DEFAULT_CHANCE>|<get-DEFAULT_CHANCE>(){}[0]
-        final const val DEFAULT_HEIGHT // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_HEIGHT|{}DEFAULT_HEIGHT[0]
+        final val DEFAULT_HEIGHT // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_HEIGHT|{}DEFAULT_HEIGHT[0]
             final fun <get-DEFAULT_HEIGHT>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_HEIGHT.<get-DEFAULT_HEIGHT>|<get-DEFAULT_HEIGHT>(){}[0]
-        final const val DEFAULT_SHIFT // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_SHIFT|{}DEFAULT_SHIFT[0]
-            final fun <get-DEFAULT_SHIFT>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_SHIFT.<get-DEFAULT_SHIFT>|<get-DEFAULT_SHIFT>(){}[0]
-        final const val DEFAULT_SNOW // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_SNOW|{}DEFAULT_SNOW[0]
-            final fun <get-DEFAULT_SNOW>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_SNOW.<get-DEFAULT_SNOW>|<get-DEFAULT_SNOW>(){}[0]
-
         final val DEFAULT_PERIOD // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_PERIOD|{}DEFAULT_PERIOD[0]
             final fun <get-DEFAULT_PERIOD>(): kotlin.time/Duration // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_PERIOD.<get-DEFAULT_PERIOD>|<get-DEFAULT_PERIOD>(){}[0]
+        final val DEFAULT_SHIFT // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_SHIFT|{}DEFAULT_SHIFT[0]
+            final fun <get-DEFAULT_SHIFT>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_SHIFT.<get-DEFAULT_SHIFT>|<get-DEFAULT_SHIFT>(){}[0]
+        final val DEFAULT_SNOW // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_SNOW|{}DEFAULT_SNOW[0]
+            final fun <get-DEFAULT_SNOW>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Companion.DEFAULT_SNOW.<get-DEFAULT_SNOW>|<get-DEFAULT_SNOW>(){}[0]
     }
 
     final object Off : dev.jordond.filmstrip.effects.filters.vhs/Tracking { // dev.jordond.filmstrip.effects.filters.vhs/Tracking.Off|null[0]
@@ -441,11 +440,10 @@ final class dev.jordond.filmstrip.effects.filters.camcorder/Camcorder : dev.jord
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion|null[0]
-        final const val DEFAULT_TEXT_SIZE // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion.DEFAULT_TEXT_SIZE|{}DEFAULT_TEXT_SIZE[0]
-            final fun <get-DEFAULT_TEXT_SIZE>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion.DEFAULT_TEXT_SIZE.<get-DEFAULT_TEXT_SIZE>|<get-DEFAULT_TEXT_SIZE>(){}[0]
-
         final val DEFAULT_RECORDED_AT // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion.DEFAULT_RECORDED_AT|{}DEFAULT_RECORDED_AT[0]
             final fun <get-DEFAULT_RECORDED_AT>(): dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion.DEFAULT_RECORDED_AT.<get-DEFAULT_RECORDED_AT>|<get-DEFAULT_RECORDED_AT>(){}[0]
+        final val DEFAULT_TEXT_SIZE // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion.DEFAULT_TEXT_SIZE|{}DEFAULT_TEXT_SIZE[0]
+            final fun <get-DEFAULT_TEXT_SIZE>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion.DEFAULT_TEXT_SIZE.<get-DEFAULT_TEXT_SIZE>|<get-DEFAULT_TEXT_SIZE>(){}[0]
         final val ID // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion.ID|{}ID[0]
             final fun <get-ID>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.Companion.ID.<get-ID>|<get-ID>(){}[0]
     }
@@ -546,11 +544,10 @@ final class dev.jordond.filmstrip.effects.filters.digicam/Digicam : dev.jordond.
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.digicam/Digicam.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion|null[0]
-        final const val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
-            final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
-
         final val Ccd // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion.Ccd|{}Ccd[0]
             final fun <get-Ccd>(): dev.jordond.filmstrip.effects.filters.digicam/Digicam // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion.Ccd.<get-Ccd>|<get-Ccd>(){}[0]
+        final val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
+            final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
         final val ID // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion.ID|{}ID[0]
             final fun <get-ID>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.filters.digicam/Digicam.Companion.ID.<get-ID>|<get-ID>(){}[0]
     }
@@ -612,9 +609,8 @@ final class dev.jordond.filmstrip.effects.filters.film/Film : dev.jordond.filmst
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.film/Film.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.film/Film.Companion|null[0]
-        final const val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.film/Film.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
+        final val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.film/Film.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
             final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.film/Film.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
-
         final val ID // dev.jordond.filmstrip.effects.filters.film/Film.Companion.ID|{}ID[0]
             final fun <get-ID>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.filters.film/Film.Companion.ID.<get-ID>|<get-ID>(){}[0]
         final val Super8 // dev.jordond.filmstrip.effects.filters.film/Film.Companion.Super8|{}Super8[0]
@@ -647,11 +643,10 @@ final class dev.jordond.filmstrip.effects.filters.glitch/Glitch : dev.jordond.fi
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.glitch/Glitch.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion|null[0]
-        final const val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
-            final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
-
         final val Corrupt // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion.Corrupt|{}Corrupt[0]
             final fun <get-Corrupt>(): dev.jordond.filmstrip.effects.filters.glitch/Glitch // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion.Corrupt.<get-Corrupt>|<get-Corrupt>(){}[0]
+        final val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
+            final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
         final val ID // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion.ID|{}ID[0]
             final fun <get-ID>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.filters.glitch/Glitch.Companion.ID.<get-ID>|<get-ID>(){}[0]
     }
@@ -713,9 +708,9 @@ final class dev.jordond.filmstrip.effects.filters.lut/CubeLut { // dev.jordond.f
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.lut/CubeLut.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.lut/CubeLut.Companion|null[0]
-        final const val MAX_SIZE // dev.jordond.filmstrip.effects.filters.lut/CubeLut.Companion.MAX_SIZE|{}MAX_SIZE[0]
+        final val MAX_SIZE // dev.jordond.filmstrip.effects.filters.lut/CubeLut.Companion.MAX_SIZE|{}MAX_SIZE[0]
             final fun <get-MAX_SIZE>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.lut/CubeLut.Companion.MAX_SIZE.<get-MAX_SIZE>|<get-MAX_SIZE>(){}[0]
-        final const val MIN_SIZE // dev.jordond.filmstrip.effects.filters.lut/CubeLut.Companion.MIN_SIZE|{}MIN_SIZE[0]
+        final val MIN_SIZE // dev.jordond.filmstrip.effects.filters.lut/CubeLut.Companion.MIN_SIZE|{}MIN_SIZE[0]
             final fun <get-MIN_SIZE>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.lut/CubeLut.Companion.MIN_SIZE.<get-MIN_SIZE>|<get-MIN_SIZE>(){}[0]
 
         final fun identity(kotlin/Int): dev.jordond.filmstrip.effects.filters.lut/CubeLut // dev.jordond.filmstrip.effects.filters.lut/CubeLut.Companion.identity|identity(kotlin.Int){}[0]
@@ -774,9 +769,8 @@ final class dev.jordond.filmstrip.effects.filters.nightvision/NightVision : dev.
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.nightvision/NightVision.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.nightvision/NightVision.Companion|null[0]
-        final const val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.nightvision/NightVision.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
+        final val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.nightvision/NightVision.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
             final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.nightvision/NightVision.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
-
         final val ID // dev.jordond.filmstrip.effects.filters.nightvision/NightVision.Companion.ID|{}ID[0]
             final fun <get-ID>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.filters.nightvision/NightVision.Companion.ID.<get-ID>|<get-ID>(){}[0]
     }
@@ -809,19 +803,18 @@ final class dev.jordond.filmstrip.effects.filters.pixel/Pixel : dev.jordond.film
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.pixel/Pixel.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion|null[0]
-        final const val DEFAULT_CELLS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.DEFAULT_CELLS|{}DEFAULT_CELLS[0]
+        final val DEFAULT_CELLS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.DEFAULT_CELLS|{}DEFAULT_CELLS[0]
             final fun <get-DEFAULT_CELLS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.DEFAULT_CELLS.<get-DEFAULT_CELLS>|<get-DEFAULT_CELLS>(){}[0]
-        final const val MAX_CELLS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MAX_CELLS|{}MAX_CELLS[0]
-            final fun <get-MAX_CELLS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MAX_CELLS.<get-MAX_CELLS>|<get-MAX_CELLS>(){}[0]
-        final const val MAX_LEVELS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MAX_LEVELS|{}MAX_LEVELS[0]
-            final fun <get-MAX_LEVELS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MAX_LEVELS.<get-MAX_LEVELS>|<get-MAX_LEVELS>(){}[0]
-        final const val MIN_CELLS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MIN_CELLS|{}MIN_CELLS[0]
-            final fun <get-MIN_CELLS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MIN_CELLS.<get-MIN_CELLS>|<get-MIN_CELLS>(){}[0]
-        final const val MIN_LEVELS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MIN_LEVELS|{}MIN_LEVELS[0]
-            final fun <get-MIN_LEVELS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MIN_LEVELS.<get-MIN_LEVELS>|<get-MIN_LEVELS>(){}[0]
-
         final val ID // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.ID|{}ID[0]
             final fun <get-ID>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.ID.<get-ID>|<get-ID>(){}[0]
+        final val MAX_CELLS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MAX_CELLS|{}MAX_CELLS[0]
+            final fun <get-MAX_CELLS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MAX_CELLS.<get-MAX_CELLS>|<get-MAX_CELLS>(){}[0]
+        final val MAX_LEVELS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MAX_LEVELS|{}MAX_LEVELS[0]
+            final fun <get-MAX_LEVELS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MAX_LEVELS.<get-MAX_LEVELS>|<get-MAX_LEVELS>(){}[0]
+        final val MIN_CELLS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MIN_CELLS|{}MIN_CELLS[0]
+            final fun <get-MIN_CELLS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MIN_CELLS.<get-MIN_CELLS>|<get-MIN_CELLS>(){}[0]
+        final val MIN_LEVELS // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MIN_LEVELS|{}MIN_LEVELS[0]
+            final fun <get-MIN_LEVELS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/Pixel.Companion.MIN_LEVELS.<get-MIN_LEVELS>|<get-MIN_LEVELS>(){}[0]
     }
 }
 
@@ -836,15 +829,14 @@ final class dev.jordond.filmstrip.effects.filters.pixel/PixelPalette { // dev.jo
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion|null[0]
-        final const val MAX_COLORS // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.MAX_COLORS|{}MAX_COLORS[0]
-            final fun <get-MAX_COLORS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.MAX_COLORS.<get-MAX_COLORS>|<get-MAX_COLORS>(){}[0]
-        final const val MIN_COLORS // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.MIN_COLORS|{}MIN_COLORS[0]
-            final fun <get-MIN_COLORS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.MIN_COLORS.<get-MIN_COLORS>|<get-MIN_COLORS>(){}[0]
-
         final val Cga // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.Cga|{}Cga[0]
             final fun <get-Cga>(): dev.jordond.filmstrip.effects.filters.pixel/PixelPalette // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.Cga.<get-Cga>|<get-Cga>(){}[0]
         final val GameBoy // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.GameBoy|{}GameBoy[0]
             final fun <get-GameBoy>(): dev.jordond.filmstrip.effects.filters.pixel/PixelPalette // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.GameBoy.<get-GameBoy>|<get-GameBoy>(){}[0]
+        final val MAX_COLORS // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.MAX_COLORS|{}MAX_COLORS[0]
+            final fun <get-MAX_COLORS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.MAX_COLORS.<get-MAX_COLORS>|<get-MAX_COLORS>(){}[0]
+        final val MIN_COLORS // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.MIN_COLORS|{}MIN_COLORS[0]
+            final fun <get-MIN_COLORS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.pixel/PixelPalette.Companion.MIN_COLORS.<get-MIN_COLORS>|<get-MIN_COLORS>(){}[0]
     }
 }
 
@@ -937,9 +929,9 @@ final class dev.jordond.filmstrip.effects.filters.tape/Wobble { // dev.jordond.f
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.tape/Wobble.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.tape/Wobble.Companion|null[0]
-        final const val MAX_RATE_HZ // dev.jordond.filmstrip.effects.filters.tape/Wobble.Companion.MAX_RATE_HZ|{}MAX_RATE_HZ[0]
+        final val MAX_RATE_HZ // dev.jordond.filmstrip.effects.filters.tape/Wobble.Companion.MAX_RATE_HZ|{}MAX_RATE_HZ[0]
             final fun <get-MAX_RATE_HZ>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/Wobble.Companion.MAX_RATE_HZ.<get-MAX_RATE_HZ>|<get-MAX_RATE_HZ>(){}[0]
-        final const val MIN_RATE_HZ // dev.jordond.filmstrip.effects.filters.tape/Wobble.Companion.MIN_RATE_HZ|{}MIN_RATE_HZ[0]
+        final val MIN_RATE_HZ // dev.jordond.filmstrip.effects.filters.tape/Wobble.Companion.MIN_RATE_HZ|{}MIN_RATE_HZ[0]
             final fun <get-MIN_RATE_HZ>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/Wobble.Companion.MIN_RATE_HZ.<get-MIN_RATE_HZ>|<get-MIN_RATE_HZ>(){}[0]
     }
 }
@@ -1002,9 +994,8 @@ final class dev.jordond.filmstrip.effects.filters.vhs/Vhs : dev.jordond.filmstri
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.filters.vhs/Vhs.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.filters.vhs/Vhs.Companion|null[0]
-        final const val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.vhs/Vhs.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
+        final val DEFAULT_SEED // dev.jordond.filmstrip.effects.filters.vhs/Vhs.Companion.DEFAULT_SEED|{}DEFAULT_SEED[0]
             final fun <get-DEFAULT_SEED>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.vhs/Vhs.Companion.DEFAULT_SEED.<get-DEFAULT_SEED>|<get-DEFAULT_SEED>(){}[0]
-
         final val ID // dev.jordond.filmstrip.effects.filters.vhs/Vhs.Companion.ID|{}ID[0]
             final fun <get-ID>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.filters.vhs/Vhs.Companion.ID.<get-ID>|<get-ID>(){}[0]
     }
@@ -1028,7 +1019,7 @@ final class dev.jordond.filmstrip.effects.filters/FilterEffectResolver : dev.jor
     final fun resolve(dev.jordond.filmstrip.effect/EffectSpec, dev.jordond.filmstrip.effect/RenderCapabilities, dev.jordond.filmstrip.effect/Attributes): dev.jordond.filmstrip.effect/EffectResolution? // dev.jordond.filmstrip.effects.filters/FilterEffectResolver.resolve|resolve(dev.jordond.filmstrip.effect.EffectSpec;dev.jordond.filmstrip.effect.RenderCapabilities;dev.jordond.filmstrip.effect.Attributes){}[0]
 }
 
-final const val dev.jordond.filmstrip.effects.filters.lut/MAX_CUBE_CHARS // dev.jordond.filmstrip.effects.filters.lut/MAX_CUBE_CHARS|{}MAX_CUBE_CHARS[0]
+final val dev.jordond.filmstrip.effects.filters.lut/MAX_CUBE_CHARS // dev.jordond.filmstrip.effects.filters.lut/MAX_CUBE_CHARS|{}MAX_CUBE_CHARS[0]
     final fun <get-MAX_CUBE_CHARS>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.lut/MAX_CUBE_CHARS.<get-MAX_CUBE_CHARS>|<get-MAX_CUBE_CHARS>(){}[0]
 
 final fun (dev.jordond.filmstrip.edit/AudioEffectsBuilder).dev.jordond.filmstrip.effects.filters.tape/tapeAudio(kotlin/Function1<dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.edit/AudioEffectsBuilder // dev.jordond.filmstrip.effects.filters.tape/tapeAudio|tapeAudio@dev.jordond.filmstrip.edit.AudioEffectsBuilder(kotlin.Function1<dev.jordond.filmstrip.effects.filters.tape.TapeAudioBuilder,kotlin.Unit>){}[0]

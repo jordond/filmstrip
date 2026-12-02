@@ -428,4 +428,4 @@ internal fun LooksSections(state: SampleAppState) {
 }
 
 private const val PIXEL_CELLS_MAX = 360f
-private const val PIXEL_LEVELS_MAX = Pixel.MAX_LEVELS.toFloat()
+private val PIXEL_LEVELS_MAX = Pixel.MAX_LEVELS.toFloat()

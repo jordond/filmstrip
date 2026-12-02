@@ -34,7 +34,7 @@ internal const val GRAIN_FIT_Y = 16
 
 internal const val PASS_GRAIN_FIRST = 1
 internal const val PASS_GRAIN_SECOND = 2
-internal const val GRAIN_SEED = Film.DEFAULT_SEED
+internal val GRAIN_SEED: Int = Film.DEFAULT_SEED
 
 internal const val GRAIN_WEIGHT_FLOOR = 0.25
 internal const val GRAIN_WEIGHT_PEAK = 4.0

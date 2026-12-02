@@ -148,7 +148,7 @@ class TapePictureAnchorTest {
   private fun fract(value: Double) = value - kotlin.math.floor(value)
 
   private companion object {
-    const val SEED = Vhs.DEFAULT_SEED
+    val SEED = Vhs.DEFAULT_SEED
     val PERIOD = 6.seconds
   }
 }

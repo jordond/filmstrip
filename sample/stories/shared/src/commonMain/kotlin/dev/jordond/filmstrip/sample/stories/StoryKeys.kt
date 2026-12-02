@@ -38,17 +38,17 @@ internal val ELEMENT_BINDINGS: List<ElementBinding> =
   listOf(
     ElementBinding(
       "Arrows",
-      "Move ${percent(ComposedOverlayDefaults.NUDGE)}, Shift ${percent(ComposedOverlayDefaults.COARSE_NUDGE)}",
+      "Move ${percent(ComposedOverlayDefaults.Nudge)}, Shift ${percent(ComposedOverlayDefaults.CoarseNudge)}",
     ),
-    ElementBinding("+ -", "Size by ${percent(ComposedOverlayDefaults.WHEEL_STEP - 1f)}"),
+    ElementBinding("+ -", "Size by ${percent(ComposedOverlayDefaults.WheelStep - 1f)}"),
     ElementBinding(
       "[ ]",
       "Turn ${degrees(
-        ComposedOverlayDefaults.KEY_TURN_STEP,
-      )}, Shift ${degrees(ComposedOverlayDefaults.COARSE_KEY_TURN_STEP)}",
+        ComposedOverlayDefaults.KeyTurnStep,
+      )}, Shift ${degrees(ComposedOverlayDefaults.CoarseKeyTurnStep)}",
     ),
-    ElementBinding("Wheel", "Size by ${percent(ComposedOverlayDefaults.WHEEL_STEP - 1f)} a notch"),
-    ElementBinding("Shift wheel", "Turn ${degrees(ComposedOverlayDefaults.TURN_STEP)} a notch"),
+    ElementBinding("Wheel", "Size by ${percent(ComposedOverlayDefaults.WheelStep - 1f)} a notch"),
+    ElementBinding("Shift wheel", "Turn ${degrees(ComposedOverlayDefaults.TurnStep)} a notch"),
     ElementBinding("Corner handle", "Drag to size"),
     ElementBinding("Top handle", "Drag to turn"),
   )

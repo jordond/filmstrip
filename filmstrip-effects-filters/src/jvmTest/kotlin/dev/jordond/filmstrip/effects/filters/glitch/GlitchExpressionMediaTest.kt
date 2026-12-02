@@ -128,7 +128,7 @@ class GlitchExpressionMediaTest {
   }
 
   private companion object {
-    const val SEED = Glitch.DEFAULT_SEED
+    val SEED = Glitch.DEFAULT_SEED
     const val HALF = 0.5
     const val SEARCH = 100_000
     const val LEAD = 2

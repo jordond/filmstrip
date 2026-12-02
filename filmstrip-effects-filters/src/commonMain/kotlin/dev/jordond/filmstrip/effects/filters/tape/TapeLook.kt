@@ -45,6 +45,6 @@ public interface TapeLook : EffectSpec {
     /**
      * The seed a tape look uses unless it is given one.
      */
-    public const val DEFAULT_SEED: Int = 1984
+    public val DEFAULT_SEED: Int = 1984
   }
 }

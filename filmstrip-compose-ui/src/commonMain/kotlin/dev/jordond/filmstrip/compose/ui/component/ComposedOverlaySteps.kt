@@ -48,7 +48,7 @@ internal class ElementOnStage(
           x = (transform.center.x + pan.x / picture.width).coerceIn(0f, 1f),
           y = (transform.center.y + pan.y / picture.height).coerceIn(0f, 1f),
         ),
-      scale = (transform.scale * zoom).coerceIn(ComposedOverlayDefaults.MIN_SCALE, ComposedOverlayDefaults.MAX_SCALE),
+      scale = (transform.scale * zoom).coerceIn(ComposedOverlayDefaults.MinScale, ComposedOverlayDefaults.MaxScale),
       rotationDegrees = transform.rotationDegrees + turn,
     )
 
@@ -57,9 +57,9 @@ internal class ElementOnStage(
     turning: Boolean,
   ): OverlayTransform =
     if (turning) {
-      moved(Offset.Zero, 1f, ComposedOverlayDefaults.TURN_STEP * notches)
+      moved(Offset.Zero, 1f, ComposedOverlayDefaults.TurnStep * notches)
     } else {
-      moved(Offset.Zero, ComposedOverlayDefaults.WHEEL_STEP.pow(-notches), 0f)
+      moved(Offset.Zero, ComposedOverlayDefaults.WheelStep.pow(-notches), 0f)
     }
 }
 

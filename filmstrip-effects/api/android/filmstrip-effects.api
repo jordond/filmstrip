@@ -333,8 +333,6 @@ public final class dev/jordond/filmstrip/effects/overlay/CornerInsetKt {
 
 public final class dev/jordond/filmstrip/effects/overlay/ImageOverlay : dev/jordond/filmstrip/effects/overlay/OverlayEffect {
 	public static final field Companion Ldev/jordond/filmstrip/effects/overlay/ImageOverlay$Companion;
-	public static final field DEFAULT_MARGIN F
-	public static final field DEFAULT_SCALE F
 	public fun <init> (Ldev/jordond/filmstrip/media/ImageSource;Ldev/jordond/filmstrip/effects/overlay/OverlayPosition;FFLdev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;Ldev/jordond/filmstrip/effects/overlay/SpriteSheet;)V
 	public synthetic fun <init> (Ldev/jordond/filmstrip/media/ImageSource;Ldev/jordond/filmstrip/effects/overlay/OverlayPosition;FFLdev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;Ldev/jordond/filmstrip/effects/overlay/SpriteSheet;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ldev/jordond/filmstrip/media/ImageSource;Ldev/jordond/filmstrip/geometry/Corner;FFFLdev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;Ldev/jordond/filmstrip/effects/overlay/SpriteSheet;)V
@@ -359,6 +357,8 @@ public final class dev/jordond/filmstrip/effects/overlay/ImageOverlay : dev/jord
 }
 
 public final class dev/jordond/filmstrip/effects/overlay/ImageOverlay$Companion {
+	public final fun getDEFAULT_MARGIN ()F
+	public final fun getDEFAULT_SCALE ()F
 }
 
 public final class dev/jordond/filmstrip/effects/overlay/ImageOverlayKt {

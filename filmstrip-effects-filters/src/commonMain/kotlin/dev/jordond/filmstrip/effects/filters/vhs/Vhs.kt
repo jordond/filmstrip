@@ -84,7 +84,7 @@ public class Vhs(
     /**
      * The seed a [Vhs] uses unless it is given one.
      */
-    public const val DEFAULT_SEED: Int = TapeLook.DEFAULT_SEED
+    public val DEFAULT_SEED: Int = TapeLook.DEFAULT_SEED
   }
 }
 

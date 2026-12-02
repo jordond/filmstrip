@@ -26,6 +26,6 @@ public class PixelState {
   }
 
   private companion object {
-    const val DEFAULT_CELLS = Pixel.DEFAULT_CELLS.toFloat()
+    val DEFAULT_CELLS = Pixel.DEFAULT_CELLS.toFloat()
   }
 }

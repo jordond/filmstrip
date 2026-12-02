@@ -77,22 +77,22 @@ public sealed interface Tracking {
     /**
      * The chance an [Events] band runs in a window, unless it is given one.
      */
-    public const val DEFAULT_CHANCE: Float = 0.2f
+    public val DEFAULT_CHANCE: Float = 0.2f
 
     /**
      * The height of a band, unless it is given one.
      */
-    public const val DEFAULT_HEIGHT: Float = 0.07f
+    public val DEFAULT_HEIGHT: Float = 0.07f
 
     /**
      * The largest slide inside a band, unless it is given one.
      */
-    public const val DEFAULT_SHIFT: Float = 0.02f
+    public val DEFAULT_SHIFT: Float = 0.02f
 
     /**
      * How far a band mixes toward snow, unless it is given a value.
      */
-    public const val DEFAULT_SNOW: Float = 0.6f
+    public val DEFAULT_SNOW: Float = 0.6f
 
     /**
      * How long a [Rolling] band takes to cross the frame, unless it is given a period.

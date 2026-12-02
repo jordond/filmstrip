@@ -79,12 +79,12 @@ public class CubeLut private constructor(
     /**
      * The smallest grid a `.cube` table can hold, by the format's own rule.
      */
-    public const val MIN_SIZE: Int = 2
+    public val MIN_SIZE: Int = 2
 
     /**
      * The largest grid [parse] takes, which is well past the 65 points a grading tool exports.
      */
-    public const val MAX_SIZE: Int = 129
+    public val MAX_SIZE: Int = 129
 
     /**
      * Parses the text of a `.cube` file.
@@ -134,7 +134,7 @@ public class CubeLut private constructor(
 /**
  * The most characters [CubeLut.parse] reads, which fits a [CubeLut.MAX_SIZE] table at 64 characters a row.
  */
-public const val MAX_CUBE_CHARS: Int =
+public val MAX_CUBE_CHARS: Int =
   CubeLut.MAX_SIZE * CubeLut.MAX_SIZE * CubeLut.MAX_SIZE * 64
 
 internal const val CHANNELS = 3

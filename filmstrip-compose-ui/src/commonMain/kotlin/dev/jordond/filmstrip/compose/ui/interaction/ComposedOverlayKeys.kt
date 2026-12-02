@@ -20,11 +20,11 @@ import dev.jordond.filmstrip.compose.ui.component.stepped
  * Keyboard control over a composed overlay element: arrows move it, plus and minus scale it, and the bracket keys
  * turn it.
  *
- * An arrow moves the centre by [ComposedOverlayDefaults.NUDGE] of the frame, and by
- * [ComposedOverlayDefaults.COARSE_NUDGE] with Shift held. Plus and minus multiply and divide the scale by
- * [ComposedOverlayDefaults.WHEEL_STEP]. The closing bracket turns the element clockwise by
- * [ComposedOverlayDefaults.KEY_TURN_STEP] degrees and the opening bracket turns it back, each by
- * [ComposedOverlayDefaults.COARSE_KEY_TURN_STEP] with Shift held. Every press is held to the limits a drag and a pinch
+ * An arrow moves the centre by [ComposedOverlayDefaults.Nudge] of the frame, and by
+ * [ComposedOverlayDefaults.CoarseNudge] with Shift held. Plus and minus multiply and divide the scale by
+ * [ComposedOverlayDefaults.WheelStep]. The closing bracket turns the element clockwise by
+ * [ComposedOverlayDefaults.KeyTurnStep] degrees and the opening bracket turns it back, each by
+ * [ComposedOverlayDefaults.CoarseKeyTurnStep] with Shift held. Every press is held to the limits a drag and a pinch
  * are held to, and a held key repeats. Any other key passes through, so deleting, deselecting and undo stay with the
  * host.
  *
@@ -98,15 +98,15 @@ internal class ComposedOverlayKeysNode(
 
   private fun stepFor(event: KeyEvent): OverlayTransform? {
     val coarse = event.isShiftPressed
-    val nudge = if (coarse) ComposedOverlayDefaults.COARSE_NUDGE else ComposedOverlayDefaults.NUDGE
-    val turn = if (coarse) ComposedOverlayDefaults.COARSE_KEY_TURN_STEP else ComposedOverlayDefaults.KEY_TURN_STEP
+    val nudge = if (coarse) ComposedOverlayDefaults.CoarseNudge else ComposedOverlayDefaults.Nudge
+    val turn = if (coarse) ComposedOverlayDefaults.CoarseKeyTurnStep else ComposedOverlayDefaults.KeyTurnStep
     return when (event.key) {
       Key.DirectionLeft -> transform.stepped(pan = Offset(-nudge, 0f))
       Key.DirectionRight -> transform.stepped(pan = Offset(nudge, 0f))
       Key.DirectionUp -> transform.stepped(pan = Offset(0f, -nudge))
       Key.DirectionDown -> transform.stepped(pan = Offset(0f, nudge))
-      Key.ZoomIn, Key.Plus, Key.Equals, Key.NumPadAdd -> transform.stepped(zoom = ComposedOverlayDefaults.WHEEL_STEP)
-      Key.ZoomOut, Key.Minus, Key.NumPadSubtract -> transform.stepped(zoom = 1f / ComposedOverlayDefaults.WHEEL_STEP)
+      Key.ZoomIn, Key.Plus, Key.Equals, Key.NumPadAdd -> transform.stepped(zoom = ComposedOverlayDefaults.WheelStep)
+      Key.ZoomOut, Key.Minus, Key.NumPadSubtract -> transform.stepped(zoom = 1f / ComposedOverlayDefaults.WheelStep)
       Key.LeftBracket -> transform.stepped(turn = -turn)
       Key.RightBracket -> transform.stepped(turn = turn)
       else -> null

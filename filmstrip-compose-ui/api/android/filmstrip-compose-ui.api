@@ -1,14 +1,14 @@
 public final class dev/jordond/filmstrip/compose/ui/ComposedOverlayDefaults {
 	public static final field $stable I
-	public static final field COARSE_KEY_TURN_STEP F
-	public static final field COARSE_NUDGE F
 	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/ComposedOverlayDefaults;
-	public static final field KEY_TURN_STEP F
-	public static final field MAX_SCALE F
-	public static final field MIN_SCALE F
-	public static final field NUDGE F
-	public static final field TURN_STEP F
-	public static final field WHEEL_STEP F
+	public final fun getCoarseKeyTurnStep ()F
+	public final fun getCoarseNudge ()F
+	public final fun getKeyTurnStep ()F
+	public final fun getMaxScale ()F
+	public final fun getMinScale ()F
+	public final fun getNudge ()F
+	public final fun getTurnStep ()F
+	public final fun getWheelStep ()F
 }
 
 public final class dev/jordond/filmstrip/compose/ui/ComposedOverlayHandles : java/lang/Enum {

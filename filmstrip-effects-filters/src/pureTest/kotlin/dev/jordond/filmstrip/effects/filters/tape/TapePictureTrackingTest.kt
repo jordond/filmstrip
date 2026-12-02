@@ -181,7 +181,7 @@ class TapePictureTrackingTest {
   private fun middleTick() = TapePictureSignal.tickAt(PERIOD.inWholeMicroseconds / 2 / 1e6)
 
   private companion object {
-    const val SEED = Vhs.DEFAULT_SEED
+    val SEED = Vhs.DEFAULT_SEED
     val PERIOD = 6.seconds
   }
 }

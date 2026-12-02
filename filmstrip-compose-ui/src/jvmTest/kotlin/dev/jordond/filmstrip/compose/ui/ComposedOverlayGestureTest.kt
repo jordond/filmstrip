@@ -107,7 +107,7 @@ class ComposedOverlayGestureTest {
 
       onNodeWithTag(STAGE).performTouchInput { twoFingers(fromSpan = SPAN, toSpan = SPAN * 1.5f, turn = 0f) }
 
-      moves.last.scale shouldBe ComposedOverlayDefaults.MAX_SCALE
+      moves.last.scale shouldBe ComposedOverlayDefaults.MaxScale
     }
 
   @Test
