@@ -56,7 +56,7 @@ public class NightVision(
     /**
      * The seed a [NightVision] uses unless it is given one.
      */
-    public const val DEFAULT_SEED: Int = 1965
+    public val DEFAULT_SEED: Int = 1965
   }
 }
 

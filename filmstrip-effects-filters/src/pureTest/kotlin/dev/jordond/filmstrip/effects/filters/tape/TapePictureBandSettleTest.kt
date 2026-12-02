@@ -194,7 +194,7 @@ class TapePictureBandSettleTest {
   private fun paramsOf(tracking: Tracking) = TapePictureParams.of(Vhs(tracking = tracking))
 
   private companion object {
-    const val SEED = Vhs.DEFAULT_SEED
+    val SEED = Vhs.DEFAULT_SEED
     const val HEIGHT = 0.3f
     val PERIOD = 6.seconds
     val AT = 10.seconds

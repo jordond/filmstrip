@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.effect
 
 import androidx.media3.common.Effect
 import androidx.media3.effect.TextureOverlay
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
 
 /**
@@ -19,6 +20,7 @@ public actual class PlatformEffect private constructor(
    *
    * @param effect The media3 effect to apply.
    */
+  @ExperimentalFilmstripApi
   public constructor(effect: Effect) : this(Media3Handle.Video(effect))
 
   /**
@@ -27,6 +29,7 @@ public actual class PlatformEffect private constructor(
    * @param newOverlay Builds the media3 overlay. It runs once for every graph that draws the effect, on that graph's GL
    * thread, and has to answer a new object each time, since an overlay holds the texture of the GL context it drew in.
    */
+  @ExperimentalFilmstripApi
   public constructor(newOverlay: () -> TextureOverlay) : this(Media3Handle.Overlay(newOverlay))
 }
 

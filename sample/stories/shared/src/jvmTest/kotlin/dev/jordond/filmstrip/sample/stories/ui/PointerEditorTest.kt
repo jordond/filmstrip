@@ -114,7 +114,7 @@ class PointerEditorTest {
         editor.story.elements
           .single()
           .transform.center
-      moved.x shouldBe (OFF_CENTRE.x + PRESSES * ComposedOverlayDefaults.NUDGE plusOrMinus 1e-4f)
+      moved.x shouldBe (OFF_CENTRE.x + PRESSES * ComposedOverlayDefaults.Nudge plusOrMinus 1e-4f)
       moved.y shouldBe OFF_CENTRE.y
     }
 

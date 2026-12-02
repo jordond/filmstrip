@@ -32,7 +32,6 @@ internal fun photoOnTimeline(): Composition {
   return composition
 }
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun solidOnTimeline(): Composition {
   // region solid
   val composition =
@@ -45,7 +44,6 @@ internal fun solidOnTimeline(): Composition {
   return composition
 }
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun solidsAlone(): Composition {
   // region solids-alone
   val composition =

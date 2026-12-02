@@ -43,10 +43,10 @@ class ComposedOverlayKeysTest {
       onRoot().performKeyInput { pressKey(Key.DirectionRight) }
       waitForIdle()
 
-      keyed.moves shouldBe listOf(START.stepped(pan = Offset(ComposedOverlayDefaults.NUDGE, 0f)))
+      keyed.moves shouldBe listOf(START.stepped(pan = Offset(ComposedOverlayDefaults.Nudge, 0f)))
       keyed.moves
         .last()
-        .center.x shouldBe (START.center.x + ComposedOverlayDefaults.NUDGE plusOrMinus EPSILON)
+        .center.x shouldBe (START.center.x + ComposedOverlayDefaults.Nudge plusOrMinus EPSILON)
       keyed.moves
         .last()
         .center.y shouldBe START.center.y
@@ -60,10 +60,10 @@ class ComposedOverlayKeysTest {
       onRoot().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.DirectionUp) } }
       waitForIdle()
 
-      ComposedOverlayDefaults.COARSE_NUDGE shouldBe (ComposedOverlayDefaults.NUDGE * 10 plusOrMinus EPSILON)
+      ComposedOverlayDefaults.CoarseNudge shouldBe (ComposedOverlayDefaults.Nudge * 10 plusOrMinus EPSILON)
       keyed.moves
         .last()
-        .center.y shouldBe (START.center.y - ComposedOverlayDefaults.COARSE_NUDGE plusOrMinus EPSILON)
+        .center.y shouldBe (START.center.y - ComposedOverlayDefaults.CoarseNudge plusOrMinus EPSILON)
     }
 
   @Test
@@ -91,7 +91,7 @@ class ComposedOverlayKeysTest {
       keyed.moves
         .last()
         .center.y shouldBe
-        (START.center.y + PRESSES * ComposedOverlayDefaults.NUDGE plusOrMinus EPSILON)
+        (START.center.y + PRESSES * ComposedOverlayDefaults.Nudge plusOrMinus EPSILON)
     }
 
   @Test
@@ -101,12 +101,12 @@ class ComposedOverlayKeysTest {
 
       onRoot().performKeyInput { pressKey(Key.Equals) }
       waitForIdle()
-      keyed.moves.last() shouldBe START.stepped(zoom = ComposedOverlayDefaults.WHEEL_STEP)
-      keyed.moves.last().scale shouldBe (START.scale * ComposedOverlayDefaults.WHEEL_STEP plusOrMinus EPSILON)
+      keyed.moves.last() shouldBe START.stepped(zoom = ComposedOverlayDefaults.WheelStep)
+      keyed.moves.last().scale shouldBe (START.scale * ComposedOverlayDefaults.WheelStep plusOrMinus EPSILON)
 
       onRoot().performKeyInput { repeat(2) { pressKey(Key.Minus) } }
       waitForIdle()
-      keyed.moves.last().scale shouldBe (START.scale / ComposedOverlayDefaults.WHEEL_STEP plusOrMinus EPSILON)
+      keyed.moves.last().scale shouldBe (START.scale / ComposedOverlayDefaults.WheelStep plusOrMinus EPSILON)
     }
 
   @Test
@@ -116,12 +116,12 @@ class ComposedOverlayKeysTest {
 
       onRoot().performKeyInput { pressKey(Key.RightBracket) }
       waitForIdle()
-      keyed.moves.last().rotationDegrees shouldBe START.rotationDegrees + ComposedOverlayDefaults.KEY_TURN_STEP
+      keyed.moves.last().rotationDegrees shouldBe START.rotationDegrees + ComposedOverlayDefaults.KeyTurnStep
 
       onRoot().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.LeftBracket) } }
       waitForIdle()
       keyed.moves.last().rotationDegrees shouldBe
-        START.rotationDegrees + ComposedOverlayDefaults.KEY_TURN_STEP - ComposedOverlayDefaults.COARSE_KEY_TURN_STEP
+        START.rotationDegrees + ComposedOverlayDefaults.KeyTurnStep - ComposedOverlayDefaults.CoarseKeyTurnStep
     }
 
   @Test

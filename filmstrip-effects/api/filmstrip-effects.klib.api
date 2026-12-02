@@ -341,9 +341,9 @@ final class dev.jordond.filmstrip.effects.overlay/ImageOverlay : dev.jordond.fil
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.overlay/ImageOverlay.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion|null[0]
-        final const val DEFAULT_MARGIN // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_MARGIN|{}DEFAULT_MARGIN[0]
+        final val DEFAULT_MARGIN // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_MARGIN|{}DEFAULT_MARGIN[0]
             final fun <get-DEFAULT_MARGIN>(): kotlin/Float // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_MARGIN.<get-DEFAULT_MARGIN>|<get-DEFAULT_MARGIN>(){}[0]
-        final const val DEFAULT_SCALE // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_SCALE|{}DEFAULT_SCALE[0]
+        final val DEFAULT_SCALE // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_SCALE|{}DEFAULT_SCALE[0]
             final fun <get-DEFAULT_SCALE>(): kotlin/Float // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_SCALE.<get-DEFAULT_SCALE>|<get-DEFAULT_SCALE>(){}[0]
     }
 }

@@ -69,7 +69,7 @@ class ComposedOverlayPointerTest {
 
       onNodeWithTag(STAGE).performMouseInput { drag(grab) { CENTRE + (grab - CENTRE) * (1f + it) } }
 
-      stage.last.scale shouldBe ComposedOverlayDefaults.MAX_SCALE
+      stage.last.scale shouldBe ComposedOverlayDefaults.MaxScale
     }
 
   @Test
@@ -138,7 +138,7 @@ class ComposedOverlayPointerTest {
       }
 
       stage.all shouldBe listOf(stage.element().wheeled(-1f, turning = false))
-      stage.last.scale shouldBe (START.scale * ComposedOverlayDefaults.WHEEL_STEP plusOrMinus EPSILON)
+      stage.last.scale shouldBe (START.scale * ComposedOverlayDefaults.WheelStep plusOrMinus EPSILON)
     }
 
   @Test
@@ -155,7 +155,7 @@ class ComposedOverlayPointerTest {
 
       stage.all shouldBe listOf(stage.element().wheeled(1f, turning = true))
       stage.last.rotationDegrees shouldBe
-        (START.rotationDegrees + ComposedOverlayDefaults.TURN_STEP plusOrMinus EPSILON)
+        (START.rotationDegrees + ComposedOverlayDefaults.TurnStep plusOrMinus EPSILON)
     }
 
   @Test

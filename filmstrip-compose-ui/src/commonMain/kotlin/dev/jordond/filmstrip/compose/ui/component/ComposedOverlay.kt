@@ -84,10 +84,10 @@ import androidx.compose.ui.geometry.Size as DrawSize
  *
  * Controlled, so a gesture reports the transform it wants through [onTransformChange] and the element moves only when
  * a [transform] carrying it comes back. A drag moves the centre and holds it on the picture, a pinch multiplies the
- * scale inside [ComposedOverlayDefaults.MIN_SCALE] and [ComposedOverlayDefaults.MAX_SCALE], and a twist adds to the
+ * scale inside [ComposedOverlayDefaults.MinScale] and [ComposedOverlayDefaults.MaxScale], and a twist adds to the
  * rotation. A mouse does the same through the handles a selected element shows, a drag on the corner one scaling it
  * and a drag on the one above it turning it. Over a selected element the wheel scales by
- * [ComposedOverlayDefaults.WHEEL_STEP] a notch, and turns by [ComposedOverlayDefaults.TURN_STEP] a notch with Shift
+ * [ComposedOverlayDefaults.WheelStep] a notch, and turns by [ComposedOverlayDefaults.TurnStep] a notch with Shift
  * held. Only a touch that lands on the turned element where it is drawn on the picture is taken, so a stage can
  * stack several and the touch goes to the topmost one under the finger. Every other touch passes to what lies beneath.
  *

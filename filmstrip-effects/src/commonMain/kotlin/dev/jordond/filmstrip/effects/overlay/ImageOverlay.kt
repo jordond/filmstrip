@@ -73,12 +73,12 @@ public class ImageOverlay(
     /**
      * Four percent of the shorter side.
      */
-    public const val DEFAULT_MARGIN: Float = 0.04f
+    public val DEFAULT_MARGIN: Float = 0.04f
 
     /**
      * A fifth of the frame width.
      */
-    public const val DEFAULT_SCALE: Float = 0.2f
+    public val DEFAULT_SCALE: Float = 0.2f
   }
 }
 

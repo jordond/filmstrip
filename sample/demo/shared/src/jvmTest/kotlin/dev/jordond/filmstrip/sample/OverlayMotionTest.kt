@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
-
 package dev.jordond.filmstrip.sample
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayOffset
 import dev.jordond.filmstrip.effects.overlay.SpriteSheet

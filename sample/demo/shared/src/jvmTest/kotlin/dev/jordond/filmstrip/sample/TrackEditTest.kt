@@ -1,8 +1,7 @@
-@file:OptIn(ExperimentalFilmstripApi::class, InternalFilmstripApi::class)
+@file:OptIn(InternalFilmstripApi::class)
 
 package dev.jordond.filmstrip.sample
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi

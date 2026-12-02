@@ -243,9 +243,9 @@ private fun ComposedControls(
       label = "Size",
       value = log2(transform.scale),
       valueLabel = floatLiteral(transform.scale).removeSuffix("f"),
-      range = log2(ComposedOverlayDefaults.MIN_SCALE)..log2(ComposedOverlayDefaults.MAX_SCALE),
+      range = log2(ComposedOverlayDefaults.MinScale)..log2(ComposedOverlayDefaults.MaxScale),
       onValueChange = { step ->
-        val scale = roundToHundredths(2f.pow(step)).coerceAtLeast(ComposedOverlayDefaults.MIN_SCALE)
+        val scale = roundToHundredths(2f.pow(step)).coerceAtLeast(ComposedOverlayDefaults.MinScale)
         onChange(settings.with(element, OverlayTransform(transform.center, scale, transform.rotationDegrees)))
       },
       onReset = { onChange(settings.with(element, OverlayTransform(transform.center, 1f, transform.rotationDegrees))) },

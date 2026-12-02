@@ -132,8 +132,8 @@ class StoryOverlaysTest {
   fun theSizeSliderMovesInDoublingsAndHoldsToThePinchBounds() {
     scaleOfStep(sizeStepOf(2.5f)) shouldBe (2.5f plusOrMinus 1e-5f)
     sizeStepOf(4f) - sizeStepOf(2f) shouldBe (sizeStepOf(1f) - sizeStepOf(0.5f) plusOrMinus 1e-5f)
-    scaleOfStep(SIZE_STEPS.endInclusive + 1f) shouldBe ComposedOverlayDefaults.MAX_SCALE
-    scaleOfStep(SIZE_STEPS.start - 1f) shouldBe ComposedOverlayDefaults.MIN_SCALE
+    scaleOfStep(SIZE_STEPS.endInclusive + 1f) shouldBe ComposedOverlayDefaults.MaxScale
+    scaleOfStep(SIZE_STEPS.start - 1f) shouldBe ComposedOverlayDefaults.MinScale
   }
 
   @Test

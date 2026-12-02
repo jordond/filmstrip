@@ -57,7 +57,7 @@ public class Camcorder(
     /**
      * The text size a [Camcorder] uses unless it is given one.
      */
-    public const val DEFAULT_TEXT_SIZE: Float = OsdParams.TEXT_SIZE
+    public val DEFAULT_TEXT_SIZE: Float = OsdParams.TEXT_SIZE
 
     /**
      * The date and time a [Camcorder] starts at unless it is given one.

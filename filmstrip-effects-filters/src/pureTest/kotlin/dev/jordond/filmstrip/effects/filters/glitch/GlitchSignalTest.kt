@@ -226,7 +226,7 @@ class GlitchSignalTest {
   }
 }
 
-private const val SEED = Glitch.DEFAULT_SEED
+private val SEED = Glitch.DEFAULT_SEED
 private const val HALF = 0.5
 private const val EPSILON = 1e-12
 private const val QUARTER = 0.25

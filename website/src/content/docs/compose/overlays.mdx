@@ -38,7 +38,7 @@ following the stage's aspect. Content written in dp then lays out the same on a 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/ComposedOverlays.kt" region="live" />
 
 `ComposedOverlay` is controlled, so it moves only when the transform you pass back changes. A drag holds the element's
-centre on the frame and a pinch holds the scale between `ComposedOverlayDefaults.MIN_SCALE` and `MAX_SCALE`. Only a
+centre on the frame and a pinch holds the scale between `ComposedOverlayDefaults.MinScale` and `MAX_SCALE`. Only a
 touch on the turned element is taken, so several stacked on one stage each get their own. `onSelect` hears which one
 was touched, and the sample keeps that index as the selected title. Pass `enabled = false` to show an element without
 taking touches.

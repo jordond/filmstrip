@@ -93,7 +93,6 @@ public final class dev/jordond/filmstrip/effects/filters/bloom/BloomKt {
 
 public final class dev/jordond/filmstrip/effects/filters/camcorder/Camcorder : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/camcorder/Camcorder$Companion;
-	public static final field DEFAULT_TEXT_SIZE F
 	public fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;F)V
 	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
@@ -113,6 +112,7 @@ public final class dev/jordond/filmstrip/effects/filters/camcorder/Camcorder : d
 
 public final class dev/jordond/filmstrip/effects/filters/camcorder/Camcorder$Companion {
 	public final fun getDEFAULT_RECORDED_AT ()Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;
+	public final fun getDEFAULT_TEXT_SIZE ()F
 	public final fun getID-M7MrD_4 ()Ljava/lang/String;
 }
 
@@ -329,7 +329,6 @@ public final class dev/jordond/filmstrip/effects/filters/crt/CrtKt {
 
 public final class dev/jordond/filmstrip/effects/filters/digicam/Digicam : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/digicam/Digicam$Companion;
-	public static final field DEFAULT_SEED I
 	public fun <init> ()V
 	public fun <init> (FFFI)V
 	public synthetic fun <init> (FFFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -351,6 +350,7 @@ public final class dev/jordond/filmstrip/effects/filters/digicam/Digicam : dev/j
 
 public final class dev/jordond/filmstrip/effects/filters/digicam/Digicam$Companion {
 	public final fun getCcd ()Ldev/jordond/filmstrip/effects/filters/digicam/Digicam;
+	public final fun getDEFAULT_SEED ()I
 	public final fun getID-M7MrD_4 ()Ljava/lang/String;
 }
 
@@ -374,7 +374,6 @@ public final class dev/jordond/filmstrip/effects/filters/digicam/DigicamBuilderK
 
 public final class dev/jordond/filmstrip/effects/filters/film/Film : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/film/Film$Companion;
-	public static final field DEFAULT_SEED I
 	public fun <init> ()V
 	public fun <init> (FFFFFFFFFI)V
 	public synthetic fun <init> (FFFFFFFFFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -401,6 +400,7 @@ public final class dev/jordond/filmstrip/effects/filters/film/Film : dev/jordond
 }
 
 public final class dev/jordond/filmstrip/effects/filters/film/Film$Companion {
+	public final fun getDEFAULT_SEED ()I
 	public final fun getID-M7MrD_4 ()Ljava/lang/String;
 	public final fun getSuper8 ()Ldev/jordond/filmstrip/effects/filters/film/Film;
 }
@@ -412,7 +412,6 @@ public final class dev/jordond/filmstrip/effects/filters/film/FilmKt {
 
 public final class dev/jordond/filmstrip/effects/filters/glitch/Glitch : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/glitch/Glitch$Companion;
-	public static final field DEFAULT_SEED I
 	public fun <init> ()V
 	public fun <init> (FFI)V
 	public synthetic fun <init> (FFIILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -433,6 +432,7 @@ public final class dev/jordond/filmstrip/effects/filters/glitch/Glitch : dev/jor
 
 public final class dev/jordond/filmstrip/effects/filters/glitch/Glitch$Companion {
 	public final fun getCorrupt ()Ldev/jordond/filmstrip/effects/filters/glitch/Glitch;
+	public final fun getDEFAULT_SEED ()I
 	public final fun getID-M7MrD_4 ()Ljava/lang/String;
 }
 
@@ -490,8 +490,6 @@ public final class dev/jordond/filmstrip/effects/filters/hi8/Hi8Speed : java/lan
 
 public final class dev/jordond/filmstrip/effects/filters/lut/CubeLut {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/lut/CubeLut$Companion;
-	public static final field MAX_SIZE I
-	public static final field MIN_SIZE I
 	public final fun at (FFF)[F
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getSize ()I
@@ -501,12 +499,14 @@ public final class dev/jordond/filmstrip/effects/filters/lut/CubeLut {
 }
 
 public final class dev/jordond/filmstrip/effects/filters/lut/CubeLut$Companion {
+	public final fun getMAX_SIZE ()I
+	public final fun getMIN_SIZE ()I
 	public final fun identity (I)Ldev/jordond/filmstrip/effects/filters/lut/CubeLut;
 	public final fun parse (Ljava/lang/String;)Ldev/jordond/filmstrip/effects/filters/lut/CubeLut;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/lut/CubeLutKt {
-	public static final field MAX_CUBE_CHARS I
+	public static final fun getMAX_CUBE_CHARS ()I
 }
 
 public final class dev/jordond/filmstrip/effects/filters/lut/Lut : dev/jordond/filmstrip/effect/EffectSpec {
@@ -538,7 +538,6 @@ public final class dev/jordond/filmstrip/effects/filters/lut/LutKt {
 
 public final class dev/jordond/filmstrip/effects/filters/nightvision/NightVision : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/nightvision/NightVision$Companion;
-	public static final field DEFAULT_SEED I
 	public fun <init> ()V
 	public fun <init> (FI)V
 	public synthetic fun <init> (FIILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -557,6 +556,7 @@ public final class dev/jordond/filmstrip/effects/filters/nightvision/NightVision
 }
 
 public final class dev/jordond/filmstrip/effects/filters/nightvision/NightVision$Companion {
+	public final fun getDEFAULT_SEED ()I
 	public final fun getID-M7MrD_4 ()Ljava/lang/String;
 }
 
@@ -567,11 +567,6 @@ public final class dev/jordond/filmstrip/effects/filters/nightvision/NightVision
 
 public final class dev/jordond/filmstrip/effects/filters/pixel/Pixel : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/pixel/Pixel$Companion;
-	public static final field DEFAULT_CELLS I
-	public static final field MAX_CELLS I
-	public static final field MAX_LEVELS I
-	public static final field MIN_CELLS I
-	public static final field MIN_LEVELS I
 	public fun <init> ()V
 	public fun <init> (IIFLdev/jordond/filmstrip/effects/filters/pixel/PixelPalette;)V
 	public synthetic fun <init> (IIFLdev/jordond/filmstrip/effects/filters/pixel/PixelPalette;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -592,7 +587,12 @@ public final class dev/jordond/filmstrip/effects/filters/pixel/Pixel : dev/jordo
 }
 
 public final class dev/jordond/filmstrip/effects/filters/pixel/Pixel$Companion {
+	public final fun getDEFAULT_CELLS ()I
 	public final fun getID-M7MrD_4 ()Ljava/lang/String;
+	public final fun getMAX_CELLS ()I
+	public final fun getMAX_LEVELS ()I
+	public final fun getMIN_CELLS ()I
+	public final fun getMIN_LEVELS ()I
 }
 
 public final class dev/jordond/filmstrip/effects/filters/pixel/PixelKt {
@@ -602,8 +602,6 @@ public final class dev/jordond/filmstrip/effects/filters/pixel/PixelKt {
 
 public final class dev/jordond/filmstrip/effects/filters/pixel/PixelPalette {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/pixel/PixelPalette$Companion;
-	public static final field MAX_COLORS I
-	public static final field MIN_COLORS I
 	public fun <init> (Ljava/util/List;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getColors ()Ljava/util/List;
@@ -614,6 +612,8 @@ public final class dev/jordond/filmstrip/effects/filters/pixel/PixelPalette {
 public final class dev/jordond/filmstrip/effects/filters/pixel/PixelPalette$Companion {
 	public final fun getCga ()Ldev/jordond/filmstrip/effects/filters/pixel/PixelPalette;
 	public final fun getGameBoy ()Ldev/jordond/filmstrip/effects/filters/pixel/PixelPalette;
+	public final fun getMAX_COLORS ()I
+	public final fun getMIN_COLORS ()I
 }
 
 public final class dev/jordond/filmstrip/effects/filters/tape/TapeAudio : dev/jordond/filmstrip/audio/AudioEffectSpec {
@@ -666,7 +666,6 @@ public final class dev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilderKt
 
 public abstract interface class dev/jordond/filmstrip/effects/filters/tape/TapeLook : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/tape/TapeLook$Companion;
-	public static final field DEFAULT_SEED I
 	public abstract fun getClock ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;
 	public abstract fun getIntensity ()F
 	public abstract fun getSeed ()I
@@ -675,7 +674,7 @@ public abstract interface class dev/jordond/filmstrip/effects/filters/tape/TapeL
 }
 
 public final class dev/jordond/filmstrip/effects/filters/tape/TapeLook$Companion {
-	public static final field DEFAULT_SEED I
+	public final fun getDEFAULT_SEED ()I
 }
 
 public final class dev/jordond/filmstrip/effects/filters/tape/TapeLook$DefaultImpls {
@@ -724,8 +723,6 @@ public abstract interface class dev/jordond/filmstrip/effects/filters/tape/TapeS
 
 public final class dev/jordond/filmstrip/effects/filters/tape/Wobble {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/tape/Wobble$Companion;
-	public static final field MAX_RATE_HZ F
-	public static final field MIN_RATE_HZ F
 	public fun <init> ()V
 	public fun <init> (FLjava/lang/Float;)V
 	public synthetic fun <init> (FLjava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -737,6 +734,8 @@ public final class dev/jordond/filmstrip/effects/filters/tape/Wobble {
 }
 
 public final class dev/jordond/filmstrip/effects/filters/tape/Wobble$Companion {
+	public final fun getMAX_RATE_HZ ()F
+	public final fun getMIN_RATE_HZ ()F
 }
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/TapeClock : java/lang/Enum {
@@ -761,18 +760,14 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/TapeSpeed : java/la
 
 public abstract interface class dev/jordond/filmstrip/effects/filters/vhs/Tracking {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/vhs/Tracking$Companion;
-	public static final field DEFAULT_CHANCE F
-	public static final field DEFAULT_HEIGHT F
-	public static final field DEFAULT_SHIFT F
-	public static final field DEFAULT_SNOW F
 }
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/Tracking$Companion {
-	public static final field DEFAULT_CHANCE F
-	public static final field DEFAULT_HEIGHT F
-	public static final field DEFAULT_SHIFT F
-	public static final field DEFAULT_SNOW F
+	public final fun getDEFAULT_CHANCE ()F
+	public final fun getDEFAULT_HEIGHT ()F
 	public final fun getDEFAULT_PERIOD-UwyO8pc ()J
+	public final fun getDEFAULT_SHIFT ()F
+	public final fun getDEFAULT_SNOW ()F
 }
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/Tracking$Events : dev/jordond/filmstrip/effects/filters/vhs/Tracking {
@@ -831,7 +826,6 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/TrackingSettle {
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs : dev/jordond/filmstrip/effects/filters/tape/TapeLook {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/vhs/Vhs$Companion;
-	public static final field DEFAULT_SEED I
 	public fun <init> ()V
 	public fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;)V
 	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -854,6 +848,7 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs : dev/jordond/f
 }
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs$Companion {
+	public final fun getDEFAULT_SEED ()I
 	public final fun getID-M7MrD_4 ()Ljava/lang/String;
 }
 

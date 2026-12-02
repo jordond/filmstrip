@@ -5,13 +5,13 @@ import kotlin.math.log2
 import kotlin.math.pow
 
 public fun sizeStepOf(scale: Float): Float =
-  log2(scale.coerceIn(ComposedOverlayDefaults.MIN_SCALE, ComposedOverlayDefaults.MAX_SCALE))
+  log2(scale.coerceIn(ComposedOverlayDefaults.MinScale, ComposedOverlayDefaults.MaxScale))
 
 public fun scaleOfStep(step: Float): Float =
-  2f.pow(step).coerceIn(ComposedOverlayDefaults.MIN_SCALE, ComposedOverlayDefaults.MAX_SCALE)
+  2f.pow(step).coerceIn(ComposedOverlayDefaults.MinScale, ComposedOverlayDefaults.MaxScale)
 
 public val SIZE_STEPS: ClosedFloatingPointRange<Float> =
-  log2(ComposedOverlayDefaults.MIN_SCALE)..log2(ComposedOverlayDefaults.MAX_SCALE)
+  log2(ComposedOverlayDefaults.MinScale)..log2(ComposedOverlayDefaults.MaxScale)
 
 public fun turnOf(degrees: Float): Float {
   if (degrees in -HALF_TURN..HALF_TURN) return degrees

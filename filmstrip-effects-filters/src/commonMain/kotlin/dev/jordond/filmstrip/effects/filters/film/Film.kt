@@ -90,7 +90,7 @@ public class Film(
     /**
      * The seed a [Film] takes when none is given.
      */
-    public const val DEFAULT_SEED: Int = 1895
+    public val DEFAULT_SEED: Int = 1895
 
     /**
      * Small gauge stock run through a worn projector, with every control set.

@@ -81,11 +81,11 @@ public class Wobble(
     /**
      * The slowest rate a [Wobble] takes, in hertz.
      */
-    public const val MIN_RATE_HZ: Float = 0.1f
+    public val MIN_RATE_HZ: Float = 0.1f
 
     /**
      * The fastest rate a [Wobble] takes, in hertz.
      */
-    public const val MAX_RATE_HZ: Float = 100f
+    public val MAX_RATE_HZ: Float = 100f
   }
 }

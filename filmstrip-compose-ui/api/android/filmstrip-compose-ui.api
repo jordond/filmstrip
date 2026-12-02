@@ -1,31 +1,14 @@
-public final class dev/jordond/filmstrip/compose/ui/ComposableSingletons$FilmstripTimelineKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/ComposableSingletons$FilmstripTimelineKt;
-	public fun <init> ()V
-	public final fun getLambda$-58675377$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-653454010$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/ComposableSingletons$VideoStageKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/ComposableSingletons$VideoStageKt;
-	public fun <init> ()V
-	public final fun getLambda$-1026676309$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-1039699948$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$-532299063$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$1103850204$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$91671726$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class dev/jordond/filmstrip/compose/ui/ComposedOverlayDefaults {
 	public static final field $stable I
-	public static final field COARSE_KEY_TURN_STEP F
-	public static final field COARSE_NUDGE F
 	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/ComposedOverlayDefaults;
-	public static final field KEY_TURN_STEP F
-	public static final field MAX_SCALE F
-	public static final field MIN_SCALE F
-	public static final field NUDGE F
-	public static final field TURN_STEP F
-	public static final field WHEEL_STEP F
+	public final fun getCoarseKeyTurnStep ()F
+	public final fun getCoarseNudge ()F
+	public final fun getKeyTurnStep ()F
+	public final fun getMaxScale ()F
+	public final fun getMinScale ()F
+	public final fun getNudge ()F
+	public final fun getTurnStep ()F
+	public final fun getWheelStep ()F
 }
 
 public final class dev/jordond/filmstrip/compose/ui/ComposedOverlayHandles : java/lang/Enum {
@@ -183,63 +166,6 @@ public abstract interface class dev/jordond/filmstrip/compose/ui/VideoStageScope
 	public abstract fun getAspect ()F
 	public abstract fun getFrame ()Ldev/jordond/filmstrip/compose/ui/geometry/CropFrame;
 	public abstract fun getOverlays ()Ldev/jordond/filmstrip/compose/overlay/ComposedOverlayState;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposableSingletons$ComposedOverlayKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/component/ComposableSingletons$ComposedOverlayKt;
-	public fun <init> ()V
-	public final fun getLambda$-1743383132$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$2019457683$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$808998190$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposableSingletons$CropOverlayKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/component/ComposableSingletons$CropOverlayKt;
-	public fun <init> ()V
-	public final fun getLambda$-1159671179$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-304664877$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposableSingletons$FilmstripImageKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/component/ComposableSingletons$FilmstripImageKt;
-	public fun <init> ()V
-	public final fun getLambda$-1425007758$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-5072810$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$453871351$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposableSingletons$FilmstripStripKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/component/ComposableSingletons$FilmstripStripKt;
-	public fun <init> ()V
-	public final fun getLambda$596375469$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposableSingletons$OverlayHandleKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/component/ComposableSingletons$OverlayHandleKt;
-	public fun <init> ()V
-	public final fun getLambda$-1314351097$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$1767678382$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$760168851$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposableSingletons$PlayheadKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/component/ComposableSingletons$PlayheadKt;
-	public fun <init> ()V
-	public final fun getLambda$1801407261$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposableSingletons$TimelineRulerKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/component/ComposableSingletons$TimelineRulerKt;
-	public fun <init> ()V
-	public final fun getLambda$1612933939$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$791097866$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposableSingletons$TrimOverlayKt {
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/component/ComposableSingletons$TrimOverlayKt;
-	public fun <init> ()V
-	public final fun getLambda$-1616921731$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$-1941124077$filmstrip_root_filmstrip_compose_ui ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class dev/jordond/filmstrip/compose/ui/component/ComposedOverlayKt {

@@ -63,7 +63,7 @@ public class Glitch(
     /**
      * The seed a [Glitch] uses unless it is given one.
      */
-    public const val DEFAULT_SEED: Int = 2001
+    public val DEFAULT_SEED: Int = 2001
 
     /**
      * A strong glitch whose bursts break blocks across the picture, like a corrupt digital file.
