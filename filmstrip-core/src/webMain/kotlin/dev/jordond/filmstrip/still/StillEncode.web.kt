@@ -40,7 +40,7 @@ internal actual suspend fun PlatformImage.encode(
   val mimeType = spec.format.mimeType
   val blob =
     awaitCatching { target.convertToBlob(blobOptions(mimeType, spec.qualityFraction)).await() }.getOrElse { refused ->
-      return StillBytes.Failure(FilmstripError.Underlying(NO_CODE, refused.message ?: REFUSED))
+      return StillBytes.Failure(FilmstripError.Underlying(null, refused.message ?: REFUSED))
     }
 
   if (blob.type != mimeType) {
@@ -61,12 +61,17 @@ internal actual suspend fun writeStill(
 ): StillWrite {
   val blob = blobOf(bytes, format.mimeType)
 
-  return when (to) {
+  return when (val arm = to) {
     is MediaSink.Uri -> {
       StillWrite.Success(MediaSink.Uri(URL.createObjectURL(blob)))
     }
     is MediaSink.Path -> {
-      downloadBlob(blob, to.path.substringAfterLast('/').ifBlank { to.path })
+      downloadBlob(
+        blob,
+        arm.path
+          .substringAfterLast('/')
+          .ifBlank { arm.path },
+      )
       StillWrite.Success(to)
     }
     is MediaSink.Temporary -> {
@@ -90,7 +95,7 @@ private fun OffscreenCanvas.scaledTo(size: Size): OffscreenCanvas? {
   return scaled
 }
 
-private fun noContext() = FilmstripError.Underlying(NO_CODE, "This browser gave back no 2D canvas context.")
+private fun noContext() = FilmstripError.Underlying(null, "This browser gave back no 2D canvas context.")
 
 private const val CONTEXT_2D = "2d"
 

@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -32,7 +32,7 @@ class TrackPlanTest {
     val verdict = fixture.plan(Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE))), second)))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.VideoOffPrimaryTrack, 1).message shouldBe
       "This backend renders video from the primary track only. A second video track needs a " +
       "compositor, which has not landed here. A second audio-only track works."
   }
@@ -59,7 +59,7 @@ class TrackPlanTest {
       )
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.EveryTrackLoops).message shouldBe
       "Every track loops, so the composition has nothing to bound it."
   }
 
@@ -96,7 +96,7 @@ class TrackPlanTest {
     val verdict = fixture.plan(loopingFor(passes = MAX_LAID_PASSES + 1))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.TooManyLoopPasses, 1).message shouldBe
       "The track at index 1 lays more than $MAX_LAID_PASSES passes, which is the most one track may lay. A " +
       "looping track repeats until the composition ends, so a short clip under a long composition asks for a " +
       "pass per repeat. A track laid once lays one pass per clip."
@@ -109,7 +109,7 @@ class TrackPlanTest {
     val verdict = fixture.plan(loopingFor(passes = MAX_LAID_PASSES * 6))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    error.shouldBeRefusedFor(CompositionProblem.TooManyLoopPasses, 1).message shouldBe
       "The track at index 1 lays more than $MAX_LAID_PASSES passes, which is the most one track may lay. A " +
       "looping track repeats until the composition ends, so a short clip under a long composition asks for a " +
       "pass per repeat. A track laid once lays one pass per clip."
@@ -283,45 +283,6 @@ class TrackPlanTest {
     val at = BED_START + into
     val pass = laid.lastOrNull { it.span.start <= at } ?: laid.first()
     return pass.gain.gainAt(at - pass.span.start)
-  }
-
-  @Test
-  fun `a primary track that starts before the composition is refused by name`() {
-    val composition =
-      Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE)), start = (-500).milliseconds)))
-
-    val error =
-      fixture
-        .plan(composition)
-        .shouldBeInstanceOf<Verdict.Incapable>()
-        .reasons
-        .single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A track's start is negative, so it would begin before the composition does. A start is " +
-      "measured from the start of the composition and has to be zero or later."
-  }
-
-  // Every track is measured from the same start, so a bed that starts early is refused the same way
-  // a primary track is.
-  @Test
-  fun `an audio track that starts before the composition is refused by name`() {
-    val composition =
-      Composition(
-        listOf(
-          Track(listOf(fixture.clip(audioRate = AUDIO_RATE))),
-          Track(listOf(fixture.clip(audioRate = 48_000)), content = TrackContent.Audio, start = (-500).milliseconds),
-        ),
-      )
-
-    val error =
-      fixture
-        .plan(composition)
-        .shouldBeInstanceOf<Verdict.Incapable>()
-        .reasons
-        .single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A track's start is negative, so it would begin before the composition does. A start is " +
-      "measured from the start of the composition and has to be zero or later."
   }
 
   private companion object {

@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.player.internal
 
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.player.FIXTURE_FRAME_STEP
@@ -40,7 +39,7 @@ class BrowserFrameReadbackTest {
         awaitContract("a readback with no frame") { answer != null }
 
         answer.shouldBeInstanceOf<ReadbackResult.Failure>().error shouldBe
-          FilmstripError.InvalidComposition(NO_READBACK_FRAME).toPlaybackError()
+          PlaybackError.Underlying(null, NO_READBACK_FRAME)
       } finally {
         preview.release()
       }

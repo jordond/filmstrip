@@ -361,6 +361,7 @@ private fun PlaybackEvent.label(): String =
     is PlaybackEvent.ExternalPlayWhenReadyChanged -> "player.external"
     is PlaybackEvent.EffectsDegraded -> "player.effectsDegraded"
     is PlaybackEvent.QualityDegraded -> "player.qualityDegraded"
+    else -> "player.event"
   }
 
 /**
@@ -391,10 +392,13 @@ private fun PlaybackEvent.detail(): Map<String, String> =
     }
     is PlaybackEvent.EffectsDegraded -> {
       adjustments
-        .groupBy({ it.kind.name }, { it.message })
+        .groupBy({ it.kind.toString() }, { it.message })
         .mapValues { (_, messages) -> messages.joinToString(" | ") }
     }
     is PlaybackEvent.QualityDegraded -> {
       mapOf("message" to message)
+    }
+    else -> {
+      emptyMap()
     }
   }

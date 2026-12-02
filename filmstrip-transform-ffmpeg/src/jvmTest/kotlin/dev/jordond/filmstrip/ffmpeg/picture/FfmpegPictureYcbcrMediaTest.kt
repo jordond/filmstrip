@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.ffmpeg.support.HdrRender.CAPABILITIES
 import dev.jordond.filmstrip.ffmpeg.support.assertSdrLandings
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -396,6 +397,9 @@ class FfmpegPictureYcbcrMediaTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = TimeRange.of(Duration.ZERO, 2.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
 
     val AVIF_STILLS = ColorPictures.AVIFS + ColorPictures.NCLX_BT709_FULL_EDGE_CHROMA

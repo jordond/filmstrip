@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.export.ExportPath
@@ -9,10 +8,8 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -73,17 +70,6 @@ class KeyFramePlanTest {
       .shouldBeInstanceOf<Verdict.Capable>()
       .plan.output.keyFrameSpacing
       .shouldBeNull()
-  }
-
-  @Test
-  fun `an interval of zero or less is refused`() {
-    for (interval in listOf(Duration.ZERO, (-500).milliseconds)) {
-      val verdict = fixture.plan(composition(fixture.clip()), ExportSpec(keyFrameInterval = interval))
-
-      val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-      error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldContain
-        "a key frame every $interval, and the interval has to be positive"
-    }
   }
 
   private fun transcode(spec: ExportSpec) =

@@ -10,12 +10,12 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
 /**
- * Which config the ffmpeg backend runs when the block sets one through `ffmpeg { }` or `ffmpegBackend(config)`.
+ * Which config the ffmpeg backend runs when the block sets one through `ffmpegBackend(config)`.
  */
 class FfmpegConfigOptionTest {
   @Test
   fun `a discovered backend runs the config the block set`() {
-    val components = Filmstrip { ffmpeg { executablePath = PATH } }.components
+    val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = PATH)) }.components
 
     components.configs() shouldBe listOf(FfmpegConfig(executablePath = PATH))
   }
@@ -30,7 +30,7 @@ class FfmpegConfigOptionTest {
     val components =
       Filmstrip {
         ffmpegBackend()
-        ffmpeg { executablePath = PATH }
+        ffmpegBackend(FfmpegConfig(executablePath = PATH))
       }.components
 
     components.configs() shouldBe listOf(FfmpegConfig(executablePath = PATH))
@@ -42,7 +42,7 @@ class FfmpegConfigOptionTest {
 
     val components =
       Filmstrip {
-        ffmpeg { executablePath = PATH }
+        ffmpegBackend(FfmpegConfig(executablePath = PATH))
         ffmpegBackend(other)
       }.components
 
@@ -52,9 +52,9 @@ class FfmpegConfigOptionTest {
 
   @Test
   fun `an instance keeps the config it was built with when the builder sets another`() {
-    val builder = FilmstripBuilder().ffmpegBackend().ffmpeg { executablePath = PATH }
+    val builder = FilmstripBuilder().ffmpegBackend(FfmpegConfig(executablePath = PATH))
     val first = builder.build().components
-    builder.ffmpeg { executablePath = OTHER_PATH }
+    builder.ffmpegBackend(FfmpegConfig(executablePath = OTHER_PATH))
 
     val second = builder.build().components
 

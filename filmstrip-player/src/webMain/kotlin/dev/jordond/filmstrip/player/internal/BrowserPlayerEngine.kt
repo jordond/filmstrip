@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.player.internal
 
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
@@ -158,9 +157,8 @@ internal class BrowserPlayerEngine(
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.webcodecs")
 
   // Discovered, not assumed. Readback is the whole display path here, so a page that cannot give
-  // out a WebGL2 context has none of the drawing features rather than some of them. HdrPreview and
-  // PlaybackSpeed stay unclaimed: the canvas composites in standard range, and nothing here varies
-  // the rate the clock counts at yet.
+  // out a WebGL2 context has none of the drawing features rather than some of them. HdrPreview stays
+  // unclaimed: the canvas composites in standard range.
   override val features: PlayerFeatures =
     PlayerFeatures(
       buildSet {
@@ -437,7 +435,7 @@ internal class BrowserPlayerEngine(
         return platformError(broken, "The browser could not draw this composition.")
       }
 
-    if (!drawn) return FilmstripError.InvalidComposition(NO_FIRST_FRAME).toPlaybackError()
+    if (!drawn) return PlaybackError.Underlying(null, NO_FIRST_FRAME)
     firstFrameOwed = false
     emitEvent(PlaybackEvent.FirstFrameRendered)
     return null
@@ -451,7 +449,7 @@ internal class BrowserPlayerEngine(
     fallback: String,
   ): PlaybackError =
     PlaybackError
-      .Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: fallback)
+      .Underlying(null, broken.message ?: fallback)
       .also { components.attachFailure(it, webCodecsFailure(broken)) }
 
   override fun fail(error: PlaybackError) {

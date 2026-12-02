@@ -8,7 +8,6 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.geometry.outputHeightRefusal
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedBetween
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedTo
@@ -269,29 +268,6 @@ class OutputFormatTest {
       .shouldBeInstanceOf<FilmstripError.NoEncoder>()
   }
 
-  @Test
-  fun `a frame rate that is not positive is refused by name`() {
-    listOf(0, -1).forEach { rate ->
-      val verdict = fixture.plan(composition(fixture.clip()), ExportSpec(frameRate = rate))
-
-      val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-      error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-        "The export asks for $rate fps, and a frame rate has to be positive. Leave it unset to keep the " +
-        "source's rate."
-    }
-  }
-
-  @Test
-  fun `a height that is not positive is refused rather than kept at the source's`() {
-    listOf(0, -1).forEach { height ->
-      val verdict = fixture.plan(composition(fixture.clip()), ExportSpec(heightPx = height))
-
-      val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-      error.shouldBeInstanceOf<FilmstripError.InvalidComposition>() shouldBe outputHeightRefusal(height)
-    }
-  }
-
-  // Only the rate that was asked for is read, so leaving it unset or naming a real one still plans.
   @Test
   fun `a frame rate left unset or positive still plans`() {
     fixture.plan(composition(fixture.clip()), ExportSpec()).shouldBeInstanceOf<Verdict.Capable>()

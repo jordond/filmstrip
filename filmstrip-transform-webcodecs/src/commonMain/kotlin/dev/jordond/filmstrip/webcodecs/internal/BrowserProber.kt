@@ -189,7 +189,18 @@ internal class BrowserProber(
     val bitDepth =
       when (trackCodec.kind) {
         CodecKind.Hevc -> hevcBitDepth(getCodecParameterString().await()?.asString())
-        else -> null
+        CodecKind.H264,
+        CodecKind.Vp8,
+        CodecKind.Vp9,
+        CodecKind.Av1,
+        CodecKind.Aac,
+        CodecKind.Opus,
+        CodecKind.Vorbis,
+        CodecKind.Flac,
+        CodecKind.Mp3,
+        CodecKind.Pcm,
+        CodecKind.Other,
+        -> null
       }
     return VideoTrackInfo(
       codedSize = coded,

@@ -165,10 +165,10 @@ internal suspend fun preloadOverlays(
  * use in a message.
  */
 internal fun ImageSource.named(): String =
-  when (this) {
-    is ImageSource.Path -> "the image at $path"
+  when (val arm = this) {
+    is ImageSource.Path -> "the image at ${arm.path}"
     is ImageSource.Uri -> "the image at ${describe()}"
-    is ImageSource.Bytes -> "the ${bytes.size}-byte image"
+    is ImageSource.Bytes -> "the ${arm.bytes.size}-byte image"
   }
 
 // A path names a filesystem no browser has, and a URI is fetched for its bytes. The browser decodes the bytes
@@ -183,10 +183,10 @@ private suspend fun decode(
   patience: Duration,
 ): OverlayDecode =
   awaitCatching {
-    when (source) {
+    when (val arm = source) {
       is ImageSource.Path -> OverlayDecode.Undecodable
-      is ImageSource.Uri -> fetchedPicture(source, ceiling, patience)
-      is ImageSource.Bytes -> pictureOf(source.bytes, ceiling)
+      is ImageSource.Uri -> fetchedPicture(arm, ceiling, patience)
+      is ImageSource.Bytes -> pictureOf(arm.bytes, ceiling)
     }
   }.getOrDefault(OverlayDecode.Undecodable)
 

@@ -100,26 +100,26 @@ internal actual class PlatformProber internal constructor(
   actual suspend fun read(source: MediaSource): SourceRead =
     withContext(Dispatchers.Default) {
       val url =
-        when (source) {
+        when (val arm = source) {
           // A still carries no container to open, and an asset made from one reports no tracks at
           // all, so this is answered from the image's own header instead.
           is MediaSource.Image -> {
-            return@withContext probeImage(source).toSourceRead()
+            return@withContext probeImage(arm).toSourceRead()
           }
           is MediaSource.Solid -> {
-            return@withContext probeSolid(source).toSourceRead()
+            return@withContext probeSolid(arm).toSourceRead()
           }
           is MediaSource.Path -> {
-            NSURL.fileURLWithPath(source.path)
+            NSURL.fileURLWithPath(arm.path)
           }
           is MediaSource.Uri -> {
-            NSURL.URLWithString(source.uri)
+            NSURL.URLWithString(arm.uri)
           }
           // AVURLAsset opens a URL, so the buffer is written to a file and probed as that file. The export that follows
           // finds the same file rather than writing its own.
           is MediaSource.Bytes -> {
             try {
-              withContext(Dispatchers.IO) { AppleScratch.urlFor(source, bytesRoot) }
+              withContext(Dispatchers.IO) { AppleScratch.urlFor(arm, bytesRoot) }
             } catch (failure: MediaBytesFileFailure) {
               return@withContext SourceRead.Failed(FilmstripError.SourceUnreadable(failure.source, failure.message))
             }

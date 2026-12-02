@@ -17,9 +17,9 @@ import io.github.vinceglb.filekit.PlatformFile
  *   location. Read the resolved path off `ExportStatus.Success.output` instead.
  */
 public fun MediaSink.toPlatformFile(): PlatformFile =
-  when (this) {
-    is MediaSink.Path -> platformFileAt(path)
-    is MediaSink.Uri -> platformFileOf(uri)
+  when (val arm = this) {
+    is MediaSink.Path -> platformFileAt(arm.path)
+    is MediaSink.Uri -> platformFileOf(arm.uri)
     is MediaSink.Temporary -> error("A temporary sink has no location until the export resolves it.")
   }
 

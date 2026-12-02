@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TrackContent
@@ -85,6 +86,7 @@ internal fun gradeOf(
       )
       ?: return Phase.Refused(
         invalid(
+          CompositionProblem.HdrGradeConflict,
           when {
             ask.spec.hdr == HdrMode.KeepHdr && sdrForcedBy.isNotEmpty() -> keepRefusedBy(sdrForcedBy)
             ask.spec.hdr == HdrMode.KeepHdr && solidLimit != null -> "$solidLimit $KEEP_REFUSED_BY_SOLID"
@@ -95,7 +97,9 @@ internal fun gradeOf(
         ),
       )
   if (hdr == ResolvedHdr.ToneMap) {
-    toneMapLimit(drawnSdrSources(edit, ask))?.let { return Phase.Refused(invalid(it)) }
+    toneMapLimit(
+      drawnSdrSources(edit, ask),
+    )?.let { return Phase.Refused(invalid(CompositionProblem.HdrGradeConflict, it)) }
   }
   val path = exportPath(copyKeepsHdr, hdr)
 

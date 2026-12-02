@@ -100,12 +100,17 @@ public class StripGrid(
   /**
    * The same grid at [scale].
    */
-  public fun withScale(scale: TimelineScale): StripGrid = StripGrid(scale, tileWidthPx)
+  public fun withScale(scale: TimelineScale): StripGrid = copy(scale = scale)
 
   /**
    * The same grid with tiles [tileWidthPx] wide.
    */
-  public fun withTileWidth(tileWidthPx: Int): StripGrid = StripGrid(scale, tileWidthPx)
+  public fun withTileWidthPx(tileWidthPx: Int): StripGrid = copy(tileWidthPx = tileWidthPx)
+
+  private fun copy(
+    scale: TimelineScale = this.scale,
+    tileWidthPx: Int = this.tileWidthPx,
+  ): StripGrid = StripGrid(scale, tileWidthPx)
 }
 
 /**

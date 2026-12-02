@@ -45,7 +45,7 @@ instances built after it.
 
 ## Configure ffmpeg
 
-On the JVM, `ffmpeg { }` sets where the ffmpeg backend finds its programs. It can go anywhere in the block.
+On the JVM, `ffmpegBackend(config)` sets where the ffmpeg backend finds its programs. It can go anywhere in the block.
 
 <Snippet file="jvmMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.jvm.kt" region="setup-ffmpeg" />
 
@@ -70,7 +70,7 @@ unpacked into `~/.javacpp/cache` the first time the instance needs ffmpeg.
 
 filmstrip looks for ffmpeg in this order and takes the first it finds:
 
-1. `ffmpeg { executablePath = ... }`
+1. `FfmpegConfig(executablePath = ...)` passed to `ffmpegBackend`
 2. `FILMSTRIP_FFMPEG`
 3. The bundled ffmpeg
 4. `PATH`, only when the bundled artifact isn't a dependency
@@ -149,7 +149,7 @@ Without the `filmstrip` bundle, call the engine's own function.
   </TabItem>
 </Tabs>
 
-On the JVM, `ffmpegBackend()` does the same and reads `ffmpeg { }` like discovery does.
+On the JVM, `ffmpegBackend()` does the same, and `ffmpegBackend(config)` sets its config as well.
 
 Each registration goes in at the front, so a backend registered later in the block wins over one registered
 before it. Calling a module's function twice, or calling it with discovery on, registers it once.

@@ -38,7 +38,7 @@ class PlayerFailureReportTest {
     val event = events.single()
     event.name shouldBe DiagnosticEvent.FAILURE
     event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "playback"
-    event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "DecoderUnavailable"
+    event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "decoder_unavailable"
     event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "Decoder failed."
     event.detail[DiagnosticEvent.Detail.SOURCES] shouldBe redactLocation(FIRST_PATH)
   }
@@ -70,7 +70,7 @@ class PlayerFailureReportTest {
     push(PlaybackStatus.Error(PlaybackError.Underlying(3, "Stopped.")))
     push(PlaybackStatus.Error(PlaybackError.SourceUnreadable("Gone.")))
 
-    events.map { it.detail[DiagnosticEvent.Detail.ERROR] } shouldBe listOf("Underlying", "SourceUnreadable")
+    events.map { it.detail[DiagnosticEvent.Detail.ERROR] } shouldBe listOf("underlying", "source_unreadable")
   }
 
   @Test
@@ -106,7 +106,7 @@ class PlayerFailureReportTest {
   }
 
   private fun push(status: PlaybackStatus) {
-    engine.push { onStateChanged(PlayerState(status, false, false, false, Duration.ZERO)) }
+    engine.push { onStateChanged(PlayerState(status, false, false, false, Duration.ZERO, shuttleRate = null)) }
   }
 
   private companion object {

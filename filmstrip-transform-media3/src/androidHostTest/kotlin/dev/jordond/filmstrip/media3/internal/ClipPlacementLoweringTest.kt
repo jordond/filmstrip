@@ -196,6 +196,7 @@ class ClipPlacementLoweringTest {
           bitrate = null,
           frameRate = 30,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,

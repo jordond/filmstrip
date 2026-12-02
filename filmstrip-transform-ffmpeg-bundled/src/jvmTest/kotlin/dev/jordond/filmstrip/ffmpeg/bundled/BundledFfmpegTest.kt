@@ -4,7 +4,7 @@ import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
-import dev.jordond.filmstrip.ffmpeg.ffmpeg
+import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
@@ -54,7 +54,7 @@ class BundledFfmpegTest {
     runTest {
       val configured = stub("8.0.1")
 
-      val toolchain = toolchainOf { ffmpeg { executablePath = configured.path } }
+      val toolchain = toolchainOf { ffmpegBackend(FfmpegConfig(executablePath = configured.path)) }
 
       toolchain.getValue(DiagnosticEvent.Detail.FFMPEG) shouldBe configured.path
       toolchain.getValue(DiagnosticEvent.Detail.VERSION) shouldBe "8.0.1"

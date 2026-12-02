@@ -29,7 +29,7 @@ internal class BrowserThumbnailPlanner(
    * A page with no `VideoDecoder` can't draw a frame, so it refuses by name before a source is probed.
    */
   suspend fun lower(request: ThumbnailRequest): PlanResult<HeightLowering, FilmstripError> {
-    if (!browserCanDecodeVideo()) return PlanResult.Refused(FilmstripError.InvalidComposition(NO_VIDEO_DECODER))
+    if (!browserCanDecodeVideo()) return PlanResult.Refused(FilmstripError.DecoderRejectedInput("", NO_VIDEO_DECODER))
     return lowerAtHeight(
       request.composition,
       request.heightPx,

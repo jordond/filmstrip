@@ -10,13 +10,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import dev.jordond.filmstrip.CapabilitiesResult
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
-import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OVERLAY_LAYOUT_DENSITY
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
@@ -27,12 +26,9 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportEngine
-import dev.jordond.filmstrip.export.ExportEstimate
-import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
@@ -43,6 +39,8 @@ import dev.jordond.filmstrip.sample.stories.ui.StoryTags
 import dev.jordond.filmstrip.sample.stories.ui.TouchEditor
 import dev.jordond.filmstrip.sample.stories.ui.exportLine
 import dev.jordond.filmstrip.sample.ui.SampleTheme
+import dev.jordond.filmstrip.testing.testExportPlan
+import dev.jordond.filmstrip.testing.testOutputFormat
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
@@ -244,7 +242,9 @@ class StoryExportTest {
     val exported = mutableListOf<ExportPlan>()
 
     override suspend fun capabilities(): CapabilitiesResult =
-      CapabilitiesResult.Failure(FilmstripError.InvalidComposition("The test probes no device."))
+      CapabilitiesResult.Failure(
+        FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "The test probes no device.", null, null),
+      )
 
     override suspend fun plan(
       composition: Composition,
@@ -276,16 +276,11 @@ class StoryExportTest {
       composition: Composition,
       spec: ExportSpec,
     ): ExportPlan =
-      ExportPlan(
-        path = ExportPath.Transcode,
-        output = OutputFormat(OUTPUT, VideoCodec.H264, AudioCodec.Aac, null, 30, null),
-        effectOrder = emptyList(),
-        estimate = ExportEstimate(null, null, null, isCopy = false),
-        parity = EffectParity.Exact,
-        duration = 4.seconds,
-        copyBlockedBy = emptyList(),
+      testExportPlan(
         composition = composition,
         spec = spec,
+        output = testOutputFormat(size = OUTPUT, bitrate = null, audioFormat = null),
+        duration = 4.seconds,
       )
   }
 }

@@ -77,6 +77,7 @@ class ChainSnapshotTest {
           bitrate = null,
           frameRate = frameRate,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = LAYOUT,
       fill = Fill.Black,

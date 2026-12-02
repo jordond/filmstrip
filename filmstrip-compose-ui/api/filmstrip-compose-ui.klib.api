@@ -174,7 +174,7 @@ final class dev.jordond.filmstrip.compose.ui.geometry/StripGrid { // dev.jordond
     final fun toString(): kotlin/String // dev.jordond.filmstrip.compose.ui.geometry/StripGrid.toString|toString(){}[0]
     final fun visibleRange(kotlin/Float, kotlin/Float): kotlin.ranges/IntRange // dev.jordond.filmstrip.compose.ui.geometry/StripGrid.visibleRange|visibleRange(kotlin.Float;kotlin.Float){}[0]
     final fun withScale(dev.jordond.filmstrip.compose.ui.geometry/TimelineScale): dev.jordond.filmstrip.compose.ui.geometry/StripGrid // dev.jordond.filmstrip.compose.ui.geometry/StripGrid.withScale|withScale(dev.jordond.filmstrip.compose.ui.geometry.TimelineScale){}[0]
-    final fun withTileWidth(kotlin/Int): dev.jordond.filmstrip.compose.ui.geometry/StripGrid // dev.jordond.filmstrip.compose.ui.geometry/StripGrid.withTileWidth|withTileWidth(kotlin.Int){}[0]
+    final fun withTileWidthPx(kotlin/Int): dev.jordond.filmstrip.compose.ui.geometry/StripGrid // dev.jordond.filmstrip.compose.ui.geometry/StripGrid.withTileWidthPx|withTileWidthPx(kotlin.Int){}[0]
 }
 
 final class dev.jordond.filmstrip.compose.ui.geometry/TimelineScale { // dev.jordond.filmstrip.compose.ui.geometry/TimelineScale|null[0]

@@ -137,9 +137,9 @@ class AndroidHdrMediaTest {
   }
 
   private fun MediaSink.asSource(): MediaSource =
-    when (this) {
-      is MediaSink.Path -> MediaSource.of(path)
-      is MediaSink.Uri -> MediaSource.ofUri(uri)
+    when (val arm = this) {
+      is MediaSink.Path -> MediaSource.of(arm.path)
+      is MediaSink.Uri -> MediaSource.ofUri(arm.uri)
       is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
     }
 }

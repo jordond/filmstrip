@@ -284,7 +284,17 @@ private class HeifPrimary(
     when (codec) {
       CodecKind.Hevc -> firstSps(file)?.signal
       CodecKind.Av1 -> sequenceHeader(file)?.signal
-      else -> null
+      CodecKind.H264,
+      CodecKind.Vp8,
+      CodecKind.Vp9,
+      CodecKind.Aac,
+      CodecKind.Opus,
+      CodecKind.Vorbis,
+      CodecKind.Flac,
+      CodecKind.Mp3,
+      CodecKind.Pcm,
+      CodecKind.Other,
+      -> null
     }
 
   // The codec the item's infe names, hvc1 and hev1 for HEVC and av01 for AV1. An item of any other type that is derived

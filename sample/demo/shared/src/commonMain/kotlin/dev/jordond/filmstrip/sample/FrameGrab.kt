@@ -63,7 +63,7 @@ public class FrameGrab(
           when (val result = renderer.still(composition, at, MediaSink.temporary(), StillSpec(format = format))) {
             is StillResult.Success -> {
               saved = result
-              recorder.record("frame.saved", "at" to at.toString(), "format" to result.format.name)
+              recorder.record("frame.saved", "at" to at.toString(), "format" to result.format.toString())
             }
             is StillResult.Failure -> {
               failure = result.error

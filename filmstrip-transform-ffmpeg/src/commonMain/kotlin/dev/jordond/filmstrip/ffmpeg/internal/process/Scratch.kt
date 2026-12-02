@@ -35,10 +35,10 @@ internal class Scratch private constructor(
     sidecars.getOrPut(sidecar.placeholder) { write(sidecar.bytes, sidecar.extension) }
 
   fun materialise(image: ImageSource): String =
-    when (image) {
-      is ImageSource.Path -> image.path
-      is ImageSource.Uri -> filePathOf(image.uri) ?: image.uri
-      is ImageSource.Bytes -> write(image.bytes, "png")
+    when (val arm = image) {
+      is ImageSource.Path -> arm.path
+      is ImageSource.Uri -> filePathOf(arm.uri) ?: arm.uri
+      is ImageSource.Bytes -> write(arm.bytes, "png")
     }
 
   fun write(
@@ -94,14 +94,14 @@ internal class Scratch private constructor(
      * URI names nothing on this machine's filesystem and is refused.
      */
     fun resolveSink(sink: MediaSink): SinkResult =
-      when (sink) {
+      when (val arm = sink) {
         is MediaSink.Path -> {
-          SinkResult.Ready(sink.path)
+          SinkResult.Ready(arm.path)
         }
         is MediaSink.Uri -> {
-          val path = filePathOf(sink.uri) ?: sink.uri.takeIf { !it.contains("://") }
+          val path = filePathOf(arm.uri) ?: arm.uri.takeIf { !it.contains("://") }
           if (path == null) {
-            SinkResult.Refused(FilmstripError.SinkUnwritable(sink.uri, NOT_A_FILE_URL))
+            SinkResult.Refused(FilmstripError.SinkUnwritable(arm.uri, NOT_A_FILE_URL))
           } else {
             SinkResult.Ready(path)
           }

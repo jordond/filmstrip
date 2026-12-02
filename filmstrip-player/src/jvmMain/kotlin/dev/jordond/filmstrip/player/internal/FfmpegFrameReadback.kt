@@ -189,7 +189,7 @@ internal class FfmpegFrameReadback(
     const val NO_HDR_GRADE = "The composition is on an SDR grade, so there are no HDR codes to read."
     const val CODES = 3
     const val BYTE = 0xFF
-    val NO_CODE = PlaybackError.Underlying.NO_PLATFORM_CODE
+    val NO_CODE = null
 
     fun noFrame(at: Duration): String = "The preview ran out of frames before $at."
   }

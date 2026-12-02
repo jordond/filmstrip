@@ -59,7 +59,7 @@ class PlannerBuildTest : PlannerCase() {
     val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos)).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldContain "convolution"
+    reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "convolution"
   }
 
   // Each of these is a filter Vhs lowers, read one at a time so a name missing from the check fails on its own.
@@ -77,9 +77,9 @@ class PlannerBuildTest : PlannerCase() {
         FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-        val message = reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
-        message shouldContain filter
-        message shouldContain Film.ID.value
+        val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
+        unsupported.specId shouldBe Film.ID
+        unsupported.message shouldContain filter
       }
     }
   }
@@ -98,9 +98,9 @@ class PlannerBuildTest : PlannerCase() {
         FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-        val message = reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
-        message shouldContain filter
-        message shouldContain Crt.ID.value
+        val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
+        unsupported.specId shouldBe Crt.ID
+        unsupported.message shouldContain filter
       }
     }
   }
@@ -120,9 +120,9 @@ class PlannerBuildTest : PlannerCase() {
         FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-        val message = reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
-        message shouldContain filter
-        message shouldContain Lut.ID.value
+        val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
+        unsupported.specId shouldBe Lut.ID
+        unsupported.message shouldContain filter
       }
     }
   }
@@ -141,9 +141,9 @@ class PlannerBuildTest : PlannerCase() {
         FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-        val message = reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
-        message shouldContain filter
-        message shouldContain NightVision.ID.value
+        val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
+        unsupported.specId shouldBe NightVision.ID
+        unsupported.message shouldContain filter
       }
     }
   }
@@ -162,9 +162,9 @@ class PlannerBuildTest : PlannerCase() {
         FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-        val message = reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
-        message shouldContain filter
-        message shouldContain Vhs.ID.value
+        val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
+        unsupported.specId shouldBe Vhs.ID
+        unsupported.message shouldContain filter
       }
     }
   }
@@ -183,9 +183,9 @@ class PlannerBuildTest : PlannerCase() {
         FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-        val message = reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
-        message shouldContain filter
-        message shouldContain Glitch.ID.value
+        val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
+        unsupported.specId shouldBe Glitch.ID
+        unsupported.message shouldContain filter
       }
     }
   }
@@ -231,7 +231,7 @@ class PlannerBuildTest : PlannerCase() {
         .verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldContain "colorchannelmixer"
+    reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "colorchannelmixer"
   }
 
   // Crop leaves no bars for a blurred fill to show through, so the missing filter never matters

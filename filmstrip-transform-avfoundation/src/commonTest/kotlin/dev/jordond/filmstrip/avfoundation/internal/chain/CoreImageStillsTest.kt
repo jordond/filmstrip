@@ -84,7 +84,7 @@ class CoreImageStillsTest {
     val failure =
       assertFailsWith<AvLoweringFailure> { CoreImageStills().of(held(ImageSource.of(MISSING)), PHOTO, null) }
 
-    failure.reason shouldContain MISSING
+    failure.error.message shouldContain MISSING
   }
 
   @Test
@@ -92,7 +92,7 @@ class CoreImageStillsTest {
     val empty = held(ImageSource.ofBytes(ByteArray(0)))
     val failure = assertFailsWith<AvLoweringFailure> { CoreImageStills().of(empty, PHOTO, null) }
 
-    failure.reason shouldContain "bytes[0]"
+    failure.error.message shouldContain "bytes[0]"
   }
 
   @Test

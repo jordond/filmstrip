@@ -223,9 +223,9 @@ abstract class AndroidExportCase {
   internal fun composition(clip: Clip) = Composition(listOf(Track(listOf(clip))))
 
   internal fun MediaSink.asSource(): MediaSource =
-    when (this) {
-      is MediaSink.Path -> MediaSource.of(path)
-      is MediaSink.Uri -> MediaSource.ofUri(uri)
+    when (val arm = this) {
+      is MediaSink.Path -> MediaSource.of(arm.path)
+      is MediaSink.Uri -> MediaSource.ofUri(arm.uri)
       is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
     }
 

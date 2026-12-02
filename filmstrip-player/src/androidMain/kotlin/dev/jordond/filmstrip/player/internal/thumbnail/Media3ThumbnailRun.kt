@@ -3,9 +3,9 @@ package dev.jordond.filmstrip.player.internal.thumbnail
 import android.os.HandlerThread
 import androidx.media3.inspector.frame.FrameExtractor
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailBatchCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -69,10 +69,10 @@ internal class Media3ThumbnailRun(
 
   fun deliver(
     index: Int,
-    result: ThumbnailResult,
+    result: FrameResult,
   ) {
     if (isCancelled) {
-      (result as? ThumbnailResult.Success)?.image?.close()
+      (result as? FrameResult.Success)?.image?.close()
       return
     }
     callback.onThumbnail(index, result)
@@ -83,7 +83,7 @@ internal class Media3ThumbnailRun(
     offset: Int,
     error: FilmstripError,
   ) {
-    group.indices.forEach { deliver(offset + it, ThumbnailResult.Failure(error)) }
+    group.indices.forEach { deliver(offset + it, FrameResult.Failure(error)) }
   }
 
   /**

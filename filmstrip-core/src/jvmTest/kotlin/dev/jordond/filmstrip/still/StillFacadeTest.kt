@@ -8,12 +8,12 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -183,7 +183,7 @@ internal class SolidThumbnailSource(
 
     val frame = PlatformImage(image)
     rendered = frame
-    callback.onThumbnail(ThumbnailResult.Success(frame, request.position))
+    callback.onThumbnail(FrameResult.Success(frame, request.position))
     return Cancellable {}
   }
 

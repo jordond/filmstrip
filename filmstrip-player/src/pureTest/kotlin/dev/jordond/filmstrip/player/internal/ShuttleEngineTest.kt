@@ -10,7 +10,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -383,15 +382,29 @@ class ShuttleEngineTest {
   }
 
   @Test
-  fun `an invalid rate throws whether or not the feature is claimed`() {
+  fun `a rate with no nearest rate is ignored whether or not the feature is claimed`() {
     ready()
     val unclaimed = shuttleEngine(claimed = emptySet())
 
-    for (rate in listOf(0f, Float.NaN, Float.POSITIVE_INFINITY, 32.5f, -40f)) {
-      assertFailsWith<IllegalArgumentException> { engine.beginShuttle(rate) }
-      assertFailsWith<IllegalArgumentException> { unclaimed.beginShuttle(rate) }
+    for (rate in listOf(0f, Float.NaN, Float.POSITIVE_INFINITY)) {
+      engine.beginShuttle(rate)
+      unclaimed.beginShuttle(rate)
     }
+
     listener.states.last().shuttleRate shouldBe null
+    engine.platform.issued.shouldBeEmpty()
+    unclaimed.platform.issued.shouldBeEmpty()
+  }
+
+  @Test
+  fun `a rate past the limit runs at the limit in its direction`() {
+    ready()
+
+    engine.beginShuttle(64f)
+    listener.states.last().shuttleRate shouldBe MAX_SHUTTLE_RATE
+
+    engine.beginShuttle(-40f)
+    listener.states.last().shuttleRate shouldBe -MAX_SHUTTLE_RATE
   }
 
   private companion object {

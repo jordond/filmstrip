@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.export
 
 import dev.drewhamilton.poko.Poko
+import dev.jordond.filmstrip.InternalFilmstripApi
 
 /**
  * One part of an edit that renders nothing, which filmstrip left out of the export rather than run.
@@ -10,16 +11,20 @@ import dev.drewhamilton.poko.Poko
  * change the frame or the audio can say why it did not. Leaving it out also means it costs nothing, so a clip
  * whose only effects are inert can still copy its streams across.
  *
+ * Only filmstrip builds one. A test makes its own with `testInertNotice` from `filmstrip-testing`.
+ *
  * @property subject What was left out: an effect id, `fill`, `fadeIn` or `fadeOut`.
  * @property reason Why it renders nothing.
  * @property message A human-readable description naming where in the edit it sits.
  */
 @Poko
-public class InertNotice(
-  public val subject: String,
-  public val reason: InertReason,
-  public val message: String,
-)
+public class InertNotice
+  @InternalFilmstripApi
+  constructor(
+    public val subject: String,
+    public val reason: InertReason,
+    public val message: String,
+  )
 
 /**
  * Why an [InertNotice] renders nothing.

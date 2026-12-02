@@ -79,7 +79,7 @@ class AvErrorsTest {
   }
 
   @Test
-  fun `a composition AVFoundation refuses says how its instructions have to tile`() {
+  fun `a composition AVFoundation refuses is a platform failure saying how its instructions have to tile`() {
     listOf(
       AVErrorInvalidVideoComposition,
       AVErrorInvalidCompositionTrackSegmentDuration,
@@ -94,7 +94,8 @@ class AvErrorsTest {
           Writer,
           SOURCE,
           SINK,
-        ).shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+        ).shouldBeInstanceOf<FilmstripError.Underlying>()
+      error.platformCode shouldBe it.toInt()
       error.message shouldContain DETAIL
       error.message shouldContain "tile the whole timeline"
     }

@@ -77,10 +77,10 @@ private fun CGImageSourceRef.formatName(): String {
 
 @OptIn(ExperimentalForeignApi::class)
 private fun ImageSource.openImageSource(): CGImageSourceRef? =
-  when (this) {
-    is ImageSource.Path -> NSURL.fileURLWithPath(path).openImageSource()
-    is ImageSource.Uri -> NSURL.URLWithString(uri)?.openImageSource()
-    is ImageSource.Bytes -> bytes.openImageSource()
+  when (val arm = this) {
+    is ImageSource.Path -> NSURL.fileURLWithPath(arm.path).openImageSource()
+    is ImageSource.Uri -> NSURL.URLWithString(arm.uri)?.openImageSource()
+    is ImageSource.Bytes -> arm.bytes.openImageSource()
   }
 
 @OptIn(ExperimentalForeignApi::class)

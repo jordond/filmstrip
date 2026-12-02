@@ -310,6 +310,7 @@ class Media3ImageItemTest {
           bitrate = null,
           frameRate = frameRate,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = Size(320, 180),
       fill = Fill.Black,

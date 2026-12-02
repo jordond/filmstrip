@@ -163,8 +163,10 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
           } else {
             val degraded = fixture.filmstrip.plan(inverted(source), spec).shouldBeInstanceOf<Verdict.Degraded>()
             val fallback = degraded.adjustments.single { it.kind == AdjustmentKind.CodecFallback }
-            fallback.requested shouldBe codec.name
-            fallback.resolved shouldBe degraded.plan.output.videoCodec.name
+            fallback.requested shouldBe codec.toString()
+            fallback.resolved shouldBe
+              degraded.plan.output.videoCodec
+                .toString()
             degraded.plan
           }
         val output = File(folder, "invert-$codec.mp4")

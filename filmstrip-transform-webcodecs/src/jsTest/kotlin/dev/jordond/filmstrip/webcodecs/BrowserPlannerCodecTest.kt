@@ -92,8 +92,8 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
         .adjustments
         .single()
     adjustment.kind shouldBe AdjustmentKind.CodecFallback
-    adjustment.requested shouldBe AudioCodec.Aac.name
-    adjustment.resolved shouldBe AudioCodec.Opus.name
+    adjustment.requested shouldBe AudioCodec.Aac.toString()
+    adjustment.resolved shouldBe AudioCodec.Opus.toString()
     lowering.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Opus
   }
 
@@ -114,7 +114,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
         .adjustments
         .single()
     fallback.kind shouldBe AdjustmentKind.CodecFallback
-    fallback.resolved shouldBe AudioCodec.Opus.name
+    fallback.resolved shouldBe AudioCodec.Opus.toString()
     aac.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Opus
   }
 

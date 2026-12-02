@@ -212,11 +212,11 @@ public class BrowserExportEngine internal constructor(
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (failure: BrowserExportFailure) {
-        emit(ExportStatus.Failure(FilmstripError.InvalidComposition(failure.message ?: UNKNOWN_FAILURE)))
+        emit(ExportStatus.Failure(FilmstripError.Underlying(null, failure.message ?: UNKNOWN_FAILURE)))
         return
       } catch (error: Throwable) {
         val failure =
-          FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, error.message ?: error.toString())
+          FilmstripError.Underlying(null, error.message ?: error.toString())
         components.attachFailure(failure, webCodecsFailure(error))
         emit(ExportStatus.Failure(failure))
         return
@@ -225,7 +225,7 @@ public class BrowserExportEngine internal constructor(
     val verified = if (render.writesVideo) result.file.verify() else result.file.verifyAudio()
     if (verified == null) {
       emit(
-        ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
+        ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
       )
       return
     }
@@ -233,7 +233,7 @@ public class BrowserExportEngine internal constructor(
     // back, silence included. What has to hold there is that the mix reads back as real samples.
     val leastThatCounts = if (render.writesVideo) result.encodedFrames else 1
     if (verified.decodedFrames < leastThatCounts) {
-      emit(ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_SHORT else NO_SAMPLES)))
+      emit(ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_SHORT else NO_SAMPLES)))
       return
     }
 
@@ -241,7 +241,7 @@ public class BrowserExportEngine internal constructor(
     val info = BrowserProber().probe(result.file)
     if (info == null) {
       emit(
-        ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
+        ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
       )
       return
     }
@@ -276,7 +276,7 @@ public class BrowserExportEngine internal constructor(
     to: MediaSink,
     extension: String,
   ): MediaSink =
-    when (to) {
+    when (val arm = to) {
       is MediaSink.Uri -> {
         MediaSink.Uri(file.objectUrl())
       }
@@ -284,7 +284,11 @@ public class BrowserExportEngine internal constructor(
         // A browser has no directories to write into, so only the last segment survives, as the name the download is
         // saved under. That is the browser's limit, and it is why the parent is never checked here the way
         // sinkParentRefusal checks it on every backend with a filesystem.
-        file.download(to.path.substringAfterLast('/').ifBlank { to.path })
+        file.download(
+          arm.path
+            .substringAfterLast('/')
+            .ifBlank { arm.path },
+        )
         to
       }
       is MediaSink.Temporary -> {

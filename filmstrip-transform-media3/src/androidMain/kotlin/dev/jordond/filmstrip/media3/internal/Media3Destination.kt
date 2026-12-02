@@ -88,15 +88,15 @@ internal fun resolveDestination(
   context: Context,
   sink: MediaSink,
 ): DestinationResult =
-  when (sink) {
+  when (val arm = sink) {
     is MediaSink.Path -> {
-      context.forFile(sink.path, MediaSink.Path(sink.path))
+      context.forFile(arm.path, MediaSink.Path(arm.path))
     }
     is MediaSink.Temporary -> {
       context.forScratch(target = null, reported = null)
     }
     is MediaSink.Uri -> {
-      context.forUri(sink.uri)
+      context.forUri(arm.uri)
     }
   }
 

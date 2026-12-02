@@ -351,19 +351,19 @@ internal class SourceReader(
       firstSampleOf: suspend (VideoSampleSink) -> VideoSample? = ::firstSampleAtStart,
     ): SourceReader? =
       try {
-        when (source) {
+        when (val arm = source) {
           is MediaSource.Uri -> {
             SourceReader(
-              Input(inputOptions(UrlSource(source.uri))),
-              { headerBytesOf(source.uri) },
+              Input(inputOptions(UrlSource(arm.uri))),
+              { headerBytesOf(arm.uri) },
               tenBitDeadline,
               firstSampleOf,
             )
           }
           is MediaSource.Bytes -> {
             SourceReader(
-              Input(inputOptions(BufferSource(source.bytes.toUint8Array()))),
-              { headerBytesOf(source.bytes) },
+              Input(inputOptions(BufferSource(arm.bytes.toUint8Array()))),
+              { headerBytesOf(arm.bytes) },
               tenBitDeadline,
               firstSampleOf,
             )

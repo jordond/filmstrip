@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.effect.EffectId
@@ -107,7 +108,15 @@ private fun concession(
   requested: String,
   resolved: String,
   message: String,
-): Concession = Concession(Adjustment(kind, requested, resolved, message), FilmstripError.InvalidComposition(message))
+): Concession = Concession(Adjustment(kind, requested, resolved, message), strictRefusal(kind, message))
+
+/**
+ * What a strict spec is refused with in place of an [Adjustment] of [kind], worded by [message].
+ */
+internal fun strictRefusal(
+  kind: AdjustmentKind,
+  message: String,
+): FilmstripError = invalid(CompositionProblem.StrictRefused(kind), message)
 
 private fun Size.describe(): String = "${width}x$height"
 

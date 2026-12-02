@@ -38,7 +38,7 @@ internal fun List<Pair<AVMutableCompositionTrack, List<Placement>>>.toAudioMix(
         setTrackID(media.trackID)
         if (writesGain) placements.forEach { it.writeGain(this) }
         taps[index]?.let { tap ->
-          val reference = kernelTapOf(tap) ?: throw AvLoweringFailure(NO_TAP)
+          val reference = kernelTapOf(tap) ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_TAP))
           setAudioTapProcessor(reference)
           CFRelease(reference)
         }

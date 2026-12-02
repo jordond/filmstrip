@@ -28,6 +28,7 @@ import dev.jordond.filmstrip.ffmpeg.support.assertOnCamcorderRaster
 import dev.jordond.filmstrip.ffmpeg.support.chromaCodesOf
 import dev.jordond.filmstrip.ffmpeg.support.lumaCodeOf
 import dev.jordond.filmstrip.ffmpeg.support.samplesWhollyOf
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import io.kotest.assertions.withClue
@@ -205,6 +206,9 @@ class FfmpegCamcorderMediaTest {
         hdrTransfer = null,
         frameRate = FILTER_RATE.toFloat(),
         span = TimeRange(Duration.ZERO),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = frame,
       )
 
     val refused =

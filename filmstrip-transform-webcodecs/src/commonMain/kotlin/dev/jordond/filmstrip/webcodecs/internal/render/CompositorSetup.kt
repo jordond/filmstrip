@@ -94,16 +94,16 @@ internal fun compositorOf(
  * [compositorLightOf] puts it, which is the same place an overlay texel of that color lands.
  */
 private fun Fill.clearColor(transfer: HdrTransfer?): FloatArray =
-  when (this) {
+  when (val arm = this) {
     is Fill.Solid -> {
       if (transfer == null) {
         floatArrayOf(
-          ((color shr RED_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
-          ((color shr GREEN_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
-          (color and BYTE_MASK) / MAX_CHANNEL,
+          ((arm.color shr RED_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
+          ((arm.color shr GREEN_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
+          (arm.color and BYTE_MASK) / MAX_CHANNEL,
         )
       } else {
-        authoredCompositorLightOf(color)
+        authoredCompositorLightOf(arm.color)
       }
     }
     is Fill.Blurred -> {

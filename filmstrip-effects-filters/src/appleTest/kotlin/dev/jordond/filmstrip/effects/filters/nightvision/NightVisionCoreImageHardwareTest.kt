@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.effects.color.createCodeSpace
 import dev.jordond.filmstrip.effects.filters.film.FilmSignal
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import io.kotest.assertions.withClue
@@ -249,6 +250,9 @@ class NightVisionCoreImageHardwareTest {
       hdrTransfer = null,
       frameRate = 30f,
       span = TimeRange(0.seconds, 4.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
     )
   }
 

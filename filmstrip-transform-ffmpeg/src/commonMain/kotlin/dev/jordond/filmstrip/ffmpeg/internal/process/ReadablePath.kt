@@ -25,10 +25,10 @@ internal fun readablePath(
   source: MediaSource,
   bytesRoot: BytesRoot = DEFAULT_BYTES_ROOT,
 ): String? =
-  when (source) {
-    is MediaSource.Path -> source.path
-    is MediaSource.Uri -> filePathOf(source.uri) ?: source.uri.takeIf { !it.contains("://") }
-    is MediaSource.Bytes -> bytesRoot.fileFor(source)
+  when (val arm = source) {
+    is MediaSource.Path -> arm.path
+    is MediaSource.Uri -> filePathOf(arm.uri) ?: arm.uri.takeIf { !it.contains("://") }
+    is MediaSource.Bytes -> bytesRoot.fileFor(arm)
     // A still names a file, but not one this backend reads as a clip, and answering with its path
     // would have ffprobe report the file's own zero duration over the one the source declares.
     is MediaSource.Image -> null

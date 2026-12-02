@@ -49,6 +49,7 @@ import dev.jordond.filmstrip.ffmpeg.support.taggedHeif
 import dev.jordond.filmstrip.ffmpeg.support.taggedJpeg
 import dev.jordond.filmstrip.ffmpeg.support.taggedWebp
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -353,6 +354,9 @@ class FfmpegOverlayIccMediaTest {
         hdrTransfer = transfer,
         frameRate = RATE,
         span = TimeRange.of(Duration.ZERO, 2.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
     val resolver = reader?.let(::BuiltInEffectResolver) ?: BuiltInEffectResolver()
     val resolution = resolver.resolve(spec, CAPABILITIES, attributes)

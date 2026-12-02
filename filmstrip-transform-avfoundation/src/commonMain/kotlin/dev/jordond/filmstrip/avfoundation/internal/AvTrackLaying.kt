@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.chain.ClipSpan
 import dev.jordond.filmstrip.avfoundation.internal.chain.laysVideoOnGrid
 import dev.jordond.filmstrip.avfoundation.internal.chain.sdPrimariesKernelLimit
@@ -24,7 +25,6 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.transform.internal.copy.CopyRun
 import dev.jordond.filmstrip.transform.internal.heldTail
@@ -101,7 +101,11 @@ internal class AssetCache(
         readSdColor(of(clip.source), maxOf(video.displaySize.width, video.displaySize.height))
           .also { sdColors[clip.source] = it }
       }
-    if (color?.primariesToBt709 != null) kernelLimit()?.let { throw AvLoweringFailure(it) }
+    if (color?.primariesToBt709 !=
+      null
+    ) {
+      kernelLimit()?.let { throw AvLoweringFailure(FilmstripError.Underlying(null, it)) }
+    }
     return color
   }
 }
@@ -407,7 +411,7 @@ private fun AVMutableCompositionTrack.insertStill(
   end: Duration,
   frameRate: Int,
 ) {
-  val seed = stillSeed(frameRate) ?: throw AvLoweringFailure(NO_STILL_SEED)
+  val seed = stillSeed(frameRate) ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_STILL_SEED))
   var cursor = at
 
   // Cut to what the seed holds rather than to STILL_SEED_LENGTH. A seed left by an earlier run can
@@ -422,7 +426,7 @@ private fun AVMutableCompositionTrack.insertStill(
         atTime = cursor.toCMTime(),
         error = null,
       )
-    if (!inserted) throw AvLoweringFailure(NO_STILL_SEED)
+    if (!inserted) throw AvLoweringFailure(FilmstripError.Underlying(null, NO_STILL_SEED))
     cursor += piece
   }
 }
@@ -466,28 +470,3 @@ internal fun ResolvedComposition.tailHeldBy(track: ResolvedTrack): LongRange =
 private const val NO_STILL_SEED =
   "A still needs a segment of its own on the timeline, and AVFoundation would neither write nor " +
     "accept one, so the export would run short by however long the photo was to be held."
-
-/**
- * The URL AVFoundation opens this source through.
- */
-internal fun MediaSource.toNSURL(bytesRoot: String = AppleScratch.defaultRoot): NSURL =
-  when (this) {
-    is MediaSource.Path -> {
-      NSURL.fileURLWithPath(path)
-    }
-    is MediaSource.Uri -> {
-      NSURL.URLWithString(uri) ?: throw AvLoweringFailure("$uri is not a URL AVFoundation can open.")
-    }
-    is MediaSource.Bytes -> {
-      AppleScratch.urlFor(this, bytesRoot)
-    }
-    is MediaSource.Image -> {
-      throw AvLoweringFailure(
-        "${image.describe()} is a still, which takes its slot from a generated segment and is " +
-          "drawn by the filter handler rather than opened as an asset.",
-      )
-    }
-    is MediaSource.Solid -> {
-      throw AvLoweringFailure("${describe()} has no file to open as an asset.")
-    }
-  }

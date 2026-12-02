@@ -2,10 +2,10 @@ package dev.jordond.filmstrip.still
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.geometry.outputHeightRefusal
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -22,17 +22,21 @@ public sealed interface StillResult {
   /**
    * The still was written.
    *
+   * Only filmstrip builds one. A test makes its own with `testStill` from `filmstrip-testing`.
+   *
    * @property output Where the still is. A [MediaSink.Temporary] request is resolved to a real
    *   [MediaSink.Path] here.
    * @property size The size the image was encoded at.
    * @property format The format that was written.
    */
   @Poko
-  public class Success(
-    public val output: MediaSink,
-    public val size: Size,
-    public val format: StillFormat,
-  ) : StillResult
+  public class Success
+    @InternalFilmstripApi
+    constructor(
+      public val output: MediaSink,
+      public val size: Size,
+      public val format: StillFormat,
+    ) : StillResult
 
   /**
    * No still was written.
@@ -55,7 +59,6 @@ public sealed interface StillResult {
  * @return The encoded bytes, or why they could not be produced.
  */
 public suspend fun PlatformImage.encodeStill(spec: StillSpec = StillSpec()): StillBytes {
-  outputHeightRefusal(spec.heightPx)?.let { return StillBytes.Failure(it) }
   val size = stillSizeOf(Size(widthPx, heightPx), spec.heightPx)
   if (size.width <= 0 || size.height <= 0) {
     return StillBytes.Failure(FilmstripError.SourceUnreadable(FRAME, CLOSED_FRAME))
@@ -87,7 +90,6 @@ public suspend fun FrameRenderer.still(
   to: MediaSink,
   spec: StillSpec = StillSpec(),
 ): StillResult {
-  outputHeightRefusal(spec.heightPx)?.let { return StillResult.Failure(it) }
   val encoded =
     when (val rendered = frame(composition, at, spec.heightPx)) {
       is FrameResult.Failure -> return StillResult.Failure(rendered.error)

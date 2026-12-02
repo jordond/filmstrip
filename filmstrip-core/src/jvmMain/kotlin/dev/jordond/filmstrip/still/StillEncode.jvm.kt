@@ -29,12 +29,12 @@ internal actual suspend fun PlatformImage.encode(
     when (spec.format) {
       StillFormat.Png -> {
         pngBytes(source.prepared(spec.format, size))?.let { StillBytes.Success(it, size, spec.format) }
-          ?: StillBytes.Failure(FilmstripError.Underlying(NO_CODE, NO_PNG_WRITER))
+          ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_PNG_WRITER))
       }
       StillFormat.Jpeg -> {
         jpegBytes(source.prepared(spec.format, size), spec.qualityFraction.toFloat())
           ?.let { StillBytes.Success(it, size, spec.format) }
-          ?: StillBytes.Failure(FilmstripError.Underlying(NO_CODE, NO_JPEG_WRITER))
+          ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_JPEG_WRITER))
       }
       StillFormat.Webp -> {
         StillBytes.Failure(unsupportedStillFormat(spec.format, TARGET))

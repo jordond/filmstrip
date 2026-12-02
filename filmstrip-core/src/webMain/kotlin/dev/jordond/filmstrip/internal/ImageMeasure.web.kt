@@ -89,16 +89,16 @@ private suspend fun Blob.readRange(
  * carrying none, so the type is read out of the bytes themselves and the two paths agree on it.
  */
 private suspend fun ImageSource.asBlob(): Blob? =
-  when (this) {
+  when (val arm = this) {
     is ImageSource.Bytes -> {
-      blobOf(bytes, imageMediaTypeOf(bytes))
+      blobOf(arm.bytes, imageMediaTypeOf(arm.bytes))
     }
     is ImageSource.Path -> {
       null
     }
     is ImageSource.Uri -> {
       awaitCatching {
-        fetch(uri)
+        fetch(arm.uri)
           .await()
           .takeIf { it.ok }
           ?.blob()

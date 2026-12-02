@@ -17,7 +17,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -124,16 +123,25 @@ class FakeVideoPlayerShuttleTest {
     }
 
   @Test
-  fun `a rate the player does not take throws and is still recorded`() =
+  fun `a rate with no nearest rate is ignored and still recorded`() =
     runTest {
       val player = FakeVideoPlayer(this, duration = LENGTH)
 
-      for (rate in listOf(0f, Float.NaN, Float.POSITIVE_INFINITY, 32.5f, -32.5f)) {
-        assertFailsWith<IllegalArgumentException> { player.beginShuttle(rate) }
-      }
+      for (rate in listOf(0f, Float.NaN, Float.POSITIVE_INFINITY)) player.beginShuttle(rate)
 
-      player.calls.filterIsInstance<PlayerCall.BeginShuttle>().size shouldBe 5
+      player.calls.filterIsInstance<PlayerCall.BeginShuttle>().size shouldBe 3
       player.state.value.shuttleRate shouldBe null
+      player.close()
+    }
+
+  @Test
+  fun `a rate past the limit runs at the limit`() =
+    runTest {
+      val player = FakeVideoPlayer(this, duration = LENGTH)
+
+      player.beginShuttle(-64f)
+
+      player.state.value.shuttleRate shouldBe -32f
       player.close()
     }
 

@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.overlay.OverlayPictureDecoder
 import dev.jordond.filmstrip.effects.overlay.OverlayPictureRead
 import dev.jordond.filmstrip.effects.overlay.StoredSamples
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -273,6 +274,9 @@ internal fun attributes(transfer: HdrTransfer?): Attributes =
     hdrTransfer = transfer,
     frameRate = RATE,
     span = TimeRange.of(Duration.ZERO, 2.seconds),
+    opaque = NormalizedRect.Full,
+    previewClock = null,
+    storedSize = FRAME,
   )
 
 internal fun capabilities(): RenderCapabilities =

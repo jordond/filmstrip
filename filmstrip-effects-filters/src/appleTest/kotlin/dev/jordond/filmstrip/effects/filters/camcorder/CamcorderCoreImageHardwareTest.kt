@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.tape.tapePictureStep
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import io.kotest.assertions.withClue
@@ -306,6 +307,9 @@ class CamcorderCoreImageHardwareTest {
       hdrTransfer = null,
       frameRate = FRAME_RATE,
       span = TimeRange(Duration.ZERO, SPAN),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
     )
   }
 

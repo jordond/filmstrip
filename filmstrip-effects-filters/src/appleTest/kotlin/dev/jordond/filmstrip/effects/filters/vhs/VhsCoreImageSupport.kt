@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapeSettle
 import dev.jordond.filmstrip.effects.filters.tape.tapePictureKernelLimit
 import dev.jordond.filmstrip.effects.filters.tape.tapePictureResolution
 import dev.jordond.filmstrip.effects.filters.tape.tapePictureStep
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.motion.Easing
@@ -192,6 +193,9 @@ internal fun attributes(
     hdrTransfer = null,
     frameRate = 30f,
     span = span,
+    opaque = NormalizedRect.Full,
+    previewClock = null,
+    storedSize = size,
   )
 }
 

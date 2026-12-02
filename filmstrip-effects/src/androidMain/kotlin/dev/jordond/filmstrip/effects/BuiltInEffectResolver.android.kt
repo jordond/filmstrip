@@ -5,6 +5,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbAdjustment
 import androidx.media3.effect.ScaleAndRotateTransformation
 import dev.jordond.filmstrip.FilmstripContext
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.color.brightnessDisplayGain
 import dev.jordond.filmstrip.color.brightnessSceneGain
 import dev.jordond.filmstrip.edit.Composition
@@ -219,7 +220,9 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     val decoded =
       when (picture) {
         UnreadablePicture -> return unsupported(id, unreadableImage(image))
-        ContextlessPicture -> return unsupported(id, FilmstripContext.MISSING_CONTEXT)
+        ContextlessPicture -> return EffectResolution.Failed(
+          FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT),
+        )
         is RefusedPicture -> return unsupported(id, picture.reason)
         is DecodedPicture -> picture
       }

@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -379,6 +380,9 @@ class TextPlateRasterMediaTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = TimeRange.of(Duration.ZERO, 1.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
 
     val TALL_TEXT = "Filmstrip ".repeat(20_000)

@@ -71,8 +71,8 @@ internal fun resolveVideoCodec(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = requested.name,
-            resolved = supported.name,
+            requested = requested.toString(),
+            resolved = supported.toString(),
             message = message,
           ),
         strictRefusal = FilmstripError.NoEncoder(requested, message),
@@ -143,11 +143,11 @@ internal fun resolveAudioCodec(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = requested.name,
-            resolved = fallback.name,
+            requested = requested.toString(),
+            resolved = fallback.toString(),
             message = message,
           ),
-        strictRefusal = FilmstripError.InvalidComposition(message),
+        strictRefusal = strictRefusal(AdjustmentKind.CodecFallback, message),
       ),
   )
 }
@@ -163,11 +163,11 @@ private fun audioDropped(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.AudioDropped,
-            requested = requested.name,
-            resolved = AudioCodec.None.name,
+            requested = requested.toString(),
+            resolved = AudioCodec.None.toString(),
             message = message,
           ),
-        strictRefusal = FilmstripError.InvalidComposition(message),
+        strictRefusal = strictRefusal(AdjustmentKind.AudioDropped, message),
       ),
   )
 
@@ -204,6 +204,7 @@ internal fun outputFormatOf(
       bitrate = null,
       frameRate = encoding.target.frameRate,
       audioFormat = sourceAudio?.let { AudioFormat(sampleRate = it.sampleRate, channelCount = it.channelCount) },
+      keyFrameSpacing = null,
     )
   }
   val audioEncoder = ask.device.audio.firstOrNull { it.codec == audio.codec }

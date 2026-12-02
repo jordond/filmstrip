@@ -51,7 +51,7 @@ class CopyPacketsTest {
 
       val refused = assertFailsWith<AvLoweringFailure> { track.copyPacketsWithin(Duration.ZERO, WINDOW, SMALL_CAP) }
 
-      refused.reason shouldContain "more than $SMALL_CAP video samples"
+      refused.error.message shouldContain "more than $SMALL_CAP video samples"
     }
 
   private fun videoTrackOf(path: String): AVAssetTrack =

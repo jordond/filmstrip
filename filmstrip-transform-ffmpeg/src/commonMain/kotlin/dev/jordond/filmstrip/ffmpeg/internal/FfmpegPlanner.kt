@@ -247,12 +247,15 @@ internal class FfmpegPlanner(
       negotiated.tracks.flatMap { track -> track.clips.flatMap { it.effects } } + negotiated.compositionEffects
     // Geometry moves a clip's pixels and leaves their colour, so only what the planner left in any other stage counts.
     val drawsOnColor = effects.any { it.stage != EffectStage.Geometry }
-    val demands =
-      effects.map { it.effect.fragment.filterNames() to it.specId.value } +
-        sdColors.values.map { it.filterNames() to SD_CLIP }
-    demands.forEach { (filters, what) ->
-      filters.firstOrNull { !toolchain.hasFilter(it) }?.let { filter ->
-        return refusedLowering(FilmstripError.InvalidComposition(missingFilter(filter, what)))
+    effects.forEach { effect ->
+      effect.effect.fragment.filterNames().firstOrNull { !toolchain.hasFilter(it) }?.let { filter ->
+        val message = missingFilter(filter, effect.specId.value)
+        return refusedLowering(FilmstripError.UnsupportedEffect(effect.specId, message))
+      }
+    }
+    sdColors.values.forEach { color ->
+      color.filterNames().firstOrNull { !toolchain.hasFilter(it) }?.let { filter ->
+        return refusedLowering(toolchainLacks(missingFilter(filter, SD_CLIP)))
       }
     }
     val lowering = { readsLivePlanes: Boolean, liveForm: Invocation?, liveFallback: String? ->
@@ -303,7 +306,10 @@ internal class FfmpegPlanner(
   }
 
   private fun unsupportedBlur(filter: String): LoweredExport<Nothing> =
-    refusedLowering(FilmstripError.InvalidComposition(missingBlurFilter(filter)))
+    refusedLowering(toolchainLacks(missingBlurFilter(filter)))
+
+  private fun toolchainLacks(message: String): FilmstripError =
+    FilmstripError.ToolchainMissing(FFMPEG, toolchain.version.printed, message)
 }
 
 // A limit of ffmpeg's negotiation, which offers no way to copy one pad's matrix onto another.
@@ -329,6 +335,8 @@ private fun Toolchain.liveRefusal(fragments: List<FilterFragment>): String? {
 
 // The filters SpatialBlurGraph draws the blur with.
 private val BLUR_FILTERS = listOf("convolution", "pad", "fillborders", "transpose")
+
+private const val FFMPEG = "ffmpeg"
 
 private const val SD_CLIP = "a clip on SMPTE C or EBU primaries"
 

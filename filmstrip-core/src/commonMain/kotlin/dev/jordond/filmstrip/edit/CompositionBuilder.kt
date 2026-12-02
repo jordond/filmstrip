@@ -375,7 +375,7 @@ public class ClipBuilder public constructor(
   /**
    * Plays the trim at [value], where 2.0 runs it in half the time and 0.5 in twice the time.
    *
-   * The audio keeps its pitch. A value outside [CLIP_SPEED_RANGE] is refused when the composition is planned.
+   * The audio keeps its pitch. A value outside [CLIP_SPEED_RANGE] makes the clip throw when it is built.
    */
   public fun speed(value: Double): ClipBuilder = apply { speed = value }
 

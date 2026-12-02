@@ -34,8 +34,7 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * ```
  * when (val verdict = filmstrip.plan(composition, spec, overlays)) {
- *   is Verdict.Capable -> filmstrip.export(verdict.plan, sink)
- *   is Verdict.Degraded -> filmstrip.export(verdict.plan, sink)
+ *   is Verdict.Runnable -> filmstrip.export(verdict.plan, sink)
  *   is Verdict.Incapable -> show(verdict.reasons)
  * }
  * ```
@@ -53,8 +52,7 @@ public suspend fun Filmstrip.plan(
   val first = plan(composition, spec)
   val plan =
     when (first) {
-      is Verdict.Capable -> first.plan
-      is Verdict.Degraded -> first.plan
+      is Verdict.Runnable -> first.plan
       is Verdict.Incapable -> first.withoutUnsupported?.plan ?: return first
     }
   val baked = overlays.bakedFor(plan.output.size)
@@ -99,8 +97,7 @@ public fun Filmstrip.export(
   flow {
     val plan =
       when (val first = plan(composition, spec)) {
-        is Verdict.Capable -> first.plan
-        is Verdict.Degraded -> first.plan
+        is Verdict.Runnable -> first.plan
         is Verdict.Incapable -> null
       }
     val baked = if (plan == null) Result.success(emptyList()) else overlays.bakedFor(plan.output.size)

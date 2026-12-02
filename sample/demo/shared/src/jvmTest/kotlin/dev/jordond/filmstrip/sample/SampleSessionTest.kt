@@ -30,6 +30,7 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.testing.testExportSuccess
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -104,7 +105,7 @@ class SampleSessionTest {
         PlaybackError.DecoderUnavailable(dump),
         PlaybackError.SourceNotExportable(dump),
         PlaybackError.BackendMissing("filmstrip-player", dump),
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, dump),
+        PlaybackError.Underlying(null, dump),
       )
 
     errors.forEach { it.stageSentence() shouldNotContain "format=" }
@@ -194,7 +195,7 @@ class SampleSessionTest {
       )
     val output = MediaSink.ofUri("blob:one")
 
-    fun finished() = ExportStatus.Success(output, MediaInfo(5.seconds, null, emptyList(), true), emptyList())
+    fun finished() = testExportSuccess(output, MediaInfo(5.seconds, null, emptyList(), true))
     state.onPicked(FIRST, "first.mp4")
 
     state.exports.exported = finished()
@@ -458,7 +459,9 @@ private class ReportingEngine(
   }
 
   override fun addListener(listener: EngineListener): Cancellable {
-    listener.onPreviewInfo(PreviewInfo(outputSize, 1f, EffectParity.Exact, emptyList(), emptyList()))
+    listener.onPreviewInfo(
+      PreviewInfo(outputSize, 1f, EffectParity.Exact, emptyList(), emptyList(), inertNotices = emptyList()),
+    )
     return Cancellable { }
   }
 

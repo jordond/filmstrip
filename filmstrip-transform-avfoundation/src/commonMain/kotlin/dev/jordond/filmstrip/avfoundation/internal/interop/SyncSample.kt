@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.interop
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.internal.time.NANOS_TIMESCALE
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
@@ -51,7 +52,7 @@ internal suspend fun AVAssetTrack.syncSampleAtOrBefore(
   // Whether the cursor moved by one sample, checking for cancellation and the cap first.
   fun step(by: Long): Boolean {
     context.ensureActive()
-    if (++steps > cap) throw AvLoweringFailure(pastCap(cap))
+    if (++steps > cap) throw AvLoweringFailure(FilmstripError.Underlying(null, pastCap(cap)))
     return cursor.stepInPresentationOrderByCount(by) == by
   }
 

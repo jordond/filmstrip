@@ -212,12 +212,12 @@ private fun SampleAppState.capabilitiesSummary(): String =
               null -> "unknown path"
             }
           appendLine(
-            "* ${video.codec.name}: ${video.encoderName ?: "unnamed"}, $hardware, " +
+            "* ${video.codec}: ${video.encoderName ?: "unnamed"}, $hardware, " +
               "up to ${video.maxSize.width}x${video.maxSize.height}, alignment ${video.sizeAlignment}",
           )
         }
         capabilities.audio.forEach { audio ->
-          appendLine("* ${audio.codec.name}: up to ${audio.maxChannelCount} channels")
+          appendLine("* ${audio.codec}: up to ${audio.maxChannelCount} channels")
         }
       }.trimEnd()
     }
@@ -248,7 +248,7 @@ private fun ExportSpec.summary(): String =
   ).joinToString(", ")
 
 private fun ExportPlan.summary(): String {
-  val blocked = if (copyBlockedBy.isEmpty()) "" else ", no copy because ${copyBlockedBy.joinToString { it.name }}"
+  val blocked = if (copyBlockedBy.isEmpty()) "" else ", no copy because ${copyBlockedBy.joinToString { it.toString() }}"
   return "Plan: $path, ${output.size.width}x${output.size.height} ${output.videoCodec}, " +
     "${effectOrder.size} effects, parity $parity$blocked"
 }
@@ -265,8 +265,8 @@ private fun ExportSpec.asJson(): JsonObject =
     put("heightPx", heightPx)
     put("bitrate", bitrate?.bitsPerSecond)
     put("quality", quality?.name)
-    put("videoCodec", videoCodec.name)
-    put("audioCodec", audioCodec.name)
+    put("videoCodec", videoCodec.toString())
+    put("audioCodec", audioCodec.toString())
     put("frameRate", frameRate)
     put("hdr", hdr.name)
     put("strict", strict)
@@ -284,6 +284,7 @@ internal fun MediaSource.redactedName(): String =
     is MediaSource.Bytes -> "bytes-${bytes.size}"
     is MediaSource.Image -> "image-${image.redactedName()}"
     is MediaSource.Solid -> "solid"
+    else -> "source"
   }
 
 @OptIn(InternalFilmstripApi::class)
@@ -292,6 +293,7 @@ internal fun ImageSource.redactedName(): String =
     is ImageSource.Path -> redactLocation(path)
     is ImageSource.Uri -> redactLocation(uri)
     is ImageSource.Bytes -> "bytes-${bytes.size}"
+    else -> "image"
   }
 
 private fun String.oneLine(): String = trim().replace("\n", " | ")

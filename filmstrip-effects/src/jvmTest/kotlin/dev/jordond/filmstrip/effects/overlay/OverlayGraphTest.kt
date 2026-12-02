@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effects.FRAME
 import dev.jordond.filmstrip.effects.attributes
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PictureOrientation
@@ -297,6 +298,9 @@ class OverlayGraphTest {
       hdrTransfer = null,
       frameRate = frameRate,
       span = span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = inputSize,
     )
   }
 

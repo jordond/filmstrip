@@ -6,6 +6,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
@@ -103,7 +105,9 @@ internal fun ResolvedComposition.toMedia3(
       }
 
   if (sequences.isEmpty()) {
-    throw Media3LoweringFailure("Nothing in this composition contributes a track to encode.")
+    throw Media3LoweringFailure(
+      FilmstripError.InvalidComposition(CompositionProblem.NothingToEncode, NOTHING_CONTRIBUTES, null, null),
+    )
   }
   // media3's mix ends with its last audio sequence and a composition with none has no mix, so the composition's
   // audio effects get a sequence of silence as long as the timeline to run over.
@@ -181,8 +185,8 @@ internal fun AudioCodec.toMimeType(): String? =
  */
 internal fun videoCodecName(mimeType: String): String =
   when (mimeType) {
-    MimeTypes.VIDEO_H265 -> VideoCodec.Hevc.name
-    MimeTypes.VIDEO_H264 -> VideoCodec.H264.name
+    MimeTypes.VIDEO_H265 -> VideoCodec.Hevc.toString()
+    MimeTypes.VIDEO_H264 -> VideoCodec.H264.toString()
     else -> mimeType
   }
 
@@ -191,7 +195,7 @@ internal fun videoCodecName(mimeType: String): String =
  */
 internal fun audioCodecName(mimeType: String): String =
   when (mimeType) {
-    MimeTypes.AUDIO_AAC -> AudioCodec.Aac.name
+    MimeTypes.AUDIO_AAC -> AudioCodec.Aac.toString()
     else -> mimeType
   }
 
@@ -211,8 +215,8 @@ internal fun ResolvedComposition.compositionVideoEffects(wrapper: EffectWrapper 
 
 // Only Fill.Solid names a color of its own. A gap has no frame to blur, so Fill.Blurred flattens to black.
 private fun Fill.flattenColor(): Int =
-  when (this) {
-    is Fill.Solid -> color
+  when (val arm = this) {
+    is Fill.Solid -> arm.color
     is Fill.Blurred -> BLACK
   }
 
@@ -226,3 +230,5 @@ private fun ResolvedTrack.trackTypes(
   }
 
 private const val BLACK = 0xFF000000.toInt()
+
+private const val NOTHING_CONTRIBUTES = "Nothing in this composition contributes a track to encode."

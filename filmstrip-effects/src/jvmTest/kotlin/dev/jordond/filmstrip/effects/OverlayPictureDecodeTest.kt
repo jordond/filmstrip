@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.overlay.OverlayPictureRead
 import dev.jordond.filmstrip.effects.overlay.StoredSamples
 import dev.jordond.filmstrip.effects.overlay.slideIn
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
@@ -118,6 +119,9 @@ class OverlayPictureDecodeTest {
           hdrTransfer = transfer,
           frameRate = null,
           span = paced.span,
+          opaque = NormalizedRect.Full,
+          previewClock = null,
+          storedSize = paced.inputSize,
         )
 
       val resolution = resolverOf(decoder).resolve(sliding(ImageSource.ofBytes(HEIF)), capabilities(), unpaced)

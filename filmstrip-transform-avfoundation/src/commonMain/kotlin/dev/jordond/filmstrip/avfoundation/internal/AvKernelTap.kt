@@ -175,7 +175,7 @@ internal class AvKernelTap(
         running?.run(tap, frames.toInt(), buffers, scratch) ?: passedThrough(tap, frames.toInt(), buffers, scratch)
       } catch (broken: Exception) {
         // An exception leaving the callback would terminate the process, so the track plays on without its effects.
-        val error = FilmstripError.InvalidComposition("$CLIP_EFFECTS_NOT_RUN ${broken.message ?: broken.toString()}")
+        val error = FilmstripError.Underlying(null, "$CLIP_EFFECTS_NOT_RUN ${broken.message ?: broken.toString()}")
         failure = error
         onFailure?.invoke(error)
         passedThrough(tap, frames.toInt(), buffers, scratch)

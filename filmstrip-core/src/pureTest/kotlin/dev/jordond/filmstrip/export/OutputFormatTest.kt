@@ -22,5 +22,5 @@ class OutputFormatTest {
   }
 
   private fun format(frameRate: Int) =
-    OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, frameRate, null)
+    OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, frameRate, null, null)
 }

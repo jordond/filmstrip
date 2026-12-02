@@ -9,8 +9,8 @@ import kotlin.time.DurationUnit
 /**
  * The speeds a clip can play at, from 32 times slower to 32 times faster.
  *
- * This is AVFoundation's limit on a scaled time range and its pitch algorithm. The planner refuses a speed outside it
- * by name, so no backend ever clamps one.
+ * This is AVFoundation's limit on a scaled time range and its pitch algorithm. A [Clip] refuses a speed outside it when
+ * built, so no backend ever clamps one.
  */
 public val CLIP_SPEED_RANGE: ClosedFloatingPointRange<Double> = (1.0 / 32.0)..32.0
 

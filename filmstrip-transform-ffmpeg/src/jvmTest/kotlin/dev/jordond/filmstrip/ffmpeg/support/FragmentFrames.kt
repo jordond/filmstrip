@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import io.kotest.matchers.shouldBe
@@ -46,6 +47,9 @@ internal fun fragmentOf(
       hdrTransfer = null,
       frameRate = FILTER_RATE.toFloat(),
       span = TimeRange(Duration.ZERO, 1.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = frame,
     )
   return resolver
     .resolve(spec, FILTER_GRAPH, attributes)

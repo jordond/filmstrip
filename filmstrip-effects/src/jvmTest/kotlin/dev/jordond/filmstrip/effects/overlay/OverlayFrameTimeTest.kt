@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.effect.WINDOW_CLOCK
 import dev.jordond.filmstrip.effects.FRAME
 import dev.jordond.filmstrip.effects.attributes
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.test.OrientedPictures
 import dev.jordond.filmstrip.test.evaluateFrameTime
@@ -169,6 +170,9 @@ class OverlayFrameTimeTest {
       hdrTransfer = null,
       frameRate = RATE.toFloat(),
       span = span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
   }
 

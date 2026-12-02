@@ -103,7 +103,7 @@ internal fun PhoneDeviceStrip(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           VerdictWordFor(verdict)
-          verdict.planOrNull()?.let { plan ->
+          (verdict as? Verdict.Runnable)?.plan?.let { plan ->
             Text(
               text = plan.oneLine(),
               style = MaterialTheme.typography.bodySmall,
@@ -196,17 +196,17 @@ private fun PlanSummary(
 
   Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
     MenuStat("Frame", "${output.size.width} x ${output.size.height}")
-    MenuStat("Video", output.videoCodec.name)
+    MenuStat("Video", output.videoCodec.toString())
     MenuStat(
       "Audio",
-      output.audioFormat?.let { "${output.audioCodec.name} · ${it.sampleRate} Hz · ${it.channelCount} ch" }
-        ?: output.audioCodec.name,
+      output.audioFormat?.let { "${output.audioCodec} · ${it.sampleRate} Hz · ${it.channelCount} ch" }
+        ?: output.audioCodec.toString(),
     )
     output.bitrate?.let { MenuStat("Bitrate", it.toString()) }
     MenuStat("Frame rate", "${output.frameRate} fps")
-    MenuStat("Path", plan.path.name.lowercase())
+    MenuStat("Path", plan.path.toString().lowercase())
     if (plan.copyBlockedBy.isNotEmpty()) {
-      MenuStat("No copy because", plan.copyBlockedBy.joinToString { it.name })
+      MenuStat("No copy because", plan.copyBlockedBy.joinToString { it.toString() })
     }
     if (plan.inertNotices.isNotEmpty()) {
       MenuStat("Left out, renders nothing", plan.inertNotices.joinToString { it.subject })
@@ -300,7 +300,7 @@ private fun RunKey(
   overlays: OverlayBaker,
 ) {
   val verdict = state.exports.verdict
-  val plan = verdict?.planOrNull()
+  val plan = (verdict as? Verdict.Runnable)?.plan
   val modifier = Modifier.fillMaxWidth()
 
   when {
@@ -359,17 +359,10 @@ private fun CheckKey(
   )
 }
 
-private fun Verdict.planOrNull(): ExportPlan? =
-  when (this) {
-    is Verdict.Capable -> plan
-    is Verdict.Degraded -> plan
-    is Verdict.Incapable -> null
-  }
-
 private fun ExportPlan.oneLine(): String {
   val size = "${output.size.width} x ${output.size.height}"
   val run = estimate.approximateDuration?.let { "about ${it.asClock()}" }
-  return listOfNotNull(size, output.videoCodec.name, run).joinToString(" · ")
+  return listOfNotNull(size, output.videoCodec.toString(), run).joinToString(" · ")
 }
 
 /**
@@ -381,7 +374,7 @@ internal fun Adjustments(adjustments: List<Adjustment>) {
     adjustments.forEach { adjustment ->
       Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-          "${adjustment.kind.name.lowercase()}: ${adjustment.requested} to ${adjustment.resolved}",
+          "${adjustment.kind.toString().lowercase()}: ${adjustment.requested} to ${adjustment.resolved}",
           style = MaterialTheme.typography.labelMedium,
           color = Tokens.amber,
         )

@@ -28,6 +28,52 @@ public class TextStyle(
   public val alignment: TextAlignment = TextAlignment.Center,
   public val maxWidth: Float = 0.9f,
 ) {
+  /**
+   * A copy whose cap height is [fontSize] of the frame's height.
+   */
+  public fun withFontSize(fontSize: Float): TextStyle = copy(fontSize = fontSize)
+
+  /**
+   * A copy drawn in [resolvedFontFamily], or the platform default when null.
+   */
+  public fun withResolvedFontFamily(resolvedFontFamily: String?): TextStyle =
+    copy(resolvedFontFamily = resolvedFontFamily)
+
+  /**
+   * A copy drawn at a different [weight].
+   */
+  public fun withWeight(weight: FontWeight): TextStyle = copy(weight = weight)
+
+  /**
+   * A copy drawn in [color], packed as `0xAARRGGBB`.
+   */
+  public fun withColor(color: Int): TextStyle = copy(color = color)
+
+  /**
+   * A copy with a plate of [backgroundColor] behind the text, or no plate when null.
+   */
+  public fun withBackgroundColor(backgroundColor: Int?): TextStyle = copy(backgroundColor = backgroundColor)
+
+  /**
+   * A copy whose lines are aligned by [alignment].
+   */
+  public fun withAlignment(alignment: TextAlignment): TextStyle = copy(alignment = alignment)
+
+  /**
+   * A copy that wraps lines at [maxWidth] of the frame.
+   */
+  public fun withMaxWidth(maxWidth: Float): TextStyle = copy(maxWidth = maxWidth)
+
+  private fun copy(
+    fontSize: Float = this.fontSize,
+    resolvedFontFamily: String? = this.resolvedFontFamily,
+    weight: FontWeight = this.weight,
+    color: Int = this.color,
+    backgroundColor: Int? = this.backgroundColor,
+    alignment: TextAlignment = this.alignment,
+    maxWidth: Float = this.maxWidth,
+  ): TextStyle = TextStyle(fontSize, resolvedFontFamily, weight, color, backgroundColor, alignment, maxWidth)
+
   public companion object {
     private const val WHITE = 0xFFFFFFFF.toInt()
 

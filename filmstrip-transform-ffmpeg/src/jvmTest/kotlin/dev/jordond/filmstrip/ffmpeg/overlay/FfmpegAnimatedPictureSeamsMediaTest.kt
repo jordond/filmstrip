@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.picture.FfmpegPictureDecoder
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.CAPABILITIES
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -255,6 +256,9 @@ class FfmpegAnimatedPictureSeamsMediaTest {
       hdrTransfer = transfer,
       frameRate = frameRate,
       span = span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   private companion object {

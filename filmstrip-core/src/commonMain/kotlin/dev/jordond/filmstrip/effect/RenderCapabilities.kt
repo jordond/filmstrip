@@ -41,9 +41,8 @@ public class RenderCapabilities
 /**
  * Which rendering API is behind the effect pipeline.
  *
- * This enum is open: filmstrip gains rendering APIs, so entries arrive in minor versions. Every
- * resolver gates on the one it was written for and declines the rest, which is what keeps a new
- * entry from silently routing effects into a resolver that cannot render them.
+ * Every resolver gates on the one it was written for and declines the rest, which is what keeps a new
+ * member from silently routing effects into a resolver that cannot render them.
  */
 public enum class RenderApi {
   /**

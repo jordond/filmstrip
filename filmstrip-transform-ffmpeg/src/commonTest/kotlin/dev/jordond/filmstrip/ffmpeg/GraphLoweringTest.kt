@@ -329,6 +329,7 @@ class GraphLoweringTest : GraphLoweringCase() {
             bitrate = null,
             frameRate = 30,
             audioFormat = null,
+            keyFrameSpacing = null,
           ),
         layoutSize = output,
         fill = Fill.Black,

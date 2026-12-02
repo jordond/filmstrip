@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.style.TextStyle
@@ -44,6 +45,9 @@ internal val TEXT_ATTRIBUTES =
     hdrTransfer = null,
     frameRate = 30f,
     span = TimeRange.of(Duration.ZERO, 10.seconds),
+    opaque = NormalizedRect.Full,
+    previewClock = null,
+    storedSize = Size(1280, 720),
   )
 
 /**

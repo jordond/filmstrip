@@ -234,6 +234,7 @@ internal class EngineVideoPlayer(
         parity = EffectParity.Exact,
         parityNotes = emptyList(),
         fidelity = emptyList(),
+        inertNotices = emptyList(),
       )
   }
 }

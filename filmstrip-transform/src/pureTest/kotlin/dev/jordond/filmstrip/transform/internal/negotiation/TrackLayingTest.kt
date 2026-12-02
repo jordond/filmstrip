@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.EnvelopePoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputLengthOf
@@ -31,6 +33,7 @@ import dev.jordond.filmstrip.transform.internal.geometry.frameAfter
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import dev.jordond.filmstrip.transform.internal.resolve.fadeEnvelope
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -92,15 +95,18 @@ class TrackLayingTest {
 
   @Test
   fun `a clip's level and fades are read against its own trim before anything else`() {
-    val loud = Track(listOf(Clip(fixture.clip().source, audio = AudioLevel.Volume(-1f))))
+    val late = AudioLevel.Envelope(listOf(EnvelopePoint(3.seconds, 1f)))
+    val loud = Track(listOf(Clip(fixture.clip().source, audio = late)))
     val long = Track(listOf(fixture.clip(fadeIn = 1.seconds, fadeOut = 1_500.milliseconds)))
 
-    trackRefusal(0, loud, listOf(2.seconds), 2.seconds) shouldBe
-      "A clip's audio level asks for a negative or non-finite gain, or its envelope has points that fall outside " +
-      "the clip or run backwards."
-    trackRefusal(0, long, listOf(2.seconds), 3.seconds * MAX_LAID_PASSES) shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
+    trackRefusal(2, loud, listOf(2.seconds), 2.seconds)
+      .shouldBeRefusedFor(CompositionProblem.LevelOutsideSpan, 2, 0)
+      .message shouldBe
+      "A clip's audio envelope has points that fall outside the clip or run backwards."
+    trackRefusal(2, long, listOf(2.seconds), 3.seconds * MAX_LAID_PASSES)
+      .shouldBeRefusedFor(CompositionProblem.FadesOverlap, 2, 0)
+      .message shouldBe
+      "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
   @Test
@@ -108,7 +114,9 @@ class TrackLayingTest {
     val track = Track(listOf(fixture.clip()), looping = true)
 
     trackRefusal(3, track, listOf(1.milliseconds), MAX_LAID_PASSES.milliseconds).shouldBeNull()
-    trackRefusal(3, track, listOf(1.milliseconds), (MAX_LAID_PASSES + 1).milliseconds) shouldBe
+    trackRefusal(3, track, listOf(1.milliseconds), (MAX_LAID_PASSES + 1).milliseconds)
+      .shouldBeRefusedFor(CompositionProblem.TooManyLoopPasses, 3)
+      .message shouldBe
       "The track at index 3 lays more than $MAX_LAID_PASSES passes, which is the most one track may lay. A " +
       "looping track repeats until the composition ends, so a short clip under a long composition asks for a " +
       "pass per repeat. A track laid once lays one pass per clip."
@@ -116,15 +124,17 @@ class TrackLayingTest {
 
   @Test
   fun `a track's level and fades are read against the whole run`() {
-    val loud = Track(listOf(fixture.clip()), audio = AudioLevel.Volume(Float.NaN))
+    val loud = Track(listOf(fixture.clip()), audio = AudioLevel.Envelope(listOf(EnvelopePoint(3.seconds, 1f))))
     val crossing = Track(listOf(fixture.clip()), fadeIn = 2.seconds, fadeOut = 2.seconds)
 
-    trackRefusal(0, loud, listOf(2.seconds), 2.seconds) shouldBe
-      "A track's audio level asks for a negative or non-finite gain, or its envelope has points that fall " +
-      "outside the track or run backwards."
-    trackRefusal(0, crossing, listOf(2.seconds), 3.seconds) shouldBe
-      "A track's fade is negative, longer than the track, or its fade in and fade out together run longer than " +
-      "the track, so the two ramps would cross."
+    trackRefusal(1, loud, listOf(2.seconds), 2.seconds)
+      .shouldBeRefusedFor(CompositionProblem.LevelOutsideSpan, 1)
+      .message shouldBe
+      "A track's audio envelope has points that fall outside the track or run backwards."
+    trackRefusal(1, crossing, listOf(2.seconds), 3.seconds)
+      .shouldBeRefusedFor(CompositionProblem.FadesOverlap, 1)
+      .message shouldBe
+      "A track's fade in and fade out together run longer than the track, so the two ramps would cross."
     trackRefusal(0, crossing, listOf(2.seconds), 4.seconds).shouldBeNull()
   }
 

@@ -15,12 +15,12 @@ internal actual class PlatformProber actual constructor() {
   actual suspend fun read(source: MediaSource): SourceRead = answer(source).toSourceRead()
 
   private suspend fun answer(source: MediaSource): ProbeResult =
-    when (source) {
+    when (val arm = source) {
       is MediaSource.Image -> {
-        probeImage(source)
+        probeImage(arm)
       }
       is MediaSource.Solid -> {
-        probeSolid(source)
+        probeSolid(arm)
       }
       is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
         ProbeResult.Failure(

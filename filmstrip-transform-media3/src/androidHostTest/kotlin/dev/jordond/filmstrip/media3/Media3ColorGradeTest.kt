@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.effects.color.HdrColorMatrixEffect
 import dev.jordond.filmstrip.effects.color.Saturation
 import dev.jordond.filmstrip.effects.color.colorMatrixOf
 import dev.jordond.filmstrip.effects.color.toColumnMajor4x4
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -125,6 +126,9 @@ class Media3ColorGradeTest {
       hdrTransfer = transfer,
       frameRate = 30f,
       span = TimeRange.of(Duration.ZERO, 1.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   private fun capabilities(hdr: Boolean) =

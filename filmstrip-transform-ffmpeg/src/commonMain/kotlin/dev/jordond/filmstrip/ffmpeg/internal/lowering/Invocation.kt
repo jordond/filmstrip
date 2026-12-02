@@ -435,7 +435,13 @@ private fun Invocation.audioArguments(): List<String> =
       when (output.audioCodec) {
         AudioCodec.Alac -> "alac"
         AudioCodec.Aac -> "aac"
-        else -> error("The plan named no encoder for ${output.audioCodec}.")
+        AudioCodec.Auto,
+        AudioCodec.Opus,
+        AudioCodec.Mp3,
+        AudioCodec.Flac,
+        AudioCodec.Vorbis,
+        AudioCodec.None,
+        -> error("The plan named no encoder for ${output.audioCodec}.")
       },
     )
     add("-b:a")

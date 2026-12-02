@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
@@ -60,7 +61,7 @@ class FailureReportTest {
       event.name shouldBe DiagnosticEvent.FAILURE
       event.source shouldBe "filmstrip"
       event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "export"
-      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "SourceUnreadable"
+      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "source_unreadable"
       event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "Could not open ${redactLocation(PATH)} for reading."
       event.detail[DiagnosticEvent.Detail.SOURCES] shouldBe "${redactLocation(PATH)},${redactLocation(URI)}"
       event.detail shouldNotContainKey DiagnosticEvent.Detail.ERROR_CODE
@@ -98,7 +99,7 @@ class FailureReportTest {
       event.detail shouldBe
         mapOf(
           DiagnosticEvent.Detail.STAGE to "export",
-          DiagnosticEvent.Detail.ERROR to "DecoderRejectedInput",
+          DiagnosticEvent.Detail.ERROR to "decoder_rejected_input",
           DiagnosticEvent.Detail.MESSAGE to "Decoding failed.",
           DiagnosticEvent.Detail.SOURCES to "${redactLocation(PATH)},${redactLocation(URI)}",
           DiagnosticEvent.Detail.ERROR_CODE to "4003",
@@ -153,7 +154,7 @@ class FailureReportTest {
     runTest {
       val reasons =
         listOf(
-          FilmstripError.InvalidComposition("No tracks."),
+          FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "No tracks.", null, null),
           FilmstripError.NoEncoder(VideoCodec.Hevc, "No HEVC encoder."),
         )
       val filmstrip =
@@ -162,7 +163,7 @@ class FailureReportTest {
       filmstrip.export(COMPOSITION, SPEC, SINK).toList()
 
       val event = events.single()
-      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "InvalidComposition,NoEncoder"
+      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "invalid_composition,no_encoder"
       event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "No tracks.\nNo HEVC encoder."
     }
 
@@ -175,7 +176,7 @@ class FailureReportTest {
       filmstrip.export(planOf(COMPOSITION), SINK).toList()
 
       events shouldHaveSize 2
-      events.map { it.detail[DiagnosticEvent.Detail.ERROR] } shouldBe listOf("BackendMissing", "BackendMissing")
+      events.map { it.detail[DiagnosticEvent.Detail.ERROR] } shouldBe listOf("backend_missing", "backend_missing")
     }
 
   @Test
@@ -217,7 +218,7 @@ class FailureReportTest {
       val event = events.single()
       event.name shouldBe DiagnosticEvent.FAILURE
       event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "export"
-      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "OverlayBakeFailed"
+      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "overlay_bake_failed"
       event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "No stage."
     }
 
@@ -282,14 +283,16 @@ class FailureReportTest {
     fun planOf(composition: Composition): ExportPlan =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null),
+        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null, null),
         effectOrder = emptyList(),
+        inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),
         parity = EffectParity.Exact,
         duration = 4.seconds,
         copyBlockedBy = emptyList(),
         composition = composition,
         spec = SPEC,
+        droppedEffects = emptyList(),
       )
   }
 }

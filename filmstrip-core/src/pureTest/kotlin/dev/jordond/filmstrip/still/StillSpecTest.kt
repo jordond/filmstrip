@@ -1,13 +1,12 @@
 package dev.jordond.filmstrip.still
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.outputHeightRefusal
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
 /**
@@ -22,8 +21,8 @@ class StillSpecTest {
 
   @Test
   fun aHeightThatIsNotPositiveIsRefusedAsAnInvalidComposition() {
-    outputHeightRefusal(0).shouldBeInstanceOf<FilmstripError.InvalidComposition>()
-    outputHeightRefusal(-720).shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+    outputHeightRefusal(0)?.problem shouldBe CompositionProblem.HeightNotPositive
+    outputHeightRefusal(-720)?.problem shouldBe CompositionProblem.HeightNotPositive
   }
 
   @Test

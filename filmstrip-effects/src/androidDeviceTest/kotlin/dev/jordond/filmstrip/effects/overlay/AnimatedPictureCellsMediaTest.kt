@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -237,6 +238,9 @@ class AnimatedPictureCellsMediaTest {
       hdrTransfer = null,
       frameRate = RATE.toFloat(),
       span = TimeRange.of(Duration.ZERO, 3.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = Size(320, 180),
     )
 
   private fun madeFrom(ops: List<Op>): AnimatedCellsRead.Made =

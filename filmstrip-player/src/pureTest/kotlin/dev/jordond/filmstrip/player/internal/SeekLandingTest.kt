@@ -120,6 +120,7 @@ class SeekLandingTest {
             bitrate = null,
             frameRate = frameRate,
             audioFormat = null,
+            keyFrameSpacing = null,
           ),
         layoutSize = FRAME,
         fill = Fill.Solid(),

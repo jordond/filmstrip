@@ -34,6 +34,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
@@ -165,6 +166,9 @@ internal object BrowserPlanSupport {
       hdrTransfer = null,
       frameRate = FRAME_RATE.toFloat(),
       span = TimeRange(Duration.ZERO, CLIP_LENGTH),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = OUTPUT_FRAME,
     )
 
   val SPEC = ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None)

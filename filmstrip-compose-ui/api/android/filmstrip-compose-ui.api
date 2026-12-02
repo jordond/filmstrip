@@ -303,7 +303,7 @@ public final class dev/jordond/filmstrip/compose/ui/geometry/StripGrid {
 	public fun toString ()Ljava/lang/String;
 	public final fun visibleRange (FF)Lkotlin/ranges/IntRange;
 	public final fun withScale (Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;)Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;
-	public final fun withTileWidth (I)Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;
+	public final fun withTileWidthPx (I)Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;
 }
 
 public final class dev/jordond/filmstrip/compose/ui/geometry/TimelineScale {

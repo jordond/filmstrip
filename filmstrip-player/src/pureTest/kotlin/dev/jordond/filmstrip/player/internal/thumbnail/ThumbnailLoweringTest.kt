@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal.thumbnail
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.player.internal.PlanResult
 import io.kotest.matchers.shouldBe
@@ -18,7 +19,10 @@ class ThumbnailLoweringTest {
   fun `a lowering that answers is handed back as it is`() =
     runTest {
       val ready = PlanResult.Ready("plan")
-      val refused = PlanResult.Refused(FilmstripError.InvalidComposition("refused on its own"))
+      val refused =
+        PlanResult.Refused(
+          FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "refused on its own", null, null),
+        )
 
       lowerThumbnail { ready } shouldBeSameInstanceAs ready
       lowerThumbnail<String> { refused } shouldBeSameInstanceAs refused
@@ -32,7 +36,7 @@ class ThumbnailLoweringTest {
       val error =
         (result.shouldBeInstanceOf<PlanResult.Refused<FilmstripError>>().error)
           .shouldBeInstanceOf<FilmstripError.Underlying>()
-      error.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+      error.platformCode shouldBe null
       error.message shouldBe "the prober fell over"
     }
 

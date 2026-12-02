@@ -299,7 +299,7 @@ class PlannedPlayerEngineTest {
   fun `a plan that throws is refused rather than left waiting`() {
     planner.answer = { error(BROKEN) }
 
-    val expected = PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, BROKEN)
+    val expected = PlaybackError.Underlying(null, BROKEN)
     load(EDIT) shouldBe listOf(SetCompositionResult.Failure(expected))
 
     engine.failures shouldBe listOf(expected)

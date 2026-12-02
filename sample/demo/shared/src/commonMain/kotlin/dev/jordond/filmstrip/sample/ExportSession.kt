@@ -103,7 +103,7 @@ public class ExportSession internal constructor(
           filmstrip.export(plan, exportSink()).collect { status ->
             when (status) {
               is ExportStatus.Started -> {
-                recorder.record("export.started", "path" to plan.path.name)
+                recorder.record("export.started", "path" to plan.path.toString())
               }
               is ExportStatus.Adjusted -> {
                 exportAdjustments = status.adjustments
@@ -111,7 +111,7 @@ public class ExportSession internal constructor(
                   label = "export.adjusted",
                   detail =
                     status.adjustments
-                      .groupBy({ it.kind.name }, { "${it.requested} -> ${it.resolved}" })
+                      .groupBy({ it.kind.toString() }, { "${it.requested} -> ${it.resolved}" })
                       .mapValues { (_, values) -> values.joinToString(" | ") },
                 )
               }
@@ -173,5 +173,6 @@ public class ExportSession internal constructor(
       is MediaSink.Path -> MediaSource.of(path)
       is MediaSink.Uri -> MediaSource.ofUri(uri)
       MediaSink.Temporary -> error("A resolved temporary sink reports a path or uri.")
+      else -> error("No source for $this.")
     }
 }

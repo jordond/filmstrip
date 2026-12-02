@@ -60,10 +60,6 @@ final class dev.jordond.filmstrip.test/TestTones : dev.jordond.filmstrip.audio/A
     final val length // dev.jordond.filmstrip.test/TestTones.length|{}length[0]
         final fun <get-length>(): kotlin.time/Duration // dev.jordond.filmstrip.test/TestTones.length.<get-length>|<get-length>(){}[0]
 
-    final fun component1(): kotlin.collections/List<kotlin/Int> // dev.jordond.filmstrip.test/TestTones.component1|component1(){}[0]
-    final fun component2(): kotlin/Float // dev.jordond.filmstrip.test/TestTones.component2|component2(){}[0]
-    final fun component3(): kotlin.time/Duration // dev.jordond.filmstrip.test/TestTones.component3|component3(){}[0]
-    final fun copy(kotlin.collections/List<kotlin/Int> = ..., kotlin/Float = ..., kotlin.time/Duration = ...): dev.jordond.filmstrip.test/TestTones // dev.jordond.filmstrip.test/TestTones.copy|copy(kotlin.collections.List<kotlin.Int>;kotlin.Float;kotlin.time.Duration){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.test/TestTones.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.test/TestTones.hashCode|hashCode(){}[0]
     final fun newKernel(dev.jordond.filmstrip.export/AudioFormat): dev.jordond.filmstrip.audio/AudioKernel // dev.jordond.filmstrip.test/TestTones.newKernel|newKernel(dev.jordond.filmstrip.export.AudioFormat){}[0]
@@ -83,8 +79,6 @@ final class dev.jordond.filmstrip.test/TimelineBursts : dev.jordond.filmstrip.au
     final val id // dev.jordond.filmstrip.test/TimelineBursts.id|{}id[0]
         final fun <get-id>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.test/TimelineBursts.id.<get-id>|<get-id>(){}[0]
 
-    final fun component1(): kotlin/Float // dev.jordond.filmstrip.test/TimelineBursts.component1|component1(){}[0]
-    final fun copy(kotlin/Float = ...): dev.jordond.filmstrip.test/TimelineBursts // dev.jordond.filmstrip.test/TimelineBursts.copy|copy(kotlin.Float){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.test/TimelineBursts.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.test/TimelineBursts.hashCode|hashCode(){}[0]
     final fun newKernel(dev.jordond.filmstrip.export/AudioFormat): dev.jordond.filmstrip.audio/AudioKernel // dev.jordond.filmstrip.test/TimelineBursts.newKernel|newKernel(dev.jordond.filmstrip.export.AudioFormat){}[0]

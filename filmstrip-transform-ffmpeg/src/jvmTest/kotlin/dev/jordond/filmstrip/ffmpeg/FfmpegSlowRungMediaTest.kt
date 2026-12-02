@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Clip
@@ -188,6 +189,7 @@ class FfmpegSlowRungMediaTest {
         .reasons
         .single()
         .shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+        .problem shouldBe CompositionProblem.NoTracks
       encodes
         .takeIf { it.isFile }
         ?.readLines()

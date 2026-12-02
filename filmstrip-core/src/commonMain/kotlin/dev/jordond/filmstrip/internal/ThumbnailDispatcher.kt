@@ -6,10 +6,8 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.effectsRevision
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -22,8 +20,6 @@ import kotlin.time.Duration
 internal class ThumbnailDispatcher(
   private val components: ComponentRegistry,
 ) {
-  suspend fun frame(request: ThumbnailRequest): FrameResult = request(request).toFrameResult()
-
   fun frames(
     composition: Composition,
     at: List<Duration>,
@@ -62,7 +58,7 @@ internal class ThumbnailDispatcher(
       // Buffered, so a source that reads ahead of the strip is not held to the slowest collector.
       // Anything still queued when this run ends is closed rather than left to the collector, which
       // by then has stopped taking frames.
-      val arrivals = Channel<ThumbnailResult>(Channel.UNLIMITED, onUndeliveredElement = { it.dispose() })
+      val arrivals = Channel<FrameResult>(Channel.UNLIMITED, onUndeliveredElement = { it.dispose() })
       val handle =
         try {
           source.requestThumbnails(requests) { _, result ->
@@ -80,7 +76,7 @@ internal class ThumbnailDispatcher(
 
       try {
         repeat(requests.size) {
-          val result = arrivals.receive().toFrameResult()
+          val result = arrivals.receive()
           try {
             emit(result)
           } catch (
@@ -101,10 +97,10 @@ internal class ThumbnailDispatcher(
       }
     }
 
-  private suspend fun request(request: ThumbnailRequest): ThumbnailResult {
+  suspend fun frame(request: ThumbnailRequest): FrameResult {
     val source =
       components.thumbnailSourceFactories.firstNotNullOfOrNull { it.create(request, components) }
-        ?: return ThumbnailResult.Failure(missing())
+        ?: return FrameResult.Failure(missing())
 
     return suspendCancellableCoroutine { continuation ->
       // Null until requestThumbnail has returned one, which is where a source that answers on the
@@ -124,7 +120,7 @@ internal class ThumbnailDispatcher(
           // A frame resumed into a continuation that has since been cancelled never reaches the
           // caller, and nothing else is left holding it.
           continuation.resume(result) { _, dropped, _ ->
-            (dropped as? ThumbnailResult.Success)?.image?.close()
+            (dropped as? FrameResult.Success)?.image?.close()
           }
         }
       issued = handle
@@ -134,22 +130,8 @@ internal class ThumbnailDispatcher(
     }
   }
 
-  private fun ThumbnailResult.toFrameResult(): FrameResult =
-    when (this) {
-      is ThumbnailResult.Success -> {
-        FrameResult.Success(
-          image = image,
-          presentationTime = presentationTime,
-          colorSpace = ColorSpace.Bt709,
-        )
-      }
-      is ThumbnailResult.Failure -> {
-        FrameResult.Failure(error)
-      }
-    }
-
-  private fun ThumbnailResult.dispose() {
-    (this as? ThumbnailResult.Success)?.image?.close()
+  private fun FrameResult.dispose() {
+    (this as? FrameResult.Success)?.image?.close()
   }
 
   private fun missing(): FilmstripError.BackendMissing =

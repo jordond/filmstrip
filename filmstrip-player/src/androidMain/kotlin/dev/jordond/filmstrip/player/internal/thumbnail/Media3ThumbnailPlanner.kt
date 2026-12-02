@@ -27,7 +27,7 @@ internal class Media3ThumbnailPlanner(
   /**
    * Lowers [request] at its own height and builds the media3 preview a frame extractor renders from.
    *
-   * A composition media3 cannot build is refused as [FilmstripError.InvalidComposition].
+   * A composition media3 cannot build is refused with the error its lowering failed with.
    */
   suspend fun lower(request: ThumbnailRequest): PlanResult<Media3Preview, FilmstripError> {
     val lowering =
@@ -43,7 +43,7 @@ internal class Media3ThumbnailPlanner(
     return try {
       PlanResult.Ready(resolved.toMedia3Preview(resolved.readClips()))
     } catch (refused: Media3LoweringFailure) {
-      PlanResult.Refused(FilmstripError.InvalidComposition(refused.reason))
+      PlanResult.Refused(refused.error)
     }
   }
 }

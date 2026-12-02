@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotsOf
@@ -8,7 +9,6 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.resolve.flatGain
-import dev.jordond.filmstrip.transform.internal.resolve.isValid
 import dev.jordond.filmstrip.transform.internal.runLengthOf
 import kotlin.time.Duration
 
@@ -33,12 +33,18 @@ internal fun timelineOf(
   // The structural refusals already turned away an edit where every track loops, so at least one
   // track bounds the composition.
   val windows =
-    laidWindows(edit, ask, grade.copyOpensAt) { clip ->
-      return Phase.Refused(invalid("Clip ${clip.source.describe()} trims to nothing."))
+    laidWindows(edit, ask, grade.copyOpensAt) { trackIndex, clipIndex, clip ->
+      return Phase.Refused(
+        invalid(
+          CompositionProblem.TrimEmpty,
+          "Clip ${clip.source.describe()} trims to nothing.",
+          trackIndex,
+          clipIndex,
+        ),
+      )
     }
   val duration = windows.duration
 
-  if (!edit.audio.isValid) return Phase.Refused(invalid(COMPOSITION_LEVEL))
   val compositionGeometry = edit.effects.filter { it.stage == EffectStage.Geometry }
   val layer =
     TrackLayer(
@@ -59,12 +65,16 @@ internal fun timelineOf(
       val laidWindows = windows.tracks[index]
       val lengths = laidWindows.map { it.length }
       val runLength = runLengthOf(track.looping, track.start, lengths, duration)
-      trackRefusal(index, track, lengths, runLength)?.let { return Phase.Refused(invalid(it)) }
+      trackRefusal(index, track, lengths, runLength)?.let { return Phase.Refused(it) }
       layer.lay(track, laidWindows, runLength)
     }
 
   val primary = laid.first().track
-  if (primary.clips.isEmpty()) return Phase.Refused(invalid(PRIMARY_LAYS_NOTHING))
+  if (primary.clips.isEmpty()) {
+    return Phase.Refused(
+      invalid(CompositionProblem.PrimaryTrackEmpty, PRIMARY_LAYS_NOTHING, trackIndex = 0),
+    )
+  }
   // The passes tile the primary's run, so the run covers no output slot exactly when none of its
   // passes does. An audio-only export writes no picture for it to cover.
   val primaryRun =
@@ -78,7 +88,13 @@ internal fun timelineOf(
     )
   val frameRate = encoding.target.frameRate
   if (streams.keepVideo && outputSlotsOf(primaryRun, frameRate).isEmpty()) {
-    return Phase.Refused(invalid(primaryCoversNoFrame(checkNotNull(primaryRun.duration), frameRate)))
+    return Phase.Refused(
+      invalid(
+        CompositionProblem.PrimaryTrackEmpty,
+        primaryCoversNoFrame(checkNotNull(primaryRun.duration), frameRate),
+        trackIndex = 0,
+      ),
+    )
   }
 
   return Phase.Next(
@@ -94,5 +110,3 @@ private fun primaryCoversNoFrame(
 ): String =
   "The primary track's video runs $run, starting and ending on the same output frame at $frameRate fps, so " +
     "it covers none."
-
-private const val COMPOSITION_LEVEL = "The composition's audio volume asks for a negative or non-finite gain."

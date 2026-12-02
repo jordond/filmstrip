@@ -324,6 +324,7 @@ class Media3CompositionTest {
           bitrate = null,
           frameRate = 30,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = Size(320, 180),
       fill = fill,

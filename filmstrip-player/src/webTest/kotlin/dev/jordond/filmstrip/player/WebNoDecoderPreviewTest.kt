@@ -20,7 +20,6 @@ import dev.jordond.filmstrip.player.internal.NO_VIDEO_DECODER
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.browserPreviewOf
 import dev.jordond.filmstrip.player.internal.thumbnail.BrowserThumbnailPlanner
-import dev.jordond.filmstrip.player.internal.toPlaybackError
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.webcodecs.webCodecsBackend
 import io.kotest.matchers.shouldBe
@@ -49,7 +48,7 @@ class WebNoDecoderPreviewTest {
             .plan(unreadable, PreviewQualityPolicy.Full, ExportSpec())
             .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
 
-        refused.error shouldBe FilmstripError.InvalidComposition(NO_VIDEO_DECODER).toPlaybackError()
+        refused.error shouldBe PlaybackError.DecoderUnavailable(NO_VIDEO_DECODER)
       }
     }
 
@@ -69,7 +68,7 @@ class WebNoDecoderPreviewTest {
             .map { it.status }
             .filterIsInstance<PlaybackStatus.Error>()
             .first()
-            .error shouldBe FilmstripError.InvalidComposition(NO_VIDEO_DECODER).toPlaybackError()
+            .error shouldBe PlaybackError.DecoderUnavailable(NO_VIDEO_DECODER)
         } finally {
           player.close()
         }
@@ -99,7 +98,7 @@ class WebNoDecoderPreviewTest {
         BrowserThumbnailPlanner(CONTRACT_COMPONENTS)
           .lower(request)
           .shouldBeInstanceOf<PlanResult.Refused<FilmstripError>>()
-          .error shouldBe FilmstripError.InvalidComposition(NO_VIDEO_DECODER)
+          .error shouldBe FilmstripError.DecoderRejectedInput("", NO_VIDEO_DECODER)
       }
     }
 
@@ -120,7 +119,7 @@ class WebNoDecoderPreviewTest {
         planner
           .plan(webFixtureComposition(audio = AudioSpec.AudioOnly), PreviewQualityPolicy.Full, ExportSpec())
           .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
-          .error shouldBe FilmstripError.InvalidComposition(NO_AUDIO_DECODER).toPlaybackError()
+          .error shouldBe PlaybackError.DecoderUnavailable(NO_AUDIO_DECODER)
       }
     }
 

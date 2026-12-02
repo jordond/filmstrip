@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.effect
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import io.kotest.matchers.nulls.shouldBeNull
@@ -44,6 +45,8 @@ class PreviewClockTest {
       frameRate = 30f,
       span = TimeRange(Duration.ZERO, 4.seconds),
       previewClock = clock,
+      opaque = NormalizedRect.Full,
+      storedSize = frame,
     )
   }
 

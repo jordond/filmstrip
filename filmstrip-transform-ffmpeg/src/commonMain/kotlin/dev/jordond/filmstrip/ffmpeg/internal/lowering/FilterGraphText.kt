@@ -23,8 +23,8 @@ internal fun List<FilterNode>.render(): String = joinToString(",") { it.render()
 internal fun fillColor(fill: Fill): String = renderColor(fillArgb(fill))
 
 internal fun fillArgb(fill: Fill): Int =
-  when (fill) {
-    is Fill.Solid -> fill.color
+  when (val arm = fill) {
+    is Fill.Solid -> arm.color
     is Fill.Blurred -> BLACK
   }
 

@@ -4,7 +4,6 @@ import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
-import dev.jordond.filmstrip.ffmpeg.ffmpeg
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
@@ -47,18 +46,18 @@ class FfmpegRegistrationTest {
         .plan(jvmFixtureComposition(), PreviewQualityPolicy.Full, ExportSpec())
         .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
         .error
-        .shouldBeInstanceOf<PlaybackError.DecoderUnavailable>()
+        .shouldBeInstanceOf<PlaybackError.ToolchainMissing>()
     }
 
   @Test
   fun `a preview runs the toolchain the block's ffmpeg config names`(): Unit =
     runBlocking {
-      val components = Filmstrip { ffmpeg { executablePath = "/nonexistent/ffmpeg" } }.components
+      val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = "/nonexistent/ffmpeg")) }.components
 
       FfmpegPreviewPlanner(components)
         .plan(jvmFixtureComposition(), PreviewQualityPolicy.Full, ExportSpec())
         .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
         .error
-        .shouldBeInstanceOf<PlaybackError.DecoderUnavailable>()
+        .shouldBeInstanceOf<PlaybackError.ToolchainMissing>()
     }
 }

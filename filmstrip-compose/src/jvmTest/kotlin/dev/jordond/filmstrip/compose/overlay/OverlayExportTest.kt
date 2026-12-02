@@ -347,11 +347,8 @@ class OverlayExportTest {
         heard += "status ${status.shouldBeInstanceOf<ExportStatus.Failure>().reasons}"
       }
 
-      heard shouldContainExactly
-        listOf(
-          "report OverlayBakeFailed",
-          "status ${listOf(FilmstripError.OverlayBakeFailed(Reason.Unknown, NO_STAGE))}",
-        )
+      val failure = FilmstripError.OverlayBakeFailed(Reason.Unknown, NO_STAGE)
+      heard shouldContainExactly listOf("report ${failure.code}", "status ${listOf(failure)}")
       filmstrip.exported.shouldBeEmpty()
     }
 

@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.effects.pngOf
 import dev.jordond.filmstrip.effects.rgbOf
 import dev.jordond.filmstrip.effects.tagged
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
@@ -477,6 +478,9 @@ class StoredPictureTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = TimeRange.of(Duration.ZERO, 1.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
     val SRGB: ColorSpace = ColorSpace.getInstance(ColorSpace.CS_sRGB)
     val SRGB_PROFILE: ByteArray = ICC_Profile.getInstance(ColorSpace.CS_sRGB).data

@@ -15,7 +15,6 @@ import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.thumbnail.ThumbnailBatchCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -214,7 +213,7 @@ private class CountingHandleSource(
     issued++
     val answer = {
       val image = PlatformImage(BufferedImage(FRAME_WIDTH, FRAME_HEIGHT, BufferedImage.TYPE_INT_ARGB))
-      callback.onThumbnail(ThumbnailResult.Success(image, request.position))
+      callback.onThumbnail(FrameResult.Success(image, request.position))
     }
     if (answerInline) answer() else pending += answer
     return Cancellable { cancelled++ }
@@ -249,7 +248,7 @@ private class RecordingThumbnailSource : ThumbnailSource {
     request: ThumbnailRequest,
     callback: ThumbnailCallback,
   ): Cancellable {
-    callback.onThumbnail(ThumbnailResult.Success(frame(), request.position))
+    callback.onThumbnail(FrameResult.Success(frame(), request.position))
     return Cancellable { }
   }
 
@@ -259,7 +258,7 @@ private class RecordingThumbnailSource : ThumbnailSource {
   ): Cancellable {
     runs += requests.map { it.position }
     requests.forEachIndexed { index, request ->
-      callback.onThumbnail(index, ThumbnailResult.Success(frame(), request.position))
+      callback.onThumbnail(index, FrameResult.Success(frame(), request.position))
     }
     return Cancellable { }
   }
@@ -298,7 +297,7 @@ private class FailingThumbnailSource(
       val image =
         PlatformImage(BufferedImage(FRAME_WIDTH, FRAME_HEIGHT, BufferedImage.TYPE_INT_ARGB))
           .also { images += it }
-      callback.onThumbnail(index, ThumbnailResult.Success(image, request.position))
+      callback.onThumbnail(index, FrameResult.Success(image, request.position))
     }
     error("the decoder went away part way through the run")
   }
@@ -324,7 +323,7 @@ private class SerialOnlyThumbnailSource : ThumbnailSource {
   ): Cancellable {
     asked += request.position
     val image = PlatformImage(BufferedImage(FRAME_WIDTH, FRAME_HEIGHT, BufferedImage.TYPE_INT_ARGB))
-    callback.onThumbnail(ThumbnailResult.Success(image, request.position))
+    callback.onThumbnail(FrameResult.Success(image, request.position))
     return Cancellable { }
   }
 
@@ -347,7 +346,7 @@ private class HeightAwareThumbnailSource : ThumbnailSource {
   ): Cancellable {
     val height = request.heightPx ?: NATURAL_HEIGHT
     val image = PlatformImage(BufferedImage(FRAME_WIDTH, height, BufferedImage.TYPE_INT_ARGB))
-    callback.onThumbnail(ThumbnailResult.Success(image, request.position))
+    callback.onThumbnail(FrameResult.Success(image, request.position))
     return Cancellable { }
   }
 

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.internal.interop.SampleTimes
 import dev.jordond.filmstrip.avfoundation.internal.interop.sampleTimesAround
@@ -59,7 +60,9 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
     covered.map {
       sourceTimeOfSlot(clip.start, clip.span.start, clip.speed, it, grid, clip.runStart)
     }
-  val samples = samplesOf(targets.first(), targets.last()) ?: throw AvLoweringFailure(unreadTimes(clip))
+  val samples =
+    samplesOf(targets.first(), targets.last())
+      ?: throw AvLoweringFailure(FilmstripError.SourceUnreadable(clip.source.describe(), unreadTimes(clip)))
   val count = (slots.last - slots.first + 1).toInt()
   // AVFoundation's one timescale limit: frames inside one tick of it can't each be read, so a slot whose nearest is
   // one of those shows the last of them, under a tick from its own.
@@ -94,7 +97,7 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
     if (!inserted) {
       val laid = opens - row.slotTicks[0]
       if (laid > 0) removeTimeRange(CMTimeRangeMake(start = tickTime(row.slotTicks[0]), duration = tickTime(laid)))
-      throw AvLoweringFailure(refusedSegment(clip, opens))
+      throw AvLoweringFailure(FilmstripError.Underlying(null, refusedSegment(clip, opens)))
     }
     index = closes
   }

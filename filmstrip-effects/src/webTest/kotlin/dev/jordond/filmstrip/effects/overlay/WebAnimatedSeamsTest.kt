@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -227,6 +228,9 @@ class WebAnimatedSeamsTest {
     hdrTransfer = transfer,
     frameRate = frameRate,
     span = TimeRange.of(Duration.ZERO, 10.seconds),
+    opaque = NormalizedRect.Full,
+    previewClock = null,
+    storedSize = Size(1280, 720),
   )
 
   private companion object {

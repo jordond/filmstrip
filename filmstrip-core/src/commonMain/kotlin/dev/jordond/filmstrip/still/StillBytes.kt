@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.still
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.geometry.Size
 
 /**
@@ -15,16 +16,20 @@ public sealed interface StillBytes {
   /**
    * The frame was encoded.
    *
+   * Only filmstrip builds one. A test makes its own with `testStillBytes` from `filmstrip-testing`.
+   *
    * @property bytes The encoded image, ready to write or upload.
    * @property size The size the image was encoded at, which honours [StillSpec.heightPx].
    * @property format The format [bytes] holds.
    */
   @Poko
-  public class Success(
-    @Poko.ReadArrayContent public val bytes: ByteArray,
-    public val size: Size,
-    public val format: StillFormat,
-  ) : StillBytes
+  public class Success
+    @InternalFilmstripApi
+    constructor(
+      @Poko.ReadArrayContent public val bytes: ByteArray,
+      public val size: Size,
+      public val format: StillFormat,
+    ) : StillBytes
 
   /**
    * The frame could not be encoded.

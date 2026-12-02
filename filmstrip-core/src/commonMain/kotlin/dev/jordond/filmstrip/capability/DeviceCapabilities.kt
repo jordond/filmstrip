@@ -47,6 +47,8 @@ public class DeviceCapabilities
 /**
  * One video encoder the device offers.
  *
+ * Only filmstrip builds one. A test makes its own with `testVideoEncoder` from `filmstrip-testing`.
+ *
  * @property codec The codec this encoder writes.
  * @property encoderName What the backend calls this encoder, or null when the backend does not name
  *   one: media3, AVFoundation and the browser hand a codec to the platform and let it choose, so there is
@@ -62,41 +64,47 @@ public class DeviceCapabilities
  *   Filmstrip rounds a frame to this and reports the rounding among the export's adjustments.
  */
 @Poko
-public class VideoEncoderCapability(
-  public val codec: VideoCodec,
-  public val encoderName: String?,
-  public val maxSize: Size,
-  public val minSize: Size,
-  public val maxFrameRate: Int?,
-  public val maxBitrate: Bitrate?,
-  public val isHardwareAccelerated: Boolean?,
-  public val sizeAlignment: Int,
-) {
-  /**
-   * Checks a frame size against this encoder's limits.
-   *
-   * @param size The frame size to check.
-   * @return True when the encoder accepts [size] as-is, without rounding or downscaling.
-   */
-  public fun accepts(size: Size): Boolean =
-    size.width <= maxSize.width &&
-      size.height <= maxSize.height &&
-      size.width >= minSize.width &&
-      size.height >= minSize.height &&
-      size.width % sizeAlignment == 0 &&
-      size.height % sizeAlignment == 0
-}
+public class VideoEncoderCapability
+  @InternalFilmstripApi
+  constructor(
+    public val codec: VideoCodec,
+    public val encoderName: String?,
+    public val maxSize: Size,
+    public val minSize: Size,
+    public val maxFrameRate: Int?,
+    public val maxBitrate: Bitrate?,
+    public val isHardwareAccelerated: Boolean?,
+    public val sizeAlignment: Int,
+  ) {
+    /**
+     * Checks a frame size against this encoder's limits.
+     *
+     * @param size The frame size to check.
+     * @return True when the encoder accepts [size] as-is, without rounding or downscaling.
+     */
+    public fun accepts(size: Size): Boolean =
+      size.width <= maxSize.width &&
+        size.height <= maxSize.height &&
+        size.width >= minSize.width &&
+        size.height >= minSize.height &&
+        size.width % sizeAlignment == 0 &&
+        size.height % sizeAlignment == 0
+  }
 
 /**
  * One audio encoder the device offers.
+ *
+ * Only filmstrip builds one. A test makes its own with `testAudioEncoder` from `filmstrip-testing`.
  *
  * @property codec The codec this encoder writes.
  * @property sampleRates The sample rates it accepts, in hertz.
  * @property maxChannelCount The most channels it accepts.
  */
 @Poko
-public class AudioEncoderCapability(
-  public val codec: AudioCodec,
-  public val sampleRates: List<Int>,
-  public val maxChannelCount: Int,
-)
+public class AudioEncoderCapability
+  @InternalFilmstripApi
+  constructor(
+    public val codec: AudioCodec,
+    public val sampleRates: List<Int>,
+    public val maxChannelCount: Int,
+  )

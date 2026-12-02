@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.overlay.OverlayFixtures.CAPABILITIES
 import dev.jordond.filmstrip.effects.overlay.OverlayFixtures.SPAN
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.style.TextStyle
@@ -80,6 +81,9 @@ class TextOverlayRefusalTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = SPAN,
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
 
     // Half the frame tall a capital and wrapped narrow, a hundred words stand one to a line many frames tall.

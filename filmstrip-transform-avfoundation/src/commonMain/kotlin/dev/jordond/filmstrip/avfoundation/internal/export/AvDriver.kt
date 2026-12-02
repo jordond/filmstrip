@@ -101,7 +101,7 @@ internal class AvDriver(
       try {
         OpeningRead.At(track?.syncSampleAtOrBefore(cut, syncSampleCap))
       } catch (failure: AvLoweringFailure) {
-        OpeningRead.Failed(FilmstripError.SourceUnreadable(source.describe(), failure.reason))
+        OpeningRead.Failed(FilmstripError.SourceUnreadable(source.describe(), failure.error.message))
       }
     }
 
@@ -118,7 +118,7 @@ internal class AvDriver(
           ?.let { CopyPacketRead.Read(it) }
           ?: CopyPacketRead.Failed(UNLISTED_SAMPLES)
       } catch (failure: AvLoweringFailure) {
-        CopyPacketRead.Failed(failure.reason)
+        CopyPacketRead.Failed(failure.error.message)
       } catch (failure: MediaBytesFileFailure) {
         CopyPacketRead.Failed(failure.message)
       }
@@ -184,7 +184,7 @@ internal class AvDriver(
     } catch (failure: AudioStretchFailure) {
       return Preparation.Failed(failure.error)
     } catch (failure: AvLoweringFailure) {
-      return Preparation.Failed(FilmstripError.InvalidComposition(failure.reason))
+      return Preparation.Failed(failure.error)
     } catch (failure: MediaBytesFileFailure) {
       return Preparation.Failed(FilmstripError.SourceUnreadable(failure.source, failure.message))
     }

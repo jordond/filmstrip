@@ -189,20 +189,17 @@ internal fun webCodecString(
       // Neither has a browser encoder for its 10-bit profile, so the HDR ladder never picks one and
       // an 8-bit string here can never end up carrying a grade.
       check(!hdr) { "$codec has no browser encoder for a 10-bit profile" }
-      when (codec) {
-        VideoCodec.H264 -> {
-          when {
-            size.height > HEIGHT_1080 -> "avc1.420033"
-            size.height > HEIGHT_720 -> "avc1.420028"
-            else -> "avc1.42001F"
-          }
+      if (codec == VideoCodec.H264) {
+        when {
+          size.height > HEIGHT_1080 -> "avc1.420033"
+          size.height > HEIGHT_720 -> "avc1.420028"
+          else -> "avc1.42001F"
         }
-        else -> {
-          when {
-            size.height > HEIGHT_1080 -> "hvc1.1.6.L153.B0"
-            size.height > HEIGHT_720 -> "hvc1.1.6.L120.B0"
-            else -> "hvc1.1.6.L93.B0"
-          }
+      } else {
+        when {
+          size.height > HEIGHT_1080 -> "hvc1.1.6.L153.B0"
+          size.height > HEIGHT_720 -> "hvc1.1.6.L120.B0"
+          else -> "hvc1.1.6.L93.B0"
         }
       }
     }
@@ -236,7 +233,13 @@ internal fun muxAudioCodecKey(codec: AudioCodec): String =
   when (codec) {
     AudioCodec.Aac -> "aac"
     AudioCodec.Opus -> "opus"
-    else -> error("$codec has no browser audio encoder")
+    AudioCodec.Auto,
+    AudioCodec.Alac,
+    AudioCodec.Mp3,
+    AudioCodec.Flac,
+    AudioCodec.Vorbis,
+    AudioCodec.None,
+    -> error("$codec has no browser audio encoder")
   }
 
 /**

@@ -113,6 +113,8 @@ public enum class TapeClock {
 /**
  * How long a VHS tape was stretched, and so how much picture detail it kept.
  *
+ *
+ *
  * @property lumaMHz The luma bandwidth, in megahertz.
  * @property chromaMHz The chroma bandwidth, in megahertz.
  */

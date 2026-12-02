@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.geometry.Anchor
  * leaves the element hanging off it.
  * @property scale How much bigger than its canvas size the element is drawn. Must be positive and finite.
  * @property rotationDegrees How far the element is turned clockwise about its centre, in degrees. Must be finite.
+ * @throws IllegalArgumentException when [scale] is not positive and finite, or [rotationDegrees] is not finite.
  */
 @Poko
 @Immutable

@@ -137,7 +137,7 @@ class AndroidAuthoredColorMediaTest {
     withClue(
       "the export's retag against matrix ${written.matrix} and full range ${written.fullRange} its file records",
     ) {
-      (reported?.resolved ?: UNTAGGED) shouldBe "${space.name} at $range range"
+      (reported?.resolved ?: UNTAGGED) shouldBe "$space at $range range"
     }
     return written
   }
@@ -202,6 +202,6 @@ class AndroidAuthoredColorMediaTest {
 
     // The H.273 matrix COLOR_STANDARD_BT601_PAL reads through, the standard a BT.601 retag writes.
     const val BT601_PAL_MATRIX = 5
-    val UNTAGGED = "${ColorSpace.Bt709.name} at limited range"
+    val UNTAGGED = "${ColorSpace.Bt709} at limited range"
   }
 }

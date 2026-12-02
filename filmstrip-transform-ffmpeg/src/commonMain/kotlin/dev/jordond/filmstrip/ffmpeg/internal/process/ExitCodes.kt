@@ -46,7 +46,7 @@ internal fun classifyExit(
   val refusedSource = if (refused) inputs.firstOrNull { stderr.refuses(it.path, "input") }?.source else null
 
   return when {
-    exitCode == LIVE_FEED_FAILED -> FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, message)
+    exitCode == LIVE_FEED_FAILED -> FilmstripError.Underlying(null, message)
     isDiskFull(stderr) -> FilmstripError.InsufficientStorage(requiredBytes = null, message = message)
     refusedSource != null -> FilmstripError.SourceUnreadable(source = refusedSource, message = message)
     refused && stderr.refuses(sink, "output") -> FilmstripError.SinkUnwritable(sink = sink, message = message)
@@ -54,7 +54,7 @@ internal fun classifyExit(
     sinkParentMissing -> FilmstripError.SinkUnwritable(sink = sink, message = message)
     exitCode == SPAWN_FAILED -> FilmstripError.Underlying(exitCode, message)
     exitCode == BAD_OPTION -> FilmstripError.Underlying(exitCode, message)
-    exitCode == INVALID_ARGUMENT -> FilmstripError.InvalidComposition(message)
+    exitCode == INVALID_ARGUMENT -> FilmstripError.Underlying(exitCode, message)
     exitCode > SIGNAL_FLOOR -> FilmstripError.Underlying(exitCode - BYTE_RANGE, message)
     else -> FilmstripError.Underlying(exitCode, message)
   }
@@ -111,7 +111,7 @@ internal fun scratchFailure(failure: IOException): FilmstripError {
   return if (isDiskFull(message)) {
     FilmstripError.InsufficientStorage(requiredBytes = null, message = message)
   } else {
-    FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, message)
+    FilmstripError.Underlying(null, message)
   }
 }
 
@@ -124,7 +124,7 @@ internal fun scratchFailure(failure: IOException): FilmstripError {
 internal fun unspawnablePump(failure: IOException): FilmstripError {
   val reason = failure.message?.trim()?.takeIf { it.isNotEmpty() }
   val message = if (reason == null) PUMP_UNSPAWNABLE else "$PUMP_UNSPAWNABLE $reason"
-  return FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, message)
+  return FilmstripError.Underlying(null, message)
 }
 
 internal const val SOURCE_GONE: String = "The source could not be found when the export started."

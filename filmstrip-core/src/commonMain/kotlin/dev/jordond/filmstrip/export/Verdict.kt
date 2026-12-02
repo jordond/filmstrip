@@ -8,7 +8,6 @@ import dev.jordond.filmstrip.capability.ParityNote
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.EffectStage
@@ -22,34 +21,51 @@ import kotlin.time.Duration
  */
 public sealed interface Verdict {
   /**
+   * A verdict with a plan to export, either [Capable] or [Degraded].
+   *
+   *
+   *
+   * @property plan What will run.
+   */
+  public sealed interface Runnable : Verdict {
+    public val plan: ExportPlan
+  }
+
+  /**
    * The edit runs exactly as declared.
    *
    * @property plan What will run.
    */
   @Poko
   public class Capable(
-    public val plan: ExportPlan,
-  ) : Verdict
+    override val plan: ExportPlan,
+  ) : Runnable
 
   /**
    * The edit runs, but not exactly as declared.
+   *
+   * Only filmstrip builds one. A test makes its own with `testDegradedVerdict` from `filmstrip-testing`.
    *
    * @property plan What will run, after every fallback.
    * @property adjustments What filmstrip changed to get there. Never empty.
    * @throws IllegalArgumentException when [adjustments] is empty.
    */
   @Poko
-  public class Degraded(
-    public val plan: ExportPlan,
-    public val adjustments: List<Adjustment>,
-  ) : Verdict {
-    init {
-      require(adjustments.isNotEmpty()) { "A degraded verdict needs at least one adjustment." }
+  public class Degraded
+    @InternalFilmstripApi
+    constructor(
+      override val plan: ExportPlan,
+      public val adjustments: List<Adjustment>,
+    ) : Runnable {
+      init {
+        require(adjustments.isNotEmpty()) { "A degraded verdict needs at least one adjustment." }
+      }
     }
-  }
 
   /**
    * The edit cannot run on this device. There is no plan.
+   *
+   * Only filmstrip builds one. A test makes its own with `testIncapableVerdict` from `filmstrip-testing`.
    *
    * @property reasons Why it cannot run.
    * @property withoutUnsupported What would run with the impossible effects removed, or null when
@@ -57,14 +73,18 @@ public sealed interface Verdict {
    *   [AdjustmentKind.EffectDropped], alongside anything else the smaller edit changed.
    */
   @Poko
-  public class Incapable(
-    public val reasons: List<FilmstripError>,
-    public val withoutUnsupported: Degraded?,
-  ) : Verdict
+  public class Incapable
+    @InternalFilmstripApi
+    constructor(
+      public val reasons: List<FilmstripError>,
+      public val withoutUnsupported: Degraded?,
+    ) : Verdict
 }
 
 /**
  * One thing filmstrip changed to make the export possible. Ordered as applied.
+ *
+ * Only filmstrip builds one. A test makes its own with `testAdjustment` from `filmstrip-testing`.
  *
  * @property kind What sort of change this is.
  * @property requested What was asked for, human-readable.
@@ -72,12 +92,14 @@ public sealed interface Verdict {
  * @property message A human-readable description of the change.
  */
 @Poko
-public class Adjustment(
-  public val kind: AdjustmentKind,
-  public val requested: String,
-  public val resolved: String,
-  public val message: String,
-)
+public class Adjustment
+  @InternalFilmstripApi
+  constructor(
+    public val kind: AdjustmentKind,
+    public val requested: String,
+    public val resolved: String,
+    public val message: String,
+  )
 
 /**
  * What kind of change an [Adjustment] describes.
@@ -164,172 +186,12 @@ public enum class AdjustmentKind {
 }
 
 /**
- * One reason an export re-encodes rather than copying its streams across.
- *
- * A copy is near-instant and lossless, so an export that misses it is worth explaining. Every
- * member names one thing the caller can drop to get the copy back, and [ExportPlan.copyBlockedBy]
- * lists the ones that applied.
- *
- * None of these is an [Adjustment]: the caller asked for an output and got exactly that output, so
- * nothing was changed behind their back and [ExportSpec.strict] has nothing to refuse.
- */
-public enum class CopyBlocker {
-  /**
-   * More than one track, whose audio has to be mixed.
-   */
-  MultipleTracks,
-
-  /**
-   * More than one clip, which has to be joined.
-   */
-  MultipleClips,
-
-  /**
-   * Composition-level effects, which have to be rendered.
-   */
-  CompositionHasEffects,
-
-  /**
-   * Track-level effects, which have to be rendered.
-   */
-  TrackHasEffects,
-
-  /**
-   * Clip-level effects, which have to be rendered.
-   */
-  ClipHasEffects,
-
-  /**
-   * Audio effects on the composition, which have to run on decoded samples.
-   */
-  CompositionHasAudioEffects,
-
-  /**
-   * Audio effects on the track, which have to run on decoded samples.
-   */
-  TrackHasAudioEffects,
-
-  /**
-   * Audio effects on the clip, which have to run on decoded samples.
-   */
-  ClipHasAudioEffects,
-
-  /**
-   * [ExportSpec.frameRate] names a rate, which only an encoder can deliver.
-   */
-  FrameRateSet,
-
-  /**
-   * [ExportSpec.videoCodec] names a codec rather than leaving it to the source's own. Neither
-   * [VideoCodec.Auto] nor [VideoCodec.MatchSource] blocks a copy.
-   */
-  VideoCodecNamed,
-
-  /**
-   * [ExportSpec.audioCodec] names a codec rather than leaving it to the source's own.
-   */
-  AudioCodecNamed,
-
-  /**
-   * [ExportSpec.heightPx] names a height below the source's own, which only an encoder can deliver.
-   * A height at or above it keeps the source's frame and blocks nothing.
-   */
-  HeightSet,
-
-  /**
-   * [ExportSpec.bitrate] names a rate or [ExportSpec.quality] names a tier, which only an encoder can
-   * deliver.
-   */
-  BitrateSet,
-
-  /**
-   * Geometry moves the frame away from the source's, whether from a target height or an effect.
-   */
-  FrameResized,
-
-  /**
-   * [Composition.audio] leaves a stream the source carries out of the file, the way
-   * [dev.jordond.filmstrip.edit.AudioSpec.Remove] and [dev.jordond.filmstrip.edit.AudioSpec.AudioOnly] do.
-   */
-  AudioSpecChanged,
-
-  /**
-   * The track is held off until after the composition starts, so the output opens on a gap.
-   */
-  TrackStartsLate,
-
-  /**
-   * The track contributes only audio or only video, so a stream the source carries is dropped.
-   */
-  TrackDropsAStream,
-
-  /**
-   * The clip's audio level is not unity, so the samples have to be scaled.
-   */
-  ClipGainChanged,
-
-  /**
-   * The track's audio level is not unity, so the samples have to be scaled.
-   */
-  TrackGainChanged,
-
-  /**
-   * The composition's audio level is not unity, so the samples have to be scaled. That is
-   * [dev.jordond.filmstrip.edit.AudioSpec.Mute], or a volume other than one.
-   */
-  CompositionGainChanged,
-
-  /**
-   * The clip's speed is not one, so its frames have to be retimed and its audio stretched.
-   */
-  ClipSpeedChanged,
-
-  /**
-   * The clip is trimmed and no sync sample sits within [Clip.snapWithin] of the cut, so reaching it
-   * means decoding.
-   */
-  TrimNotOnSyncSample,
-
-  /**
-   * The clip ends before its source does and the source's video packets carry no presentation times, the way an AVI
-   * with B-frames lists them, so a copy has no frame it knows to stop on. Running the clip to the source's end keeps
-   * the copy.
-   */
-  SourceUntimed,
-
-  /**
-   * The muxer will not take this source's streams without re-encoding them.
-   */
-  MuxerRefusesSource,
-
-  /**
-   * The source's pixels are not square and the backend cannot copy such a source as it is. On Android, media3's
-   * Transformer re-encodes it to square pixels or writes it across unchecked, so a copy never runs there.
-   */
-  NonSquarePixels,
-
-  /**
-   * The source's codecs have no [VideoCodec] or [AudioCodec] member to name them by, so a copy
-   * could not report what it wrote.
-   */
-  SourceCodecUnnameable,
-
-  /**
-   * This backend has no stream copy at all.
-   */
-  BackendCannotCopy,
-
-  /**
-   * The grade has to come down to SDR, which only a decode and re-encode can do.
-   */
-  GradeMustToneMap,
-}
-
-/**
  * What an export will actually do, resolved before it starts.
  *
  * Obtainable only from [Verdict.Capable], [Verdict.Degraded], or the
  * [Verdict.Incapable.withoutUnsupported] fallback of an edit carrying effects this device cannot run.
+ *
+ * Only filmstrip builds one. A test makes its own with `testExportPlan` from `filmstrip-testing`.
  *
  * @property path Whether the export copies streams, re-encodes only what the trim needs, or
  *   transcodes in full.
@@ -368,10 +230,10 @@ public class ExportPlan
     public val parity: EffectParity,
     public val duration: Duration,
     public val copyBlockedBy: List<CopyBlocker>,
-    public val inertNotices: List<InertNotice> = emptyList(),
+    public val inertNotices: List<InertNotice>,
     @property:InternalFilmstripApi public val composition: Composition,
     @property:InternalFilmstripApi public val spec: ExportSpec,
-    internal val droppedEffects: List<Adjustment> = emptyList(),
+    internal val droppedEffects: List<Adjustment>,
   ) {
     override fun toString(): String =
       "ExportPlan(path=$path, output=$output, duration=$duration, effects=${effectOrder.size}, parity=$parity)"
@@ -379,6 +241,8 @@ public class ExportPlan
 
 /**
  * The output format an [ExportPlan] resolved to.
+ *
+ * Only filmstrip builds one. A test makes its own with `testOutputFormat` from `filmstrip-testing`.
  *
  * @property size The output frame size, in pixels.
  * @property videoCodec The codec the video is encoded with.
@@ -394,22 +258,24 @@ public class ExportPlan
  * audio-only export, which writes no video.
  */
 @Poko
-public class OutputFormat(
-  public val size: Size,
-  public val videoCodec: VideoCodec,
-  public val audioCodec: AudioCodec,
-  public val bitrate: Bitrate?,
-  public val frameRate: Int,
-  public val audioFormat: AudioFormat?,
-  public val keyFrameSpacing: Int? = null,
-) {
-  init {
-    require(frameRate > 0) { "An output frame rate must be above zero, got $frameRate." }
-    require(keyFrameSpacing == null || keyFrameSpacing > 0) {
-      "Key frames must be at least one frame apart, got $keyFrameSpacing."
+public class OutputFormat
+  @InternalFilmstripApi
+  constructor(
+    public val size: Size,
+    public val videoCodec: VideoCodec,
+    public val audioCodec: AudioCodec,
+    public val bitrate: Bitrate?,
+    public val frameRate: Int,
+    public val audioFormat: AudioFormat?,
+    public val keyFrameSpacing: Int?,
+  ) {
+    init {
+      require(frameRate > 0) { "An output frame rate must be above zero, got $frameRate." }
+      require(keyFrameSpacing == null || keyFrameSpacing > 0) {
+        "Key frames must be at least one frame apart, got $keyFrameSpacing."
+      }
     }
   }
-}
 
 /**
  * The sample rate and channel count the whole composition is normalised to.
@@ -417,17 +283,23 @@ public class OutputFormat(
  * Decided once, at plan time. A composition whose channel counts cannot be mixed is refused then
  * rather than part way through an export.
  *
+ * Only filmstrip builds one. A test makes its own with `testAudioFormat` from `filmstrip-testing`.
+ *
  * @property sampleRate Samples per second.
  * @property channelCount How many audio channels.
  */
 @Poko
-public class AudioFormat(
-  public val sampleRate: Int,
-  public val channelCount: Int,
-)
+public class AudioFormat
+  @InternalFilmstripApi
+  constructor(
+    public val sampleRate: Int,
+    public val channelCount: Int,
+  )
 
 /**
  * One effect, resolved: where it runs and how faithfully the preview will show it.
+ *
+ * Only filmstrip builds one. A test makes its own with `testPlannedEffect` from `filmstrip-testing`.
  *
  * @property spec The effect that was asked for.
  * @property stage The stage of the pipeline it runs in.
@@ -435,12 +307,14 @@ public class AudioFormat(
  * @property note What the divergence is, or null when [parity] is [EffectParity.Exact].
  */
 @Poko
-public class PlannedEffect(
-  public val spec: EffectSpec,
-  public val stage: EffectStage,
-  public val parity: EffectParity,
-  public val note: ParityNote?,
-)
+public class PlannedEffect
+  @InternalFilmstripApi
+  constructor(
+    public val spec: EffectSpec,
+    public val stage: EffectStage,
+    public val parity: EffectParity,
+    public val note: ParityNote?,
+  )
 
 /**
  * Which path an export will take.
@@ -461,22 +335,3 @@ public enum class ExportPath {
    */
   Transcode,
 }
-
-/**
- * What an export is expected to cost.
- *
- * @property outputSizeBytesMin The smallest the output is expected to be, or null when it cannot
- *   be estimated, as with a variable bitrate or an unmeasured source.
- * @property outputSizeBytesMax The largest the output is expected to be, or null when it cannot be
- *   estimated.
- * @property approximateDuration Roughly how long the export will take in wall-clock time, or null
- *   when it cannot be estimated.
- * @property isCopy True when nothing is re-encoded.
- */
-@Poko
-public class ExportEstimate(
-  public val outputSizeBytesMin: Long?,
-  public val outputSizeBytesMax: Long?,
-  public val approximateDuration: Duration?,
-  public val isCopy: Boolean,
-)

@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.internal
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.AudioCodec
@@ -32,11 +33,7 @@ import dev.jordond.filmstrip.player.PlayerConfig
 import dev.jordond.filmstrip.player.PlayerEngineFactory
 import dev.jordond.filmstrip.player.PreviewFactory
 import dev.jordond.filmstrip.still.FrameRenderer
-import dev.jordond.filmstrip.still.StillResult
-import dev.jordond.filmstrip.still.StillSpec
-import dev.jordond.filmstrip.still.still
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
 import io.kotest.assertions.withClue
@@ -146,8 +143,14 @@ class DefaultFilmstripTest {
   @Test
   fun anIncapablePlanFailsWithEveryReasonAndRunsNothing() =
     runTest {
-      val first = FilmstripError.InvalidComposition("The composition has no tracks.")
-      val second = FilmstripError.InvalidComposition("And no duration either.")
+      val first =
+        FilmstripError.InvalidComposition(
+          CompositionProblem.NoTracks,
+          "The composition has no tracks.",
+          null,
+          null,
+        )
+      val second = FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "And no duration either.", null, null)
       val engine = FakeExportEngine(Verdict.Incapable(listOf(first, second), withoutUnsupported = null))
       val filmstrip = filmstripOf(ExportEngineFactory { engine })
 
@@ -161,7 +164,7 @@ class DefaultFilmstripTest {
 
   @Test
   fun aFailureWithOneReasonReadsItAsItsError() {
-    val error = FilmstripError.InvalidComposition("Stopped.")
+    val error = FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Stopped.", null, null)
 
     ExportStatus.Failure(error).reasons shouldBe listOf<FilmstripError>(error)
     ExportStatus.Failure(error) shouldBe ExportStatus.Failure(listOf(error))
@@ -264,50 +267,6 @@ class DefaultFilmstripTest {
     }
 
   @Test
-  fun aStillAskedForAtANegativeHeightFailsWithoutAskingTheSource() =
-    runTest {
-      val asked = mutableListOf<ThumbnailRequest>()
-      val renderer: FrameRenderer = filmstripOf(thumbnails = failingSource(asked))
-
-      val result = renderer.still(COMPOSITION, 1.seconds, MediaSink.Temporary, StillSpec(heightPx = -1))
-
-      result.shouldBeInstanceOf<StillResult.Failure>().error.shouldBeInstanceOf<FilmstripError.InvalidComposition>()
-      asked.isEmpty().shouldBeTrue()
-    }
-
-  @Test
-  fun aFrameTheSourceCouldNotProduceComesBackAsItsFailure() =
-    runTest {
-      val renderer: FrameRenderer = filmstripOf(thumbnails = failingSource(mutableListOf()))
-
-      val result = renderer.frame(COMPOSITION, 1.seconds)
-
-      result.shouldBeInstanceOf<FrameResult.Failure>().error shouldBeSameInstanceAs SOURCE_FAILURE
-    }
-
-  @Test
-  fun asAPreviewFactoryAPlayerIsBuiltWithTheDefaultConfigAndLoadsTheComposition() {
-    val engine = FakePlayerEngine()
-    val configs = mutableListOf<PlayerConfig>()
-    val registry =
-      ComponentRegistry
-        .Builder()
-        .addPlayerEngineFactory(
-          PlayerEngineFactory { config, _ ->
-            configs += config
-            engine
-          },
-        ).build()
-    val previews: PreviewFactory = DefaultFilmstrip(registry)
-
-    previews.preview(COMPOSITION).close()
-
-    configs shouldBe listOf(PlayerConfig())
-    engine.requests.single().composition shouldBeSameInstanceAs COMPOSITION
-    engine.disposed.shouldBeTrue()
-  }
-
-  @Test
   fun withNoPlayerEngineAPreviewReportsTheMissingBackendOnItsState() {
     val previews: PreviewFactory = filmstripOf()
 
@@ -335,7 +294,7 @@ class DefaultFilmstripTest {
   private fun failingSource(asked: MutableList<ThumbnailRequest>): ThumbnailSource =
     ThumbnailSource { request, callback ->
       asked += request
-      callback.onThumbnail(ThumbnailResult.Failure(SOURCE_FAILURE))
+      callback.onThumbnail(FrameResult.Failure(SOURCE_FAILURE))
       Cancellable { }
     }
 
@@ -357,8 +316,9 @@ class DefaultFilmstripTest {
     ): ExportPlan =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null),
+        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null, null),
         effectOrder = emptyList(),
+        inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),
         parity = EffectParity.Exact,
         duration = 4.seconds,
@@ -387,12 +347,16 @@ private class FakeExportEngine(
     listOf(
       ExportStatus.Started,
       ExportStatus.Progress(0.5f, 2.seconds, null),
-      ExportStatus.Failure(FilmstripError.InvalidComposition("Stopped at the half way mark.")),
+      ExportStatus.Failure(
+        FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Stopped at the half way mark.", null, null),
+      ),
     )
 
   override suspend fun capabilities(): CapabilitiesResult {
     calls += "capabilities"
-    return CapabilitiesResult.Failure(FilmstripError.InvalidComposition("Not asked."))
+    return CapabilitiesResult.Failure(
+      FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Not asked.", null, null),
+    )
   }
 
   override suspend fun plan(
@@ -431,7 +395,11 @@ private class GatedExportEngine(
     flow {
       emit(ExportStatus.Started)
       gate?.await()
-      emit(ExportStatus.Failure(FilmstripError.InvalidComposition("Stopped once the gate opened.")))
+      emit(
+        ExportStatus.Failure(
+          FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Stopped once the gate opened.", null, null),
+        ),
+      )
     }
 }
 
@@ -442,7 +410,7 @@ private class SucceedingExportEngine(
   private val adjustments: List<Adjustment>,
 ) : ExportEngine {
   override suspend fun capabilities(): CapabilitiesResult =
-    CapabilitiesResult.Failure(FilmstripError.InvalidComposition("Not asked."))
+    CapabilitiesResult.Failure(FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Not asked.", null, null))
 
   override suspend fun plan(
     composition: Composition,

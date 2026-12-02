@@ -267,7 +267,7 @@ internal fun retagReport(
 private fun ColorInfo.described(): String {
   val space = if (colorSpace == C.COLOR_SPACE_BT601) ColorSpace.Bt601 else ColorSpace.Bt709
   val range = if (colorRange == C.COLOR_RANGE_FULL) "full" else "limited"
-  return "${space.name} at $range range"
+  return "$space at $range range"
 }
 
 private fun ColorInfo.isSdrBt709Limited(): Boolean =

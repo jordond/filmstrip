@@ -3,15 +3,16 @@ package dev.jordond.filmstrip.player.internal.thumbnail
 import android.graphics.Bitmap
 import android.os.HandlerThread
 import androidx.media3.inspector.frame.FrameExtractor
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.thumbnail.ThumbnailBatchCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -36,7 +37,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3ThumbnailRunTest {
-  private val delivered = mutableListOf<Pair<Int, ThumbnailResult>>()
+  private val delivered = mutableListOf<Pair<Int, FrameResult>>()
   private val run = Media3ThumbnailRun(ThumbnailBatchCallback { index, result -> delivered += index to result })
   private val thread = mockk<HandlerThread>(relaxed = true)
   private val extractor = mockk<FrameExtractor>(relaxed = true)
@@ -111,7 +112,7 @@ class Media3ThumbnailRunTest {
   fun `a live run hands each result on at its own index`() {
     val image = PlatformImage(mockk<Bitmap>(relaxed = true))
 
-    run.deliver(3, ThumbnailResult.Success(image, 2.seconds))
+    run.deliver(3, FrameResult.Success(image, 2.seconds))
 
     delivered.single().first shouldBe 3
     image.asBitmap().shouldNotBeNull()
@@ -123,8 +124,8 @@ class Media3ThumbnailRunTest {
     val image = PlatformImage(mockk<Bitmap>(relaxed = true))
     run.cancel()
 
-    run.deliver(0, ThumbnailResult.Success(image, 1.seconds))
-    run.deliver(1, ThumbnailResult.Failure(FAILURE))
+    run.deliver(0, FrameResult.Success(image, 1.seconds))
+    run.deliver(1, FrameResult.Failure(FAILURE))
 
     delivered shouldBe emptyList()
     image.asBitmap().shouldBeNull()
@@ -138,10 +139,16 @@ class Media3ThumbnailRunTest {
     run.failAll(group, offset = 4, error = FAILURE)
 
     delivered.map { it.first } shouldBe listOf(4, 5, 6)
-    delivered.forEach { (_, result) -> (result as ThumbnailResult.Failure).error shouldBe FAILURE }
+    delivered.forEach { (_, result) -> (result as FrameResult.Failure).error shouldBe FAILURE }
   }
 
   private companion object {
-    val FAILURE = FilmstripError.InvalidComposition("the group could not be read")
+    val FAILURE =
+      FilmstripError.InvalidComposition(
+        CompositionProblem.NoTracks,
+        "the group could not be read",
+        null,
+        null,
+      )
   }
 }

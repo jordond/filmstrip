@@ -237,22 +237,21 @@ internal fun Verdict.inertNotices(): List<InertNotice> = plan()?.inertNotices.or
 
 private fun Verdict.plan(): ExportPlan? =
   when (this) {
-    is Verdict.Capable -> plan
-    is Verdict.Degraded -> plan
+    is Verdict.Runnable -> plan
     is Verdict.Incapable -> withoutUnsupported?.plan
   }
 
 /**
  * What a failed lowering, or a step that throws while the preview draws, means to a player.
  *
- * A source that cannot be read or exported, a missing backend and a missing toolchain each keep their own meaning. A
- * platform failure, a full disk, an unwritable scratch file, a backgrounded app, a read stopped at its deadline and
- * overlays that could not be baked read as [PlaybackError.Underlying], keeping the platform's code where there is
- * one. Everything else is a composition the planner refused or an effect that could not draw, which reads as an
- * unsupported format whichever it was.
+ * A source that cannot be read or exported, a missing backend, a missing Context and a missing toolchain each keep
+ * their own meaning. A platform failure, a full disk, an unwritable scratch file, a backgrounded app, a read stopped at
+ * its deadline and overlays that could not be baked read as [PlaybackError.Underlying], keeping the platform's code
+ * where there is one. Everything else is a composition the planner refused or an effect that could not draw, which
+ * reads as an unsupported format whichever it was.
  */
 internal fun FilmstripError.toPlaybackError(): PlaybackError =
-  when (this) {
+  when (val arm = this) {
     is FilmstripError.SourceUnreadable -> {
       PlaybackError.SourceUnreadable(message)
     }
@@ -260,10 +259,13 @@ internal fun FilmstripError.toPlaybackError(): PlaybackError =
       PlaybackError.SourceNotExportable(message)
     }
     is FilmstripError.BackendMissing -> {
-      PlaybackError.BackendMissing(artifact, message)
+      PlaybackError.BackendMissing(arm.artifact, message)
+    }
+    is FilmstripError.ContextMissing -> {
+      PlaybackError.ContextMissing(message)
     }
     is FilmstripError.ToolchainMissing -> {
-      PlaybackError.DecoderUnavailable(message)
+      PlaybackError.ToolchainMissing(arm.tool, arm.foundVersion, message)
     }
     is FilmstripError.NoEncoder,
     is FilmstripError.UnsupportedResolution,
@@ -277,7 +279,7 @@ internal fun FilmstripError.toPlaybackError(): PlaybackError =
       PlaybackError.UnsupportedFormat(message)
     }
     is FilmstripError.Underlying -> {
-      PlaybackError.Underlying(platformCode, message)
+      PlaybackError.Underlying(arm.platformCode, message)
     }
     is FilmstripError.InterruptedByBackgrounding,
     is FilmstripError.InsufficientStorage,
@@ -285,6 +287,6 @@ internal fun FilmstripError.toPlaybackError(): PlaybackError =
     is FilmstripError.TimedOut,
     is FilmstripError.OverlayBakeFailed,
     -> {
-      PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, message)
+      PlaybackError.Underlying(null, message)
     }
   }

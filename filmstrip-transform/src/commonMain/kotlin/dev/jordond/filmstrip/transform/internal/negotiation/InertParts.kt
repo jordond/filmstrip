@@ -65,7 +65,7 @@ internal fun withoutInert(
   framing: Framing,
   streams: Streams,
 ): InertElision {
-  val windows = laidWindows(edit, ask) { return InertElision(edit, emptyList()) }
+  val windows = laidWindows(edit, ask) { _, _, _ -> return InertElision(edit, emptyList()) }
   val duration = windows.duration
   val laid =
     edit.tracks.mapIndexed { index, track ->

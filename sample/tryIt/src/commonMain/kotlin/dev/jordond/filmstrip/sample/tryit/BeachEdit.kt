@@ -118,8 +118,7 @@ internal fun writeExport(
 ): Flow<ExportStatus> =
   flow {
     when (val verdict = filmstrip.plan(edit, spec)) {
-      is Verdict.Capable -> emitAll(filmstrip.export(verdict.plan, sink))
-      is Verdict.Degraded -> emitAll(filmstrip.export(verdict.plan, sink))
+      is Verdict.Runnable -> emitAll(filmstrip.export(verdict.plan, sink))
       is Verdict.Incapable -> emit(ExportStatus.Failure(verdict.reasons))
     }
   }

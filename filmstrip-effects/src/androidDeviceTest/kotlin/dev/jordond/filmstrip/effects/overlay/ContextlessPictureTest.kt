@@ -1,11 +1,12 @@
 package dev.jordond.filmstrip.effects.overlay
 
-import dev.jordond.filmstrip.FilmstripContext
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.ImageSource
@@ -18,8 +19,8 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * What a `content://` overlay picture comes to when there is no Context to open its provider through.
  *
- * It is refused with [FilmstripContext.MISSING_CONTEXT], the message the other Android readers report for a missing
- * Context, rather than as a picture whose bytes could not be read. A `file` uri needs no Context and is unaffected.
+ * It fails with [FilmstripError.ContextMissing], as the other Android readers do, rather than as a picture whose bytes
+ * could not be read. A `file` uri needs no Context and is unaffected.
  */
 class ContextlessPictureTest {
   @Test
@@ -31,7 +32,7 @@ class ContextlessPictureTest {
     val resolved = with(BuiltInEffectResolver()) { overlay.toOverlay(read, PREVIEW, MAX_SIDE) }
 
     read.shouldBeInstanceOf<ContextlessPicture>()
-    resolved.shouldBeInstanceOf<EffectResolution.Unsupported>().message shouldBe FilmstripContext.MISSING_CONTEXT
+    resolved.shouldBeInstanceOf<EffectResolution.Failed>().error.shouldBeInstanceOf<FilmstripError.ContextMissing>()
   }
 
   @Test
@@ -53,6 +54,9 @@ class ContextlessPictureTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = TimeRange.of(Duration.ZERO, 1.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
   }
 }

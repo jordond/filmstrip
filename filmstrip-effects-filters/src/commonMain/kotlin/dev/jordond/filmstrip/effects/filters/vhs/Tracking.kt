@@ -9,9 +9,6 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Inside the band rows slide sideways, streaky noise rises, colour fades and the picture mixes toward black and white
  * snow. [Vhs.intensity] scales the slide, the noise and the snow, and at `0f` no band runs at all.
- *
- * The kinds are closed, so a `when` over a [Tracking] covers [Off], [Events] and [Rolling] and a new kind is a
- * breaking change.
  */
 public sealed interface Tracking {
   /**

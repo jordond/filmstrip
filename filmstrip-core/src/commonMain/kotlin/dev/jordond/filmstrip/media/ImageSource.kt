@@ -69,10 +69,22 @@ public sealed interface ImageSource {
  */
 @InternalFilmstripApi
 public fun ImageSource.describe(): String =
-  when (this) {
-    is ImageSource.Path -> path
-    is ImageSource.Uri -> if (uri.isLongDataUri()) "${uri.take(DATA_URI_HEAD)}... (${uri.length} characters)" else uri
-    is ImageSource.Bytes -> "bytes[${bytes.size}]"
+  when (val arm = this) {
+    is ImageSource.Path -> {
+      arm.path
+    }
+    is ImageSource.Uri -> {
+      if (arm.uri.isLongDataUri()) {
+        "${arm.uri.take(
+          DATA_URI_HEAD,
+        )}... (${arm.uri.length} characters)"
+      } else {
+        arm.uri
+      }
+    }
+    is ImageSource.Bytes -> {
+      "bytes[${arm.bytes.size}]"
+    }
   }
 
 private fun String.isLongDataUri(): Boolean = length > DATA_URI_HEAD && startsWith("data:", ignoreCase = true)

@@ -95,7 +95,7 @@ class AvItemObserversMediaTest {
     contractTest {
       val error = fixtureItem().playbackError().shouldBeInstanceOf<PlaybackError.Underlying>()
 
-      error.platformCode shouldBe PlaybackError.Underlying.NO_PLATFORM_CODE
+      error.platformCode shouldBe null
     }
 
   @Test
@@ -147,7 +147,7 @@ class AvItemObserversMediaTest {
     contractTest {
       val error = fixtureItem().stoppedShortError(null).shouldBeInstanceOf<PlaybackError.Underlying>()
 
-      error.platformCode shouldBe PlaybackError.Underlying.NO_PLATFORM_CODE
+      error.platformCode shouldBe null
     }
 
   @Test

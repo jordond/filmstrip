@@ -227,7 +227,7 @@ internal class StretchedAudio(
     if (!created) {
       throw AudioStretchFailure(
         FilmstripError.Underlying(
-          FilmstripError.Underlying.NO_PLATFORM_CODE,
+          null,
           "A clip's audio could not be rendered because $directory could not be created.",
         ),
       )
@@ -251,7 +251,7 @@ internal class StretchedAudio(
     return asset.tracksWithMediaType(AVMediaTypeAudio).firstOrNull() as? AVAssetTrack
       ?: throw AudioStretchFailure(
         FilmstripError.Underlying(
-          FilmstripError.Underlying.NO_PLATFORM_CODE,
+          null,
           "The rendered audio of ${render.clip.source.describe()} could not be read back.",
         ),
       )
@@ -471,7 +471,7 @@ private class BakedEffects(
       work()
     } catch (broken: Exception) {
       val reason = "$CLIP_EFFECTS_NOT_RUN ${broken.message ?: broken.toString()}"
-      throw AudioStretchFailure(FilmstripError.InvalidComposition(reason))
+      throw AudioStretchFailure(FilmstripError.Underlying(null, reason))
     }
 }
 
@@ -485,7 +485,7 @@ internal fun refused(
   code: Int?,
 ): FilmstripError =
   FilmstripError.Underlying(
-    code ?: FilmstripError.Underlying.NO_PLATFORM_CODE,
+    code,
     "AVAudioEngine could not stretch the audio of $source to its speed.",
   )
 

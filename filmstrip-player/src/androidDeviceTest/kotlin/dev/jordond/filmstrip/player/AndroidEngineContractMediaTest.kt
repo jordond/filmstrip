@@ -29,7 +29,6 @@ import dev.jordond.filmstrip.player.internal.toMediaMs
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -108,8 +107,6 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
         features shouldContain PlayerFeature.FrameStepping
         features shouldContain PlayerFeature.LiveParameterRedraw
         features shouldContain PlayerFeature.AudioMonitoring
-        // COMMAND_SET_SPEED_AND_PITCH is absent from CompositionPlayer's available set.
-        features shouldNotContain PlayerFeature.PlaybackSpeed
 
         // Read off the display rather than typed here, since the same engine is right to claim it
         // on a panel that shows HDR and wrong to claim it on one that does not.

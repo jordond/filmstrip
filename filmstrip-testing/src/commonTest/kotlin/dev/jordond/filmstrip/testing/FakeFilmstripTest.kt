@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.testing
 
 import dev.jordond.filmstrip.CapabilitiesResult
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.VideoCodec
@@ -113,8 +114,8 @@ class FakeFilmstripTest {
     runTest {
       val filmstrip = FakeFilmstrip(this)
       val composition = Composition(emptyList())
-      val late = FilmstripError.InvalidComposition("Past the end.")
-      val early = FilmstripError.InvalidComposition("Not yet.")
+      val late = FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Past the end.", null, null)
+      val early = FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Not yet.", null, null)
       filmstrip.onFrame = { _, at -> FrameResult.Failure(if (at > 5.seconds) late else early) }
 
       filmstrip.frame(composition, 2.seconds).shouldBeInstanceOf<FrameResult.Failure>().error shouldBe early
@@ -147,7 +148,17 @@ class FakeFilmstripTest {
       val filmstrip = FakeFilmstrip(this)
       var asked = 0
       filmstrip.onFrame =
-        { _, _ -> FrameResult.Failure(FilmstripError.InvalidComposition("Scripted.")).also { asked++ } }
+        {
+          _,
+          _,
+          ->
+          FrameResult
+            .Failure(
+              FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Scripted.", null, null),
+            ).also {
+              asked++
+            }
+        }
 
       val single = filmstrip.frame(Composition(emptyList()), Duration.ZERO, heightPx = 0)
       val several = filmstrip.frames(Composition(emptyList()), listOf(1.seconds, 2.seconds), heightPx = -1).toList()
@@ -170,7 +181,13 @@ class FakeFilmstripTest {
       val filmstrip = FakeFilmstrip(this)
       val composition = Composition(emptyList())
       val positions = listOf(4.seconds, 1.seconds, 9.seconds)
-      filmstrip.onFrame = { _, at -> FrameResult.Failure(FilmstripError.InvalidComposition("$at")) }
+      filmstrip.onFrame =
+        {
+          _,
+          at,
+          ->
+          FrameResult.Failure(FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "$at", null, null))
+        }
 
       val frames = filmstrip.frames(composition, positions, heightPx = 90).toList()
 
@@ -414,7 +431,7 @@ class FakeFilmstripTest {
           reasons =
             listOf(
               FilmstripError.NoEncoder(VideoCodec.Av1, "No AV1 encoder."),
-              FilmstripError.InvalidComposition("Nothing to export."),
+              FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "Nothing to export.", null, null),
             ),
         )
       filmstrip.onPlan = { _, _ -> verdict }
@@ -435,7 +452,7 @@ class FakeFilmstripTest {
       val flow = filmstrip.export(testExportPlan(), testMediaSink())
       val export = filmstrip.exports.single()
 
-      export.fail(FilmstripError.InvalidComposition("First run."))
+      export.fail(FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "First run.", null, null))
       flow.toList().size shouldBe 1
       export.succeed()
       val again = flow.toList()

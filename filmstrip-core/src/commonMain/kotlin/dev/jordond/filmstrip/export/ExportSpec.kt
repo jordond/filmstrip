@@ -16,7 +16,7 @@ import kotlin.time.Duration
  * @property heightPx The most the output can be tall, in pixels. Width follows from the composition's aspect. A height
  * below the composition's own scales it down, and one at or above it keeps the composition's height, so a frame is
  * never scaled up. A composition framed by a still or by an [dev.jordond.filmstrip.edit.OutputFrame.Fixed] takes this
- * height as it is, up or down. Null keeps the composition's own height. A height of zero or less is refused. The
+ * height as it is, up or down. Null keeps the composition's own height, and it is positive otherwise. The
  * composition's own frame is the one its [dev.jordond.filmstrip.edit.Composition.frame] sets, then the composition's
  * geometry. A height here alone does not make that frame independent of the first clip, because it never scales up, so
  * use `OutputFrame.Fixed` for one size whichever clip is first.
@@ -25,7 +25,7 @@ import kotlin.time.Duration
  * Setting both this and [bitrate] is refused. Either one also blocks a stream copy.
  * @property videoCodec The codec to encode video with.
  * @property audioCodec The codec to encode audio with.
- * @property frameRate Output frame rate, or null to keep the source's. A rate of zero or less is refused.
+ * @property frameRate Output frame rate, or null to keep the source's. Positive when set.
  * @property hdr What to do about high dynamic range.
  * @property strict Fail rather than accept a fallback. False by default: fall back, and report every adjustment. Set it
  * when a byte budget or a codec requirement is non-negotiable. A tone map on a curve that departs from the one the
@@ -36,7 +36,8 @@ import kotlin.time.Duration
  * @property keyFrameInterval The longest the encoder goes between two key frames, or null for one second. A shorter
  * interval makes seeking in the written file cheaper and the file larger. It rounds to a whole number of frames, and
  * [OutputFormat.keyFrameSpacing] says how many. A stream copy keeps the source's own key frames, so the interval
- * neither applies to one nor blocks it. An interval of zero or less is refused.
+ * neither applies to one nor blocks it. Positive when set.
+ * @throws IllegalArgumentException when [heightPx], [frameRate] or [keyFrameInterval] is set to zero or less.
  */
 @Poko
 public class ExportSpec(
@@ -50,6 +51,72 @@ public class ExportSpec(
   public val strict: Boolean = false,
   public val keyFrameInterval: Duration? = null,
 ) {
+  init {
+    require(heightPx == null || heightPx > 0) { "An export height has to be positive or null, got $heightPx." }
+    require(frameRate == null || frameRate > 0) { "An export frame rate has to be positive or null, got $frameRate." }
+    require(keyFrameInterval == null || keyFrameInterval > Duration.ZERO) {
+      "A key frame interval has to be positive or null, got $keyFrameInterval."
+    }
+  }
+
+  /**
+   * A copy at most [heightPx] tall, or at the composition's own height when null.
+   */
+  public fun withHeightPx(heightPx: Int?): ExportSpec = copy(heightPx = heightPx)
+
+  /**
+   * A copy aiming for [bitrate], or letting filmstrip pick one from the quality tier when null.
+   */
+  public fun withBitrate(bitrate: Bitrate?): ExportSpec = copy(bitrate = bitrate)
+
+  /**
+   * A copy at a different quality tier, or the default tier when null.
+   */
+  public fun withQuality(quality: VideoQuality?): ExportSpec = copy(quality = quality)
+
+  /**
+   * A copy that encodes video with [videoCodec].
+   */
+  public fun withVideoCodec(videoCodec: VideoCodec): ExportSpec = copy(videoCodec = videoCodec)
+
+  /**
+   * A copy that encodes audio with [audioCodec].
+   */
+  public fun withAudioCodec(audioCodec: AudioCodec): ExportSpec = copy(audioCodec = audioCodec)
+
+  /**
+   * A copy at a different frame rate, or the source's own when null.
+   */
+  public fun withFrameRate(frameRate: Int?): ExportSpec = copy(frameRate = frameRate)
+
+  /**
+   * A copy that handles high dynamic range with [hdr].
+   */
+  public fun withHdr(hdr: HdrMode): ExportSpec = copy(hdr = hdr)
+
+  /**
+   * A copy that fails rather than falls back when [strict] is true.
+   */
+  public fun withStrict(strict: Boolean): ExportSpec = copy(strict = strict)
+
+  /**
+   * A copy with a different longest gap between key frames, or one second when null.
+   */
+  public fun withKeyFrameInterval(keyFrameInterval: Duration?): ExportSpec = copy(keyFrameInterval = keyFrameInterval)
+
+  private fun copy(
+    heightPx: Int? = this.heightPx,
+    bitrate: Bitrate? = this.bitrate,
+    quality: VideoQuality? = this.quality,
+    videoCodec: VideoCodec = this.videoCodec,
+    audioCodec: AudioCodec = this.audioCodec,
+    frameRate: Int? = this.frameRate,
+    hdr: HdrMode = this.hdr,
+    strict: Boolean = this.strict,
+    keyFrameInterval: Duration? = this.keyFrameInterval,
+  ): ExportSpec =
+    ExportSpec(heightPx, bitrate, quality, videoCodec, audioCodec, frameRate, hdr, strict, keyFrameInterval)
+
   public companion object {
     /**
      * A preset for sharing online. It asks for at most 1080p at 4 Mbps in H.264, tone mapped to SDR. Audio codec and

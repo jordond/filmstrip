@@ -38,6 +38,7 @@ import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.regionAverage
 import dev.jordond.filmstrip.ffmpeg.support.taggedJpeg
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -273,6 +274,9 @@ class FfmpegOverlayOrientationMediaTest {
       hdrTransfer = null,
       frameRate = RATE,
       span = TimeRange.of(Duration.ZERO, 2.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   private fun decodedArgb(bytes: ByteArray): IntArray {

@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.Cancellable
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewFrameReadback
@@ -52,7 +51,7 @@ internal class BrowserFrameReadback(
           try {
             when (val frame = held(position) ?: target.frameAt(position)) {
               null -> {
-                ReadbackResult.Failure(FilmstripError.InvalidComposition(NO_READBACK_FRAME).toPlaybackError())
+                ReadbackResult.Failure(PlaybackError.Underlying(null, NO_READBACK_FRAME))
               }
               else -> {
                 ReadbackResult.Success(
@@ -75,7 +74,7 @@ internal class BrowserFrameReadback(
           ) {
             ReadbackResult.Failure(
               PlaybackError.Underlying(
-                PlaybackError.Underlying.NO_PLATFORM_CODE,
+                null,
                 broken.message ?: broken.toString(),
               ),
             )
@@ -101,7 +100,7 @@ internal class BrowserFrameReadback(
     return try {
       val read =
         target.codesAt(position)
-          ?: return HdrPreviewResult.Failure(FilmstripError.InvalidComposition(NO_READBACK_FRAME).toPlaybackError())
+          ?: return HdrPreviewResult.Failure(PlaybackError.Underlying(null, NO_READBACK_FRAME))
       HdrPreviewResult.Success(HdrPreviewFrame(read.codes, read.size, read.presentationTime, read.transfer))
     } catch (cancelled: CancellationException) {
       throw cancelled
@@ -109,7 +108,7 @@ internal class BrowserFrameReadback(
       @Suppress("TooGenericExceptionCaught") broken: Throwable,
     ) {
       HdrPreviewResult.Failure(
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+        PlaybackError.Underlying(null, broken.message ?: broken.toString()),
       )
     }
   }

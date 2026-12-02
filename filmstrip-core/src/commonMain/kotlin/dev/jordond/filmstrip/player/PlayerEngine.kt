@@ -124,7 +124,22 @@ public fun interface PlayerEngineFactory {
 public class PlayerConfig(
   public val qualityPolicy: PreviewQualityPolicy = PreviewQualityPolicy.Full,
   public val exportSpec: ExportSpec = ExportSpec(),
-)
+) {
+  /**
+   * A copy that trades preview quality for speed by [qualityPolicy].
+   */
+  public fun withQualityPolicy(qualityPolicy: PreviewQualityPolicy): PlayerConfig = copy(qualityPolicy = qualityPolicy)
+
+  /**
+   * A copy that previews the export [exportSpec] describes.
+   */
+  public fun withExportSpec(exportSpec: ExportSpec): PlayerConfig = copy(exportSpec = exportSpec)
+
+  private fun copy(
+    qualityPolicy: PreviewQualityPolicy = this.qualityPolicy,
+    exportSpec: ExportSpec = this.exportSpec,
+  ): PlayerConfig = PlayerConfig(qualityPolicy, exportSpec)
+}
 
 /**
  * What to load, and how.
@@ -141,7 +156,28 @@ public class SetCompositionRequest(
   public val composition: Composition,
   public val startAt: Duration? = null,
   public val playWhenReady: Boolean = false,
-)
+) {
+  /**
+   * A copy that loads [composition].
+   */
+  public fun withComposition(composition: Composition): SetCompositionRequest = copy(composition = composition)
+
+  /**
+   * A copy that starts at [startAt], or holds the current position when null.
+   */
+  public fun withStartAt(startAt: Duration?): SetCompositionRequest = copy(startAt = startAt)
+
+  /**
+   * A copy that starts playing once presentable when [playWhenReady] is true.
+   */
+  public fun withPlayWhenReady(playWhenReady: Boolean): SetCompositionRequest = copy(playWhenReady = playWhenReady)
+
+  private fun copy(
+    composition: Composition = this.composition,
+    startAt: Duration? = this.startAt,
+    playWhenReady: Boolean = this.playWhenReady,
+  ): SetCompositionRequest = SetCompositionRequest(composition, startAt, playWhenReady)
+}
 
 /**
  * Receives the outcome of one [PlayerEngine.setComposition].

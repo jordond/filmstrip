@@ -17,7 +17,7 @@ internal suspend fun MediaSource.Bytes.cached(): Cached =
     val context =
       FilmstripContext.get()
         ?: return@withContext Cached.Failed(
-          FilmstripError.SourceUnreadable(source = describe(), message = FilmstripContext.MISSING_CONTEXT),
+          FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT),
         )
 
     try {
@@ -36,6 +36,6 @@ internal sealed interface Cached {
   ) : Cached
 
   class Failed(
-    val error: FilmstripError.SourceUnreadable,
+    val error: FilmstripError,
   ) : Cached
 }

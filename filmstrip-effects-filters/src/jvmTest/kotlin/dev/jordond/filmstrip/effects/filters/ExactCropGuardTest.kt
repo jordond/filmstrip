@@ -121,6 +121,8 @@ class ExactCropGuardTest {
         frameRate = 30f,
         span = TimeRange.of(0.seconds, 2.seconds),
         opaque = opaque,
+        previewClock = null,
+        storedSize = frame,
       )
     val resolution = FilterEffectResolver().resolve(spec, CAPABILITIES, attributes)
     resolution.shouldBeInstanceOf<EffectResolution.Resolved>()

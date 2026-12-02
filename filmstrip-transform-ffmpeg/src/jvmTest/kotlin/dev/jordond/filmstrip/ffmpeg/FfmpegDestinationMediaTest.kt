@@ -141,7 +141,7 @@ class FfmpegDestinationMediaTest {
       val statuses = engine.export(planned(engine, clipOf(fixture.landscape)), MediaSink.of(File(root, "out.mp4").path))
 
       val failure = failureOf(statuses.toList()).shouldBeInstanceOf<FilmstripError.Underlying>()
-      failure.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+      failure.platformCode shouldBe null
       runtime.streamSpawns shouldBe 0
     }
 
@@ -159,7 +159,7 @@ class FfmpegDestinationMediaTest {
           .shouldBeInstanceOf<PreviewStreamResult.Refused>()
           .error
           .shouldBeInstanceOf<FilmstripError.Underlying>()
-      failure.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+      failure.platformCode shouldBe null
     }
 
   private fun clipOf(file: File): Composition = compositionOf { clip(MediaSource.of(file.absolutePath)) }

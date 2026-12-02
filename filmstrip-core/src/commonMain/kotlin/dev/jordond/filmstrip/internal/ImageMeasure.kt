@@ -45,6 +45,15 @@ internal sealed interface ImageMeasurement {
   class Unreadable(
     val reason: String = UNREADABLE,
   ) : ImageMeasurement
+
+  /**
+   * The image was not read for a reason that is not about the image, such as an Android build with no Context.
+   *
+   * @property error What the probe fails with.
+   */
+  class Refused(
+    val error: FilmstripError,
+  ) : ImageMeasurement
 }
 
 /**
@@ -61,6 +70,9 @@ internal suspend fun probeImage(source: MediaSource.Image): ProbeResult {
       }
       is ImageMeasurement.Unreadable -> {
         return ProbeResult.Failure(FilmstripError.SourceUnreadable(source.describe(), measurement.reason))
+      }
+      is ImageMeasurement.Refused -> {
+        return ProbeResult.Failure(measurement.error)
       }
     }
 

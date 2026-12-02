@@ -51,8 +51,7 @@ val composition = compositionOf {
 }
 
 val plan = when (val verdict = filmstrip.plan(composition, ExportSpec.Upload)) {
-  is Verdict.Capable -> verdict.plan
-  is Verdict.Degraded -> verdict.plan
+  is Verdict.Runnable -> verdict.plan
   is Verdict.Incapable -> error("Can't export on this device: ${verdict.reasons}")
 }
 

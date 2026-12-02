@@ -28,7 +28,7 @@ internal suspend inline fun <P> lowerThumbnail(
   ) {
     PlanResult.Refused(
       FilmstripError.Underlying(
-        FilmstripError.Underlying.NO_PLATFORM_CODE,
+        null,
         broken.message ?: broken.toString(),
       ),
     )

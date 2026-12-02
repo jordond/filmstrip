@@ -466,7 +466,7 @@ internal class AvPlayerEngine(
     try {
       withContext(Dispatchers.IO) { lower(next) } to null
     } catch (refused: AvLoweringFailure) {
-      null to FilmstripError.InvalidComposition(refused.reason).toPlaybackError()
+      null to refused.error.toPlaybackError()
     } catch (failure: MediaBytesFileFailure) {
       null to FilmstripError.SourceUnreadable(failure.source, failure.message).toPlaybackError()
     }

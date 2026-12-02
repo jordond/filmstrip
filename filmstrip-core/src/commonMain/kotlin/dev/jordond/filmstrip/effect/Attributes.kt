@@ -53,9 +53,9 @@ public class Attributes
     public val hdrTransfer: HdrTransfer?,
     public val frameRate: Float?,
     public val span: TimeRange,
-    public val storedSize: Size = inputSize,
-    @property:InternalFilmstripApi public val opaque: NormalizedRect? = NormalizedRect.Full,
-    public val previewClock: PreviewClock? = null,
+    public val storedSize: Size,
+    @property:InternalFilmstripApi public val opaque: NormalizedRect?,
+    public val previewClock: PreviewClock?,
   ) {
     override fun toString(): String = "Attributes($inputSize -> $outputSize)"
   }

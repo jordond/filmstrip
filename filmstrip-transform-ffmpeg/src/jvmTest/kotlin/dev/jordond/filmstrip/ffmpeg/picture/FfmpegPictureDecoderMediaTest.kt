@@ -27,6 +27,7 @@ import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.orientedJpeg
 import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
@@ -372,6 +373,9 @@ class FfmpegPictureDecoderMediaTest {
         hdrTransfer = HdrTransfer.Pq,
         frameRate = 30f,
         span = TimeRange.of(Duration.ZERO, 2.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
     val sdrAttributes =
       Attributes(
@@ -382,6 +386,9 @@ class FfmpegPictureDecoderMediaTest {
         hdrTransfer = null,
         frameRate = 30f,
         span = TimeRange.of(Duration.ZERO, 2.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
     val posix = !System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
     const val SHORT_TIMEOUT = 1_500L

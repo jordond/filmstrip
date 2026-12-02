@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.FilmstripComponents
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.capability.FidelityNote
 import dev.jordond.filmstrip.capability.OutputProperty
@@ -65,7 +64,7 @@ internal open class BrowserPreviewPlanner(
         composition.audio == AudioSpec.AudioOnly -> NO_AUDIO_DECODER.takeUnless { browserCanDecodeAudio() }
         else -> NO_VIDEO_DECODER.takeUnless { browserCanDecodeVideo() }
       }
-    missingDecoder?.let { return PlanResult.Refused(FilmstripError.InvalidComposition(it).toPlaybackError()) }
+    missingDecoder?.let { return PlanResult.Refused(PlaybackError.DecoderUnavailable(it)) }
     // What the preview says about the grade follows the grade the plan settles on, so the notes go on once it has.
     return when (
       val result =

@@ -150,7 +150,17 @@ internal fun ByteView.configurationOf(
     when (codec) {
       CodecKind.Av1 -> AV1C
       CodecKind.Hevc -> HVCC
-      else -> return null
+      CodecKind.H264,
+      CodecKind.Vp8,
+      CodecKind.Vp9,
+      CodecKind.Aac,
+      CodecKind.Opus,
+      CodecKind.Vorbis,
+      CodecKind.Flac,
+      CodecKind.Mp3,
+      CodecKind.Pcm,
+      CodecKind.Other,
+      -> return null
     }
   for (ipma in ipmas) {
     within(ipma.end).forEachAssociation(ipma) { associated, index ->

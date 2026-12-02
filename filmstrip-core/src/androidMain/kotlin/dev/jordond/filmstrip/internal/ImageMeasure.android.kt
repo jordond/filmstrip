@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.media.ExifInterface
 import android.net.Uri
 import dev.jordond.filmstrip.FilmstripContext
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.ImageSource
@@ -26,8 +27,15 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
   withContext(Dispatchers.IO) {
     val bounds =
       when (val opened = image.open()) {
-        is Opened.Refused -> return@withContext ImageMeasurement.Unreadable(opened.reason)
-        is Opened.Stream -> opened.stream.use { it.readBounds() } ?: return@withContext ImageMeasurement.Unreadable()
+        is Opened.Refused -> {
+          return@withContext ImageMeasurement.Unreadable(opened.reason)
+        }
+        Opened.ContextMissing -> {
+          return@withContext ImageMeasurement.Refused(FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT))
+        }
+        is Opened.Stream -> {
+          opened.stream.use { it.readBounds() } ?: return@withContext ImageMeasurement.Unreadable()
+        }
       }
     val hasAlpha = (image.open() as? Opened.Stream)?.stream?.use { it.readHeader() }?.let(::imageHasAlphaOf) ?: false
     val orientation = (image.open() as? Opened.Stream)?.stream?.use { it.readOrientation() } ?: EXIF_ORIENTATION_NORMAL
@@ -75,16 +83,16 @@ private fun InputStream.readOrientation(): Int =
 private fun ImageSource.open(): Opened {
   val stream =
     try {
-      when (this) {
+      when (val arm = this) {
         is ImageSource.Path -> {
-          File(path).takeIf { it.isFile }?.let(::FileInputStream)
+          File(arm.path).takeIf { it.isFile }?.let(::FileInputStream)
         }
         is ImageSource.Uri -> {
-          val context = FilmstripContext.get() ?: return Opened.Refused(FilmstripContext.MISSING_CONTEXT)
-          context.contentResolver.openInputStream(Uri.parse(uri))
+          val context = FilmstripContext.get() ?: return Opened.ContextMissing
+          context.contentResolver.openInputStream(Uri.parse(arm.uri))
         }
         is ImageSource.Bytes -> {
-          ByteArrayInputStream(bytes)
+          ByteArrayInputStream(arm.bytes)
         }
       }
     } catch (unreadable: IOException) {
@@ -109,6 +117,8 @@ private sealed interface Opened {
   class Refused(
     val reason: String,
   ) : Opened
+
+  data object ContextMissing : Opened
 }
 
 private const val READ_DENIED = "Reading the image was denied."

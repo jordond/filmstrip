@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.capability.AudioEncoderCapability
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.transform.internal.FakeResolver
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -76,7 +77,7 @@ class AudioFormatTest {
       .shouldBeInstanceOf<Verdict.Incapable>()
       .reasons
       .single()
-      .shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+      .shouldBeRefusedFor(CompositionProblem.NothingToEncode)
   }
 
   @Test

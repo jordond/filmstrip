@@ -287,6 +287,9 @@ class FfmpegAnimatedPictureMediaTest {
       hdrTransfer = null,
       frameRate = 30f,
       span = TimeRange.of(Duration.ZERO, CLIP_LENGTH),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   private fun overlayOf(bytes: ByteArray): ImageOverlay =

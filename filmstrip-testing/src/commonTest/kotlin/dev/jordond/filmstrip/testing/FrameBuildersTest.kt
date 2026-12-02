@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.testing
 
-import dev.jordond.filmstrip.media.ColorSpace
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
@@ -12,7 +11,6 @@ class FrameBuildersTest {
     val frame = testFrame(at = 2.seconds, widthPx = 4, heightPx = 2)
 
     frame.presentationTime shouldBe 2.seconds
-    frame.colorSpace shouldBe ColorSpace.Bt709
     frame.image.widthPx shouldBe 4
     frame.image.heightPx shouldBe 2
     val pixels = frame.image.toRgba8888().toList()

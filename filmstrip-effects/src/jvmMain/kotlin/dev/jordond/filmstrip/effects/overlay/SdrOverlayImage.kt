@@ -280,9 +280,9 @@ private inline fun oneFrameOf(
 // pattern.
 private fun ImageSource.extensionOf(): String {
   val path =
-    when (this) {
-      is ImageSource.Path -> path
-      is ImageSource.Uri -> filePathOf(uri).orEmpty()
+    when (val arm = this) {
+      is ImageSource.Path -> arm.path
+      is ImageSource.Uri -> filePathOf(arm.uri).orEmpty()
       is ImageSource.Bytes -> ""
     }
   val extension = File(path).extension
@@ -301,10 +301,10 @@ internal fun ImageSource.encodedBytes(): ByteArray? = encodedRead().bytes
 // materialises it to. Bytes are held by the caller already, so they are not read at all.
 internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): HeldBytes {
   val path =
-    when (this) {
-      is ImageSource.Path -> path
-      is ImageSource.Uri -> filePathOf(uri)
-      is ImageSource.Bytes -> return HeldBytes(bytes)
+    when (val arm = this) {
+      is ImageSource.Path -> arm.path
+      is ImageSource.Uri -> filePathOf(arm.uri)
+      is ImageSource.Bytes -> return HeldBytes(arm.bytes)
     }
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   return try {

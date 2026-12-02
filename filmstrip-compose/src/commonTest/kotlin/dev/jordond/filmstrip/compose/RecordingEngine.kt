@@ -141,8 +141,8 @@ internal class RecordingEngine(
   }
 
   companion object {
-    val READY: PlayerState = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH)
-    val PREPARING: PlayerState = PlayerState(PlaybackStatus.Preparing, false, false, false, null)
+    val READY: PlayerState = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH, shuttleRate = null)
+    val PREPARING: PlayerState = PlayerState(PlaybackStatus.Preparing, false, false, false, null, shuttleRate = null)
   }
 }
 
@@ -172,4 +172,5 @@ internal fun previewInfo(outputSize: Size): PreviewInfo =
     parity = EffectParity.Exact,
     parityNotes = emptyList(),
     fidelity = emptyList(),
+    inertNotices = emptyList(),
   )

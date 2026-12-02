@@ -176,6 +176,7 @@ class X265ParamsTest {
           bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30),
           frameRate = 30,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       videoEncoder = encoder,
       duration = 2.seconds,

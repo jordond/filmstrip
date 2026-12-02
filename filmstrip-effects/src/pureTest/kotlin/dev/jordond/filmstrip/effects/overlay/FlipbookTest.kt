@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.Attributes
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FramePlays
@@ -117,5 +118,8 @@ class FlipbookTest {
       hdrTransfer = null,
       frameRate = frameRate,
       span = TimeRange.of(Duration.ZERO, 10.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = Size(1280, 720),
     )
 }

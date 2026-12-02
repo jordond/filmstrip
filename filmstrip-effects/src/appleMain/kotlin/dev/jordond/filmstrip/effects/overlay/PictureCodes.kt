@@ -73,10 +73,10 @@ internal fun ImageSource.encoded(): ByteArray? = encodedRead().bytes
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): HeldBytes {
   val url =
-    when (this) {
-      is ImageSource.Path -> NSURL.fileURLWithPath(path)
-      is ImageSource.Uri -> NSURL.URLWithString(uri)
-      is ImageSource.Bytes -> return HeldBytes(bytes)
+    when (val arm = this) {
+      is ImageSource.Path -> NSURL.fileURLWithPath(arm.path)
+      is ImageSource.Uri -> NSURL.URLWithString(arm.uri)
+      is ImageSource.Bytes -> return HeldBytes(arm.bytes)
     } ?: return HeldBytes(null)
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   if ((url.fileLength() ?: 0L) > ceiling) return tooLarge

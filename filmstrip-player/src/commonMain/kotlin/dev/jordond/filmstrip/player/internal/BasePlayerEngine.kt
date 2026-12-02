@@ -351,7 +351,7 @@ public abstract class BasePlayerEngine(
   }
 
   final override fun beginShuttle(rate: Float) {
-    requireShuttleRate(rate)
+    val rate = shuttleRateOf(rate) ?: return
     if (isReleased || !features.supports(PlayerFeature.Shuttle)) return
     if (status != PlaybackStatus.Ready && status != PlaybackStatus.Ended) return
     if (shuttleBounds() == null) return

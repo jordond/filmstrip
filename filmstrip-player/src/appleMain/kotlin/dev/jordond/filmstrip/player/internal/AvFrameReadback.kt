@@ -121,7 +121,7 @@ internal class AvFrameReadback(
           ) {
             ReadbackResult.Failure(
               PlaybackError.Underlying(
-                PlaybackError.Underlying.NO_PLATFORM_CODE,
+                null,
                 broken.message ?: broken.toString(),
               ),
             )
@@ -145,7 +145,7 @@ internal class AvFrameReadback(
         val stalled =
           ReadbackResult.Failure(
             PlaybackError.Underlying(
-              PlaybackError.Underlying.NO_PLATFORM_CODE,
+              null,
               stalledReadbackMessage(position, deadline),
             ),
           )
@@ -195,7 +195,7 @@ internal class AvFrameReadback(
     if (result != AVAssetImageGeneratorSucceeded || image == null) {
       val reason = error?.localizedDescription ?: "the generator returned no frame"
       return ReadbackResult.Failure(
-        PlaybackError.Underlying(error?.code?.toInt() ?: PlaybackError.Underlying.NO_PLATFORM_CODE, reason),
+        PlaybackError.Underlying(error?.code?.toInt(), reason),
       )
     }
 

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.player.PlaybackError.Underlying.Companion.NO_PLATFORM_CODE
 import kotlin.time.Duration
 
 /**
@@ -33,7 +32,7 @@ public class PlayerState
     public val isStalled: Boolean,
     public val isSeeking: Boolean,
     public val duration: Duration?,
-    public val shuttleRate: Float? = null,
+    public val shuttleRate: Float?,
   ) {
     /**
      * Strictly playing: ready, wanted, and not stalled.
@@ -63,7 +62,7 @@ public class PlayerState
       /**
        * Idle, not wanted, not stalled, not seeking, no duration, no shuttle.
        */
-      public val Initial: PlayerState = PlayerState(PlaybackStatus.Idle, false, false, false, null)
+      public val Initial: PlayerState = PlayerState(PlaybackStatus.Idle, false, false, false, null, shuttleRate = null)
     }
   }
 
@@ -124,12 +123,22 @@ public sealed interface PlaybackError {
   public val message: String
 
   /**
+   * A stable name for this arm in lowercase snake case, the same on [dev.jordond.filmstrip.FilmstripError] where an
+   * arm means the same thing.
+   *
+   * It is what an `else` branch logs, since a minifier can rename the class.
+   */
+  public val code: String
+
+  /**
    * The source could not be opened or read.
    */
   @Poko
   public class SourceUnreadable(
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "source_unreadable"
+  }
 
   /**
    * The preview cannot be played here.
@@ -140,7 +149,9 @@ public sealed interface PlaybackError {
   @Poko
   public class UnsupportedFormat(
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "unsupported_format"
+  }
 
   /**
    * No decoder was available, or every decode session was already taken.
@@ -148,7 +159,9 @@ public sealed interface PlaybackError {
   @Poko
   public class DecoderUnavailable(
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "decoder_unavailable"
+  }
 
   /**
    * The source is DRM-protected. It cannot be previewed with effects applied, and it cannot be
@@ -157,7 +170,9 @@ public sealed interface PlaybackError {
   @Poko
   public class SourceNotExportable(
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "source_not_exportable"
+  }
 
   /**
    * A backend the preview needs was not registered.
@@ -171,25 +186,46 @@ public sealed interface PlaybackError {
   public class BackendMissing(
     public val artifact: String,
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "backend_missing"
+  }
+
+  /**
+   * An external program the preview drives was not found, is too old to use, or was built without a part the edit
+   * needs.
+   *
+   * @property tool The program that is missing, such as `ffmpeg`.
+   * @property foundVersion What was found, when something was found but was unusable. Null when nothing was found.
+   */
+  @Poko
+  public class ToolchainMissing(
+    public val tool: String,
+    public val foundVersion: String?,
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "toolchain_missing"
+  }
+
+  /**
+   * Android only: the preview needed the application `Context` and none was installed.
+   */
+  @Poko
+  public class ContextMissing(
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "context_missing"
+  }
 
   /**
    * A platform failure filmstrip could not classify.
    *
-   * @property platformCode The platform's own error code, or [NO_PLATFORM_CODE] when the platform
-   *   gave none.
+   * @property platformCode The platform's own error code, or null when it gave none.
    */
   @Poko
   public class Underlying(
-    public val platformCode: Int,
+    public val platformCode: Int?,
     override val message: String,
   ) : PlaybackError {
-    public companion object {
-      /**
-       * Sentinel for [platformCode] when the platform reported no numeric code, the same one
-       * [FilmstripError.Underlying] carries.
-       */
-      public const val NO_PLATFORM_CODE: Int = FilmstripError.Underlying.NO_PLATFORM_CODE
-    }
+    override val code: String get() = "underlying"
   }
 }

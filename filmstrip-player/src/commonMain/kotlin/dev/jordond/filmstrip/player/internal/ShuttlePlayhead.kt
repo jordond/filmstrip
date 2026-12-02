@@ -4,7 +4,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.player.ShuttleEdge
-import kotlin.math.abs
 import kotlin.time.Duration
 
 /**
@@ -24,15 +23,13 @@ internal data class ShuttlePlayhead(
 )
 
 /**
- * Checks a rate handed to a shuttle.
+ * Reads a rate handed to a shuttle as the rate it runs at.
  *
- * @throws IllegalArgumentException when [rate] is zero, not finite, or larger in magnitude than [MAX_SHUTTLE_RATE].
+ * A rate larger in magnitude than [MAX_SHUTTLE_RATE] is clamped to it, keeping its direction. Zero and a rate that is
+ * not finite have no nearest rate, so they give null and the call is ignored.
  */
-internal fun requireShuttleRate(rate: Float) {
-  require(rate.isFinite() && rate != 0f && abs(rate) <= MAX_SHUTTLE_RATE) {
-    "A shuttle rate is finite, not zero and at most $MAX_SHUTTLE_RATE in either direction, got $rate"
-  }
-}
+internal fun shuttleRateOf(rate: Float): Float? =
+  if (rate.isFinite() && rate != 0f) rate.coerceIn(-MAX_SHUTTLE_RATE, MAX_SHUTTLE_RATE) else null
 
 /**
  * Computes a shuttle's playhead, [elapsed] after it set off from [origin] at [rate].
@@ -42,7 +39,7 @@ internal fun requireShuttleRate(rate: Float) {
  * bound behind it never is, so a shuttle leaving an edge reads as moving.
  *
  * @param origin Where the playhead was when the shuttle began or was last re-based.
- * @param rate Composition seconds per second, as [requireShuttleRate] accepts.
+ * @param rate Composition seconds per second, as [shuttleRateOf] gives it.
  * @param elapsed Wall time since [origin] was taken.
  * @param bounds The times of the first and last frames the shuttle may show, as [shuttleBoundsOf] gives them.
  */

@@ -1,10 +1,9 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
-import dev.jordond.filmstrip.edit.OutputFrame.Aspect
-import dev.jordond.filmstrip.edit.OutputFrame.Fixed
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -35,13 +34,19 @@ internal fun framingOf(
   val firstClip = primary.clips.first()
   val frameClip = frameClipOf(primary, ask.infos)
   val firstVideo =
-    ask.infos.getValue(frameClip.source).video ?: return Phase.Refused(invalid(NO_PRIMARY_VIDEO))
+    ask.infos.getValue(frameClip.source).video
+      ?: return Phase.Refused(invalid(CompositionProblem.NoPrimaryVideo, NO_PRIMARY_VIDEO, trackIndex = 0))
   val inputFrame = checkNotNull(frameOf(edit, ask.infos))
 
   val compositionGeometry = edit.effects.filter { it.stage == EffectStage.Geometry }
   val natural = measuredThrough(inputFrame, listOf(compositionGeometry))
   val framedByStill = frameClip.source.heldFor != null
-  val heightPx = effectiveHeight(ask.spec.heightPx, natural.size.height, framedByStill || edit.frame is Fixed)
+  val heightPx =
+    effectiveHeight(
+      ask.spec.heightPx,
+      natural.size.height,
+      framedByStill || edit.frame is OutputFrame.Fixed,
+    )
 
   return Phase.Next(
     Framing(
@@ -70,8 +75,8 @@ internal fun frameOf(
   infos: Map<MediaSource, MediaInfo>,
 ): MeasuredFrame? =
   when (val frame = edit.frame) {
-    is Fixed -> MeasuredFrame(frame.size)
-    is Aspect -> autoFrameOf(edit, infos)?.let { frameAfter(Crop(frame.aspect, Fit.Contain), it) }
+    is OutputFrame.Fixed -> MeasuredFrame(frame.size)
+    is OutputFrame.Aspect -> autoFrameOf(edit, infos)?.let { frameAfter(Crop(frame.aspect, Fit.Contain), it) }
     OutputFrame.Auto -> autoFrameOf(edit, infos)
   }
 

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.thumbnail
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.media.FrameResult
 
 /**
  * Walks a run of requests through [request] one at a time, which is what
@@ -67,10 +68,10 @@ internal class SerialThumbnailRun(
 
   private fun deliver(
     index: Int,
-    result: ThumbnailResult,
+    result: FrameResult,
   ) {
     if (cancelled) {
-      (result as? ThumbnailResult.Success)?.image?.close()
+      (result as? FrameResult.Success)?.image?.close()
       return
     }
 

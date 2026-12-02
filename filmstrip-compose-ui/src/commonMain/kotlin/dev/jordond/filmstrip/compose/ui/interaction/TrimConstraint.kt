@@ -8,7 +8,7 @@ import kotlin.time.Duration
 /**
  * Which end of a trim a gesture is moving.
  *
- * A closed type: both ends of a range is all there is.
+ * Both ends of a range is all there is.
  */
 public enum class TrimHandle {
   /**
@@ -25,7 +25,7 @@ public enum class TrimHandle {
 /**
  * What a trim gesture is allowed to produce.
  *
- * A closed type with three modes, each its own rule.
+ * Three modes, each its own rule.
  *
  * Immutable, so a timeline holding one as an option stays skippable.
  */

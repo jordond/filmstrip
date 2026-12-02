@@ -85,7 +85,7 @@ private fun encodeImage(
   val data = NSMutableData()
   val target =
     CFBridgingRetain(data)?.asData()
-      ?: return StillBytes.Failure(FilmstripError.Underlying(NO_CODE, NO_BUFFER))
+      ?: return StillBytes.Failure(FilmstripError.Underlying(null, NO_BUFFER))
   val uti = CFBridgingRetain(spec.format.uti)?.asString()
   val properties = CFBridgingRetain(spec.properties())?.asDictionary()
 
@@ -97,7 +97,7 @@ private fun encodeImage(
     try {
       CGImageDestinationAddImage(destination, image, properties)
       if (!CGImageDestinationFinalize(destination)) {
-        return StillBytes.Failure(FilmstripError.Underlying(NO_CODE, NOT_FINALIZED))
+        return StillBytes.Failure(FilmstripError.Underlying(null, NOT_FINALIZED))
       }
     } finally {
       CFRelease(destination)

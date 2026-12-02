@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.audio.AudioEffectResolver
@@ -262,7 +263,7 @@ public class ExportPlanner(
         fillLimit(
           it,
         )
-      }?.let { return Phase.Refused(invalid("Fill.Blurred: $it")) }
+      }?.let { return Phase.Refused(invalid(CompositionProblem.FillBlur, "Fill.Blurred: $it")) }
     return Phase.Next(Graded(streams, inert.edit, inert.notices, framing, grade))
   }
 
@@ -352,7 +353,11 @@ public class ExportPlanner(
         container = containerLabel(video, hdr),
       ) { codec -> containerCarries(video, codec, hdr) }
     val output = outputFormatOf(ask, framing, grade, encoding, audio, timeline.tracks)
-    if (!streams.keepVideo && output.audioCodec == AudioCodec.None) return refused(invalid(NO_AUDIO_TO_WRITE))
+    if (!streams.keepVideo &&
+      output.audioCodec == AudioCodec.None
+    ) {
+      return refused(invalid(CompositionProblem.NothingToEncode, NO_AUDIO_TO_WRITE))
+    }
     val degraded = lowered.flatMap { it.degraded } + loweredAudio.flatMap { it.degraded }
     val concessions = concessionsOf(ask.spec, framing, grade, encoding, audio, degraded, dropped)
     if (ask.spec.strict && concessions.isNotEmpty()) {

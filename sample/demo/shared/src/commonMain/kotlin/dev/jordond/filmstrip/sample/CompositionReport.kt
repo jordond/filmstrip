@@ -47,7 +47,7 @@ internal fun Composition.trackLines(): List<String> =
   tracks.flatMapIndexed { index, track ->
     val heading =
       listOfNotNull(
-        "Track ${index + 1} (${track.content.name})",
+        "Track ${index + 1} (${track.content})",
         track.start.takeIf { it > Duration.ZERO }?.let { "from $it" },
         "looping".takeIf { track.looping },
         track.fadeIn.fade("in"),
@@ -60,7 +60,7 @@ internal fun Composition.trackLines(): List<String> =
 
 private fun Track.asJson(): JsonObject =
   buildJsonObject {
-    put("content", content.name)
+    put("content", content.toString())
     put("startMs", start.inWholeMilliseconds)
     put("looping", looping)
     put("fadeInMs", fadeIn.inWholeMilliseconds)

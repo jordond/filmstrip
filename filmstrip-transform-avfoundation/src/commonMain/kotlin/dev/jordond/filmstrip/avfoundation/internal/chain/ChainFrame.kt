@@ -195,9 +195,9 @@ internal fun CIImage.fillImage(
   transfer: HdrTransfer?,
   colorSpace: ColorSpace,
 ): CIImage =
-  when (fill) {
-    is Fill.Solid -> CIImage(color = fillCIColor(fill.color, transfer))
-    is Fill.Blurred -> blurredCover(size, fill, transfer, colorSpace)
+  when (val arm = fill) {
+    is Fill.Solid -> CIImage(color = fillCIColor(arm.color, transfer))
+    is Fill.Blurred -> blurredCover(size, arm, transfer, colorSpace)
   }
 
 /**
@@ -336,6 +336,8 @@ internal fun FrameInfo.measuring(
       frameRate = attributes.frameRate,
       span = attributes.span,
       previewClock = attributes.previewClock,
+      opaque = NormalizedRect.Full,
+      storedSize = input,
     )
   return FrameInfo(measured, compositionTime)
 }

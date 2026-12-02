@@ -11,6 +11,8 @@ import dev.jordond.filmstrip.geometry.Size
 /**
  * What the preview is actually delivering, while the user is watching.
  *
+ * Only filmstrip builds one. A test makes its own with `testPreviewInfo` from `filmstrip-testing`.
+ *
  * @property outputSize The frame size the composition outputs, before any preview-only downscale.
  *   Size the preview surface to this aspect rather than to the source's: the effect pipeline
  *   preserves the composition's aspect and lets the surface letterbox, so a container whose ratio
@@ -27,14 +29,16 @@ import dev.jordond.filmstrip.geometry.Size
  * export plan for this composition carries.
  */
 @Poko
-public class PreviewInfo(
-  public val outputSize: Size,
-  public val renderScale: Float,
-  public val parity: EffectParity,
-  public val parityNotes: List<ParityNote>,
-  public val fidelity: List<FidelityNote>,
-  public val inertNotices: List<InertNotice> = emptyList(),
-)
+public class PreviewInfo
+  @InternalFilmstripApi
+  constructor(
+    public val outputSize: Size,
+    public val renderScale: Float,
+    public val parity: EffectParity,
+    public val parityNotes: List<ParityNote>,
+    public val fidelity: List<FidelityNote>,
+    public val inertNotices: List<InertNotice>,
+  )
 
 /**
  * How hard the preview may work.
@@ -55,6 +59,7 @@ public sealed interface PreviewQualityPolicy {
    * is never scaled up.
    *
    * @property heightPx The tallest the preview may render, in pixels. At least one.
+   * @throws IllegalArgumentException when [heightPx] is below one.
    */
   @Poko
   public class CapHeight(
@@ -118,11 +123,6 @@ public enum class PlayerFeature {
    * Stepping by whole frames is supported.
    */
   FrameStepping,
-
-  /**
-   * Playback speed can be changed.
-   */
-  PlaybackSpeed,
 
   /**
    * The transport can run a picture search at a signed rate. See [PlayerTransport.beginShuttle].

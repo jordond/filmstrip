@@ -2,11 +2,11 @@ package dev.jordond.filmstrip.player.internal.thumbnail
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.webcodecs.internal.preview.toBrowserPreview
 import dev.jordond.filmstrip.webcodecs.webCodecsExportEngine
@@ -69,10 +69,10 @@ internal class BrowserThumbnailSource(
     }
   }
 
-  private suspend fun render(request: ThumbnailRequest): ThumbnailResult {
+  private suspend fun render(request: ThumbnailRequest): FrameResult {
     val resolved =
       when (val plan = lowerThumbnail { planner.lower(request) }) {
-        is PlanResult.Refused -> return ThumbnailResult.Failure(plan.error)
+        is PlanResult.Refused -> return FrameResult.Failure(plan.error)
         is PlanResult.Ready -> plan.plan.resolved
       }
 
@@ -81,11 +81,11 @@ internal class BrowserThumbnailSource(
     try {
       val frame =
         preview.frameAt(request.position)
-          ?: return ThumbnailResult.Failure(
+          ?: return FrameResult.Failure(
             FilmstripError.SourceUnreadable(request.composition.toString(), noFrame(request)),
           )
 
-      return ThumbnailResult.Success(
+      return FrameResult.Success(
         image = PlatformImage(frame.size.width, frame.size.height, frame.pixels),
         presentationTime = frame.presentationTime,
       )
@@ -94,8 +94,8 @@ internal class BrowserThumbnailSource(
     } catch (
       @Suppress("TooGenericExceptionCaught") broken: Throwable,
     ) {
-      return ThumbnailResult.Failure(
-        FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+      return FrameResult.Failure(
+        FilmstripError.Underlying(null, broken.message ?: broken.toString()),
       )
     } finally {
       preview.release()

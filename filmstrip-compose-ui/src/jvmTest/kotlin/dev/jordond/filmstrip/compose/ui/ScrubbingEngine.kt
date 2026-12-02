@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.EngineListener
@@ -24,7 +25,6 @@ import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import java.awt.image.BufferedImage
 import kotlin.time.Duration
@@ -111,7 +111,7 @@ internal class ScrubbingEngine : PlayerEngine {
   }
 
   private companion object {
-    val READY = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH)
+    val READY = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH, shuttleRate = null)
   }
 }
 
@@ -148,7 +148,7 @@ internal class RecordingThumbnailSource : ThumbnailSource {
     requests += request
     requested += request.position
     val image = PlatformImage(BufferedImage(FRAME_SIZE, FRAME_SIZE, BufferedImage.TYPE_INT_ARGB))
-    callback.onThumbnail(ThumbnailResult.Success(image, request.position))
+    callback.onThumbnail(FrameResult.Success(image, request.position))
     return Cancellable { }
   }
 

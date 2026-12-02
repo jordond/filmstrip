@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.test
 
+import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.audio.AudioKernel
 import dev.jordond.filmstrip.effect.EffectId
@@ -20,10 +21,11 @@ import kotlin.time.DurationUnit
  * @property amplitude The peak of each tone, on the -1 to 1 scale.
  * @property length How long the tones last, from the start of the composition.
  */
-public data class TestTones(
-  val frequenciesHz: List<Int>,
-  val amplitude: Float,
-  val length: Duration,
+@Poko
+public class TestTones(
+  public val frequenciesHz: List<Int>,
+  public val amplitude: Float,
+  public val length: Duration,
 ) : AudioEffectSpec {
   override val id: EffectId get() = ID
 

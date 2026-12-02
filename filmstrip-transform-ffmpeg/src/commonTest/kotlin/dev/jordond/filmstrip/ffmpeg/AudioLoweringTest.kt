@@ -399,6 +399,7 @@ class AudioLoweringTest {
           bitrate = null,
           frameRate = 30,
           audioFormat = format,
+          keyFrameSpacing = null,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,

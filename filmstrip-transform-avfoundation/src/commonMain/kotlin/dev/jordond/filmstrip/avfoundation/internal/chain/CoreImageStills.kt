@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.chain
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -60,9 +61,9 @@ private fun MediaSource.key(
   size: Size,
   transfer: HdrTransfer?,
 ): Any =
-  when (this) {
-    is MediaSource.Image -> image.key()
-    is MediaSource.Solid -> "solid:$color:$size:$transfer"
+  when (val arm = this) {
+    is MediaSource.Image -> arm.image.key()
+    is MediaSource.Solid -> "solid:${arm.color}:$size:$transfer"
     is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> error(NOT_HELD)
   }
 
@@ -74,10 +75,10 @@ private fun MediaSource.key(
  * array keys on identity, and every span drawing the same photo carries the same buffer.
  */
 private fun ImageSource.key(): Any =
-  when (this) {
-    is ImageSource.Path -> "path:$path"
-    is ImageSource.Uri -> "uri:$uri"
-    is ImageSource.Bytes -> bytes
+  when (val arm = this) {
+    is ImageSource.Path -> "path:${arm.path}"
+    is ImageSource.Uri -> "uri:${arm.uri}"
+    is ImageSource.Bytes -> arm.bytes
   }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -85,12 +86,17 @@ private fun MediaSource.open(
   size: Size,
   transfer: HdrTransfer?,
 ): CIImage =
-  when (this) {
+  when (val arm = this) {
     is MediaSource.Image -> {
-      image.open() ?: throw AvLoweringFailure(unreadable(image))
+      arm.image.open()
+        ?: throw AvLoweringFailure(
+          FilmstripError.SourceUnreadable(arm.image.describe(), unreadable(arm.image)),
+        )
     }
     is MediaSource.Solid -> {
-      CIImage(color = fillCIColor(color, transfer, alpha = (color ushr ALPHA_SHIFT) / OPAQUE)).imageByCroppingToRect(
+      CIImage(
+        color = fillCIColor(arm.color, transfer, alpha = (arm.color ushr ALPHA_SHIFT) / OPAQUE),
+      ).imageByCroppingToRect(
         CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
       )
     }
@@ -108,19 +114,26 @@ private fun MediaSource.open(
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private fun ImageSource.open(): CIImage? =
-  when (this) {
+  when (val arm = this) {
     is ImageSource.Path -> {
-      CIImage.imageWithContentsOfURL(NSURL.fileURLWithPath(path))
+      CIImage.imageWithContentsOfURL(NSURL.fileURLWithPath(arm.path))
     }
     is ImageSource.Uri -> {
-      NSURL.URLWithString(uri)?.let { CIImage.imageWithContentsOfURL(it) }
+      NSURL.URLWithString(arm.uri)?.let { CIImage.imageWithContentsOfURL(it) }
     }
     is ImageSource.Bytes -> {
-      if (bytes.isEmpty()) {
+      if (arm.bytes.isEmpty()) {
         null
       } else {
-        bytes.usePinned { pinned ->
-          CIImage.imageWithData(NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong()))
+        arm.bytes.usePinned { pinned ->
+          CIImage.imageWithData(
+            NSData.create(
+              bytes = pinned.addressOf(0),
+              length =
+                arm.bytes.size
+                  .toULong(),
+            ),
+          )
         }
       }
     }

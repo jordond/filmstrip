@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.color.createCodeSpace
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -58,6 +59,9 @@ internal object OverlayFixtures {
       hdrTransfer = null,
       frameRate = 30f,
       span = SPAN,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   val CAPABILITIES =

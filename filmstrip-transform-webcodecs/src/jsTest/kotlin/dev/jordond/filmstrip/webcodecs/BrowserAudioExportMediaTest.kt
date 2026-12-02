@@ -236,7 +236,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
           .shouldBeInstanceOf<Verdict.Degraded>()
       val fallback = verdict.adjustments.single()
       fallback.kind shouldBe AdjustmentKind.CodecFallback
-      fallback.resolved shouldBe AudioCodec.Opus.name
+      fallback.resolved shouldBe AudioCodec.Opus.toString()
       val success = engine.export(verdict.plan, MediaSink.Uri("")).toList().filterIsInstance<ExportStatus.Success>()
 
       shouldCarryAudioIn(success.single(), AudioCodec.Opus)

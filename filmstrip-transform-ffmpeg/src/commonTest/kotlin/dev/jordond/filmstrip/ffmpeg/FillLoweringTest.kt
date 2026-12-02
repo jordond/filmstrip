@@ -232,6 +232,7 @@ class FillLoweringTest {
           bitrate = null,
           frameRate = 25,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       layoutSize = size,
       fill = fill,

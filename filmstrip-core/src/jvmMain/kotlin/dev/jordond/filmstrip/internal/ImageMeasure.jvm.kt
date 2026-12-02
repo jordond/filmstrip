@@ -25,9 +25,13 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
 
     try {
       val orientation =
-        when (image) {
-          is ImageSource.Bytes -> exifOrientationOf(image.bytes)
-          else -> exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
+        when (val arm = image) {
+          is ImageSource.Bytes -> {
+            exifOrientationOf(arm.bytes)
+          }
+          is ImageSource.Path, is ImageSource.Uri -> {
+            exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
+          }
         }
       val hasAlpha = imageHasAlphaOf(stream.readAt(0, ALPHA_HEADER_BYTES))
       stream.seek(0)
@@ -74,16 +78,16 @@ private fun ImageInputStream.readAt(
 
 private fun ImageSource.openImageStream(): ImageInputStream? =
   try {
-    when (this) {
+    when (val arm = this) {
       is ImageSource.Path -> {
-        File(path).takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
+        File(arm.path).takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
       is ImageSource.Uri -> {
-        val named = filePathOf(uri)?.let(::File)
+        val named = filePathOf(arm.uri)?.let(::File)
         named?.takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
       is ImageSource.Bytes -> {
-        ImageIO.createImageInputStream(ByteArrayInputStream(bytes))
+        ImageIO.createImageInputStream(ByteArrayInputStream(arm.bytes))
       }
     }
   } catch (unreadable: IOException) {

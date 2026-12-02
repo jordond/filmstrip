@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -19,7 +20,6 @@ import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
@@ -36,7 +36,7 @@ internal class MissingContextPlayerEngine(
   parent: CoroutineScope,
 ) : BasePlayerEngine(parent) {
   private val error =
-    PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, FilmstripContext.MISSING_CONTEXT)
+    PlaybackError.ContextMissing(FilmstripContext.MISSING_CONTEXT)
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.media3")
 
@@ -95,8 +95,8 @@ internal class MissingContextPlayerEngine(
  */
 internal object MissingContextThumbnailSource : ThumbnailSource {
   private val failure =
-    ThumbnailResult.Failure(
-      FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, FilmstripContext.MISSING_CONTEXT),
+    FrameResult.Failure(
+      FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT),
     )
 
   override fun requestThumbnail(

@@ -147,7 +147,7 @@ internal fun NSError?.toPlaybackError(): PlaybackError {
   val underlying = this?.userInfo?.get(NSUnderlyingErrorKey) as? NSError
   val description = this?.localizedDescription ?: "AVFoundation could not play this composition."
   return PlaybackError.Underlying(
-    platformCode = this?.code?.toInt() ?: PlaybackError.Underlying.NO_PLATFORM_CODE,
+    platformCode = this?.code?.toInt(),
     message = if (underlying == null) description else "$description (${underlying.domain} ${underlying.code})",
   )
 }

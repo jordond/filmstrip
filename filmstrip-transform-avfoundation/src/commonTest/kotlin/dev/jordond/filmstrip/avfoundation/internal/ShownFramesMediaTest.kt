@@ -104,7 +104,7 @@ class ShownFramesMediaTest {
           }
         }
 
-      refused.reason shouldContain "frame times"
+      refused.error.message shouldContain "frame times"
       track.segments.shouldBeEmpty()
     }
 
@@ -130,7 +130,7 @@ class ShownFramesMediaTest {
           }
         }
 
-      refused.reason shouldContain "refused"
+      refused.error.message shouldContain "refused"
       track.segments.shouldBeEmpty()
     }
 

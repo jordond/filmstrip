@@ -373,9 +373,9 @@ private fun assemblyOf(
 
 // The file path [image] names, a URI read as the file it names, or null for bytes handed over as bytes.
 private fun pathOf(image: ImageSource): String? =
-  when (image) {
-    is ImageSource.Path -> image.path
-    is ImageSource.Uri -> filePathOf(image.uri) ?: image.uri
+  when (val arm = image) {
+    is ImageSource.Path -> arm.path
+    is ImageSource.Uri -> filePathOf(arm.uri) ?: arm.uri
     is ImageSource.Bytes -> null
   }
 

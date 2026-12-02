@@ -268,6 +268,7 @@ private fun ExportStatus.Success.playablePath(): String? =
     is MediaSink.Path -> sink.path
     is MediaSink.Uri -> sink.uri
     MediaSink.Temporary -> null
+    else -> null
   }
 
 private const val WIDE_SET_WEIGHT = 1.6f

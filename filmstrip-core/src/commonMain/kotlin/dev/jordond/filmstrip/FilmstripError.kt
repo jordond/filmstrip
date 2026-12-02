@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip
 
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.FilmstripError.Underlying.Companion.NO_PLATFORM_CODE
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.geometry.Size
@@ -18,15 +17,20 @@ import kotlin.time.Duration
  * Nothing in filmstrip's public API throws one of these. Every entry point returns a sealed result
  * carrying the error instead. Cancellation is not an arm: cancelling the collecting scope cancels
  * the export and propagates a `CancellationException`.
- *
- * This hierarchy is open: a backend filmstrip has not shipped yet will fail in ways this list does
- * not name, so arms arrive in minor versions and an exhaustive `when` over them will break.
  */
 public sealed interface FilmstripError {
   /**
    * A human-readable description, safe to log and unsuitable for parsing.
    */
   public val message: String
+
+  /**
+   * A stable name for this arm in lowercase snake case, the same on [dev.jordond.filmstrip.player.PlaybackError] where
+   * an arm means the same thing.
+   *
+   * It is what an `else` branch logs, since a minifier can rename the class.
+   */
+  public val code: String
 
   /**
    * The device has no encoder for the requested codec.
@@ -38,7 +42,9 @@ public sealed interface FilmstripError {
   public class NoEncoder(
     public val codec: VideoCodec,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "no_encoder"
+  }
 
   /**
    * The requested resolution is outside what the encoder publishes.
@@ -52,7 +58,9 @@ public sealed interface FilmstripError {
     public val requested: Size,
     public val max: Size,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "unsupported_resolution"
+  }
 
   /**
    * A decoder rejected the source.
@@ -60,14 +68,17 @@ public sealed interface FilmstripError {
    * It is reported when a decoder is configured or when a frame fails to decode. A source whose video codec the
    * platform has no decoder for is refused with this at probe, and so at plan, on every backend.
    *
-   * @property codec The source codec the decoder was configured for, or the one no decoder was found for.
+   * @property codec The source codec the decoder was configured for, or the one no decoder was found for. Empty when
+   *   the platform has no video decoder at all.
    * @property message A human-readable description of the failure.
    */
   @Poko
   public class DecoderRejectedInput(
     public val codec: String,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "decoder_rejected_input"
+  }
 
   /**
    * The source is DRM-protected or otherwise not exportable.
@@ -79,21 +90,33 @@ public sealed interface FilmstripError {
   @Poko
   public class SourceNotExportable(
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "source_not_exportable"
+  }
 
   /**
-   * The composition does not describe a valid graph: instructions that do not tile the timeline, a
-   * clip with no readable track, a crop with no area.
+   * The edit was refused when it was planned, for its shape or for something measured against its sources, the device
+   * or another part of the edit.
    *
+   * A platform call that failed while the edit ran is [Underlying] instead.
+   *
+   * @property problem What about the edit was refused.
    * @property message A human-readable description of the failure.
+   * @property trackIndex The index of the track the problem is on, or null when it is not on one track.
+   * @property clipIndex The index of the clip within that track, or null when it is not on one clip.
    */
   @Poko
   public class InvalidComposition(
+    public val problem: CompositionProblem,
     override val message: String,
-  ) : FilmstripError
+    public val trackIndex: Int?,
+    public val clipIndex: Int?,
+  ) : FilmstripError {
+    override val code: String get() = "invalid_composition"
+  }
 
   /**
-   * No resolver claimed an effect on this platform.
+   * No resolver claimed an effect on this platform, or the backend cannot lower it.
    *
    * @property specId The id of the effect that went unclaimed.
    * @property message A human-readable description of the failure, naming the backend and the
@@ -103,7 +126,9 @@ public sealed interface FilmstripError {
   public class UnsupportedEffect(
     public val specId: EffectId,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "unsupported_effect"
+  }
 
   /**
    * An effect renders on one path but not the other, so it is refused rather than classified.
@@ -115,7 +140,9 @@ public sealed interface FilmstripError {
   public class UnpreviewableEffect(
     public val specId: EffectId,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "unpreviewable_effect"
+  }
 
   /**
    * A caller-supplied effect is implemented on one platform and not the other.
@@ -130,7 +157,9 @@ public sealed interface FilmstripError {
   public class PlatformEffectAsymmetry(
     public val specId: EffectId,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "platform_effect_asymmetry"
+  }
 
   /**
    * Apple only: hardware codec access was revoked because the app was suspended.
@@ -142,7 +171,9 @@ public sealed interface FilmstripError {
   @Poko
   public class InterruptedByBackgrounding(
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "interrupted_by_backgrounding"
+  }
 
   /**
    * Not enough free space to write the output.
@@ -154,7 +185,9 @@ public sealed interface FilmstripError {
   public class InsufficientStorage(
     public val requiredBytes: Long?,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "insufficient_storage"
+  }
 
   /**
    * The source could not be opened or read.
@@ -166,7 +199,9 @@ public sealed interface FilmstripError {
   public class SourceUnreadable(
     public val source: String,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "source_unreadable"
+  }
 
   /**
    * The destination could not be opened or written.
@@ -178,7 +213,9 @@ public sealed interface FilmstripError {
   public class SinkUnwritable(
     public val sink: String,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "sink_unwritable"
+  }
 
   /**
    * This target cannot write the still image format that was asked for.
@@ -194,7 +231,9 @@ public sealed interface FilmstripError {
   public class UnsupportedStillFormat(
     public val format: StillFormat,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "unsupported_still_format"
+  }
 
   /**
    * A backend that this operation needs was not registered.
@@ -207,15 +246,16 @@ public sealed interface FilmstripError {
   public class BackendMissing(
     public val artifact: String,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "backend_missing"
+  }
 
   /**
-   * An external program this backend drives was not found, or is too old to use.
+   * An external program this backend drives was not found, is too old to use, or was built without a part the edit
+   * needs.
    *
    * Distinct from [BackendMissing], whose [BackendMissing.artifact] is a Maven coordinate: nothing
-   * a build file can add fixes this one. A Swift caller matching arms with `as?` gets no compile
-   * error for leaving this out, and no Apple backend drives an external program, so it will not
-   * reach one.
+   * a build file can add fixes this one.
    *
    * @property tool The program that is missing, such as `ffmpeg`.
    * @property foundVersion What was found, when something was found but was unusable. Null when
@@ -227,7 +267,9 @@ public sealed interface FilmstripError {
     public val tool: String,
     public val foundVersion: String?,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "toolchain_missing"
+  }
 
   /**
    * A probe or platform read was still running at its deadline and was stopped.
@@ -243,7 +285,9 @@ public sealed interface FilmstripError {
     public val operation: String,
     public val deadline: Duration,
     override val message: String,
-  ) : FilmstripError
+  ) : FilmstripError {
+    override val code: String get() = "timed_out"
+  }
 
   /**
    * The overlays a stage draws could not be baked into pictures for an export.
@@ -256,6 +300,8 @@ public sealed interface FilmstripError {
     public val reason: Reason,
     override val message: String,
   ) : FilmstripError {
+    override val code: String get() = "overlay_bake_failed"
+
     /**
      * Why a bake could not run.
      */
@@ -285,22 +331,28 @@ public sealed interface FilmstripError {
   }
 
   /**
+   * Android only: filmstrip needed the application `Context` and none was installed.
+   *
+   * @property message A human-readable description naming how to install one.
+   */
+  @Poko
+  public class ContextMissing(
+    override val message: String,
+  ) : FilmstripError {
+    override val code: String get() = "context_missing"
+  }
+
+  /**
    * A platform failure filmstrip could not classify, with whatever code the platform gave.
    *
-   * @property platformCode The raw error code the platform reported, or [NO_PLATFORM_CODE] when
-   *   the platform gave none.
+   * @property platformCode The raw error code the platform reported, or null when it gave none.
    * @property message A human-readable description of the failure.
    */
   @Poko
   public class Underlying(
-    public val platformCode: Int,
+    public val platformCode: Int?,
     override val message: String,
   ) : FilmstripError {
-    public companion object {
-      /**
-       * Sentinel for [platformCode] when the platform reported no numeric code.
-       */
-      public const val NO_PLATFORM_CODE: Int = 0
-    }
+    override val code: String get() = "underlying"
   }
 }

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.interop
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TIMESCALE
 import dev.jordond.filmstrip.avfoundation.internal.time.NANOS_TIMESCALE
@@ -166,7 +167,7 @@ private suspend fun AVAssetTrack.composedTimesWithin(
   var reading = true
   while (reading) {
     context.ensureActive()
-    if (count > cap) throw AvLoweringFailure(pastCap(cap))
+    if (count > cap) throw AvLoweringFailure(FilmstripError.Underlying(null, pastCap(cap)))
     if (count == nanos.size) {
       // Never past one over the cap, which is as far as the scan reads before it refuses.
       val grown = minOf(count * 2L, cap + 1L).toInt()

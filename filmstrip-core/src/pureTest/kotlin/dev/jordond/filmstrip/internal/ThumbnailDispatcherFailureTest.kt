@@ -10,7 +10,6 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
 import io.kotest.assertions.withClue
@@ -130,7 +129,7 @@ class ThumbnailDispatcherFailureTest {
   private fun failingSource(asked: MutableList<ThumbnailRequest>): ThumbnailSource =
     ThumbnailSource { request, callback ->
       asked += request
-      callback.onThumbnail(ThumbnailResult.Failure(SOURCE_FAILURE))
+      callback.onThumbnail(FrameResult.Failure(SOURCE_FAILURE))
       Cancellable { }
     }
 

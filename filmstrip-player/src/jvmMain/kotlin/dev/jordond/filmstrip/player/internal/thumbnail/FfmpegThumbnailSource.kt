@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.failedExit
@@ -11,7 +12,6 @@ import dev.jordond.filmstrip.player.internal.frameAt
 import dev.jordond.filmstrip.player.internal.frameRate
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -55,7 +55,7 @@ internal class FfmpegThumbnailSource(
         } else {
           // Cancelled while the frame was being rendered, so it reaches nobody and this is the last
           // code that can still close it.
-          (outcome as? ThumbnailResult.Success)?.image?.close()
+          (outcome as? FrameResult.Success)?.image?.close()
         }
       }
 
@@ -67,28 +67,28 @@ internal class FfmpegThumbnailSource(
     }
   }
 
-  private suspend fun render(request: ThumbnailRequest): ThumbnailResult {
+  private suspend fun render(request: ThumbnailRequest): FrameResult {
     val plan =
       when (val result = lowerThumbnail { planner.lower(request) }) {
-        is PlanResult.Refused -> return ThumbnailResult.Failure(result.error)
+        is PlanResult.Refused -> return FrameResult.Failure(result.error)
         is PlanResult.Ready -> result.plan
       }
 
     val stream =
       when (val opened = planner.open(plan, request.composition, request.position)) {
-        is PreviewStreamResult.Refused -> return ThumbnailResult.Failure(opened.error)
+        is PreviewStreamResult.Refused -> return FrameResult.Failure(opened.error)
         is PreviewStreamResult.Opened -> opened.stream
       }
 
     try {
       val frame =
         stream.frameAt(request.position, plan.resolved.frameRate)
-          ?: return ThumbnailResult.Failure(
+          ?: return FrameResult.Failure(
             stream.failedExit()
-              ?: FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, noFrame(request.position)),
+              ?: FilmstripError.Underlying(null, noFrame(request.position)),
           )
 
-      return ThumbnailResult.Success(
+      return FrameResult.Success(
         image = PlatformImage(frame.pixels.toBufferedImage(plan.resolved.output.size)),
         presentationTime = frame.position,
       )

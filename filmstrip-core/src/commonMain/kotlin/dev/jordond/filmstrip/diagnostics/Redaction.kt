@@ -88,19 +88,19 @@ internal fun Composition.redactedSources(): List<String> =
 
 @OptIn(ExperimentalFilmstripApi::class)
 private fun MediaSource.redactedName(): String =
-  when (this) {
-    is MediaSource.Path -> redactLocation(path)
-    is MediaSource.Uri -> redactLocation(uri)
-    is MediaSource.Bytes -> "bytes-${bytes.size}"
-    is MediaSource.Image -> "image-${image.redactedName()}"
+  when (val arm = this) {
+    is MediaSource.Path -> redactLocation(arm.path)
+    is MediaSource.Uri -> redactLocation(arm.uri)
+    is MediaSource.Bytes -> "bytes-${arm.bytes.size}"
+    is MediaSource.Image -> "image-${arm.image.redactedName()}"
     is MediaSource.Solid -> "solid"
   }
 
 private fun ImageSource.redactedName(): String =
-  when (this) {
-    is ImageSource.Path -> redactLocation(path)
-    is ImageSource.Uri -> redactLocation(uri)
-    is ImageSource.Bytes -> "bytes-${bytes.size}"
+  when (val arm = this) {
+    is ImageSource.Path -> redactLocation(arm.path)
+    is ImageSource.Uri -> redactLocation(arm.uri)
+    is ImageSource.Bytes -> "bytes-${arm.bytes.size}"
   }
 
 internal const val MAX_CAUSES: Int = 8

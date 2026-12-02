@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs.internal
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.audio.AudioEffectResolver
 import dev.jordond.filmstrip.capability.EffectParity
@@ -13,6 +14,7 @@ import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.export.ExportPath
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.MediaInfo
@@ -166,7 +168,8 @@ internal class BrowserPlanner(
       // The negotiator already refuses a missing video track on the first clip by name. Every
       // other clip in this single video track needs the same check.
       if (index > 0 && info.video == null) {
-        return refusedLowering(FilmstripError.InvalidComposition("Clip ${clip.source.describe()} has no video track."))
+        val message = "Clip ${clip.source.describe()} has no video track."
+        return refusedLowering(FilmstripError.InvalidComposition(CompositionProblem.NoPrimaryVideo, message, 0, index))
       }
     }
     return null
@@ -182,13 +185,16 @@ internal class BrowserPlanner(
     infos: Map<MediaSource, MediaInfo>,
   ): LoweredExport<Nothing>? {
     val primary = composition.tracks.firstOrNull() ?: return null
-    primary.clips.forEach { clip ->
-      val info = infos[clip.source] ?: return@forEach
+    primary.clips.forEachIndexed { index, clip ->
+      val info = infos[clip.source] ?: return@forEachIndexed
       if ((info.video?.rotationDegrees ?: 0) != 0) {
         return refusedLowering(
           FilmstripError.InvalidComposition(
+            CompositionProblem.BackendLimit,
             "The source ${clip.source.describe()} carries container rotation, and the browser " +
               "pipeline does not bake it yet.",
+            trackIndex = 0,
+            clipIndex = index,
           ),
         )
       }
@@ -287,12 +293,19 @@ private val MEDIABUNNY_AUDIO = setOf(CodecKind.Vorbis)
 // The composite pass builds every canvas a clip reads in one shader, which holds at most MAX_CANVASES of them. That is
 // this backend's own limit, so a clip that builds more is refused by name.
 private fun canvasRefusal(negotiated: ResolvedComposition): LoweredExport<Nothing>? {
-  val most = negotiated.tracks.flatMap { it.clips }.maxOfOrNull { it.placement.canvases.size } ?: 0
+  val (trackIndex, clipIndex, most) =
+    negotiated.tracks
+      .flatMapIndexed { trackIndex, track ->
+        track.clips.mapIndexed { clipIndex, clip -> Triple(trackIndex, clipIndex, clip.placement.canvases.size) }
+      }.maxByOrNull { it.third } ?: return null
   if (most <= MAX_CANVASES) return null
   return refusedLowering(
     FilmstripError.InvalidComposition(
+      CompositionProblem.BackendLimit,
       "A clip builds $most canvases, and the browser draws at most $MAX_CANVASES. Each letterboxing or stretching " +
         "crop with an effect after it that reads its bars builds one.",
+      trackIndex,
+      clipIndex,
     ),
   )
 }
@@ -313,7 +326,9 @@ internal fun clipFrameError(
       .map { it.stageFrameOn(negotiated.output.size) }
       .firstOrNull { maxOf(it.width, it.height) > maxSide }
       ?: return null
-  return FilmstripError.InvalidComposition(
+  return FilmstripError.UnsupportedResolution(
+    frame,
+    Size(maxSide, maxSide),
     "A clip's own frame is ${frame.width} by ${frame.height} pixels, past the $maxSide this page's textures reach on " +
       "a side. Its shader passes draw on that whole frame, which a fit that crops makes bigger than the output.",
   )

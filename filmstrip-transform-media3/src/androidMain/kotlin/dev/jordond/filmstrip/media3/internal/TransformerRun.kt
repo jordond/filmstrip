@@ -106,7 +106,7 @@ internal class TransformerRun(
       try {
         when (val started = looper.run { start(outcome, looper.looper) }) {
           is Startup.Rejected -> {
-            emit(ExportStatus.Failure(FilmstripError.InvalidComposition(started.reason)))
+            emit(ExportStatus.Failure(started.error))
           }
           is Startup.Running -> {
             transformer = started.transformer
@@ -184,9 +184,9 @@ internal class TransformerRun(
       transformer.start(composition, destination.path)
       Startup.Running(transformer)
     } catch (rejected: IllegalArgumentException) {
-      Startup.Rejected(rejected.message ?: REJECTED)
+      Startup.Rejected(FilmstripError.Underlying(null, rejected.message ?: REJECTED))
     } catch (rejected: IllegalStateException) {
-      Startup.Rejected(rejected.message ?: REJECTED)
+      Startup.Rejected(FilmstripError.Underlying(null, rejected.message ?: REJECTED))
     }
   }
 
@@ -280,8 +280,8 @@ internal class TransformerRun(
   private fun copiedSilent(): Adjustment? =
     Adjustment(
       kind = AdjustmentKind.AudioDropped,
-      requested = resolved.output.audioCodec.name,
-      resolved = AudioCodec.None.name,
+      requested = resolved.output.audioCodec.toString(),
+      resolved = AudioCodec.None.toString(),
       message = COPY_AUDIO_SILENT,
     ).takeIf { copyMuxer.leftAudioOut }
 
@@ -304,7 +304,7 @@ internal class TransformerRun(
         add(
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = resolved.output.videoCodec.name,
+            requested = resolved.output.videoCodec.toString(),
             resolved = videoCodecName(video),
             message =
               "This device's encoder refused ${resolved.output.videoCodec}, so media3 encoded " +
@@ -318,7 +318,7 @@ internal class TransformerRun(
         add(
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = resolved.output.audioCodec.name,
+            requested = resolved.output.audioCodec.toString(),
             resolved = audioCodecName(audio),
             message =
               "This device's encoder refused ${resolved.output.audioCodec}, so media3 encoded " +
@@ -357,16 +357,16 @@ internal class TransformerRun(
   }
 
   private fun MediaSink.asSource(): MediaSource =
-    when (this) {
-      is MediaSink.Path -> MediaSource.Path(path)
-      is MediaSink.Uri -> MediaSource.Uri(uri)
+    when (val arm = this) {
+      is MediaSink.Path -> MediaSource.Path(arm.path)
+      is MediaSink.Uri -> MediaSource.Uri(arm.uri)
       is MediaSink.Temporary -> MediaSource.Path(destination.path)
     }
 
   private fun MediaSink.describe(): String =
-    when (this) {
-      is MediaSink.Path -> path
-      is MediaSink.Uri -> uri
+    when (val arm = this) {
+      is MediaSink.Path -> arm.path
+      is MediaSink.Uri -> arm.uri
       is MediaSink.Temporary -> destination.path
     }
 
@@ -384,7 +384,7 @@ internal class TransformerRun(
     ) : Startup
 
     class Rejected(
-      val reason: String,
+      val error: FilmstripError,
     ) : Startup
   }
 

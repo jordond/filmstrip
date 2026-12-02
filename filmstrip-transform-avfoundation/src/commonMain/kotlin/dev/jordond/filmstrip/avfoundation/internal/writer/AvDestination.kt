@@ -66,16 +66,16 @@ internal sealed interface DestinationResult {
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun resolveDestination(sink: MediaSink): DestinationResult =
-  when (sink) {
+  when (val arm = sink) {
     is MediaSink.Path -> {
-      forFile(sink.path, MediaSink.Path(sink.path))
+      forFile(arm.path, MediaSink.Path(arm.path))
     }
     is MediaSink.Temporary -> {
       val path = AppleScratch.defaultRoot + "filmstrip-" + NSUUID().UUIDString() + ".mp4"
       DestinationResult.Ready(AvDestination(NSURL.fileURLWithPath(path), path, MediaSink.Path(path)))
     }
     is MediaSink.Uri -> {
-      forUri(sink.uri)
+      forUri(arm.uri)
     }
   }
 

@@ -105,8 +105,7 @@ internal class FfmpegPlayerEngine(
 
   // No AudioMonitoring: nothing here opens an audio device. No LiveParameterRedraw: a parameter is
   // filter graph text, so changing one is a new graph and a new process rather than a value swapped
-  // under a running render. No HdrPreview: the pump converts a grade straight to RGB. No
-  // PlaybackSpeed: the graph pins the frame rate and a rate change would be another respawn.
+  // under a running render. No HdrPreview: the pump converts a grade straight to RGB.
   override val features: PlayerFeatures =
     PlayerFeatures(setOf(PlayerFeature.FrameReadback, PlayerFeature.FrameStepping))
 

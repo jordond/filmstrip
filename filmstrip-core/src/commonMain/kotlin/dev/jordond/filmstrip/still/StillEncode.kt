@@ -158,16 +158,16 @@ internal inline fun writeStillToFiles(
   temporaryPath: () -> String,
   writeUri: (uri: String) -> StillWrite,
 ): StillWrite =
-  when (to) {
+  when (val arm = to) {
     is MediaSink.Path -> {
-      writeStillFile(bytes, to.path, to)
+      writeStillFile(bytes, arm.path, to)
     }
     is MediaSink.Temporary -> {
       val path = temporaryPath()
       writeStillFile(bytes, path, MediaSink.Path(path))
     }
     is MediaSink.Uri -> {
-      writeUri(to.uri)
+      writeUri(arm.uri)
     }
   }
 
@@ -196,11 +196,6 @@ internal fun closedFrame(): FilmstripError =
  * What a target that writes through the filesystem says about a URI that names no file.
  */
 internal const val NOT_A_FILE_URL: String = "This target writes to file URLs only."
-
-/**
- * The platform code an error carries when the platform reported none.
- */
-internal const val NO_CODE: Int = FilmstripError.Underlying.NO_PLATFORM_CODE
 
 /**
  * A path in the system temporary directory for a still a caller asked to have put somewhere it

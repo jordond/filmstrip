@@ -92,12 +92,17 @@ public class TimelineScale(
   /**
    * The same timeline drawn at [pixelsPerSecond].
    */
-  public fun withPixelsPerSecond(pixelsPerSecond: Float): TimelineScale = TimelineScale(duration, pixelsPerSecond)
+  public fun withPixelsPerSecond(pixelsPerSecond: Float): TimelineScale = copy(pixelsPerSecond = pixelsPerSecond)
 
   /**
    * The same zoom over [duration].
    */
-  public fun withDuration(duration: Duration): TimelineScale = TimelineScale(duration, pixelsPerSecond)
+  public fun withDuration(duration: Duration): TimelineScale = copy(duration = duration)
+
+  private fun copy(
+    duration: Duration = this.duration,
+    pixelsPerSecond: Float = this.pixelsPerSecond,
+  ): TimelineScale = TimelineScale(duration, pixelsPerSecond)
 
   public companion object {
     /**

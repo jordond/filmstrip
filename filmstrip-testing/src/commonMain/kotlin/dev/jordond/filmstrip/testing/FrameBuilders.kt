@@ -1,8 +1,12 @@
 package dev.jordond.filmstrip.testing
 
-import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
+import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
+import dev.jordond.filmstrip.still.StillBytes
+import dev.jordond.filmstrip.still.StillFormat
+import dev.jordond.filmstrip.still.StillResult
 import kotlin.time.Duration
 
 /**
@@ -11,15 +15,13 @@ import kotlin.time.Duration
  * @param at Where in the composition the frame landed.
  * @param widthPx The picture's width, in pixels.
  * @param heightPx The picture's height, in pixels.
- * @param colorSpace The color space the picture is in.
  * @return The frame, which the caller owns and must close.
  */
 public fun testFrame(
   at: Duration = Duration.ZERO,
   widthPx: Int = 16,
   heightPx: Int = 9,
-  colorSpace: ColorSpace = ColorSpace.Bt709,
-): FrameResult.Success = FrameResult.Success(testPlatformImage(widthPx, heightPx), at, colorSpace)
+): FrameResult.Success = FrameResult.Success(testPlatformImage(widthPx, heightPx), at)
 
 /**
  * Makes an opaque black [PlatformImage] of the size asked for.
@@ -35,3 +37,31 @@ public expect fun testPlatformImage(
   widthPx: Int = 16,
   heightPx: Int = 9,
 ): PlatformImage
+
+/**
+ * Makes a [StillResult.Success] for a 1080p PNG written to the default sink.
+ *
+ * @param output Where the still was written.
+ * @param size The still's size in pixels.
+ * @param format The format it was written in.
+ * @return The result.
+ */
+public fun testStill(
+  output: MediaSink = testMediaSink("still"),
+  size: Size = Size(1920, 1080),
+  format: StillFormat = StillFormat.Png,
+): StillResult.Success = StillResult.Success(output, size, format)
+
+/**
+ * Makes a [StillBytes.Success] holding [bytes] as a 1080p PNG.
+ *
+ * @param bytes The encoded still.
+ * @param size The still's size in pixels.
+ * @param format The format the bytes are in.
+ * @return The result.
+ */
+public fun testStillBytes(
+  bytes: ByteArray = ByteArray(0),
+  size: Size = Size(1920, 1080),
+  format: StillFormat = StillFormat.Png,
+): StillBytes.Success = StillBytes.Success(bytes, size, format)

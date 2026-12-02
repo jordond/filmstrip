@@ -138,15 +138,15 @@ internal fun ImageSource.encoded(
   context: Context?,
   ceiling: Long = PICTURE_PEAK_CEILING,
 ): EncodedPicture =
-  when (this) {
+  when (val arm = this) {
     is ImageSource.Path -> {
-      fileRead(path, ceiling)
+      fileRead(arm.path, ceiling)
     }
     is ImageSource.Bytes -> {
-      EncodedPicture.Read(bytes)
+      EncodedPicture.Read(arm.bytes)
     }
     is ImageSource.Uri -> {
-      val parsed = runCatching { uri.toUri() }.getOrNull()
+      val parsed = runCatching { arm.uri.toUri() }.getOrNull()
       when {
         parsed == null -> {
           EncodedPicture.Unread(UnreadablePicture)

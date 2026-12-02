@@ -146,6 +146,7 @@ class FfmpegX265NarrowFrameMediaTest {
           bitrate = COLOR_READ_BITRATE,
           frameRate = 30,
           audioFormat = null,
+          keyFrameSpacing = null,
         ),
       videoEncoder = "libx265",
       duration = 1.seconds,
@@ -172,8 +173,10 @@ class FfmpegX265NarrowFrameMediaTest {
     } else {
       val degraded = lowering.verdict.shouldBeInstanceOf<Verdict.Degraded>()
       val fallback = degraded.adjustments.single { it.kind == AdjustmentKind.CodecFallback }
-      fallback.requested shouldBe VideoCodec.Hevc.name
-      fallback.resolved shouldBe degraded.plan.output.videoCodec.name
+      fallback.requested shouldBe VideoCodec.Hevc.toString()
+      fallback.resolved shouldBe
+        degraded.plan.output.videoCodec
+          .toString()
     }
     lowering.graph
       .shouldNotBeNull()

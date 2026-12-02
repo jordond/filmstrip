@@ -66,7 +66,7 @@ class SourceUrisTest {
   fun anInMemoryStillNobodyNamedTheFormatOfIsRefused() {
     val failure = assertFailsWith<Media3LoweringFailure> { ImageSource.ofBytes(BYTES).toAndroidUri(null) }
 
-    failure.reason shouldContain "nothing that read it named the format to write it under"
+    failure.error.message shouldContain "nothing that read it named the format to write it under"
   }
 
   @Test
@@ -75,7 +75,7 @@ class SourceUrisTest {
 
     val failure = assertFailsWith<Media3LoweringFailure> { still.toAndroidUri() }
 
-    failure.reason shouldBe "/sdcard/still.jpg is a still, which is not lowered as a plain URI."
+    failure.error.message shouldBe "/sdcard/still.jpg is a still, which is not lowered as a plain URI."
   }
 
   private companion object {

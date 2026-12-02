@@ -469,6 +469,9 @@ class BrowserAnimatedPictureMediaTest {
         hdrTransfer = null,
         frameRate = FRAME_RATE.toFloat(),
         span = TimeRange(Duration.ZERO, CLIP_LENGTH),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = Size(WIDTH, HEIGHT),
       )
   }
 }

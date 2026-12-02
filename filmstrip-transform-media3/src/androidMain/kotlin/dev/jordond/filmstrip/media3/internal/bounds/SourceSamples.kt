@@ -211,15 +211,15 @@ private fun MediaFormat.durationUs(): Long? =
  * failed with [FilmstripContext.MISSING_CONTEXT] by then.
  */
 internal fun MediaExtractor.open(source: MediaSource): Boolean {
-  when (source) {
+  when (val arm = source) {
     is MediaSource.Path -> {
-      setDataSource(source.path)
+      setDataSource(arm.path)
     }
     is MediaSource.Uri -> {
-      setDataSource(FilmstripContext.get() ?: return false, Uri.parse(source.uri), null)
+      setDataSource(FilmstripContext.get() ?: return false, Uri.parse(arm.uri), null)
     }
     is MediaSource.Bytes -> {
-      setDataSource(AndroidScratch.fileFor(FilmstripContext.get() ?: return false, source).path)
+      setDataSource(AndroidScratch.fileFor(FilmstripContext.get() ?: return false, arm).path)
     }
     // A still carries no container, and so no sync sample of its own to read.
     is MediaSource.Image, is MediaSource.Solid -> {
@@ -241,15 +241,15 @@ internal fun MediaExtractor.open(source: MediaSource): Boolean {
  * `#`, a `?` or a `%` in a file name as part of the uri and open another file.
  */
 internal fun MediaExtractorCompat.open(source: MediaSource): Boolean {
-  when (source) {
+  when (val arm = source) {
     is MediaSource.Path -> {
-      setDataSource(Uri.fromFile(File(source.path)), 0L)
+      setDataSource(Uri.fromFile(File(arm.path)), 0L)
     }
     is MediaSource.Uri -> {
-      setDataSource(FilmstripContext.get() ?: return false, Uri.parse(source.uri), null)
+      setDataSource(FilmstripContext.get() ?: return false, Uri.parse(arm.uri), null)
     }
     is MediaSource.Bytes -> {
-      setDataSource(Uri.fromFile(AndroidScratch.fileFor(FilmstripContext.get() ?: return false, source)), 0L)
+      setDataSource(Uri.fromFile(AndroidScratch.fileFor(FilmstripContext.get() ?: return false, arm)), 0L)
     }
     is MediaSource.Image, is MediaSource.Solid -> {
       return false

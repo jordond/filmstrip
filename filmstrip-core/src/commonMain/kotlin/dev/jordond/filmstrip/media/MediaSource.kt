@@ -114,14 +114,19 @@ public sealed interface MediaSource {
    * on an [Image].
    *
    * @property color The colour as packed ARGB, as [dev.jordond.filmstrip.geometry.Fill.Solid] takes it.
-   * @property duration How long the colour is held.
+   * @property duration How long the colour is held. Longer than zero.
+   * @throws IllegalArgumentException when [duration] is zero or less.
    */
   @Poko
   @ExperimentalFilmstripApi
   public class Solid(
     public val color: Int,
     public val duration: Duration,
-  ) : MediaSource
+  ) : MediaSource {
+    init {
+      require(duration > Duration.ZERO) { "A solid has to be held for longer than zero, got $duration." }
+    }
+  }
 
   public companion object {
     /**
@@ -179,12 +184,14 @@ public enum class FormatHint {
  */
 @InternalFilmstripApi
 public fun MediaSource.describe(): String =
-  when (this) {
-    is MediaSource.Path -> path
-    is MediaSource.Uri -> uri
-    is MediaSource.Bytes -> "bytes[${bytes.size}]"
-    is MediaSource.Image -> image.describe()
-    is MediaSource.Solid -> "solid #${color.toUInt().toString(HEX).padStart(ARGB_DIGITS, '0')} for $duration"
+  when (val arm = this) {
+    is MediaSource.Path -> arm.path
+    is MediaSource.Uri -> arm.uri
+    is MediaSource.Bytes -> "bytes[${arm.bytes.size}]"
+    is MediaSource.Image -> arm.image.describe()
+    is MediaSource.Solid -> "solid #${arm.color.toUInt().toString(
+      HEX,
+    ).padStart(ARGB_DIGITS, '0')} for ${arm.duration}"
   }
 
 /**
@@ -196,9 +203,9 @@ public fun MediaSource.describe(): String =
 @InternalFilmstripApi
 public val MediaSource.heldFor: Duration?
   get() =
-    when (this) {
-      is MediaSource.Image -> duration
-      is MediaSource.Solid -> duration
+    when (val arm = this) {
+      is MediaSource.Image -> arm.duration
+      is MediaSource.Solid -> arm.duration
       is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> null
     }
 
