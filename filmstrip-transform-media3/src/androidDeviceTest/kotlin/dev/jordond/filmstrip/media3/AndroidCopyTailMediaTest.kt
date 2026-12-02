@@ -111,29 +111,43 @@ class AndroidCopyTailMediaTest {
       videoSampleTimes(copy) shouldBe videoSampleTimes(declaring)
     }
 
-  // Rewrites the duration of every tkhd and mdhd box in place, whichever box version carries it.
+  // Rewrites the duration of every tkhd and mdhd box in place, whichever box version carries it. A tkhd counts in the
+  // mvhd's time scale and an mdhd in its own.
   private fun declareTrackLength(
     file: File,
     millis: Int,
   ) {
     val bytes = file.readBytes()
-    for (type in listOf("tkhd", "mdhd")) {
-      val tag = type.toByteArray()
-      for (at in 0..bytes.size - 4) {
-        if (!tag.indices.all { bytes[at + it] == tag[it] }) continue
-        val wide = bytes[at + 4].toInt() == 1
-        if (type == "tkhd") {
-          // In movie units, after the version, two times, the track id and a reserved word.
-          if (wide) writeLong(bytes, at + 32, millis.toLong()) else writeInt(bytes, at + 24, millis.toLong())
-        } else {
-          val scale = readInt(bytes, if (wide) at + 24 else at + 16)
-          val value = millis.toLong() * scale / 1000
-          if (wide) writeLong(bytes, at + 32, value) else writeInt(bytes, at + 20, value)
-        }
-      }
+    val movieScale = boxesOf(bytes, "mvhd").single().let { (at, wide) -> timescaleOf(bytes, at, wide) }
+    for ((at, wide) in boxesOf(bytes, "tkhd")) {
+      // After the version, two times, the track id and a reserved word.
+      val value = millis.toLong() * movieScale / 1000
+      if (wide) writeLong(bytes, at + 32, value) else writeInt(bytes, at + 24, value)
+    }
+    for ((at, wide) in boxesOf(bytes, "mdhd")) {
+      val value = millis.toLong() * timescaleOf(bytes, at, wide) / 1000
+      if (wide) writeLong(bytes, at + 32, value) else writeInt(bytes, at + 20, value)
     }
     file.writeBytes(bytes)
   }
+
+  // Where each box of type sits, by its type tag, and whether it is the wide version.
+  private fun boxesOf(
+    bytes: ByteArray,
+    type: String,
+  ): List<Pair<Int, Boolean>> {
+    val tag = type.toByteArray()
+    return (0..bytes.size - 5)
+      .filter { at -> tag.indices.all { bytes[at + it] == tag[it] } }
+      .map { at -> at to (bytes[at + 4].toInt() == 1) }
+  }
+
+  // The ticks a second an mvhd or mdhd at the tag counts in, after the version and two times.
+  private fun timescaleOf(
+    bytes: ByteArray,
+    at: Int,
+    wide: Boolean,
+  ): Long = readInt(bytes, if (wide) at + 24 else at + 16)
 
   private fun readInt(
     bytes: ByteArray,
