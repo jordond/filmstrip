@@ -24,6 +24,26 @@ backend may not take a playback runtime such as media3-exoplayer. `internal.prev
 and a few leaf packages hold what the backend's export reads as well. Nothing else in a backend imports
 `internal.preview`. The import guard keeps the player out of the rest of a backend's `internal` package.
 
+## Open and closed sets
+
+Every public set of named values is either closed or open, and its KDoc says which.
+
+A closed set is an `enum` or a `sealed` type. It gains a member only in a major version, so a consumer's `when` over
+it can list every member and skip the `else`.
+
+An open set grows in minor versions. It's a public interface marked
+`@SubclassOptInRequired(InternalFilmstripApi::class)` with every member nested in its body, so a consumer can't
+implement it without opting in and a `when` over it needs an `else`. Kotlin only checks that for a `when` used as an
+expression. A `when` statement over an open set compiles without an `else` and quietly skips a new member.
+
+When filmstrip itself switches on an open set, the set also has a view. `X` declares an abstract
+`@InternalFilmstripApi @HiddenFromObjC fun arm(): XArm`, and `XArm` is a sealed interface beside it with one arm per
+member, under the same name. A name is a `data object` arm, and a member carrying data is wrapped as
+`XArm.Name(source)`. Library code switches on `x.arm()` and never on `x`, so its `when` is exhaustive. Adding a member
+means adding its arm and its `arm()` override, and the build stays red until every backend handles the new arm.
+
+`./gradlew checkOpenClosed` holds every library module to this shape.
+
 ## Running the tests
 
 A clean checkout runs every suite without any credentials. What each one needs on the machine:
