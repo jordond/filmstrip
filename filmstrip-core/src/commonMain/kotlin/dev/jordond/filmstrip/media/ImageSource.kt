@@ -1,8 +1,11 @@
+@file:OptIn(ExperimentalObjCRefinement::class)
+
 package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.internal.unlisted
+import kotlin.experimental.ExperimentalObjCRefinement
+import kotlin.native.HiddenFromObjC
 
 /**
  * A still image, either composited over video as a watermark or shown on the timeline in its own
@@ -14,7 +17,15 @@ import dev.jordond.filmstrip.internal.unlisted
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface ImageSource {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface ImageSource {
+  /**
+   * Returns this member's arm of [ImageSourceArm], the view filmstrip's own modules switch on.
+   */
+  @InternalFilmstripApi
+  @HiddenFromObjC
+  public fun arm(): ImageSourceArm
+
   /**
    * An image file on disk.
    *
@@ -23,7 +34,11 @@ public sealed interface ImageSource {
   @Poko
   public class Path(
     public val path: String,
-  ) : ImageSource
+  ) : ImageSource {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): ImageSourceArm = ImageSourceArm.Path(this)
+  }
 
   /**
    * A platform URI or URL string.
@@ -34,7 +49,11 @@ public sealed interface ImageSource {
   @Poko
   public class Uri(
     public val uri: String,
-  ) : ImageSource
+  ) : ImageSource {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): ImageSourceArm = ImageSourceArm.Uri(this)
+  }
 
   /**
    * Encoded image bytes, in any format the backend can decode.
@@ -44,7 +63,11 @@ public sealed interface ImageSource {
   @Poko
   public class Bytes(
     @Poko.ReadArrayContent public val bytes: ByteArray,
-  ) : ImageSource
+  ) : ImageSource {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): ImageSourceArm = ImageSourceArm.Bytes(this)
+  }
 
   public companion object {
     /**
@@ -62,13 +85,40 @@ public sealed interface ImageSource {
      */
     public fun ofBytes(bytes: ByteArray): ImageSource = Bytes(bytes)
   }
+}
 
+/**
+ * The sealed view of [ImageSource] that filmstrip's own modules switch on, so a `when` over it lists every member.
+ *
+ * Each arm mirrors the member of [ImageSource] with the same name and is reached through [ImageSource.arm]. It shares
+ * no supertype with [ImageSource], so a consumer's list of members still infers [ImageSource].
+ */
+@InternalFilmstripApi
+@HiddenFromObjC
+public sealed interface ImageSourceArm {
   /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [ImageSource]
-   * needs an `else`.
+   * The arm of [ImageSource.Path].
    */
   @InternalFilmstripApi
-  public class Unlisted private constructor() : ImageSource
+  public class Path(
+    public val source: ImageSource.Path,
+  ) : ImageSourceArm
+
+  /**
+   * The arm of [ImageSource.Uri].
+   */
+  @InternalFilmstripApi
+  public class Uri(
+    public val source: ImageSource.Uri,
+  ) : ImageSourceArm
+
+  /**
+   * The arm of [ImageSource.Bytes].
+   */
+  @InternalFilmstripApi
+  public class Bytes(
+    public val source: ImageSource.Bytes,
+  ) : ImageSourceArm
 }
 
 /**
@@ -79,11 +129,22 @@ public sealed interface ImageSource {
  */
 @InternalFilmstripApi
 public fun ImageSource.describe(): String =
-  when (this) {
-    is ImageSource.Path -> path
-    is ImageSource.Uri -> if (uri.isLongDataUri()) "${uri.take(DATA_URI_HEAD)}... (${uri.length} characters)" else uri
-    is ImageSource.Bytes -> "bytes[${bytes.size}]"
-    is ImageSource.Unlisted -> unlisted()
+  when (val arm = arm()) {
+    is ImageSourceArm.Path -> {
+      arm.source.path
+    }
+    is ImageSourceArm.Uri -> {
+      if (arm.source.uri.isLongDataUri()) {
+        "${arm.source.uri.take(
+          DATA_URI_HEAD,
+        )}... (${arm.source.uri.length} characters)"
+      } else {
+        arm.source.uri
+      }
+    }
+    is ImageSourceArm.Bytes -> {
+      "bytes[${arm.source.bytes.size}]"
+    }
   }
 
 private fun String.isLongDataUri(): Boolean = length > DATA_URI_HEAD && startsWith("data:", ignoreCase = true)

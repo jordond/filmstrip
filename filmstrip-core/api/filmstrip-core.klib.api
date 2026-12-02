@@ -460,6 +460,36 @@ abstract interface dev.jordond.filmstrip.codec/VideoCodec { // dev.jordond.films
     }
 }
 
+abstract interface dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstrip.edit/OutputFrame|null[0]
+    final class Aspect : dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstrip.edit/OutputFrame.Aspect|null[0]
+        constructor <init>(dev.jordond.filmstrip.geometry/AspectRatio) // dev.jordond.filmstrip.edit/OutputFrame.Aspect.<init>|<init>(dev.jordond.filmstrip.geometry.AspectRatio){}[0]
+
+        final val aspect // dev.jordond.filmstrip.edit/OutputFrame.Aspect.aspect|{}aspect[0]
+            final fun <get-aspect>(): dev.jordond.filmstrip.geometry/AspectRatio // dev.jordond.filmstrip.edit/OutputFrame.Aspect.aspect.<get-aspect>|<get-aspect>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Aspect.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Aspect.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Aspect.toString|toString(){}[0]
+    }
+
+    final class Fixed : dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstrip.edit/OutputFrame.Fixed|null[0]
+        constructor <init>(dev.jordond.filmstrip.geometry/Size) // dev.jordond.filmstrip.edit/OutputFrame.Fixed.<init>|<init>(dev.jordond.filmstrip.geometry.Size){}[0]
+
+        final val size // dev.jordond.filmstrip.edit/OutputFrame.Fixed.size|{}size[0]
+            final fun <get-size>(): dev.jordond.filmstrip.geometry/Size // dev.jordond.filmstrip.edit/OutputFrame.Fixed.size.<get-size>|<get-size>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Fixed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Fixed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Fixed.toString|toString(){}[0]
+    }
+
+    final object Auto : dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstrip.edit/OutputFrame.Auto|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Auto.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Auto.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Auto.toString|toString(){}[0]
+    }
+}
+
 abstract interface dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent|null[0]
     final object Audio : dev.jordond.filmstrip.edit/TrackContent { // dev.jordond.filmstrip.edit/TrackContent.Audio|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TrackContent.Audio.equals|equals(kotlin.Any?){}[0]
@@ -935,6 +965,41 @@ abstract interface dev.jordond.filmstrip.export/InertReason { // dev.jordond.fil
     }
 }
 
+abstract interface dev.jordond.filmstrip.geometry/Fill { // dev.jordond.filmstrip.geometry/Fill|null[0]
+    final class Blurred : dev.jordond.filmstrip.geometry/Fill { // dev.jordond.filmstrip.geometry/Fill.Blurred|null[0]
+        constructor <init>(kotlin/Float = ..., kotlin/Float = ...) // dev.jordond.filmstrip.geometry/Fill.Blurred.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+        final val dim // dev.jordond.filmstrip.geometry/Fill.Blurred.dim|{}dim[0]
+            final fun <get-dim>(): kotlin/Float // dev.jordond.filmstrip.geometry/Fill.Blurred.dim.<get-dim>|<get-dim>(){}[0]
+        final val radius // dev.jordond.filmstrip.geometry/Fill.Blurred.radius|{}radius[0]
+            final fun <get-radius>(): kotlin/Float // dev.jordond.filmstrip.geometry/Fill.Blurred.radius.<get-radius>|<get-radius>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.geometry/Fill.Blurred.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.geometry/Fill.Blurred.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.geometry/Fill.Blurred.toString|toString(){}[0]
+    }
+
+    final class Solid : dev.jordond.filmstrip.geometry/Fill { // dev.jordond.filmstrip.geometry/Fill.Solid|null[0]
+        constructor <init>(kotlin/Int = ...) // dev.jordond.filmstrip.geometry/Fill.Solid.<init>|<init>(kotlin.Int){}[0]
+
+        final val color // dev.jordond.filmstrip.geometry/Fill.Solid.color|{}color[0]
+            final fun <get-color>(): kotlin/Int // dev.jordond.filmstrip.geometry/Fill.Solid.color.<get-color>|<get-color>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.geometry/Fill.Solid.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.geometry/Fill.Solid.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.geometry/Fill.Solid.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.geometry/Fill.Companion|null[0]
+        final val Black // dev.jordond.filmstrip.geometry/Fill.Companion.Black|{}Black[0]
+            final fun <get-Black>(): dev.jordond.filmstrip.geometry/Fill // dev.jordond.filmstrip.geometry/Fill.Companion.Black.<get-Black>|<get-Black>(){}[0]
+        final val Blur // dev.jordond.filmstrip.geometry/Fill.Companion.Blur|{}Blur[0]
+            final fun <get-Blur>(): dev.jordond.filmstrip.geometry/Fill // dev.jordond.filmstrip.geometry/Fill.Companion.Blur.<get-Blur>|<get-Blur>(){}[0]
+        final val White // dev.jordond.filmstrip.geometry/Fill.Companion.White|{}White[0]
+            final fun <get-White>(): dev.jordond.filmstrip.geometry/Fill // dev.jordond.filmstrip.geometry/Fill.Companion.White.<get-White>|<get-White>(){}[0]
+    }
+}
+
 abstract interface dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind|null[0]
     final object Aac : dev.jordond.filmstrip.media/CodecKind { // dev.jordond.filmstrip.media/CodecKind.Aac|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/CodecKind.Aac.equals|equals(kotlin.Any?){}[0]
@@ -1073,6 +1138,154 @@ abstract interface dev.jordond.filmstrip.media/FormatHint { // dev.jordond.films
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FormatHint.ThreeGp.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FormatHint.ThreeGp.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FormatHint.ThreeGp.toString|toString(){}[0]
+    }
+}
+
+abstract interface dev.jordond.filmstrip.media/ImageSource { // dev.jordond.filmstrip.media/ImageSource|null[0]
+    final class Bytes : dev.jordond.filmstrip.media/ImageSource { // dev.jordond.filmstrip.media/ImageSource.Bytes|null[0]
+        constructor <init>(kotlin/ByteArray) // dev.jordond.filmstrip.media/ImageSource.Bytes.<init>|<init>(kotlin.ByteArray){}[0]
+
+        final val bytes // dev.jordond.filmstrip.media/ImageSource.Bytes.bytes|{}bytes[0]
+            final fun <get-bytes>(): kotlin/ByteArray // dev.jordond.filmstrip.media/ImageSource.Bytes.bytes.<get-bytes>|<get-bytes>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ImageSource.Bytes.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ImageSource.Bytes.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Bytes.toString|toString(){}[0]
+    }
+
+    final class Path : dev.jordond.filmstrip.media/ImageSource { // dev.jordond.filmstrip.media/ImageSource.Path|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/ImageSource.Path.<init>|<init>(kotlin.String){}[0]
+
+        final val path // dev.jordond.filmstrip.media/ImageSource.Path.path|{}path[0]
+            final fun <get-path>(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Path.path.<get-path>|<get-path>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ImageSource.Path.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ImageSource.Path.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Path.toString|toString(){}[0]
+    }
+
+    final class Uri : dev.jordond.filmstrip.media/ImageSource { // dev.jordond.filmstrip.media/ImageSource.Uri|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/ImageSource.Uri.<init>|<init>(kotlin.String){}[0]
+
+        final val uri // dev.jordond.filmstrip.media/ImageSource.Uri.uri|{}uri[0]
+            final fun <get-uri>(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Uri.uri.<get-uri>|<get-uri>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ImageSource.Uri.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ImageSource.Uri.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Uri.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.media/ImageSource.Companion|null[0]
+        final fun of(kotlin/String): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.media/ImageSource.Companion.of|of(kotlin.String){}[0]
+        final fun ofBytes(kotlin/ByteArray): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.media/ImageSource.Companion.ofBytes|ofBytes(kotlin.ByteArray){}[0]
+        final fun ofUri(kotlin/String): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.media/ImageSource.Companion.ofUri|ofUri(kotlin.String){}[0]
+    }
+}
+
+abstract interface dev.jordond.filmstrip.media/MediaSink { // dev.jordond.filmstrip.media/MediaSink|null[0]
+    final class Path : dev.jordond.filmstrip.media/MediaSink { // dev.jordond.filmstrip.media/MediaSink.Path|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/MediaSink.Path.<init>|<init>(kotlin.String){}[0]
+
+        final val path // dev.jordond.filmstrip.media/MediaSink.Path.path|{}path[0]
+            final fun <get-path>(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Path.path.<get-path>|<get-path>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSink.Path.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSink.Path.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Path.toString|toString(){}[0]
+    }
+
+    final class Uri : dev.jordond.filmstrip.media/MediaSink { // dev.jordond.filmstrip.media/MediaSink.Uri|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/MediaSink.Uri.<init>|<init>(kotlin.String){}[0]
+
+        final val uri // dev.jordond.filmstrip.media/MediaSink.Uri.uri|{}uri[0]
+            final fun <get-uri>(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Uri.uri.<get-uri>|<get-uri>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSink.Uri.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSink.Uri.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Uri.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.media/MediaSink.Companion|null[0]
+        final fun of(kotlin/String): dev.jordond.filmstrip.media/MediaSink // dev.jordond.filmstrip.media/MediaSink.Companion.of|of(kotlin.String){}[0]
+        final fun ofUri(kotlin/String): dev.jordond.filmstrip.media/MediaSink // dev.jordond.filmstrip.media/MediaSink.Companion.ofUri|ofUri(kotlin.String){}[0]
+        final fun temporary(): dev.jordond.filmstrip.media/MediaSink // dev.jordond.filmstrip.media/MediaSink.Companion.temporary|temporary(){}[0]
+    }
+
+    final object Temporary : dev.jordond.filmstrip.media/MediaSink { // dev.jordond.filmstrip.media/MediaSink.Temporary|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSink.Temporary.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSink.Temporary.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Temporary.toString|toString(){}[0]
+    }
+}
+
+abstract interface dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource|null[0]
+    final class Bytes : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Bytes|null[0]
+        constructor <init>(kotlin/ByteArray, dev.jordond.filmstrip.media/FormatHint? = ...) // dev.jordond.filmstrip.media/MediaSource.Bytes.<init>|<init>(kotlin.ByteArray;dev.jordond.filmstrip.media.FormatHint?){}[0]
+
+        final val bytes // dev.jordond.filmstrip.media/MediaSource.Bytes.bytes|{}bytes[0]
+            final fun <get-bytes>(): kotlin/ByteArray // dev.jordond.filmstrip.media/MediaSource.Bytes.bytes.<get-bytes>|<get-bytes>(){}[0]
+        final val hint // dev.jordond.filmstrip.media/MediaSource.Bytes.hint|{}hint[0]
+            final fun <get-hint>(): dev.jordond.filmstrip.media/FormatHint? // dev.jordond.filmstrip.media/MediaSource.Bytes.hint.<get-hint>|<get-hint>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Bytes.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Bytes.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Bytes.toString|toString(){}[0]
+    }
+
+    final class Image : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Image|null[0]
+        constructor <init>(dev.jordond.filmstrip.media/ImageSource, kotlin.time/Duration) // dev.jordond.filmstrip.media/MediaSource.Image.<init>|<init>(dev.jordond.filmstrip.media.ImageSource;kotlin.time.Duration){}[0]
+
+        final val duration // dev.jordond.filmstrip.media/MediaSource.Image.duration|{}duration[0]
+            final fun <get-duration>(): kotlin.time/Duration // dev.jordond.filmstrip.media/MediaSource.Image.duration.<get-duration>|<get-duration>(){}[0]
+        final val image // dev.jordond.filmstrip.media/MediaSource.Image.image|{}image[0]
+            final fun <get-image>(): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.media/MediaSource.Image.image.<get-image>|<get-image>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Image.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Image.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Image.toString|toString(){}[0]
+    }
+
+    final class Path : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Path|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/MediaSource.Path.<init>|<init>(kotlin.String){}[0]
+
+        final val path // dev.jordond.filmstrip.media/MediaSource.Path.path|{}path[0]
+            final fun <get-path>(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Path.path.<get-path>|<get-path>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Path.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Path.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Path.toString|toString(){}[0]
+    }
+
+    final class Solid : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Solid|null[0]
+        constructor <init>(kotlin/Int, kotlin.time/Duration) // dev.jordond.filmstrip.media/MediaSource.Solid.<init>|<init>(kotlin.Int;kotlin.time.Duration){}[0]
+
+        final val color // dev.jordond.filmstrip.media/MediaSource.Solid.color|{}color[0]
+            final fun <get-color>(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Solid.color.<get-color>|<get-color>(){}[0]
+        final val duration // dev.jordond.filmstrip.media/MediaSource.Solid.duration|{}duration[0]
+            final fun <get-duration>(): kotlin.time/Duration // dev.jordond.filmstrip.media/MediaSource.Solid.duration.<get-duration>|<get-duration>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Solid.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Solid.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Solid.toString|toString(){}[0]
+    }
+
+    final class Uri : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Uri|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/MediaSource.Uri.<init>|<init>(kotlin.String){}[0]
+
+        final val uri // dev.jordond.filmstrip.media/MediaSource.Uri.uri|{}uri[0]
+            final fun <get-uri>(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Uri.uri.<get-uri>|<get-uri>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Uri.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Uri.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Uri.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.media/MediaSource.Companion|null[0]
+        final fun of(kotlin/String): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.of|of(kotlin.String){}[0]
+        final fun ofBytes(kotlin/ByteArray, dev.jordond.filmstrip.media/FormatHint? = ...): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.ofBytes|ofBytes(kotlin.ByteArray;dev.jordond.filmstrip.media.FormatHint?){}[0]
+        final fun ofImage(dev.jordond.filmstrip.media/ImageSource, kotlin.time/Duration): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.ofImage|ofImage(dev.jordond.filmstrip.media.ImageSource;kotlin.time.Duration){}[0]
+        final fun ofSolid(kotlin/Int, kotlin.time/Duration): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.ofSolid|ofSolid(kotlin.Int;kotlin.time.Duration){}[0]
+        final fun ofUri(kotlin/String): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.ofUri|ofUri(kotlin.String){}[0]
     }
 }
 
@@ -2013,36 +2226,6 @@ sealed interface dev.jordond.filmstrip.edit/AudioSpec { // dev.jordond.filmstrip
     }
 }
 
-sealed interface dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstrip.edit/OutputFrame|null[0]
-    final class Aspect : dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstrip.edit/OutputFrame.Aspect|null[0]
-        constructor <init>(dev.jordond.filmstrip.geometry/AspectRatio) // dev.jordond.filmstrip.edit/OutputFrame.Aspect.<init>|<init>(dev.jordond.filmstrip.geometry.AspectRatio){}[0]
-
-        final val aspect // dev.jordond.filmstrip.edit/OutputFrame.Aspect.aspect|{}aspect[0]
-            final fun <get-aspect>(): dev.jordond.filmstrip.geometry/AspectRatio // dev.jordond.filmstrip.edit/OutputFrame.Aspect.aspect.<get-aspect>|<get-aspect>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Aspect.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Aspect.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Aspect.toString|toString(){}[0]
-    }
-
-    final class Fixed : dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstrip.edit/OutputFrame.Fixed|null[0]
-        constructor <init>(dev.jordond.filmstrip.geometry/Size) // dev.jordond.filmstrip.edit/OutputFrame.Fixed.<init>|<init>(dev.jordond.filmstrip.geometry.Size){}[0]
-
-        final val size // dev.jordond.filmstrip.edit/OutputFrame.Fixed.size|{}size[0]
-            final fun <get-size>(): dev.jordond.filmstrip.geometry/Size // dev.jordond.filmstrip.edit/OutputFrame.Fixed.size.<get-size>|<get-size>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Fixed.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Fixed.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Fixed.toString|toString(){}[0]
-    }
-
-    final object Auto : dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstrip.edit/OutputFrame.Auto|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Auto.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Auto.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Auto.toString|toString(){}[0]
-    }
-}
-
 sealed interface dev.jordond.filmstrip.effect/EffectResolution { // dev.jordond.filmstrip.effect/EffectResolution|null[0]
     final class Degraded : dev.jordond.filmstrip.effect/EffectResolution { // dev.jordond.filmstrip.effect/EffectResolution.Degraded|null[0]
         constructor <init>(dev.jordond.filmstrip.effect/PlatformEffect, kotlin.collections/List<dev.jordond.filmstrip.effect/Degradation>) // dev.jordond.filmstrip.effect/EffectResolution.Degraded.<init>|<init>(dev.jordond.filmstrip.effect.PlatformEffect;kotlin.collections.List<dev.jordond.filmstrip.effect.Degradation>){}[0]
@@ -2194,41 +2377,6 @@ sealed interface dev.jordond.filmstrip.export/Verdict { // dev.jordond.filmstrip
     }
 }
 
-sealed interface dev.jordond.filmstrip.geometry/Fill { // dev.jordond.filmstrip.geometry/Fill|null[0]
-    final class Blurred : dev.jordond.filmstrip.geometry/Fill { // dev.jordond.filmstrip.geometry/Fill.Blurred|null[0]
-        constructor <init>(kotlin/Float = ..., kotlin/Float = ...) // dev.jordond.filmstrip.geometry/Fill.Blurred.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
-
-        final val dim // dev.jordond.filmstrip.geometry/Fill.Blurred.dim|{}dim[0]
-            final fun <get-dim>(): kotlin/Float // dev.jordond.filmstrip.geometry/Fill.Blurred.dim.<get-dim>|<get-dim>(){}[0]
-        final val radius // dev.jordond.filmstrip.geometry/Fill.Blurred.radius|{}radius[0]
-            final fun <get-radius>(): kotlin/Float // dev.jordond.filmstrip.geometry/Fill.Blurred.radius.<get-radius>|<get-radius>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.geometry/Fill.Blurred.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.geometry/Fill.Blurred.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.geometry/Fill.Blurred.toString|toString(){}[0]
-    }
-
-    final class Solid : dev.jordond.filmstrip.geometry/Fill { // dev.jordond.filmstrip.geometry/Fill.Solid|null[0]
-        constructor <init>(kotlin/Int = ...) // dev.jordond.filmstrip.geometry/Fill.Solid.<init>|<init>(kotlin.Int){}[0]
-
-        final val color // dev.jordond.filmstrip.geometry/Fill.Solid.color|{}color[0]
-            final fun <get-color>(): kotlin/Int // dev.jordond.filmstrip.geometry/Fill.Solid.color.<get-color>|<get-color>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.geometry/Fill.Solid.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.geometry/Fill.Solid.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.geometry/Fill.Solid.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.geometry/Fill.Companion|null[0]
-        final val Black // dev.jordond.filmstrip.geometry/Fill.Companion.Black|{}Black[0]
-            final fun <get-Black>(): dev.jordond.filmstrip.geometry/Fill // dev.jordond.filmstrip.geometry/Fill.Companion.Black.<get-Black>|<get-Black>(){}[0]
-        final val Blur // dev.jordond.filmstrip.geometry/Fill.Companion.Blur|{}Blur[0]
-            final fun <get-Blur>(): dev.jordond.filmstrip.geometry/Fill // dev.jordond.filmstrip.geometry/Fill.Companion.Blur.<get-Blur>|<get-Blur>(){}[0]
-        final val White // dev.jordond.filmstrip.geometry/Fill.Companion.White|{}White[0]
-            final fun <get-White>(): dev.jordond.filmstrip.geometry/Fill // dev.jordond.filmstrip.geometry/Fill.Companion.White.<get-White>|<get-White>(){}[0]
-    }
-}
-
 sealed interface dev.jordond.filmstrip.media/FramePlays { // dev.jordond.filmstrip.media/FramePlays|null[0]
     final class Times : dev.jordond.filmstrip.media/FramePlays { // dev.jordond.filmstrip.media/FramePlays.Times|null[0]
         constructor <init>(kotlin/Int) // dev.jordond.filmstrip.media/FramePlays.Times.<init>|<init>(kotlin.Int){}[0]
@@ -2274,154 +2422,6 @@ sealed interface dev.jordond.filmstrip.media/FrameResult { // dev.jordond.filmst
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/FrameResult.Success.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/FrameResult.Success.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.media/FrameResult.Success.toString|toString(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.media/ImageSource { // dev.jordond.filmstrip.media/ImageSource|null[0]
-    final class Bytes : dev.jordond.filmstrip.media/ImageSource { // dev.jordond.filmstrip.media/ImageSource.Bytes|null[0]
-        constructor <init>(kotlin/ByteArray) // dev.jordond.filmstrip.media/ImageSource.Bytes.<init>|<init>(kotlin.ByteArray){}[0]
-
-        final val bytes // dev.jordond.filmstrip.media/ImageSource.Bytes.bytes|{}bytes[0]
-            final fun <get-bytes>(): kotlin/ByteArray // dev.jordond.filmstrip.media/ImageSource.Bytes.bytes.<get-bytes>|<get-bytes>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ImageSource.Bytes.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ImageSource.Bytes.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Bytes.toString|toString(){}[0]
-    }
-
-    final class Path : dev.jordond.filmstrip.media/ImageSource { // dev.jordond.filmstrip.media/ImageSource.Path|null[0]
-        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/ImageSource.Path.<init>|<init>(kotlin.String){}[0]
-
-        final val path // dev.jordond.filmstrip.media/ImageSource.Path.path|{}path[0]
-            final fun <get-path>(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Path.path.<get-path>|<get-path>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ImageSource.Path.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ImageSource.Path.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Path.toString|toString(){}[0]
-    }
-
-    final class Uri : dev.jordond.filmstrip.media/ImageSource { // dev.jordond.filmstrip.media/ImageSource.Uri|null[0]
-        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/ImageSource.Uri.<init>|<init>(kotlin.String){}[0]
-
-        final val uri // dev.jordond.filmstrip.media/ImageSource.Uri.uri|{}uri[0]
-            final fun <get-uri>(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Uri.uri.<get-uri>|<get-uri>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/ImageSource.Uri.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/ImageSource.Uri.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/ImageSource.Uri.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.media/ImageSource.Companion|null[0]
-        final fun of(kotlin/String): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.media/ImageSource.Companion.of|of(kotlin.String){}[0]
-        final fun ofBytes(kotlin/ByteArray): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.media/ImageSource.Companion.ofBytes|ofBytes(kotlin.ByteArray){}[0]
-        final fun ofUri(kotlin/String): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.media/ImageSource.Companion.ofUri|ofUri(kotlin.String){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.media/MediaSink { // dev.jordond.filmstrip.media/MediaSink|null[0]
-    final class Path : dev.jordond.filmstrip.media/MediaSink { // dev.jordond.filmstrip.media/MediaSink.Path|null[0]
-        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/MediaSink.Path.<init>|<init>(kotlin.String){}[0]
-
-        final val path // dev.jordond.filmstrip.media/MediaSink.Path.path|{}path[0]
-            final fun <get-path>(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Path.path.<get-path>|<get-path>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSink.Path.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSink.Path.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Path.toString|toString(){}[0]
-    }
-
-    final class Uri : dev.jordond.filmstrip.media/MediaSink { // dev.jordond.filmstrip.media/MediaSink.Uri|null[0]
-        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/MediaSink.Uri.<init>|<init>(kotlin.String){}[0]
-
-        final val uri // dev.jordond.filmstrip.media/MediaSink.Uri.uri|{}uri[0]
-            final fun <get-uri>(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Uri.uri.<get-uri>|<get-uri>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSink.Uri.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSink.Uri.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Uri.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.media/MediaSink.Companion|null[0]
-        final fun of(kotlin/String): dev.jordond.filmstrip.media/MediaSink // dev.jordond.filmstrip.media/MediaSink.Companion.of|of(kotlin.String){}[0]
-        final fun ofUri(kotlin/String): dev.jordond.filmstrip.media/MediaSink // dev.jordond.filmstrip.media/MediaSink.Companion.ofUri|ofUri(kotlin.String){}[0]
-        final fun temporary(): dev.jordond.filmstrip.media/MediaSink // dev.jordond.filmstrip.media/MediaSink.Companion.temporary|temporary(){}[0]
-    }
-
-    final object Temporary : dev.jordond.filmstrip.media/MediaSink { // dev.jordond.filmstrip.media/MediaSink.Temporary|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSink.Temporary.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSink.Temporary.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSink.Temporary.toString|toString(){}[0]
-    }
-}
-
-sealed interface dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource|null[0]
-    final class Bytes : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Bytes|null[0]
-        constructor <init>(kotlin/ByteArray, dev.jordond.filmstrip.media/FormatHint? = ...) // dev.jordond.filmstrip.media/MediaSource.Bytes.<init>|<init>(kotlin.ByteArray;dev.jordond.filmstrip.media.FormatHint?){}[0]
-
-        final val bytes // dev.jordond.filmstrip.media/MediaSource.Bytes.bytes|{}bytes[0]
-            final fun <get-bytes>(): kotlin/ByteArray // dev.jordond.filmstrip.media/MediaSource.Bytes.bytes.<get-bytes>|<get-bytes>(){}[0]
-        final val hint // dev.jordond.filmstrip.media/MediaSource.Bytes.hint|{}hint[0]
-            final fun <get-hint>(): dev.jordond.filmstrip.media/FormatHint? // dev.jordond.filmstrip.media/MediaSource.Bytes.hint.<get-hint>|<get-hint>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Bytes.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Bytes.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Bytes.toString|toString(){}[0]
-    }
-
-    final class Image : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Image|null[0]
-        constructor <init>(dev.jordond.filmstrip.media/ImageSource, kotlin.time/Duration) // dev.jordond.filmstrip.media/MediaSource.Image.<init>|<init>(dev.jordond.filmstrip.media.ImageSource;kotlin.time.Duration){}[0]
-
-        final val duration // dev.jordond.filmstrip.media/MediaSource.Image.duration|{}duration[0]
-            final fun <get-duration>(): kotlin.time/Duration // dev.jordond.filmstrip.media/MediaSource.Image.duration.<get-duration>|<get-duration>(){}[0]
-        final val image // dev.jordond.filmstrip.media/MediaSource.Image.image|{}image[0]
-            final fun <get-image>(): dev.jordond.filmstrip.media/ImageSource // dev.jordond.filmstrip.media/MediaSource.Image.image.<get-image>|<get-image>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Image.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Image.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Image.toString|toString(){}[0]
-    }
-
-    final class Path : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Path|null[0]
-        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/MediaSource.Path.<init>|<init>(kotlin.String){}[0]
-
-        final val path // dev.jordond.filmstrip.media/MediaSource.Path.path|{}path[0]
-            final fun <get-path>(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Path.path.<get-path>|<get-path>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Path.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Path.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Path.toString|toString(){}[0]
-    }
-
-    final class Solid : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Solid|null[0]
-        constructor <init>(kotlin/Int, kotlin.time/Duration) // dev.jordond.filmstrip.media/MediaSource.Solid.<init>|<init>(kotlin.Int;kotlin.time.Duration){}[0]
-
-        final val color // dev.jordond.filmstrip.media/MediaSource.Solid.color|{}color[0]
-            final fun <get-color>(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Solid.color.<get-color>|<get-color>(){}[0]
-        final val duration // dev.jordond.filmstrip.media/MediaSource.Solid.duration|{}duration[0]
-            final fun <get-duration>(): kotlin.time/Duration // dev.jordond.filmstrip.media/MediaSource.Solid.duration.<get-duration>|<get-duration>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Solid.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Solid.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Solid.toString|toString(){}[0]
-    }
-
-    final class Uri : dev.jordond.filmstrip.media/MediaSource { // dev.jordond.filmstrip.media/MediaSource.Uri|null[0]
-        constructor <init>(kotlin/String) // dev.jordond.filmstrip.media/MediaSource.Uri.<init>|<init>(kotlin.String){}[0]
-
-        final val uri // dev.jordond.filmstrip.media/MediaSource.Uri.uri|{}uri[0]
-            final fun <get-uri>(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Uri.uri.<get-uri>|<get-uri>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/MediaSource.Uri.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/MediaSource.Uri.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.media/MediaSource.Uri.toString|toString(){}[0]
-    }
-
-    final object Companion { // dev.jordond.filmstrip.media/MediaSource.Companion|null[0]
-        final fun of(kotlin/String): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.of|of(kotlin.String){}[0]
-        final fun ofBytes(kotlin/ByteArray, dev.jordond.filmstrip.media/FormatHint? = ...): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.ofBytes|ofBytes(kotlin.ByteArray;dev.jordond.filmstrip.media.FormatHint?){}[0]
-        final fun ofImage(dev.jordond.filmstrip.media/ImageSource, kotlin.time/Duration): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.ofImage|ofImage(dev.jordond.filmstrip.media.ImageSource;kotlin.time.Duration){}[0]
-        final fun ofSolid(kotlin/Int, kotlin.time/Duration): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.ofSolid|ofSolid(kotlin.Int;kotlin.time.Duration){}[0]
-        final fun ofUri(kotlin/String): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.media/MediaSource.Companion.ofUri|ofUri(kotlin.String){}[0]
     }
 }
 

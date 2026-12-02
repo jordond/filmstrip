@@ -1,9 +1,9 @@
 package dev.jordond.filmstrip.ffmpeg.internal.process
 
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaBytesFile
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.filePathOf
 
 /**
@@ -26,14 +26,13 @@ internal fun readablePath(
   source: MediaSource,
   bytesRoot: BytesRoot = DEFAULT_BYTES_ROOT,
 ): String? =
-  when (source) {
-    is MediaSource.Path -> source.path
-    is MediaSource.Uri -> filePathOf(source.uri) ?: source.uri.takeIf { !it.contains("://") }
-    is MediaSource.Bytes -> bytesRoot.fileFor(source)
+  when (val arm = source.arm()) {
+    is MediaSourceArm.Path -> arm.source.path
+    is MediaSourceArm.Uri -> filePathOf(arm.source.uri) ?: arm.source.uri.takeIf { !it.contains("://") }
+    is MediaSourceArm.Bytes -> bytesRoot.fileFor(arm.source)
     // A still names a file, but not one this backend reads as a clip, and answering with its path
     // would have ffprobe report the file's own zero duration over the one the source declares.
-    is MediaSource.Image -> null
+    is MediaSourceArm.Image -> null
     // A solid is drawn by a generated input and names no file at all.
-    is MediaSource.Solid -> null
-    is MediaSource.Unlisted -> unlisted()
+    is MediaSourceArm.Solid -> null
   }

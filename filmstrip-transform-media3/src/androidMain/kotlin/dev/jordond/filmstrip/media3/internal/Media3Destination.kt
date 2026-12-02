@@ -3,8 +3,8 @@ package dev.jordond.filmstrip.media3.internal
 import android.content.Context
 import android.net.Uri
 import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.sinkParentRefusal
 import dev.jordond.filmstrip.media.writeContentUri
 import java.io.File
@@ -89,18 +89,15 @@ internal fun resolveDestination(
   context: Context,
   sink: MediaSink,
 ): DestinationResult =
-  when (sink) {
-    is MediaSink.Path -> {
-      context.forFile(sink.path, MediaSink.Path(sink.path))
+  when (val arm = sink.arm()) {
+    is MediaSinkArm.Path -> {
+      context.forFile(arm.source.path, MediaSink.Path(arm.source.path))
     }
-    is MediaSink.Temporary -> {
+    is MediaSinkArm.Temporary -> {
       context.forScratch(target = null, reported = null)
     }
-    is MediaSink.Uri -> {
-      context.forUri(sink.uri)
-    }
-    is MediaSink.Unlisted -> {
-      unlisted()
+    is MediaSinkArm.Uri -> {
+      context.forUri(arm.source.uri)
     }
   }
 

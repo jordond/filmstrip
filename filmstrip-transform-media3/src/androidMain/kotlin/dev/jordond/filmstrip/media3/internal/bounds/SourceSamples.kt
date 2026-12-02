@@ -9,9 +9,9 @@ import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.color.EBU_PRIMARIES
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.internal.AndroidScratch
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -212,22 +212,19 @@ private fun MediaFormat.durationUs(): Long? =
  * failed with [FilmstripContext.MISSING_CONTEXT] by then.
  */
 internal fun MediaExtractor.open(source: MediaSource): Boolean {
-  when (source) {
-    is MediaSource.Path -> {
-      setDataSource(source.path)
+  when (val arm = source.arm()) {
+    is MediaSourceArm.Path -> {
+      setDataSource(arm.source.path)
     }
-    is MediaSource.Uri -> {
-      setDataSource(FilmstripContext.get() ?: return false, Uri.parse(source.uri), null)
+    is MediaSourceArm.Uri -> {
+      setDataSource(FilmstripContext.get() ?: return false, Uri.parse(arm.source.uri), null)
     }
-    is MediaSource.Bytes -> {
-      setDataSource(AndroidScratch.fileFor(FilmstripContext.get() ?: return false, source).path)
+    is MediaSourceArm.Bytes -> {
+      setDataSource(AndroidScratch.fileFor(FilmstripContext.get() ?: return false, arm.source).path)
     }
     // A still carries no container, and so no sync sample of its own to read.
-    is MediaSource.Image, is MediaSource.Solid -> {
+    is MediaSourceArm.Image, is MediaSourceArm.Solid -> {
       return false
-    }
-    is MediaSource.Unlisted -> {
-      unlisted()
     }
   }
   return true
@@ -245,21 +242,18 @@ internal fun MediaExtractor.open(source: MediaSource): Boolean {
  * `#`, a `?` or a `%` in a file name as part of the uri and open another file.
  */
 internal fun MediaExtractorCompat.open(source: MediaSource): Boolean {
-  when (source) {
-    is MediaSource.Path -> {
-      setDataSource(Uri.fromFile(File(source.path)), 0L)
+  when (val arm = source.arm()) {
+    is MediaSourceArm.Path -> {
+      setDataSource(Uri.fromFile(File(arm.source.path)), 0L)
     }
-    is MediaSource.Uri -> {
-      setDataSource(FilmstripContext.get() ?: return false, Uri.parse(source.uri), null)
+    is MediaSourceArm.Uri -> {
+      setDataSource(FilmstripContext.get() ?: return false, Uri.parse(arm.source.uri), null)
     }
-    is MediaSource.Bytes -> {
-      setDataSource(Uri.fromFile(AndroidScratch.fileFor(FilmstripContext.get() ?: return false, source)), 0L)
+    is MediaSourceArm.Bytes -> {
+      setDataSource(Uri.fromFile(AndroidScratch.fileFor(FilmstripContext.get() ?: return false, arm.source)), 0L)
     }
-    is MediaSource.Image, is MediaSource.Solid -> {
+    is MediaSourceArm.Image, is MediaSourceArm.Solid -> {
       return false
-    }
-    is MediaSource.Unlisted -> {
-      unlisted()
     }
   }
   return true

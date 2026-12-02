@@ -6,10 +6,10 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.OverlaySource
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.awaitCatching
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.FetchResponse
 import dev.jordond.filmstrip.media.ImageBitmap
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.blobOf
 import dev.jordond.filmstrip.media.createImageBitmap
 import dev.jordond.filmstrip.media.describe
@@ -166,11 +166,10 @@ internal suspend fun preloadOverlays(
  * use in a message.
  */
 internal fun ImageSource.named(): String =
-  when (this) {
-    is ImageSource.Path -> "the image at $path"
-    is ImageSource.Uri -> "the image at ${describe()}"
-    is ImageSource.Bytes -> "the ${bytes.size}-byte image"
-    is ImageSource.Unlisted -> unlisted()
+  when (val arm = arm()) {
+    is ImageSourceArm.Path -> "the image at ${arm.source.path}"
+    is ImageSourceArm.Uri -> "the image at ${describe()}"
+    is ImageSourceArm.Bytes -> "the ${arm.source.bytes.size}-byte image"
   }
 
 // A path names a filesystem no browser has, and a URI is fetched for its bytes. The browser decodes the bytes
@@ -185,11 +184,10 @@ private suspend fun decode(
   patience: Duration,
 ): OverlayDecode =
   awaitCatching {
-    when (source) {
-      is ImageSource.Path -> OverlayDecode.Undecodable
-      is ImageSource.Uri -> fetchedPicture(source, ceiling, patience)
-      is ImageSource.Bytes -> pictureOf(source.bytes, ceiling)
-      is ImageSource.Unlisted -> unlisted()
+    when (val arm = source.arm()) {
+      is ImageSourceArm.Path -> OverlayDecode.Undecodable
+      is ImageSourceArm.Uri -> fetchedPicture(arm.source, ceiling, patience)
+      is ImageSourceArm.Bytes -> pictureOf(arm.source.bytes, ceiling)
     }
   }.getOrDefault(OverlayDecode.Undecodable)
 

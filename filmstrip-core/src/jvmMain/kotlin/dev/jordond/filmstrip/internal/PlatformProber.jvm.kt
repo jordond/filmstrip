@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.probeSolid
 
@@ -15,14 +16,14 @@ internal actual class PlatformProber actual constructor() {
   actual suspend fun read(source: MediaSource): SourceRead = answer(source).toSourceRead()
 
   private suspend fun answer(source: MediaSource): ProbeResult =
-    when (source) {
-      is MediaSource.Image -> {
-        probeImage(source)
+    when (val arm = source.arm()) {
+      is MediaSourceArm.Image -> {
+        probeImage(arm.source)
       }
-      is MediaSource.Solid -> {
-        probeSolid(source)
+      is MediaSourceArm.Solid -> {
+        probeSolid(arm.source)
       }
-      is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
+      is MediaSourceArm.Path, is MediaSourceArm.Uri, is MediaSourceArm.Bytes -> {
         ProbeResult.Failure(
           FilmstripError.BackendMissing(
             artifact = FFMPEG_ARTIFACT,
@@ -31,9 +32,6 @@ internal actual class PlatformProber actual constructor() {
                 "register it with Filmstrip { ffmpegBackend() }, which reads metadata with ffprobe.",
           ),
         )
-      }
-      is MediaSource.Unlisted -> {
-        unlisted()
       }
     }
 }

@@ -2,8 +2,8 @@ package dev.jordond.filmstrip.avfoundation.internal.writer
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.internal.AppleScratch
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.sinkParentRefusal
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -67,19 +67,16 @@ internal sealed interface DestinationResult {
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun resolveDestination(sink: MediaSink): DestinationResult =
-  when (sink) {
-    is MediaSink.Path -> {
-      forFile(sink.path, MediaSink.Path(sink.path))
+  when (val arm = sink.arm()) {
+    is MediaSinkArm.Path -> {
+      forFile(arm.source.path, MediaSink.Path(arm.source.path))
     }
-    is MediaSink.Temporary -> {
+    is MediaSinkArm.Temporary -> {
       val path = AppleScratch.defaultRoot + "filmstrip-" + NSUUID().UUIDString() + ".mp4"
       DestinationResult.Ready(AvDestination(NSURL.fileURLWithPath(path), path, MediaSink.Path(path)))
     }
-    is MediaSink.Uri -> {
-      forUri(sink.uri)
-    }
-    is MediaSink.Unlisted -> {
-      unlisted()
+    is MediaSinkArm.Uri -> {
+      forUri(arm.source.uri)
     }
   }
 

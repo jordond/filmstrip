@@ -13,9 +13,9 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.NormalizedRect
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media3.internal.bounds.AudioPreroll
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
@@ -352,18 +352,15 @@ internal class Lowering(
    * guaranteed to carry a file extension. A solid is a PNG of its colour at the size the plan laid it at.
    */
   private fun ResolvedClip.picture(): HeldPicture? =
-    when (val source = source) {
-      is MediaSource.Image -> {
-        HeldPicture(source.image.toAndroidUri(stillFormat), stillFormat?.let { "$IMAGE_MIME_PREFIX$it" })
+    when (val source = source.arm()) {
+      is MediaSourceArm.Image -> {
+        HeldPicture(source.source.image.toAndroidUri(stillFormat), stillFormat?.let { "$IMAGE_MIME_PREFIX$it" })
       }
-      is MediaSource.Solid -> {
-        HeldPicture(solidPngUri(source.color, checkNotNull(info.video).displaySize), PNG_MIME)
+      is MediaSourceArm.Solid -> {
+        HeldPicture(solidPngUri(source.source.color, checkNotNull(info.video).displaySize), PNG_MIME)
       }
-      is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
+      is MediaSourceArm.Path, is MediaSourceArm.Uri, is MediaSourceArm.Bytes -> {
         null
-      }
-      is MediaSource.Unlisted -> {
-        unlisted()
       }
     }
 

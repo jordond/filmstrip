@@ -2,9 +2,10 @@ package dev.jordond.filmstrip.ffmpeg.internal.process
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.effect.Sidecar
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.filePathOf
 import kotlinx.io.IOException
 import kotlinx.io.buffered
@@ -36,11 +37,10 @@ internal class Scratch private constructor(
     sidecars.getOrPut(sidecar.placeholder) { write(sidecar.bytes, sidecar.extension) }
 
   fun materialise(image: ImageSource): String =
-    when (image) {
-      is ImageSource.Path -> image.path
-      is ImageSource.Uri -> filePathOf(image.uri) ?: image.uri
-      is ImageSource.Bytes -> write(image.bytes, "png")
-      is ImageSource.Unlisted -> unlisted()
+    when (val arm = image.arm()) {
+      is ImageSourceArm.Path -> arm.source.path
+      is ImageSourceArm.Uri -> filePathOf(arm.source.uri) ?: arm.source.uri
+      is ImageSourceArm.Bytes -> write(arm.source.bytes, "png")
     }
 
   fun write(
@@ -96,23 +96,20 @@ internal class Scratch private constructor(
      * URI names nothing on this machine's filesystem and is refused.
      */
     fun resolveSink(sink: MediaSink): SinkResult =
-      when (sink) {
-        is MediaSink.Path -> {
-          SinkResult.Ready(sink.path)
+      when (val arm = sink.arm()) {
+        is MediaSinkArm.Path -> {
+          SinkResult.Ready(arm.source.path)
         }
-        is MediaSink.Uri -> {
-          val path = filePathOf(sink.uri) ?: sink.uri.takeIf { !it.contains("://") }
+        is MediaSinkArm.Uri -> {
+          val path = filePathOf(arm.source.uri) ?: arm.source.uri.takeIf { !it.contains("://") }
           if (path == null) {
-            SinkResult.Refused(FilmstripError.SinkUnwritable(sink.uri, NOT_A_FILE_URL))
+            SinkResult.Refused(FilmstripError.SinkUnwritable(arm.source.uri, NOT_A_FILE_URL))
           } else {
             SinkResult.Ready(path)
           }
         }
-        is MediaSink.Temporary -> {
+        is MediaSinkArm.Temporary -> {
           SinkResult.Ready(Path(SystemTemporaryDirectory, "filmstrip-export-${Random.nextToken()}.mp4").toString())
-        }
-        is MediaSink.Unlisted -> {
-          unlisted()
         }
       }
   }

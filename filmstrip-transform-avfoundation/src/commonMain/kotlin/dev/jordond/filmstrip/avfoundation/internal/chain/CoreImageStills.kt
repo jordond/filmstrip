@@ -3,10 +3,11 @@ package dev.jordond.filmstrip.avfoundation.internal.chain
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.describe
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -62,11 +63,10 @@ private fun MediaSource.key(
   size: Size,
   transfer: HdrTransfer?,
 ): Any =
-  when (this) {
-    is MediaSource.Image -> image.key()
-    is MediaSource.Solid -> "solid:$color:$size:$transfer"
-    is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> error(NOT_HELD)
-    is MediaSource.Unlisted -> unlisted()
+  when (val arm = arm()) {
+    is MediaSourceArm.Image -> arm.source.image.key()
+    is MediaSourceArm.Solid -> "solid:${arm.source.color}:$size:$transfer"
+    is MediaSourceArm.Path, is MediaSourceArm.Uri, is MediaSourceArm.Bytes -> error(NOT_HELD)
   }
 
 /**
@@ -77,11 +77,10 @@ private fun MediaSource.key(
  * array keys on identity, and every span drawing the same photo carries the same buffer.
  */
 private fun ImageSource.key(): Any =
-  when (this) {
-    is ImageSource.Path -> "path:$path"
-    is ImageSource.Uri -> "uri:$uri"
-    is ImageSource.Bytes -> bytes
-    is ImageSource.Unlisted -> unlisted()
+  when (val arm = arm()) {
+    is ImageSourceArm.Path -> "path:${arm.source.path}"
+    is ImageSourceArm.Uri -> "uri:${arm.source.uri}"
+    is ImageSourceArm.Bytes -> arm.source.bytes
   }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -89,20 +88,22 @@ private fun MediaSource.open(
   size: Size,
   transfer: HdrTransfer?,
 ): CIImage =
-  when (this) {
-    is MediaSource.Image -> {
-      image.open() ?: throw AvLoweringFailure(FilmstripError.SourceUnreadable(image.describe(), unreadable(image)))
+  when (val arm = arm()) {
+    is MediaSourceArm.Image -> {
+      arm.source.image.open()
+        ?: throw AvLoweringFailure(
+          FilmstripError.SourceUnreadable(arm.source.image.describe(), unreadable(arm.source.image)),
+        )
     }
-    is MediaSource.Solid -> {
-      CIImage(color = fillCIColor(color, transfer, alpha = (color ushr ALPHA_SHIFT) / OPAQUE)).imageByCroppingToRect(
+    is MediaSourceArm.Solid -> {
+      CIImage(
+        color = fillCIColor(arm.source.color, transfer, alpha = (arm.source.color ushr ALPHA_SHIFT) / OPAQUE),
+      ).imageByCroppingToRect(
         CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
       )
     }
-    is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
+    is MediaSourceArm.Path, is MediaSourceArm.Uri, is MediaSourceArm.Bytes -> {
       error(NOT_HELD)
-    }
-    is MediaSource.Unlisted -> {
-      unlisted()
     }
   }
 
@@ -115,24 +116,28 @@ private fun MediaSource.open(
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private fun ImageSource.open(): CIImage? =
-  when (this) {
-    is ImageSource.Path -> {
-      CIImage.imageWithContentsOfURL(NSURL.fileURLWithPath(path))
+  when (val arm = arm()) {
+    is ImageSourceArm.Path -> {
+      CIImage.imageWithContentsOfURL(NSURL.fileURLWithPath(arm.source.path))
     }
-    is ImageSource.Uri -> {
-      NSURL.URLWithString(uri)?.let { CIImage.imageWithContentsOfURL(it) }
+    is ImageSourceArm.Uri -> {
+      NSURL.URLWithString(arm.source.uri)?.let { CIImage.imageWithContentsOfURL(it) }
     }
-    is ImageSource.Bytes -> {
-      if (bytes.isEmpty()) {
+    is ImageSourceArm.Bytes -> {
+      if (arm.source.bytes.isEmpty()) {
         null
       } else {
-        bytes.usePinned { pinned ->
-          CIImage.imageWithData(NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong()))
+        arm.source.bytes.usePinned { pinned ->
+          CIImage.imageWithData(
+            NSData.create(
+              bytes = pinned.addressOf(0),
+              length =
+                arm.source.bytes.size
+                  .toULong(),
+            ),
+          )
         }
       }
-    }
-    is ImageSource.Unlisted -> {
-      unlisted()
     }
   }
 

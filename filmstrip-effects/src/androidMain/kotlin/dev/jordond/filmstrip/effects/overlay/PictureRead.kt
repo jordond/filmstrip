@@ -9,8 +9,8 @@ import androidx.core.net.toUri
 import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.YcbcrCoding
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.PictureContainer
 import dev.jordond.filmstrip.picture.PictureCrop
@@ -139,15 +139,15 @@ internal fun ImageSource.encoded(
   context: Context?,
   ceiling: Long = PICTURE_PEAK_CEILING,
 ): EncodedPicture =
-  when (this) {
-    is ImageSource.Path -> {
-      fileRead(path, ceiling)
+  when (val arm = arm()) {
+    is ImageSourceArm.Path -> {
+      fileRead(arm.source.path, ceiling)
     }
-    is ImageSource.Bytes -> {
-      EncodedPicture.Read(bytes)
+    is ImageSourceArm.Bytes -> {
+      EncodedPicture.Read(arm.source.bytes)
     }
-    is ImageSource.Uri -> {
-      val parsed = runCatching { uri.toUri() }.getOrNull()
+    is ImageSourceArm.Uri -> {
+      val parsed = runCatching { arm.source.uri.toUri() }.getOrNull()
       when {
         parsed == null -> {
           EncodedPicture.Unread(UnreadablePicture)
@@ -162,9 +162,6 @@ internal fun ImageSource.encoded(
           streamRead(ceiling) { context.contentResolver.openInputStream(parsed) }
         }
       }
-    }
-    is ImageSource.Unlisted -> {
-      unlisted()
     }
   }
 

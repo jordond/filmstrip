@@ -19,7 +19,7 @@ import dev.jordond.filmstrip.edit.carriesAudio
 import dev.jordond.filmstrip.edit.carriesVideo
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Fill
-import dev.jordond.filmstrip.internal.unlisted
+import dev.jordond.filmstrip.geometry.FillArm
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
@@ -220,10 +220,9 @@ internal fun ResolvedComposition.compositionVideoEffects(wrapper: EffectWrapper 
 
 // Only Fill.Solid names a color of its own. A gap has no frame to blur, so Fill.Blurred flattens to black.
 private fun Fill.flattenColor(): Int =
-  when (this) {
-    is Fill.Solid -> color
-    is Fill.Blurred -> BLACK
-    is Fill.Unlisted -> unlisted()
+  when (val arm = arm()) {
+    is FillArm.Solid -> arm.source.color
+    is FillArm.Blurred -> BLACK
   }
 
 private fun ResolvedTrack.trackTypes(

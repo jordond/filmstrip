@@ -1,7 +1,11 @@
+@file:OptIn(ExperimentalObjCRefinement::class)
+
 package dev.jordond.filmstrip.geometry
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
+import kotlin.experimental.ExperimentalObjCRefinement
+import kotlin.native.HiddenFromObjC
 
 /**
  * What fills the frame where no clip's pixels land.
@@ -11,7 +15,15 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface Fill {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface Fill {
+  /**
+   * Returns this member's arm of [FillArm], the view filmstrip's own modules switch on.
+   */
+  @InternalFilmstripApi
+  @HiddenFromObjC
+  public fun arm(): FillArm
+
   /**
    * A flat color behind everything.
    *
@@ -21,7 +33,11 @@ public sealed interface Fill {
   @Poko
   public class Solid(
     public val color: Int = BLACK,
-  ) : Fill
+  ) : Fill {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FillArm = FillArm.Solid(this)
+  }
 
   /**
    * The clip's own frame, scaled to cover the output and blurred, behind everything.
@@ -41,7 +57,11 @@ public sealed interface Fill {
   public class Blurred(
     public val radius: Float = 0.04f,
     public val dim: Float = 0f,
-  ) : Fill
+  ) : Fill {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): FillArm = FillArm.Blurred(this)
+  }
 
   public companion object {
     private const val BLACK = 0xFF000000.toInt()
@@ -62,11 +82,30 @@ public sealed interface Fill {
      */
     public val Blur: Fill = Blurred()
   }
+}
 
+/**
+ * The sealed view of [Fill] that filmstrip's own modules switch on, so a `when` over it lists every member.
+ *
+ * Each arm mirrors the member of [Fill] with the same name and is reached through [Fill.arm]. It shares no
+ * supertype with [Fill], so a consumer's list of members still infers [Fill].
+ */
+@InternalFilmstripApi
+@HiddenFromObjC
+public sealed interface FillArm {
   /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [Fill]
-   * needs an `else`.
+   * The arm of [Fill.Solid].
    */
   @InternalFilmstripApi
-  public class Unlisted private constructor() : Fill
+  public class Solid(
+    public val source: Fill.Solid,
+  ) : FillArm
+
+  /**
+   * The arm of [Fill.Blurred].
+   */
+  @InternalFilmstripApi
+  public class Blurred(
+    public val source: Fill.Blurred,
+  ) : FillArm
 }

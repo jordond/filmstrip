@@ -5,7 +5,6 @@ package dev.jordond.filmstrip.media
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.internal.unlisted
 import kotlin.experimental.ExperimentalObjCRefinement
 import kotlin.native.HiddenFromObjC
 import kotlin.time.Duration
@@ -17,7 +16,15 @@ import kotlin.time.Duration
  *
  * The set is open and grows in minor versions, so a `when` over it needs an `else`.
  */
-public sealed interface MediaSource {
+@SubclassOptInRequired(InternalFilmstripApi::class)
+public interface MediaSource {
+  /**
+   * Returns this member's arm of [MediaSourceArm], the view filmstrip's own modules switch on.
+   */
+  @InternalFilmstripApi
+  @HiddenFromObjC
+  public fun arm(): MediaSourceArm
+
   /**
    * A file on disk.
    *
@@ -26,7 +33,11 @@ public sealed interface MediaSource {
   @Poko
   public class Path(
     public val path: String,
-  ) : MediaSource
+  ) : MediaSource {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): MediaSourceArm = MediaSourceArm.Path(this)
+  }
 
   /**
    * A platform-native content reference.
@@ -37,7 +48,11 @@ public sealed interface MediaSource {
   @Poko
   public class Uri(
     public val uri: String,
-  ) : MediaSource
+  ) : MediaSource {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): MediaSourceArm = MediaSourceArm.Uri(this)
+  }
 
   /**
    * Bytes already in memory.
@@ -58,6 +73,10 @@ public sealed interface MediaSource {
     @Poko.ReadArrayContent public val bytes: ByteArray,
     public val hint: FormatHint? = null,
   ) : MediaSource {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): MediaSourceArm = MediaSourceArm.Bytes(this)
+
     private var memoizedHash: Int = 0
 
     /**
@@ -110,7 +129,11 @@ public sealed interface MediaSource {
   public class Image(
     public val image: ImageSource,
     public val duration: Duration,
-  ) : MediaSource
+  ) : MediaSource {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): MediaSourceArm = MediaSourceArm.Image(this)
+  }
 
   /**
    * One colour held on screen for a fixed length of time, with silence under it.
@@ -130,6 +153,10 @@ public sealed interface MediaSource {
     public val color: Int,
     public val duration: Duration,
   ) : MediaSource {
+    @InternalFilmstripApi
+    @HiddenFromObjC
+    override fun arm(): MediaSourceArm = MediaSourceArm.Solid(this)
+
     init {
       require(duration > Duration.ZERO) { "A solid has to be held for longer than zero, got $duration." }
     }
@@ -172,13 +199,56 @@ public sealed interface MediaSource {
       duration: Duration,
     ): MediaSource = Solid(color, duration)
   }
+}
 
+/**
+ * The sealed view of [MediaSource] that filmstrip's own modules switch on, so a `when` over it lists every member.
+ *
+ * Each arm mirrors the member of [MediaSource] with the same name and is reached through [MediaSource.arm]. It shares
+ * no supertype with [MediaSource], so a consumer's list of members still infers [MediaSource].
+ */
+@InternalFilmstripApi
+@HiddenFromObjC
+public sealed interface MediaSourceArm {
   /**
-   * The hidden arm. It is never built, and a consumer cannot name it, so their `when` over a [MediaSource]
-   * needs an `else`.
+   * The arm of [MediaSource.Path].
    */
   @InternalFilmstripApi
-  public class Unlisted private constructor() : MediaSource
+  public class Path(
+    public val source: MediaSource.Path,
+  ) : MediaSourceArm
+
+  /**
+   * The arm of [MediaSource.Uri].
+   */
+  @InternalFilmstripApi
+  public class Uri(
+    public val source: MediaSource.Uri,
+  ) : MediaSourceArm
+
+  /**
+   * The arm of [MediaSource.Bytes].
+   */
+  @InternalFilmstripApi
+  public class Bytes(
+    public val source: MediaSource.Bytes,
+  ) : MediaSourceArm
+
+  /**
+   * The arm of [MediaSource.Image].
+   */
+  @InternalFilmstripApi
+  public class Image(
+    public val source: MediaSource.Image,
+  ) : MediaSourceArm
+
+  /**
+   * The arm of [MediaSource.Solid].
+   */
+  @InternalFilmstripApi
+  public class Solid(
+    public val source: MediaSource.Solid,
+  ) : MediaSourceArm
 }
 
 /**
@@ -268,13 +338,14 @@ public sealed interface FormatHintArm {
  */
 @InternalFilmstripApi
 public fun MediaSource.describe(): String =
-  when (this) {
-    is MediaSource.Path -> path
-    is MediaSource.Uri -> uri
-    is MediaSource.Bytes -> "bytes[${bytes.size}]"
-    is MediaSource.Image -> image.describe()
-    is MediaSource.Solid -> "solid #${color.toUInt().toString(HEX).padStart(ARGB_DIGITS, '0')} for $duration"
-    is MediaSource.Unlisted -> unlisted()
+  when (val arm = arm()) {
+    is MediaSourceArm.Path -> arm.source.path
+    is MediaSourceArm.Uri -> arm.source.uri
+    is MediaSourceArm.Bytes -> "bytes[${arm.source.bytes.size}]"
+    is MediaSourceArm.Image -> arm.source.image.describe()
+    is MediaSourceArm.Solid -> "solid #${arm.source.color.toUInt().toString(
+      HEX,
+    ).padStart(ARGB_DIGITS, '0')} for ${arm.source.duration}"
   }
 
 /**
@@ -286,11 +357,10 @@ public fun MediaSource.describe(): String =
 @InternalFilmstripApi
 public val MediaSource.heldFor: Duration?
   get() =
-    when (this) {
-      is MediaSource.Image -> duration
-      is MediaSource.Solid -> duration
-      is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> null
-      is MediaSource.Unlisted -> unlisted()
+    when (val arm = arm()) {
+      is MediaSourceArm.Image -> arm.source.duration
+      is MediaSourceArm.Solid -> arm.source.duration
+      is MediaSourceArm.Path, is MediaSourceArm.Uri, is MediaSourceArm.Bytes -> null
     }
 
 private const val HEX = 16

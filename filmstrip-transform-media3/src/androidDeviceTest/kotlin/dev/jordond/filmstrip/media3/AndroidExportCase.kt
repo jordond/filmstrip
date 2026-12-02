@@ -8,9 +8,9 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.LoopingCases
 import dev.jordond.filmstrip.test.ToneAnalysis.MEASURED_GAIN_TOLERANCE
@@ -224,11 +224,10 @@ abstract class AndroidExportCase {
   internal fun composition(clip: Clip) = Composition(listOf(Track(listOf(clip))))
 
   internal fun MediaSink.asSource(): MediaSource =
-    when (this) {
-      is MediaSink.Path -> MediaSource.of(path)
-      is MediaSink.Uri -> MediaSource.ofUri(uri)
-      is MediaSink.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
-      is MediaSink.Unlisted -> unlisted()
+    when (val arm = arm()) {
+      is MediaSinkArm.Path -> MediaSource.of(arm.source.path)
+      is MediaSinkArm.Uri -> MediaSource.ofUri(arm.source.uri)
+      is MediaSinkArm.Temporary -> throw AssertionError("Temporary resolves to a real path on success")
     }
 
   internal infix fun Duration.shouldBeCloseTo(expected: Duration) =

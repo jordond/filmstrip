@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.filePathOf
 import dev.jordond.filmstrip.picture.ALPHA_HEADER_BYTES
 import dev.jordond.filmstrip.picture.exifOrientationOf
@@ -25,9 +26,13 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
 
     try {
       val orientation =
-        when (image) {
-          is ImageSource.Bytes -> exifOrientationOf(image.bytes)
-          else -> exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
+        when (val arm = image.arm()) {
+          is ImageSourceArm.Bytes -> {
+            exifOrientationOf(arm.source.bytes)
+          }
+          is ImageSourceArm.Path, is ImageSourceArm.Uri -> {
+            exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
+          }
         }
       val hasAlpha = imageHasAlphaOf(stream.readAt(0, ALPHA_HEADER_BYTES))
       stream.seek(0)
@@ -74,19 +79,16 @@ private fun ImageInputStream.readAt(
 
 private fun ImageSource.openImageStream(): ImageInputStream? =
   try {
-    when (this) {
-      is ImageSource.Path -> {
-        File(path).takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
+    when (val arm = arm()) {
+      is ImageSourceArm.Path -> {
+        File(arm.source.path).takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
-      is ImageSource.Uri -> {
-        val named = filePathOf(uri)?.let(::File)
+      is ImageSourceArm.Uri -> {
+        val named = filePathOf(arm.source.uri)?.let(::File)
         named?.takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
-      is ImageSource.Bytes -> {
-        ImageIO.createImageInputStream(ByteArrayInputStream(bytes))
-      }
-      is ImageSource.Unlisted -> {
-        unlisted()
+      is ImageSourceArm.Bytes -> {
+        ImageIO.createImageInputStream(ByteArrayInputStream(arm.source.bytes))
       }
     }
   } catch (unreadable: IOException) {

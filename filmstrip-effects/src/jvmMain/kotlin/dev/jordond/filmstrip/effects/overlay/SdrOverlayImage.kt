@@ -5,8 +5,8 @@ import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.pictureSrgbCodes
 import dev.jordond.filmstrip.effect.Degradation
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.filePathOf
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
@@ -281,11 +281,10 @@ private inline fun oneFrameOf(
 // pattern.
 private fun ImageSource.extensionOf(): String {
   val path =
-    when (this) {
-      is ImageSource.Path -> path
-      is ImageSource.Uri -> filePathOf(uri).orEmpty()
-      is ImageSource.Bytes -> ""
-      is ImageSource.Unlisted -> unlisted()
+    when (val arm = arm()) {
+      is ImageSourceArm.Path -> arm.source.path
+      is ImageSourceArm.Uri -> filePathOf(arm.source.uri).orEmpty()
+      is ImageSourceArm.Bytes -> ""
     }
   val extension = File(path).extension
   return if (extension.isNotEmpty() && extension.all(Char::isLetterOrDigit)) ".$extension" else ""
@@ -303,11 +302,10 @@ internal fun ImageSource.encodedBytes(): ByteArray? = encodedRead().bytes
 // materialises it to. Bytes are held by the caller already, so they are not read at all.
 internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): HeldBytes {
   val path =
-    when (this) {
-      is ImageSource.Path -> path
-      is ImageSource.Uri -> filePathOf(uri)
-      is ImageSource.Bytes -> return HeldBytes(bytes)
-      is ImageSource.Unlisted -> unlisted()
+    when (val arm = arm()) {
+      is ImageSourceArm.Path -> arm.source.path
+      is ImageSourceArm.Uri -> filePathOf(arm.source.uri)
+      is ImageSourceArm.Bytes -> return HeldBytes(arm.source.bytes)
     }
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   return try {

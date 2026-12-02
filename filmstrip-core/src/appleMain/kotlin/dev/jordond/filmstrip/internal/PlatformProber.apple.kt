@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.TrackCodec
 import dev.jordond.filmstrip.media.TrackHeader
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -100,32 +101,29 @@ internal actual class PlatformProber internal constructor(
   actual suspend fun read(source: MediaSource): SourceRead =
     withContext(Dispatchers.Default) {
       val url =
-        when (source) {
+        when (val arm = source.arm()) {
           // A still carries no container to open, and an asset made from one reports no tracks at
           // all, so this is answered from the image's own header instead.
-          is MediaSource.Image -> {
-            return@withContext probeImage(source).toSourceRead()
+          is MediaSourceArm.Image -> {
+            return@withContext probeImage(arm.source).toSourceRead()
           }
-          is MediaSource.Solid -> {
-            return@withContext probeSolid(source).toSourceRead()
+          is MediaSourceArm.Solid -> {
+            return@withContext probeSolid(arm.source).toSourceRead()
           }
-          is MediaSource.Path -> {
-            NSURL.fileURLWithPath(source.path)
+          is MediaSourceArm.Path -> {
+            NSURL.fileURLWithPath(arm.source.path)
           }
-          is MediaSource.Uri -> {
-            NSURL.URLWithString(source.uri)
+          is MediaSourceArm.Uri -> {
+            NSURL.URLWithString(arm.source.uri)
           }
           // AVURLAsset opens a URL, so the buffer is written to a file and probed as that file. The export that follows
           // finds the same file rather than writing its own.
-          is MediaSource.Bytes -> {
+          is MediaSourceArm.Bytes -> {
             try {
-              withContext(Dispatchers.IO) { AppleScratch.urlFor(source, bytesRoot) }
+              withContext(Dispatchers.IO) { AppleScratch.urlFor(arm.source, bytesRoot) }
             } catch (failure: MediaBytesFileFailure) {
               return@withContext SourceRead.Failed(FilmstripError.SourceUnreadable(failure.source, failure.message))
             }
-          }
-          is MediaSource.Unlisted -> {
-            unlisted()
           }
         } ?: return@withContext SourceRead.Failed(
           FilmstripError.SourceUnreadable(source.describe(), "The source is not a valid URL."),

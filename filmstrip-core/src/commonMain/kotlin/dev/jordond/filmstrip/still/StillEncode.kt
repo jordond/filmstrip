@@ -4,8 +4,8 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.MAX_STILL_FRAME
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaSinkArm
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.sinkParentRefusal
 import kotlinx.io.IOException
@@ -159,19 +159,16 @@ internal inline fun writeStillToFiles(
   temporaryPath: () -> String,
   writeUri: (uri: String) -> StillWrite,
 ): StillWrite =
-  when (to) {
-    is MediaSink.Path -> {
-      writeStillFile(bytes, to.path, to)
+  when (val arm = to.arm()) {
+    is MediaSinkArm.Path -> {
+      writeStillFile(bytes, arm.source.path, to)
     }
-    is MediaSink.Temporary -> {
+    is MediaSinkArm.Temporary -> {
       val path = temporaryPath()
       writeStillFile(bytes, path, MediaSink.Path(path))
     }
-    is MediaSink.Uri -> {
-      writeUri(to.uri)
-    }
-    is MediaSink.Unlisted -> {
-      unlisted()
+    is MediaSinkArm.Uri -> {
+      writeUri(arm.source.uri)
     }
   }
 

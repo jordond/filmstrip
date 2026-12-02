@@ -3,8 +3,8 @@ package dev.jordond.filmstrip.avfoundation.internal
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.internal.AppleScratch
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.describe
 import platform.Foundation.NSURL
 
@@ -12,30 +12,29 @@ import platform.Foundation.NSURL
  * The URL AVFoundation opens this source through.
  */
 internal fun MediaSource.toNSURL(bytesRoot: String = AppleScratch.defaultRoot): NSURL =
-  when (this) {
-    is MediaSource.Path -> {
-      NSURL.fileURLWithPath(path)
+  when (val arm = arm()) {
+    is MediaSourceArm.Path -> {
+      NSURL.fileURLWithPath(arm.source.path)
     }
-    is MediaSource.Uri -> {
-      NSURL.URLWithString(uri)
-        ?: throw AvLoweringFailure(FilmstripError.SourceUnreadable(uri, "$uri is not a URL AVFoundation can open."))
+    is MediaSourceArm.Uri -> {
+      NSURL.URLWithString(arm.source.uri)
+        ?: throw AvLoweringFailure(
+          FilmstripError.SourceUnreadable(arm.source.uri, "${arm.source.uri} is not a URL AVFoundation can open."),
+        )
     }
-    is MediaSource.Bytes -> {
-      AppleScratch.urlFor(this, bytesRoot)
+    is MediaSourceArm.Bytes -> {
+      AppleScratch.urlFor(arm.source, bytesRoot)
     }
-    is MediaSource.Image -> {
+    is MediaSourceArm.Image -> {
       throw AvLoweringFailure(
         FilmstripError.Underlying(
           null,
-          "${image.describe()} is a still, which takes its slot from a generated segment and is " +
+          "${arm.source.image.describe()} is a still, which takes its slot from a generated segment and is " +
             "drawn by the filter handler rather than opened as an asset.",
         ),
       )
     }
-    is MediaSource.Solid -> {
+    is MediaSourceArm.Solid -> {
       throw AvLoweringFailure(FilmstripError.Underlying(null, "${describe()} has no file to open as an asset."))
-    }
-    is MediaSource.Unlisted -> {
-      unlisted()
     }
   }

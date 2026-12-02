@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.internal
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.Blob
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.blobOf
 import dev.jordond.filmstrip.media.codedSizeOf
 import dev.jordond.filmstrip.media.createImageBitmap
@@ -89,24 +90,21 @@ private suspend fun Blob.readRange(
  * carrying none, so the type is read out of the bytes themselves and the two paths agree on it.
  */
 private suspend fun ImageSource.asBlob(): Blob? =
-  when (this) {
-    is ImageSource.Bytes -> {
-      blobOf(bytes, imageMediaTypeOf(bytes))
+  when (val arm = arm()) {
+    is ImageSourceArm.Bytes -> {
+      blobOf(arm.source.bytes, imageMediaTypeOf(arm.source.bytes))
     }
-    is ImageSource.Path -> {
+    is ImageSourceArm.Path -> {
       null
     }
-    is ImageSource.Uri -> {
+    is ImageSourceArm.Uri -> {
       awaitCatching {
-        fetch(uri)
+        fetch(arm.source.uri)
           .await()
           .takeIf { it.ok }
           ?.blob()
           ?.await()
       }.getOrNull()
-    }
-    is ImageSource.Unlisted -> {
-      unlisted()
     }
   }
 

@@ -3,9 +3,10 @@ package dev.jordond.filmstrip.diagnostics
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 
 /**
  * Reduces a path or URI to `clip-<hash>.<extension>`.
@@ -89,21 +90,19 @@ internal fun Composition.redactedSources(): List<String> =
 
 @OptIn(ExperimentalFilmstripApi::class)
 private fun MediaSource.redactedName(): String =
-  when (this) {
-    is MediaSource.Path -> redactLocation(path)
-    is MediaSource.Uri -> redactLocation(uri)
-    is MediaSource.Bytes -> "bytes-${bytes.size}"
-    is MediaSource.Image -> "image-${image.redactedName()}"
-    is MediaSource.Solid -> "solid"
-    is MediaSource.Unlisted -> unlisted()
+  when (val arm = arm()) {
+    is MediaSourceArm.Path -> redactLocation(arm.source.path)
+    is MediaSourceArm.Uri -> redactLocation(arm.source.uri)
+    is MediaSourceArm.Bytes -> "bytes-${arm.source.bytes.size}"
+    is MediaSourceArm.Image -> "image-${arm.source.image.redactedName()}"
+    is MediaSourceArm.Solid -> "solid"
   }
 
 private fun ImageSource.redactedName(): String =
-  when (this) {
-    is ImageSource.Path -> redactLocation(path)
-    is ImageSource.Uri -> redactLocation(uri)
-    is ImageSource.Bytes -> "bytes-${bytes.size}"
-    is ImageSource.Unlisted -> unlisted()
+  when (val arm = arm()) {
+    is ImageSourceArm.Path -> redactLocation(arm.source.path)
+    is ImageSourceArm.Uri -> redactLocation(arm.source.uri)
+    is ImageSourceArm.Bytes -> "bytes-${arm.source.bytes.size}"
   }
 
 internal const val MAX_CAUSES: Int = 8

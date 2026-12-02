@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.ImageSourceArm
 import dev.jordond.filmstrip.picture.ALPHA_HEADER_BYTES
 import dev.jordond.filmstrip.picture.imageHasAlphaOf
 import kotlinx.coroutines.Dispatchers
@@ -83,19 +84,16 @@ private fun InputStream.readOrientation(): Int =
 private fun ImageSource.open(): Opened {
   val stream =
     try {
-      when (this) {
-        is ImageSource.Path -> {
-          File(path).takeIf { it.isFile }?.let(::FileInputStream)
+      when (val arm = arm()) {
+        is ImageSourceArm.Path -> {
+          File(arm.source.path).takeIf { it.isFile }?.let(::FileInputStream)
         }
-        is ImageSource.Uri -> {
+        is ImageSourceArm.Uri -> {
           val context = FilmstripContext.get() ?: return Opened.ContextMissing
-          context.contentResolver.openInputStream(Uri.parse(uri))
+          context.contentResolver.openInputStream(Uri.parse(arm.source.uri))
         }
-        is ImageSource.Bytes -> {
-          ByteArrayInputStream(bytes)
-        }
-        is ImageSource.Unlisted -> {
-          unlisted()
+        is ImageSourceArm.Bytes -> {
+          ByteArrayInputStream(arm.source.bytes)
         }
       }
     } catch (unreadable: IOException) {

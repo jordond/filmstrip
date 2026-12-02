@@ -4,15 +4,13 @@ import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
-import dev.jordond.filmstrip.edit.OutputFrame.Aspect
-import dev.jordond.filmstrip.edit.OutputFrame.Fixed
+import dev.jordond.filmstrip.edit.OutputFrameArm
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.effectiveHeight
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
@@ -44,7 +42,12 @@ internal fun framingOf(
   val compositionGeometry = edit.effects.filter { it.stage == EffectStage.Geometry }
   val natural = measuredThrough(inputFrame, listOf(compositionGeometry))
   val framedByStill = frameClip.source.heldFor != null
-  val heightPx = effectiveHeight(ask.spec.heightPx, natural.size.height, framedByStill || edit.frame is Fixed)
+  val heightPx =
+    effectiveHeight(
+      ask.spec.heightPx,
+      natural.size.height,
+      framedByStill || edit.frame is OutputFrame.Fixed,
+    )
 
   return Phase.Next(
     Framing(
@@ -72,11 +75,10 @@ internal fun frameOf(
   edit: Composition,
   infos: Map<MediaSource, MediaInfo>,
 ): MeasuredFrame? =
-  when (val frame = edit.frame) {
-    is Fixed -> MeasuredFrame(frame.size)
-    is Aspect -> autoFrameOf(edit, infos)?.let { frameAfter(Crop(frame.aspect, Fit.Contain), it) }
-    OutputFrame.Auto -> autoFrameOf(edit, infos)
-    is OutputFrame.Unlisted -> unlisted()
+  when (val frame = edit.frame.arm()) {
+    is OutputFrameArm.Fixed -> MeasuredFrame(frame.source.size)
+    is OutputFrameArm.Aspect -> autoFrameOf(edit, infos)?.let { frameAfter(Crop(frame.source.aspect, Fit.Contain), it) }
+    OutputFrameArm.Auto -> autoFrameOf(edit, infos)
   }
 
 private fun autoFrameOf(

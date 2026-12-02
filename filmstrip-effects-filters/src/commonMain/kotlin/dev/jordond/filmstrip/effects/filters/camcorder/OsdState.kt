@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
-import dev.jordond.filmstrip.internal.unlisted
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -43,17 +42,16 @@ internal fun osdStateAt(
   val lines =
     spec.elements.map { element ->
       val runs =
-        when (element) {
-          is OsdElement.Rec -> listOf(OsdRun(OsdFont.RECORD.toString(), recordColour(blink)), text(" REC"))
-          is OsdElement.Transport -> transportRuns(element.mode)
-          is OsdElement.Date -> listOf(text(dateText(spec.recordedAt.plusSeconds(wholeSeconds), element.style)))
-          is OsdElement.Clock -> listOf(text(clockText(spec.recordedAt.plusSeconds(wholeSeconds), element.style)))
-          is OsdElement.Counter -> counterRuns(element, micros, frameRate)
-          is OsdElement.Battery -> listOf(batteryRun(element, blink))
-          is OsdElement.Tape -> listOf(text(element.speed.label))
-          is OsdElement.Label -> listOf(text(element.text))
-          is OsdElement.Stamp -> listOf(stampRun(spec.recordedAt.plusSeconds(wholeSeconds)))
-          is OsdElement.Unlisted -> unlisted()
+        when (val arm = element.arm()) {
+          is OsdElementArm.Rec -> listOf(OsdRun(OsdFont.RECORD.toString(), recordColour(blink)), text(" REC"))
+          is OsdElementArm.Transport -> transportRuns(arm.source.mode)
+          is OsdElementArm.Date -> listOf(text(dateText(spec.recordedAt.plusSeconds(wholeSeconds), arm.source.style)))
+          is OsdElementArm.Clock -> listOf(text(clockText(spec.recordedAt.plusSeconds(wholeSeconds), arm.source.style)))
+          is OsdElementArm.Counter -> counterRuns(arm.source, micros, frameRate)
+          is OsdElementArm.Battery -> listOf(batteryRun(arm.source, blink))
+          is OsdElementArm.Tape -> listOf(text(arm.source.speed.label))
+          is OsdElementArm.Label -> listOf(text(arm.source.text))
+          is OsdElementArm.Stamp -> listOf(stampRun(spec.recordedAt.plusSeconds(wholeSeconds)))
         }
       OsdLine(element.corner, runs)
     }

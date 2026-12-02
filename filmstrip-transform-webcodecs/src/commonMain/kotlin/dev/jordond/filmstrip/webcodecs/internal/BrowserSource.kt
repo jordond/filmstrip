@@ -5,9 +5,9 @@ package dev.jordond.filmstrip.webcodecs.internal
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.internal.awaitCatching
 import dev.jordond.filmstrip.internal.sampleTableOverrunOf
-import dev.jordond.filmstrip.internal.unlisted
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.MediaSourceArm
 import dev.jordond.filmstrip.media.audioTrackIdOf
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.movieAudioTrackIdsOf
@@ -352,32 +352,29 @@ internal class SourceReader(
       firstSampleOf: suspend (VideoSampleSink) -> VideoSample? = ::firstSampleAtStart,
     ): SourceReader? =
       try {
-        when (source) {
-          is MediaSource.Uri -> {
+        when (val arm = source.arm()) {
+          is MediaSourceArm.Uri -> {
             SourceReader(
-              Input(inputOptions(UrlSource(source.uri))),
-              { headerBytesOf(source.uri) },
+              Input(inputOptions(UrlSource(arm.source.uri))),
+              { headerBytesOf(arm.source.uri) },
               tenBitDeadline,
               firstSampleOf,
             )
           }
-          is MediaSource.Bytes -> {
+          is MediaSourceArm.Bytes -> {
             SourceReader(
-              Input(inputOptions(BufferSource(source.bytes.toUint8Array()))),
-              { headerBytesOf(source.bytes) },
+              Input(inputOptions(BufferSource(arm.source.bytes.toUint8Array()))),
+              { headerBytesOf(arm.source.bytes) },
               tenBitDeadline,
               firstSampleOf,
             )
           }
-          is MediaSource.Path -> {
+          is MediaSourceArm.Path -> {
             null
           }
           // A still has no container for the demuxer to open.
-          is MediaSource.Image, is MediaSource.Solid -> {
+          is MediaSourceArm.Image, is MediaSourceArm.Solid -> {
             null
-          }
-          is MediaSource.Unlisted -> {
-            unlisted()
           }
         }
       } catch (refused: Throwable) {
