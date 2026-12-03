@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.avfoundation.internal
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.transform.internal.audio.KernelChain
 import dev.jordond.filmstrip.transform.internal.audio.timelineFrameOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
@@ -126,7 +127,7 @@ internal class AvKernelTap(
       try {
         running?.run(tap, frames.toInt(), buffers, scratch) ?: passedThrough(tap, frames.toInt(), buffers, scratch)
       } catch (broken: Exception) {
-        val error = FilmstripError.Underlying(null, "$CLIP_EFFECTS_NOT_RUN ${broken.message ?: broken.toString()}")
+        val error = FilmstripError.Underlying(null, "$CLIP_EFFECTS_NOT_RUN ${broken.failureDetail()}")
         failure = error
         onFailure?.invoke(error)
         passedThrough(tap, frames.toInt(), buffers, scratch)

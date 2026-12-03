@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSource
@@ -174,9 +175,9 @@ internal class TransformerRun(
       transformer.start(composition, destination.path)
       Startup.Running(transformer)
     } catch (rejected: IllegalArgumentException) {
-      Startup.Rejected(FilmstripError.Underlying(null, rejected.message ?: REJECTED))
+      Startup.Rejected(FilmstripError.Underlying(null, "$REJECTED ${rejected.failureDetail()}"))
     } catch (rejected: IllegalStateException) {
-      Startup.Rejected(FilmstripError.Underlying(null, rejected.message ?: REJECTED))
+      Startup.Rejected(FilmstripError.Underlying(null, "$REJECTED ${rejected.failureDetail()}"))
     }
   }
 
@@ -351,7 +352,7 @@ internal class TransformerRun(
     const val NOT_READABLE =
       "media3 reported success but the output could not be read back, so nothing usable was written."
 
-    const val REJECTED = "media3 refused to start this export and gave no reason."
+    const val REJECTED = "media3 refused to start this export."
   }
 }
 

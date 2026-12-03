@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -95,7 +96,7 @@ internal class AvThumbnailSource(
           FrameResult.Failure(
             FilmstripError.Underlying(
               null,
-              broken.message ?: broken.toString(),
+              broken.failureDetail(),
             ),
           )
         }

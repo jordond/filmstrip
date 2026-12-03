@@ -64,7 +64,7 @@ internal class StderrTail(
 }
 
 internal fun scratchFailure(failure: IOException): FilmstripError {
-  val message = failure.message ?: SCRATCH_UNWRITABLE
+  val message = failure.message ?: "$SCRATCH_UNWRITABLE $failure"
   return if (isDiskFull(message)) {
     FilmstripError.InsufficientStorage(requiredBytes = null, message = message)
   } else {

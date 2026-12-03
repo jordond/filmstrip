@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.audioFramesOf
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.heldFor
@@ -406,7 +407,7 @@ private class BakedEffects(
     try {
       work()
     } catch (broken: Exception) {
-      val reason = "$CLIP_EFFECTS_NOT_RUN ${broken.message ?: broken.toString()}"
+      val reason = "$CLIP_EFFECTS_NOT_RUN ${broken.failureDetail()}"
       throw AudioStretchFailure(FilmstripError.Underlying(null, reason))
     }
 }

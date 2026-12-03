@@ -79,7 +79,7 @@ internal fun decodedWebpStills(
         }
       ).toFile()
     } catch (unwritable: IOException) {
-      return refusedAll(unwritable.message.orEmpty())
+      return refusedAll(unwritable.toString())
     }
   try {
     val command = mutableListOf(ffmpeg, "-nostdin", "-y", "-hide_banner", "-loglevel", "error", "-noautorotate")
@@ -88,7 +88,7 @@ internal fun decodedWebpStills(
       try {
         write(input, bytes)
       } catch (unwritable: IOException) {
-        return refusedAll(unwritable.message.orEmpty())
+        return refusedAll(unwritable.toString())
       }
       command += listOf("-threads", "1", "-i", input.path)
     }

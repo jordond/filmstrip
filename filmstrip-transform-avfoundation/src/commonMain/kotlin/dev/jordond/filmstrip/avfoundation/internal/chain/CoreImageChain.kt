@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.export.OutputFormat
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -115,7 +116,7 @@ internal class CoreImageChain(
       failed(state, FilmstripError.UnsupportedEffect(broken.specId, broken.reason))
       source
     } catch (broken: Exception) {
-      failed(state, FilmstripError.Underlying(null, broken.message ?: broken.toString()))
+      failed(state, FilmstripError.Underlying(null, broken.failureDetail()))
       source
     }
 
@@ -222,7 +223,7 @@ internal class CoreImageChain(
         try {
           resolved.effect.step.apply(handed, frame)
         } catch (broken: Exception) {
-          throw StepFailure(resolved.specId, broken.message ?: broken.toString())
+          throw StepFailure(resolved.specId, broken.failureDetail())
         }
       if (resolved.stage in CROPPED_STAGES) image = image.imageByCroppingToRect(input.extent)
     }

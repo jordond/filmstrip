@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.avfoundation.internal.writer
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.transform.internal.audio.KernelChain
 import dev.jordond.filmstrip.transform.internal.audio.timelineFrameOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
@@ -56,7 +57,7 @@ internal class MixAudioEffects(
       processed()
     } catch (broken: Exception) {
       ended = true
-      failure = FilmstripError.Underlying(null, "$NOT_RUN ${broken.message ?: broken.toString()}")
+      failure = FilmstripError.Underlying(null, "$NOT_RUN ${broken.failureDetail()}")
       null
     }
 

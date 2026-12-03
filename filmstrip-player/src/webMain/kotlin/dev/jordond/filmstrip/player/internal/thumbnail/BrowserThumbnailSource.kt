@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal.thumbnail
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -68,7 +69,7 @@ internal class BrowserThumbnailSource(
       @Suppress("TooGenericExceptionCaught") broken: Throwable,
     ) {
       return FrameResult.Failure(
-        FilmstripError.Underlying(null, broken.message ?: broken.toString()),
+        FilmstripError.Underlying(null, broken.failureDetail()),
       )
     } finally {
       preview.release()

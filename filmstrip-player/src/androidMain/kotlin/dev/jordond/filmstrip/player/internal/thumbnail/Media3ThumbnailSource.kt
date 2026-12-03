@@ -9,6 +9,7 @@ import androidx.media3.inspector.frame.FrameExtractor
 import com.google.common.util.concurrent.ListenableFuture
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
@@ -167,7 +168,7 @@ internal class Media3ThumbnailSource(
     }
   }
 
-  private fun Exception.asFailure(): FilmstripError = FilmstripError.Underlying(null, message ?: toString())
+  private fun Exception.asFailure(): FilmstripError = FilmstripError.Underlying(null, failureDetail())
 
   private suspend fun serveClip(
     reader: CoroutineDispatcher,

@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.color.CodestreamSignal
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -90,11 +91,11 @@ internal actual class PlatformProber actual constructor() {
           }
         }
       } catch (error: IllegalArgumentException) {
-        SourceRead.Failed(unreadable(error.message))
+        SourceRead.Failed(unreadable(error.failureDetail()))
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (error: RuntimeException) {
-        SourceRead.Failed(unreadable(error.message))
+        SourceRead.Failed(unreadable(error.failureDetail()))
       } finally {
         retriever.release()
       }
@@ -124,9 +125,9 @@ internal actual class PlatformProber actual constructor() {
         }
       TrackRead.Read(tracks, firstSample = first)
     } catch (unreadable: IOException) {
-      TrackRead.Failed(unreadable.message)
+      TrackRead.Failed(unreadable.toString())
     } catch (unopened: RuntimeException) {
-      TrackRead.Failed(unopened.message)
+      TrackRead.Failed(unopened.failureDetail())
     } finally {
       extractor.release()
     }

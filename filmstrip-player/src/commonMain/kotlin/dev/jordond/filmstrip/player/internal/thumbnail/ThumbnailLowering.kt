@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player.internal.thumbnail
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.PlannedPlayerEngine
 import kotlin.coroutines.cancellation.CancellationException
@@ -18,7 +19,7 @@ internal suspend inline fun <P> lowerThumbnail(
     PlanResult.Refused(
       FilmstripError.Underlying(
         null,
-        broken.message ?: broken.toString(),
+        broken.failureDetail(),
       ),
     )
   }

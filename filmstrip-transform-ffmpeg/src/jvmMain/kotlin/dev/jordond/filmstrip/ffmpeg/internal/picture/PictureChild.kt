@@ -28,7 +28,7 @@ internal fun <R : Any, T> ranToEnd(
     try {
       ProcessBuilder(command).start()
     } catch (unstarted: IOException) {
-      return OverlayPictureRead.Refused(unstarted.message.orEmpty())
+      return OverlayPictureRead.Refused(unstarted.toString())
     }
 
   val stdout = AtomicReference<R?>()

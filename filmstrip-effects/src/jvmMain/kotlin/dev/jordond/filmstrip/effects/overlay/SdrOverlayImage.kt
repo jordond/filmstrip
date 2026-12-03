@@ -155,13 +155,13 @@ private fun decodedOnce(
     try {
       File.createTempFile(COPY_PREFIX, image.extensionOf())
     } catch (unwritable: IOException) {
-      return OverlayPictureRead.Refused(unwritable.message.orEmpty())
+      return OverlayPictureRead.Refused(unwritable.toString())
     }
   return try {
     copy.writeBytes(bytes)
     decoder.decode(ImageSource.ofPath(copy.path))
   } catch (unwritable: IOException) {
-    OverlayPictureRead.Refused(unwritable.message.orEmpty())
+    OverlayPictureRead.Refused(unwritable.toString())
   } finally {
     copy.delete()
   }
