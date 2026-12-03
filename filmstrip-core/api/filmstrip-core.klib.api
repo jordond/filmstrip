@@ -402,6 +402,7 @@ final enum class dev.jordond.filmstrip.motion/Easing : kotlin/Enum<dev.jordond.f
     final val entries // dev.jordond.filmstrip.motion/Easing.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<dev.jordond.filmstrip.motion/Easing> // dev.jordond.filmstrip.motion/Easing.entries.<get-entries>|<get-entries>#static(){}[0]
 
+    final fun paced(kotlin/Double): kotlin/Double // dev.jordond.filmstrip.motion/Easing.paced|paced(kotlin.Double){}[0]
     final fun paced(kotlin/Float): kotlin/Float // dev.jordond.filmstrip.motion/Easing.paced|paced(kotlin.Float){}[0]
     final fun valueOf(kotlin/String): dev.jordond.filmstrip.motion/Easing // dev.jordond.filmstrip.motion/Easing.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<dev.jordond.filmstrip.motion/Easing> // dev.jordond.filmstrip.motion/Easing.values|values#static(){}[0]

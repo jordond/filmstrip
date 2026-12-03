@@ -72,7 +72,7 @@ class TapePictureSettleTest {
     val progress = (overTicks / 2).toInt() / overTicks
 
     Easing.entries.forEach { easing ->
-      val eased = easing.paced(progress.toFloat()).toDouble()
+      val eased = easing.paced(progress)
       val want = FROM * (1.0 - eased) + TO * eased
 
       rampOf(easing).levelAt(middle) shouldBe (want plusOrMinus 1e-12)

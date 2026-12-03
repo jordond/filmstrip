@@ -2104,6 +2104,7 @@ public final class dev/jordond/filmstrip/motion/Easing : java/lang/Enum {
 	public static final field EaseOut Ldev/jordond/filmstrip/motion/Easing;
 	public static final field Linear Ldev/jordond/filmstrip/motion/Easing;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun paced (D)D
 	public final fun paced (F)F
 	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/motion/Easing;
 	public static fun values ()[Ldev/jordond/filmstrip/motion/Easing;
