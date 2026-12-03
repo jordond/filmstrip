@@ -2,6 +2,8 @@
 
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
@@ -12,10 +14,12 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.GainSegment
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.speedStepsOf
 import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
@@ -111,6 +115,33 @@ class BrowserSpeedMixMediaTest {
     }
 
   @Test
+  fun aRampedClipReadsTheSourceItsStepsReachAcrossWindows() =
+    runTest {
+      val source = MediaSource.ofBytes(steppedTone())
+      val steps = speedStepsOf(RAMP, TRIM_FROM, TRIM_TO, FrameRate.of(FIXTURE_RATE))
+      val clip = clipOf(source, TRIM_FROM, TRIM_TO, steps)
+
+      val whole = mix(listOf(clip), clip.outputDuration)
+      val windowed = mix(listOf(clip), clip.outputDuration, window = SHORT_WINDOW)
+
+      whole.size shouldBe outputFramesOf(steps.outputLength)
+      val worst = windowed.indices.maxOf { abs(windowed[it] - whole[it]) }
+      withClue("the windowed ramp diverged from one pass by $worst") { (worst < MAX_DIVERGENCE) shouldBe true }
+      val read =
+        steps.steps.map { (it.outputFrom + it.outputTo) / 2 }.filter { at ->
+          val opens = clip.sourceTimeAt(at - READ_SPAN / 2) < TONE_STEP
+          opens == clip.sourceTimeAt(at + READ_SPAN / 2) < TONE_STEP
+        }
+      (read.size > steps.steps.size / 2) shouldBe true
+      read.forEach { at ->
+        val expected = if (clip.sourceTimeAt(at) < TONE_STEP) TONE_HZ else STEPPED_HZ
+        withClue("at $at, source ${clip.sourceTimeAt(at)}") {
+          whole.dominantAround(at) shouldBe (expected plusOrMinus DOMINANT_STEP_HZ)
+        }
+      }
+    }
+
+  @Test
   fun everyWholePassOfALoopingClipAtASpeedDecodesOnce() =
     runTest {
       val source = MediaSource.ofBytes(makeClipWithAudio(frames = FIXTURE_RATE, frameRate = FrameRate.of(FIXTURE_RATE)))
@@ -199,8 +230,18 @@ class BrowserSpeedMixMediaTest {
     at: Duration = Duration.ZERO,
     gain: ResolvedGain? = null,
     info: MediaInfo = infoOf(to),
+  ): ResolvedClip = clipOf(source, from, to, steadySpeedSteps(speed, to - from), at, gain, info)
+
+  private fun clipOf(
+    source: MediaSource,
+    from: Duration,
+    to: Duration,
+    speed: SpeedSteps,
+    at: Duration = Duration.ZERO,
+    gain: ResolvedGain? = null,
+    info: MediaInfo = infoOf(to),
   ): ResolvedClip {
-    val length = outputLengthOf(to - from, speed)
+    val length = speed.outputLength
     return ResolvedClip(
       source = source,
       info = info,
@@ -211,7 +252,7 @@ class BrowserSpeedMixMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(at, at + length),
       sourceIndex = 0,
-      speed = steadySpeedSteps(speed, to - from),
+      speed = speed,
     )
   }
 
@@ -277,5 +318,7 @@ class BrowserSpeedMixMediaTest {
     val TONE_STEP = 1.5.seconds
     val SHORT_WINDOW = 200.milliseconds
     val READ_SPAN = 160.milliseconds
+    val RAMP =
+      ClipSpeed.Ramp(listOf(SpeedPoint(TRIM_FROM, 1.0), SpeedPoint(TONE_STEP, 0.25), SpeedPoint(TRIM_TO, 1.0)))
   }
 }

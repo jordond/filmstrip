@@ -43,7 +43,13 @@ internal class ClipStretch private constructor(
   private val sourceToSeconds = clip.end.toDouble(DurationUnit.SECONDS)
   private val totalFrames = frameOf(clip.speed.outputLength - clip.speed.outputOffsetAt(sourceFrom - clip.start))
   private val keepFrames = if (keep > Duration.ZERO) (frameOf(keep) + KEEP_MARGIN_FRAMES).toInt() else 0
-  private val stretch = TimeStretch(clip.steadyFactor, channelCount, sampleRate, frameOf(clip.end - sourceFrom))
+  private val stretch =
+    TimeStretch(
+      StretchPace(clip.speed, sourceFrom - clip.start, sampleRate),
+      channelCount,
+      sampleRate,
+      frameOf(clip.end - sourceFrom),
+    )
 
   private var stream: PulledStream<WrappedAudioBuffer>? = null
   private var pending: WrappedAudioBuffer? = null
@@ -272,6 +278,3 @@ internal class StretchedAudio(
     return buffer
   }
 }
-
-internal val ResolvedClip.steadyFactor: Double
-  get() = checkNotNull(speed.constantFactor) { "The browser lays one factor a clip." }
