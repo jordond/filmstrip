@@ -13,7 +13,6 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.NormalizedRect
-import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media3.internal.bounds.AudioPreroll
@@ -196,11 +195,9 @@ internal class Lowering(
     // and run at its speed, and no frame is written on a slot of its own.
     val pace = if (shown != null) SlotPace(shown, speed) else atSpeed(closes - opens, length)
 
-    return EditedMediaItem
-      .Builder(clipped(opens, closes, always = true))
+    return clippedItem(opens, closes, always = true)
       .setRemoveAudio(true)
       .apply {
-        sourceDuration(info)
         pace?.let { setSpeed(SpeedParameters(it, true)) }
       }
       // A maximum rather than a target: a higher-rate source has frames dropped, a lower-rate one is left alone.
@@ -238,12 +235,10 @@ internal class Lowering(
     if (ownsAudioSpeed && plan.path != ExportPath.Copy && removeVideo && !removeAudio) {
       return ownedAudioItem(mixesAudio)
     }
-    return EditedMediaItem
-      .Builder(clipped(start, copyEnd(removeVideo), always = speed != 1.0))
+    return clippedItem(start, copyEnd(removeVideo), always = speed != 1.0)
       .setRemoveAudio(removeAudio)
       .setRemoveVideo(removeVideo)
       .apply {
-        sourceDuration(info)
         setFrameRate(plan.output.frameRate)
         atSpeed(sourceDuration, outputDuration)?.let { setSpeed(SpeedParameters(it, true)) }
       }.setEffects(
@@ -276,10 +271,8 @@ internal class Lowering(
   private fun ResolvedClip.ownedAudioItem(mixesAudio: Boolean): EditedMediaItem {
     val preroll = bounds.audioPrerollOf(this)
     val opens = preroll?.opens ?: start
-    return EditedMediaItem
-      .Builder(clipped(preroll?.unit ?: start, end + (preroll?.encoderDelay ?: Duration.ZERO), always = true))
+    return clippedItem(preroll?.unit ?: start, end + (preroll?.encoderDelay ?: Duration.ZERO), always = true)
       .setRemoveVideo(true)
-      .apply { sourceDuration(info) }
       .setFrameRate(plan.output.frameRate)
       .setEffects(
         Effects(
@@ -309,39 +302,34 @@ internal class Lowering(
       ConstantClipSpeed(speed, decoded.inWholeMicroseconds, length.inWholeMicroseconds)
     }
 
-  // The duration media3 wants is the source's, before any clipping.
-  private fun EditedMediaItem.Builder.sourceDuration(info: MediaInfo) {
-    if (info.duration > Duration.ZERO) setDurationUs(info.duration.inWholeMicroseconds)
-  }
-
-  /**
-   * This clip's source, windowed from [from] to [to] in whole microseconds and tagged with the [ChosenTracks] it plays.
-   *
-   * Unless [always] is set, a window that covers the whole source carries no clipping at all, since there is nothing to
-   * seek past. A probed duration is whole milliseconds and the source's own end can sit past it, so an item whose
-   * length has to come out exact is always clipped.
-   */
-  private fun ResolvedClip.clipped(
+  private fun ResolvedClip.clippedItem(
     from: Duration,
     to: Duration,
-    always: Boolean = false,
-  ): MediaItem =
-    MediaItem
-      .Builder()
-      .setUri(source.toAndroidUri())
-      .setTag(ChosenTracks(audioTrack?.ordinal))
-      .apply {
-        if (always || from > Duration.ZERO || to < info.duration) {
-          setClippingConfiguration(
-            MediaItem.ClippingConfiguration
-              .Builder()
-              .setStartPositionUs(from.inWholeMicroseconds)
-              .setEndPositionUs(to.inWholeMicroseconds)
-              .setStartsAtKeyFrame(startsAtKeyFrame)
-              .build(),
-          )
-        }
-      }.build()
+    always: Boolean,
+  ): EditedMediaItem.Builder {
+    val clips = always || from > Duration.ZERO || to < info.duration
+    val mediaItem =
+      MediaItem
+        .Builder()
+        .setUri(source.toAndroidUri())
+        .setTag(ChosenTracks(audioTrack?.ordinal))
+        .apply {
+          if (clips) {
+            setClippingConfiguration(
+              MediaItem.ClippingConfiguration
+                .Builder()
+                .setStartPositionUs(from.inWholeMicroseconds)
+                .setEndPositionUs(to.inWholeMicroseconds)
+                .setStartsAtKeyFrame(startsAtKeyFrame)
+                .build(),
+            )
+          }
+        }.build()
+    val media3ItemDuration = if (clips) maxOf(info.duration, to) else info.duration
+    return EditedMediaItem.Builder(mediaItem).apply {
+      if (info.duration > Duration.ZERO) setDurationUs(media3ItemDuration.inWholeMicroseconds)
+    }
+  }
 
   /**
    * The picture this clip holds for its span, or null when it is a clip with samples of its own.

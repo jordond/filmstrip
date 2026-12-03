@@ -39,12 +39,13 @@ internal fun resolvedClip(
   speed: Double = 1.0,
   at: Duration = Duration.ZERO,
   source: String = "clip.mp4",
+  sourceLength: Duration = length + 1.seconds,
 ): ResolvedClip =
   ResolvedClip(
     source = MediaSource.of(source),
     info =
       MediaInfo(
-        duration = length + 1.seconds,
+        duration = sourceLength,
         video =
           VideoTrackInfo(
             codedSize = FRAME_SIZE,

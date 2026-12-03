@@ -128,6 +128,16 @@ class Media3AudioSpeedTest {
   }
 
   @Test
+  fun `an exported clip cut at the source's end runs as long as the encoder delay past it`() {
+    val clip = clip(SLOW, start = Duration.ZERO, end = SOURCE_LENGTH)
+
+    val item = composition(clip).toMedia3(reads(clip, Duration.ZERO)).audioItem()
+
+    item.mediaItem.clippingConfiguration.endPositionUs shouldBe (SOURCE_LENGTH + ENCODER_DELAY).inWholeMicroseconds
+    item.durationUs shouldBe (SOURCE_LENGTH + ENCODER_DELAY).inWholeMicroseconds
+  }
+
+  @Test
   fun `an exported clip whose unit was never read opens on its trim start`() {
     val clip = clip(SLOW)
 
@@ -230,8 +240,9 @@ class Media3AudioSpeedTest {
   private fun clip(
     speed: Double,
     start: Duration = TRIM_START,
+    end: Duration = TRIM_END,
   ): ResolvedClip {
-    val length = outputLengthOf(TRIM_END - start, speed)
+    val length = outputLengthOf(end - start, speed)
     return ResolvedClip(
       source = MediaSource.of("clip.m4a"),
       info =
@@ -253,7 +264,7 @@ class Media3AudioSpeedTest {
           isExportable = true,
         ),
       start = start,
-      end = TRIM_END,
+      end = end,
       effects = emptyList(),
       gain = ResolvedGain.constant(1f, Duration.ZERO, length),
       startsAtKeyFrame = false,
