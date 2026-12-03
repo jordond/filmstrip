@@ -839,6 +839,30 @@ public final class dev/jordond/filmstrip/edit/ClipBuilder {
 	public final fun trim-QTBD994 (JJ)Ldev/jordond/filmstrip/edit/ClipBuilder;
 }
 
+public abstract interface class dev/jordond/filmstrip/edit/ClipSpeed {
+	public static final field Companion Ldev/jordond/filmstrip/edit/ClipSpeed$Companion;
+}
+
+public final class dev/jordond/filmstrip/edit/ClipSpeed$Companion {
+	public final fun getNormal ()Ldev/jordond/filmstrip/edit/ClipSpeed$Constant;
+}
+
+public final class dev/jordond/filmstrip/edit/ClipSpeed$Constant : dev/jordond/filmstrip/edit/ClipSpeed {
+	public fun <init> (D)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFactor ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/edit/ClipSpeed$Ramp : dev/jordond/filmstrip/edit/ClipSpeed {
+	public fun <init> (Ljava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPoints ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/jordond/filmstrip/edit/ClipSpeedKt {
 	public static final fun getCLIP_SPEED_RANGE ()Lkotlin/ranges/ClosedFloatingPointRange;
 }
@@ -945,6 +969,17 @@ public final class dev/jordond/filmstrip/edit/OutputFrame$Fixed : dev/jordond/fi
 	public fun <init> (Ldev/jordond/filmstrip/geometry/Size;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getSize ()Ldev/jordond/filmstrip/geometry/Size;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/edit/SpeedPoint {
+	public synthetic fun <init> (JDLdev/jordond/filmstrip/motion/Easing;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JDLdev/jordond/filmstrip/motion/Easing;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-UwyO8pc ()J
+	public final fun getEasing ()Ldev/jordond/filmstrip/motion/Easing;
+	public final fun getFactor ()D
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
