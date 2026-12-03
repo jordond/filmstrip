@@ -159,30 +159,47 @@ private fun SpeedSection(
   clip: ClipEdit,
 ) {
   ToolSection("Speed") {
-    ChipGroup(
-      options = SPEED_CHIPS.map { speedLabel(it) to it },
-      selected = clip.speed,
-      onSelect = {
-        clip.speed = it
+    SwitchRow(
+      label = "Ease to slow",
+      supporting = "Eases to 0.25x over the middle third and back to 1x",
+      checked = clip.easeToSlow,
+      onCheckedChange = {
+        clip.easeToSlow = it
         state.onEditChanged()
       },
     )
-    SliderRow(
-      label = "Speed",
-      value = sliderOfSpeed(clip.speed),
-      valueLabel = speedLabel(clip.speed),
-      range = 0f..1f,
-      onValueChange = {
-        clip.speed = speedOfSlider(it)
-        state.onEditChanged()
-      },
-      onReset = {
-        clip.speed = 1.0
-        state.onEditChanged()
-      },
-    )
+    if (!clip.easeToSlow) SpeedControls(state, clip)
     Note("The audio keeps its pitch. The clip runs ${(clip.duration ?: Duration.ZERO).asClock()} at this speed")
   }
+}
+
+@Composable
+private fun SpeedControls(
+  state: SampleAppState,
+  clip: ClipEdit,
+) {
+  ChipGroup(
+    options = SPEED_CHIPS.map { speedLabel(it) to it },
+    selected = clip.speed,
+    onSelect = {
+      clip.speed = it
+      state.onEditChanged()
+    },
+  )
+  SliderRow(
+    label = "Speed",
+    value = sliderOfSpeed(clip.speed),
+    valueLabel = speedLabel(clip.speed),
+    range = 0f..1f,
+    onValueChange = {
+      clip.speed = speedOfSlider(it)
+      state.onEditChanged()
+    },
+    onReset = {
+      clip.speed = 1.0
+      state.onEditChanged()
+    },
+  )
 }
 
 @Composable

@@ -264,6 +264,18 @@ picture but still plays its audio. If it's the whole primary track, it's refused
 - **ffmpeg** previews have no audio. A variable frame rate source can show the next or previous frame where a slot
   lands halfway between two.
 
+A [ramp](/guides/edits/#ramps) plays as 100 ms steps of one speed, and each backend joins their audio its own way.
+
+- **Android** stretches each step on its own Sonic, drained at the step's end before the next one starts. Every step
+  carries the Sonic figures above at its own factor.
+- **Apple** exports render each step on its own at one rate, with 50 ms of lead-in, and cross-fade the steps over
+  10 ms. Previews play the steps back to back with no fade, so a step can open with a click, and a sound can land up to
+  24 ms off.
+- **Browser** places each stretch grain at the source time the ramp gives its output time, within 21 ms.
+- **ffmpeg** stretches each step on its own, with 100 ms of lead-in, and cross-fades the steps over 10 ms. Two steps
+  can meet out of phase, and a steady tone was measured dipping to -15 dB for a few ms at some joins. A sound lands
+  within 15 ms of its time.
+
 ## Filters
 
 Each [filter](/guides/filters/) looks the same on every backend, within a few code values. Where a backend can't run
