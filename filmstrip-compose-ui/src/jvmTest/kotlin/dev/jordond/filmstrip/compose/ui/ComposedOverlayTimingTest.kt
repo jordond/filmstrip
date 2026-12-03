@@ -28,9 +28,9 @@ import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OverlayCanvas
+import dev.jordond.filmstrip.compose.overlay.OverlayPresentation
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.drawnScale
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
@@ -70,7 +70,13 @@ class ComposedOverlayTimingTest {
     runComposeUiTest {
       val engine = ClockEngine(position = MID_ENTRANCE)
       setContent {
-        TimedStage(engine) { ComposedOverlay(AT, { }, visibleDuring = WINDOW, animation = ENTRANCE) { Plate() } }
+        TimedStage(engine) {
+          ComposedOverlay(
+            AT,
+            { },
+            presentation = OverlayPresentation(visibleDuring = WINDOW, animation = ENTRANCE),
+          ) { Plate() }
+        }
       }
       settle()
 
@@ -97,7 +103,17 @@ class ComposedOverlayTimingTest {
       val engine = ClockEngine(position = MID_ENTRANCE)
       setContent {
         TimedStage(engine) {
-          ComposedOverlay(AT, { }, opacity = OPACITY, visibleDuring = WINDOW, animation = FADE) { Plate() }
+          ComposedOverlay(
+            AT,
+            {
+            },
+            presentation =
+              OverlayPresentation(
+                opacity = OPACITY,
+                visibleDuring = WINDOW,
+                animation = FADE,
+              ),
+          ) { Plate() }
         }
       }
       settle()
@@ -112,7 +128,8 @@ class ComposedOverlayTimingTest {
       val engine = ClockEngine(position = MID_ENTRANCE)
       setContent {
         TimedStage(engine) {
-          ComposedOverlay(AT, { }, baked = false, visibleDuring = WINDOW, animation = FADE) { Plate() }
+          ComposedOverlay(AT, {
+          }, presentation = OverlayPresentation(visibleDuring = WINDOW, animation = FADE), baked = false) { Plate() }
         }
       }
       settle()
@@ -134,7 +151,12 @@ class ComposedOverlayTimingTest {
       setContent {
         TimedStage(engine) {
           ComposedOverlay(AT, { }, onSelect = { beneath++ }) { Plate(Color.Blue) }
-          ComposedOverlay(AT, { }, visibleDuring = WINDOW, onSelect = { above++ }) { Plate() }
+          ComposedOverlay(
+            AT,
+            { },
+            presentation = OverlayPresentation(visibleDuring = WINDOW),
+            onSelect = { above++ },
+          ) { Plate() }
         }
       }
       settle()
@@ -158,7 +180,17 @@ class ComposedOverlayTimingTest {
       val engine = ClockEngine(position = BEFORE_WINDOW)
       setContent {
         TimedStage(engine) {
-          ComposedOverlay(AT, { }, visibleDuring = WINDOW, animation = ENTRANCE, still = true) { Plate() }
+          ComposedOverlay(
+            AT,
+            {
+            },
+            presentation =
+              OverlayPresentation(
+                visibleDuring = WINDOW,
+                animation = ENTRANCE,
+              ),
+            still = true,
+          ) { Plate() }
         }
       }
       settle()
@@ -174,7 +206,10 @@ class ComposedOverlayTimingTest {
     runComposeUiTest {
       val engine = ClockEngine(position = HELD)
       setContent {
-        TimedStage(engine) { ComposedOverlay(AT, { }, shown = false, visibleDuring = WINDOW, still = true) { Plate() } }
+        TimedStage(engine) {
+          ComposedOverlay(AT, {
+          }, presentation = OverlayPresentation(visibleDuring = WINDOW), shown = false, still = true) { Plate() }
+        }
       }
       settle()
 
@@ -190,9 +225,15 @@ class ComposedOverlayTimingTest {
         TimedStage(engine) {
           val held = still
           if (held == null) {
-            ComposedOverlay(SMALL, { }, visibleDuring = WINDOW, selected = true) { Plate() }
+            ComposedOverlay(
+              SMALL,
+              { },
+              presentation = OverlayPresentation(visibleDuring = WINDOW),
+              selected = true,
+            ) { Plate() }
           } else {
-            ComposedOverlay(SMALL, { }, visibleDuring = WINDOW, selected = true, still = held) { Plate() }
+            ComposedOverlay(SMALL, {
+            }, presentation = OverlayPresentation(visibleDuring = WINDOW), selected = true, still = held) { Plate() }
           }
         }
       }
@@ -208,7 +249,13 @@ class ComposedOverlayTimingTest {
   fun aStageWithNoPlayerDrawsEveryElementStill(): TestResult =
     runComposeUiTest {
       setContent {
-        TimedStage(null) { ComposedOverlay(AT, { }, visibleDuring = WINDOW, animation = ENTRANCE) { Plate() } }
+        TimedStage(null) {
+          ComposedOverlay(
+            AT,
+            { },
+            presentation = OverlayPresentation(visibleDuring = WINDOW, animation = ENTRANCE),
+          ) { Plate() }
+        }
       }
       settle()
 
@@ -220,7 +267,13 @@ class ComposedOverlayTimingTest {
     runComposeUiTest {
       val engine = ClockEngine(length = null, position = BEFORE_WINDOW)
       setContent {
-        TimedStage(engine) { ComposedOverlay(AT, { }, visibleDuring = WINDOW, animation = ENTRANCE) { Plate() } }
+        TimedStage(engine) {
+          ComposedOverlay(
+            AT,
+            { },
+            presentation = OverlayPresentation(visibleDuring = WINDOW, animation = ENTRANCE),
+          ) { Plate() }
+        }
       }
       settle()
 
@@ -232,7 +285,11 @@ class ComposedOverlayTimingTest {
     runComposeUiTest {
       val engine = ClockEngine(position = CLOCK_LENGTH)
       val toTheEnd = TimeRange.of(6.seconds, CLOCK_LENGTH)
-      setContent { TimedStage(engine) { ComposedOverlay(AT, { }, visibleDuring = toTheEnd) { Plate() } } }
+      setContent {
+        TimedStage(engine) {
+          ComposedOverlay(AT, { }, presentation = OverlayPresentation(visibleDuring = toTheEnd)) { Plate() }
+        }
+      }
       settle()
 
       overlayFrameWithin(toTheEnd, null, 1f, drawnRangeOf(toTheEnd, CLOCK_SPAN), CLOCK_LENGTH).shouldBeNull()
@@ -247,7 +304,17 @@ class ComposedOverlayTimingTest {
       var selected = 0
       setContent {
         TimedStage(engine) {
-          ComposedOverlay(SMALL, { }, visibleDuring = WINDOW, animation = slide, onSelect = { selected++ }) { Plate() }
+          ComposedOverlay(
+            SMALL,
+            {
+            },
+            presentation =
+              OverlayPresentation(
+                visibleDuring = WINDOW,
+                animation = slide,
+              ),
+            onSelect = { selected++ },
+          ) { Plate() }
         }
       }
       settle()
@@ -278,7 +345,7 @@ class ComposedOverlayTimingTest {
       var composed = 0
       setContent {
         TimedStage(engine) {
-          ComposedOverlay(AT, { }, visibleDuring = WINDOW, animation = ENTRANCE) {
+          ComposedOverlay(AT, { }, presentation = OverlayPresentation(visibleDuring = WINDOW, animation = ENTRANCE)) {
             SideEffect { composed++ }
             Plate()
           }
@@ -305,7 +372,17 @@ class ComposedOverlayTimingTest {
         var still by mutableStateOf(false)
         setContent {
           TimedStage(engine, overlays) {
-            ComposedOverlay(AT, { }, visibleDuring = WINDOW, animation = ENTRANCE, still = still) { Plate() }
+            ComposedOverlay(
+              AT,
+              {
+              },
+              presentation =
+                OverlayPresentation(
+                  visibleDuring = WINDOW,
+                  animation = ENTRANCE,
+                ),
+              still = still,
+            ) { Plate() }
           }
         }
         settle()

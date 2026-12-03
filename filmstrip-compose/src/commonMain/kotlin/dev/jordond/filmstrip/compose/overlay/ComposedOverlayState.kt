@@ -150,7 +150,7 @@ private suspend fun ComposedOverlayState.bakeDrawn(
     .sortedBy { it.order }
     .mapNotNull { element ->
       bakeRecorded(element.layer, element.size, element.transform, canvas, output, graphics)
-        ?.toImageOverlay(output, element.opacity, element.visibleDuring, element.animation)
+        ?.toImageOverlay(output, element.presentation)
     }
 }
 

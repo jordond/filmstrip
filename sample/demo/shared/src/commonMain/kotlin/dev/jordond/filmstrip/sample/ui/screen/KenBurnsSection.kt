@@ -12,10 +12,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
-import dev.jordond.filmstrip.compose.ui.CropOverlayDefaults
+import dev.jordond.filmstrip.compose.ui.CropBox
+import dev.jordond.filmstrip.compose.ui.CropBoxDefaults
+import dev.jordond.filmstrip.compose.ui.CropConstraint
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.CropOverlay
-import dev.jordond.filmstrip.compose.ui.interaction.CropConstraint
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.sample.ClipEdit
@@ -103,7 +103,7 @@ internal fun VideoStageScope.PanOverlay(
         ),
     )
   }
-  CropOverlay(
+  CropBox(
     rect = if (end == PanEnd.Start) clip.panFrom else clip.panTo,
     onRectChange = { rect: NormalizedRect ->
       if (end == PanEnd.Start) clip.panFrom = rect else clip.panTo = rect
@@ -114,6 +114,6 @@ internal fun VideoStageScope.PanOverlay(
   )
 }
 
-private val FrameShaped = CropConstraint.FixedAspect(ratio = 1f, minWidth = CropOverlayDefaults.MinWidth)
+private val FrameShaped = CropConstraint.FixedAspect(ratio = 1f, minWidth = CropBoxDefaults.MinWidth)
 private val OUTLINE_WIDTH = 2.dp
 private val DASH = 8.dp

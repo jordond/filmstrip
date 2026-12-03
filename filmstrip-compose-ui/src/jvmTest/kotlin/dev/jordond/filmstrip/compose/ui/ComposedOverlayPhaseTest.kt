@@ -14,7 +14,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.geometry.Anchor
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test

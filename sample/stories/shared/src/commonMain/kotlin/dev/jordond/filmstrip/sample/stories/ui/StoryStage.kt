@@ -24,11 +24,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
+import dev.jordond.filmstrip.compose.overlay.OverlayPresentation
+import dev.jordond.filmstrip.compose.ui.ComposedOverlay
 import dev.jordond.filmstrip.compose.ui.ComposedOverlayHandles
 import dev.jordond.filmstrip.compose.ui.OverlayHandleColors
 import dev.jordond.filmstrip.compose.ui.VideoStage
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.player.VideoPlayer
 import dev.jordond.filmstrip.sample.stories.BIN_CENTER
@@ -100,8 +101,7 @@ private fun VideoStageScope.StoryElementOnStage(
     transform = element.transform,
     onTransformChange = { editor.moved(element.id, it) },
     modifier = Modifier.alpha(if (selected && editor.overBin) OVER_BIN_ALPHA else 1f),
-    visibleDuring = element.window,
-    animation = element.animation,
+    presentation = OverlayPresentation(visibleDuring = element.window, animation = element.animation),
     selected = selected,
     onSelect = { editor.pressed(element.id) },
     onGestureChange = { editor.gesture(element.id, it) },

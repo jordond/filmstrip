@@ -16,13 +16,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.PlaybackEventEffect
-import dev.jordond.filmstrip.compose.VideoContentScale
 import dev.jordond.filmstrip.compose.VideoSurface
 import dev.jordond.filmstrip.compose.VideoSurfaceType
 import dev.jordond.filmstrip.compose.rememberFilmstripFrame
 import dev.jordond.filmstrip.compose.rememberFilmstripFrames
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
 import dev.jordond.filmstrip.compose.rememberPlayheadState
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
 import dev.jordond.filmstrip.compose.rememberVideoSurfaceState
 import dev.jordond.filmstrip.compose.toImageBitmap
 import dev.jordond.filmstrip.compose.videoAspect
@@ -38,12 +37,12 @@ internal fun PlayerScreen(
   composition: Composition,
 ) {
   // region player
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   val surface = rememberVideoSurfaceState(player)
 
   VideoSurface(
     player = player,
-    modifier = Modifier.fillMaxWidth().videoAspect(surface, VideoContentScale.Fit),
+    modifier = Modifier.fillMaxWidth().videoAspect(surface),
   )
   // endregion
 }
@@ -54,7 +53,7 @@ internal fun PlayheadLabel(
   composition: Composition,
 ) {
   // region playhead
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   val playhead = rememberPlayheadState(player)
 
   BasicText("${playhead.position} of ${playhead.duration}")
@@ -67,7 +66,7 @@ internal fun PlayerEvents(
   composition: Composition,
 ) {
   // region events
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
 
   PlaybackEventEffect(player) { event ->
     if (event is PlaybackEvent.Failed) println(event.error.message)

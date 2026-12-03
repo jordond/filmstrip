@@ -34,10 +34,10 @@ import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OverlayCanvas
+import dev.jordond.filmstrip.compose.overlay.OverlayPresentation
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.drawnScale
 import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
 import dev.jordond.filmstrip.effects.overlay.OverlayFrame
@@ -102,7 +102,8 @@ abstract class ComposedOverlayParityContract {
           Column {
             Spacer(Modifier.height(WINDOW_TOP))
             Stage(LIVE, box, stage, overlays, engine) {
-              ComposedOverlay(TURNED, { }, visibleDuring = WINDOW, animation = ENTRANCE) { Element() }
+              ComposedOverlay(TURNED, {
+              }, presentation = OverlayPresentation(visibleDuring = WINDOW, animation = ENTRANCE)) { Element() }
             }
           }
         }
@@ -167,8 +168,11 @@ abstract class ComposedOverlayParityContract {
               ComposedOverlay(
                 transform = transform,
                 onTransformChange = { },
-                visibleDuring = WINDOW.takeIf { engine != null },
-                animation = ENTRANCE.takeIf { engine != null },
+                presentation =
+                  OverlayPresentation(
+                    visibleDuring = WINDOW.takeIf { engine != null },
+                    animation = ENTRANCE.takeIf { engine != null },
+                  ),
               ) { Element() }
             }
             Stage(BAKED, box, stage) {

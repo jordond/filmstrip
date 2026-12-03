@@ -39,11 +39,11 @@ import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
+import dev.jordond.filmstrip.compose.ui.ComposedOverlay
 import dev.jordond.filmstrip.compose.ui.ComposedOverlayDefaults
 import dev.jordond.filmstrip.compose.ui.VideoStage
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
-import dev.jordond.filmstrip.compose.ui.interaction.composedOverlayKeys
+import dev.jordond.filmstrip.compose.ui.composedOverlayKeys
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
@@ -159,7 +159,7 @@ private fun ComposedStage(
     remember(source, baked) {
       compositionOf { clip(source) }.let { edit -> edit.withEffects(edit.effects + baked) }
     }
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   val state by player.state.collectAsState()
   val info by player.previewInfo.collectAsState()
   val output = info.outputSize.takeIf { it.width > 0 && it.height > 0 } ?: FALLBACK_OUTPUT
@@ -246,9 +246,9 @@ private fun ComposedControls(
       range = log2(ComposedOverlayDefaults.MinScale)..log2(ComposedOverlayDefaults.MaxScale),
       onValueChange = { step ->
         val scale = roundToHundredths(2f.pow(step)).coerceAtLeast(ComposedOverlayDefaults.MinScale)
-        onChange(settings.with(element, OverlayTransform(transform.center, scale, transform.rotationDegrees)))
+        onChange(settings.with(element, transform.withScale(scale)))
       },
-      onReset = { onChange(settings.with(element, OverlayTransform(transform.center, 1f, transform.rotationDegrees))) },
+      onReset = { onChange(settings.with(element, transform.withScale(1f))) },
     )
     SliderRow(
       label = "Turn",
@@ -257,10 +257,10 @@ private fun ComposedControls(
       range = -HALF_TURN..HALF_TURN,
       onValueChange = { degrees ->
         onChange(
-          settings.with(element, OverlayTransform(transform.center, transform.scale, degrees.roundToInt().toFloat())),
+          settings.with(element, transform.withRotationDegrees(degrees.roundToInt().toFloat())),
         )
       },
-      onReset = { onChange(settings.with(element, OverlayTransform(transform.center, transform.scale, 0f))) },
+      onReset = { onChange(settings.with(element, transform.withRotationDegrees(0f))) },
     )
   }
 }

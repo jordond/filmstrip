@@ -55,7 +55,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.VideoSurface
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect

@@ -9,10 +9,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import dev.jordond.filmstrip.geometry.Size
@@ -29,7 +32,8 @@ import kotlin.time.Duration.Companion.milliseconds
 internal fun ReadbackSurface(
   player: VideoPlayer,
   modifier: Modifier,
-  contentScale: VideoContentScale,
+  contentScale: ContentScale,
+  alignment: Alignment,
 ) {
   val info by player.previewInfo.collectAsState()
   var frame by remember(player) { mutableStateOf<ImageBitmap?>(null) }
@@ -47,7 +51,7 @@ internal fun ReadbackSurface(
   }
 
   Canvas(modifier) {
-    drawPreview(frame, info.outputSize, contentScale)
+    drawPreview(frame, info.outputSize, contentScale, alignment)
   }
 }
 
@@ -64,20 +68,19 @@ private suspend fun VideoPlayer.frameAt(position: Duration): ImageBitmap? =
 private fun DrawScope.drawPreview(
   frame: ImageBitmap?,
   outputSize: Size,
-  contentScale: VideoContentScale,
+  contentScale: ContentScale,
+  alignment: Alignment,
 ) {
   if (frame == null || outputSize.width <= 0 || outputSize.height <= 0) return
 
-  val destination = videoRect(outputSize, size, contentScale)
-  drawImage(
-    image = frame,
-    dstOffset =
-      IntOffset(
-        ((size.width - destination.width) / 2f).roundToInt(),
-        ((size.height - destination.height) / 2f).roundToInt(),
-      ),
-    dstSize = IntSize(destination.width.roundToInt(), destination.height.roundToInt()),
-  )
+  val destination = videoContentRect(outputSize, size, contentScale, alignment, layoutDirection)
+  clipRect {
+    drawImage(
+      image = frame,
+      dstOffset = IntOffset(destination.left.roundToInt(), destination.top.roundToInt()),
+      dstSize = IntSize(destination.width.roundToInt(), destination.height.roundToInt()),
+    )
+  }
 }
 
 private val FRAME_TICK = 33.milliseconds

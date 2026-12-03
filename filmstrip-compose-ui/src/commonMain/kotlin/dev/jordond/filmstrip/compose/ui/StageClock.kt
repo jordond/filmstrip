@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.compose.overlay.OverlayPresentation
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
 import dev.jordond.filmstrip.effects.overlay.OverlayFrame
@@ -125,13 +126,13 @@ internal class ElementTiming(
 internal fun rememberElementTiming(
   clock: StageClock?,
   still: Boolean,
-  opacity: Float,
-  visibleDuring: TimeRange?,
-  animation: OverlayAnimation?,
+  presentation: OverlayPresentation,
 ): ElementTiming {
   val timing = remember(clock) { ElementTiming(clock) }
+  val visibleDuring = presentation.visibleDuring
+  val animation = presentation.animation
   timing.still = still
-  timing.opacity = opacity
+  timing.opacity = presentation.opacity
   timing.window = visibleDuring
   timing.animation = animation
   if (clock != null && (visibleDuring != null || animation != null)) {

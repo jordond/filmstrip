@@ -20,7 +20,16 @@ public final class dev/jordond/filmstrip/compose/ui/ComposedOverlayHandles : jav
 	public static fun values ()[Ldev/jordond/filmstrip/compose/ui/ComposedOverlayHandles;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/CropColors {
+public final class dev/jordond/filmstrip/compose/ui/ComposedOverlayKeysKt {
+	public static final fun composedOverlayKeys (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Lkotlin/jvm/functions/Function1;Z)Landroidx/compose/ui/Modifier;
+	public static synthetic fun composedOverlayKeys$default (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Lkotlin/jvm/functions/Function1;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/ComposedOverlayKt {
+	public static final fun ComposedOverlay-Udi8eBY (Ldev/jordond/filmstrip/compose/ui/VideoStageScope;Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/overlay/OverlayPresentation;ZZZZZLdev/jordond/filmstrip/compose/ui/ComposedOverlayHandles;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/jordond/filmstrip/compose/ui/OverlayHandleColors;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/jordond/filmstrip/compose/ui/CropBoxColors {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getGrid-0d7_KjU ()J
@@ -31,41 +40,83 @@ public final class dev/jordond/filmstrip/compose/ui/CropColors {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/CropOverlayDefaults {
+public final class dev/jordond/filmstrip/compose/ui/CropBoxDefaults {
 	public static final field $stable I
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/CropOverlayDefaults;
-	public final fun colors-jRlVdoo (JJJJ)Ldev/jordond/filmstrip/compose/ui/CropColors;
-	public static synthetic fun colors-jRlVdoo$default (Ldev/jordond/filmstrip/compose/ui/CropOverlayDefaults;JJJJILjava/lang/Object;)Ldev/jordond/filmstrip/compose/ui/CropColors;
-	public final fun getConstraint ()Ldev/jordond/filmstrip/compose/ui/interaction/CropConstraint;
+	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/CropBoxDefaults;
+	public final fun colors-jRlVdoo (JJJJ)Ldev/jordond/filmstrip/compose/ui/CropBoxColors;
+	public static synthetic fun colors-jRlVdoo$default (Ldev/jordond/filmstrip/compose/ui/CropBoxDefaults;JJJJILjava/lang/Object;)Ldev/jordond/filmstrip/compose/ui/CropBoxColors;
+	public final fun getConstraint ()Ldev/jordond/filmstrip/compose/ui/CropConstraint;
 	public final fun getHandleLength-D9Ej5fM ()F
 	public final fun getMinHeight ()F
 	public final fun getMinWidth ()F
-	public final fun getPalette ()Ldev/jordond/filmstrip/compose/ui/CropColors;
 	public final fun getTouchSize-D9Ej5fM ()F
 }
 
-public final class dev/jordond/filmstrip/compose/ui/FilmstripTimelineDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/FilmstripTimelineDefaults;
-	public final fun clockLabel-QTBD994 (JJ)Ljava/lang/String;
-	public final fun colors-FD3wquc (JJJJJJJJ)Ldev/jordond/filmstrip/compose/ui/TimelineColors;
-	public static synthetic fun colors-FD3wquc$default (Ldev/jordond/filmstrip/compose/ui/FilmstripTimelineDefaults;JJJJJJJJILjava/lang/Object;)Ldev/jordond/filmstrip/compose/ui/TimelineColors;
-	public final fun getHandleTouchWidth-D9Ej5fM ()F
-	public final fun getHandleWidth-D9Ej5fM ()F
-	public final fun getKeyStep-UwyO8pc ()J
-	public final fun getMinTickSpacing-D9Ej5fM ()F
-	public final fun getMinTrimDuration-UwyO8pc ()J
-	public final fun getPalette ()Ldev/jordond/filmstrip/compose/ui/TimelineColors;
-	public final fun getPlayheadKnobSize-D9Ej5fM ()F
-	public final fun getPlayheadWidth-D9Ej5fM ()F
-	public final fun getRulerHeight-D9Ej5fM ()F
-	public final fun getStripHeight-D9Ej5fM ()F
-	public final fun getTileWidth-D9Ej5fM ()F
-	public final fun getTrim ()Ldev/jordond/filmstrip/compose/ui/interaction/TrimConstraint;
+public final class dev/jordond/filmstrip/compose/ui/CropBoxKt {
+	public static final fun CropBox-EQC0FA8 (Ldev/jordond/filmstrip/compose/ui/VideoStageScope;Ldev/jordond/filmstrip/geometry/NormalizedRect;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/CropConstraint;Ldev/jordond/filmstrip/compose/ui/CropBoxColors;FFZLandroidx/compose/runtime/Composer;II)V
+	public static final fun CropBox-LJWHXA8 (Ldev/jordond/filmstrip/geometry/NormalizedRect;Lkotlin/jvm/functions/Function1;Ldev/jordond/filmstrip/geometry/Size;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ldev/jordond/filmstrip/compose/ui/CropConstraint;Ldev/jordond/filmstrip/compose/ui/CropBoxColors;FFZLandroidx/compose/runtime/Composer;III)V
 }
 
-public final class dev/jordond/filmstrip/compose/ui/FilmstripTimelineKt {
-	public static final fun FilmstripTimeline-3gk0JI8 (Ldev/jordond/filmstrip/still/FrameRenderer;Ldev/jordond/filmstrip/edit/Composition;JLkotlin/jvm/functions/Function0;ZLandroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ScrubState;Ldev/jordond/filmstrip/compose/ui/geometry/TimelineZoom;Ldev/jordond/filmstrip/edit/TimeRange;Lkotlin/jvm/functions/Function1;Ldev/jordond/filmstrip/compose/ui/TimelineOptions;Ldev/jordond/filmstrip/compose/ui/TimelineColors;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/export/ExportSpec;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+public abstract interface class dev/jordond/filmstrip/compose/ui/CropConstraint {
+	public static final field Companion Ldev/jordond/filmstrip/compose/ui/CropConstraint$Companion;
+	public abstract fun constrain (Ldev/jordond/filmstrip/geometry/NormalizedRect;Ldev/jordond/filmstrip/compose/ui/CropHandle;)Ldev/jordond/filmstrip/geometry/NormalizedRect;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/CropConstraint$Companion {
+	public final fun lockedTo (Ldev/jordond/filmstrip/geometry/AspectRatio;FF)Ldev/jordond/filmstrip/compose/ui/CropConstraint;
+	public static synthetic fun lockedTo$default (Ldev/jordond/filmstrip/compose/ui/CropConstraint$Companion;Ldev/jordond/filmstrip/geometry/AspectRatio;FFILjava/lang/Object;)Ldev/jordond/filmstrip/compose/ui/CropConstraint;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/CropConstraint$FixedAspect : dev/jordond/filmstrip/compose/ui/CropConstraint {
+	public static final field $stable I
+	public fun <init> (FF)V
+	public fun constrain (Ldev/jordond/filmstrip/geometry/NormalizedRect;Ldev/jordond/filmstrip/compose/ui/CropHandle;)Ldev/jordond/filmstrip/geometry/NormalizedRect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinWidth ()F
+	public final fun getRatio ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/CropConstraint$Free : dev/jordond/filmstrip/compose/ui/CropConstraint {
+	public static final field $stable I
+	public fun <init> (FF)V
+	public fun constrain (Ldev/jordond/filmstrip/geometry/NormalizedRect;Ldev/jordond/filmstrip/compose/ui/CropHandle;)Ldev/jordond/filmstrip/geometry/NormalizedRect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinHeight ()F
+	public final fun getMinWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/CropFrame {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentRect ()Landroidx/compose/ui/geometry/Rect;
+	public final fun handleAt-9KIMszo (JLdev/jordond/filmstrip/geometry/NormalizedRect;F)Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public fun hashCode ()I
+	public final fun toNormalized (Landroidx/compose/ui/geometry/Rect;)Ldev/jordond/filmstrip/geometry/NormalizedRect;
+	public fun toString ()Ljava/lang/String;
+	public final fun toView (Ldev/jordond/filmstrip/geometry/NormalizedRect;)Landroidx/compose/ui/geometry/Rect;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/CropHandle : java/lang/Enum {
+	public static final field Body Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static final field Bottom Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static final field BottomLeft Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static final field BottomRight Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static final field Left Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static final field Right Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static final field Top Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static final field TopLeft Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static final field TopRight Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/compose/ui/CropHandle;
+	public static fun values ()[Ldev/jordond/filmstrip/compose/ui/CropHandle;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/FilmstripImageKt {
+	public static final fun FilmstripImage-bhIBvvc (Ldev/jordond/filmstrip/still/FrameRenderer;Ldev/jordond/filmstrip/edit/Composition;JLandroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Ljava/lang/String;Ldev/jordond/filmstrip/export/ExportSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/jordond/filmstrip/compose/ui/OverlayHandleColors {
@@ -84,10 +135,46 @@ public final class dev/jordond/filmstrip/compose/ui/OverlayHandleDefaults {
 	public final fun colors-ysEtTa8 (JJJ)Ldev/jordond/filmstrip/compose/ui/OverlayHandleColors;
 	public static synthetic fun colors-ysEtTa8$default (Ldev/jordond/filmstrip/compose/ui/OverlayHandleDefaults;JJJILjava/lang/Object;)Ldev/jordond/filmstrip/compose/ui/OverlayHandleColors;
 	public final fun getHandleLength-D9Ej5fM ()F
-	public final fun getHandleTouchSize-D9Ej5fM ()F
 	public final fun getKnobRadius-D9Ej5fM ()F
-	public final fun getPalette ()Ldev/jordond/filmstrip/compose/ui/OverlayHandleColors;
 	public final fun getStalkLength-D9Ej5fM ()F
+	public final fun getTouchSize-D9Ej5fM ()F
+}
+
+public final class dev/jordond/filmstrip/compose/ui/OverlayHandleKt {
+	public static final fun OverlayHandle-V-95POc (Ldev/jordond/filmstrip/compose/ui/VideoStageScope;Ldev/jordond/filmstrip/effects/overlay/OverlayPlacement;Lkotlin/jvm/functions/Function1;Ldev/jordond/filmstrip/geometry/Size;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/OverlayHandleColors;FZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/jordond/filmstrip/compose/ui/PlayheadFollow {
+	public static final field $stable I
+	public final fun disengage ()V
+	public final fun engage ()V
+	public final fun isEngaged ()Z
+}
+
+public final class dev/jordond/filmstrip/compose/ui/PlayheadFollowKt {
+	public static final fun rememberPlayheadFollow (Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/StripGrid;Landroidx/compose/foundation/lazy/LazyListState;ZZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/compose/ui/PlayheadFollow;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/ScrubTimelineKt {
+	public static final fun scrubTimeline (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ScrubState;Ldev/jordond/filmstrip/compose/ui/TimelineScale;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun scrubTimeline$default (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ScrubState;Ldev/jordond/filmstrip/compose/ui/TimelineScale;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/StripGrid {
+	public static final field $stable I
+	public fun <init> (Ldev/jordond/filmstrip/compose/ui/TimelineScale;I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public final fun getPositions ()Ljava/util/List;
+	public final fun getScale ()Ldev/jordond/filmstrip/compose/ui/TimelineScale;
+	public final fun getTileWidthPx ()I
+	public fun hashCode ()I
+	public final fun indexAt-LRDsOJo (J)Ljava/lang/Integer;
+	public final fun tileWidthPxAt (I)I
+	public fun toString ()Ljava/lang/String;
+	public final fun visibleRange (FF)Lkotlin/ranges/IntRange;
+	public final fun withScale (Ldev/jordond/filmstrip/compose/ui/TimelineScale;)Ldev/jordond/filmstrip/compose/ui/StripGrid;
+	public final fun withTileWidthPx (I)Ldev/jordond/filmstrip/compose/ui/StripGrid;
 }
 
 public final class dev/jordond/filmstrip/compose/ui/TimelineColors {
@@ -105,136 +192,47 @@ public final class dev/jordond/filmstrip/compose/ui/TimelineColors {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/TimelineOptions {
+public final class dev/jordond/filmstrip/compose/ui/TimelineDefaults {
 	public static final field $stable I
-	public static final field Companion Ldev/jordond/filmstrip/compose/ui/TimelineOptions$Companion;
-	public fun <init> ()V
-	public synthetic fun <init> (FFFZZZLdev/jordond/filmstrip/compose/ui/interaction/TrimConstraint;JIZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (FFFZZZLdev/jordond/filmstrip/compose/ui/interaction/TrimConstraint;JIZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFollowPlayhead ()Z
-	public final fun getMaxBytes ()J
-	public final fun getOverscan ()I
-	public final fun getPinchZoom ()Z
+	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/TimelineDefaults;
+	public final fun clockLabel-QTBD994 (JJ)Ljava/lang/String;
+	public final fun colors-FD3wquc (JJJJJJJJ)Ldev/jordond/filmstrip/compose/ui/TimelineColors;
+	public static synthetic fun colors-FD3wquc$default (Ldev/jordond/filmstrip/compose/ui/TimelineDefaults;JJJJJJJJILjava/lang/Object;)Ldev/jordond/filmstrip/compose/ui/TimelineColors;
+	public final fun getHandleWidth-D9Ej5fM ()F
+	public final fun getKeyStep-UwyO8pc ()J
+	public final fun getMinTickSpacing-D9Ej5fM ()F
+	public final fun getMinTrimDuration-UwyO8pc ()J
+	public final fun getPlayheadKnobSize-D9Ej5fM ()F
+	public final fun getPlayheadWidth-D9Ej5fM ()F
 	public final fun getRulerHeight-D9Ej5fM ()F
-	public final fun getShowPlayhead ()Z
-	public final fun getShowRuler ()Z
 	public final fun getStripHeight-D9Ej5fM ()F
 	public final fun getTileWidth-D9Ej5fM ()F
-	public final fun getTrimConstraint ()Ldev/jordond/filmstrip/compose/ui/interaction/TrimConstraint;
-	public final fun getWheelZoom ()Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
+	public final fun getTouchSize-D9Ej5fM ()F
+	public final fun getTrimConstraint ()Ldev/jordond/filmstrip/compose/ui/TrimConstraint;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/TimelineOptions$Companion {
-	public final fun getDefault ()Ldev/jordond/filmstrip/compose/ui/TimelineOptions;
+public final class dev/jordond/filmstrip/compose/ui/TimelineKeysKt {
+	public static final fun timelineKeys-myKFqkg (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TimelineState;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ScrubState;JZ)Landroidx/compose/ui/Modifier;
+	public static synthetic fun timelineKeys-myKFqkg$default (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TimelineState;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ScrubState;JZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
-public abstract interface class dev/jordond/filmstrip/compose/ui/TimelineOverlayScope : androidx/compose/foundation/layout/BoxScope {
-	public abstract fun getFollow ()Ldev/jordond/filmstrip/compose/ui/interaction/PlayheadFollow;
-	public abstract fun getTimeline ()Ldev/jordond/filmstrip/compose/ui/TimelineState;
+public final class dev/jordond/filmstrip/compose/ui/TimelineKt {
+	public static final fun Timeline-n745XfY (Ldev/jordond/filmstrip/still/FrameRenderer;Ldev/jordond/filmstrip/edit/Composition;Ldev/jordond/filmstrip/compose/ui/TimelineState;Lkotlin/jvm/functions/Function0;ZLandroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ScrubState;Ldev/jordond/filmstrip/compose/ui/TimelineColors;FJILkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/export/ExportSpec;ZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 }
 
-public final class dev/jordond/filmstrip/compose/ui/TimelineState {
+public final class dev/jordond/filmstrip/compose/ui/TimelinePlayheadKt {
+	public static final fun TimelinePlayhead-4EFweAY (Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/TimelineScale;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/TimelineColors;FFLandroidx/compose/runtime/Composer;II)V
+	public static final fun TimelinePlayhead-6PoWaU8 (Ldev/jordond/filmstrip/compose/ui/TimelineScope;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;FFLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/jordond/filmstrip/compose/ui/TimelineRulerKt {
+	public static final fun TimelineRuler-vz2T9sI (Ldev/jordond/filmstrip/compose/ui/TimelineScope;Landroidx/compose/ui/Modifier;FFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TimelineRuler-wNmHvu0 (Ldev/jordond/filmstrip/compose/ui/TimelineScale;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;FLdev/jordond/filmstrip/compose/ui/TimelineColors;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/jordond/filmstrip/compose/ui/TimelineScale {
 	public static final field $stable I
-	public final fun getGrid ()Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;
-	public final fun getListState ()Landroidx/compose/foundation/lazy/LazyListState;
-	public final fun getScale ()Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;
-	public final fun getZoom ()Ldev/jordond/filmstrip/compose/ui/geometry/TimelineZoom;
-	public final fun scrollPx ()F
-	public final fun zoomIn (FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun zoomOut (FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun zoomTo (Ldev/jordond/filmstrip/compose/ui/geometry/TimelineZoom;FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/TimelineStateKt {
-	public static final fun rememberTimelineState-2ru2uwY (JFILdev/jordond/filmstrip/compose/ui/geometry/TimelineZoom;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/compose/ui/TimelineState;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/VideoStageDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/VideoStageDefaults;
-	public final fun getAspectRange ()Lkotlin/ranges/ClosedFloatingPointRange;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/VideoStageKt {
-	public static final fun VideoStage (Ldev/jordond/filmstrip/player/VideoPlayer;FLandroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/VideoContentScale;Ldev/jordond/filmstrip/compose/VideoSurfaceState;Ldev/jordond/filmstrip/compose/VideoSurfaceType;Ldev/jordond/filmstrip/compose/overlay/ComposedOverlayState;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-}
-
-public abstract interface class dev/jordond/filmstrip/compose/ui/VideoStageScope : androidx/compose/foundation/layout/BoxScope {
-	public abstract fun getAspect ()F
-	public abstract fun getFrame ()Ldev/jordond/filmstrip/compose/ui/geometry/CropFrame;
-	public abstract fun getOverlays ()Ldev/jordond/filmstrip/compose/overlay/ComposedOverlayState;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/ComposedOverlayKt {
-	public static final fun ComposedOverlay-ZJe8Krg (Ldev/jordond/filmstrip/compose/ui/VideoStageScope;Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZFLdev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Ldev/jordond/filmstrip/compose/ui/OverlayHandleColors;FZLdev/jordond/filmstrip/compose/ui/ComposedOverlayHandles;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/CropOverlayKt {
-	public static final fun CropOverlay-EQC0FA8 (Ldev/jordond/filmstrip/compose/ui/VideoStageScope;Ldev/jordond/filmstrip/geometry/NormalizedRect;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/interaction/CropConstraint;Ldev/jordond/filmstrip/compose/ui/CropColors;FFZLandroidx/compose/runtime/Composer;II)V
-	public static final fun CropOverlay-KBW6s6s (Ldev/jordond/filmstrip/geometry/NormalizedRect;Lkotlin/jvm/functions/Function1;Ldev/jordond/filmstrip/geometry/Size;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/VideoContentScale;Ldev/jordond/filmstrip/compose/ui/interaction/CropConstraint;Ldev/jordond/filmstrip/compose/ui/CropColors;FFZLandroidx/compose/runtime/Composer;II)V
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/FilmstripImageKt {
-	public static final fun FilmstripImage-bhIBvvc (Ldev/jordond/filmstrip/still/FrameRenderer;Ldev/jordond/filmstrip/edit/Composition;JLandroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Ljava/lang/String;Ldev/jordond/filmstrip/export/ExportSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/FilmstripStripKt {
-	public static final fun FilmstripStrip-GHTll3U (Ldev/jordond/filmstrip/compose/FilmstripFrames;Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;FLdev/jordond/filmstrip/compose/ui/TimelineColors;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun scrollStripTo (Landroidx/compose/foundation/lazy/LazyListState;Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static final fun stripScrollPx (Landroidx/compose/foundation/lazy/LazyListState;Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;)F
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/OverlayHandleKt {
-	public static final fun OverlayHandle-V-95POc (Ldev/jordond/filmstrip/compose/ui/VideoStageScope;Ldev/jordond/filmstrip/effects/overlay/OverlayPlacement;Lkotlin/jvm/functions/Function1;Ldev/jordond/filmstrip/geometry/Size;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/OverlayHandleColors;FZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/PlayheadKt {
-	public static final fun Playhead-4EFweAY (Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/TimelineColors;FFLandroidx/compose/runtime/Composer;II)V
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/TimelineRulerKt {
-	public static final fun TimelineRuler-wNmHvu0 (Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;FLdev/jordond/filmstrip/compose/ui/TimelineColors;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-}
-
-public final class dev/jordond/filmstrip/compose/ui/component/TrimOverlayKt {
-	public static final fun TrimOverlay-KBW6s6s (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/interaction/TrimConstraint;Ldev/jordond/filmstrip/compose/ui/TimelineColors;FFDLandroidx/compose/runtime/Composer;II)V
-}
-
-public final class dev/jordond/filmstrip/compose/ui/geometry/CropFrame {
-	public static final field $stable I
-	public fun <init> (Landroidx/compose/ui/geometry/Rect;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContentRect ()Landroidx/compose/ui/geometry/Rect;
-	public final fun handleAt-9KIMszo (JLdev/jordond/filmstrip/geometry/NormalizedRect;F)Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public fun hashCode ()I
-	public final fun toNormalized (Landroidx/compose/ui/geometry/Rect;)Ldev/jordond/filmstrip/geometry/NormalizedRect;
-	public fun toString ()Ljava/lang/String;
-	public final fun toView (Ldev/jordond/filmstrip/geometry/NormalizedRect;)Landroidx/compose/ui/geometry/Rect;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/geometry/StripGrid {
-	public static final field $stable I
-	public fun <init> (Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;I)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCount ()I
-	public final fun getPositions ()Ljava/util/List;
-	public final fun getScale ()Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;
-	public final fun getTileWidthPx ()I
-	public fun hashCode ()I
-	public final fun indexAt-LRDsOJo (J)Ljava/lang/Integer;
-	public final fun tileWidthPxAt (I)I
-	public fun toString ()Ljava/lang/String;
-	public final fun visibleRange (FF)Lkotlin/ranges/IntRange;
-	public final fun withScale (Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;)Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;
-	public final fun withTileWidthPx (I)Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/geometry/TimelineScale {
-	public static final field $stable I
-	public static final field Companion Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale$Companion;
+	public static final field Companion Ldev/jordond/filmstrip/compose/ui/TimelineScale$Companion;
 	public synthetic fun <init> (JFLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContentWidthPx ()F
@@ -245,134 +243,96 @@ public final class dev/jordond/filmstrip/compose/ui/geometry/TimelineScale {
 	public final fun timeAt-5sfh64U (F)J
 	public fun toString ()Ljava/lang/String;
 	public final fun widthOf-LRDsOJo (J)F
-	public final fun withDuration-LRDsOJo (J)Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;
-	public final fun withPixelsPerSecond (F)Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;
+	public final fun withDuration-LRDsOJo (J)Ldev/jordond/filmstrip/compose/ui/TimelineScale;
+	public final fun withPixelsPerSecond (F)Ldev/jordond/filmstrip/compose/ui/TimelineScale;
 	public final fun xOf-LRDsOJo (J)F
 }
 
-public final class dev/jordond/filmstrip/compose/ui/geometry/TimelineScale$Companion {
+public final class dev/jordond/filmstrip/compose/ui/TimelineScale$Companion {
 }
 
-public final class dev/jordond/filmstrip/compose/ui/geometry/TimelineZoom {
+public abstract interface class dev/jordond/filmstrip/compose/ui/TimelineScope : androidx/compose/foundation/layout/BoxScope {
+	public abstract fun getColors ()Ldev/jordond/filmstrip/compose/ui/TimelineColors;
+	public abstract fun getFollow ()Ldev/jordond/filmstrip/compose/ui/PlayheadFollow;
+	public abstract fun getSourceOffset ()Lkotlin/jvm/functions/Function0;
+	public abstract fun getTimeline ()Ldev/jordond/filmstrip/compose/ui/TimelineState;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/TimelineState {
 	public static final field $stable I
-	public static final field Companion Ldev/jordond/filmstrip/compose/ui/geometry/TimelineZoom$Companion;
+	public final fun getGrid ()Ldev/jordond/filmstrip/compose/ui/StripGrid;
+	public final fun getListState ()Landroidx/compose/foundation/lazy/LazyListState;
+	public final fun getScale ()Ldev/jordond/filmstrip/compose/ui/TimelineScale;
+	public final fun getZoom ()Ldev/jordond/filmstrip/compose/ui/TimelineZoom;
+	public final fun scrollPx ()F
+	public final fun zoomIn (FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun zoomOut (FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun zoomTo (Ldev/jordond/filmstrip/compose/ui/TimelineZoom;FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/TimelineStateKt {
+	public static final fun rememberTimelineState-8TcATNE (JLdev/jordond/filmstrip/compose/ui/TimelineZoom;FLandroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/compose/ui/TimelineState;
+	public static final fun rememberTimelineState-aDRBGO0 (JFLandroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/compose/ui/TimelineState;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/TimelineStripKt {
+	public static final fun TimelineStrip-GHTll3U (Ldev/jordond/filmstrip/compose/FilmstripFrames;Ldev/jordond/filmstrip/compose/ui/StripGrid;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;FLdev/jordond/filmstrip/compose/ui/TimelineColors;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun scrollStripTo (Landroidx/compose/foundation/lazy/LazyListState;Ldev/jordond/filmstrip/compose/ui/StripGrid;FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun stripScrollPx (Landroidx/compose/foundation/lazy/LazyListState;Ldev/jordond/filmstrip/compose/ui/StripGrid;)F
+}
+
+public final class dev/jordond/filmstrip/compose/ui/TimelineTrimKt {
+	public static final fun TimelineTrim-1tP8Re8 (Ldev/jordond/filmstrip/compose/ui/TimelineScope;Ldev/jordond/filmstrip/edit/TimeRange;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TrimConstraint;FFDLandroidx/compose/runtime/Composer;II)V
+	public static final fun TimelineTrim-KBW6s6s (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/TimelineScale;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/TrimConstraint;Ldev/jordond/filmstrip/compose/ui/TimelineColors;FFDLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/jordond/filmstrip/compose/ui/TimelineZoom {
+	public static final field $stable I
+	public static final field Companion Ldev/jordond/filmstrip/compose/ui/TimelineZoom$Companion;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getPixelsPerSecond ()F
 	public final fun getStep ()I
 	public fun hashCode ()I
-	public final fun scaleFor-LRDsOJo (J)Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;
+	public final fun scaleFor-LRDsOJo (J)Ldev/jordond/filmstrip/compose/ui/TimelineScale;
 	public fun toString ()Ljava/lang/String;
-	public final fun zoomedIn ()Ldev/jordond/filmstrip/compose/ui/geometry/TimelineZoom;
-	public final fun zoomedOut ()Ldev/jordond/filmstrip/compose/ui/geometry/TimelineZoom;
+	public final fun zoomedIn ()Ldev/jordond/filmstrip/compose/ui/TimelineZoom;
+	public final fun zoomedOut ()Ldev/jordond/filmstrip/compose/ui/TimelineZoom;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/geometry/TimelineZoom$Companion {
-	public final fun fitting-VtjQ1oo (JF)Ldev/jordond/filmstrip/compose/ui/geometry/TimelineZoom;
+public final class dev/jordond/filmstrip/compose/ui/TimelineZoom$Companion {
+	public final fun fitting-VtjQ1oo (JF)Ldev/jordond/filmstrip/compose/ui/TimelineZoom;
 	public final fun getSteps ()Lkotlin/ranges/IntRange;
-	public final fun of (I)Ldev/jordond/filmstrip/compose/ui/geometry/TimelineZoom;
+	public final fun of (I)Ldev/jordond/filmstrip/compose/ui/TimelineZoom;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/interaction/ComposedOverlayKeysKt {
-	public static final fun composedOverlayKeys (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Lkotlin/jvm/functions/Function1;Z)Landroidx/compose/ui/Modifier;
-	public static synthetic fun composedOverlayKeys$default (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Lkotlin/jvm/functions/Function1;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+public abstract interface class dev/jordond/filmstrip/compose/ui/TrimConstraint {
+	public abstract fun constrain-SxA4cEA (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/TrimHandle;J)Ldev/jordond/filmstrip/edit/TimeRange;
 }
 
-public abstract interface class dev/jordond/filmstrip/compose/ui/interaction/CropConstraint {
-	public static final field Companion Ldev/jordond/filmstrip/compose/ui/interaction/CropConstraint$Companion;
-	public abstract fun constrain (Ldev/jordond/filmstrip/geometry/NormalizedRect;Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;)Ldev/jordond/filmstrip/geometry/NormalizedRect;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/CropConstraint$Companion {
-	public final fun lockedTo (Ldev/jordond/filmstrip/geometry/AspectRatio;FF)Ldev/jordond/filmstrip/compose/ui/interaction/CropConstraint;
-	public static synthetic fun lockedTo$default (Ldev/jordond/filmstrip/compose/ui/interaction/CropConstraint$Companion;Ldev/jordond/filmstrip/geometry/AspectRatio;FFILjava/lang/Object;)Ldev/jordond/filmstrip/compose/ui/interaction/CropConstraint;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/CropConstraint$FixedAspect : dev/jordond/filmstrip/compose/ui/interaction/CropConstraint {
-	public static final field $stable I
-	public fun <init> (FF)V
-	public fun constrain (Ldev/jordond/filmstrip/geometry/NormalizedRect;Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;)Ldev/jordond/filmstrip/geometry/NormalizedRect;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMinWidth ()F
-	public final fun getRatio ()F
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/CropConstraint$Free : dev/jordond/filmstrip/compose/ui/interaction/CropConstraint {
-	public static final field $stable I
-	public fun <init> (FF)V
-	public fun constrain (Ldev/jordond/filmstrip/geometry/NormalizedRect;Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;)Ldev/jordond/filmstrip/geometry/NormalizedRect;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getMinHeight ()F
-	public final fun getMinWidth ()F
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/CropHandle : java/lang/Enum {
-	public static final field Body Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static final field Bottom Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static final field BottomLeft Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static final field BottomRight Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static final field Left Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static final field Right Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static final field Top Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static final field TopLeft Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static final field TopRight Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-	public static fun values ()[Ldev/jordond/filmstrip/compose/ui/interaction/CropHandle;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/PlayheadFollow {
-	public static final field $stable I
-	public final fun disengage ()V
-	public final fun engage ()V
-	public final fun isEngaged ()Z
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/PlayheadFollowKt {
-	public static final fun rememberPlayheadFollow (Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/geometry/StripGrid;Landroidx/compose/foundation/lazy/LazyListState;ZZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/compose/ui/interaction/PlayheadFollow;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/ScrubTimelineKt {
-	public static final fun scrubTimeline (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ScrubState;Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
-	public static synthetic fun scrubTimeline$default (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ScrubState;Ldev/jordond/filmstrip/compose/ui/geometry/TimelineScale;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/TimelineKeysKt {
-	public static final fun timelineKeys-myKFqkg (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TimelineState;Ldev/jordond/filmstrip/compose/ScrubState;Lkotlin/jvm/functions/Function0;JZ)Landroidx/compose/ui/Modifier;
-	public static synthetic fun timelineKeys-myKFqkg$default (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TimelineState;Ldev/jordond/filmstrip/compose/ScrubState;Lkotlin/jvm/functions/Function0;JZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
-}
-
-public abstract interface class dev/jordond/filmstrip/compose/ui/interaction/TrimConstraint {
-	public abstract fun constrain-SxA4cEA (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/interaction/TrimHandle;J)Ldev/jordond/filmstrip/edit/TimeRange;
-}
-
-public final class dev/jordond/filmstrip/compose/ui/interaction/TrimConstraint$FixedDuration : dev/jordond/filmstrip/compose/ui/interaction/TrimConstraint {
+public final class dev/jordond/filmstrip/compose/ui/TrimConstraint$FixedDuration : dev/jordond/filmstrip/compose/ui/TrimConstraint {
 	public static final field $stable I
 	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun constrain-SxA4cEA (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/interaction/TrimHandle;J)Ldev/jordond/filmstrip/edit/TimeRange;
+	public fun constrain-SxA4cEA (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/TrimHandle;J)Ldev/jordond/filmstrip/edit/TimeRange;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLength-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/interaction/TrimConstraint$MinDuration : dev/jordond/filmstrip/compose/ui/interaction/TrimConstraint {
+public final class dev/jordond/filmstrip/compose/ui/TrimConstraint$MinDuration : dev/jordond/filmstrip/compose/ui/TrimConstraint {
 	public static final field $stable I
 	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun constrain-SxA4cEA (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/interaction/TrimHandle;J)Ldev/jordond/filmstrip/edit/TimeRange;
+	public fun constrain-SxA4cEA (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/TrimHandle;J)Ldev/jordond/filmstrip/edit/TimeRange;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMinimum-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/interaction/TrimConstraint$MinMaxDuration : dev/jordond/filmstrip/compose/ui/interaction/TrimConstraint {
+public final class dev/jordond/filmstrip/compose/ui/TrimConstraint$MinMaxDuration : dev/jordond/filmstrip/compose/ui/TrimConstraint {
 	public static final field $stable I
 	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun constrain-SxA4cEA (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/interaction/TrimHandle;J)Ldev/jordond/filmstrip/edit/TimeRange;
+	public fun constrain-SxA4cEA (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/TrimHandle;J)Ldev/jordond/filmstrip/edit/TimeRange;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMaximum-UwyO8pc ()J
 	public final fun getMinimum-UwyO8pc ()J
@@ -380,20 +340,36 @@ public final class dev/jordond/filmstrip/compose/ui/interaction/TrimConstraint$M
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/interaction/TrimHandle : java/lang/Enum {
-	public static final field End Ldev/jordond/filmstrip/compose/ui/interaction/TrimHandle;
-	public static final field Start Ldev/jordond/filmstrip/compose/ui/interaction/TrimHandle;
+public final class dev/jordond/filmstrip/compose/ui/TrimHandle : java/lang/Enum {
+	public static final field End Ldev/jordond/filmstrip/compose/ui/TrimHandle;
+	public static final field Start Ldev/jordond/filmstrip/compose/ui/TrimHandle;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/compose/ui/interaction/TrimHandle;
-	public static fun values ()[Ldev/jordond/filmstrip/compose/ui/interaction/TrimHandle;
+	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/compose/ui/TrimHandle;
+	public static fun values ()[Ldev/jordond/filmstrip/compose/ui/TrimHandle;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/interaction/WheelZoomTimelineKt {
+public final class dev/jordond/filmstrip/compose/ui/VideoStageDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/jordond/filmstrip/compose/ui/VideoStageDefaults;
+	public final fun getAspectRange ()Lkotlin/ranges/ClosedFloatingPointRange;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/VideoStageKt {
+	public static final fun VideoStage (Ldev/jordond/filmstrip/player/VideoPlayer;FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ldev/jordond/filmstrip/compose/VideoSurfaceState;Ldev/jordond/filmstrip/compose/VideoSurfaceType;Ldev/jordond/filmstrip/compose/overlay/ComposedOverlayState;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class dev/jordond/filmstrip/compose/ui/VideoStageScope : androidx/compose/foundation/layout/BoxScope {
+	public abstract fun getAspect ()F
+	public abstract fun getFrame ()Ldev/jordond/filmstrip/compose/ui/CropFrame;
+	public abstract fun getOverlays ()Ldev/jordond/filmstrip/compose/overlay/ComposedOverlayState;
+}
+
+public final class dev/jordond/filmstrip/compose/ui/WheelZoomTimelineKt {
 	public static final fun wheelZoomTimeline (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TimelineState;ZZ)Landroidx/compose/ui/Modifier;
 	public static synthetic fun wheelZoomTimeline$default (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TimelineState;ZZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
 
-public final class dev/jordond/filmstrip/compose/ui/interaction/ZoomTimelineKt {
+public final class dev/jordond/filmstrip/compose/ui/ZoomTimelineKt {
 	public static final fun zoomTimeline (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TimelineState;Z)Landroidx/compose/ui/Modifier;
 	public static synthetic fun zoomTimeline$default (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TimelineState;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }

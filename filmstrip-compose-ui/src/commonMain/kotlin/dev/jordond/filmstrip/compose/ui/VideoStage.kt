@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.compose.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,12 +11,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.compose.VideoContentScale
 import dev.jordond.filmstrip.compose.VideoSurface
 import dev.jordond.filmstrip.compose.VideoSurfaceState
 import dev.jordond.filmstrip.compose.VideoSurfaceType
@@ -25,14 +23,12 @@ import dev.jordond.filmstrip.compose.overlay.BakeHost
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
 import dev.jordond.filmstrip.compose.rememberVideoSurfaceState
-import dev.jordond.filmstrip.compose.ui.component.CropOverlay
-import dev.jordond.filmstrip.compose.ui.component.LocalStagePointer
-import dev.jordond.filmstrip.compose.ui.component.PreviewSurface
-import dev.jordond.filmstrip.compose.ui.component.StagePointer
-import dev.jordond.filmstrip.compose.ui.geometry.CropFrame
 import dev.jordond.filmstrip.compose.videoContentRect
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.player.VideoPlayer
+import kotlin.math.min
+import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Size as ComposeSize
 
 /**
@@ -57,7 +53,7 @@ import androidx.compose.ui.geometry.Size as ComposeSize
  *
  * ```
  * val composition = remember(source) { compositionOf { clip(source) } }
- * val player = rememberFilmstripPlayer(filmstrip, composition)
+ * val player = rememberVideoPlayer(filmstrip, composition)
  * var previewing by remember { mutableStateOf(true) }
  * var rect by remember(source) { mutableStateOf(NormalizedRect.Full) }
  *
@@ -68,7 +64,7 @@ import androidx.compose.ui.geometry.Size as ComposeSize
  *     modifier = Modifier.padding(16.dp),
  *     fallback = { EditSchematic(edit, Modifier.fillMaxSize()) },
  *   ) {
- *     CropOverlay(rect = rect, onRectChange = { rect = it })
+ *     CropBox(rect = rect, onRectChange = { rect = it })
  *   }
  * }
  * ```
@@ -80,8 +76,9 @@ import androidx.compose.ui.geometry.Size as ComposeSize
  * @param modifier Modifier for the stage, applied outside the shape it lays itself out to, so a border or a clip
  * follows the letterboxed frame rather than the surrounding space.
  * @param contentScale How the video fills the stage.
- * @param surface The holder the presented size is read from, for a host that already keeps one over [player]. Null
- * leaves the stage keeping its own.
+ * @param alignment Where the video sits in the stage when it does not fill it exactly.
+ * @param surface The holder the presented size is read from. A host that already keeps one over [player] passes it,
+ * so the stage and the host read the same size.
  * @param surfaceType The kind of view the video is drawn into, which only Android reads.
  * @param overlays The state that records the composed overlay elements in [content] and bakes them for an export.
  * Pass one a view model owns to export from there. A state draws on one stage at a time.
@@ -94,25 +91,33 @@ public fun VideoStage(
   player: VideoPlayer?,
   outputAspect: Float,
   modifier: Modifier = Modifier,
-  contentScale: VideoContentScale = VideoContentScale.Fit,
-  surface: VideoSurfaceState? = null,
+  contentScale: ContentScale = ContentScale.Fit,
+  alignment: Alignment = Alignment.Center,
+  surface: VideoSurfaceState = rememberVideoSurfaceState(player),
   surfaceType: VideoSurfaceType = VideoSurfaceType.Default,
   overlays: ComposedOverlayState = rememberComposedOverlayState(),
   fallback: @Composable BoxScope.() -> Unit = { },
   content: @Composable VideoStageScope.() -> Unit = { },
 ) {
-  val aspect = stageAspect(player, outputAspect, surface)
+  val presented = surface.outputSize
+  val aspect = if (presented.aspect > 0f) presented.aspect else outputAspect
   val shaped =
     if (aspect > 0f) modifier.aspectRatio(aspect.coerceIn(VideoStageDefaults.AspectRange)) else modifier
 
   BoxWithConstraints(shaped, contentAlignment = Alignment.Center) {
     val available = with(LocalDensity.current) { ComposeSize(maxWidth.toPx(), maxHeight.toPx()) }
+    val layoutDirection = LocalLayoutDirection.current
+    val source = if (presented.aspect > 0f) presented else sizeOfAspect(aspect, available)
     val frame =
-      remember(aspect, available, contentScale) {
-        CropFrame(videoContentRect(aspect, available, contentScale))
+      remember(source, available, contentScale, alignment, layoutDirection) {
+        CropFrame(videoContentRect(source, available, contentScale, alignment, layoutDirection))
       }
 
-    if (player == null) fallback() else VideoSurface(player, Modifier.fillMaxSize(), contentScale, surfaceType)
+    if (player == null) {
+      fallback()
+    } else {
+      VideoSurface(player, Modifier.fillMaxSize(), contentScale, alignment, surfaceType)
+    }
 
     val boxScope = this
     overlays.BakeHost()
@@ -126,33 +131,11 @@ public fun VideoStage(
   }
 }
 
-@Composable
-private fun stageAspect(
-  player: VideoPlayer?,
-  outputAspect: Float,
-  surface: VideoSurfaceState?,
-): Float {
-  if (player == null) return outputAspect
-
-  val presented = (surface ?: rememberVideoSurfaceState(player)).outputSize.aspect
-  return if (presented > 0f) presented else outputAspect
+private fun sizeOfAspect(
+  aspect: Float,
+  available: ComposeSize,
+): Size {
+  if (aspect <= 0f || available.width <= 0f || available.height <= 0f) return Size(0, 0)
+  val width = min(available.width, available.height * aspect)
+  return Size(width.roundToInt().coerceAtLeast(1), (width / aspect).roundToInt().coerceAtLeast(1))
 }
-
-@Preview
-@Composable
-private fun VideoStagePreview() {
-  PreviewSurface(height = PreviewStageHeight) {
-    VideoStage(
-      player = null,
-      outputAspect = 16f / 9f,
-      modifier = Modifier.padding(PreviewStagePadding),
-      fallback = { Box(Modifier.fillMaxSize().background(PreviewFallbackColor)) },
-    ) {
-      CropOverlay(rect = NormalizedRect(0.15f, 0.1f, 0.85f, 0.9f), onRectChange = { })
-    }
-  }
-}
-
-private val PreviewStageHeight = 220.dp
-private val PreviewStagePadding = 12.dp
-private val PreviewFallbackColor = Color(0xFF33405C)

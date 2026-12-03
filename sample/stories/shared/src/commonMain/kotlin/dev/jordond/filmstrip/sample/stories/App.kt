@@ -9,10 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import dev.jordond.filmstrip.Filmstrip
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.filekit.releasePicked
+import dev.jordond.filmstrip.filekit.revokePickedUrl
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.VideoPlayer
 import dev.jordond.filmstrip.sample.stories.ui.MediaPicker
@@ -46,7 +46,7 @@ private fun StoryScreen(
 ) {
   DisposableEffect(source) {
     val picked = editor.sourcePicked
-    onDispose { if (picked) releasePicked(source) }
+    onDispose { if (picked) revokePickedUrl(source) }
   }
   val look = editor.story.look
   val composition = remember(source, look) { storyComposition(source, look) }
@@ -68,7 +68,7 @@ private fun rememberStoryPlayer(
   filmstrip: Filmstrip,
   composition: Composition,
 ): VideoPlayer {
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   return remember(player) {
     player.setLoopRange(TimeRange.from(Duration.ZERO))
     player.play()

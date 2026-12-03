@@ -88,6 +88,7 @@ include(
 
 include(
   ":internal:ios-harness",
+  ":internal:compose-previews",
   ":internal:docs-samples",
   ":internal:dokka-plugin",
 )

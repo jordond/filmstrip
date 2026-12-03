@@ -4,19 +4,19 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.jordond.filmstrip.compose.ui.component.scrollStripTo
-import dev.jordond.filmstrip.compose.ui.component.stripScrollPx
-import dev.jordond.filmstrip.compose.ui.geometry.StripGrid
-import dev.jordond.filmstrip.compose.ui.geometry.TimelineScale
-import dev.jordond.filmstrip.compose.ui.geometry.TimelineZoom
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -27,6 +27,10 @@ import kotlin.time.Duration.Companion.milliseconds
  * ruler, the strip and every overlay reading them without rebuilding this holder. [listState] is the strip's own scroll
  * state, and [scrollPx] turns it into the content pixel offset the ruler and the overlays place themselves against.
  *
+ * A fitting state reads the strip's width from [listState] and fits the whole duration into it, at once for the first
+ * width and after it has held for a moment for every later one. [zoomTo] and its neighbours hand the zoom to the user,
+ * and it stays where they put it from then on.
+ *
  * Built by [rememberTimelineState].
  *
  * @property listState The strip's scroll state.
@@ -34,18 +38,25 @@ import kotlin.time.Duration.Companion.milliseconds
 @Stable
 public class TimelineState internal constructor(
   public val listState: LazyListState,
-  initialZoom: TimelineZoom,
   private val duration: Duration,
-  tileWidthPx: Int,
-  followsViewport: Boolean,
+  private val tileWidthPx: Int,
+  initialZoom: TimelineZoom?,
 ) {
+  private var followsViewport: Boolean by mutableStateOf(initialZoom == null)
+
+  private var fittedWidthPx: Int by mutableIntStateOf(0)
+
   /**
    * How far in the timeline is drawn.
    */
-  public var zoom: TimelineZoom by mutableStateOf(initialZoom)
+  public var zoom: TimelineZoom by mutableStateOf(
+    initialZoom ?: TimelineZoom.fitting(
+      duration,
+      listState.layoutInfo.viewportSize.width
+        .toFloat(),
+    ),
+  )
     internal set
-
-  private var followsViewport: Boolean by mutableStateOf(followsViewport)
 
   /**
    * The time to pixel mapping at [zoom].
@@ -54,8 +65,13 @@ public class TimelineState internal constructor(
 
   /**
    * Which source times the strip's tiles sit at, at [scale].
+   *
+   * A state that fits its viewport holds an empty grid until it has seen the strip's width, so the first tiles a strip
+   * asks for are the fitted ones.
    */
-  public val grid: StripGrid by derivedStateOf { StripGrid(scale, tileWidthPx) }
+  public val grid: StripGrid by derivedStateOf {
+    StripGrid(scale, if (followsViewport && fittedWidthPx <= 0) 0 else tileWidthPx)
+  }
 
   /**
    * How far the strip has scrolled, in content pixels.
@@ -104,68 +120,80 @@ public class TimelineState internal constructor(
     zoomTo(zoom.zoomedOut(), focusViewportPx)
   }
 
-  internal fun hostZoom(zoom: TimelineZoom) {
-    followsViewport = false
-    this.zoom = zoom
+  internal fun measured(widthPx: Int) {
+    if (fittedWidthPx <= 0) fit(widthPx)
   }
 
-  internal fun fitViewport(viewportWidthPx: Float) {
-    if (followsViewport) zoom = TimelineZoom.fitting(duration, viewportWidthPx)
+  internal suspend fun followViewport() {
+    snapshotFlow { listState.layoutInfo.viewportSize.width }
+      .filter { it > 0 }
+      .collectLatest { width ->
+        if (fittedWidthPx > 0) delay(REFIT_SETTLE)
+        fit(width)
+      }
+  }
+
+  private fun fit(widthPx: Int) {
+    if (widthPx <= 0 || !followsViewport) return
+    fittedWidthPx = widthPx
+    zoom = TimelineZoom.fitting(duration, widthPx.toFloat())
   }
 }
 
 /**
- * Remembers a [TimelineState] over [duration].
+ * Remembers a [TimelineState] over [duration] that fits the whole of it into the strip's width.
  *
- * [zoom] left null fits the whole duration into [viewportWidthPx], and refits once [viewportWidthPx] has held a new
- * width for a moment, so the strip fills it after a rotation or a window resize. A width still changing keeps the zoom
- * and the tile positions it has, along with the frames decoded for them, and the strip can sit short of or past the
- * viewport until the width settles. A duration too long for the bottom of the ladder stays there and scrolls instead.
- * [TimelineState.zoomTo] and its neighbours hand the zoom to the user once they move it, and it stays where they put
- * it from then on. Passed non-null instead, [zoom] stays authoritative on every recomposition and never refits, so a
- * caller who hoists the zoom keeps owning it, and setting it back to null leaves the state at the last one it was
- * given.
+ * The first width the strip is laid out at fits at once, and a later one refits once it has held for a moment, so the
+ * strip fills its viewport again after a rotation or a window resize. A width still changing keeps the zoom and the
+ * tile positions it has, along with the frames decoded for them. A duration too long for the bottom of the ladder
+ * stays there and scrolls instead. Once [TimelineState.zoomTo] or a zoom gesture moves the zoom it stays where it was
+ * put, and the viewport no longer refits it.
  *
- * The holder is rebuilt when [listState], [duration] or [tileWidthPx] change, but not when [viewportWidthPx] does on
- * its own, which is what lets a resize leave a zoom the user set alone. [listState] stays the same instance across a
- * rebuild, so the strip's scroll position survives it.
+ * The holder is rebuilt when [listState], [duration] or [tileWidth] change. [listState] stays the same instance across
+ * a rebuild, so the strip's scroll position survives it, and the new holder fits the width the strip already has.
  *
- * @param duration How much source time the timeline covers.
- * @param viewportWidthPx How wide the timeline is drawn. Only read to fit [zoom] when it is null.
- * @param tileWidthPx How wide one tile is drawn.
- * @param zoom How far in the timeline is drawn, or null to fit [duration] into [viewportWidthPx] until the user zooms.
+ * @param duration How much source time the timeline covers. With a source offset this is the whole source the tiles
+ * cover rather than the shorter run the player reports.
+ * @param tileWidth How wide one tile is drawn, which is what sets how many there are.
  * @param listState The strip's scroll state.
- * @return State keyed to [listState], [duration] and [tileWidthPx], following [zoom] for as long as it stays non-null.
+ * @return State keyed to [listState], [duration] and [tileWidth].
  */
 @Composable
 public fun rememberTimelineState(
   duration: Duration,
-  viewportWidthPx: Float,
-  tileWidthPx: Int,
-  zoom: TimelineZoom? = null,
+  tileWidth: Dp = TimelineDefaults.TileWidth,
   listState: LazyListState = rememberLazyListState(),
 ): TimelineState {
-  val state =
-    remember(listState, duration, tileWidthPx) {
-      TimelineState(
-        listState = listState,
-        initialZoom = zoom ?: TimelineZoom.fitting(duration, viewportWidthPx),
-        duration = duration,
-        tileWidthPx = tileWidthPx,
-        followsViewport = zoom == null,
-      )
-    }
-
-  SideEffect {
-    if (zoom != null) state.hostZoom(zoom)
-  }
-
-  LaunchedEffect(state, viewportWidthPx) {
-    delay(REFIT_SETTLE)
-    state.fitViewport(viewportWidthPx)
-  }
-
+  val tileWidthPx = with(LocalDensity.current) { tileWidth.roundToPx() }
+  val state = remember(listState, duration, tileWidthPx) { TimelineState(listState, duration, tileWidthPx, null) }
+  LaunchedEffect(state) { state.followViewport() }
   return state
+}
+
+/**
+ * Remembers a [TimelineState] over [duration] that starts at [initialZoom] and never refits.
+ *
+ * The zoom moves only through [TimelineState.zoomTo], its neighbours and the timeline's zoom gestures, so a host that
+ * wants a fixed scale keeps it whatever the viewport does. [initialZoom] is read when the holder is built and not
+ * after.
+ *
+ * The holder is rebuilt when [listState], [duration] or [tileWidth] change, and starts again at [initialZoom].
+ *
+ * @param duration How much source time the timeline covers.
+ * @param initialZoom How far in the timeline is drawn when the holder is built.
+ * @param tileWidth How wide one tile is drawn, which is what sets how many there are.
+ * @param listState The strip's scroll state.
+ * @return State keyed to [listState], [duration] and [tileWidth].
+ */
+@Composable
+public fun rememberTimelineState(
+  duration: Duration,
+  initialZoom: TimelineZoom,
+  tileWidth: Dp = TimelineDefaults.TileWidth,
+  listState: LazyListState = rememberLazyListState(),
+): TimelineState {
+  val tileWidthPx = with(LocalDensity.current) { tileWidth.roundToPx() }
+  return remember(listState, duration, tileWidthPx) { TimelineState(listState, duration, tileWidthPx, initialZoom) }
 }
 
 internal val REFIT_SETTLE: Duration = 200.milliseconds

@@ -15,5 +15,6 @@ public actual fun PlatformFile.toMediaSink(): MediaSink = MediaSink.ofPath(file.
 
 internal actual fun platformFileAt(path: String): PlatformFile = PlatformFile(File(path))
 
-internal actual fun platformFileOf(uri: String): PlatformFile =
-  PlatformFile(File(filePathOf(uri) ?: throw IllegalArgumentException("$uri is not a local file: URL.")))
+internal actual fun platformFileOf(uri: String): PlatformFile? = filePathOf(uri)?.let { PlatformFile(File(it)) }
+
+internal actual fun unparseableUriMessage(uri: String): String = "$uri is not a local file: URL."

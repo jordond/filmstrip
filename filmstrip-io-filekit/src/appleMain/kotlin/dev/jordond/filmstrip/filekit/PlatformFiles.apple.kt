@@ -24,7 +24,8 @@ public actual fun PlatformFile.toMediaSink(): MediaSink =
 
 internal actual fun platformFileAt(path: String): PlatformFile = PlatformFile(NSURL.fileURLWithPath(path))
 
-internal actual fun platformFileOf(uri: String): PlatformFile =
-  PlatformFile(NSURL.URLWithString(uri) ?: throw IllegalArgumentException("$uri is not a URL."))
+internal actual fun platformFileOf(uri: String): PlatformFile? = NSURL.URLWithString(uri)?.let(::PlatformFile)
+
+internal actual fun unparseableUriMessage(uri: String): String = "$uri is not a URL."
 
 private fun NSURL.filePath(): String? = path?.takeIf { isFileURL() }

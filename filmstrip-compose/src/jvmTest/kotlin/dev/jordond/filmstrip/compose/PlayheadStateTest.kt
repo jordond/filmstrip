@@ -18,7 +18,7 @@ class PlayheadStateTest {
 
       val runtime = ComposeRuntime(this)
       runtime.setContent {
-        val player = rememberFilmstripPlayer(filmstrip, composition)
+        val player = rememberVideoPlayer(filmstrip, composition)
         val playhead = rememberPlayheadState(player)
         compositions++
         provider = playhead.positionProvider()
@@ -44,7 +44,7 @@ class PlayheadStateTest {
 
       val runtime = ComposeRuntime(this)
       runtime.setContent {
-        val player = rememberFilmstripPlayer(filmstrip, composition)
+        val player = rememberVideoPlayer(filmstrip, composition)
         playhead = rememberPlayheadState(player)
       }
 

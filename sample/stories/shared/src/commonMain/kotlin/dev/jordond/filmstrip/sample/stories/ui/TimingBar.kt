@@ -15,7 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import dev.jordond.filmstrip.compose.ui.FilmstripTimeline
+import dev.jordond.filmstrip.compose.ui.Timeline
+import dev.jordond.filmstrip.compose.ui.TimelinePlayhead
+import dev.jordond.filmstrip.compose.ui.TimelineTrim
+import dev.jordond.filmstrip.compose.ui.rememberTimelineState
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.sample.stories.StoryClock
@@ -56,20 +59,25 @@ internal fun TimingBar(
       }
     }
     Box(Modifier.testTag(StoryTags.TIMING_STRIP)) {
-      FilmstripTimeline(
+      Timeline(
         renderer = renderer,
         composition = composition,
-        duration = duration,
+        state = rememberTimelineState(duration),
         position = { clock.playhead },
         isPlaying = clock.playing,
-        trim = element.window ?: TimeRange(Duration.ZERO, duration),
-        onTrimChange = { range ->
-          editor.story.window(
-            id = element.id,
-            timed = true,
-            startSeconds = range.start.seconds(),
-            endSeconds = (range.endExclusive ?: duration).seconds(),
+        overlay = {
+          TimelineTrim(
+            range = element.window ?: TimeRange(Duration.ZERO, duration),
+            onRangeChange = { range ->
+              editor.story.window(
+                id = element.id,
+                timed = true,
+                startSeconds = range.start.seconds(),
+                endSeconds = (range.endExclusive ?: duration).seconds(),
+              )
+            },
           )
+          TimelinePlayhead({ clock.playhead })
         },
       )
     }

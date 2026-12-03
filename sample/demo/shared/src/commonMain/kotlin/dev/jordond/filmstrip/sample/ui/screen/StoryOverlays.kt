@@ -23,10 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.jordond.filmstrip.compose.overlay.OverlayPresentation
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
+import dev.jordond.filmstrip.compose.ui.ComposedOverlay
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
-import dev.jordond.filmstrip.compose.ui.interaction.composedOverlayKeys
+import dev.jordond.filmstrip.compose.ui.composedOverlayKeys
 import dev.jordond.filmstrip.sample.EditState
 import dev.jordond.filmstrip.sample.SIZE_STEPS
 import dev.jordond.filmstrip.sample.SampleAppState
@@ -99,7 +100,10 @@ internal fun VideoStageScope.StoryElements(
       ComposedOverlay(
         transform = element.transform,
         onTransformChange = { next -> stories.update(element.id) { it.copy(transform = next) } },
-        visibleDuring = visibleWindow(element.timed, element.startSeconds, element.endSeconds),
+        presentation =
+          OverlayPresentation(
+            visibleDuring = visibleWindow(element.timed, element.startSeconds, element.endSeconds),
+          ),
         selected = interactive && stories.selectedId == element.id,
         onSelect = {
           stories.selectedId = element.id
@@ -206,11 +210,9 @@ internal fun StoriesPanel(state: SampleAppState) {
   }
 }
 
-private fun StoryElement.scaled(scale: Float): StoryElement =
-  copy(transform = OverlayTransform(transform.center, scale, transform.rotationDegrees))
+private fun StoryElement.scaled(scale: Float): StoryElement = copy(transform = transform.withScale(scale))
 
-private fun StoryElement.turned(degrees: Float): StoryElement =
-  copy(transform = OverlayTransform(transform.center, transform.scale, degrees))
+private fun StoryElement.turned(degrees: Float): StoryElement = copy(transform = transform.withRotationDegrees(degrees))
 
 @Composable
 internal fun StoryFont.family(): FontFamily? =

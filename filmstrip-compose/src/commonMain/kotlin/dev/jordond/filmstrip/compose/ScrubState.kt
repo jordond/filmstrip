@@ -13,10 +13,10 @@ import kotlin.time.Duration
 /**
  * The three calls a scrubbing gesture makes, in order.
  *
- * Call [onScrubStart] on touch down, [onScrubTo] on every drag delta and [onScrubEnd] on touch up.
+ * Call [beginScrub] on touch down, [scrubTo] on every drag delta and [endScrub] on touch up.
  * Between the first and the last the engine relaxes seek accuracy to keep up with the finger, and
- * the last one settles on the exact frame under it. A gesture that never calls [onScrubStart]
- * seeks nothing, since [onScrubTo] is ignored outside a gesture.
+ * the last one settles on the exact frame under it. A gesture that never calls [beginScrub]
+ * seeks nothing, since [scrubTo] is ignored outside a gesture.
  *
  * Built by [rememberScrubState], either over a [VideoPlayer] or over a host's own transport.
  */
@@ -35,7 +35,7 @@ public class ScrubState internal constructor(
   /**
    * Enters scrubbing mode. Repeating it during a gesture does nothing.
    */
-  public fun onScrubStart() {
+  public fun beginScrub() {
     if (isScrubbing) return
     isScrubbing = true
     onBegin()
@@ -44,7 +44,7 @@ public class ScrubState internal constructor(
   /**
    * Moves the playhead to [position]. Ignored outside a gesture.
    */
-  public fun onScrubTo(position: Duration) {
+  public fun scrubTo(position: Duration) {
     if (!isScrubbing) return
     onSeek(position)
   }
@@ -52,7 +52,7 @@ public class ScrubState internal constructor(
   /**
    * Leaves scrubbing mode and settles on the frame the gesture ended on.
    */
-  public fun onScrubEnd() {
+  public fun endScrub() {
     if (!isScrubbing) return
     isScrubbing = false
     onEnd()
@@ -73,28 +73,28 @@ public fun rememberScrubState(player: VideoPlayer): ScrubState =
  * Remembers the scrub protocol for a transport the host drives itself.
  *
  * For a host seeking something other than a [VideoPlayer], such as a preview it renders on its own
- * clock. [onBegin] and [onEnd] are where a host relaxes and restores its own seek accuracy, and a
+ * clock. [onBeginScrub] and [onEndScrub] are where a host relaxes and restores its own seek accuracy, and a
  * host with nothing to relax leaves them out.
  *
  * ```
- * val scrub = rememberScrubState(onSeek = { player.seekTo(it) })
+ * val scrub = rememberScrubState(onScrubTo = { player.seekTo(it) })
  * ```
  *
- * @param onSeek Called with the position the gesture is over, on every delta.
- * @param onBegin Called once as the gesture starts.
- * @param onEnd Called once as the gesture ends, after the last [onSeek].
+ * @param onScrubTo Called with the position the gesture is over, on every delta.
+ * @param onBeginScrub Called once as the gesture starts.
+ * @param onEndScrub Called once as the gesture ends, after the last [onScrubTo].
  * @return State that is the same instance across recompositions, calling whichever callbacks the
- *   last composition passed.
+ * last composition passed.
  */
 @Composable
 public fun rememberScrubState(
-  onSeek: (Duration) -> Unit,
-  onBegin: () -> Unit = {},
-  onEnd: () -> Unit = {},
+  onScrubTo: (Duration) -> Unit,
+  onBeginScrub: () -> Unit = {},
+  onEndScrub: () -> Unit = {},
 ): ScrubState {
-  val currentSeek by rememberUpdatedState(onSeek)
-  val currentBegin by rememberUpdatedState(onBegin)
-  val currentEnd by rememberUpdatedState(onEnd)
+  val currentScrubTo by rememberUpdatedState(onScrubTo)
+  val currentBegin by rememberUpdatedState(onBeginScrub)
+  val currentEnd by rememberUpdatedState(onEndScrub)
 
-  return remember { ScrubState({ currentBegin() }, { currentSeek(it) }, { currentEnd() }) }
+  return remember { ScrubState({ currentBegin() }, { currentScrubTo(it) }, { currentEnd() }) }
 }

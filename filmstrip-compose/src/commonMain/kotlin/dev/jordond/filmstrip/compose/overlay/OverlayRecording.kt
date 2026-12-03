@@ -12,8 +12,6 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.IntSize
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
 import kotlinx.coroutines.flow.update
 import kotlin.math.roundToInt
 
@@ -32,9 +30,7 @@ internal class RecordedElement(
   val layer: GraphicsLayer,
 ) : OverlayRecording {
   var transform: OverlayTransform = OverlayTransform()
-  var opacity: Float = 1f
-  var visibleDuring: TimeRange? = null
-  var animation: OverlayAnimation? = null
+  var presentation: OverlayPresentation = OverlayPresentation.Default
 
   var size: IntSize = IntSize.Zero
 
@@ -51,26 +47,20 @@ internal class RecordedElement(
  * The values are what the bake puts on the element's overlay, read when the bake runs.
  *
  * @param transform Where the element sits on the output frame, how big and how far turned.
- * @param opacity Alpha applied to the baked overlay, in `0f..1f`.
- * @param visibleDuring When the baked overlay is visible, or null for the whole composition.
- * @param animation How the baked overlay is drawn at each frame of its run, or null to hold it still.
+ * @param presentation The opacity, window and animation the baked overlay carries.
  */
 @InternalFilmstripApi
 @Composable
 public fun ComposedOverlayState.rememberRecording(
   transform: OverlayTransform,
-  opacity: Float,
-  visibleDuring: TimeRange?,
-  animation: OverlayAnimation?,
+  presentation: OverlayPresentation,
 ): OverlayRecording {
   val state = this
   val layer = rememberGraphicsLayer()
   val recording = remember(state, layer) { RecordedElement(state, layer) }
   SideEffect {
     recording.transform = transform
-    recording.opacity = opacity
-    recording.visibleDuring = visibleDuring
-    recording.animation = animation
+    recording.presentation = presentation
   }
   DisposableEffect(recording) {
     state.recordings += recording

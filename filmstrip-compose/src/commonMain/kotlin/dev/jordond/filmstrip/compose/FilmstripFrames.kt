@@ -47,10 +47,7 @@ public class FilmstripFrames internal constructor(
    */
   public val count: Int get() = strip?.positions?.size ?: 0
 
-  /**
-   * How many bytes of decoded frames are held right now, against the cap the strip was built with.
-   */
-  public val heldBytes: Long get() = held
+  internal val heldBytes: Long get() = held
 
   /**
    * The frame at [index], or null while it has not arrived.

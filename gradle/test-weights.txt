@@ -87,7 +87,7 @@ dev.jordond.filmstrip.color.YcbcrToRgbTest 1.04
 dev.jordond.filmstrip.color.icc.IccProfileTest 2.74
 dev.jordond.filmstrip.compose.FilmstripFrameTest 5.58
 dev.jordond.filmstrip.compose.FilmstripFramesTest 0.37
-dev.jordond.filmstrip.compose.FilmstripPlayerConfigTest 0.11
+dev.jordond.filmstrip.compose.RememberVideoPlayerConfigTest 0.11
 dev.jordond.filmstrip.compose.PlatformImageBitmapTest 7.52
 dev.jordond.filmstrip.compose.PlaybackEventEffectTest 5.32
 dev.jordond.filmstrip.compose.ReadbackSurfaceTest 4.46
@@ -97,27 +97,27 @@ dev.jordond.filmstrip.compose.VideoSurfaceIosTest 0.29
 dev.jordond.filmstrip.compose.VideoSurfaceStateTest 2.59
 dev.jordond.filmstrip.compose.VideoSurfaceTest 6.18
 dev.jordond.filmstrip.compose.ui.ClockLabelTest 3.75
-dev.jordond.filmstrip.compose.ui.FilmstripTimelineUiTest 10.62
-dev.jordond.filmstrip.compose.ui.TimelineOptionsUiTest 19.98
-dev.jordond.filmstrip.compose.ui.TimelineOverlayScopeUiTest 0.64
+dev.jordond.filmstrip.compose.ui.TimelineUiTest 10.62
+dev.jordond.filmstrip.compose.ui.TimelineParametersUiTest 19.98
+dev.jordond.filmstrip.compose.ui.TimelineScopeUiTest 0.64
 dev.jordond.filmstrip.compose.ui.TimelineStateTest 8.58
 dev.jordond.filmstrip.compose.ui.TimelineViewportFitTest 18.80
-dev.jordond.filmstrip.compose.ui.component.CornerBracketsTest 0.29
-dev.jordond.filmstrip.compose.ui.component.CropOverlayUiTest 0.57
-dev.jordond.filmstrip.compose.ui.component.FilmstripImageTest 0.29
-dev.jordond.filmstrip.compose.ui.component.FilmstripStripTest 1.30
-dev.jordond.filmstrip.compose.ui.component.OverlayHandleTest 0.84
-dev.jordond.filmstrip.compose.ui.component.TimelineRulerTest 7.41
-dev.jordond.filmstrip.compose.ui.component.TrimOverlayTest 1.16
-dev.jordond.filmstrip.compose.ui.component.VideoStageTest 1.15
-dev.jordond.filmstrip.compose.ui.geometry.TimelineZoomTest 0.49
-dev.jordond.filmstrip.compose.ui.interaction.ArrowIdleSettleTest 0.13
-dev.jordond.filmstrip.compose.ui.interaction.PlayheadFollowTest 1.33
-dev.jordond.filmstrip.compose.ui.interaction.ScrubGestureTest 0.15
-dev.jordond.filmstrip.compose.ui.interaction.ScrubTimelineUiTest 0.54
-dev.jordond.filmstrip.compose.ui.interaction.TimelineKeysUiTest 0.84
-dev.jordond.filmstrip.compose.ui.interaction.WheelZoomTimelineUiTest 0.63
-dev.jordond.filmstrip.compose.ui.interaction.ZoomTimelineUiTest 0.55
+dev.jordond.filmstrip.compose.ui.CornerBracketsTest 0.29
+dev.jordond.filmstrip.compose.ui.CropBoxUiTest 0.57
+dev.jordond.filmstrip.compose.ui.FilmstripImageTest 0.29
+dev.jordond.filmstrip.compose.ui.TimelineStripTest 1.30
+dev.jordond.filmstrip.compose.ui.OverlayHandleTest 0.84
+dev.jordond.filmstrip.compose.ui.TimelineRulerTest 7.41
+dev.jordond.filmstrip.compose.ui.TimelineTrimTest 1.16
+dev.jordond.filmstrip.compose.ui.VideoStageTest 1.15
+dev.jordond.filmstrip.compose.ui.TimelineZoomTest 0.49
+dev.jordond.filmstrip.compose.ui.ArrowIdleSettleTest 0.13
+dev.jordond.filmstrip.compose.ui.PlayheadFollowTest 1.33
+dev.jordond.filmstrip.compose.ui.ScrubGestureTest 0.15
+dev.jordond.filmstrip.compose.ui.ScrubTimelineUiTest 0.54
+dev.jordond.filmstrip.compose.ui.TimelineKeysUiTest 0.84
+dev.jordond.filmstrip.compose.ui.WheelZoomTimelineUiTest 0.63
+dev.jordond.filmstrip.compose.ui.ZoomTimelineUiTest 0.55
 dev.jordond.filmstrip.edit.CompositionDiffTest 0.26
 dev.jordond.filmstrip.effect.FilterFragmentTest 0.21
 dev.jordond.filmstrip.effect.SidecarTest 0.10
@@ -764,7 +764,7 @@ dev.jordond.filmstrip.webcodecs.WasmExportCanaryMediaTest 3.87
 @ffmpeg-8 dev.jordond.filmstrip.color.icc.IccProfileTest 2.74
 @ffmpeg-8 dev.jordond.filmstrip.compose.FilmstripFrameTest 5.58
 @ffmpeg-8 dev.jordond.filmstrip.compose.FilmstripFramesTest 0.37
-@ffmpeg-8 dev.jordond.filmstrip.compose.FilmstripPlayerConfigTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.compose.RememberVideoPlayerConfigTest 0.11
 @ffmpeg-8 dev.jordond.filmstrip.compose.PlatformImageBitmapTest 7.52
 @ffmpeg-8 dev.jordond.filmstrip.compose.PlaybackEventEffectTest 5.32
 @ffmpeg-8 dev.jordond.filmstrip.compose.ReadbackSurfaceTest 4.46
@@ -772,27 +772,27 @@ dev.jordond.filmstrip.webcodecs.WasmExportCanaryMediaTest 3.87
 @ffmpeg-8 dev.jordond.filmstrip.compose.VideoSurfaceStateTest 2.59
 @ffmpeg-8 dev.jordond.filmstrip.compose.VideoSurfaceTest 6.18
 @ffmpeg-8 dev.jordond.filmstrip.compose.ui.ClockLabelTest 3.75
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.FilmstripTimelineUiTest 10.62
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineOptionsUiTest 19.98
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineOverlayScopeUiTest 0.64
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineUiTest 10.62
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineParametersUiTest 19.98
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineScopeUiTest 0.64
 @ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineStateTest 8.58
 @ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineViewportFitTest 18.80
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.component.CornerBracketsTest 0.29
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.component.CropOverlayUiTest 0.57
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.component.FilmstripImageTest 0.29
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.component.FilmstripStripTest 1.30
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.component.OverlayHandleTest 0.84
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.component.TimelineRulerTest 7.41
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.component.TrimOverlayTest 1.16
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.component.VideoStageTest 1.15
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.geometry.TimelineZoomTest 0.49
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.interaction.ArrowIdleSettleTest 0.13
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.interaction.PlayheadFollowTest 1.33
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.interaction.ScrubGestureTest 0.15
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.interaction.ScrubTimelineUiTest 0.54
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.interaction.TimelineKeysUiTest 0.84
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.interaction.WheelZoomTimelineUiTest 0.63
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.interaction.ZoomTimelineUiTest 0.55
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.CornerBracketsTest 0.29
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.CropBoxUiTest 0.57
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.FilmstripImageTest 0.29
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineStripTest 1.30
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.OverlayHandleTest 0.84
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineRulerTest 7.41
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineTrimTest 1.16
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.VideoStageTest 1.15
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineZoomTest 0.49
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ArrowIdleSettleTest 0.13
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.PlayheadFollowTest 1.33
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ScrubGestureTest 0.15
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ScrubTimelineUiTest 0.54
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineKeysUiTest 0.84
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.WheelZoomTimelineUiTest 0.63
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ZoomTimelineUiTest 0.55
 @ffmpeg-8 dev.jordond.filmstrip.edit.CompositionDiffTest 0.26
 @ffmpeg-8 dev.jordond.filmstrip.effect.FilterFragmentTest 0.21
 @ffmpeg-8 dev.jordond.filmstrip.effect.SidecarTest 0.10

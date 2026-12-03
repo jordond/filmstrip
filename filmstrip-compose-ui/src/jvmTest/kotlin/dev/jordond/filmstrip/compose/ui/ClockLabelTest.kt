@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.compose.ui
 
-import dev.jordond.filmstrip.compose.ui.geometry.TimelineScale
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -49,5 +48,5 @@ class ClockLabelTest {
   private fun label(
     time: Duration,
     interval: Duration,
-  ): String = FilmstripTimelineDefaults.clockLabel(time, interval)
+  ): String = TimelineDefaults.clockLabel(time, interval)
 }

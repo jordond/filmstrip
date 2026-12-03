@@ -15,9 +15,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
+import dev.jordond.filmstrip.compose.overlay.OverlayPresentation
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.boundsOn
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
@@ -101,9 +101,7 @@ class ComposedOverlayBakeTest {
             ComposedOverlay(
               transform = AT,
               onTransformChange = { },
-              opacity = 0.4f,
-              visibleDuring = window,
-              animation = animation,
+              presentation = OverlayPresentation(0.4f, window, animation),
             ) { Plate() }
           }
         }

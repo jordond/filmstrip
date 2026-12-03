@@ -28,4 +28,6 @@ public actual fun PlatformFile.toMediaSink(): MediaSink =
 
 internal actual fun platformFileAt(path: String): PlatformFile = PlatformFile(File(path))
 
-internal actual fun platformFileOf(uri: String): PlatformFile = PlatformFile(Uri.parse(uri))
+internal actual fun platformFileOf(uri: String): PlatformFile? = PlatformFile(Uri.parse(uri))
+
+internal actual fun unparseableUriMessage(uri: String): String = "$uri is not a uri."

@@ -21,7 +21,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.jordond.filmstrip.compose.ui.geometry.TimelineScale
+import dev.jordond.filmstrip.compose.ui.TimelineScale
 import dev.jordond.filmstrip.sample.ClipEdit
 import dev.jordond.filmstrip.sample.ClipId
 import dev.jordond.filmstrip.sample.EditState

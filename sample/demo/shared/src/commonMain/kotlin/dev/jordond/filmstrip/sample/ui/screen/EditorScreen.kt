@@ -266,7 +266,7 @@ private fun PlaybackControls(
       Transport(state)
       if (state.preview.canShuttle) ShuttleKeys(state)
       SequenceBar(state, onAddClip, onAddImage, Modifier.padding(horizontal = 12.dp))
-      Timeline(state, Modifier.excludeBackGesture().padding(horizontal = 12.dp))
+      EditorTimeline(state, Modifier.excludeBackGesture().padding(horizontal = 12.dp))
       Spacer(Modifier.height(10.dp))
     }
   }

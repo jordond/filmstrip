@@ -53,11 +53,11 @@ public suspend fun FileKit.saveImageToGallery(
   return saveImageToGallery(file = file, filename = filename ?: file.name)
 }
 
-private fun MediaOutput.toGalleryFile(): Result<PlatformFile> =
-  try {
-    Result.success(toPlatformFile())
-  } catch (unparseable: IllegalArgumentException) {
-    Result.failure(unparseable)
-  } catch (browser: IllegalStateException) {
-    Result.failure(browser)
+private fun MediaOutput.toGalleryFile(): Result<PlatformFile> {
+  val file = toPlatformFileOrNull()
+  return when {
+    file != null -> Result.success(file)
+    this is MediaOutput.Uri -> Result.failure(IllegalArgumentException(unparseableUriMessage(uri)))
+    else -> Result.failure(IllegalStateException(BROWSER_OUTPUT))
   }
+}

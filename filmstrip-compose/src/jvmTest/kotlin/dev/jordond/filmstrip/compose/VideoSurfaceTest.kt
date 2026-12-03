@@ -27,7 +27,7 @@ class VideoSurfaceTest {
       val engine = RecordingEngine(readback)
 
       setContent {
-        val player = rememberFilmstripPlayer(filmstripWith(engine), testComposition("surface.mp4"))
+        val player = rememberVideoPlayer(filmstripWith(engine), testComposition("surface.mp4"))
         SurfaceBox { VideoSurface(player, Modifier.fillMaxSize()) }
       }
       waitForIdle()

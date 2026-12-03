@@ -8,9 +8,10 @@ import Snippet from '../../../components/Snippet.astro'
 `filmstrip-compose-ui` holds the drawn pieces of an editor, built on Compose foundation with no Material. It sits on top
 of [`filmstrip-compose`](/compose/bindings/).
 
-## FilmstripTimeline
+## Timeline
 
-`FilmstripTimeline` assembles a ruler, a scrolling strip, a playhead and an optional trim window.
+`Timeline` assembles a ruler, a scrolling strip and a playhead over a `TimelineState` you hoist with
+`rememberTimelineState`.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/Timeline.kt" region="timeline" />
 
@@ -24,8 +25,9 @@ One track is drawn. A composition with several shows the timeline they lay out o
 
 ## Trim
 
-The trim window draws when you pass both `trim` and `onTrimChange`. The handles only move where `trim` next puts them, so
-the range lives in your state.
+`TimelineTrim` in the `overlay` slot draws the trim window. The handles only move where `range` next puts them, so the
+range lives in your state. A custom overlay draws its own order, so put `TimelinePlayhead` after the trim to keep the
+playhead on top.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/Timeline.kt" region="trim" />
 
@@ -34,14 +36,16 @@ rebuild the composition the player is running. The trim reaches the edit when yo
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/Timeline.kt" region="trim-export" />
 
-The window keeps to `FilmstripTimelineDefaults.Trim`, a minimum of 200 milliseconds, unless you set another
+The window keeps to `TimelineDefaults.TrimConstraint`, a minimum of 200 milliseconds, unless you set another
 `TrimConstraint`. `MinDuration`, `MinMaxDuration` and `FixedDuration` are the options.
 
-## Options
+## State and parameters
 
-`zoom` sets how far in the timeline is drawn, and null fits the whole composition on screen. A null zoom refits when the
-width changes, like on a rotation or a window resize, until someone zooms. `TimelineZoom.of` takes a step from 0 to 10.
-`TimelineOptions` holds the rest, such as sizes, `followPlayhead` and the `pinchZoom` and `wheelZoom` switches.
+`rememberTimelineState(duration)` fits the whole duration into the strip's width, and refits when the width changes,
+like on a rotation or a window resize, until someone zooms. `rememberTimelineState(duration, initialZoom)` starts at a
+step and never refits. `TimelineZoom.of` takes a step from 0 to 10, and `zoomTo`, `zoomIn` and `zoomOut` on the state
+move it from your own controls. The timeline itself takes sizes, `followPlayhead` and `userZoomEnabled`, which turns
+off the pinch and the modified scroll wheel.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/Timeline.kt" region="options" />
 
@@ -49,9 +53,11 @@ Keyboard control doesn't go through here, since it needs focus and a component t
 it from your screen. Apply `Modifier.timelineKeys` yourself, such as on an element in the `overlay` slot, where
 `TimelineState` is at hand.
 
-The `overlay` slot draws over the tiles and under the trim window and the playhead. Anything `FilmstripTimeline` doesn't lay
-out the way you want, you can build from the same public parts: `FilmstripStrip`, `TimelineRuler`, `Playhead` and
-`TrimOverlay`.
+The `ruler` slot draws above the strip and carries the scrub gesture, and an empty one takes no height. The `overlay`
+slot draws over the tiles. Both get a `TimelineScope`, so `TimelineRuler`, `TimelinePlayhead` and `TimelineTrim` there
+read the scale, the scroll and the colours on their own. Anything `Timeline` doesn't lay out the way you want, you can
+build from the same public parts: `TimelineStrip`, and the forms of `TimelineRuler`, `TimelinePlayhead` and
+`TimelineTrim` that take a scale and a scroll.
 
 ## VideoStage and crop
 
@@ -59,7 +65,7 @@ out the way you want, you can build from the same public parts: `FilmstripStrip`
 rectangle of that shape that fits, so give it room to fit into, like a `padding` inside a centred box, and not a
 `fillMaxSize`.
 
-`CropOverlay` inside a stage draws a draggable rectangle over the frame.
+`CropBox` inside a stage draws a draggable rectangle over the frame.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/Timeline.kt" region="stage" />
 

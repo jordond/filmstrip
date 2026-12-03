@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.compose.ui
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import dev.drewhamilton.poko.Poko
 
@@ -13,6 +14,7 @@ import dev.drewhamilton.poko.Poko
  * @property outline The rectangle's thin border.
  * @property handle The corner brackets a drag grabs.
  */
+@Immutable
 @Poko
 public class OverlayHandleColors internal constructor(
   public val fill: Color,

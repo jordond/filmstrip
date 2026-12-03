@@ -5,10 +5,10 @@ import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.github.vinceglb.filekit.PlatformFile
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import platform.Foundation.NSURL
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 
 class PlatformFilesAppleTest {
   private val path = "/tmp/filmstrip/clip.mp4"
@@ -44,7 +44,8 @@ class PlatformFilesAppleTest {
   fun `a path sink comes back as a file url`() {
     MediaOutput
       .File(path)
-      .toPlatformFile()
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .nsUrl.path shouldBe path
   }
 
@@ -52,14 +53,20 @@ class PlatformFilesAppleTest {
   fun `a uri sink comes back as the same url`() {
     MediaOutput
       .Uri(REMOTE)
-      .toPlatformFile()
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .nsUrl.absoluteString shouldBe REMOTE
   }
 
   @Test
   fun `a browser output has no file`() {
-    assertFailsWith<IllegalStateException> { MediaOutput.Download("clip.mp4").toPlatformFile() }
-    assertFailsWith<IllegalStateException> { MediaOutput.ObjectUrl("blob:clip").toPlatformFile() }
+    MediaOutput.Download("clip.mp4").toPlatformFileOrNull() shouldBe null
+    MediaOutput.ObjectUrl("blob:clip").toPlatformFileOrNull() shouldBe null
+  }
+
+  @Test
+  fun `a malformed uri has no file`() {
+    MediaOutput.Uri("http://[::1").toPlatformFileOrNull() shouldBe null
   }
 
   private companion object {

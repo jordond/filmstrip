@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import dev.jordond.filmstrip.player.VideoPlayer
 
 /**
@@ -14,8 +16,9 @@ import dev.jordond.filmstrip.player.VideoPlayer
 public actual fun VideoSurface(
   player: VideoPlayer,
   modifier: Modifier,
-  contentScale: VideoContentScale,
+  contentScale: ContentScale,
+  alignment: Alignment,
   type: VideoSurfaceType,
 ) {
-  ReadbackSurface(player, modifier, contentScale)
+  ReadbackSurface(player, modifier, contentScale, alignment)
 }

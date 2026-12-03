@@ -10,7 +10,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 
 class PlatformFilesJvmTest {
   private val file = File("clip.mp4").absoluteFile
@@ -34,7 +33,8 @@ class PlatformFilesJvmTest {
   fun `a path sink comes back as the same file`() {
     MediaOutput
       .File(file.absolutePath)
-      .toPlatformFile()
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .file.absolutePath shouldBe file.absolutePath
   }
 
@@ -42,7 +42,8 @@ class PlatformFilesJvmTest {
   fun `a file url sink comes back as the same file`() {
     MediaOutput
       .Uri(file.toURI().toString())
-      .toPlatformFile()
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .file.absolutePath shouldBe file.absolutePath
   }
 
@@ -52,7 +53,8 @@ class PlatformFilesJvmTest {
 
     MediaOutput
       .Uri(uri)
-      .toPlatformFile()
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .file.path shouldBe filePathOf(uri)
   }
 
@@ -62,7 +64,8 @@ class PlatformFilesJvmTest {
 
     MediaOutput
       .Uri(uri)
-      .toPlatformFile()
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .file.path shouldBe filePathOf(uri).shouldNotBeNull()
   }
 
@@ -83,15 +86,13 @@ class PlatformFilesJvmTest {
 
   @Test
   fun `a browser output has no file`() {
-    assertFailsWith<IllegalStateException> { MediaOutput.Download("clip.mp4").toPlatformFile() }
-    assertFailsWith<IllegalStateException> { MediaOutput.ObjectUrl("blob:clip").toPlatformFile() }
+    MediaOutput.Download("clip.mp4").toPlatformFileOrNull() shouldBe null
+    MediaOutput.ObjectUrl("blob:clip").toPlatformFileOrNull() shouldBe null
   }
 
   private fun assertRefused(uri: String) {
     filePathOf(uri) shouldBe null
 
-    val refusal = assertFailsWith<IllegalArgumentException> { MediaOutput.Uri(uri).toPlatformFile() }
-
-    refusal.message shouldBe "$uri is not a local file: URL."
+    MediaOutput.Uri(uri).toPlatformFileOrNull() shouldBe null
   }
 }

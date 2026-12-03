@@ -16,7 +16,7 @@ class PlaybackEventEffectTest {
 
       val runtime = ComposeRuntime(this)
       runtime.setContent {
-        val player = rememberFilmstripPlayer(filmstrip, composition)
+        val player = rememberVideoPlayer(filmstrip, composition)
         PlaybackEventEffect(player) { event -> received += event }
       }
 
@@ -36,7 +36,7 @@ class PlaybackEventEffectTest {
 
       val runtime = ComposeRuntime(this)
       runtime.setContent {
-        val player = rememberFilmstripPlayer(filmstrip, composition)
+        val player = rememberVideoPlayer(filmstrip, composition)
         covered = rememberVideoSurfaceState(player).coverSurface
       }
 

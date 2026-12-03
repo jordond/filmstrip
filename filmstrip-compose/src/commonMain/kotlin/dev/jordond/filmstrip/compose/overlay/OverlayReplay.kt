@@ -10,9 +10,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
-import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
@@ -48,18 +46,16 @@ internal suspend fun bakeRecorded(
 
 internal suspend fun Captured.toImageOverlay(
   output: Size,
-  opacity: Float,
-  visibleDuring: TimeRange?,
-  animation: OverlayAnimation?,
+  presentation: OverlayPresentation,
 ): ImageOverlay {
   val png = withContext(Dispatchers.Default) { bitmap.encodePng() }
   return ImageOverlay(
     image = ImageSource.ofOwnedBytes(png),
     position = OverlayPosition.Centered(bounds.center),
     scale = bounds.raster.width.toFloat() / output.width,
-    opacity = opacity,
-    visibleDuring = visibleDuring,
-    animation = animation,
+    opacity = presentation.opacity,
+    visibleDuring = presentation.visibleDuring,
+    animation = presentation.animation,
   )
 }
 

@@ -16,18 +16,20 @@ import kotlin.js.JsAny
  * Publishes this file as an object URL, which is the only handle WebCodecs reads.
  *
  * Every call mints a new URL, so call it once per file and keep the result. The URL holds the
- * picked file until [releasePicked] frees it or the page unloads.
+ * picked file until [revokePickedUrl] frees it or the page unloads.
  *
- * @throws IllegalArgumentException on a picked directory, which has no bytes to read.
+ * @throws IllegalArgumentException on a picked directory, which has no bytes to read, and on a file in the origin
+ * private file system, which cannot be read as media either.
  */
 public actual fun PlatformFile.toMediaSource(): MediaSource = MediaSource.ofUri(objectUrl())
 
 /**
  * The same, for a still image.
  *
- * A new URL every call, held until [releasePicked] frees it or the page unloads.
+ * A new URL every call, held until [revokePickedUrl] frees it or the page unloads.
  *
- * @throws IllegalArgumentException on a picked directory, which has no bytes to read.
+ * @throws IllegalArgumentException on a picked directory, which has no bytes to read, and on a file in the origin
+ * private file system, which cannot be read as media either.
  */
 public actual fun PlatformFile.toImageSource(): ImageSource = ImageSource.ofUri(objectUrl())
 
@@ -39,7 +41,7 @@ public actual fun PlatformFile.toMediaSink(): MediaSink = MediaSink.ofPath(name)
  *
  * Every other arm names something this module never minted, so it is left alone.
  */
-public actual fun releasePicked(source: MediaSource) {
+public actual fun revokePickedUrl(source: MediaSource) {
   if (source is MediaSource.Uri) revokeObjectUrl(source.uri)
 }
 
@@ -48,7 +50,7 @@ public actual fun releasePicked(source: MediaSource) {
  *
  * Every other arm is left alone, the same as for a video source.
  */
-public actual fun releasePicked(source: ImageSource) {
+public actual fun revokePickedUrl(source: ImageSource) {
   if (source is ImageSource.Uri) revokeObjectUrl(source.uri)
 }
 

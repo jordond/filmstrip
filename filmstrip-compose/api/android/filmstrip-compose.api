@@ -11,7 +11,6 @@ public final class dev/jordond/filmstrip/compose/FilmstripFrames {
 	public static final field $stable I
 	public final fun get (I)Landroidx/compose/ui/graphics/ImageBitmap;
 	public final fun getCount ()I
-	public final fun getHeldBytes ()J
 	public final fun onVisibleRange (II)V
 }
 
@@ -24,10 +23,6 @@ public final class dev/jordond/filmstrip/compose/FilmstripFramesDefaults {
 
 public final class dev/jordond/filmstrip/compose/FilmstripFramesKt {
 	public static final fun rememberFilmstripFrames (Ldev/jordond/filmstrip/still/FrameRenderer;Ldev/jordond/filmstrip/edit/Composition;Ljava/util/List;Ljava/lang/Integer;JILdev/jordond/filmstrip/export/ExportSpec;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/compose/FilmstripFrames;
-}
-
-public final class dev/jordond/filmstrip/compose/FilmstripPlayerKt {
-	public static final fun rememberFilmstripPlayer (Ldev/jordond/filmstrip/player/PreviewFactory;Ldev/jordond/filmstrip/edit/Composition;Ldev/jordond/filmstrip/player/PlayerConfig;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/player/VideoPlayer;
 }
 
 public final class dev/jordond/filmstrip/compose/PlatformImageBitmap_androidKt {
@@ -53,15 +48,20 @@ public final class dev/jordond/filmstrip/compose/PlayheadState {
 }
 
 public final class dev/jordond/filmstrip/compose/PlayheadStateKt {
-	public static final fun rememberPlayheadState-WPwdCS8 (Ldev/jordond/filmstrip/player/VideoPlayer;JLandroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/compose/PlayheadState;
+	public static final fun rememberPlayheadState (Ldev/jordond/filmstrip/player/VideoPlayer;Landroidx/compose/runtime/Composer;I)Ldev/jordond/filmstrip/compose/PlayheadState;
+	public static final fun rememberPlayheadState-dWUq8MI (Ldev/jordond/filmstrip/player/VideoPlayer;JLandroidx/compose/runtime/Composer;I)Ldev/jordond/filmstrip/compose/PlayheadState;
+}
+
+public final class dev/jordond/filmstrip/compose/RememberVideoPlayerKt {
+	public static final fun rememberVideoPlayer (Ldev/jordond/filmstrip/player/PreviewFactory;Ldev/jordond/filmstrip/edit/Composition;Ldev/jordond/filmstrip/player/PlayerConfig;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/player/VideoPlayer;
 }
 
 public final class dev/jordond/filmstrip/compose/ScrubState {
 	public static final field $stable I
+	public final fun beginScrub ()V
+	public final fun endScrub ()V
 	public final fun isScrubbing ()Z
-	public final fun onScrubEnd ()V
-	public final fun onScrubStart ()V
-	public final fun onScrubTo-LRDsOJo (J)V
+	public final fun scrubTo-LRDsOJo (J)V
 }
 
 public final class dev/jordond/filmstrip/compose/ScrubStateKt {
@@ -69,22 +69,8 @@ public final class dev/jordond/filmstrip/compose/ScrubStateKt {
 	public static final fun rememberScrubState (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Ldev/jordond/filmstrip/compose/ScrubState;
 }
 
-public final class dev/jordond/filmstrip/compose/VideoContentScale : java/lang/Enum {
-	public static final field Crop Ldev/jordond/filmstrip/compose/VideoContentScale;
-	public static final field Fit Ldev/jordond/filmstrip/compose/VideoContentScale;
-	public static final field Stretch Ldev/jordond/filmstrip/compose/VideoContentScale;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/compose/VideoContentScale;
-	public static fun values ()[Ldev/jordond/filmstrip/compose/VideoContentScale;
-}
-
 public final class dev/jordond/filmstrip/compose/VideoRectKt {
-	public static final fun videoContentRect-12SF9DM (FJLdev/jordond/filmstrip/compose/VideoContentScale;)Landroidx/compose/ui/geometry/Rect;
-	public static final fun videoContentRect-12SF9DM (Ldev/jordond/filmstrip/geometry/Size;JLdev/jordond/filmstrip/compose/VideoContentScale;)Landroidx/compose/ui/geometry/Rect;
-}
-
-public final class dev/jordond/filmstrip/compose/VideoSurfaceKt {
-	public static final fun rememberVideoPlayer (Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Ldev/jordond/filmstrip/player/VideoPlayer;
+	public static final fun videoContentRect-eZhPAX0 (Ldev/jordond/filmstrip/geometry/Size;JLandroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Landroidx/compose/ui/unit/LayoutDirection;)Landroidx/compose/ui/geometry/Rect;
 }
 
 public final class dev/jordond/filmstrip/compose/VideoSurfaceState {
@@ -95,7 +81,7 @@ public final class dev/jordond/filmstrip/compose/VideoSurfaceState {
 
 public final class dev/jordond/filmstrip/compose/VideoSurfaceStateKt {
 	public static final fun rememberVideoSurfaceState (Ldev/jordond/filmstrip/player/VideoPlayer;Landroidx/compose/runtime/Composer;I)Ldev/jordond/filmstrip/compose/VideoSurfaceState;
-	public static final fun videoAspect (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/VideoSurfaceState;Ldev/jordond/filmstrip/compose/VideoContentScale;)Landroidx/compose/ui/Modifier;
+	public static final fun videoAspect (Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/VideoSurfaceState;)Landroidx/compose/ui/Modifier;
 }
 
 public final class dev/jordond/filmstrip/compose/VideoSurfaceType : java/lang/Enum {
@@ -107,7 +93,7 @@ public final class dev/jordond/filmstrip/compose/VideoSurfaceType : java/lang/En
 }
 
 public final class dev/jordond/filmstrip/compose/VideoSurface_androidKt {
-	public static final fun VideoSurface (Ldev/jordond/filmstrip/player/VideoPlayer;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/VideoContentScale;Ldev/jordond/filmstrip/compose/VideoSurfaceType;Landroidx/compose/runtime/Composer;II)V
+	public static final fun VideoSurface (Ldev/jordond/filmstrip/player/VideoPlayer;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/Alignment;Ldev/jordond/filmstrip/compose/VideoSurfaceType;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/jordond/filmstrip/compose/overlay/ComposedOverlayState : dev/jordond/filmstrip/effects/overlay/OverlayBaker {
@@ -125,7 +111,6 @@ public final class dev/jordond/filmstrip/compose/overlay/ComposedOverlayStateKt 
 
 public final class dev/jordond/filmstrip/compose/overlay/ElementBounds {
 	public static final field $stable I
-	public fun <init> (Ldev/jordond/filmstrip/geometry/NormalizedRect;Ldev/jordond/filmstrip/geometry/NormalizedRect;Landroidx/compose/ui/unit/IntRect;Ldev/jordond/filmstrip/geometry/Anchor;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBox ()Ldev/jordond/filmstrip/geometry/NormalizedRect;
 	public final fun getCenter ()Ldev/jordond/filmstrip/geometry/Anchor;
@@ -162,12 +147,33 @@ public final class dev/jordond/filmstrip/compose/overlay/OverlayCaptureHostKt {
 public final class dev/jordond/filmstrip/compose/overlay/OverlayCapturer {
 	public static final field $stable I
 	public fun <init> ()V
-	public final fun capture (Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Ldev/jordond/filmstrip/compose/overlay/OverlayCanvas;Ldev/jordond/filmstrip/geometry/Size;Lkotlin/jvm/functions/Function1;FLdev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun capture$default (Ldev/jordond/filmstrip/compose/overlay/OverlayCapturer;Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Ldev/jordond/filmstrip/compose/overlay/OverlayCanvas;Ldev/jordond/filmstrip/geometry/Size;Lkotlin/jvm/functions/Function1;FLdev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun capture (Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Ldev/jordond/filmstrip/compose/overlay/OverlayCanvas;Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/compose/overlay/OverlayPresentation;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun capture$default (Ldev/jordond/filmstrip/compose/overlay/OverlayCapturer;Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;Ldev/jordond/filmstrip/compose/overlay/OverlayCanvas;Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/compose/overlay/OverlayPresentation;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class dev/jordond/filmstrip/compose/overlay/OverlayCapturerKt {
 	public static final fun rememberOverlayCapturer (Landroidx/compose/runtime/Composer;I)Ldev/jordond/filmstrip/compose/overlay/OverlayCapturer;
+}
+
+public final class dev/jordond/filmstrip/compose/overlay/OverlayPresentation {
+	public static final field $stable I
+	public static final field Companion Ldev/jordond/filmstrip/compose/overlay/OverlayPresentation$Companion;
+	public fun <init> ()V
+	public fun <init> (FLdev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;)V
+	public synthetic fun <init> (FLdev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimation ()Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;
+	public final fun getOpacity ()F
+	public final fun getVisibleDuring ()Ldev/jordond/filmstrip/edit/TimeRange;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withAnimation (Ldev/jordond/filmstrip/effects/overlay/OverlayAnimation;)Ldev/jordond/filmstrip/compose/overlay/OverlayPresentation;
+	public final fun withOpacity (F)Ldev/jordond/filmstrip/compose/overlay/OverlayPresentation;
+	public final fun withVisibleDuring (Ldev/jordond/filmstrip/edit/TimeRange;)Ldev/jordond/filmstrip/compose/overlay/OverlayPresentation;
+}
+
+public final class dev/jordond/filmstrip/compose/overlay/OverlayPresentation$Companion {
+	public final fun getDefault ()Ldev/jordond/filmstrip/compose/overlay/OverlayPresentation;
 }
 
 public final class dev/jordond/filmstrip/compose/overlay/OverlayTransform {
@@ -181,5 +187,8 @@ public final class dev/jordond/filmstrip/compose/overlay/OverlayTransform {
 	public final fun getScale ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun withCenter (Ldev/jordond/filmstrip/geometry/Anchor;)Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;
+	public final fun withRotationDegrees (F)Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;
+	public final fun withScale (F)Ldev/jordond/filmstrip/compose/overlay/OverlayTransform;
 }
 

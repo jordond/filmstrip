@@ -20,8 +20,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.compose.ui.ComposedOverlay
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.sample.stories.DRAWING_TRANSFORM
 import dev.jordond.filmstrip.sample.stories.StoryBrush

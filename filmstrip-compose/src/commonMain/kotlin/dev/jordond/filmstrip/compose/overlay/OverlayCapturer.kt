@@ -7,9 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
-import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
-import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
 import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import dev.jordond.filmstrip.geometry.Size
 import kotlinx.coroutines.CompletableDeferred
@@ -49,10 +47,8 @@ public class OverlayCapturer {
    * @param canvas The canvas [content] is laid out on.
    * @param output The output frame the overlay is drawn on, in pixels. This is `PreviewInfo.outputSize` or the export
    * plan's output size.
+   * @param presentation The opacity, window and animation the overlay carries.
    * @param ready Suspends until [content] has everything it draws.
-   * @param opacity Alpha applied to the overlay, in `0f..1f`.
-   * @param visibleDuring When the overlay is visible, or null for the whole composition.
-   * @param animation How the overlay is drawn at each frame of its run, or null to hold it still.
    * @param content The element to bake.
    * @return The overlay, or null when none of the element falls on the output frame.
    * @throws OverlayBakeException When no [OverlayCaptureHost] is in composition for this capturer, the host leaves
@@ -63,14 +59,12 @@ public class OverlayCapturer {
     transform: OverlayTransform,
     canvas: OverlayCanvas,
     output: Size,
+    presentation: OverlayPresentation = OverlayPresentation.Default,
     ready: suspend () -> Unit = {},
-    opacity: Float = 1f,
-    visibleDuring: TimeRange? = null,
-    animation: OverlayAnimation? = null,
     content: @Composable () -> Unit,
   ): ImageOverlay? {
     val captured = captureRaster(transform, canvas, output, ready, content) ?: return null
-    return captured.toImageOverlay(output, opacity, visibleDuring, animation)
+    return captured.toImageOverlay(output, presentation)
   }
 
   internal suspend fun captureRaster(

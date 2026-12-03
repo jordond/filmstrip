@@ -58,16 +58,18 @@ class GalleryJvmTest {
       val video = FileKit.saveVideoToGallery(MediaOutput.Download("clip.mp4"))
       val image = FileKit.saveImageToGallery(MediaOutput.ObjectUrl("blob:clip"))
 
-      video.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
-      image.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>()
+      video.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>().message shouldBe BROWSER_OUTPUT
+      image.exceptionOrNull().shouldBeInstanceOf<IllegalStateException>().message shouldBe BROWSER_OUTPUT
     }
 
   @Test
   fun `a uri that is not a local file fails the save rather than throwing`() =
     runTest {
-      val result = FileKit.saveVideoToGallery(MediaOutput.Uri("content://media/external/video/media/42"))
+      val uri = "content://media/external/video/media/42"
+      val result = FileKit.saveVideoToGallery(MediaOutput.Uri(uri))
 
-      result.exceptionOrNull().shouldBeInstanceOf<IllegalArgumentException>()
+      result.exceptionOrNull().shouldBeInstanceOf<IllegalArgumentException>().message shouldBe
+        "$uri is not a local file: URL."
     }
 
   private fun sourceFile(extension: String): File =

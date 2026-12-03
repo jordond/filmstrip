@@ -1,15 +1,22 @@
 package dev.jordond.filmstrip.compose
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.ReadbackResult
@@ -28,14 +35,14 @@ class ReadbackSurfaceTest {
     runComposeUiTest {
       val readback = ScriptedReadback { ReadbackResult.Success(solidFrame(Size(4, 2), Color.Red)) }
       val engine = RecordingEngine(readback)
-      showSurface(engine, VideoContentScale.Fit)
+      showSurface(engine, ContentScale.Fit)
       engine.reportPreviewInfo(previewInfo(WIDE))
       waitForIdle()
 
       val pixels = capture()
-      val rect = videoRect(WIDE, BOX, VideoContentScale.Fit)
-      val top = ((BOX.height - rect.height) / 2f).roundToInt()
-      val bottom = top + rect.height.roundToInt()
+      val rect = videoContentRect(WIDE, BOX, ContentScale.Fit, Alignment.Center, LayoutDirection.Ltr)
+      val top = rect.top.roundToInt()
+      val bottom = rect.bottom.roundToInt()
 
       pixels[50, 50] shouldBe Color.Red
       pixels[50, top + EDGE_MARGIN] shouldBe Color.Red
@@ -49,7 +56,7 @@ class ReadbackSurfaceTest {
     runComposeUiTest {
       val readback = ScriptedReadback { ReadbackResult.Success(solidFrame(Size(4, 2), Color.Red)) }
       val engine = RecordingEngine(readback)
-      showSurface(engine, VideoContentScale.Crop)
+      showSurface(engine, ContentScale.Crop)
       engine.reportPreviewInfo(previewInfo(WIDE))
       waitForIdle()
 
@@ -61,11 +68,35 @@ class ReadbackSurfaceTest {
     }
 
   @Test
+  fun `a crop at top start draws nothing past the box`() =
+    runComposeUiTest {
+      val readback = ScriptedReadback { ReadbackResult.Success(solidFrame(Size(4, 2), Color.Red)) }
+      val engine = RecordingEngine(readback)
+      setContent {
+        val player = rememberVideoPlayer(filmstripWith(engine), testComposition("surface.mp4"))
+        Box(Modifier.size(200.dp).background(Color.Blue)) {
+          Box(Modifier.align(Alignment.Center).size(100.dp)) {
+            ReadbackSurface(player, Modifier.fillMaxSize(), ContentScale.Crop, Alignment.TopStart)
+          }
+        }
+      }
+      engine.reportPreviewInfo(previewInfo(WIDE))
+      waitForIdle()
+
+      val pixels = capture()
+
+      pixels[60, 100] shouldBe Color.Red
+      pixels[140, 100] shouldBe Color.Red
+      pixels[160, 100] shouldBe Color.Blue
+      pixels[40, 100] shouldBe Color.Blue
+    }
+
+  @Test
   fun `nothing is drawn while the output size is still unknown`() =
     runComposeUiTest {
       val readback = ScriptedReadback { ReadbackResult.Success(solidFrame(Size(4, 2), Color.Red)) }
       val engine = RecordingEngine(readback)
-      showSurface(engine, VideoContentScale.Fit)
+      showSurface(engine, ContentScale.Fit)
       waitForIdle()
 
       readback.requested.shouldNotBeEmpty()
@@ -77,7 +108,7 @@ class ReadbackSurfaceTest {
     runComposeUiTest {
       val readback = ScriptedReadback { ReadbackResult.Failure(PlaybackError.SourceUnreadable("nothing to read")) }
       val engine = RecordingEngine(readback)
-      showSurface(engine, VideoContentScale.Fit)
+      showSurface(engine, ContentScale.Fit)
       engine.reportPreviewInfo(previewInfo(WIDE))
       waitForIdle()
 
@@ -94,7 +125,7 @@ class ReadbackSurfaceTest {
           ReadbackResult.Success(solidFrame(Size(4, 2), color))
         }
       val engine = RecordingEngine(readback)
-      showSurface(engine, VideoContentScale.Fit)
+      showSurface(engine, ContentScale.Fit)
       engine.reportPreviewInfo(previewInfo(WIDE))
       waitForIdle()
       capture()[50, 50] shouldBe Color.Red
@@ -119,7 +150,7 @@ class ReadbackSurfaceTest {
           }
         }
       val engine = RecordingEngine(readback, initialState = RecordingEngine.PREPARING)
-      showSurface(engine, VideoContentScale.Fit)
+      showSurface(engine, ContentScale.Fit)
       engine.reportPreviewInfo(previewInfo(WIDE))
       waitForIdle()
       capture()[50, 50] shouldBe Color.Black
@@ -137,7 +168,7 @@ class ReadbackSurfaceTest {
       var color = Color.Red
       val readback = ScriptedReadback { ReadbackResult.Success(solidFrame(Size(4, 2), color)) }
       val engine = RecordingEngine(readback)
-      showSurface(engine, VideoContentScale.Fit)
+      showSurface(engine, ContentScale.Fit)
       engine.reportPreviewInfo(previewInfo(WIDE))
       waitForIdle()
       capture()[50, 50] shouldBe Color.Red
@@ -157,7 +188,7 @@ class ReadbackSurfaceTest {
     runComposeUiTest {
       val readback = ScriptedReadback { null }
       val engine = RecordingEngine(readback, initialState = RecordingEngine.PREPARING)
-      showSurface(engine, VideoContentScale.Fit)
+      showSurface(engine, ContentScale.Fit)
       engine.reportState(RecordingEngine.READY)
       waitForIdle()
 
@@ -170,11 +201,11 @@ class ReadbackSurfaceTest {
 
   private fun ComposeUiTest.showSurface(
     engine: RecordingEngine,
-    contentScale: VideoContentScale,
+    contentScale: ContentScale,
   ) {
     setContent {
-      val player = rememberFilmstripPlayer(filmstripWith(engine), testComposition("surface.mp4"))
-      SurfaceBox { ReadbackSurface(player, Modifier.fillMaxSize(), contentScale) }
+      val player = rememberVideoPlayer(filmstripWith(engine), testComposition("surface.mp4"))
+      SurfaceBox { ReadbackSurface(player, Modifier.fillMaxSize(), contentScale, Alignment.Center) }
     }
     waitForIdle()
   }

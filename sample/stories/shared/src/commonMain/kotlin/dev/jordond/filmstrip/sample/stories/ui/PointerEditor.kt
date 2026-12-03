@@ -37,7 +37,7 @@ import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
 import dev.jordond.filmstrip.compose.ui.ComposedOverlayHandles
-import dev.jordond.filmstrip.compose.ui.interaction.composedOverlayKeys
+import dev.jordond.filmstrip.compose.ui.composedOverlayKeys
 import dev.jordond.filmstrip.sample.stories.ELEMENT_BINDINGS
 import dev.jordond.filmstrip.sample.stories.StoryEditor
 import dev.jordond.filmstrip.sample.stories.StoryShortcut

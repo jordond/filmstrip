@@ -49,7 +49,7 @@ class PlatformFilesWebTest {
       val source = pickedFile().toMediaSource()
 
       withClue("a freshly picked file should be readable") { source.isReadable() shouldBe true }
-      releasePicked(source)
+      revokePickedUrl(source)
       withClue("a released file should no longer be readable") { source.isReadable() shouldBe false }
     }
 
@@ -59,7 +59,7 @@ class PlatformFilesWebTest {
       val source = pickedFile().toImageSource()
 
       withClue("a freshly picked still should be readable") { source.isReadable() shouldBe true }
-      releasePicked(source)
+      revokePickedUrl(source)
       withClue("a released still should no longer be readable") { source.isReadable() shouldBe false }
     }
 
@@ -69,7 +69,7 @@ class PlatformFilesWebTest {
       val released = pickedFile("first.mp4").toMediaSource()
       val kept = pickedFile("second.mp4").toMediaSource()
 
-      releasePicked(released)
+      revokePickedUrl(released)
 
       withClue("the released pick should no longer be readable") { released.isReadable() shouldBe false }
       withClue("the other pick should still be readable") { kept.isReadable() shouldBe true }
@@ -90,22 +90,22 @@ class PlatformFilesWebTest {
   @Test
   fun releasingAPathDoesNothing() =
     runTest {
-      releasePicked(MediaSource.ofPath("/clips/beach.mp4"))
-      releasePicked(ImageSource.ofPath("/stills/beach.png"))
+      revokePickedUrl(MediaSource.ofPath("/clips/beach.mp4"))
+      revokePickedUrl(ImageSource.ofPath("/stills/beach.png"))
     }
 
   @Test
   fun releasingAUriThatIsNotAnObjectUrlDoesNothing() =
     runTest {
-      releasePicked(MediaSource.ofUri("https://example.test/clip.mp4"))
-      releasePicked(ImageSource.ofUri("https://example.test/still.png"))
+      revokePickedUrl(MediaSource.ofUri("https://example.test/clip.mp4"))
+      revokePickedUrl(ImageSource.ofUri("https://example.test/still.png"))
     }
 
   @Test
   fun releasingBytesDoesNothing() =
     runTest {
-      releasePicked(MediaSource.ofBytes(byteArrayOf(1, 2, 3, 4)))
-      releasePicked(ImageSource.ofBytes(byteArrayOf(1, 2, 3, 4)))
+      revokePickedUrl(MediaSource.ofBytes(byteArrayOf(1, 2, 3, 4)))
+      revokePickedUrl(ImageSource.ofBytes(byteArrayOf(1, 2, 3, 4)))
     }
 
   private suspend fun MediaSource.isReadable(): Boolean = isReadable(this.shouldBeInstanceOf<MediaSource.Uri>().uri)

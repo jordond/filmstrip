@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.Filmstrip
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -108,7 +108,7 @@ internal val CLOCK_SPAN: TimeRange = TimeRange.of(Duration.ZERO, CLOCK_LENGTH)
 
 @Composable
 internal fun rememberClockPlayer(engine: ClockEngine): VideoPlayer =
-  rememberFilmstripPlayer(
+  rememberVideoPlayer(
     previews = remember(engine) { Filmstrip { autoRegister(false).addPlayerEngineFactory { _, _ -> engine } } },
     composition =
       remember {

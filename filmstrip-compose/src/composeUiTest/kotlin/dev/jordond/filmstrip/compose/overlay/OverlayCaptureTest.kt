@@ -12,6 +12,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
+import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.geometry.Anchor
@@ -32,6 +33,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalTestApi::class)
 class OverlayCaptureTest {
@@ -103,14 +105,15 @@ class OverlayCaptureTest {
           async {
             withContext(
               Dispatchers.Default,
-            ) { capturer.capture(TURNED, CANVAS, OUTPUT, opacity = 0.5f) { Plate(Color.Red) } }
+            ) { capturer.capture(TURNED, CANVAS, OUTPUT, PRESENTATION) { Plate(Color.Red) } }
           }
         val overlay = pumped(work).shouldNotBeNull()
 
         val bounds = TURNED.boundsOn(PLATE_PX, CANVAS, OUTPUT).shouldNotBeNull()
         overlay.position shouldBe OverlayPosition.Centered(bounds.center)
         overlay.scale shouldBe bounds.raster.width.toFloat() / OUTPUT.width
-        overlay.opacity shouldBe 0.5f
+        overlay.opacity shouldBe 0.4f
+        overlay.visibleDuring shouldBe WINDOW
         val png = overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
         png.copyOfRange(0, PNG_SIGNATURE.size).toList() shouldBe PNG_SIGNATURE.toList()
         Size(png.bigEndianAt(IHDR_WIDTH), png.bigEndianAt(IHDR_HEIGHT)) shouldBe
@@ -225,6 +228,8 @@ class OverlayCaptureTest {
     val OUTPUT = Size(640, 360)
     val CANVAS = OverlayCanvas(360.dp)
     val TURNED = OverlayTransform(Anchor(0.3f, 0.6f), scale = 1.5f, rotationDegrees = 30f)
+    val WINDOW = TimeRange.of(1.seconds, 3.seconds)
+    val PRESENTATION = OverlayPresentation(opacity = 0.4f, visibleDuring = WINDOW)
     val HALF_RED = Color(0x80FF0000)
 
     val PLATE_PX = IntSize(600, 180)

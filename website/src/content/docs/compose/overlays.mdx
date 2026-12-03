@@ -113,7 +113,8 @@ screen. When the bake can't run nothing throws: `plan` returns a `Verdict.Incapa
 
 ## When it shows
 
-`opacity`, `visibleDuring` and `animation` mean the same on the stage and in the file. A stage with a player follows
+An `OverlayPresentation` holds `opacity`, `visibleDuring` and `animation`, and they mean the same on the stage and in
+the file. `ComposedOverlay` and `OverlayCapturer.capture` both take one as `presentation`. A stage with a player follows
 its playhead: the element is hidden while the playhead is outside `visibleDuring`, and inside it the element is drawn
 at the frame `animation` gives for that time. A hidden element takes no touch, so the touch goes to whatever is under
 it.

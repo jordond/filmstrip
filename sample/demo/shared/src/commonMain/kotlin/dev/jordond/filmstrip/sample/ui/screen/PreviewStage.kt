@@ -45,15 +45,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
-import dev.jordond.filmstrip.compose.ui.CropColors
-import dev.jordond.filmstrip.compose.ui.CropOverlayDefaults
+import dev.jordond.filmstrip.compose.ui.CropBox
+import dev.jordond.filmstrip.compose.ui.CropBoxColors
+import dev.jordond.filmstrip.compose.ui.CropBoxDefaults
+import dev.jordond.filmstrip.compose.ui.CropConstraint
+import dev.jordond.filmstrip.compose.ui.OverlayHandle
 import dev.jordond.filmstrip.compose.ui.OverlayHandleColors
 import dev.jordond.filmstrip.compose.ui.OverlayHandleDefaults
 import dev.jordond.filmstrip.compose.ui.VideoStage
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.CropOverlay
-import dev.jordond.filmstrip.compose.ui.component.OverlayHandle
-import dev.jordond.filmstrip.compose.ui.interaction.CropConstraint
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayPlacement
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
@@ -129,7 +129,7 @@ public fun PreviewStage(
         if (panEnd != null) {
           PanOverlay(state, panEnd)
         } else if (state.croppingRect) {
-          CropOverlay(
+          CropBox(
             rect = edit.cropRect,
             onRectChange = { rect ->
               edit.setCropRect(rect)
@@ -138,7 +138,7 @@ public fun PreviewStage(
             constraint =
               edit.cropLockAspect
                 ?.let { CropConstraint.lockedTo(it, aspect) }
-                ?: CropOverlayDefaults.Constraint,
+                ?: CropBoxDefaults.Constraint,
             colors = sampleCropColors(),
           )
         } else if (!storiesOpen) {
@@ -382,10 +382,10 @@ private fun textPlacement(
 }
 
 @Composable
-internal fun sampleCropColors(): CropColors {
+internal fun sampleCropColors(): CropBoxColors {
   val scheme = MaterialTheme.colorScheme
   return remember(scheme) {
-    CropOverlayDefaults.colors(
+    CropBoxDefaults.colors(
       scrim = scheme.scrim.copy(alpha = 0.72f),
       outline = scheme.onSurface,
       handle = scheme.primary,

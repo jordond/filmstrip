@@ -85,11 +85,11 @@ player.setExportSpec(ExportSpec(hdr = HdrMode.KeepHdr))
 
 - Only the grade is mirrored. Height, frame rate, codec and bitrate don't reach the preview's frame.
 - A spec that moves the grade rebuilds the pipeline and keeps the transport and the playhead. One that leaves it alone
-  rebuilds nothing. `rememberFilmstripPlayer` calls the setters for you when its config changes.
+  rebuilds nothing. `rememberVideoPlayer` calls the setters for you when its config changes.
 - A refused export is a refused preview. `KeepHdr` with no way to keep, an effect that needs SDR under `KeepHdr`, or a
   setting the export refuses, like a codec this engine can't write, reaches your listeners as
   `PlaybackError.UnsupportedFormat` in the planner's words, and the frame on screen stays.
 - `strict` isn't mirrored. A strict spec previews the `Auto` grade, and `plan` is what reports the refusal.
 - Frames and thumbnails take the same `exportSpec`, on `FrameRenderer.frame`, `FrameRenderer.frames`, `ThumbnailRequest`,
-  `rememberFilmstripFrame`, `rememberFilmstripFrames`, `FilmstripImage` and `FilmstripTimeline`. A new spec fetches the strip
+  `rememberFilmstripFrame`, `rememberFilmstripFrames`, `FilmstripImage` and `Timeline`. A new spec fetches the strip
   again.

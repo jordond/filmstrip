@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Stable
 import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
-import dev.jordond.filmstrip.compose.ui.geometry.CropFrame
 
 /**
  * What content drawn over a [VideoStage] is given.
@@ -17,7 +16,7 @@ import dev.jordond.filmstrip.compose.ui.geometry.CropFrame
  *
  * ```
  * VideoStage(player = player, outputAspect = outputAspect) {
- *   CropOverlay(rect = rect, onRectChange = { rect = it })
+ *   CropBox(rect = rect, onRectChange = { rect = it })
  *
  *   Text(
  *     text = "${(aspect * 100).roundToInt() / 100f}",

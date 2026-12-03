@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -79,12 +80,16 @@ public class VideoSurfaceState internal constructor() {
 /**
  * Tracks [player]'s output size and whether its surface has pixels yet.
  *
- * @param player The player to follow.
+ * A null [player] leaves the state at an empty size with the surface covered, and a player passed later is followed
+ * from then on by a fresh state.
+ *
+ * @param player The player to follow, or null when there is none yet.
  * @return State keyed to [player], the same instance across recompositions.
  */
 @Composable
-public fun rememberVideoSurfaceState(player: VideoPlayer): VideoSurfaceState {
+public fun rememberVideoSurfaceState(player: VideoPlayer?): VideoSurfaceState {
   val state = remember(player) { VideoSurfaceState() }
+  if (player == null) return state
 
   LaunchedEffect(player, state) {
     player.previewInfo.collect { info -> state.onOutputSize(info.outputSize) }
@@ -102,19 +107,13 @@ public fun rememberVideoSurfaceState(player: VideoPlayer): VideoSurfaceState {
 /**
  * Constrains this layout to the aspect the composition outputs.
  *
- * Only [VideoContentScale.Fit] is sized from the video. The other two are asked to fill whatever
- * space they are given, so constraining them would defeat them. Inert until the engine reports an
- * output size.
+ * Gives the box the picture's own shape once the engine reports an output size, and does nothing before. A box of
+ * the picture's shape leaves a [VideoSurface] inside it nothing to crop or letterbox whatever its [ContentScale], so
+ * a host that wants the picture cropped to a box of its own sizes that box and leaves this off.
  *
  * @param state The surface state holding the output size.
- * @param contentScale How the video fills the space it is given.
  */
-public fun Modifier.videoAspect(
-  state: VideoSurfaceState,
-  contentScale: VideoContentScale,
-): Modifier {
-  if (contentScale != VideoContentScale.Fit) return this
-
+public fun Modifier.videoAspect(state: VideoSurfaceState): Modifier {
   val aspect = state.outputSize.aspect
   return if (aspect <= 0f) this else aspectRatio(aspect)
 }

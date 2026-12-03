@@ -20,20 +20,20 @@ class ScrubStateTest {
 
       val runtime = ComposeRuntime(this)
       runtime.setContent {
-        val player = rememberFilmstripPlayer(filmstrip, composition)
+        val player = rememberVideoPlayer(filmstrip, composition)
         scrub = rememberScrubState(player)
       }
 
       val state = checkNotNull(scrub)
 
-      state.onScrubTo(1.seconds)
+      state.scrubTo(1.seconds)
       engine.seeks shouldBe emptyList()
 
-      state.onScrubStart()
+      state.beginScrub()
       engine.isScrubbing shouldBe true
-      state.onScrubTo(1.seconds)
-      state.onScrubTo(2.seconds)
-      state.onScrubEnd()
+      state.scrubTo(1.seconds)
+      state.scrubTo(2.seconds)
+      state.endScrub()
 
       engine.isScrubbing shouldBe false
       state.isScrubbing shouldBe false
@@ -53,24 +53,24 @@ class ScrubStateTest {
       runtime.setContent {
         scrub =
           rememberScrubState(
-            onSeek = { position ->
+            onScrubTo = { position ->
               seeks += position
               calls += "seek"
             },
-            onBegin = { calls += "begin" },
-            onEnd = { calls += "end" },
+            onBeginScrub = { calls += "begin" },
+            onEndScrub = { calls += "end" },
           )
       }
 
       val state = checkNotNull(scrub)
 
-      state.onScrubTo(1.seconds)
+      state.scrubTo(1.seconds)
       calls shouldBe emptyList()
 
-      state.onScrubStart()
-      state.onScrubTo(1.seconds)
-      state.onScrubTo(2.seconds)
-      state.onScrubEnd()
+      state.beginScrub()
+      state.scrubTo(1.seconds)
+      state.scrubTo(2.seconds)
+      state.endScrub()
 
       state.isScrubbing shouldBe false
       seeks shouldBe listOf(1.seconds, 2.seconds)
@@ -89,18 +89,18 @@ class ScrubStateTest {
       val runtime = ComposeRuntime(this)
       runtime.setContent {
         val current = target
-        scrub = rememberScrubState(onSeek = { seeks += current })
+        scrub = rememberScrubState(onScrubTo = { seeks += current })
       }
 
       val state = checkNotNull(scrub)
-      state.onScrubStart()
-      state.onScrubTo(1.seconds)
+      state.beginScrub()
+      state.scrubTo(1.seconds)
 
       target = "second"
       runtime.settle()
 
       scrub shouldBe state
-      state.onScrubTo(2.seconds)
+      state.scrubTo(2.seconds)
       seeks shouldBe listOf("first", "second")
 
       runtime.dispose()

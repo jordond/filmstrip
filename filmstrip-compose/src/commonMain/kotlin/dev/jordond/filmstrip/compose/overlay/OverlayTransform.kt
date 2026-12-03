@@ -30,6 +30,29 @@ public class OverlayTransform(
     require(scale > 0f && scale.isFinite()) { "An overlay's scale must be positive and finite, but was $scale." }
     require(rotationDegrees.isFinite()) { "An overlay's rotation must be finite, but was $rotationDegrees." }
   }
+
+  /**
+   * A copy whose centre lands on [center], as a fraction of the output frame. The scale and rotation stay the same.
+   */
+  public fun withCenter(center: Anchor): OverlayTransform = copy(center = center)
+
+  /**
+   * A copy drawn [scale] times its canvas size. The value must be positive and finite. The centre and rotation stay the
+   * same.
+   */
+  public fun withScale(scale: Float): OverlayTransform = copy(scale = scale)
+
+  /**
+   * A copy turned [rotationDegrees] clockwise about its centre. The value must be finite. The centre and scale stay the
+   * same.
+   */
+  public fun withRotationDegrees(rotationDegrees: Float): OverlayTransform = copy(rotationDegrees = rotationDegrees)
+
+  private fun copy(
+    center: Anchor = this.center,
+    scale: Float = this.scale,
+    rotationDegrees: Float = this.rotationDegrees,
+  ): OverlayTransform = OverlayTransform(center, scale, rotationDegrees)
 }
 
 /**

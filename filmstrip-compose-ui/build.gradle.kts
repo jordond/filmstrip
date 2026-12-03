@@ -15,7 +15,6 @@ kotlin {
       api(libs.compose.runtime)
       api(libs.compose.ui)
       api(libs.compose.foundation)
-      implementation(libs.compose.ui.tooling.preview)
     }
 
     jvmTest {
@@ -40,10 +39,6 @@ kotlin {
       }
     }
   }
-}
-
-dependencies {
-  androidRuntimeClasspath(libs.compose.ui.tooling)
 }
 
 tasks.matching { it.name == "copyAndroidDeviceTestComposeResourcesToAndroidAssets" }.configureEach {

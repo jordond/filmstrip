@@ -25,13 +25,14 @@ import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OverlayCanvas
 import dev.jordond.filmstrip.compose.overlay.OverlayCaptureHost
 import dev.jordond.filmstrip.compose.overlay.OverlayCapturer
+import dev.jordond.filmstrip.compose.overlay.OverlayPresentation
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
+import dev.jordond.filmstrip.compose.ui.ComposedOverlay
 import dev.jordond.filmstrip.compose.ui.ComposedOverlayHandles
 import dev.jordond.filmstrip.compose.ui.VideoStage
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
-import dev.jordond.filmstrip.compose.ui.interaction.composedOverlayKeys
+import dev.jordond.filmstrip.compose.ui.composedOverlayKeys
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
@@ -70,7 +71,7 @@ internal fun StoryEditor(
 ) {
   // region live
   val composition = remember(source) { compositionOf { clip(source) } }
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   val overlays = rememberComposedOverlayState()
   var elements by remember {
     mutableStateOf(listOf(OverlayTransform(center = Anchor(0.5f, 0.3f)), OverlayTransform(center = Anchor(0.5f, 0.7f))))
@@ -128,8 +129,11 @@ internal fun TimedStage(
     ComposedOverlay(
       transform = title,
       onTransformChange = onTitleChange,
-      visibleDuring = TimeRange(1.seconds, 4.seconds),
-      animation = fade(inDuration = 0.5.seconds),
+      presentation =
+        OverlayPresentation(
+          visibleDuring = TimeRange(1.seconds, 4.seconds),
+          animation = fade(inDuration = 0.5.seconds),
+        ),
       selected = selected,
       onSelect = { selected = true },
     ) { TitleCard() }
@@ -261,7 +265,7 @@ internal suspend fun withTitle(
       transform = title,
       canvas = canvas,
       output = output,
-      visibleDuring = TimeRange(0.seconds, 4.seconds),
+      presentation = OverlayPresentation(visibleDuring = TimeRange(0.seconds, 4.seconds)),
     ) { TitleCard() }
 
   val export =

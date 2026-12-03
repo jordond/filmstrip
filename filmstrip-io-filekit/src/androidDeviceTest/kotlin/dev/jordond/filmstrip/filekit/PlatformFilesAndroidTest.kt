@@ -7,11 +7,11 @@ import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.github.vinceglb.filekit.AndroidFile
 import io.github.vinceglb.filekit.PlatformFile
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 
 class PlatformFilesAndroidTest {
   private val file = File("/data/local/tmp/filmstrip/clip.mp4")
@@ -40,7 +40,8 @@ class PlatformFilesAndroidTest {
     val wrapper =
       MediaOutput
         .File(file.path)
-        .toPlatformFile()
+        .toPlatformFileOrNull()
+        .shouldNotBeNull()
         .androidFile
         .shouldBeInstanceOf<AndroidFile.FileWrapper>()
 
@@ -52,7 +53,8 @@ class PlatformFilesAndroidTest {
     val wrapper =
       MediaOutput
         .Uri(CONTENT)
-        .toPlatformFile()
+        .toPlatformFileOrNull()
+        .shouldNotBeNull()
         .androidFile
         .shouldBeInstanceOf<AndroidFile.UriWrapper>()
 
@@ -61,7 +63,7 @@ class PlatformFilesAndroidTest {
 
   @Test
   fun browserOutputHasNoFile() {
-    assertFailsWith<IllegalStateException> { MediaOutput.Download("clip.mp4").toPlatformFile() }
+    MediaOutput.Download("clip.mp4").toPlatformFileOrNull() shouldBe null
   }
 
   private companion object {

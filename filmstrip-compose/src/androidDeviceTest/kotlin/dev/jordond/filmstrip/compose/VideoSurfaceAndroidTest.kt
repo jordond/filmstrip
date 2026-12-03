@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.AndroidComposeUiTest
@@ -31,8 +33,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -41,10 +43,8 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.installContext
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.player.Media3ViewTarget
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
-import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.VideoPlayer
 import dev.jordond.filmstrip.player.playerBackend
 import dev.jordond.filmstrip.test.writeAtomically
@@ -53,8 +53,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.shouldBeLessThan
-import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -65,6 +65,7 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.geometry.Size as ComposeSize
 
 @OptIn(ExperimentalTestApi::class)
@@ -74,7 +75,7 @@ class VideoSurfaceAndroidTest {
     runAndroidComposeUiTest<ComponentActivity> {
       val filmstrip = filmstripWith(RecordingEngine())
       setContent {
-        val player = rememberFilmstripPlayer(filmstrip, testComposition("surface.mp4"))
+        val player = rememberVideoPlayer(filmstrip, testComposition("surface.mp4"))
         VideoSurface(player, Modifier.pixelSize(BOX).testTag(SURFACE))
       }
       waitForIdle()
@@ -86,29 +87,28 @@ class VideoSurfaceAndroidTest {
   @Test
   fun fitSizesTheViewToTheLetterboxAndCentresIt() =
     runAndroidComposeUiTest<ComponentActivity> {
-      showFakeSurface(VideoContentScale.Fit)
+      showFakeSurface(ContentScale.Fit)
 
       val view = surfaceViews().single()
-      view.size() shouldBe expectedSize(VideoContentScale.Fit)
-      offsetFromBox(view).shouldBeCentred(expectedSize(VideoContentScale.Fit))
+      view.size() shouldBe expectedSize(ContentScale.Fit)
+      offsetFromBox(view) shouldBe expectedOffset(ContentScale.Fit)
     }
 
   @Test
   fun cropOverflowsTheBoxOnOneAxisAndCentresTheOverflow() =
     runAndroidComposeUiTest<ComponentActivity> {
-      showFakeSurface(VideoContentScale.Crop)
+      showFakeSurface(ContentScale.Crop)
 
       val view = surfaceViews().single()
-      val expected = expectedSize(VideoContentScale.Crop)
-      view.size() shouldBe expected
-      offsetFromBox(view).shouldBeCentred(expected)
+      view.size() shouldBe expectedSize(ContentScale.Crop)
+      offsetFromBox(view) shouldBe expectedOffset(ContentScale.Crop)
       onNodeWithTag(SURFACE).fetchSemanticsNode().size shouldBe BOX
     }
 
   @Test
-  fun stretchHandsTheViewTheWholeBox() =
+  fun fillBoundsHandsTheViewTheWholeBox() =
     runAndroidComposeUiTest<ComponentActivity> {
-      showFakeSurface(VideoContentScale.Stretch)
+      showFakeSurface(ContentScale.FillBounds)
 
       surfaceViews().single().size() shouldBe BOX
     }
@@ -118,9 +118,9 @@ class VideoSurfaceAndroidTest {
     runAndroidComposeUiTest<ComponentActivity> {
       val engine = RecordingEngine()
       val filmstrip = filmstripWith(ViewTargetEngine(engine))
-      var contentScale by mutableStateOf(VideoContentScale.Fit)
+      var contentScale by mutableStateOf(ContentScale.Fit)
       setContent {
-        val player = rememberFilmstripPlayer(filmstrip, testComposition("surface.mp4"))
+        val player = rememberVideoPlayer(filmstrip, testComposition("surface.mp4"))
         Row(Modifier.pixelHeight(BOX.height).horizontalScroll(rememberScrollState())) {
           VideoSurface(player, Modifier.testTag(SURFACE), contentScale = contentScale)
         }
@@ -129,10 +129,17 @@ class VideoSurfaceAndroidTest {
       waitForIdle()
 
       val available = ComposeSize(Float.POSITIVE_INFINITY, BOX.height.toFloat())
-      val fit = videoRect(OUTPUT, available, VideoContentScale.Fit).rounded()
+      val fit =
+        videoContentRect(
+          OUTPUT,
+          available,
+          ContentScale.Fit,
+          Alignment.Center,
+          LayoutDirection.Ltr,
+        ).size.rounded()
       surfaceViews().single().size() shouldBe fit
 
-      contentScale = VideoContentScale.Crop
+      contentScale = ContentScale.Crop
       waitForIdle()
       surfaceViews().single().size() shouldBe fit
     }
@@ -148,7 +155,7 @@ class VideoSurfaceAndroidTest {
       lateinit var player: VideoPlayer
       lateinit var state: VideoSurfaceState
       setContent {
-        player = rememberFilmstripPlayer(filmstrip, composition)
+        player = rememberVideoPlayer(filmstrip, composition)
         state = rememberVideoSurfaceState(player)
         PlaybackEventEffect(player) { event -> if (event is PlaybackEvent.FirstFrameRendered) firstFrames += event }
         if (shown) VideoSurface(player, Modifier.pixelSize(BOX))
@@ -158,7 +165,7 @@ class VideoSurfaceAndroidTest {
       waitUntil("a first frame to lift the shutter", BUDGET_MILLIS) { !state.coverSurface }
 
       state.outputSize shouldBe FIXTURE_FRAME
-      surfaceViews().single().size() shouldBe videoRect(FIXTURE_FRAME, BOX.toCompose(), VideoContentScale.Fit).rounded()
+      surfaceViews().single().size() shouldBe rectOf(FIXTURE_FRAME, ContentScale.Fit).size.rounded()
       firstFrames shouldHaveSize 1
 
       runOnUiThread { player.pause() }
@@ -177,26 +184,105 @@ class VideoSurfaceAndroidTest {
     runAndroidComposeUiTest<ComponentActivity> {
       val engine = RecordingEngine()
       val filmstrip = filmstripWith(ViewTargetEngine(engine))
-      var scale by mutableStateOf(VideoContentScale.Fit)
+      var scale by mutableStateOf(ContentScale.Fit)
       setContent {
-        val player = rememberFilmstripPlayer(filmstrip, testComposition("surface.mp4"))
-        VideoSurface(player, Modifier.pixelSize(BOX).testTag(SURFACE), scale, VideoSurfaceType.Texture)
+        val player = rememberVideoPlayer(filmstrip, testComposition("surface.mp4"))
+        VideoSurface(player, Modifier.pixelSize(BOX).testTag(SURFACE), scale, type = VideoSurfaceType.Texture)
       }
       engine.reportPreviewInfo(previewInfo(OUTPUT))
 
-      for (each in listOf(VideoContentScale.Fit, VideoContentScale.Crop)) {
+      for (each in listOf(ContentScale.Fit, ContentScale.Crop)) {
         scale = each
         waitForIdle()
 
         val view = textureViews().single()
         view.size() shouldBe expectedSize(each)
-        offsetFromBox(view).shouldBeCentred(expectedSize(each))
+        offsetFromBox(view) shouldBe expectedOffset(each)
       }
-      scale = VideoContentScale.Stretch
+      scale = ContentScale.FillBounds
       waitForIdle()
 
       textureViews().single().size() shouldBe BOX
       surfaceViews().shouldBeEmpty()
+    }
+
+  @Test
+  fun cropAtTopStartPlacesTheViewAtTheBoxOriginOnBothTypes() =
+    runAndroidComposeUiTest<ComponentActivity> {
+      val engine = RecordingEngine()
+      val filmstrip = filmstripWith(ViewTargetEngine(engine))
+      var type by mutableStateOf(VideoSurfaceType.Default)
+      setContent {
+        val player = rememberVideoPlayer(filmstrip, testComposition("surface.mp4"))
+        VideoSurface(player, Modifier.pixelSize(BOX).testTag(SURFACE), ContentScale.Crop, Alignment.TopStart, type)
+      }
+      engine.reportPreviewInfo(previewInfo(OUTPUT))
+      waitForIdle()
+
+      val surface = surfaceViews().single()
+      surface.size() shouldBe expectedSize(ContentScale.Crop, Alignment.TopStart)
+      offsetFromBox(surface) shouldBe expectedOffset(ContentScale.Crop, Alignment.TopStart)
+
+      type = VideoSurfaceType.Texture
+      waitForIdle()
+
+      val texture = textureViews().single()
+      texture.size() shouldBe expectedSize(ContentScale.Crop, Alignment.TopStart)
+      offsetFromBox(texture) shouldBe expectedOffset(ContentScale.Crop, Alignment.TopStart)
+    }
+
+  @Test
+  fun aCropOverflowShowsNothingPastTheBoxOnTheDefaultSurface() = overflowStaysInTheBox(VideoSurfaceType.Default)
+
+  @Test
+  fun aCropOverflowShowsNothingPastTheBoxOnATexture() = overflowStaysInTheBox(VideoSurfaceType.Texture)
+
+  private fun overflowStaysInTheBox(type: VideoSurfaceType) =
+    runAndroidComposeUiTest<ComponentActivity> {
+      Filmstrip.installContext(context)
+      val filmstrip = Filmstrip { playerBackend() }
+      val composition = fixtureComposition()
+      lateinit var player: VideoPlayer
+      lateinit var state: VideoSurfaceState
+      setContent {
+        player = rememberVideoPlayer(filmstrip, composition)
+        state = rememberVideoSurfaceState(player)
+        Box(Modifier.fillMaxSize().background(BESIDE), contentAlignment = Alignment.CenterStart) {
+          Box(Modifier.pixelSize(BOX).testTag(SURFACE)) {
+            VideoSurface(player, Modifier.fillMaxSize(), ContentScale.Crop, Alignment.TopStart, type)
+          }
+        }
+      }
+      waitUntil("the preview to become ready", BUDGET_MILLIS) { player.state.value.status == PlaybackStatus.Ready }
+      runOnUiThread { player.play() }
+      waitUntil("a first frame to lift the shutter", BUDGET_MILLIS) { !state.coverSurface }
+      runOnUiThread { player.pause() }
+      Thread.sleep(COMPOSITED_MILLIS)
+
+      val box = onNodeWithTag(SURFACE).fetchSemanticsNode().boundsInWindow
+      val origin = IntArray(2).also { activity!!.window.decorView.getLocationOnScreen(it) }
+      val left = origin[0] + box.left.roundToInt()
+      val top = origin[1] + box.top.roundToInt() + INSET
+      val bottom = origin[1] + box.bottom.roundToInt() - INSET
+      val screen =
+        InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot().copy(
+          Bitmap.Config.ARGB_8888,
+          false,
+        )
+      val inside = screen.pixels(Rect(left + INSET, top, left + BOX.width - INSET, bottom))
+      val beside = screen.pixels(Rect(left + BOX.width + INSET, top, left + BOX.width + INSET + STRIP, bottom))
+      val besideArgb = BESIDE.toArgb()
+
+      withClue("the box itself shows no video, so the read proves nothing") {
+        (inside.maxOf(::luma) - inside.minOf(::luma)) shouldBeGreaterThan FLAT_SPREAD
+      }
+      val worst =
+        beside.maxOf { pixel ->
+          CHANNEL_SHIFTS.maxOf { shift -> abs(((pixel shr shift) and BYTE) - ((besideArgb shr shift) and BYTE)) }
+        }
+      withClue("$type showed the picture past its box, worst channel off by $worst") {
+        worst shouldBeLessThan BESIDE_TOLERANCE
+      }
     }
 
   @Test
@@ -209,7 +295,7 @@ class VideoSurfaceAndroidTest {
       lateinit var player: VideoPlayer
       lateinit var state: VideoSurfaceState
       setContent {
-        player = rememberFilmstripPlayer(filmstrip, composition)
+        player = rememberVideoPlayer(filmstrip, composition)
         state = rememberVideoSurfaceState(player)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
           Box(Modifier.pixelSize(BOX).testTag(SURFACE)) {
@@ -249,12 +335,16 @@ class VideoSurfaceAndroidTest {
     }
 
   private fun AndroidComposeUiTest<ComponentActivity>.videoPixels(): IntArray {
-    val window = activity?.window ?: fail("the host activity never started")
     val box = onNodeWithTag(SURFACE).fetchSemanticsNode().boundsInWindow
-    val video = videoRect(FIXTURE_FRAME, BOX.toCompose(), VideoContentScale.Fit).rounded()
-    val left = box.left.roundToInt() + (BOX.width - video.width) / 2 + INSET
-    val top = box.top.roundToInt() + (BOX.height - video.height) / 2 + INSET
-    val area = Rect(left, top, left + video.width - 2 * INSET, top + video.height - 2 * INSET)
+    val video = rectOf(FIXTURE_FRAME, ContentScale.Fit)
+    val left = box.left.roundToInt() + video.left.roundToInt() + INSET
+    val top = box.top.roundToInt() + video.top.roundToInt() + INSET
+    val size = video.size.rounded()
+    return windowPixels(Rect(left, top, left + size.width - 2 * INSET, top + size.height - 2 * INSET))
+  }
+
+  private fun AndroidComposeUiTest<ComponentActivity>.windowPixels(area: Rect): IntArray {
+    val window = activity?.window ?: fail("the host activity never started")
     val decor = window.decorView
     withClue("the surface lies outside the window, which is ${decor.width} by ${decor.height}") {
       Rect(0, 0, decor.width, decor.height).contains(area).shouldBeTrue()
@@ -279,6 +369,11 @@ class VideoSurfaceAndroidTest {
     }
   }
 
+  private fun Bitmap.pixels(area: Rect): IntArray =
+    IntArray(area.width() * area.height()).also {
+      getPixels(it, 0, area.width(), area.left, area.top, area.width(), area.height())
+    }
+
   private fun luma(color: Int): Int = CHANNEL_SHIFTS.sumOf { (color shr it) and BYTE } / CHANNEL_SHIFTS.size
 
   private fun AndroidComposeUiTest<ComponentActivity>.textureViews(): List<TextureView> {
@@ -286,11 +381,11 @@ class VideoSurfaceAndroidTest {
     return root.descendants().filterIsInstance<TextureView>().toList()
   }
 
-  private fun AndroidComposeUiTest<ComponentActivity>.showFakeSurface(contentScale: VideoContentScale) {
+  private fun AndroidComposeUiTest<ComponentActivity>.showFakeSurface(contentScale: ContentScale) {
     val engine = RecordingEngine()
     val filmstrip = filmstripWith(ViewTargetEngine(engine))
     setContent {
-      val player = rememberFilmstripPlayer(filmstrip, testComposition("surface.mp4"))
+      val player = rememberVideoPlayer(filmstrip, testComposition("surface.mp4"))
       VideoSurface(player, Modifier.pixelSize(BOX).testTag(SURFACE), contentScale)
     }
     engine.reportPreviewInfo(previewInfo(OUTPUT))
@@ -318,13 +413,21 @@ class VideoSurfaceAndroidTest {
 
   private fun View.size(): IntSize = IntSize(width, height)
 
-  private fun expectedSize(contentScale: VideoContentScale): IntSize =
-    videoRect(OUTPUT, BOX.toCompose(), contentScale).rounded()
+  private fun expectedSize(
+    contentScale: ContentScale,
+    alignment: Alignment = Alignment.Center,
+  ): IntSize = rectOf(OUTPUT, contentScale, alignment).size.rounded()
 
-  private fun IntSize.shouldBeCentred(size: IntSize) {
-    width.toFloat() shouldBe ((BOX.width - size.width) / 2f plusOrMinus HALF_PIXEL)
-    height.toFloat() shouldBe ((BOX.height - size.height) / 2f plusOrMinus HALF_PIXEL)
-  }
+  private fun expectedOffset(
+    contentScale: ContentScale,
+    alignment: Alignment = Alignment.Center,
+  ): IntSize = rectOf(OUTPUT, contentScale, alignment).topLeft.let { IntSize(it.x.roundToInt(), it.y.roundToInt()) }
+
+  private fun rectOf(
+    source: Size,
+    contentScale: ContentScale,
+    alignment: Alignment = Alignment.Center,
+  ): ComposeRect = videoContentRect(source, BOX.toCompose(), contentScale, alignment, LayoutDirection.Ltr)
 
   private fun ComposeSize.rounded(): IntSize = IntSize(width.roundToInt(), height.roundToInt())
 
@@ -353,32 +456,18 @@ class VideoSurfaceAndroidTest {
     return Composition(listOf(Track(listOf(clip))))
   }
 
-  private class ViewTargetEngine(
-    engine: RecordingEngine,
-  ) : PlayerEngine by engine,
-    Media3ViewTarget {
-    override fun attachSurfaceView(view: SurfaceView) = Unit
-
-    override fun attachTextureView(view: TextureView) = Unit
-
-    override fun detachView(view: View) = Unit
-
-    override fun observeStill(onStill: (Bitmap?) -> Unit): Cancellable {
-      onStill(null)
-      return Cancellable { }
-    }
-  }
-
   private companion object {
     const val SURFACE = "surface"
     const val FIXTURE = "android_export_a.mp4"
     const val BUDGET_MILLIS = 30_000L
-    const val HALF_PIXEL = 0.5f
 
     const val HALF = 0.5f
     const val BYTE = 0xFF
     val CHANNEL_SHIFTS = listOf(16, 8, 0)
     const val INSET = 4
+    const val STRIP = 96
+    const val BESIDE_TOLERANCE = 16
+    val BESIDE = Color(0xFFFF00FF)
 
     const val COMPOSITED_MILLIS = 700L
 

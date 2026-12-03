@@ -171,6 +171,24 @@ public class PlayerConfig(
 }
 
 /**
+ * Sends [next] to this player, one setter call for each field that differs from [previous].
+ *
+ * A null [previous] sends every field. Each field of [PlayerConfig] is forwarded here and nowhere else, so a field
+ * added to the config gains its setter call in this function.
+ *
+ * @param next The config the player should now follow.
+ * @param previous The config the player already follows, or null when nothing has been sent.
+ */
+@InternalFilmstripApi
+public fun VideoPlayer.applyConfig(
+  next: PlayerConfig,
+  previous: PlayerConfig?,
+) {
+  if (previous == null || next.qualityPolicy != previous.qualityPolicy) setQualityPolicy(next.qualityPolicy)
+  if (previous == null || next.exportSpec != previous.exportSpec) setExportSpec(next.exportSpec)
+}
+
+/**
  * What to load, and how.
  *
  * @property composition The composition to present.

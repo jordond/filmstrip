@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.VideoSurface
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
 import dev.jordond.filmstrip.sample.ui.Tokens
 
 @Composable
@@ -26,7 +26,7 @@ internal fun TryScreen(
     if (source != null) {
       key(state.attempt) {
         val opening = remember(source) { beachEdit(source, state.steps) }
-        val player = rememberFilmstripPlayer(filmstrip, opening)
+        val player = rememberVideoPlayer(filmstrip, opening)
         LaunchedEffect(player) { engine.watch(player) }
         VideoSurface(player, Modifier.fillMaxSize())
       }

@@ -1,160 +1,89 @@
 package dev.jordond.filmstrip.compose
 
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.LayoutDirection
 import dev.jordond.filmstrip.geometry.Size
-import io.kotest.matchers.comparables.shouldBeLessThan
-import io.kotest.matchers.doubles.shouldBeWithinPercentageOf
 import io.kotest.matchers.shouldBe
-import kotlin.math.absoluteValue
+import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 import androidx.compose.ui.geometry.Size as ComposeSize
 
 class VideoRectTest {
   @Test
-  fun fitLeavesBarsOnTheAxisWithRoomToSpare() {
-    val wide = videoRect(OUTPUT, ComposeSize(1000f, 1000f), VideoContentScale.Fit)
-
-    wide.width shouldBe 1000f
-    wide.height shouldBe 1000f / OUTPUT.aspect
+  fun `fit letterboxes a wide picture in a square box, centred`() {
+    rect(ComposeSize(1000f, 1000f), ContentScale.Fit) shouldBe Rect(Offset(0f, 250f), ComposeSize(1000f, 500f))
   }
 
   @Test
-  fun fitMatchesTheHeightWhenTheSpaceIsWiderThanTheVideo() {
-    val tall = videoRect(OUTPUT, ComposeSize(4000f, 500f), VideoContentScale.Fit)
-
-    tall.height shouldBe 500f
-    tall.width shouldBe 500f * OUTPUT.aspect
+  fun `crop at top start overflows to the end and keeps the origin`() {
+    rect(ComposeSize(1000f, 1000f), ContentScale.Crop, Alignment.TopStart) shouldBe
+      Rect(Offset.Zero, ComposeSize(2000f, 1000f))
   }
 
   @Test
-  fun cropCoversBothAxesAndOverflowsOne() {
-    val square = videoRect(OUTPUT, ComposeSize(1000f, 1000f), VideoContentScale.Crop)
-
-    square.height shouldBe 1000f
-    square.width shouldBe 1000f * OUTPUT.aspect
+  fun `crop centred overflows both sides equally`() {
+    rect(ComposeSize(1000f, 1000f), ContentScale.Crop) shouldBe Rect(Offset(-500f, 0f), ComposeSize(2000f, 1000f))
   }
 
   @Test
-  fun cropOverflowsTheOtherAxisWhenTheSpaceIsTheWideOne() {
-    val wide = videoRect(OUTPUT, ComposeSize(4000f, 500f), VideoContentScale.Crop)
-
-    wide.width shouldBe 4000f
-    wide.height shouldBe 4000f / OUTPUT.aspect
+  fun `fill width in a box taller than the picture matches the width and centres vertically`() {
+    rect(ComposeSize(400f, 800f), ContentScale.FillWidth) shouldBe Rect(Offset(0f, 300f), ComposeSize(400f, 200f))
   }
 
   @Test
-  fun stretchTakesEverythingItIsGiven() {
-    val available = ComposeSize(300f, 900f)
-
-    videoRect(OUTPUT, available, VideoContentScale.Stretch) shouldBe available
-  }
-
-  @Test
-  fun bothAspectPreservingScalesKeepTheOutputAspect() {
-    val available = ComposeSize(731f, 419f)
-
-    listOf(VideoContentScale.Fit, VideoContentScale.Crop).forEach { scale ->
-      val rect = videoRect(OUTPUT, available, scale)
-      (rect.width / rect.height).toDouble().shouldBeWithinPercentageOf(OUTPUT.aspect.toDouble(), TOLERANCE)
-    }
-  }
-
-  @Test
-  fun aSpaceWithNoAreaGetsNoRectangle() {
-    videoRect(OUTPUT, ComposeSize(0f, 500f), VideoContentScale.Fit) shouldBe ComposeSize.Zero
-    videoRect(OUTPUT, ComposeSize(500f, 0f), VideoContentScale.Fit) shouldBe ComposeSize.Zero
-  }
-
-  @Test
-  fun anUnreportedOutputSizeFillsTheSpace() {
-    val available = ComposeSize(300f, 900f)
-
-    videoRect(Size(0, 0), available, VideoContentScale.Fit) shouldBe available
-    videoRect(Size(0, 0), available, VideoContentScale.Crop) shouldBe available
-  }
-
-  @Test
-  fun cropAgreesWithFitWhenHeightIsUnbounded() {
-    val available = ComposeSize(1000f, Float.POSITIVE_INFINITY)
-
-    val fit = videoRect(OUTPUT, available, VideoContentScale.Fit)
-    val crop = videoRect(OUTPUT, available, VideoContentScale.Crop)
-
-    fit shouldBe ComposeSize(1000f, 1000f / OUTPUT.aspect)
-    crop shouldBe fit
-  }
-
-  @Test
-  fun cropAgreesWithFitWhenWidthIsUnbounded() {
-    val available = ComposeSize(Float.POSITIVE_INFINITY, 500f)
-
-    val fit = videoRect(OUTPUT, available, VideoContentScale.Fit)
-    val crop = videoRect(OUTPUT, available, VideoContentScale.Crop)
-
-    fit shouldBe ComposeSize(500f * OUTPUT.aspect, 500f)
-    crop shouldBe fit
-  }
-
-  @Test
-  fun pillarboxedContentIsCentredWithBarsLeftAndRight() {
-    val available = ComposeSize(4000f, 500f)
-    val rect = videoContentRect(OUTPUT, available, VideoContentScale.Fit)
-
-    val expectedHeight = 500f
-    val expectedWidth = expectedHeight * OUTPUT.aspect
-    val expectedBar = (available.width - expectedWidth) / 2f
-
-    rect.left shouldBe expectedBar
-    rect.top shouldBe 0f
-    (rect.width - expectedWidth).absoluteValue shouldBeLessThan PIXEL_TOLERANCE
-    rect.height shouldBe expectedHeight
-  }
-
-  @Test
-  fun letterboxedContentIsCentredWithBarsTopAndBottom() {
+  fun `inside keeps a picture smaller than the box at its own size, where fit and crop both grow it`() {
     val available = ComposeSize(1000f, 1000f)
-    val rect = videoContentRect(OUTPUT, available, VideoContentScale.Fit)
+    val inside = rect(available, ContentScale.Inside)
 
-    val expectedWidth = 1000f
-    val expectedHeight = expectedWidth / OUTPUT.aspect
-    val expectedBar = (available.height - expectedHeight) / 2f
-
-    rect.left shouldBe 0f
-    rect.top shouldBe expectedBar
-    rect.width shouldBe expectedWidth
-    (rect.height - expectedHeight).absoluteValue shouldBeLessThan PIXEL_TOLERANCE
+    inside shouldBe Rect(Offset(400f, 450f), ComposeSize(200f, 100f))
+    inside shouldNotBe rect(available, ContentScale.Fit)
+    inside shouldNotBe rect(available, ContentScale.Crop)
   }
 
   @Test
-  fun cropOverflowsSymmetricallyOnBothSides() {
-    val available = ComposeSize(4000f, 500f)
-    val rect = videoContentRect(OUTPUT, available, VideoContentScale.Crop)
+  fun `bottom end reads end as left under rtl`() {
+    val available = ComposeSize(1000f, 1000f)
 
-    val expectedWidth = 4000f
-    val expectedHeight = expectedWidth / OUTPUT.aspect
-    val expectedOverflow = (available.height - expectedHeight) / 2f
-
-    rect.left shouldBe 0f
-    rect.top shouldBe expectedOverflow
-    rect.width shouldBe expectedWidth
-    (rect.height - expectedHeight).absoluteValue shouldBeLessThan PIXEL_TOLERANCE
+    rect(available, ContentScale.Inside, Alignment.BottomEnd, LayoutDirection.Rtl).topLeft shouldBe Offset(0f, 900f)
+    rect(available, ContentScale.Inside, Alignment.BottomEnd, LayoutDirection.Ltr).topLeft shouldBe Offset(800f, 900f)
   }
 
   @Test
-  fun stretchFillsAvailableExactlyWithNoOffset() {
-    val available = ComposeSize(731f, 419f)
-    val rect = videoContentRect(OUTPUT, available, VideoContentScale.Stretch)
-
-    rect.left shouldBe 0f
-    rect.top shouldBe 0f
-    rect.width shouldBe available.width
-    rect.height shouldBe available.height
+  fun `fill bounds stretches to the box`() {
+    rect(ComposeSize(300f, 700f), ContentScale.FillBounds) shouldBe Rect(Offset.Zero, ComposeSize(300f, 700f))
   }
+
+  @Test
+  fun `a box with no area holds no picture`() {
+    rect(ComposeSize(0f, 500f), ContentScale.Fit) shouldBe Rect.Zero
+    rect(ComposeSize(500f, 0f), ContentScale.Crop) shouldBe Rect.Zero
+  }
+
+  @Test
+  fun `a source with no size yet fills the box`() {
+    val available = ComposeSize(300f, 200f)
+
+    videoContentRect(Size(0, 0), available, ContentScale.Crop, Alignment.Center, LayoutDirection.Ltr) shouldBe
+      Rect(Offset.Zero, available)
+  }
+
+  @Test
+  fun `an infinite side is measured as fit from the origin`() {
+    rect(ComposeSize(400f, Float.POSITIVE_INFINITY), ContentScale.Crop) shouldBe
+      Rect(Offset.Zero, ComposeSize(400f, 200f))
+  }
+
+  private fun rect(
+    available: ComposeSize,
+    contentScale: ContentScale,
+    alignment: Alignment = Alignment.Center,
+    layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+  ): Rect = videoContentRect(SOURCE, available, contentScale, alignment, layoutDirection)
 
   private companion object {
-    val OUTPUT = Size(1920, 1080)
-
-    const val TOLERANCE = 0.01
-
-    const val PIXEL_TOLERANCE = 0.01f
+    val SOURCE = Size(200, 100)
   }
 }

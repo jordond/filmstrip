@@ -79,6 +79,18 @@ public object PlayheadDefaults {
 /**
  * Follows [player]'s playhead and the length of what it is playing.
  *
+ * Reads the playhead every [PlayheadDefaults.Tick].
+ *
+ * @param player The player to follow.
+ * @return State keyed to [player], the same instance across recompositions.
+ */
+@Composable
+public fun rememberPlayheadState(player: VideoPlayer): PlayheadState =
+  rememberPlayheadState(player, PlayheadDefaults.Tick)
+
+/**
+ * Follows [player]'s playhead and the length of what it is playing, read every [tick].
+ *
  * @param player The player to follow.
  * @param tick How often the playhead is read.
  * @return State keyed to [player], the same instance across recompositions.
@@ -86,7 +98,7 @@ public object PlayheadDefaults {
 @Composable
 public fun rememberPlayheadState(
   player: VideoPlayer,
-  tick: Duration = PlayheadDefaults.Tick,
+  tick: Duration,
 ): PlayheadState {
   val state = remember(player) { PlayheadState() }
 

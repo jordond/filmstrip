@@ -71,7 +71,7 @@ internal fun TestElement(
   animation: OverlayAnimation? = null,
   content: @Composable () -> Unit,
 ) {
-  val recording = state.rememberRecording(transform, opacity, visibleDuring, animation)
+  val recording = state.rememberRecording(transform, OverlayPresentation(opacity, visibleDuring, animation))
   val constraints = state.canvas.constraintsFor(output)
   Layout(
     content = {

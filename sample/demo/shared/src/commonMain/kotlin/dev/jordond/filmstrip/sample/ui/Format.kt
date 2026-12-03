@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.sample.ui
 
-import dev.jordond.filmstrip.compose.ui.FilmstripTimelineDefaults
+import dev.jordond.filmstrip.compose.ui.TimelineDefaults
 import dev.jordond.filmstrip.media.FrameRate
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 public fun Duration.asClock(): String =
-  FilmstripTimelineDefaults.clockLabel(this, if (this >= 1.hours) 1.seconds else 100.milliseconds)
+  TimelineDefaults.clockLabel(this, if (this >= 1.hours) 1.seconds else 100.milliseconds)
 
 public fun timecode(
   seconds: Double,

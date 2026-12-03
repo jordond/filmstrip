@@ -1,10 +1,9 @@
 package dev.jordond.filmstrip.compose
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.RememberObserver
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import dev.jordond.filmstrip.player.VideoPlayer
 
 /**
@@ -20,13 +19,24 @@ import dev.jordond.filmstrip.player.VideoPlayer
  * attached the surface letterboxes instead of stretching, so a container with the wrong ratio turns
  * mostly black. The output size is on the player's preview info.
  *
+ * [contentScale] and [alignment] place the picture the way they place an `Image`'s bitmap, through
+ * [videoContentRect], and the surface clips whatever runs past its bounds. This is a view-level fit. It writes no
+ * bars or crop into an export, so express an output frame with a crop in the composition rather than with this.
+ *
  * [type] picks the kind of view the video is drawn into on Android, and changes nothing anywhere else.
+ *
+ * @param player The player whose output is shown.
+ * @param modifier The modifier applied to the surface's box.
+ * @param contentScale How the picture fills the box.
+ * @param alignment Where the picture sits in the box when it does not fill it exactly.
+ * @param type The kind of view the picture is drawn into on Android.
  */
 @Composable
 public expect fun VideoSurface(
   player: VideoPlayer,
   modifier: Modifier = Modifier,
-  contentScale: VideoContentScale = VideoContentScale.Fit,
+  contentScale: ContentScale = ContentScale.Fit,
+  alignment: Alignment = Alignment.Center,
   type: VideoSurfaceType = VideoSurfaceType.Default,
 )
 
@@ -38,7 +48,7 @@ public expect fun VideoSurface(
 public enum class VideoSurfaceType {
   /**
    * The platform's own video surface. On Android a `SurfaceView`, which shows HDR and costs no extra copy, and which
-   * the UI layer cannot clip, fade or transform.
+   * stays inside its box but cannot be given a clip shape, faded or transformed by the UI layer.
    */
   Default,
 
@@ -48,52 +58,4 @@ public enum class VideoSurfaceType {
    * every frame is copied once more on its way to the screen.
    */
   Texture,
-}
-
-/**
- * How the video rectangle fills the space [VideoSurface] is given.
- *
- * This is a view-level fit. Letterboxing here produces no pixels, while letterboxing in the
- * composition writes real bars into the file, so express an output frame with a crop rather than
- * with this.
- */
-public enum class VideoContentScale {
-  /**
-   * Fit inside, preserving aspect. Bars appear in the view, not in the output.
-   */
-  Fit,
-
-  /**
-   * Fill and crop the overflow, preserving aspect.
-   */
-  Crop,
-
-  /**
-   * Stretch to fill, distorting.
-   */
-  Stretch,
-}
-
-/**
- * Remembers a player from [factory] and closes it when this leaves composition.
- *
- * `remember` survives recomposition but not a configuration change, so every rotation tears the
- * player down and rebuilds it. Hoist the player into something that outlives the screen for
- * anything longer-lived than a throwaway preview.
- *
- * @return The remembered player, the same instance across recompositions.
- */
-@Composable
-public fun rememberVideoPlayer(factory: () -> VideoPlayer): VideoPlayer =
-  remember { ClosingPlayerHolder(factory()) }.player
-
-@Stable
-internal class ClosingPlayerHolder(
-  val player: VideoPlayer,
-) : RememberObserver {
-  override fun onAbandoned(): Unit = player.close()
-
-  override fun onForgotten(): Unit = player.close()
-
-  override fun onRemembered(): Unit = Unit
 }
