@@ -8,6 +8,8 @@ import dev.jordond.filmstrip.effect.WINDOW_CLOCK
 import dev.jordond.filmstrip.internal.ratioText
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.NEAREST_FRAME_TIE
+import dev.jordond.filmstrip.transform.internal.SpeedStep
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.holdsNoFrame
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -29,7 +31,7 @@ internal fun ResolvedClip.readAt(frameRate: FrameRate): List<FilterNode> {
       "end" to formatSeconds(window.end.seconds()),
     )
   if (!retimes(frameRate)) return listOf(trim, RESTART_PTS)
-  return listOf(trim) + retimedNodes(start, steadyFactor, frameRate, sourceRateOr(frameRate), spanLead(frameRate))
+  return listOf(trim) + retimedNodes(start, speed, frameRate, sourceRateOr(frameRate), spanLead(frameRate))
 }
 
 internal class ReadWindow(
@@ -52,29 +54,53 @@ internal fun ResolvedClip.retimes(frameRate: FrameRate): Boolean =
 
 internal fun retimedNodes(
   trimStart: Duration,
-  speed: Double,
+  speed: SpeedSteps,
   frameRate: FrameRate,
   sourceRate: Double,
   spanLead: Duration,
 ): List<FilterNode> {
-  val nearest = (TICKS_PER_SLOT - TICKS_PER_SLOT * frameRate.toDouble() / (sourceRate * speed)) / 2
-  val shift = (nearest + spanLead.seconds() * frameRate.toDouble() * TICKS_PER_SLOT).roundToLong()
-  val opens = formatSeconds(trimStart.seconds())
-  val tie = formatSeconds(NEAREST_FRAME_TIE.seconds())
-  val clock = "trunc((PTS-$opens/TB+$tie/TB)/$speed)+($shift)-round($WINDOW_CLOCK/TB)"
+  val lead = spanLead.seconds() * frameRate.toDouble() * TICKS_PER_SLOT
+  val nearest = { factor: Double ->
+    (TICKS_PER_SLOT - TICKS_PER_SLOT * frameRate.toDouble() / (sourceRate * factor)) / 2
+  }
+  val read = "PTS-${formatSeconds(trimStart.seconds())}/TB+${formatSeconds(NEAREST_FRAME_TIE.seconds())}/TB"
+  val factor = speed.constantFactor
+  val clock =
+    if (factor != null) {
+      "trunc(($read)/$factor)+(${(nearest(factor) + lead).roundToLong()})-round($WINDOW_CLOCK/TB)"
+    } else {
+      val half = formatSeconds(0.5 / sourceRate)
+      val shift = (TICKS_PER_SLOT / 2.0 + lead).roundToLong()
+      "st(0,$read-$half/TB);trunc(${steppedClock(speed.steps, frameRate)})+($shift)-round($WINDOW_CLOCK/TB)"
+    }
+  val endShift = (nearest(speed.steps.last().factor) + lead).roundToLong()
   return buildList {
     add(FilterNode("settb", "expr" to "${frameRate.denominator}/${frameRate.numerator.toLong() * TICKS_PER_SLOT}"))
     add(FilterNode("setpts", "expr" to clock))
     add(FilterNode("fps", "fps" to frameRate.ratioText, "start_time" to "0"))
-    if (shift < 0) add(FilterNode("tpad", "stop_mode" to "clone", "stop" to (-shift / TICKS_PER_SLOT + 1).toString()))
+    if (endShift < 0) {
+      add(FilterNode("tpad", "stop_mode" to "clone", "stop" to (-endShift / TICKS_PER_SLOT + 1).toString()))
+    }
     add(FilterNode("settb", "expr" to "1/$LIVE_STAMP_BASE"))
   }
 }
 
-private const val TICKS_PER_SLOT = 1_000
+private fun steppedClock(
+  steps: List<SpeedStep>,
+  frameRate: FrameRate,
+): String {
+  if (steps.size == 1) {
+    val step = steps.single()
+    val opens = step.outputFrom.seconds() * frameRate.toDouble() * TICKS_PER_SLOT
+    return "($opens+(ld(0)-${formatSeconds(step.sourceFrom.seconds())}/TB)/${step.factor})"
+  }
+  val middle = steps.size / 2
+  val join = formatSeconds(steps[middle].sourceFrom.seconds())
+  return "if(lt(ld(0),$join/TB),${steppedClock(steps.subList(0, middle), frameRate)}," +
+    "${steppedClock(steps.subList(middle, steps.size), frameRate)})"
+}
 
-internal val ResolvedClip.steadyFactor: Double
-  get() = checkNotNull(speed.constantFactor) { "ffmpeg lays one factor a clip." }
+private const val TICKS_PER_SLOT = 1_000
 
 internal fun ResolvedClip.spanLead(frameRate: FrameRate): Duration = span.start - readClockOrigin(frameRate)
 

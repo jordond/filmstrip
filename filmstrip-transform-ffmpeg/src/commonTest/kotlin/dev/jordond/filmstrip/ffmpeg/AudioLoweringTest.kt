@@ -5,6 +5,8 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
@@ -30,6 +32,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.GainSegment
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -37,7 +40,11 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.speedStepsOf
 import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
+import io.kotest.matchers.doubles.plusOrMinus
+import io.kotest.matchers.doubles.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -208,6 +215,33 @@ class AudioLoweringTest {
   }
 
   @Test
+  fun `a ramped clip stretches each step on its own and crossfades the joins`() {
+    val ramp = ClipSpeed.Ramp(listOf(SpeedPoint(Duration.ZERO, 1.0), SpeedPoint(2.seconds, 0.4)))
+    val steps = speedStepsOf(ramp, Duration.ZERO, 2.seconds, FrameRate.of(30))
+    val lowered = lower(track(TrackContent.AudioAndVideo, clip(2.seconds, steps = steps)), steps.outputLength)
+    val chains = lowered.graph.split(";")
+    val samples = (steps.outputLength.toDouble(DurationUnit.SECONDS) * 48_000).roundToLong()
+
+    chains.single { it.startsWith("[a0c0r]asplit=") } shouldContain "asplit=${steps.steps.size}"
+    chains.count { "acrossfade=d=${formatSeconds(0.01)}" in it } shouldBe steps.steps.size - 1
+    chains.single { it.startsWith("[a0c0rx${steps.steps.size - 2}]") } shouldContain
+      "apad=whole_len=$samples,atrim=end_sample=$samples"
+    steps.steps.forEachIndexed { index, step ->
+      val chunk = chains.single { it.startsWith("[a0c0ri$index]") }
+      val tempos = Regex("atempo=tempo=([0-9.E-]+)").findAll(chunk).map { it.groupValues[1].toDouble() }.toList()
+      tempos shouldBe atempoStagesFor(step.factor)
+      val cut =
+        Regex(
+          "atrim=start=([0-9.]+):end=([0-9.]+),asetpts=expr=PTS-STARTPTS\\[",
+        ).find(chunk).shouldNotBeNull().groupValues
+      val joins = listOf(index > 0, index < steps.steps.lastIndex).count { it } * 0.005
+      (cut[2].toDouble() - cut[1].toDouble()) shouldBe
+        ((step.outputTo - step.outputFrom).toDouble(DurationUnit.SECONDS) + joins plusOrMinus 0.000_002)
+    }
+    steps.steps.minOf { it.factor } shouldBeLessThan 0.5
+  }
+
+  @Test
   fun `a clip at speed one takes no stretch`() {
     val lowered = lower(track(TrackContent.AudioAndVideo, clip(3.seconds)), 3.seconds)
 
@@ -321,6 +355,7 @@ class AudioLoweringTest {
     curve: ResolvedGain = ResolvedGain.constant(gain, Duration.ZERO, length),
     speed: Double = 1.0,
     effects: List<FilterNode> = emptyList(),
+    steps: SpeedSteps = steadySpeedSteps(speed, length),
   ): ResolvedClip =
     ResolvedClip(
       audioEffects = effects.asAudioEffects(),
@@ -352,9 +387,9 @@ class AudioLoweringTest {
       effects = emptyList(),
       gain = curve,
       startsAtKeyFrame = false,
-      span = TimeRange.of(Duration.ZERO, outputLengthOf(length, speed)),
+      span = TimeRange.of(Duration.ZERO, steps.outputLength),
       sourceIndex = 0,
-      speed = steadySpeedSteps(speed, length),
+      speed = steps,
     )
 
   private fun ResolvedClip.laidAt(at: Duration): ResolvedClip =
