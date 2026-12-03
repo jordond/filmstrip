@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.filekit.compose
 
 import androidx.compose.runtime.Composable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.media.MediaOutput
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitDialogException
@@ -11,6 +12,7 @@ import io.github.vinceglb.filekit.dialogs.FileKitDialogException
  * Takes the output an export reported, so a content uri destination reaches the sheet as the uri it
  * is.
  */
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface ShareLauncher {
   /**
    * Shares a file that is already resolved, such as one a picker or a saver handed back.

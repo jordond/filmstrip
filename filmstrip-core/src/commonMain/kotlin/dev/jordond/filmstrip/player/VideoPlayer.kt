@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import kotlinx.coroutines.flow.Flow
@@ -12,9 +13,13 @@ import kotlin.time.Duration
 /**
  * A player over a [Composition].
  *
- * Implemented by filmstrip, never by a consumer. State, events and the playhead come in a coroutine
- * form and a listener form, so a caller without coroutines loses nothing.
+ * State, events and the playhead come in a coroutine form and a listener form, so a caller without coroutines
+ * loses nothing.
+ *
+ * Callable from any thread. Commands apply in the order they were called, and every listener runs on the player's
+ * thread.
  */
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface VideoPlayer :
   PlayerTransport,
   AutoCloseable {
@@ -46,13 +51,14 @@ public interface VideoPlayer :
   public val readback: PreviewFrameReadback
 
   /**
-   * The platform player underneath, or null when no backend is attached.
+   * The engine this player drives, or null when no backend is attached.
    *
-   * An escape hatch, for attaching a platform surface without a platform type reaching this
-   * interface. Reading it is fine. Driving transport or lifecycle through it is not: the state
-   * machine here will not notice, and nothing recovers from the mismatch.
+   * A platform surface finds the engine it draws through here.
+   *
+   * @return The engine, or null.
    */
-  public val nativePlayer: Any?
+  @InternalFilmstripApi
+  public fun engine(): PlayerEngine?
 
   /**
    * Reads the playhead.
@@ -165,7 +171,10 @@ public interface VideoPlayer :
   ): Cancellable
 
   /**
-   * Releases every resource. Idempotent, and nothing may be called afterwards.
+   * Releases every resource. Idempotent.
+   *
+   * [state] reads [PlaybackStatus.Released] as soon as this returns. Afterwards both `setComposition` forms answer
+   * [SetCompositionResult.Superseded] at once, transport calls do nothing and no event is emitted.
    */
   override fun close()
 }

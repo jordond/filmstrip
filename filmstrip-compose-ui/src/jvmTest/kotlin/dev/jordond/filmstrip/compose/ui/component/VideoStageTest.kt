@@ -44,7 +44,10 @@ import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.player.VideoPlayer
+import dev.jordond.filmstrip.player.previewFrameReadback
 import io.kotest.matchers.comparables.shouldBeLessThan
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlin.math.absoluteValue
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -285,9 +288,9 @@ private class StageEngine(
 
   override val features: PlayerFeatures = PlayerFeatures(emptySet())
 
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
-  override val nativePlayer: Any? = null
+  override val commandDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
 
   override fun setComposition(
     request: SetCompositionRequest,

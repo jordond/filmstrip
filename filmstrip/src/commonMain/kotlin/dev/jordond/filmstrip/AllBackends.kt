@@ -20,7 +20,7 @@ import dev.jordond.filmstrip.player.playerBackend
  *
  * @return This builder.
  */
-public fun FilmstripBuilder.allBackends(): FilmstripBuilder = playerBackend().transformBackend()
+public fun FilmstripBuilder.allBackends(): FilmstripBuilder = playerBackend().exportBackend()
 
 /**
  * Registers the export backend for the current target.
@@ -30,6 +30,6 @@ public fun FilmstripBuilder.allBackends(): FilmstripBuilder = playerBackend().tr
  * `filmstrip-player` already brings that backend in, so a player consumer can register it without this artifact
  * through `media3Backend()`, `avFoundationBackend()`, `webCodecsBackend()` or `ffmpegBackend()`.
  */
-public fun FilmstripBuilder.transformBackend(): FilmstripBuilder = installDefaultTransform()
+public fun FilmstripBuilder.exportBackend(): FilmstripBuilder = installDefaultTransform()
 
 internal expect fun FilmstripBuilder.installDefaultTransform(): FilmstripBuilder

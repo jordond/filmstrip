@@ -48,6 +48,7 @@ class ErrorCodeTest {
       PlaybackError.VersionMismatch("a", "1", "2", M),
       PlaybackError.ToolchainMissing("ffmpeg", null, M),
       PlaybackError.ContextMissing(M),
+      PlaybackError.Released(M),
       PlaybackError.Underlying(null, M),
     )
 
@@ -125,6 +126,7 @@ class ErrorCodeTest {
       PlaybackError.VersionMismatch::class.java to "version_mismatch",
       PlaybackError.ToolchainMissing::class.java to "toolchain_missing",
       PlaybackError.ContextMissing::class.java to "context_missing",
+      PlaybackError.Released::class.java to "released",
       PlaybackError.Underlying::class.java to "underlying",
     )
 

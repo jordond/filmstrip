@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -10,6 +11,7 @@ import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackEventListener
 import dev.jordond.filmstrip.player.PlaybackStatus
+import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.PlayerFeatures
 import dev.jordond.filmstrip.player.PlayerPositionListener
 import dev.jordond.filmstrip.player.PlayerState
@@ -23,6 +25,7 @@ import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.player.VideoPlayer
+import dev.jordond.filmstrip.player.previewFrameReadback
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,8 +33,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
 
+@OptIn(FilmstripImplementation::class, ExperimentalAtomicApi::class)
 internal class MissingEnginePlayer(
   private val error: PlaybackError,
 ) : VideoPlayer {
@@ -40,6 +46,8 @@ internal class MissingEnginePlayer(
   private val _state =
     MutableStateFlow(PlayerState(PlaybackStatus.Error(error), false, false, false, null, shuttleRate = null))
   private val _previewInfo = MutableStateFlow(EMPTY_PREVIEW_INFO)
+  private val closed = AtomicBoolean(false)
+  private var stateListeners: List<PlayerStateListener> = emptyList()
   private val _events = MutableSharedFlow<PlaybackEvent>(replay = 0, extraBufferCapacity = 1)
 
   override val state: StateFlow<PlayerState> get() = _state
@@ -50,13 +58,13 @@ internal class MissingEnginePlayer(
 
   override val features: PlayerFeatures = PlayerFeatures(emptySet())
 
+  override fun engine(): PlayerEngine? = null
+
   override val readback: PreviewFrameReadback =
-    PreviewFrameReadback { _, callback ->
+    previewFrameReadback { _, callback ->
       callback.onReadback(ReadbackResult.Failure(error))
       Cancellable { }
     }
-
-  override val nativePlayer: Any? = null
 
   override fun currentPosition(): Duration = Duration.ZERO
 
@@ -66,13 +74,13 @@ internal class MissingEnginePlayer(
     composition: Composition,
     startAt: Duration?,
     playWhenReady: Boolean,
-  ): SetCompositionResult = SetCompositionResult.Failure(error)
+  ): SetCompositionResult = if (closed.load()) SetCompositionResult.Superseded else SetCompositionResult.Failure(error)
 
   override fun setComposition(
     request: SetCompositionRequest,
     callback: SetCompositionCallback,
   ): Cancellable {
-    callback.onResult(SetCompositionResult.Failure(error))
+    callback.onResult(if (closed.load()) SetCompositionResult.Superseded else SetCompositionResult.Failure(error))
     return Cancellable { }
   }
 
@@ -107,7 +115,9 @@ internal class MissingEnginePlayer(
 
   override fun addStateListener(listener: PlayerStateListener): Cancellable {
     listener.onStateChanged(_state.value)
-    return Cancellable { }
+    if (closed.load()) return Cancellable { }
+    stateListeners = stateListeners + listener
+    return Cancellable { stateListeners = stateListeners - listener }
   }
 
   override fun addEventListener(listener: PlaybackEventListener): Cancellable = Cancellable { }
@@ -120,7 +130,14 @@ internal class MissingEnginePlayer(
     return Cancellable { }
   }
 
-  override fun close(): Unit = Unit
+  override fun close() {
+    if (!closed.compareAndSet(expectedValue = false, newValue = true)) return
+    val released = PlayerState(PlaybackStatus.Released, false, false, false, null, shuttleRate = null)
+    _state.value = released
+    val told = stateListeners
+    stateListeners = emptyList()
+    told.forEach { it.onStateChanged(released) }
+  }
 
   private companion object {
     const val PLAYER_ARTIFACT = "dev.jordond.filmstrip:filmstrip-player"

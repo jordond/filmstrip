@@ -22,7 +22,7 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
  * asks for.
  *
  * On Android the application context comes from App Startup. Where App Startup is disabled or does
- * not run, such as a bare JVM test, install one with the Android-only `Filmstrip(context)` overload.
+ * not run, such as a bare JVM test, install one first with the Android-only `Filmstrip.installContext(context)`.
  *
  * @param block Registers components on the builder.
  * @return The configured instance.
@@ -115,14 +115,6 @@ public class FilmstripBuilder private constructor(
   }
 
   /**
-   * Registers components through a receiver lambda.
-   *
-   * @param block Registers components on the registry builder.
-   * @return This builder.
-   */
-  public fun components(block: ComponentRegistry.Builder.() -> Unit): FilmstripBuilder = step { registry.block() }
-
-  /**
    * Registers one effect resolver.
    *
    * @param resolver The resolver to register.
@@ -146,6 +138,7 @@ public class FilmstripBuilder private constructor(
    * @param factory The factory to register.
    * @return This builder.
    */
+  @InternalFilmstripApi
   public fun addPlayerEngineFactory(factory: PlayerEngineFactory): FilmstripBuilder =
     step { registry.addPlayerEngineFactory(factory) }
 

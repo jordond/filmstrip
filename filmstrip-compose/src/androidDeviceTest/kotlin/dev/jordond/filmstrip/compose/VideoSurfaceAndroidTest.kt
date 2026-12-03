@@ -31,19 +31,20 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
-import androidx.media3.common.SimpleBasePlayer
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
+import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.installContext
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.player.Media3ViewTarget
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
+import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.VideoPlayer
 import dev.jordond.filmstrip.player.playerBackend
 import dev.jordond.filmstrip.test.writeAtomically
@@ -115,8 +116,8 @@ class VideoSurfaceAndroidTest {
   @Test
   fun anUnboundedWidthSizesTheViewFromTheHeightAlone() =
     runAndroidComposeUiTest<ComponentActivity> {
-      val engine = RecordingEngine(nativePlayer = IdlePlayer())
-      val filmstrip = filmstripWith(engine)
+      val engine = RecordingEngine()
+      val filmstrip = filmstripWith(ViewTargetEngine(engine))
       var contentScale by mutableStateOf(VideoContentScale.Fit)
       setContent {
         val player = rememberFilmstripPlayer(filmstrip, testComposition("surface.mp4"))
@@ -139,7 +140,8 @@ class VideoSurfaceAndroidTest {
   @Test
   fun aMedia3PlayerRendersIntoTheSurfaceAndAgainOnceItReturns() =
     runAndroidComposeUiTest<ComponentActivity> {
-      val filmstrip = Filmstrip(context) { playerBackend() }
+      Filmstrip.installContext(context)
+      val filmstrip = Filmstrip { playerBackend() }
       val composition = fixtureComposition()
       val firstFrames = mutableListOf<PlaybackEvent>()
       var shown by mutableStateOf(true)
@@ -173,8 +175,8 @@ class VideoSurfaceAndroidTest {
   @Test
   fun aTextureLaysOutTheRectanglesTheDefaultDoes() =
     runAndroidComposeUiTest<ComponentActivity> {
-      val engine = RecordingEngine(nativePlayer = IdlePlayer())
-      val filmstrip = filmstripWith(engine)
+      val engine = RecordingEngine()
+      val filmstrip = filmstripWith(ViewTargetEngine(engine))
       var scale by mutableStateOf(VideoContentScale.Fit)
       setContent {
         val player = rememberFilmstripPlayer(filmstrip, testComposition("surface.mp4"))
@@ -200,7 +202,8 @@ class VideoSurfaceAndroidTest {
   @Test
   fun aComposableOverATextureBlendsWithTheVideo() =
     runAndroidComposeUiTest<ComponentActivity> {
-      val filmstrip = Filmstrip(context) { playerBackend() }
+      Filmstrip.installContext(context)
+      val filmstrip = Filmstrip { playerBackend() }
       val composition = fixtureComposition()
       var covered by mutableStateOf(false)
       lateinit var player: VideoPlayer
@@ -284,8 +287,8 @@ class VideoSurfaceAndroidTest {
   }
 
   private fun AndroidComposeUiTest<ComponentActivity>.showFakeSurface(contentScale: VideoContentScale) {
-    val engine = RecordingEngine(nativePlayer = IdlePlayer())
-    val filmstrip = filmstripWith(engine)
+    val engine = RecordingEngine()
+    val filmstrip = filmstripWith(ViewTargetEngine(engine))
     setContent {
       val player = rememberFilmstripPlayer(filmstrip, testComposition("surface.mp4"))
       VideoSurface(player, Modifier.pixelSize(BOX).testTag(SURFACE), contentScale)
@@ -350,10 +353,20 @@ class VideoSurfaceAndroidTest {
     return Composition(listOf(Track(listOf(clip))))
   }
 
-  private class IdlePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
-    override fun getState(): State = State.Builder().build()
+  private class ViewTargetEngine(
+    engine: RecordingEngine,
+  ) : PlayerEngine by engine,
+    Media3ViewTarget {
+    override fun attachSurfaceView(view: SurfaceView) = Unit
 
-    override fun handleRelease(): ListenableFuture<*> = Futures.immediateVoidFuture()
+    override fun attachTextureView(view: TextureView) = Unit
+
+    override fun detachView(view: View) = Unit
+
+    override fun observeStill(onStill: (Bitmap?) -> Unit): Cancellable {
+      onStill(null)
+      return Cancellable { }
+    }
   }
 
   private companion object {

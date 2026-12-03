@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
+import dev.jordond.filmstrip.player.AvLayerTarget
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -60,7 +61,8 @@ internal class AvPlayerEngine(
   private val muted: Boolean = false,
   private val lower: suspend (PreviewPlan) -> AvComposition = { it.resolved.toPreviewComposition() },
   private val itemOf: (AvComposition) -> AVPlayerItem = ::previewItem,
-) : PlannedPlayerEngine<PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner) {
+) : PlannedPlayerEngine<PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner),
+  AvLayerTarget {
   private val player = AVPlayer().apply { setMuted(muted) }
 
   /**
@@ -217,10 +219,7 @@ internal class AvPlayerEngine(
   val hdrReadback: HdrPreviewReadback =
     AvHdrReadback(composition = { lowered }, frameRate = { plan?.resolved?.frameRate })
 
-  override val nativePlayer: Any get() = player
-
   init {
-    registerEngine(player, this)
     observers.observePlayer()
   }
 
@@ -301,7 +300,6 @@ internal class AvPlayerEngine(
   }
 
   override fun onRelease() {
-    registerEngine(player, null)
     pending.supersede()
     transport.release()
     loop.dispose()
@@ -336,20 +334,18 @@ internal class AvPlayerEngine(
     range?.start?.takeIf { readPosition() < it }?.let { seekTo(it, SeekAccuracy.Exact) }
   }
 
-  /**
-   * Watches [layer] for the moment it starts showing this player's pixels.
-   *
-   * A surface calls this with the layer it draws into, and [PlaybackEvent.FirstFrameRendered] is emitted off it.
-   */
-  fun attachSurfaceLayer(layer: AVPlayerLayer) {
-    scope.launch { observeSurfaceLayer(layer) }
+  override fun attachSurfaceLayer(layer: AVPlayerLayer) {
+    scope.launch {
+      layer.player = player
+      observeSurfaceLayer(layer)
+    }
   }
 
-  /**
-   * Stops watching [layer], leaving a layer another surface has since attached alone.
-   */
-  fun detachSurfaceLayer(layer: AVPlayerLayer) {
-    scope.launch { if (observers.surfaceLayer == layer) observeSurfaceLayer(null) }
+  override fun detachSurfaceLayer(layer: AVPlayerLayer) {
+    scope.launch {
+      if (layer.player == player) layer.player = null
+      if (observers.surfaceLayer == layer) observeSurfaceLayer(null)
+    }
   }
 
   private fun observeSurfaceLayer(layer: AVPlayerLayer?) {

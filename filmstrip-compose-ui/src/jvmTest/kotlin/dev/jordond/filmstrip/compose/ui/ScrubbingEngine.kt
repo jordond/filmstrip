@@ -23,9 +23,12 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.previewFrameReadback
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import java.awt.image.BufferedImage
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -45,9 +48,9 @@ internal class ScrubbingEngine : PlayerEngine {
 
   override val features: PlayerFeatures = PlayerFeatures(emptySet())
 
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
-  override val nativePlayer: Any? = null
+  override val commandDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
 
   override fun setComposition(
     request: SetCompositionRequest,

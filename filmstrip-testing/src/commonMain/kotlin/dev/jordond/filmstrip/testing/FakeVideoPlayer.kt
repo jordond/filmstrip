@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.testing
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
@@ -34,6 +35,7 @@ import kotlin.time.Duration.Companion.seconds
  * It does not loop a loop range, decode, or draw, and [VideoPlayer.readback] never answers. A playback range bounds a
  * shuttle and nothing else, so normal playback runs to the duration. Both ranges are kept in [calls].
  */
+@OptIn(FilmstripImplementation::class)
 public class FakeVideoPlayer private constructor(
   private val engine: FakePlayerEngine,
   private val player: VideoPlayer,

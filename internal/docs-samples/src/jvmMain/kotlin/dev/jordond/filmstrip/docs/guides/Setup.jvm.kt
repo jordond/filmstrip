@@ -2,7 +2,7 @@ package dev.jordond.filmstrip.docs.guides
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
-import dev.jordond.filmstrip.ffmpeg.bundled.ffmpegBundled
+import dev.jordond.filmstrip.ffmpeg.bundled.ffmpegBundledBackend
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
 
 internal fun setupFfmpeg(): Filmstrip {
@@ -25,7 +25,7 @@ internal fun setupFfmpegBundled(): Filmstrip {
   val filmstrip =
     Filmstrip {
       autoRegister(false)
-      ffmpegBundled()
+      ffmpegBundledBackend()
     }
   // endregion
   return filmstrip

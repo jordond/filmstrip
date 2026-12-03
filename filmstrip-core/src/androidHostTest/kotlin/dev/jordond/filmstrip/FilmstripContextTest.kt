@@ -2,6 +2,7 @@ package dev.jordond.filmstrip
 
 import android.content.Context
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.every
 import io.mockk.mockk
@@ -50,12 +51,17 @@ class FilmstripContextTest {
   }
 
   @Test
-  fun `a builder made against a context installs its application context`() {
+  fun `installContext retains the application context`() {
     val application = applicationContext()
 
-    FilmstripBuilder(contextOf(application))
+    Filmstrip.installContext(contextOf(application))
 
     FilmstripContext.get() shouldBeSameInstanceAs application
+  }
+
+  @Test
+  fun `the missing context message names installContext`() {
+    FilmstripContext.MISSING_CONTEXT shouldContain "Filmstrip.installContext(context)"
   }
 
   private fun applicationContext(): Context = mockk<Context>().also { every { it.applicationContext } returns it }

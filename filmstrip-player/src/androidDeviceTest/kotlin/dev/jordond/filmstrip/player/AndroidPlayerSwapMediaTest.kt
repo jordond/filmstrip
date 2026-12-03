@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.player.contract.awaitFrame
 import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contract.cutInTwo
 import dev.jordond.filmstrip.player.contract.withEngine
+import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -48,7 +49,7 @@ class AndroidPlayerSwapMediaTest {
       withEngine(subject.engine) { recorder ->
         subject.engine.awaitComposition(plain).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val standing = subject.engine.nativePlayer
+        val standing = (subject.engine as Media3PlayerEngine).player
 
         subject.engine.setVolume(VOLUME)
         subject.engine.play()
@@ -59,8 +60,8 @@ class AndroidPlayerSwapMediaTest {
 
         val before = recorder.playheads.size
         subject.engine.awaitComposition(layered).shouldBeInstanceOf<SetCompositionResult.Success>()
-        awaitContract("the engine to build a new player") { subject.engine.nativePlayer !== standing }
-        val rebuilt = subject.engine.nativePlayer.shouldBeInstanceOf<CompositionPlayer>()
+        awaitContract("the engine to build a new player") { (subject.engine as Media3PlayerEngine).player !== standing }
+        val rebuilt = (subject.engine as Media3PlayerEngine).player.shouldBeInstanceOf<CompositionPlayer>()
 
         awaitContract("the playhead to advance on the new player") {
           val since = recorder.playheads.drop(before)
@@ -81,7 +82,7 @@ class AndroidPlayerSwapMediaTest {
       withEngine(subject.engine) { recorder ->
         subject.engine.awaitComposition(androidFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val standing = subject.engine.nativePlayer
+        val standing = (subject.engine as Media3PlayerEngine).player
 
         subject.engine.setVolume(VOLUME)
         subject.engine.play()
@@ -92,8 +93,8 @@ class AndroidPlayerSwapMediaTest {
 
         val before = recorder.playheads.size
         subject.engine.setExportSpec(ExportSpec(hdr = HdrMode.ToneMapToSdr))
-        awaitContract("the engine to build a new player") { subject.engine.nativePlayer !== standing }
-        val rebuilt = subject.engine.nativePlayer.shouldBeInstanceOf<CompositionPlayer>()
+        awaitContract("the engine to build a new player") { (subject.engine as Media3PlayerEngine).player !== standing }
+        val rebuilt = (subject.engine as Media3PlayerEngine).player.shouldBeInstanceOf<CompositionPlayer>()
         awaitContract("the playhead to advance on the new player") {
           val since = recorder.playheads.drop(before)
           since.size >= 2 && since.last() > since.first()
@@ -125,9 +126,9 @@ class AndroidPlayerSwapMediaTest {
         auto.maxOf { it.movedBySdHead() } shouldBeGreaterThan SD_TOLERANCE
 
         listOf(HdrMode.ToneMapToSdr, HdrMode.KeepHdr).forEach { mode ->
-          val standing = subject.engine.nativePlayer
+          val standing = (subject.engine as Media3PlayerEngine).player
           subject.engine.setExportSpec(ExportSpec(hdr = mode))
-          awaitContract("$mode to build a new player") { subject.engine.nativePlayer !== standing }
+          awaitContract("$mode to build a new player") { (subject.engine as Media3PlayerEngine).player !== standing }
           awaitContract("the new player to be presentable") { recorder.lastState.hasComposition }
 
           val read =

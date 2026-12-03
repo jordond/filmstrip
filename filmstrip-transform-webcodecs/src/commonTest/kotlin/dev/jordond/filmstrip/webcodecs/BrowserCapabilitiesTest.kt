@@ -157,7 +157,7 @@ class BrowserCapabilitiesTest {
 
       missing.artifact shouldBe
         filmstrip()
-          .components.backends
+          .backends
           .single()
           .artifact
     }

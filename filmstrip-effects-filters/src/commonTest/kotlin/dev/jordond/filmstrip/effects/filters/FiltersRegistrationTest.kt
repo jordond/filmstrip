@@ -11,7 +11,7 @@ import kotlin.test.assertSame
 class FiltersRegistrationTest {
   @Test
   fun `the catalogue registers itself`() {
-    val components = Filmstrip().components
+    val components = Filmstrip().components()
 
     components.effectResolvers.filterIsInstance<FilterEffectResolver>() shouldHaveSize 1
     components.audioEffectResolvers.filterIsInstance<FilterAudioEffectResolver>() shouldHaveSize 1
@@ -19,7 +19,7 @@ class FiltersRegistrationTest {
 
   @Test
   fun `an explicit call registers the catalogue once`() {
-    val components = Filmstrip { filters() }.components
+    val components = Filmstrip { filters() }.components()
 
     components.effectResolvers.filterIsInstance<FilterEffectResolver>() shouldHaveSize 1
     components.audioEffectResolvers.filterIsInstance<FilterAudioEffectResolver>() shouldHaveSize 1
@@ -27,7 +27,7 @@ class FiltersRegistrationTest {
 
   @Test
   fun `turning discovery off leaves the catalogue out`() {
-    val components = Filmstrip { autoRegister(false) }.components
+    val components = Filmstrip { autoRegister(false) }.components()
 
     components.effectResolvers.filterIsInstance<FilterEffectResolver>().shouldBeEmpty()
     components.audioEffectResolvers.filterIsInstance<FilterAudioEffectResolver>().shouldBeEmpty()
@@ -37,7 +37,7 @@ class FiltersRegistrationTest {
   fun `a resolver of the block's own goes ahead of the catalogue`() {
     val own = EffectResolver { _, _, _ -> null }
 
-    val resolvers = Filmstrip { addEffectResolver(own) }.components.effectResolvers
+    val resolvers = Filmstrip { addEffectResolver(own) }.components().effectResolvers
 
     assertSame(own, resolvers.first())
     resolvers.last().shouldBeInstanceOf<FilterEffectResolver>()

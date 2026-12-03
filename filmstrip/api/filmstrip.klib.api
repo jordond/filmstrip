@@ -7,4 +7,4 @@
 
 // Library unique name: <filmstrip-root:filmstrip>
 final fun (dev.jordond.filmstrip/FilmstripBuilder).dev.jordond.filmstrip/allBackends(): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/allBackends|allBackends@dev.jordond.filmstrip.FilmstripBuilder(){}[0]
-final fun (dev.jordond.filmstrip/FilmstripBuilder).dev.jordond.filmstrip/transformBackend(): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/transformBackend|transformBackend@dev.jordond.filmstrip.FilmstripBuilder(){}[0]
+final fun (dev.jordond.filmstrip/FilmstripBuilder).dev.jordond.filmstrip/exportBackend(): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/exportBackend|exportBackend@dev.jordond.filmstrip.FilmstripBuilder(){}[0]

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.filekit.compose
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.filekit.toPlatformFile
 import dev.jordond.filmstrip.media.MediaOutput
 import io.github.vinceglb.filekit.PlatformFile
@@ -23,6 +24,7 @@ public actual fun rememberShareLauncher(onError: (FileKitDialogException) -> Uni
   val launcher = rememberShareFileLauncher(onError = onError)
 
   return remember(launcher) {
+    @OptIn(FilmstripImplementation::class)
     object : ShareLauncher {
       override fun launch(file: PlatformFile) = launcher.launch(file)
 

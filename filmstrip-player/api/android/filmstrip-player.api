@@ -1,3 +1,8 @@
+public final class dev/jordond/filmstrip/player/Media3PreviewSurfaceKt {
+	public static final fun attachPreviewSurface (Ldev/jordond/filmstrip/player/VideoPlayer;Landroid/view/SurfaceView;)Ldev/jordond/filmstrip/Cancellable;
+	public static final fun attachPreviewSurface (Ldev/jordond/filmstrip/player/VideoPlayer;Landroid/view/TextureView;)Ldev/jordond/filmstrip/Cancellable;
+}
+
 public final class dev/jordond/filmstrip/player/PlayerBackendKt {
 	public static final fun playerBackend (Ldev/jordond/filmstrip/FilmstripBuilder;)Ldev/jordond/filmstrip/FilmstripBuilder;
 }

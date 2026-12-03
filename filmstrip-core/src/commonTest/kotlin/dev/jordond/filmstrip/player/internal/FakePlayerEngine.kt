@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.previewFrameReadback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -56,9 +57,7 @@ internal class FakePlayerEngine(
 
   override val features: PlayerFeatures = PlayerFeatures(claimed)
 
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
-
-  override val nativePlayer: Any? = null
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
   fun launchOnEngine(block: suspend () -> Unit): Job = scope.launch { block() }
 

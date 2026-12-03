@@ -63,7 +63,7 @@ class BundledFfmpegTest {
       val toolchain =
         toolchainOf {
           autoRegister(false)
-          ffmpegBundled()
+          ffmpegBundledBackend()
         }
 
       toolchain.getValue(DiagnosticEvent.Detail.FFMPEG) shouldStartWith Loader.getCacheDir().path

@@ -4,7 +4,9 @@ import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.diagnostics.reportExportFailure
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.effectsRevision
@@ -34,9 +36,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
 
+@OptIn(FilmstripImplementation::class)
 internal class DefaultFilmstrip(
-  override val components: ComponentRegistry,
+  private val components: ComponentRegistry,
 ) : Filmstrip {
+  override val backends: List<BackendInfo> get() = components.backends
+
+  override fun components(): ComponentRegistry = components
+
   private val prober: MediaProber by lazy { chainedProber(components) }
 
   private val exportEngine: ExportEngine? by lazy {

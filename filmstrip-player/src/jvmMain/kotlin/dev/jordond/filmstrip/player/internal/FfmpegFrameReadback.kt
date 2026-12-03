@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -44,6 +45,7 @@ internal suspend fun PreviewStream.failedExit(): FilmstripError? =
       it != 0
     }?.let { exitError(it) }
 
+@OptIn(FilmstripImplementation::class)
 internal class FfmpegFrameReadback(
   private val scope: CoroutineScope,
   private val planner: FfmpegPreviewPlanner,

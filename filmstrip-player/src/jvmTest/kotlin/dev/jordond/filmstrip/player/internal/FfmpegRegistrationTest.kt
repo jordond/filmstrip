@@ -40,7 +40,7 @@ class FfmpegRegistrationTest {
   @Test
   fun `a preview runs the toolchain its registration names`(): Unit =
     runBlocking {
-      val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = "/nonexistent/ffmpeg")) }.components
+      val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = "/nonexistent/ffmpeg")) }.components()
 
       FfmpegPreviewPlanner(components)
         .plan(jvmFixtureComposition(), PreviewQualityPolicy.Full, ExportSpec())
@@ -52,7 +52,7 @@ class FfmpegRegistrationTest {
   @Test
   fun `a preview runs the toolchain the block's ffmpeg config names`(): Unit =
     runBlocking {
-      val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = "/nonexistent/ffmpeg")) }.components
+      val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = "/nonexistent/ffmpeg")) }.components()
 
       FfmpegPreviewPlanner(components)
         .plan(jvmFixtureComposition(), PreviewQualityPolicy.Full, ExportSpec())

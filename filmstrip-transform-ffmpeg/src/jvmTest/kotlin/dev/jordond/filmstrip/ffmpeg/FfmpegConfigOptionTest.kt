@@ -12,14 +12,14 @@ import kotlin.test.Test
 class FfmpegConfigOptionTest {
   @Test
   fun `a discovered backend runs the config the block set`() {
-    val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = PATH)) }.components
+    val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = PATH)) }.components()
 
     components.configs() shouldBe listOf(FfmpegConfig(executablePath = PATH))
   }
 
   @Test
   fun `a discovered backend runs the default config when the block sets none`() {
-    Filmstrip().components.configs() shouldBe listOf(FfmpegConfig())
+    Filmstrip().components().configs() shouldBe listOf(FfmpegConfig())
   }
 
   @Test
@@ -28,7 +28,7 @@ class FfmpegConfigOptionTest {
       Filmstrip {
         ffmpegBackend()
         ffmpegBackend(FfmpegConfig(executablePath = PATH))
-      }.components
+      }.components()
 
     components.configs() shouldBe listOf(FfmpegConfig(executablePath = PATH))
   }
@@ -41,7 +41,7 @@ class FfmpegConfigOptionTest {
       Filmstrip {
         ffmpegBackend(FfmpegConfig(executablePath = PATH))
         ffmpegBackend(other)
-      }.components
+      }.components()
 
     components.exportEngineFactories shouldHaveSize 1
     components.configs() shouldBe listOf(other)
@@ -50,10 +50,10 @@ class FfmpegConfigOptionTest {
   @Test
   fun `an instance keeps the config it was built with when the builder sets another`() {
     val builder = FilmstripBuilder().ffmpegBackend(FfmpegConfig(executablePath = PATH))
-    val first = builder.build().components
+    val first = builder.build().components()
     builder.ffmpegBackend(FfmpegConfig(executablePath = OTHER_PATH))
 
-    val second = builder.build().components
+    val second = builder.build().components()
 
     first.configs() shouldBe listOf(FfmpegConfig(executablePath = PATH))
     second.configs() shouldBe listOf(FfmpegConfig(executablePath = OTHER_PATH))

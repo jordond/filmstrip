@@ -25,9 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.Player
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.player.Media3ViewTarget
 import dev.jordond.filmstrip.player.VideoPlayer
 import dev.jordond.filmstrip.player.attachPreviewSurface
 import dev.jordond.filmstrip.player.observePreviewStill
@@ -37,10 +37,9 @@ import androidx.compose.ui.geometry.Size as ComposeSize
 /**
  * Android renders into a `SurfaceView`, or into a `TextureView` when [type] asks for one.
  *
- * The view is handed to the engine behind [VideoPlayer.nativePlayer], which points its player at it
- * and reports back when it has pixels, which is what closes the shutter on [VideoSurfaceState]. A
- * player with no media3 backend under it has no platform player to attach, so this lays out an
- * empty box of the size it was given.
+ * The view is handed to the media3 engine behind the player, which points its player at it and reports back when it
+ * has pixels, which is what closes the shutter on [VideoSurfaceState]. A player with no media3 backend under it has
+ * nothing to draw into a view, so this lays out an empty box of the size it was given.
  *
  * A `SurfaceView` carries HDR and protected content but ignores the UI layer's clipping, alpha and
  * transforms, so the video draws under anything Compose puts over it rather than blending with it.
@@ -59,7 +58,7 @@ public actual fun VideoSurface(
   contentScale: VideoContentScale,
   type: VideoSurfaceType,
 ) {
-  if (player.nativePlayer !is Player) {
+  if (player.engine() !is Media3ViewTarget) {
     Box(modifier)
     return
   }

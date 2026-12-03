@@ -28,9 +28,11 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
  *   than in precedence order, because a bug report wants all of them.
  * @property diagnosticListeners Listeners that receive what the components learn while running.
  */
+@InternalFilmstripApi
 public class ComponentRegistry internal constructor(
   override val effectResolvers: List<EffectResolver>,
   override val audioEffectResolvers: List<AudioEffectResolver>,
+  @property:InternalFilmstripApi
   public val playerEngineFactories: List<PlayerEngineFactory>,
   public val thumbnailSourceFactories: List<ThumbnailSourceFactory>,
   @property:InternalFilmstripApi override val exportEngineFactories: List<ExportEngineFactory>,
@@ -62,6 +64,7 @@ public class ComponentRegistry internal constructor(
    * backend infos and listeners are appended.
    */
   @FilmstripDsl
+  @InternalFilmstripApi
   public class Builder {
     private val effectResolvers = mutableListOf<EffectResolver>()
     private val audioEffectResolvers = mutableListOf<AudioEffectResolver>()
@@ -105,6 +108,7 @@ public class ComponentRegistry internal constructor(
     /**
      * Registers a player engine factory, ahead of everything already registered.
      */
+    @InternalFilmstripApi
     public fun addPlayerEngineFactory(factory: PlayerEngineFactory): Builder =
       apply { playerEngineFactories.add(0, factory) }
 

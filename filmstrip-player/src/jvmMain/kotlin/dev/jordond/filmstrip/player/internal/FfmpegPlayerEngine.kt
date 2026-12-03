@@ -81,7 +81,6 @@ internal class FfmpegPlayerEngine(
    * Null. There is no desktop player object: the frames arrive on a pipe and a surface draws them
    * through [readback].
    */
-  override val nativePlayer: Any? = null
 
   private val frames: FfmpegFrameReadback =
     FfmpegFrameReadback(

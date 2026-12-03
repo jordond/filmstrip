@@ -170,7 +170,7 @@ internal val FIXTURE_SYNC_INTERVAL: Duration = 1.seconds
 
 internal val MID_GOP_POSITION: Duration = 700.milliseconds
 
-internal val CONTRACT_COMPONENTS: ComponentRegistry = Filmstrip { ffmpegBackend() }.components
+internal val CONTRACT_COMPONENTS: ComponentRegistry = Filmstrip { ffmpegBackend() }.components()
 
 internal fun runningPumps(): List<ProcessHandle> =
   ProcessHandle

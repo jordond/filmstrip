@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -257,7 +256,7 @@ class AndroidThumbnailContractMediaTest {
   fun aTileClosedByOneRunLeavesTheNextRunsPixelsReadable() =
     runTest(timeout = CHURN_TIMEOUT) {
       withContext(Dispatchers.Default) {
-        val filmstrip = Filmstrip(contractContext()) { playerBackend() }
+        val filmstrip = contractFilmstrip { playerBackend() }
         val composition = androidFixtureComposition(listOf(Brightness(DIM)))
 
         repeat(CHURN_ROUNDS) {

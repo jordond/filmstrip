@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.compose.ui
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Stable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.compose.ui.interaction.PlayheadFollow
 
 /**
@@ -49,12 +50,14 @@ import dev.jordond.filmstrip.compose.ui.interaction.PlayheadFollow
  * @property follow Whether the strip is keeping the playhead on screen.
  */
 @Stable
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface TimelineOverlayScope : BoxScope {
   public val timeline: TimelineState
 
   public val follow: PlayheadFollow
 }
 
+@OptIn(FilmstripImplementation::class)
 internal class TimelineOverlay(
   boxScope: BoxScope,
   override val timeline: TimelineState,

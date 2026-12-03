@@ -8,7 +8,6 @@ import android.view.Display
 import androidx.media3.common.util.GlUtil
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -71,7 +70,7 @@ class AndroidHdrPreviewMediaTest {
   fun theLoweredPreviewKeepsTheGradeRatherThanToneMappingIt() =
     runTest(timeout = TIMEOUT) {
       realTime {
-        val filmstrip = Filmstrip(context) { media3Backend() }
+        val filmstrip = contractFilmstrip { media3Backend() }
         val probed = filmstrip.probe(hdrClip()).shouldBeInstanceOf<ProbeResult.Success>()
         withClue("the fixture is not PQ") { probed.info.video?.hdrTransfer shouldBe HdrTransfer.Pq }
 
@@ -204,7 +203,7 @@ class AndroidHdrPreviewMediaTest {
   fun anOverlayOnTheKeptGradeIsMappedTheWayAnExportMapsIt() =
     runTest(timeout = TIMEOUT) {
       realTime {
-        Filmstrip(context) { media3Backend() }.assumeEncodesHdr()
+        contractFilmstrip { media3Backend() }.assumeEncodesHdr()
 
         val mark = ImageOverlay(ImageSource.Bytes(pngOf(Size(MARK_PX, MARK_PX), WHITE)), Corner.BottomEnd)
         val composition = Composition(listOf(Track(listOf(Clip(hdrClip())))), listOf(mark))
@@ -251,7 +250,7 @@ class AndroidHdrPreviewMediaTest {
             val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
             withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-            val player = Filmstrip(context) { playerBackend() }.preview(hdrComposition())
+            val player = contractFilmstrip { playerBackend() }.preview(hdrComposition())
             val events = mutableListOf<PlaybackEvent>()
             val collector = launch { player.events.collect { events += it } }
 

@@ -4,8 +4,10 @@ import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.FilmstripVersion
 import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.diagnostics.reportExportFailure
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
@@ -30,10 +32,15 @@ internal class VersionSkew(
   val version: String,
 )
 
+@OptIn(FilmstripImplementation::class)
 internal class MismatchedFilmstrip(
-  override val components: ComponentRegistry,
+  private val components: ComponentRegistry,
   skews: List<VersionSkew>,
 ) : Filmstrip {
+  override val backends: List<BackendInfo> get() = components.backends
+
+  override fun components(): ComponentRegistry = components
+
   private val error: FilmstripError.VersionMismatch
 
   init {

@@ -14,12 +14,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
+import dev.jordond.filmstrip.player.AvLayerTarget
+import dev.jordond.filmstrip.player.PlayerEngine
 import io.kotest.matchers.shouldBe
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFoundation.AVLayerVideoGravityResize
 import platform.AVFoundation.AVLayerVideoGravityResizeAspect
 import platform.AVFoundation.AVLayerVideoGravityResizeAspectFill
-import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerLayer
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSDate
@@ -48,9 +49,9 @@ class VideoSurfaceIosTest {
     }
 
   @Test
-  fun theLayerTakesThePlayerAndTheGravityOfTheScaleAndLetsGoOnRelease() {
-    val native = AVPlayer()
-    val player = filmstripWith(RecordingEngine(nativePlayer = native)).preview(testComposition("surface.mp4"))
+  fun theLayerIsAttachedWithTheGravityOfTheScaleAndDetachedOnRelease() {
+    val engine = LayerTargetEngine(RecordingEngine())
+    val player = filmstripWith(engine).preview(testComposition("surface.mp4"))
     var contentScale by mutableStateOf(VideoContentScale.Fit)
     var shown by mutableStateOf(true)
     val window = UIWindow(frame = CGRectMake(0.0, 0.0, BOX_DP.toDouble(), BOX_DP.toDouble()))
@@ -62,7 +63,7 @@ class VideoSurfaceIosTest {
 
     try {
       val layer = awaitValue("the player layer to be laid out") { window.playerLayer() }
-      layer.player shouldBe native
+      awaitValue("the layer to be attached") { true.takeIf { engine.attached.lastOrNull() == layer } }
       layer.videoGravity shouldBe AVLayerVideoGravityResizeAspect
 
       contentScale = VideoContentScale.Crop
@@ -72,7 +73,7 @@ class VideoSurfaceIosTest {
       awaitValue("the stretch gravity") { layer.videoGravity.takeIf { it == AVLayerVideoGravityResize } }
 
       shown = false
-      awaitValue("the layer to let go of the player") { true.takeIf { layer.player == null } }
+      awaitValue("the layer to be detached") { true.takeIf { engine.detached.lastOrNull() == layer } }
     } finally {
       window.hidden = true
       window.rootViewController = null
@@ -93,6 +94,25 @@ class VideoSurfaceIosTest {
       NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(TICK_SECONDS))
     }
     return read() ?: fail("Timed out after $BUDGET waiting for $description.")
+  }
+
+  /**
+   * [engine] recording the layers a surface hands it, with no player behind it to show.
+   */
+  private class LayerTargetEngine(
+    engine: RecordingEngine,
+  ) : PlayerEngine by engine,
+    AvLayerTarget {
+    val attached = mutableListOf<AVPlayerLayer>()
+    val detached = mutableListOf<AVPlayerLayer>()
+
+    override fun attachSurfaceLayer(layer: AVPlayerLayer) {
+      attached += layer
+    }
+
+    override fun detachSurfaceLayer(layer: AVPlayerLayer) {
+      detached += layer
+    }
   }
 
   private companion object {

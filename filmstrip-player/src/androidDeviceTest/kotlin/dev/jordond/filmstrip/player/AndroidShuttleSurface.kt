@@ -7,7 +7,6 @@ import android.os.HandlerThread
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -123,7 +122,7 @@ internal suspend fun CoroutineScope.withShuttleSurface(
     val composition =
       Composition(tracks = listOf(Track(listOf(Clip(androidFixture(LONG_CLIP))))), effects = effects)
     val player =
-      Filmstrip(contractContext()) {
+      contractFilmstrip {
         playerBackend()
         configure()
       }.preview(composition)

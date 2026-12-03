@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player
 
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -112,7 +111,7 @@ class AndroidAnimatedPicturePreviewMediaTest {
           awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
           val player =
-            Filmstrip(contractContext()) { playerBackend() }.preview(androidFixtureComposition(listOf(OVERLAY)))
+            contractFilmstrip { playerBackend() }.preview(androidFixtureComposition(listOf(OVERLAY)))
           val events = CopyOnWriteArrayList<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
           try {

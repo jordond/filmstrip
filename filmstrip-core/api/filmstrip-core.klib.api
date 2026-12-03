@@ -15,6 +15,10 @@ open annotation class dev.jordond.filmstrip/ExperimentalFilmstripApi : kotlin/An
     constructor <init>() // dev.jordond.filmstrip/ExperimentalFilmstripApi.<init>|<init>(){}[0]
 }
 
+open annotation class dev.jordond.filmstrip/FilmstripImplementation : kotlin/Annotation { // dev.jordond.filmstrip/FilmstripImplementation|null[0]
+    constructor <init>() // dev.jordond.filmstrip/FilmstripImplementation.<init>|<init>(){}[0]
+}
+
 open annotation class dev.jordond.filmstrip/InternalFilmstripApi : kotlin/Annotation { // dev.jordond.filmstrip/InternalFilmstripApi|null[0]
     constructor <init>() // dev.jordond.filmstrip/InternalFilmstripApi.<init>|<init>(){}[0]
 }
@@ -497,20 +501,12 @@ abstract fun interface dev.jordond.filmstrip.player/PlaybackEventListener { // d
     abstract fun onEvent(dev.jordond.filmstrip.player/PlaybackEvent) // dev.jordond.filmstrip.player/PlaybackEventListener.onEvent|onEvent(dev.jordond.filmstrip.player.PlaybackEvent){}[0]
 }
 
-abstract fun interface dev.jordond.filmstrip.player/PlayerEngineFactory { // dev.jordond.filmstrip.player/PlayerEngineFactory|null[0]
-    abstract fun create(dev.jordond.filmstrip.player/PlayerConfig, dev.jordond.filmstrip/FilmstripComponents): dev.jordond.filmstrip.player/PlayerEngine? // dev.jordond.filmstrip.player/PlayerEngineFactory.create|create(dev.jordond.filmstrip.player.PlayerConfig;dev.jordond.filmstrip.FilmstripComponents){}[0]
-}
-
 abstract fun interface dev.jordond.filmstrip.player/PlayerPositionListener { // dev.jordond.filmstrip.player/PlayerPositionListener|null[0]
     abstract fun onPosition(kotlin.time/Duration) // dev.jordond.filmstrip.player/PlayerPositionListener.onPosition|onPosition(kotlin.time.Duration){}[0]
 }
 
 abstract fun interface dev.jordond.filmstrip.player/PlayerStateListener { // dev.jordond.filmstrip.player/PlayerStateListener|null[0]
     abstract fun onStateChanged(dev.jordond.filmstrip.player/PlayerState) // dev.jordond.filmstrip.player/PlayerStateListener.onStateChanged|onStateChanged(dev.jordond.filmstrip.player.PlayerState){}[0]
-}
-
-abstract fun interface dev.jordond.filmstrip.player/PreviewFrameReadback { // dev.jordond.filmstrip.player/PreviewFrameReadback|null[0]
-    abstract fun requestFrame(kotlin.time/Duration, dev.jordond.filmstrip.player/ReadbackCallback): dev.jordond.filmstrip/Cancellable // dev.jordond.filmstrip.player/PreviewFrameReadback.requestFrame|requestFrame(kotlin.time.Duration;dev.jordond.filmstrip.player.ReadbackCallback){}[0]
 }
 
 abstract fun interface dev.jordond.filmstrip.player/ReadbackCallback { // dev.jordond.filmstrip.player/ReadbackCallback|null[0]
@@ -566,28 +562,6 @@ abstract interface dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.film
         open fun <get-stage>(): dev.jordond.filmstrip.effect/EffectStage // dev.jordond.filmstrip.effect/EffectSpec.stage.<get-stage>|<get-stage>(){}[0]
 }
 
-abstract interface dev.jordond.filmstrip.player/EngineListener { // dev.jordond.filmstrip.player/EngineListener|null[0]
-    abstract fun onEvent(dev.jordond.filmstrip.player/PlaybackEvent) // dev.jordond.filmstrip.player/EngineListener.onEvent|onEvent(dev.jordond.filmstrip.player.PlaybackEvent){}[0]
-    abstract fun onPosition(kotlin.time/Duration) // dev.jordond.filmstrip.player/EngineListener.onPosition|onPosition(kotlin.time.Duration){}[0]
-    abstract fun onPreviewInfo(dev.jordond.filmstrip.player/PreviewInfo) // dev.jordond.filmstrip.player/EngineListener.onPreviewInfo|onPreviewInfo(dev.jordond.filmstrip.player.PreviewInfo){}[0]
-    abstract fun onStateChanged(dev.jordond.filmstrip.player/PlayerState) // dev.jordond.filmstrip.player/EngineListener.onStateChanged|onStateChanged(dev.jordond.filmstrip.player.PlayerState){}[0]
-}
-
-abstract interface dev.jordond.filmstrip.player/PlayerEngine : dev.jordond.filmstrip.player/PlayerTransport { // dev.jordond.filmstrip.player/PlayerEngine|null[0]
-    abstract val features // dev.jordond.filmstrip.player/PlayerEngine.features|{}features[0]
-        abstract fun <get-features>(): dev.jordond.filmstrip.player/PlayerFeatures // dev.jordond.filmstrip.player/PlayerEngine.features.<get-features>|<get-features>(){}[0]
-    abstract val id // dev.jordond.filmstrip.player/PlayerEngine.id|{}id[0]
-        abstract fun <get-id>(): dev.jordond.filmstrip.player/PlayerEngineId // dev.jordond.filmstrip.player/PlayerEngine.id.<get-id>|<get-id>(){}[0]
-    abstract val nativePlayer // dev.jordond.filmstrip.player/PlayerEngine.nativePlayer|{}nativePlayer[0]
-        abstract fun <get-nativePlayer>(): kotlin/Any? // dev.jordond.filmstrip.player/PlayerEngine.nativePlayer.<get-nativePlayer>|<get-nativePlayer>(){}[0]
-    abstract val readback // dev.jordond.filmstrip.player/PlayerEngine.readback|{}readback[0]
-        abstract fun <get-readback>(): dev.jordond.filmstrip.player/PreviewFrameReadback // dev.jordond.filmstrip.player/PlayerEngine.readback.<get-readback>|<get-readback>(){}[0]
-
-    abstract fun addListener(dev.jordond.filmstrip.player/EngineListener): dev.jordond.filmstrip/Cancellable // dev.jordond.filmstrip.player/PlayerEngine.addListener|addListener(dev.jordond.filmstrip.player.EngineListener){}[0]
-    abstract fun dispose() // dev.jordond.filmstrip.player/PlayerEngine.dispose|dispose(){}[0]
-    abstract fun setComposition(dev.jordond.filmstrip.player/SetCompositionRequest, dev.jordond.filmstrip.player/SetCompositionCallback): dev.jordond.filmstrip/Cancellable // dev.jordond.filmstrip.player/PlayerEngine.setComposition|setComposition(dev.jordond.filmstrip.player.SetCompositionRequest;dev.jordond.filmstrip.player.SetCompositionCallback){}[0]
-}
-
 abstract interface dev.jordond.filmstrip.player/PlayerTransport { // dev.jordond.filmstrip.player/PlayerTransport|null[0]
     abstract fun beginScrub() // dev.jordond.filmstrip.player/PlayerTransport.beginScrub|beginScrub(){}[0]
     abstract fun beginShuttle(kotlin/Float) // dev.jordond.filmstrip.player/PlayerTransport.beginShuttle|beginShuttle(kotlin.Float){}[0]
@@ -608,13 +582,15 @@ abstract interface dev.jordond.filmstrip.player/PreviewFactory { // dev.jordond.
     abstract fun preview(dev.jordond.filmstrip.edit/Composition, dev.jordond.filmstrip.player/PlayerConfig = ...): dev.jordond.filmstrip.player/VideoPlayer // dev.jordond.filmstrip.player/PreviewFactory.preview|preview(dev.jordond.filmstrip.edit.Composition;dev.jordond.filmstrip.player.PlayerConfig){}[0]
 }
 
+abstract interface dev.jordond.filmstrip.player/PreviewFrameReadback { // dev.jordond.filmstrip.player/PreviewFrameReadback|null[0]
+    abstract fun requestFrame(kotlin.time/Duration, dev.jordond.filmstrip.player/ReadbackCallback): dev.jordond.filmstrip/Cancellable // dev.jordond.filmstrip.player/PreviewFrameReadback.requestFrame|requestFrame(kotlin.time.Duration;dev.jordond.filmstrip.player.ReadbackCallback){}[0]
+}
+
 abstract interface dev.jordond.filmstrip.player/VideoPlayer : dev.jordond.filmstrip.player/PlayerTransport, kotlin/AutoCloseable { // dev.jordond.filmstrip.player/VideoPlayer|null[0]
     abstract val events // dev.jordond.filmstrip.player/VideoPlayer.events|{}events[0]
         abstract fun <get-events>(): kotlinx.coroutines.flow/SharedFlow<dev.jordond.filmstrip.player/PlaybackEvent> // dev.jordond.filmstrip.player/VideoPlayer.events.<get-events>|<get-events>(){}[0]
     abstract val features // dev.jordond.filmstrip.player/VideoPlayer.features|{}features[0]
         abstract fun <get-features>(): dev.jordond.filmstrip.player/PlayerFeatures // dev.jordond.filmstrip.player/VideoPlayer.features.<get-features>|<get-features>(){}[0]
-    abstract val nativePlayer // dev.jordond.filmstrip.player/VideoPlayer.nativePlayer|{}nativePlayer[0]
-        abstract fun <get-nativePlayer>(): kotlin/Any? // dev.jordond.filmstrip.player/VideoPlayer.nativePlayer.<get-nativePlayer>|<get-nativePlayer>(){}[0]
     abstract val previewInfo // dev.jordond.filmstrip.player/VideoPlayer.previewInfo|{}previewInfo[0]
         abstract fun <get-previewInfo>(): kotlinx.coroutines.flow/StateFlow<dev.jordond.filmstrip.player/PreviewInfo> // dev.jordond.filmstrip.player/VideoPlayer.previewInfo.<get-previewInfo>|<get-previewInfo>(){}[0]
     abstract val readback // dev.jordond.filmstrip.player/VideoPlayer.readback|{}readback[0]
@@ -638,8 +614,8 @@ abstract interface dev.jordond.filmstrip.still/FrameRenderer { // dev.jordond.fi
 }
 
 abstract interface dev.jordond.filmstrip/Filmstrip : dev.jordond.filmstrip.player/PreviewFactory, dev.jordond.filmstrip.still/FrameRenderer { // dev.jordond.filmstrip/Filmstrip|null[0]
-    abstract val components // dev.jordond.filmstrip/Filmstrip.components|{}components[0]
-        abstract fun <get-components>(): dev.jordond.filmstrip/ComponentRegistry // dev.jordond.filmstrip/Filmstrip.components.<get-components>|<get-components>(){}[0]
+    abstract val backends // dev.jordond.filmstrip/Filmstrip.backends|{}backends[0]
+        abstract fun <get-backends>(): kotlin.collections/List<dev.jordond.filmstrip.diagnostics/BackendInfo> // dev.jordond.filmstrip/Filmstrip.backends.<get-backends>|<get-backends>(){}[0]
 
     abstract fun export(dev.jordond.filmstrip.edit/Composition, dev.jordond.filmstrip.export/ExportSpec, dev.jordond.filmstrip.media/MediaSink): kotlinx.coroutines.flow/Flow<dev.jordond.filmstrip.export/ExportStatus> // dev.jordond.filmstrip/Filmstrip.export|export(dev.jordond.filmstrip.edit.Composition;dev.jordond.filmstrip.export.ExportSpec;dev.jordond.filmstrip.media.MediaSink){}[0]
     abstract fun export(dev.jordond.filmstrip.export/ExportPlan, dev.jordond.filmstrip.media/MediaSink): kotlinx.coroutines.flow/Flow<dev.jordond.filmstrip.export/ExportStatus> // dev.jordond.filmstrip/Filmstrip.export|export(dev.jordond.filmstrip.export.ExportPlan;dev.jordond.filmstrip.media.MediaSink){}[0]
@@ -647,6 +623,8 @@ abstract interface dev.jordond.filmstrip/Filmstrip : dev.jordond.filmstrip.playe
     abstract suspend fun capabilities(): dev.jordond.filmstrip/CapabilitiesResult // dev.jordond.filmstrip/Filmstrip.capabilities|capabilities(){}[0]
     abstract suspend fun plan(dev.jordond.filmstrip.edit/Composition, dev.jordond.filmstrip.export/ExportSpec): dev.jordond.filmstrip.export/Verdict // dev.jordond.filmstrip/Filmstrip.plan|plan(dev.jordond.filmstrip.edit.Composition;dev.jordond.filmstrip.export.ExportSpec){}[0]
     abstract suspend fun probe(dev.jordond.filmstrip.media/MediaSource): dev.jordond.filmstrip.media/ProbeResult // dev.jordond.filmstrip/Filmstrip.probe|probe(dev.jordond.filmstrip.media.MediaSource){}[0]
+
+    final object Companion // dev.jordond.filmstrip/Filmstrip.Companion|null[0]
 }
 
 sealed interface dev.jordond.filmstrip.audio/AudioEffectResolution { // dev.jordond.filmstrip.audio/AudioEffectResolution|null[0]
@@ -1341,6 +1319,19 @@ sealed interface dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.fil
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.DecoderUnavailable.toString|toString(){}[0]
+    }
+
+    final class Released : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.Released|null[0]
+        constructor <init>(kotlin/String) // dev.jordond.filmstrip.player/PlaybackError.Released.<init>|<init>(kotlin.String){}[0]
+
+        final val code // dev.jordond.filmstrip.player/PlaybackError.Released.code|{}code[0]
+            final fun <get-code>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.Released.code.<get-code>|<get-code>(){}[0]
+        final val message // dev.jordond.filmstrip.player/PlaybackError.Released.message|{}message[0]
+            final fun <get-message>(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.Released.message.<get-message>|<get-message>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.player/PlaybackError.Released.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.player/PlaybackError.Released.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlaybackError.Released.toString|toString(){}[0]
     }
 
     final class SourceNotExportable : dev.jordond.filmstrip.player/PlaybackError { // dev.jordond.filmstrip.player/PlaybackError.SourceNotExportable|null[0]
@@ -3239,46 +3230,15 @@ final class dev.jordond.filmstrip.thumbnail/ThumbnailRequest { // dev.jordond.fi
     final fun toString(): kotlin/String // dev.jordond.filmstrip.thumbnail/ThumbnailRequest.toString|toString(){}[0]
 }
 
-final class dev.jordond.filmstrip/ComponentRegistry : dev.jordond.filmstrip/FilmstripComponents { // dev.jordond.filmstrip/ComponentRegistry|null[0]
-    final val audioEffectResolvers // dev.jordond.filmstrip/ComponentRegistry.audioEffectResolvers|{}audioEffectResolvers[0]
-        final fun <get-audioEffectResolvers>(): kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectResolver> // dev.jordond.filmstrip/ComponentRegistry.audioEffectResolvers.<get-audioEffectResolvers>|<get-audioEffectResolvers>(){}[0]
-    final val backends // dev.jordond.filmstrip/ComponentRegistry.backends|{}backends[0]
-        final fun <get-backends>(): kotlin.collections/List<dev.jordond.filmstrip.diagnostics/BackendInfo> // dev.jordond.filmstrip/ComponentRegistry.backends.<get-backends>|<get-backends>(){}[0]
-    final val diagnosticListeners // dev.jordond.filmstrip/ComponentRegistry.diagnosticListeners|{}diagnosticListeners[0]
-        final fun <get-diagnosticListeners>(): kotlin.collections/List<dev.jordond.filmstrip.diagnostics/DiagnosticListener> // dev.jordond.filmstrip/ComponentRegistry.diagnosticListeners.<get-diagnosticListeners>|<get-diagnosticListeners>(){}[0]
-    final val effectResolvers // dev.jordond.filmstrip/ComponentRegistry.effectResolvers|{}effectResolvers[0]
-        final fun <get-effectResolvers>(): kotlin.collections/List<dev.jordond.filmstrip.effect/EffectResolver> // dev.jordond.filmstrip/ComponentRegistry.effectResolvers.<get-effectResolvers>|<get-effectResolvers>(){}[0]
-    final val playerEngineFactories // dev.jordond.filmstrip/ComponentRegistry.playerEngineFactories|{}playerEngineFactories[0]
-        final fun <get-playerEngineFactories>(): kotlin.collections/List<dev.jordond.filmstrip.player/PlayerEngineFactory> // dev.jordond.filmstrip/ComponentRegistry.playerEngineFactories.<get-playerEngineFactories>|<get-playerEngineFactories>(){}[0]
-    final val thumbnailSourceFactories // dev.jordond.filmstrip/ComponentRegistry.thumbnailSourceFactories|{}thumbnailSourceFactories[0]
-        final fun <get-thumbnailSourceFactories>(): kotlin.collections/List<dev.jordond.filmstrip.thumbnail/ThumbnailSourceFactory> // dev.jordond.filmstrip/ComponentRegistry.thumbnailSourceFactories.<get-thumbnailSourceFactories>|<get-thumbnailSourceFactories>(){}[0]
-
-    final fun newBuilder(): dev.jordond.filmstrip/ComponentRegistry.Builder // dev.jordond.filmstrip/ComponentRegistry.newBuilder|newBuilder(){}[0]
-
-    final class Builder { // dev.jordond.filmstrip/ComponentRegistry.Builder|null[0]
-        constructor <init>() // dev.jordond.filmstrip/ComponentRegistry.Builder.<init>|<init>(){}[0]
-        constructor <init>(dev.jordond.filmstrip/ComponentRegistry) // dev.jordond.filmstrip/ComponentRegistry.Builder.<init>|<init>(dev.jordond.filmstrip.ComponentRegistry){}[0]
-
-        final fun addAudioEffectResolver(dev.jordond.filmstrip.audio/AudioEffectResolver): dev.jordond.filmstrip/ComponentRegistry.Builder // dev.jordond.filmstrip/ComponentRegistry.Builder.addAudioEffectResolver|addAudioEffectResolver(dev.jordond.filmstrip.audio.AudioEffectResolver){}[0]
-        final fun addDiagnosticListener(dev.jordond.filmstrip.diagnostics/DiagnosticListener): dev.jordond.filmstrip/ComponentRegistry.Builder // dev.jordond.filmstrip/ComponentRegistry.Builder.addDiagnosticListener|addDiagnosticListener(dev.jordond.filmstrip.diagnostics.DiagnosticListener){}[0]
-        final fun addEffectResolver(dev.jordond.filmstrip.effect/EffectResolver): dev.jordond.filmstrip/ComponentRegistry.Builder // dev.jordond.filmstrip/ComponentRegistry.Builder.addEffectResolver|addEffectResolver(dev.jordond.filmstrip.effect.EffectResolver){}[0]
-        final fun addPlayerEngineFactory(dev.jordond.filmstrip.player/PlayerEngineFactory): dev.jordond.filmstrip/ComponentRegistry.Builder // dev.jordond.filmstrip/ComponentRegistry.Builder.addPlayerEngineFactory|addPlayerEngineFactory(dev.jordond.filmstrip.player.PlayerEngineFactory){}[0]
-        final fun addThumbnailSourceFactory(dev.jordond.filmstrip.thumbnail/ThumbnailSourceFactory): dev.jordond.filmstrip/ComponentRegistry.Builder // dev.jordond.filmstrip/ComponentRegistry.Builder.addThumbnailSourceFactory|addThumbnailSourceFactory(dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory){}[0]
-        final fun build(): dev.jordond.filmstrip/ComponentRegistry // dev.jordond.filmstrip/ComponentRegistry.Builder.build|build(){}[0]
-    }
-}
-
 final class dev.jordond.filmstrip/FilmstripBuilder { // dev.jordond.filmstrip/FilmstripBuilder|null[0]
     constructor <init>() // dev.jordond.filmstrip/FilmstripBuilder.<init>|<init>(){}[0]
 
     final fun addAudioEffectResolver(dev.jordond.filmstrip.audio/AudioEffectResolver): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/FilmstripBuilder.addAudioEffectResolver|addAudioEffectResolver(dev.jordond.filmstrip.audio.AudioEffectResolver){}[0]
     final fun addDiagnosticListener(dev.jordond.filmstrip.diagnostics/DiagnosticListener): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/FilmstripBuilder.addDiagnosticListener|addDiagnosticListener(dev.jordond.filmstrip.diagnostics.DiagnosticListener){}[0]
     final fun addEffectResolver(dev.jordond.filmstrip.effect/EffectResolver): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/FilmstripBuilder.addEffectResolver|addEffectResolver(dev.jordond.filmstrip.effect.EffectResolver){}[0]
-    final fun addPlayerEngineFactory(dev.jordond.filmstrip.player/PlayerEngineFactory): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/FilmstripBuilder.addPlayerEngineFactory|addPlayerEngineFactory(dev.jordond.filmstrip.player.PlayerEngineFactory){}[0]
     final fun addThumbnailSourceFactory(dev.jordond.filmstrip.thumbnail/ThumbnailSourceFactory): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/FilmstripBuilder.addThumbnailSourceFactory|addThumbnailSourceFactory(dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory){}[0]
     final fun autoRegister(kotlin/Boolean): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/FilmstripBuilder.autoRegister|autoRegister(kotlin.Boolean){}[0]
     final fun build(): dev.jordond.filmstrip/Filmstrip // dev.jordond.filmstrip/FilmstripBuilder.build|build(){}[0]
-    final fun components(kotlin/Function1<dev.jordond.filmstrip/ComponentRegistry.Builder, kotlin/Unit>): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip/FilmstripBuilder.components|components(kotlin.Function1<dev.jordond.filmstrip.ComponentRegistry.Builder,kotlin.Unit>){}[0]
 }
 
 final value class dev.jordond.filmstrip.codec/Bitrate { // dev.jordond.filmstrip.codec/Bitrate|null[0]
@@ -3319,17 +3279,6 @@ final value class dev.jordond.filmstrip.media/AudioTrackId { // dev.jordond.film
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.media/AudioTrackId.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.media/AudioTrackId.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.jordond.filmstrip.media/AudioTrackId.toString|toString(){}[0]
-}
-
-final value class dev.jordond.filmstrip.player/PlayerEngineId { // dev.jordond.filmstrip.player/PlayerEngineId|null[0]
-    constructor <init>(kotlin/String) // dev.jordond.filmstrip.player/PlayerEngineId.<init>|<init>(kotlin.String){}[0]
-
-    final val value // dev.jordond.filmstrip.player/PlayerEngineId.value|{}value[0]
-        final fun <get-value>(): kotlin/String // dev.jordond.filmstrip.player/PlayerEngineId.value.<get-value>|<get-value>(){}[0]
-
-    final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.player/PlayerEngineId.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.player/PlayerEngineId.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // dev.jordond.filmstrip.player/PlayerEngineId.toString|toString(){}[0]
 }
 
 final object dev.jordond.filmstrip.effect/EffectIds { // dev.jordond.filmstrip.effect/EffectIds|null[0]

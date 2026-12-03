@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.installContext
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaOutput
@@ -40,8 +41,13 @@ internal class Media3ExportProbe(
   extras: FilmstripBuilder.() -> Unit = {},
 ) {
   val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+  init {
+    Filmstrip.installContext(context)
+  }
+
   val filmstrip: Filmstrip =
-    Filmstrip(context) {
+    Filmstrip {
       media3Backend()
       extras()
     }

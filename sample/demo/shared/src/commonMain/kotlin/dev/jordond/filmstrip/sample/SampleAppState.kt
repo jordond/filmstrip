@@ -29,7 +29,7 @@ public class SampleAppState(
 ) {
   public val edit: EditState = EditState()
 
-  public val backends: List<BackendInfo> get() = filmstrip.components.backends
+  public val backends: List<BackendInfo> get() = filmstrip.backends
 
   public val backStack: NavBackStack<SampleRoute> = NavBackStack(SampleRoute.Start)
 

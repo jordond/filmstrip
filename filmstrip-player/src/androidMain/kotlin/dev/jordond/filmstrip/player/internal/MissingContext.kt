@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.previewFrameReadback
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
@@ -35,17 +36,19 @@ internal class MissingContextPlayerEngine(
   override val features: PlayerFeatures = PlayerFeatures(emptySet())
 
   override val readback: PreviewFrameReadback =
-    PreviewFrameReadback { _, callback ->
+    previewFrameReadback { _, callback ->
       callback.onReadback(ReadbackResult.Failure(error))
       Cancellable { }
     }
-
-  override val nativePlayer: Any? = null
 
   override fun setComposition(
     request: SetCompositionRequest,
     callback: SetCompositionCallback,
   ): Cancellable {
+    if (isReleased) {
+      callback.onResult(SetCompositionResult.Superseded)
+      return Cancellable { }
+    }
     setStatus(PlaybackStatus.Error(error))
     emitEvent(PlaybackEvent.Failed(error))
     callback.onResult(SetCompositionResult.Failure(error))

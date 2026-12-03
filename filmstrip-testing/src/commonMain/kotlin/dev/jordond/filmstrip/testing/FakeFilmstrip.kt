@@ -3,7 +3,10 @@ package dev.jordond.filmstrip.testing
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripImplementation
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.ExportPlan
@@ -36,10 +39,11 @@ import kotlin.time.Duration
  * Every call the code under test makes is kept in [calls]. An export is driven by hand through its [FakeExport] in
  * [exports], and a preview is a [FakeVideoPlayer] kept in [players].
  *
- * Nothing is registered in [components], and no media is read, decoded or written.
+ * [backends] is empty, and no media is read, decoded or written.
  *
  * @param scope The test's scope, whose scheduler is the clock of every player [preview] makes.
  */
+@OptIn(FilmstripImplementation::class)
 public class FakeFilmstrip(
   private val scope: TestScope,
 ) : Filmstrip {
@@ -48,7 +52,12 @@ public class FakeFilmstrip(
   private val opened = mutableListOf<FakeVideoPlayer>()
   private val turn = Mutex()
 
-  override val components: ComponentRegistry = ComponentRegistry.Builder().build()
+  private val registry: ComponentRegistry = ComponentRegistry.Builder().build()
+
+  override val backends: List<BackendInfo> get() = registry.backends
+
+  @InternalFilmstripApi
+  override fun components(): ComponentRegistry = registry
 
   /**
    * Every call made on the fake so far, oldest first.

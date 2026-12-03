@@ -318,6 +318,15 @@ abstract class PlayerEngineContractTest {
   @Test
   fun aSeekToTheStartAfterTheEndPlaysAgain() = loopEnds.playsAgainAfterTheEnd()
 
+  @Test
+  fun aReleasedEngineSupersedesEveryLoad() = releases.aReleasedEngineSupersedesEveryLoad()
+
+  @Test
+  fun aClosedPlayerIsReleasedAndAnswers() = releases.aClosedPlayerIsReleasedAndAnswers()
+
+  @Test
+  fun aPlayThenPauseFromAnotherThreadEndsPaused() = callerThreads.aPlayThenPauseFromAnotherThreadEndsPaused()
+
   private suspend fun EngineUnderTest.quiet() {
     awaitStep("the engine to go quiet") { awaitQuiet() }
   }
@@ -339,6 +348,10 @@ abstract class PlayerEngineContractTest {
 
   private val earlyTransport: EarlyTransportContract
     get() = EarlyTransportContract(::createEngine, fixture, unreadableFixture)
+
+  private val releases: ReleaseContract get() = ReleaseContract(::createEngine, fixture, fixtureFrameRate)
+
+  private val callerThreads: CallerThreadContract get() = CallerThreadContract(::createEngine, fixture)
 
   private val fixtureRebuilt: Composition get() = fixture.cutInTwo(fixtureFrameRate)
 
