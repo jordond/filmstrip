@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.filters.crt.Crt
@@ -165,7 +166,7 @@ class BrowserCrtScopeMediaTest : BrowserCrtFixture() {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
       val crt = Crt(MID)
       val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
-      val source = MediaSource.Bytes(clip)
+      val source = MediaSource.ofBytes(clip)
       val toneMap = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
       val frame = drawn(edit(Clip(source, effects = listOf(crt))), toneMap)
@@ -193,7 +194,7 @@ private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
 private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val BAR_READ_OF_WIDTH = 8
 private const val SWATCH_CODE = 0x20
 

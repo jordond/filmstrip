@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 
@@ -11,12 +12,14 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  *
  * Only filmstrip builds one. A test makes its own with the `test…Output` functions from `filmstrip-testing`.
  */
+@Immutable
 public sealed interface MediaOutput {
   /**
    * A file on disk, on the JVM, Android and Apple platforms.
    *
    * @property path The file's path.
    */
+  @Immutable
   @Poko
   public class File
     @InternalFilmstripApi
@@ -29,6 +32,7 @@ public sealed interface MediaOutput {
    *
    * @property uri An `android.net.Uri` string on Android, or an `NSURL` absolute string on Apple platforms.
    */
+  @Immutable
   @Poko
   public class Uri
     @InternalFilmstripApi
@@ -43,6 +47,7 @@ public sealed interface MediaOutput {
    *
    * @property url The `blob:` URL.
    */
+  @Immutable
   @Poko
   public class ObjectUrl
     @InternalFilmstripApi
@@ -57,6 +62,7 @@ public sealed interface MediaOutput {
    *
    * @property fileName The name the download was offered under.
    */
+  @Immutable
   @Poko
   public class Download
     @InternalFilmstripApi

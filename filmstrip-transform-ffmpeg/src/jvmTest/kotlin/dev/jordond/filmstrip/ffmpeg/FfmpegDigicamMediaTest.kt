@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.clipOf
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
 import dev.jordond.filmstrip.effects.filters.camcorder.CamcorderOsd
@@ -196,7 +198,7 @@ class FfmpegDigicamMediaTest {
   @Test
   fun `the stamp sits clean over the noise in the bottom right`() =
     runBlocking<Unit> {
-      val effects = EffectsBuilder().digicam { stamp() }.build()
+      val effects = effectsOf { digicam { stamp() } }
       val stamp = effects.filterIsInstance<Camcorder>().single()
       val raster = rasterOf(stamp)
 
@@ -395,7 +397,7 @@ class FfmpegDigicamMediaTest {
 
     const val BAR_READ = 16
     const val BAR_CODES = 3.0
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     val SLATE_CODES = listOf(0x2F.toDouble(), 0x4F.toDouble(), 0x6F.toDouble())
 
     const val BOLD_TEXT = 0.15f

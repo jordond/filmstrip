@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.pixel
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -30,6 +31,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property palette The only colours a cell can end on, or null to leave that to [levels].
  * @throws IllegalArgumentException when a value is outside its range.
  */
+@Immutable
 @Poko
 public class Pixel(
   public val cells: Int = DEFAULT_CELLS,

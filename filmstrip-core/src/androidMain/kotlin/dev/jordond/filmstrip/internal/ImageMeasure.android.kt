@@ -85,7 +85,7 @@ private fun ImageSource.open(): Opened {
           context.contentResolver.openInputStream(Uri.parse(arm.uri))
         }
         is ImageSource.Bytes -> {
-          ByteArrayInputStream(arm.bytes)
+          ByteArrayInputStream(arm.unsafeBytes())
         }
       }
     } catch (unreadable: IOException) {

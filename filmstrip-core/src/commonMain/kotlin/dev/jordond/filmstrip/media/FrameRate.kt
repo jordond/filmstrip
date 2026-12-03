@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.media
 
+import androidx.compose.runtime.Immutable
+
 /**
  * A frame rate as an exact fraction of frames per second, like 30, 25/2 or the NTSC 30000/1001.
  *
@@ -9,6 +11,7 @@ package dev.jordond.filmstrip.media
  * @property numerator Frames counted over [denominator] seconds, reduced against it.
  * @property denominator Seconds those frames take, reduced against [numerator].
  */
+@Immutable
 public class FrameRate private constructor(
   public val numerator: Int,
   public val denominator: Int,

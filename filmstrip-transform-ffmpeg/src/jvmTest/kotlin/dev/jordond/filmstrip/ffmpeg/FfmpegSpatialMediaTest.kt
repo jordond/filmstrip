@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.BlurPlan
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.color.nitsFromPqSignal
@@ -8,6 +9,7 @@ import dev.jordond.filmstrip.color.pqSignalFromNits
 import dev.jordond.filmstrip.color.sdrSignalFromNits
 import dev.jordond.filmstrip.color.vignetteGain
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -299,7 +301,7 @@ class FfmpegSpatialMediaTest {
       (x + 0.5) / WIDTH,
       (y + 0.5) / HEIGHT,
       WIDTH.toDouble() / HEIGHT,
-      vignette.strength.toDouble(),
+      vignette.intensity.toDouble(),
       vignette.radius.toDouble(),
       vignette.softness.toDouble(),
     )
@@ -356,6 +358,6 @@ class FfmpegSpatialMediaTest {
     val CONTAINED = AspectRatio(8, 9)
     const val CONTAINED_WIDTH = 192
     const val BAR_ROWS = 54
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
   }
 }

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -177,7 +178,7 @@ private val SIXTEEN =
 private val SPEC = ExportSpec(videoCodec = VideoCodec.H264)
 private val GREY = Rgb(120, 120, 120)
 private const val CELLS = 90
-private const val BLACK_ARGB = 0xFF000000.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
 
 private const val CLIP_FRAMES = 12L
 private const val FRAME_RATE = 30

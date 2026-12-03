@@ -263,7 +263,7 @@ internal fun MediaSource.redactedName(): String =
   when (this) {
     is MediaSource.Path -> redactLocation(path)
     is MediaSource.Uri -> redactLocation(uri)
-    is MediaSource.Bytes -> "bytes-${bytes.size}"
+    is MediaSource.Bytes -> "bytes-$size"
     is MediaSource.Image -> "image-${image.redactedName()}"
     is MediaSource.Solid -> "solid"
     else -> "source"
@@ -274,7 +274,7 @@ internal fun ImageSource.redactedName(): String =
   when (this) {
     is ImageSource.Path -> redactLocation(path)
     is ImageSource.Uri -> redactLocation(uri)
-    is ImageSource.Bytes -> "bytes-${bytes.size}"
+    is ImageSource.Bytes -> "bytes-$size"
     else -> "image"
   }
 

@@ -209,8 +209,8 @@ class CompositionReportTest {
   private fun Clip.millis(): Long = duration.shouldNotBeNull().inWholeMilliseconds
 
   private companion object {
-    val FIRST = MediaSource.of("/Users/someone/Movies/first.mp4")
-    val SECOND = MediaSource.of("/Users/someone/Movies/second.mov")
-    val MUSIC = MediaSource.of("/Users/someone/Music/music.m4a")
+    val FIRST = MediaSource.ofPath("/Users/someone/Movies/first.mp4")
+    val SECOND = MediaSource.ofPath("/Users/someone/Movies/second.mov")
+    val MUSIC = MediaSource.ofPath("/Users/someone/Music/music.m4a")
   }
 }

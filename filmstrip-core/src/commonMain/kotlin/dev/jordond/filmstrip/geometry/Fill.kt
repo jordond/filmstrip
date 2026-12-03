@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.geometry
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
+import dev.jordond.filmstrip.color.ArgbColor
 
 /**
  * What fills the frame where no clip's pixels land.
@@ -8,16 +10,17 @@ import dev.drewhamilton.poko.Poko
  * [Fit.Contain] can leave bars, a track that starts after the composition does leaves a gap before
  * it plays, and rounding can leave a frame a pixel short of an edge. This is what fills all three.
  */
+@Immutable
 public sealed interface Fill {
   /**
    * A flat color behind everything.
    *
-   * @property color Packed ARGB, as `0xAARRGGBB`. Alpha is ignored, since no output filmstrip
-   *   writes carries an alpha channel.
+   * @property color The colour. Alpha is ignored, since no output filmstrip writes carries an alpha channel.
    */
+  @Immutable
   @Poko
   public class Solid(
-    public val color: Int = BLACK,
+    public val color: ArgbColor = ArgbColor.Black,
   ) : Fill
 
   /**
@@ -34,6 +37,7 @@ public sealed interface Fill {
    *   linear light, so a backend whose color pipeline works in linear light compensates for its
    *   own transfer curve. Applies only to the background, never to the clip's own pixels.
    */
+  @Immutable
   @Poko
   public class Blurred(
     public val radius: Float = 0.04f,
@@ -41,18 +45,15 @@ public sealed interface Fill {
   ) : Fill
 
   public companion object {
-    private const val BLACK = 0xFF000000.toInt()
-    private const val WHITE = 0xFFFFFFFF.toInt()
-
     /**
      * Opaque black, which is what every backend wrote before a fill could be authored.
      */
-    public val Black: Fill = Solid(BLACK)
+    public val Black: Fill = Solid(ArgbColor.Black)
 
     /**
      * Opaque white.
      */
-    public val White: Fill = Solid(WHITE)
+    public val White: Fill = Solid(ArgbColor.White)
 
     /**
      * A blurred copy of the frame at the default radius, undimmed.

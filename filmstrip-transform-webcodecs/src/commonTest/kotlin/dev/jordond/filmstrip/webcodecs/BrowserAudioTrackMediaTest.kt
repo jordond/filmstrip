@@ -81,7 +81,7 @@ class BrowserAudioTrackMediaTest {
   @Test
   fun theProbeNamesTheTracksOfAGappedFixtureHeldInMemory() =
     runTest {
-      val source = MediaSource.Bytes(gappedBlob().arrayBuffer().await().toByteArray())
+      val source = MediaSource.ofBytes(gappedBlob().arrayBuffer().await().toByteArray())
 
       ThreeAudioGapped.assertProbed(BrowserProber().probe(source).shouldBeInstanceOf<ProbeResult.Success>().info)
     }
@@ -200,7 +200,7 @@ class BrowserAudioTrackMediaTest {
   private suspend fun gappedBlob() = fetch(GAPPED.uri).await().blob().await()
 
   private suspend fun threeAudio(): MediaSource =
-    MediaSource.Bytes(
+    MediaSource.ofBytes(
       makeClipWithAudioTracks(
         tracks =
           ThreeAudio.tracks.map { track ->

@@ -56,7 +56,7 @@ class BrowserMinFrameMediaTest {
       MeasuredFrame(
         asked,
       ).fittedBetween(encoder.minSize, encoder.maxSize, encoder.sizeAlignment).shouldNotBeNull()
-    val source = MediaSource.Bytes(makeClip(width = SOURCE_SIDE, height = SOURCE_SIDE))
+    val source = MediaSource.ofBytes(makeClip(width = SOURCE_SIDE, height = SOURCE_SIDE))
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val spec = ExportSpec(heightPx = height, videoCodec = encoder.codec, audioCodec = AudioCodec.None)
 

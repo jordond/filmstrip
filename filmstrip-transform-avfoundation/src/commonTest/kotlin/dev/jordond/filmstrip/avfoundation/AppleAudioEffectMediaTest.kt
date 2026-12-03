@@ -37,7 +37,7 @@ class AppleAudioEffectMediaTest {
       avFoundationBackend()
       addAudioEffectResolver(testAudioEffects)
     }
-  private val source = MediaSource.of(fixture(TONE))
+  private val source = MediaSource.ofPath(fixture(TONE))
 
   @Test
   fun aTrackEffectLaysItsBurstsOnTheTimelineAcrossTrimmedClips() =
@@ -144,7 +144,7 @@ class AppleAudioEffectMediaTest {
   @Test
   fun aLoopingTracksEffectLaysItsBurstsOnEveryPass() =
     runTest(timeout = TIMEOUT) {
-      val picture = Track(listOf(Clip(MediaSource.of(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
+      val picture = Track(listOf(Clip(MediaSource.ofPath(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
       val bed =
         Track(
           listOf(Clip(source, TimeRange.of(200.milliseconds, 700.milliseconds))),
@@ -185,7 +185,7 @@ class AppleAudioEffectMediaTest {
   @Test
   fun aCompositionEffectRunsPastTheEndOfTheLastAudioTrack() =
     runTest(timeout = TIMEOUT) {
-      val picture = Track(listOf(Clip(MediaSource.of(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
+      val picture = Track(listOf(Clip(MediaSource.ofPath(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
       val bed = Track(listOf(Clip(source, TimeRange.of(200.milliseconds, 500.milliseconds))), TrackContent.Audio)
       val edit = Composition(listOf(picture, bed)).withAudioEffects(listOf(TimelineBursts(LOUD)))
 
@@ -197,7 +197,7 @@ class AppleAudioEffectMediaTest {
   @Test
   fun aCompositionEffectRunsOverAnEditWithNoAudioTrackAtAll() =
     runTest(timeout = TIMEOUT) {
-      val picture = Track(listOf(Clip(MediaSource.of(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
+      val picture = Track(listOf(Clip(MediaSource.ofPath(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
       val edit = Composition(listOf(picture)).withAudioEffects(listOf(TimelineBursts(LOUD)))
 
       val audio = exportedAudio(edit)
@@ -252,7 +252,7 @@ class AppleAudioEffectMediaTest {
   private suspend fun exported(edit: Composition): Pair<ExportStatus, String> =
     withContext(Dispatchers.Default) {
       val output = TestScratch.directory + "filmstrip-apple-audio-effect-" + NSUUID().UUIDString + ".mp4"
-      filmstrip.export(edit, ExportSpec(), MediaSink.of(output)).toList().last() to output
+      filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(output)).toList().last() to output
     }
 
   private companion object {

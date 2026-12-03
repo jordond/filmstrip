@@ -72,7 +72,7 @@ class AppleRotateHardwareTest {
     rotate: Rotate?,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(source)) { trim(0.seconds, 1.seconds) }
+      clip(MediaSource.ofPath(source)) { trim(0.seconds, 1.seconds) }
       if (rotate != null) effects { rotate(rotate.degrees) }
     }
 
@@ -89,7 +89,7 @@ class AppleRotateHardwareTest {
   ): FrameProbe {
     val output = TestScratch.directory + "filmstrip-apple-$name.mp4"
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, ExportSpec(), MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, ExportSpec(), MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()

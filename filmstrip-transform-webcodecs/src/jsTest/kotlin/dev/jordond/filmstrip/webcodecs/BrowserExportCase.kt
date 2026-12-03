@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -41,7 +42,7 @@ abstract class BrowserExportCase {
     val bytes = makeClip(frames = clipFrames, frameRate = frameRate, color = Rgb.Green)
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))), start = start)),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))), start = start)),
         audio = AudioSpec.Remove,
         fill = Fill.Solid(PURPLE_ARGB),
       )
@@ -156,7 +157,7 @@ abstract class BrowserExportCase {
     const val WIDE_RED_ROWS = 8
     const val FLAT_TOLERANCE = 20
     const val HALF_DIM_TOLERANCE = 24
-    const val PURPLE_ARGB = 0xFFA060C8.toInt()
+    val PURPLE_ARGB = ArgbColor(0xFFA060C8)
     val PURPLE_RGB = Rgb(0xA0, 0x60, 0xC8)
 
     val ON_GRID_START = 600.milliseconds

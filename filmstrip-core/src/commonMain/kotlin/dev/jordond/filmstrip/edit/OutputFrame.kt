@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.edit
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
@@ -10,12 +11,14 @@ import dev.jordond.filmstrip.geometry.Size
  * Each clip lands in this frame by its own fit, and the composition's [Composition.fill] covers what it leaves.
  * Composition geometry effects then run on the frame, and `ExportSpec.heightPx` applies last.
  */
+@Immutable
 public sealed interface OutputFrame {
   /**
    * The frame of the primary track's first clip that carries video, after that clip's and its track's effects. A
    * leading still is passed over for the first clip that decodes video, and a track of stills alone takes the first
    * still's frame.
    */
+  @Immutable
   public data object Auto : OutputFrame
 
   /**
@@ -25,6 +28,7 @@ public sealed interface OutputFrame {
    * @property aspect The width over height of the frame. Both sides are positive.
    * @throws IllegalArgumentException when a side of [aspect] is zero or less.
    */
+  @Immutable
   @Poko
   public class Aspect(
     public val aspect: AspectRatio,
@@ -44,6 +48,7 @@ public sealed interface OutputFrame {
    * @property size The frame in pixels. Both sides are positive.
    * @throws IllegalArgumentException when a side of [size] is zero or less.
    */
+  @Immutable
   @Poko
   public class Fixed(
     public val size: Size,

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import androidx.compose.runtime.Stable
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -19,6 +20,7 @@ import kotlin.time.Duration
  * Callable from any thread. Commands apply in the order they were called, and every listener runs on the player's
  * thread.
  */
+@Stable
 @SubclassOptInRequired(FilmstripImplementation::class)
 public interface VideoPlayer :
   PlayerTransport,

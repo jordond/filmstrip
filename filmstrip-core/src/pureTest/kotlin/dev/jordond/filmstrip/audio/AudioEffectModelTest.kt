@@ -19,7 +19,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
 class AudioEffectModelTest {
-  private val source = MediaSource.of("/fixtures/clip.mp4")
+  private val source = MediaSource.ofPath("/fixtures/clip.mp4")
 
   @Test
   fun `an edit rebuilt with equal audio effects is the same edit`() {
@@ -65,15 +65,15 @@ class AudioEffectModelTest {
             add(Hum(0.1f))
             addAll(listOf(Hum(0.2f)))
           }
-          addAudioEffects(listOf(Hum(0.3f)))
+          audioEffects(listOf(Hum(0.3f)))
         }
         track(TrackContent.Audio) {
           clip(source)
           audioEffects { add(Hum(0.4f)) }
-          addAudioEffects(listOf(Hum(0.5f)))
+          audioEffects(listOf(Hum(0.5f)))
         }
         audioEffects { add(Hum(0.6f)) }
-        addAudioEffects(listOf(Hum(0.7f)))
+        audioEffects(listOf(Hum(0.7f)))
       }
 
     composition.clips[0].audioEffects shouldContainExactly listOf(Hum(0.1f), Hum(0.2f), Hum(0.3f))

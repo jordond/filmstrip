@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.export
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.time.Duration
@@ -17,6 +18,7 @@ import kotlin.time.Duration
  *   when it cannot be estimated.
  * @property isCopy True when nothing is re-encoded.
  */
+@Immutable
 @Poko
 public class ExportEstimate
   @InternalFilmstripApi

@@ -69,7 +69,7 @@ internal class LaidColor(
 }
 
 internal val ResolvedComposition.drawsAuthoredFill: Boolean
-  get() = showsFill && (fill as? Fill.Solid)?.color?.isChromatic == true
+  get() = showsFill && (fill as? Fill.Solid)?.color?.argb?.isChromatic == true
 
 private val Int.isChromatic: Boolean
   get() {

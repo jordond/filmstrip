@@ -155,7 +155,7 @@ class FfmpegLoopingReadMediaTest {
     trim: TimeRange?,
     speed: Double,
   ): Edits {
-    val source = MediaSource.of(file.absolutePath)
+    val source = MediaSource.ofPath(file.absolutePath)
     val length =
       trim?.duration
         ?: fixture.filmstrip
@@ -165,7 +165,7 @@ class FfmpegLoopingReadMediaTest {
     val run = length / speed * PASSES_TIMES_TWO / 2
     val bed = File.createTempFile("loop-bed", ".wav").apply { deleteOnExit() }
     run(hostFfmpeg, "-y", "-v", "error", "-f", "lavfi", "-i", "sine=d=${run.toDouble(DurationUnit.SECONDS)}", bed.path)
-    val bedSource = MediaSource.of(bed.path)
+    val bedSource = MediaSource.ofPath(bed.path)
     val bedTrack = Track(listOf(Clip(bedSource)), content = TrackContent.Audio)
 
     val looped = Composition(listOf(Track(listOf(Clip(source, trim = trim, speed = speed)), looping = true), bedTrack))
@@ -240,7 +240,7 @@ class FfmpegLoopingReadMediaTest {
     val output = File.createTempFile("filmstrip-loop", ".mp4").also { it.delete() }
     val finished =
       repeatable
-        .export(composition, SPEC, MediaSink.of(output.absolutePath))
+        .export(composition, SPEC, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

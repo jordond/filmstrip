@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
@@ -41,7 +42,7 @@ class FfmpegSolidMediaTest {
       val composition =
         compositionOf {
           solid(AuthoredColors.MID_GREY, 1.seconds)
-          clip(MediaSource.of(source.absolutePath))
+          clip(MediaSource.ofPath(source.absolutePath))
           solid(AuthoredColors.MID_GREEN, 1.seconds)
         }
       val output = File.createTempFile("filmstrip-solid", ".mp4").also { it.delete() }
@@ -52,14 +53,14 @@ class FfmpegSolidMediaTest {
       val path = output.absolutePath
       val frames = writtenFrames(path, middleOnly = true)
       assertOnTheGrid(frames, 3L * RATE, FrameRate.of(RATE), "three one second spans")
-      assertReads(frames.take(RATE), channelsOf(AuthoredColors.MID_GREY), "the leading solid", TOLERANCE)
+      assertReads(frames.take(RATE), channelsOf(AuthoredColors.MID_GREY.argb), "the leading solid", TOLERANCE)
       withClue("the clip's own frames in the middle span") {
         frames.slice(RATE until 2 * RATE).all { it.blue > 150 }.shouldBeTrue()
       }
-      assertReads(frames.drop(2 * RATE), channelsOf(AuthoredColors.MID_GREEN), "the trailing solid", TOLERANCE)
+      assertReads(frames.drop(2 * RATE), channelsOf(AuthoredColors.MID_GREEN.argb), "the trailing solid", TOLERANCE)
       assertReads(
         writtenFrames(path, probe = CORNER).take(RATE),
-        channelsOf(AuthoredColors.MID_GREY),
+        channelsOf(AuthoredColors.MID_GREY.argb),
         "a corner",
         TOLERANCE,
       )
@@ -92,7 +93,7 @@ class FfmpegSolidMediaTest {
       info.video.shouldNotBeNull().displaySize shouldBe FIXED
       val frames = writtenFrames(output.absolutePath, middleOnly = true)
       assertOnTheGrid(frames, RATE.toLong(), FrameRate.of(RATE), "one second of solid")
-      assertReads(frames, channelsOf(AuthoredColors.MID_GREEN), "the solid", TOLERANCE)
+      assertReads(frames, channelsOf(AuthoredColors.MID_GREEN.argb), "the solid", TOLERANCE)
       output.delete()
     }
 
@@ -123,8 +124,8 @@ class FfmpegSolidMediaTest {
     val TOLERANCE = AuthoredColors.TOLERANCE.toInt()
     const val SILENT = 0.001f
     const val AUDIBLE = 0.1f
-    val HALF_WHITE = 0x80FFFFFF.toInt()
-    val BLACK = 0xFF000000.toInt()
+    val HALF_WHITE = ArgbColor(0x80FFFFFF)
+    val BLACK = ArgbColor(0xFF000000)
     val HALF_GREY = Triple(128, 128, 128)
   }
 }

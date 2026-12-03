@@ -25,7 +25,7 @@ class AppleEndPositionMediaTest {
 
   private fun endingOffTick(): Composition {
     val range = TimeRange.of(Duration.ZERO, CLIP_LENGTH + OFF_TICK)
-    return Composition(tracks = listOf(Track(listOf(Clip(MediaSource.of(appleFixtureClip()), range)))))
+    return Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(appleFixtureClip()), range)))))
   }
 
   private companion object {

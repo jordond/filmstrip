@@ -7,7 +7,7 @@ import kotlin.test.Test
 class ImageSourceDescribeTest {
   @Test
   fun aPathAndAnOrdinaryUriAreThemselves() {
-    ImageSource.of("/photos/beach.jpg").describe() shouldBe "/photos/beach.jpg"
+    ImageSource.ofPath("/photos/beach.jpg").describe() shouldBe "/photos/beach.jpg"
     ImageSource.ofUri("https://example.test/logo.png").describe() shouldBe "https://example.test/logo.png"
   }
 

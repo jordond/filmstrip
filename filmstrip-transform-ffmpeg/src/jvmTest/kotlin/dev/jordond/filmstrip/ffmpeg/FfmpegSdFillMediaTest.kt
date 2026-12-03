@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.color.sdSourceDisplayed
 import dev.jordond.filmstrip.edit.Clip
@@ -91,26 +92,27 @@ internal class FfmpegSdFillMediaTest : SdColorTestCase() {
     Composition(
       listOf(
         Track(
-          listOfNotNull(source, after).map { Clip(MediaSource.of(it.absolutePath), TimeRange.of(Duration.ZERO, CLIP)) },
+          listOfNotNull(
+            source,
+            after,
+          ).map { Clip(MediaSource.ofPath(it.absolutePath), TimeRange.of(Duration.ZERO, CLIP)) },
         ),
       ),
       fill = fill,
       frame = OutputFrame.Fixed(BARRED_FRAME),
     )
 
-  private fun Int.signal(): DoubleArray =
+  private fun ArgbColor.signal(): DoubleArray =
     doubleArrayOf(
-      (this shr RED_SHIFT and BYTE_MASK) / MAX_CODE,
-      (this shr BYTE and BYTE_MASK) / MAX_CODE,
-      (this and BYTE_MASK) / MAX_CODE,
+      red / MAX_CODE,
+      green / MAX_CODE,
+      blue / MAX_CODE,
     )
 
   private companion object {
-    const val RED_FILL = 0xFFC84632.toInt()
-    const val GREY_FILL = 0xFF808080.toInt()
+    val RED_FILL = ArgbColor(0xFFC84632)
+    val GREY_FILL = ArgbColor(0xFF808080)
     const val MID_DIM = 0.5f
     const val CENTRE = 0.5
-    const val RED_SHIFT = 16
-    const val BYTE = 8
   }
 }

@@ -113,7 +113,7 @@ internal fun <T> laidOutText(
   }
 
   val paragraph = paragraphStyle(style.alignment)
-  val attributes = attributesOf(font, paragraph, style.color)
+  val attributes = attributesOf(font, paragraph, style.color.argb)
   val attributed = attributes?.let { CFAttributedStringCreate(null, string, it) }
   val framesetter = attributed?.let { CTFramesetterCreateWithAttributedString(it) }
 
@@ -178,7 +178,7 @@ private fun draw(
   val context = bitmapOf(width, height) ?: return unallocated
 
   style.backgroundColor?.let { plate ->
-    context.fillWith(plate)
+    context.fillWith(plate.argb)
     CGContextFillRect(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()))
   }
   CGContextSetTextMatrix(context, CGAffineTransformIdentity.readValue())

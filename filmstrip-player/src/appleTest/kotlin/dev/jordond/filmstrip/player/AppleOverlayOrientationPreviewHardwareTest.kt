@@ -81,7 +81,7 @@ class AppleOverlayOrientationPreviewHardwareTest {
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+            listOf(Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
             start = GAP_LENGTH,
           ),
         ),

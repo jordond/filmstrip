@@ -42,7 +42,7 @@ internal object AppleHdrParity : HdrParityBackend, ClipParityBackend by AppleCli
   private val exports = mutableMapOf<Composition, String>()
 
   override suspend fun hdrFixture(transfer: HdrTransfer): MediaSource =
-    MediaSource.of(
+    MediaSource.ofPath(
       when (transfer) {
         HdrTransfer.Pq -> appleFixture("android_export_hdr.mp4")
         HdrTransfer.Hlg -> appleFixture("android_export_hdr_hlg.mp4")

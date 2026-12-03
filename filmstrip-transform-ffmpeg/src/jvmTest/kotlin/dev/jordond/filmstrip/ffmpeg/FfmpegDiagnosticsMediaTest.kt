@@ -75,10 +75,10 @@ class FfmpegDiagnosticsMediaTest {
       if (!landscape.isFile) return@runTest
 
       val output = File.createTempFile("filmstrip-diagnostics", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(landscape.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(landscape.absolutePath)) }
 
       filmstrip
-        .export(composition, ExportSpec(heightPx = 240), MediaSink.of(output.absolutePath))
+        .export(composition, ExportSpec(heightPx = 240), MediaSink.ofPath(output.absolutePath))
         .toList()
 
       val command =

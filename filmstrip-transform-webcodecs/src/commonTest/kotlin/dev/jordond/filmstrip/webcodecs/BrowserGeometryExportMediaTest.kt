@@ -84,7 +84,7 @@ class BrowserGeometryExportMediaTest {
       val bytes = quadrantClip()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes)), Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes)), Clip(MediaSource.ofBytes(bytes))))),
           effects = listOf(Rotate(QUARTER_TURN)),
           audio = AudioSpec.Remove,
         )
@@ -109,7 +109,7 @@ class BrowserGeometryExportMediaTest {
         val scale = Scale(SCALED_HEIGHT, fit)
         val composition =
           Composition(
-            tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(opener)), Clip(MediaSource.Bytes(wide))))),
+            tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(opener)), Clip(MediaSource.ofBytes(wide))))),
             effects = listOf(scale),
             audio = AudioSpec.Remove,
           )
@@ -136,8 +136,8 @@ class BrowserGeometryExportMediaTest {
             listOf(
               Track(
                 listOf(
-                  Clip(MediaSource.Bytes(opener)),
-                  Clip(MediaSource.Bytes(quadrantClip()), effects = listOf(Rotate(QUARTER_TURN))),
+                  Clip(MediaSource.ofBytes(opener)),
+                  Clip(MediaSource.ofBytes(quadrantClip()), effects = listOf(Rotate(QUARTER_TURN))),
                 ),
               ),
             ),
@@ -173,8 +173,8 @@ class BrowserGeometryExportMediaTest {
             listOf(
               Track(
                 listOf(
-                  Clip(MediaSource.Bytes(opener)),
-                  Clip(MediaSource.Bytes(rowBandedClip()), effects = listOf(turn)),
+                  Clip(MediaSource.ofBytes(opener)),
+                  Clip(MediaSource.ofBytes(rowBandedClip()), effects = listOf(turn)),
                 ),
               ),
             ),
@@ -217,7 +217,7 @@ class BrowserGeometryExportMediaTest {
       val turn = Rotate(QUARTER_TURN)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip), effects = listOf(badge))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip), effects = listOf(badge))))),
           effects = listOf(turn),
           audio = AudioSpec.Remove,
         )
@@ -268,7 +268,7 @@ class BrowserGeometryExportMediaTest {
     clipEffects: List<EffectSpec>,
   ): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = clipEffects)))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = clipEffects)))),
       audio = AudioSpec.Remove,
     )
 }
@@ -375,5 +375,8 @@ private const val FILL_ROW = 0.5
 
 private val BADGED_SIZE = Size(256, 128)
 private val BADGE_PNG = Size(8, 4)
-private val BADGE_IMAGE: ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(BADGE_PNG, AuthoredColors.MID_GREEN))
-private val BADGE = rgbOf(AuthoredColors.MID_GREEN)
+private val BADGE_IMAGE: ImageSource =
+  ImageSource.ofBytes(
+    OverlayPixels.pngOf(BADGE_PNG, AuthoredColors.MID_GREEN.argb),
+  )
+private val BADGE = rgbOf(AuthoredColors.MID_GREEN.argb)

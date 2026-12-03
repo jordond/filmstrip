@@ -28,8 +28,8 @@ class BrowserFillEdgeMediaTest {
               listOf(
                 Track(
                   listOf(
-                    Clip(MediaSource.Bytes(makeClip(OUTPUT.width, OUTPUT.height, frames = FRAMES) { _, _ -> GREY })),
-                    Clip(MediaSource.Bytes(makeClip(second.width, second.height, frames = FRAMES) { _, _ -> GREY })),
+                    Clip(MediaSource.ofBytes(makeClip(OUTPUT.width, OUTPUT.height, frames = FRAMES) { _, _ -> GREY })),
+                    Clip(MediaSource.ofBytes(makeClip(second.width, second.height, frames = FRAMES) { _, _ -> GREY })),
                   ),
                 ),
               ),
@@ -44,7 +44,7 @@ class BrowserFillEdgeMediaTest {
   @Test
   fun aCanvasThatFillsTheFrameHasNoCoverToDraw() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(36, 36, frames = FRAMES) { _, _ -> GREY })
+      val square = MediaSource.ofBytes(makeClip(36, 36, frames = FRAMES) { _, _ -> GREY })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
       val pan = KenBurns(NormalizedRect.Full, NormalizedRect(0f, 0f, 0.5f, 0.5f))
       val composition =

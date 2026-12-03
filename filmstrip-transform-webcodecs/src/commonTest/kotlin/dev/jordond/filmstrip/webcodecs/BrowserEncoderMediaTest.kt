@@ -173,7 +173,7 @@ class BrowserEncoderMediaTest {
     bytes: ByteArray? = null,
   ): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes ?: makeClip(frames = FRAMES)))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes ?: makeClip(frames = FRAMES)))))),
       audio = audio,
     )
 

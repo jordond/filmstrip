@@ -350,7 +350,7 @@ class PreviewInvocationTest {
         listOf(
           InputSpec(InputSource.OfPath("/fixtures/a.mp4")),
           InputSpec(
-            source = InputSource.OfImage(ImageSource.of("/fixtures/logo.png")),
+            source = InputSource.OfImage(ImageSource.ofPath("/fixtures/logo.png")),
             durationSeconds = 1.0,
             loopFrameRate = FrameRate.of(30),
             rebased = rebased,

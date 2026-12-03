@@ -68,7 +68,7 @@ class AndroidUnreadableSourceMediaTest {
   @Test
   fun aWholeFileStillPlans() =
     runTest(timeout = TIMEOUT) {
-      val source = MediaSource.of(probe.fixtureFile().path)
+      val source = MediaSource.ofPath(probe.fixtureFile().path)
       val started = SystemClock.elapsedRealtime()
       val verdict = probe.filmstrip.plan(Composition(listOf(Track(listOf(Clip(source))))), ExportSpec())
       Log.i(TAG, "Whole planned in ${SystemClock.elapsedRealtime() - started} ms")
@@ -92,7 +92,7 @@ class AndroidUnreadableSourceMediaTest {
   private suspend fun measure(case: UnreadableCase) {
     val file = File(probe.context.cacheDir, "unreadable-${case.name}.mp4").also { it.delete() }
     val bytes = case.bytesFrom(probe.fixtureFile().readBytes())?.also(file::writeBytes)
-    val source = MediaSource.of(file.path)
+    val source = MediaSource.ofPath(file.path)
     measure(case.name, source, case.refusalAt(source, bytes))
   }
 

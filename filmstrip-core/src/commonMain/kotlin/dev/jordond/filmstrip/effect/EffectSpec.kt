@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.effect
 
+import androidx.compose.runtime.Immutable
+
 /**
  * A declaration of an effect: pure data describing intent rather than realization.
  *
@@ -14,7 +16,11 @@ package dev.jordond.filmstrip.effect
  * by comparing specs. An implementation left on identity equality reports every rebuilt edit as
  * different, so setting an equal composition rebuilds the graph and every thumbnail cache key
  * changes.
+ *
+ * An implementation must also be a value, holding nothing that changes after it is built, since Compose skips a
+ * composable whose spec equals the last one it was given.
  */
+@Immutable
 public interface EffectSpec {
   /**
    * Stable identifier, used for pipeline ordering and diagnostics.

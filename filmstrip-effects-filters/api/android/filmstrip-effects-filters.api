@@ -52,8 +52,7 @@ public final class dev/jordond/filmstrip/effects/filters/betamax/Betamax$Compani
 
 public final class dev/jordond/filmstrip/effects/filters/betamax/BetamaxBuilder : dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder {
 	public synthetic fun build$filmstrip_root_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
-	public final fun getTape ()Ldev/jordond/filmstrip/effects/filters/betamax/BetaSpeed;
-	public final fun setTape (Ldev/jordond/filmstrip/effects/filters/betamax/BetaSpeed;)V
+	public final fun tape (Ldev/jordond/filmstrip/effects/filters/betamax/BetaSpeed;)Ldev/jordond/filmstrip/effects/filters/betamax/BetamaxBuilder;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/betamax/BetamaxBuilderKt {
@@ -117,32 +116,30 @@ public final class dev/jordond/filmstrip/effects/filters/camcorder/Camcorder$Com
 }
 
 public final class dev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder {
-	public final fun battery (FZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun battery$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;FZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun clock (Ldev/jordond/filmstrip/effects/filters/camcorder/ClockStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun clock$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/ClockStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun counter-KLykuaI (JZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun counter-KLykuaI$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;JZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun date (Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/DateStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun date$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/DateStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun getRecordedAt ()Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;
-	public final fun getTextSize ()F
-	public final fun label (Ljava/lang/String;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun label$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ljava/lang/String;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun pause (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun pause$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun play (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun play$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun rec (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun rec$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun setRecordedAt (Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;)V
-	public final fun setTextSize (F)V
-	public final fun stamp (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun stamp$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun tape (Ldev/jordond/filmstrip/effects/filters/tape/TapeStock;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun tape$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/tape/TapeStock;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
-	public final fun transport (Ldev/jordond/filmstrip/effects/filters/camcorder/TransportMode;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun transport$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/TransportMode;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
+	public final fun battery (FZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun battery$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;FZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun clock (Ldev/jordond/filmstrip/effects/filters/camcorder/ClockStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun clock$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/ClockStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun counter-KLykuaI (JZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun counter-KLykuaI$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;JZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun date (Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/DateStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun date$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/DateStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun label (Ljava/lang/String;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun label$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ljava/lang/String;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun pause (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun pause$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun play (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun play$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun rec (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun rec$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun recordedAt (Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun stamp (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun stamp$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun tape (Ldev/jordond/filmstrip/effects/filters/tape/TapeStock;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun tape$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/tape/TapeStock;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun textSize (F)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public final fun transport (Ldev/jordond/filmstrip/effects/filters/camcorder/TransportMode;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
+	public static synthetic fun transport$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/TransportMode;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilderKt {
@@ -355,16 +352,12 @@ public final class dev/jordond/filmstrip/effects/filters/digicam/Digicam$Compani
 }
 
 public final class dev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder {
-	public final fun getClip ()F
-	public final fun getNoise ()F
-	public final fun getSeed ()I
-	public final fun getSharpness ()F
-	public final fun setClip (F)V
-	public final fun setNoise (F)V
-	public final fun setSeed (I)V
-	public final fun setSharpness (F)V
-	public final fun stamp (Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
-	public static synthetic fun stamp$default (Ldev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
+	public final fun clip (F)Ldev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder;
+	public final fun noise (F)Ldev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder;
+	public final fun seed (I)Ldev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder;
+	public final fun sharpness (F)Ldev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder;
+	public final fun stamp (Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder;
+	public static synthetic fun stamp$default (Ldev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/digicam/DigicamBuilder;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/digicam/DigicamBuilderKt {
@@ -470,8 +463,7 @@ public final class dev/jordond/filmstrip/effects/filters/hi8/Hi8$Companion {
 
 public final class dev/jordond/filmstrip/effects/filters/hi8/Hi8Builder : dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder {
 	public synthetic fun build$filmstrip_root_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
-	public final fun getTape ()Ldev/jordond/filmstrip/effects/filters/hi8/Hi8Speed;
-	public final fun setTape (Ldev/jordond/filmstrip/effects/filters/hi8/Hi8Speed;)V
+	public final fun tape (Ldev/jordond/filmstrip/effects/filters/hi8/Hi8Speed;)Ldev/jordond/filmstrip/effects/filters/hi8/Hi8Builder;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/hi8/Hi8BuilderKt {
@@ -641,22 +633,14 @@ public final class dev/jordond/filmstrip/effects/filters/tape/TapeAudio$Companio
 }
 
 public final class dev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder {
-	public final fun getBandLimit ()F
-	public final fun getFlutter ()Ldev/jordond/filmstrip/effects/filters/tape/Wobble;
-	public final fun getHiss ()F
-	public final fun getIntensity ()F
-	public final fun getMono ()Z
-	public final fun getSeed ()I
-	public final fun getTape ()Ldev/jordond/filmstrip/effects/filters/tape/TapeStock;
-	public final fun getWow ()Ldev/jordond/filmstrip/effects/filters/tape/Wobble;
-	public final fun setBandLimit (F)V
-	public final fun setFlutter (Ldev/jordond/filmstrip/effects/filters/tape/Wobble;)V
-	public final fun setHiss (F)V
-	public final fun setIntensity (F)V
-	public final fun setMono (Z)V
-	public final fun setSeed (I)V
-	public final fun setTape (Ldev/jordond/filmstrip/effects/filters/tape/TapeStock;)V
-	public final fun setWow (Ldev/jordond/filmstrip/effects/filters/tape/Wobble;)V
+	public final fun bandLimit (F)Ldev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder;
+	public final fun flutter (Ldev/jordond/filmstrip/effects/filters/tape/Wobble;)Ldev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder;
+	public final fun hiss (F)Ldev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder;
+	public final fun intensity (F)Ldev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder;
+	public final fun mono (Z)Ldev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder;
+	public final fun seed (I)Ldev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder;
+	public final fun tape (Ldev/jordond/filmstrip/effects/filters/tape/TapeStock;)Ldev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder;
+	public final fun wow (Ldev/jordond/filmstrip/effects/filters/tape/Wobble;)Ldev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilder;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/tape/TapeAudioBuilderKt {
@@ -687,23 +671,18 @@ public final class dev/jordond/filmstrip/effects/filters/tape/TapeLook$DefaultIm
 }
 
 public abstract class dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder {
-	public final fun camcorder (Lkotlin/jvm/functions/Function1;)V
-	public final fun events (FLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/effects/filters/vhs/Tracking$Events;
-	public static synthetic fun events$default (Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;FLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/vhs/Tracking$Events;
-	public final fun getClock ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;
-	public final fun getIntensity ()F
-	public final fun getSeed ()I
-	public final fun getSettle ()Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;
-	public final fun getTracking ()Ldev/jordond/filmstrip/effects/filters/vhs/Tracking;
-	public final fun rolling-O4J4VbY (JJLdev/jordond/filmstrip/effects/filters/vhs/TrackingSettle;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/effects/filters/vhs/Tracking$Rolling;
-	public static synthetic fun rolling-O4J4VbY$default (Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;JJLdev/jordond/filmstrip/effects/filters/vhs/TrackingSettle;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/vhs/Tracking$Rolling;
-	public final fun setClock (Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;)V
-	public final fun setIntensity (F)V
-	public final fun setSeed (I)V
-	public final fun setSettle (Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;)V
-	public final fun setTracking (Ldev/jordond/filmstrip/effects/filters/vhs/Tracking;)V
-	public final fun settle-8Mi8wO0 (FJLdev/jordond/filmstrip/motion/Easing;)V
-	public static synthetic fun settle-8Mi8wO0$default (Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;FJLdev/jordond/filmstrip/motion/Easing;ILjava/lang/Object;)V
+	public final fun camcorder (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun clock (Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun events (FLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public static synthetic fun events$default (Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;FLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun intensity (F)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun rolling-O4J4VbY (JJLdev/jordond/filmstrip/effects/filters/vhs/TrackingSettle;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public static synthetic fun rolling-O4J4VbY$default (Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;JJLdev/jordond/filmstrip/effects/filters/vhs/TrackingSettle;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun seed (I)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun settle (Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun settle-8Mi8wO0 (FJLdev/jordond/filmstrip/motion/Easing;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public static synthetic fun settle-8Mi8wO0$default (Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;FJLdev/jordond/filmstrip/motion/Easing;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun tracking (Ldev/jordond/filmstrip/effects/filters/vhs/Tracking;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/tape/TapeSettle {
@@ -806,12 +785,9 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/Tracking$Rolling : 
 }
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/TrackingBuilder {
-	public final fun getHeight ()F
-	public final fun getShift ()F
-	public final fun getSnow ()F
-	public final fun setHeight (F)V
-	public final fun setShift (F)V
-	public final fun setSnow (F)V
+	public final fun height (F)Ldev/jordond/filmstrip/effects/filters/vhs/TrackingBuilder;
+	public final fun shift (F)Ldev/jordond/filmstrip/effects/filters/vhs/TrackingBuilder;
+	public final fun snow (F)Ldev/jordond/filmstrip/effects/filters/vhs/TrackingBuilder;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/TrackingSettle {
@@ -854,8 +830,7 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs$Companion {
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/VhsBuilder : dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder {
 	public synthetic fun build$filmstrip_root_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
-	public final fun getTape ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;
-	public final fun setTape (Ldev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;)V
+	public final fun tape (Ldev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;)Ldev/jordond/filmstrip/effects/filters/vhs/VhsBuilder;
 }
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/VhsBuilderKt {

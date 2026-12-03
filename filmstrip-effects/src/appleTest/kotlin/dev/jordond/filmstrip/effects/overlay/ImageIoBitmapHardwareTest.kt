@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -341,8 +342,8 @@ class ImageIoBitmapHardwareTest {
     const val MAX = 65535
     const val MAX_SAMPLE = 65535.0
     const val HALF = 128
-    const val OPAQUE_BLACK = 0xFF000000.toInt()
-    const val HALF_WHITE = 0x80FFFFFF.toInt()
+    val OPAQUE_BLACK = ArgbColor(0xFF000000)
+    val HALF_WHITE = ArgbColor(0x80FFFFFF)
     val FRAME = Size(64, 32)
 
     const val HEIC = "public.heic"

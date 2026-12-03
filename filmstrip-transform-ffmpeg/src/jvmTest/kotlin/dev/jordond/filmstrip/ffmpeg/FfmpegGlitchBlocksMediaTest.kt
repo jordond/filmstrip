@@ -98,7 +98,7 @@ class FfmpegGlitchBlocksMediaTest {
         still.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return Clip(MediaSource.of(still.path))
+    return Clip(MediaSource.ofPath(still.path))
   }
 
   private companion object {

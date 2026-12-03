@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.chain
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.effects.color.createCodeSpace
@@ -15,13 +16,13 @@ import platform.CoreImage.CIColor
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun fillCIColor(
-  color: Int,
+  color: ArgbColor,
   transfer: HdrTransfer?,
   alpha: Double = 1.0,
 ): CIColor {
-  val red = ((color shr 16) and 0xFF) / 255.0
-  val green = ((color shr 8) and 0xFF) / 255.0
-  val blue = (color and 0xFF) / 255.0
+  val red = color.red / 255.0
+  val green = color.green / 255.0
+  val blue = color.blue / 255.0
   val sdr = CIColor.colorWithRed(red, green = green, blue = blue, alpha = alpha)
   if (transfer == null) return inCodes(red, green, blue, alpha) ?: sdr
 

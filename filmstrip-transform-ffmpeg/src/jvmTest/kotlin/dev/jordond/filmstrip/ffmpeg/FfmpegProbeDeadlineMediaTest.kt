@@ -39,7 +39,7 @@ import kotlin.time.Duration.Companion.seconds
 class FfmpegProbeDeadlineMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
-  private val source = MediaSource.of(landscape.absolutePath)
+  private val source = MediaSource.ofPath(landscape.absolutePath)
   private val directory = Files.createTempDirectory("filmstrip-engine-deadline").toFile()
   private var deadline: Duration = PROBE_DEADLINE_BASE
   private val expired get() = probeExpiredReason("ffprobe", SHORT)

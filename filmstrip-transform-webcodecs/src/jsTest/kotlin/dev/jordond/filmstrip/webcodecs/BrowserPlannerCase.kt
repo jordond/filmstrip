@@ -120,7 +120,7 @@ abstract class BrowserPlannerCase {
       audio = AudioSpec.Remove,
     )
 
-  internal fun source(name: String): MediaSource = MediaSource.Bytes(name.encodeToByteArray())
+  internal fun source(name: String): MediaSource = MediaSource.ofBytes(name.encodeToByteArray())
 
   internal fun videoSpec(heightPx: Int? = null): ExportSpec =
     ExportSpec(heightPx = heightPx, videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None)

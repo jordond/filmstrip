@@ -106,7 +106,7 @@ class AppleHeldTailSeekMediaTest {
     }
 
   private fun heldTailComposition(): Composition {
-    val source = MediaSource.of(appleFixtureClip())
+    val source = MediaSource.ofPath(appleFixtureClip())
     return Composition(
       tracks =
         listOf(

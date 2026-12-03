@@ -37,7 +37,7 @@ class ImageMeasureJvmTest {
     runTest {
       val file = temporaryDirectory.resolve("sideways.jpg").apply { writeBytes(rotatedImageProbeBytes()) }
 
-      val measured = measureImage(ImageSource.of(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val measured = measureImage(ImageSource.ofPath(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
 
       measured.size shouldBe IMAGE_PROBE_SIZE
       measured.exifOrientation shouldBe ROTATED_IMAGE_PROBE_ORIENTATION
@@ -67,7 +67,7 @@ class ImageMeasureJvmTest {
       val file = temporaryDirectory.resolve("half.png").apply { writeBytes(bytes) }
 
       val inMemory = measureImage(ImageSource.ofBytes(bytes)).shouldBeInstanceOf<ImageMeasurement.Measured>()
-      val onDisk = measureImage(ImageSource.of(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val onDisk = measureImage(ImageSource.ofPath(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
       val opaque = measureImage(ImageSource.ofBytes(imageProbeBytes())).shouldBeInstanceOf<ImageMeasurement.Measured>()
 
       inMemory.hasAlpha shouldBe true
@@ -79,9 +79,9 @@ class ImageMeasureJvmTest {
   fun `a missing file or a directory is unreadable`() =
     runTest {
       measureImage(
-        ImageSource.of(temporaryDirectory.resolve("absent.jpg").path),
+        ImageSource.ofPath(temporaryDirectory.resolve("absent.jpg").path),
       ).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
-      measureImage(ImageSource.of(temporaryDirectory.path)).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
+      measureImage(ImageSource.ofPath(temporaryDirectory.path)).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 
   @Test

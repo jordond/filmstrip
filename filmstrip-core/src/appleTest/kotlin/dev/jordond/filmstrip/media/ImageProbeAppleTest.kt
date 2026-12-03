@@ -26,7 +26,7 @@ class ImageProbeAppleTest {
     runTest {
       val path = writeProbeImage()
 
-      val result = PlatformProber().probe(MediaSource.Image(ImageSource.of(path), IMAGE_PROBE_DURATION))
+      val result = PlatformProber().probe(MediaSource.Image(ImageSource.ofPath(path), IMAGE_PROBE_DURATION))
 
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedImageInfo(FORMAT)
     }
@@ -56,7 +56,7 @@ class ImageProbeAppleTest {
     runTest {
       val path = writeProbeImage("sideways", rotatedImageProbeBytes())
 
-      val result = PlatformProber().probe(MediaSource.Image(ImageSource.of(path), IMAGE_PROBE_DURATION))
+      val result = PlatformProber().probe(MediaSource.Image(ImageSource.ofPath(path), IMAGE_PROBE_DURATION))
 
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedRotatedImageInfo(JPEG)
     }
@@ -100,7 +100,7 @@ class ImageProbeAppleTest {
     runTest {
       val missing = Path(SystemTemporaryDirectory, "filmstrip-absent.bmp").toString()
 
-      val result = PlatformProber().probe(MediaSource.Image(ImageSource.of(missing), IMAGE_PROBE_DURATION))
+      val result = PlatformProber().probe(MediaSource.Image(ImageSource.ofPath(missing), IMAGE_PROBE_DURATION))
 
       val failure = result.shouldBeInstanceOf<ProbeResult.Failure>()
       failure.error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>().source shouldBe missing

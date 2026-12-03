@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.internal.time.timeRangeOf
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.transform.internal.resolve.GainSegment
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlinx.cinterop.ExperimentalForeignApi

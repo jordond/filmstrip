@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
@@ -47,13 +48,13 @@ abstract class AppleOverlayExportCase {
     val composition =
       compositionOf {
         track {
-          clip(MediaSource.of(portrait)) {
+          clip(MediaSource.ofPath(portrait)) {
             trim(Duration.ZERO, LETTERBOX_CLIP)
             if (clipOverlay != null) effects { add(clipOverlay) }
           }
-          startAt(start)
+          start(start)
         }
-        fill(Fill.Solid(TEAL.toArgb()))
+        fill(Fill.Solid(ArgbColor(TEAL.toArgb())))
         effects {
           if (cropped) crop(AspectRatio.Landscape, Fit.Contain)
           if (overlay != null) add(overlay)
@@ -88,7 +89,7 @@ abstract class AppleOverlayExportCase {
     output: String,
   ): ExportStatus.Success =
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, spec, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, spec, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()

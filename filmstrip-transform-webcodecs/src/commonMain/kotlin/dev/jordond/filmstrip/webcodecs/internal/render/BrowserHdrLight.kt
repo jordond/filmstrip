@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.webcodecs.internal.render
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.HLG_A
 import dev.jordond.filmstrip.color.HLG_B
@@ -24,7 +25,7 @@ import kotlin.js.JsAny
 
 internal fun compositorLightOf(nits: FloatArray): FloatArray = FloatArray(3) { nits[it] / HDR_REFERENCE_WHITE_NITS }
 
-internal fun authoredCompositorLightOf(color: Int): FloatArray = compositorLightOf(authoredHdrNits(color))
+internal fun authoredCompositorLightOf(color: ArgbColor): FloatArray = compositorLightOf(authoredHdrNits(color))
 
 internal fun uploadGradeUniforms(
   gl: WebGl2,

@@ -34,7 +34,7 @@ class BrowserContainerMediaTest : BrowserExportCase() {
 
   private suspend fun exported(spec: ExportSpec): ByteArray {
     val engine = browserEngine()
-    val composition = compositionOf(MediaSource.Bytes(makeClip(frames = 12, color = Rgb.Green)))
+    val composition = compositionOf(MediaSource.ofBytes(makeClip(frames = 12, color = Rgb.Green)))
     val plan = planWith(engine, composition, spec)
     plan.output.container shouldBe spec.container
     val output = exportWith(engine, plan).output.shouldBeInstanceOf<MediaOutput.ObjectUrl>()

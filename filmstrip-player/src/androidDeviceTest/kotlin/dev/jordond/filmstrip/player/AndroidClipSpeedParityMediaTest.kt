@@ -43,7 +43,7 @@ internal object AndroidClipParity : ClipParityBackend {
     )
 
   override suspend fun exportedSource(composition: Composition): MediaSource =
-    MediaSource.of(androidExportedFile(composition).path)
+    MediaSource.ofPath(androidExportedFile(composition).path)
 
   override suspend fun exportFrame(
     composition: Composition,

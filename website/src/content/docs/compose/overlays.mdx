@@ -94,7 +94,7 @@ then.
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/compose/ComposedOverlays.kt" region="one-shot" />
 
 The bake replays what the stage recorded, so the element isn't declared a second time and the file can't lay it out
-differently from the screen. Each overlay comes back at `OverlayPosition.At` with exactly the pixels of the frame the
+differently from the screen. Each overlay comes back at `OverlayPosition.Centered` with exactly the pixels of the frame the
 element covers, in the order the stage draws them, and an element with none of itself on the frame is left out. The
 baked overlays never enter the preview's composition, so dragging never re-plans the preview.
 

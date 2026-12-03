@@ -201,7 +201,9 @@ class FfmpegThumbnailSourceMediaTest {
     Composition(
       tracks =
         listOf(
-          Track(listOf(Clip(MediaSource.of(jvmFixtureClip() + ".absent"), TimeRange.of(Duration.ZERO, CLIP_LENGTH)))),
+          Track(
+            listOf(Clip(MediaSource.ofPath(jvmFixtureClip() + ".absent"), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+          ),
         ),
     )
 

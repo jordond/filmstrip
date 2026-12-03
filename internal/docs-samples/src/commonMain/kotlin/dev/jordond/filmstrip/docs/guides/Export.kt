@@ -53,7 +53,7 @@ internal fun exactHeight(): Composition {
   // region exact-height
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/720p.mp4"))
+      clip(MediaSource.ofPath("/path/to/720p.mp4"))
       effects { scale(1080) }
     }
   // endregion

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -50,7 +51,7 @@ class AppleTextPlateParityHardwareTest {
         val y = frame.size.height - PADDING_ROW
         val offset = (y * frame.size.width + x) * CHANNELS
         val drawn = List(3) { frame.pixels[offset + it].toInt() and BYTE_MASK }
-        val opacity = (PLATE ushr ALPHA_SHIFT) / FULL
+        val opacity = PLATE.alpha / FULL
         val expected =
           AuthoredColors.channelsOf(AuthoredColors.MID_GREY).zip(AuthoredColors.channelsOf(PLATE)) { under, over ->
             OverlayPixels.sourceOver(under, over, opacity)
@@ -67,7 +68,7 @@ class AppleTextPlateParityHardwareTest {
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+            listOf(Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
             start = GAP_LENGTH,
           ),
         ),
@@ -80,14 +81,13 @@ class AppleTextPlateParityHardwareTest {
 
     val IN_GAP = 400.milliseconds
 
-    const val PLATE = 0x40C8C8C8
+    val PLATE = ArgbColor(0x40C8C8C8)
     const val WORD = "Plate"
 
     const val PADDING_ROW = 4
 
     const val CHANNELS = 4
     const val BYTE_MASK = 0xFF
-    const val ALPHA_SHIFT = 24
     const val FULL = 255f
   }
 }

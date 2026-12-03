@@ -10,8 +10,8 @@ import dev.jordond.filmstrip.effects.filters.tape.addTapeLook
  *
  * ```
  * betamax {
- *   intensity = 0.6f
- *   tape = BetaSpeed.I
+ *   intensity(0.6f)
+ *   tape(BetaSpeed.I)
  *   camcorder { rec() }
  * }
  * ```
@@ -23,12 +23,15 @@ public fun EffectsBuilder.betamax(block: BetamaxBuilder.() -> Unit = {}): Effect
 
 /**
  * Describes a [Betamax]. Every value starts at the one [Betamax] uses unless it is given one.
- *
- * @property tape The tape speed, which sets how soft the picture is.
  */
 @FilmstripDsl
 public class BetamaxBuilder internal constructor() : TapeLookBuilder("betamax") {
-  public var tape: BetaSpeed = BetaSpeed.II
+  private var tape: BetaSpeed = BetaSpeed.II
+
+  /**
+   * Sets the tape speed, which sets how soft the picture is.
+   */
+  public fun tape(tape: BetaSpeed): BetamaxBuilder = apply { this.tape = tape }
 
   override fun build(): Betamax = Betamax(intensity, tape, seed, tracking, clock, settle)
 }

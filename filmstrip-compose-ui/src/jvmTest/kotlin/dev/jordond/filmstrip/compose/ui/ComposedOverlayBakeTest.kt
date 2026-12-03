@@ -167,10 +167,12 @@ class ComposedOverlayBakeTest {
       running.await()
     }
 
-  private fun ImageOverlay.png(): ByteArray = image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+  private fun ImageOverlay.png(): ByteArray = image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
 
   private fun positionOf(transform: OverlayTransform): OverlayPosition =
-    OverlayPosition.At(transform.boundsOn(PLATE_PX, ComposedOverlayState().canvas, OUTPUT).shouldNotBeNull().center)
+    OverlayPosition.Centered(
+      transform.boundsOn(PLATE_PX, ComposedOverlayState().canvas, OUTPUT).shouldNotBeNull().center,
+    )
 
   private companion object {
     val OUTPUT = Size(1280, 720)

@@ -114,7 +114,7 @@ class AppleSpriteSheetHardwareTest {
     val clip = if (transfer == null) SDR_CLIP else HDR_CLIP
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) { trim(Duration.ZERO, clip) }
+        clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, clip) }
         effects { add(overlay) }
       }
     val spec =

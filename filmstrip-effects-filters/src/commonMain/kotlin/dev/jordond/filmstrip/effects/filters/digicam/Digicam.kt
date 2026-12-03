@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.digicam
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -26,6 +27,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property seed Picks the noise pattern. Equal seeds draw the same noise.
  * @throws IllegalArgumentException when a control is outside `0f..1f`.
  */
+@Immutable
 @Poko
 public class Digicam(
   public val sharpness: Float = 0.6f,

@@ -61,7 +61,7 @@ class SyncSampleContextTest {
 
       val read =
         driver
-          .syncSampleAtOrBefore(MediaSource.of(file.path), CUT)
+          .syncSampleAtOrBefore(MediaSource.ofPath(file.path), CUT)
           .shouldBeInstanceOf<OpeningRead.At>()
           .opening
           .shouldNotBeNull()

@@ -81,7 +81,7 @@ class FfmpegOverlayWebpSlideMediaTest {
   @Test
   fun `a WebP picture slides on a kept PQ grade to where the shared placement puts it`() =
     runTest(timeout = TIMEOUT) {
-      val sliding = slidingWebp(MID_GREEN) ?: return@runTest
+      val sliding = slidingWebp(MID_GREEN.argb) ?: return@runTest
       val exported = exportedOverFill(sliding)
       val size = exported.plan.output.size
       val span = TimeRange.of(Duration.ZERO, exported.plan.duration)
@@ -129,7 +129,7 @@ class FfmpegOverlayWebpSlideMediaTest {
     val output = File.createTempFile("filmstrip-webp-slide-pq", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        track { clip(MediaSource.of(fixture.hdr.absolutePath)) }
+        track { clip(MediaSource.ofPath(fixture.hdr.absolutePath)) }
         effects {
           crop(AspectRatio.Portrait, fit = Fit.Contain)
           add(overlay)
@@ -144,7 +144,7 @@ class FfmpegOverlayWebpSlideMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

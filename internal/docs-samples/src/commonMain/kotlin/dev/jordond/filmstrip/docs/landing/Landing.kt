@@ -29,14 +29,14 @@ internal fun landingComposition(): Composition {
   // region composition
   val composition =
     compositionOf {
-      clip(MediaSource.of("beach.mp4")) {
-        trim(2.seconds..8.seconds)
+      clip(MediaSource.ofPath("beach.mp4")) {
+        trim(2.seconds..<8.seconds)
         effects {
           saturation(2f)
           contrast(1.15f)
           textOverlay(
             text = "SUMMER '96",
-            at = 0.seconds..3.seconds,
+            visibleDuring = 0.seconds..<3.seconds,
             anchor = Anchor.TopCenter,
             animation = fade(inDuration = 500.milliseconds),
           )
@@ -58,7 +58,7 @@ internal suspend fun landingExport(composition: Composition) {
       is Verdict.Incapable -> return
     }
 
-  filmstrip.export(plan, MediaSink.of("summer96.mp4")).collect { status ->
+  filmstrip.export(plan, MediaSink.ofPath("summer96.mp4")).collect { status ->
     when (status) {
       is ExportStatus.Progress -> println("Exporting ${(status.fraction * 100).toInt()}%")
       is ExportStatus.Success -> println("Saved summer96.mp4")

@@ -51,7 +51,7 @@ class FfmpegHeifDropRefusalTest {
   @Test
   fun `a decode and a measure of bytes or a path give core's sentence`() {
     val path = File(directory, "tagged.heic").apply { writeBytes(tagged) }
-    for (image in listOf(ImageSource.ofBytes(tagged), ImageSource.of(path.absolutePath))) {
+    for (image in listOf(ImageSource.ofBytes(tagged), ImageSource.ofPath(path.absolutePath))) {
       val undrawn = withClue("$image") { decoder.decode(image).shouldBeInstanceOf<OverlayPictureDecode.Undrawn>() }
       withClue("$image") { undrawn.reason shouldBe message }
       val refused = withClue("$image") { decoder.measure(image).shouldBeInstanceOf<OverlayPictureRead.Refused>() }

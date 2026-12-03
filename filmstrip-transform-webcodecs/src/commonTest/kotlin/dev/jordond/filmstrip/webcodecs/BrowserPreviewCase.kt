@@ -28,8 +28,8 @@ abstract class BrowserPreviewCase {
     return Composition(
       tracks =
         listOf(
-          Track(listOf(Clip(MediaSource.Bytes(rampClip())))),
-          Track(listOf(Clip(MediaSource.Bytes(bed))), content = TrackContent.Audio),
+          Track(listOf(Clip(MediaSource.ofBytes(rampClip())))),
+          Track(listOf(Clip(MediaSource.ofBytes(bed))), content = TrackContent.Audio),
         ),
       audio = AudioSpec.Remove,
     )

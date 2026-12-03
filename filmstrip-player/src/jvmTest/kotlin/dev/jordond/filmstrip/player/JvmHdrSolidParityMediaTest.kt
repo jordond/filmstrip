@@ -29,7 +29,7 @@ internal object JvmHdrParity : HdrParityBackend, ClipParityBackend by JvmClipPar
   private val exports = mutableMapOf<Composition, Pair<String, Size>>()
 
   override suspend fun hdrFixture(transfer: HdrTransfer): MediaSource =
-    MediaSource.of(
+    MediaSource.ofPath(
       when (transfer) {
         HdrTransfer.Pq -> jvmFixture("android_export_hdr.mp4")
         HdrTransfer.Hlg -> jvmFixture("android_export_hdr_hlg.mp4")
@@ -64,7 +64,7 @@ internal object JvmHdrParity : HdrParityBackend, ClipParityBackend by JvmClipPar
         is Verdict.Incapable -> fail("the HDR export refused the edit: ${verdict.reasons.first().message}")
       }
     val output = File.createTempFile("filmstrip-jvm-hdr-export", ".mp4").also { it.deleteOnExit() }
-    val finished = engine.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+    val finished = engine.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
     if (finished is ExportStatus.Failure) fail("the HDR export failed: ${finished.error.message}")
     return output.absolutePath to plan.output.size
   }

@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.betamax.betamax
@@ -157,11 +157,11 @@ class TapePictureBandSettleTest {
   fun `the builder makes the same looks as the constructors`() {
     val settle = TrackingSettle(SETTLE, Easing.EaseOut)
     val built =
-      EffectsBuilder()
-        .vhs { tracking = rolling(PERIOD, AT, settle) { snow = 0.8f } }
-        .betamax { tracking = rolling(at = AT, settle = settle) }
-        .hi8 { tracking = rolling(settle = TrackingSettle(SETTLE)) }
-        .build()
+      effectsOf {
+        vhs { rolling(PERIOD, AT, settle) { snow(0.8f) } }
+          .betamax { rolling(at = AT, settle = settle) }
+          .hi8 { rolling(settle = TrackingSettle(SETTLE)) }
+      }
 
     built shouldBe
       listOf(

@@ -23,7 +23,10 @@ class WasmExportCanaryMediaTest {
       val bytes = makeClip(color = Rgb.Grey)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(Brightness(HALF_BRIGHTNESS)))))),
+          tracks =
+            listOf(
+              Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = listOf(Brightness(HALF_BRIGHTNESS))))),
+            ),
           audio = AudioSpec.Remove,
         )
       val success = exportOf(composition, MediaSink.Uri(""))
@@ -42,7 +45,7 @@ class WasmExportCanaryMediaTest {
       val bytes = makeClipWithAudio(frames = 60, frameRate = FrameRate.of(30))
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),
           audio = AudioSpec.Keep,
         )
       val spec = autoAudioSpec()
@@ -64,12 +67,12 @@ class WasmExportCanaryMediaTest {
       val bytes = makeClip()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
           audio = AudioSpec.Keep,
         )
       val success = exportOf(composition, MediaSink.Uri(""), ExportSpec())
 
-      val sourcePackets = readEncodedVideoPackets(MediaSource.Bytes(bytes))
+      val sourcePackets = readEncodedVideoPackets(MediaSource.ofBytes(bytes))
       val copiedPackets = readEncodedVideoPackets(outputOf(success))
       withClue("the copy carried a different packet count") { copiedPackets.size shouldBe sourcePackets.size }
       sourcePackets.zip(copiedPackets).forEachIndexed { index, (expected, actual) ->

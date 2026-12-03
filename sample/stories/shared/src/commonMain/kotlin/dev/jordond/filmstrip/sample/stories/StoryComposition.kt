@@ -13,7 +13,7 @@ internal fun storyComposition(
 ): Composition =
   compositionOf {
     clip(source) { effects { crop(STORY_ASPECT, Fit.Crop) } }
-    addEffects(look.effects)
+    effects(look.effects)
   }
 
 internal val STORY_ASPECT: AspectRatio = AspectRatio(9, 16)

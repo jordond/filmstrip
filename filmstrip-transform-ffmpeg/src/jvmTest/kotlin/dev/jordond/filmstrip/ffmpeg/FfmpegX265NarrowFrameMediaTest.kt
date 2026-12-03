@@ -151,7 +151,7 @@ class FfmpegX265NarrowFrameMediaTest {
 
   private suspend fun assertPlannedWithoutLibx265() {
     withClue("the fixtures are absent") { fixture.available().shouldBeTrue() }
-    val source = MediaSource.of(fixture.landscape.absolutePath)
+    val source = MediaSource.ofPath(fixture.landscape.absolutePath)
     val spec = ExportSpec(heightPx = 180, videoCodec = VideoCodec.Hevc)
     val capabilities =
       fixture.filmstrip

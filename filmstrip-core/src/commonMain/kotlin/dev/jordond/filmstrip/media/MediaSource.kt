@@ -1,8 +1,10 @@
 package dev.jordond.filmstrip.media
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import kotlin.time.Duration
 
 /**
@@ -10,12 +12,14 @@ import kotlin.time.Duration
  *
  * Construct one through the companion factories, which are also what a Swift caller uses.
  */
+@Immutable
 public sealed interface MediaSource {
   /**
    * A file on disk.
    *
    * @property path A filesystem path, readable by the calling process.
    */
+  @Immutable
   @Poko
   public class Path(
     public val path: String,
@@ -27,6 +31,7 @@ public sealed interface MediaSource {
    * @property uri An `android.net.Uri` string on Android, such as `content://` or `file://`, or an
    *   `NSURL` absolute string on Apple platforms.
    */
+  @Immutable
   @Poko
   public class Uri(
     public val uri: String,
@@ -40,44 +45,51 @@ public sealed interface MediaSource {
    * as in memory. The file stays until a later process first uses a buffer, so a process reading many distinct buffers
    * grows disk use with no bound. In a browser it stays in memory.
    *
-   * Equality reads the whole of [bytes], so treat the array as owned by this source once you hand
-   * it over. Writing into it afterwards is unsupported, because the hash is only computed once.
+   * Built by [MediaSource.ofBytes], which copies the array in, so writing into the caller's array afterwards changes
+   * nothing here. Until the caller drops theirs the buffer is held twice.
    *
-   * @property bytes The encoded media, container and all.
-   * @property hint What container [bytes] holds, or null to read it off the bytes themselves.
+   * @property hint What container the bytes hold, or null to read it off the bytes themselves.
    */
-  @Poko
-  public class Bytes(
-    @Poko.ReadArrayContent public val bytes: ByteArray,
-    public val hint: FormatHint? = null,
+  @Immutable
+  public class Bytes internal constructor(
+    private val content: ByteArray,
+    public val hint: FormatHint?,
   ) : MediaSource {
     private var memoizedHash: Int = 0
 
     internal var memoizedDigest: String? = null
 
     /**
-     * Memoized, because a source is used as a map key on the probe path and [bytes] can be
-     * hundreds of megabytes.
+     * How many bytes this source holds.
      */
+    public val size: Int
+      get() = content.size
+
+    /**
+     * A copy of the bytes this source holds.
+     */
+    public fun toByteArray(): ByteArray = content.copyOf()
+
+    /**
+     * The array this source holds, not a copy, for a backend that only reads it.
+     */
+    @InternalFilmstripApi
+    public fun unsafeBytes(): ByteArray = content
+
     override fun hashCode(): Int {
       if (memoizedHash == 0) {
-        memoizedHash = 31 * bytes.contentHashCode() + hint.hashCode()
+        memoizedHash = 31 * content.contentHashCode() + hint.hashCode()
       }
       return memoizedHash
     }
 
     override fun equals(other: Any?): Boolean {
       if (this === other) return true
-      if (other == null || this::class != other::class) return false
-
-      other as Bytes
-
-      if (hashCode() != other.hashCode()) return false
-      if (!bytes.contentEquals(other.bytes)) return false
-      if (hint != other.hint) return false
-
-      return true
+      if (other !is Bytes) return false
+      return hashCode() == other.hashCode() && hint == other.hint && content.contentEquals(other.content)
     }
+
+    override fun toString(): String = "Bytes(size=$size, hint=$hint)"
   }
 
   /**
@@ -89,6 +101,7 @@ public sealed interface MediaSource {
    * @property image Where to read the still from.
    * @property duration How long the still is held.
    */
+  @Immutable
   @Poko
   @ExperimentalFilmstripApi
   public class Image(
@@ -104,13 +117,14 @@ public sealed interface MediaSource {
    * an [dev.jordond.filmstrip.edit.OutputFrame.Fixed] frame to say how big it is. A trim and a speed behave as they do
    * on an [Image].
    *
-   * @property color The colour as packed ARGB, as [dev.jordond.filmstrip.geometry.Fill.Solid] takes it.
+   * @property color The colour. Alpha is ignored, as [dev.jordond.filmstrip.geometry.Fill.Solid] ignores it.
    * @property duration How long the colour is held. Longer than zero.
    * @throws IllegalArgumentException when [duration] is zero or less.
    */
+  @Immutable
   @Poko
   public class Solid(
-    public val color: Int,
+    public val color: ArgbColor,
     public val duration: Duration,
   ) : MediaSource {
     init {
@@ -122,7 +136,7 @@ public sealed interface MediaSource {
     /**
      * A source reading from [path].
      */
-    public fun of(path: String): MediaSource = Path(path)
+    public fun ofPath(path: String): MediaSource = Path(path)
 
     /**
      * A source reading from a platform URI or URL string.
@@ -130,12 +144,23 @@ public sealed interface MediaSource {
     public fun ofUri(uri: String): MediaSource = Uri(uri)
 
     /**
-     * A source reading from [bytes], optionally with a container [hint].
+     * A source reading a copy of [bytes], optionally with a container [hint].
+     *
+     * The array is copied, so it can be reused or written into once this returns.
      */
     public fun ofBytes(
       bytes: ByteArray,
       hint: FormatHint? = null,
-    ): MediaSource = Bytes(bytes, hint)
+    ): MediaSource = Bytes(bytes.copyOf(), hint)
+
+    /**
+     * A source holding [bytes] itself, for a caller that keeps no other reference to the array.
+     */
+    @InternalFilmstripApi
+    public fun ofOwnedBytes(
+      bytes: ByteArray,
+      hint: FormatHint? = null,
+    ): Bytes = Bytes(bytes, hint)
 
     /**
      * A source holding [image] on screen for [duration].
@@ -147,10 +172,10 @@ public sealed interface MediaSource {
     ): MediaSource = Image(image, duration)
 
     /**
-     * A source holding the packed ARGB [color] on screen for [duration].
+     * A source holding [color] on screen for [duration].
      */
     public fun ofSolid(
-      color: Int,
+      color: ArgbColor,
       duration: Duration,
     ): MediaSource = Solid(color, duration)
   }
@@ -176,11 +201,9 @@ public fun MediaSource.describe(): String =
   when (val arm = this) {
     is MediaSource.Path -> arm.path
     is MediaSource.Uri -> arm.uri
-    is MediaSource.Bytes -> "bytes[${arm.bytes.size}]"
+    is MediaSource.Bytes -> "bytes[${arm.size}]"
     is MediaSource.Image -> arm.image.describe()
-    is MediaSource.Solid -> "solid #${arm.color.toUInt().toString(
-      HEX,
-    ).padStart(ARGB_DIGITS, '0')} for ${arm.duration}"
+    is MediaSource.Solid -> "solid ${arm.color} for ${arm.duration}"
   }
 
 /**
@@ -197,6 +220,3 @@ public val MediaSource.heldFor: Duration?
       is MediaSource.Solid -> arm.duration
       is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> null
     }
-
-private const val HEX = 16
-private const val ARGB_DIGITS = 8

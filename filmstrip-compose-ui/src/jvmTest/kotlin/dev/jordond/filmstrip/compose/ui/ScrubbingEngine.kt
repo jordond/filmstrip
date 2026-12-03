@@ -116,7 +116,7 @@ internal val CLIP_LENGTH: Duration = 30.seconds
 
 internal fun testComposition(): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of("scrub.mp4"), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("scrub.mp4"), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
   )
 
 internal fun filmstripWith(engine: ScrubbingEngine): Filmstrip =

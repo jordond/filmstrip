@@ -56,7 +56,7 @@ class MissingContextTest {
     runTest {
       val refusal =
         failureOf(
-          prober.probe(MediaSource.Bytes(BYTES)),
+          prober.probe(MediaSource.ofBytes(BYTES)),
         ).shouldBeInstanceOf<FilmstripError.ContextMissing>()
 
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT

@@ -50,7 +50,7 @@ class FfmpegCopyMediaTest {
       if (!fixture.available()) return@runTest
 
       val output = File.createTempFile("filmstrip-copy", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.landscape.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
 
       val verdict = fixture.filmstrip.plan(composition, ExportSpec())
       val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
@@ -60,7 +60,7 @@ class FfmpegCopyMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -81,7 +81,7 @@ class FfmpegCopyMediaTest {
       if (!fixture.available()) return@runTest
 
       val output = File.createTempFile("filmstrip-snapped-trim", ".mp4").also { it.delete() }
-      val source = MediaSource.of(fixture.long.absolutePath)
+      val source = MediaSource.ofPath(fixture.long.absolutePath)
       val composition =
         compositionOf {
           clip(source) {
@@ -140,7 +140,7 @@ class FfmpegCopyMediaTest {
       if (!fixture.available()) return@runTest
 
       val output = File.createTempFile("filmstrip-unsnapped-trim", ".mp4").also { it.delete() }
-      val source = MediaSource.of(fixture.long.absolutePath)
+      val source = MediaSource.ofPath(fixture.long.absolutePath)
       val composition = compositionOf { clip(source) { trim(TimeRange.of(TRIM_START, TRIM_END)) } }
 
       withClue("the cut was meant to sit between two sync samples") {
@@ -177,7 +177,7 @@ class FfmpegCopyMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val source = MediaSource.of(fixture.long.absolutePath)
+      val source = MediaSource.ofPath(fixture.long.absolutePath)
       val composition =
         compositionOf {
           clip(source) {
@@ -210,7 +210,7 @@ class FfmpegCopyMediaTest {
 
       val silent = silencedCopyOf(fixture.landscape)
       val output = File.createTempFile("filmstrip-copy-silent", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(silent.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(silent.absolutePath)) }
 
       val verdict = fixture.filmstrip.plan(composition, ExportSpec())
       val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
@@ -218,7 +218,7 @@ class FfmpegCopyMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -293,7 +293,7 @@ class FfmpegCopyMediaTest {
 
   private suspend fun copiedWindow(end: Duration): CopiedWindow {
     val output = File.createTempFile("filmstrip-copy-grid", ".mp4").also { it.delete() }
-    val source = MediaSource.of(fixture.long.absolutePath)
+    val source = MediaSource.ofPath(fixture.long.absolutePath)
     val composition = compositionOf { clip(source) { trim(TimeRange.of(Duration.ZERO, end)) } }
 
     val negotiated =
@@ -310,7 +310,7 @@ class FfmpegCopyMediaTest {
 
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

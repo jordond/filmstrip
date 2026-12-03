@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.effect.EffectId
@@ -27,6 +28,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
  * @property mono Whether the channels are folded to one sound, as the linear track of nearly every deck holds.
  * @throws IllegalArgumentException when [intensity], [bandLimit] or [hiss] is outside `0f..1f`.
  */
+@Immutable
 @Poko
 public class TapeAudio(
   public val intensity: Float = 1f,
@@ -65,6 +67,7 @@ public class TapeAudio(
  * @throws IllegalArgumentException when [depth] is outside `0f..1f`, or [rateHz] is outside [MIN_RATE_HZ] to
  * [MAX_RATE_HZ].
  */
+@Immutable
 @Poko
 public class Wobble(
   public val depth: Float = 1f,

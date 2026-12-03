@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
@@ -170,7 +171,7 @@ class Media3CopyGridMediaTest {
     snapWithin: Duration = Duration.ZERO,
   ): CopiedWindow {
     val sourceFile = probe.fixtureFile(CLIP_LONG)
-    val source = MediaSource.of(sourceFile.path)
+    val source = MediaSource.ofPath(sourceFile.path)
     val composition = Composition(listOf(Track(listOf(Clip(source, trim = trim, snapWithin = snapWithin)))))
     val negotiated =
       when (val result = engine.resolve(composition, ExportSpec())) {

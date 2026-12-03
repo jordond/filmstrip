@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg.support
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectResolver
@@ -93,7 +94,7 @@ internal class FfmpegExportFixture {
     plan: ExportPlan,
     output: File,
   ): MediaInfo {
-    val finished = filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+    val finished = filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
     return finished.shouldBeInstanceOf<ExportStatus.Success>().info
   }
@@ -182,7 +183,7 @@ internal class FfmpegExportFixture {
     val composition =
       compositionOf {
         repeat(clips) { index ->
-          clip(MediaSource.of(landscape.absolutePath)) {
+          clip(MediaSource.ofPath(landscape.absolutePath)) {
             if (onClip && index == clips - 1) overlay?.let { mark -> effects { add(mark) } }
           }
         }
@@ -195,7 +196,7 @@ internal class FfmpegExportFixture {
         is Verdict.Degraded -> verdict.plan
         is Verdict.Incapable -> error(verdict.reasons.joinToString { it.message })
       }
-    val finished = filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+    val finished = filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
     finished.shouldBeInstanceOf<ExportStatus.Success>()
 
@@ -207,14 +208,14 @@ internal class FfmpegExportFixture {
     overlay: ImageOverlay?,
     underFill: Boolean = false,
     lead: Duration = Duration.ZERO,
-    fill: Int = BAR_FILL,
+    fill: ArgbColor = BAR_FILL,
   ): ExportedOverlay {
     val output = File.createTempFile(name, ".mp4").also { it.delete() }
     val composition =
       compositionOf {
         track {
-          clip(MediaSource.of(landscape.absolutePath))
-          if (lead > Duration.ZERO) startAt(lead)
+          clip(MediaSource.ofPath(landscape.absolutePath))
+          if (lead > Duration.ZERO) start(lead)
         }
         effects {
           crop(AspectRatio.Portrait, fit = Fit.Contain)
@@ -230,7 +231,7 @@ internal class FfmpegExportFixture {
         is Verdict.Degraded -> verdict.plan
         is Verdict.Incapable -> error(verdict.reasons.joinToString { it.message })
       }
-    val finished = filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+    val finished = filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
     finished.shouldBeInstanceOf<ExportStatus.Success>()
 

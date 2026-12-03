@@ -32,7 +32,7 @@ class AndroidColrTagMediaTest {
       patchColr(patched, primaries = BT709, matrix = BT601)
 
       colorStandardOf(patched) shouldBe BT709_PRIMARIES_BT601_MATRIX
-      probe.infoOf(MediaSource.of(patched.path)).video?.colorSpace shouldBe ColorSpace.Unknown
+      probe.infoOf(MediaSource.ofPath(patched.path)).video?.colorSpace shouldBe ColorSpace.Unknown
     }
 
   private fun patchColr(

@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.avfoundation
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.avfoundation.internal.chain.CoreImageChain
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -174,7 +175,7 @@ class CoreImageChainSpatialTest {
         )
       }
     }
-    return MediaSource.of(path)
+    return MediaSource.ofPath(path)
   }
 
   private fun clipPath(): String = TestScratch.directory + "filmstrip-apple-chain-spatial.mp4"
@@ -253,7 +254,7 @@ class CoreImageChainSpatialTest {
     const val RAMP_ROWS = 10
     const val LIGHT = 0.85f
     const val DARK = 0.15f
-    const val FILL_ARGB = 0xFF3080C0.toInt()
+    val FILL_ARGB = ArgbColor(0xFF3080C0)
     const val OVERLAY_ARGB = 0xFF202020.toInt()
 
     const val OVERLAY_CODE = 0x20 / 255f

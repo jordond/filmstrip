@@ -129,7 +129,7 @@ class FfmpegPreviewFormatMediaTest {
     runTest(timeout = TIMEOUT) {
       val fixture = FfmpegExportFixture()
       for (file in listOf(fixture.hdr, fixture.hdrHlg)) {
-        val hdr = Clip(MediaSource.of(file.absolutePath))
+        val hdr = Clip(MediaSource.ofPath(file.absolutePath))
         for (effects in listOf(emptyList(), listOf(caption), listOf<EffectSpec>(halfPicture))) {
           assertShownAsWritten(
             frames.composition(listOf(hdr), effects),
@@ -146,7 +146,7 @@ class FfmpegPreviewFormatMediaTest {
     runTest(timeout = TIMEOUT) {
       val fixture = FfmpegExportFixture()
       for (file in listOf(fixture.hdr, fixture.hdrHlg)) {
-        val media = MediaSource.of(file.absolutePath)
+        val media = MediaSource.ofPath(file.absolutePath)
         for ((speed, trim) in HDR_SPEEDS) {
           val sped = Clip(media, trim, speed = speed)
           val length = outputLengthOf(checkNotNull(trim.duration), speed)
@@ -243,7 +243,7 @@ class FfmpegPreviewFormatMediaTest {
         file.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private fun flatPng(argb: Int): ByteArray {

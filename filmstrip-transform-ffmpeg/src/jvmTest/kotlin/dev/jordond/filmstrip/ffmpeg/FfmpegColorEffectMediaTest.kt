@@ -123,7 +123,7 @@ class FfmpegColorEffectMediaTest {
     val output = File.createTempFile("filmstrip-$name-$stage", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        clip(MediaSource.of(source.absolutePath))
+        clip(MediaSource.ofPath(source.absolutePath))
         if (spec != null) effects { add(spec) }
       }
 
@@ -137,7 +137,7 @@ class FfmpegColorEffectMediaTest {
 
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

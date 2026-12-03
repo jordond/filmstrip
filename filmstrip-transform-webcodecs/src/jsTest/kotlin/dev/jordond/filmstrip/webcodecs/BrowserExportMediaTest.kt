@@ -32,7 +32,7 @@ class BrowserExportMediaTest : BrowserExportCase() {
         makeClip { _, y ->
           if (y < HALF) Rgb.Red else Rgb.Blue
         }
-      val success = exportOf(compositionOf(MediaSource.Bytes(bytes)), MediaSink.Uri(""))
+      val success = exportOf(compositionOf(MediaSource.ofBytes(bytes)), MediaSink.Uri(""))
 
       val frame =
         withClue("the export decoded no frames") {
@@ -56,7 +56,7 @@ class BrowserExportMediaTest : BrowserExportCase() {
             listOf(
               Track(
                 listOf(
-                  Clip(MediaSource.Bytes(bytes), effects = listOf(CropRect(NormalizedRect(0f, 0f, 1f, 0.5f)))),
+                  Clip(MediaSource.ofBytes(bytes), effects = listOf(CropRect(NormalizedRect(0f, 0f, 1f, 0.5f)))),
                 ),
               ),
             ),
@@ -81,7 +81,10 @@ class BrowserExportMediaTest : BrowserExportCase() {
       val bytes = makeClip(color = Rgb.Grey)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(Brightness(HALF_BRIGHTNESS)))))),
+          tracks =
+            listOf(
+              Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = listOf(Brightness(HALF_BRIGHTNESS))))),
+            ),
           audio = AudioSpec.Remove,
         )
       val success = exportOf(composition, MediaSink.Uri(""))
@@ -101,7 +104,7 @@ class BrowserExportMediaTest : BrowserExportCase() {
       val bytes = makeClip(color = PIVOT_SPREAD)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(contrast))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = listOf(contrast))))),
           audio = AudioSpec.Remove,
         )
       val success = exportOf(composition, MediaSink.Uri(""))
@@ -117,7 +120,7 @@ class BrowserExportMediaTest : BrowserExportCase() {
   @Test
   fun aUriSinkHandsBackABlobUrl() =
     runTest {
-      val success = exportOf(compositionOf(MediaSource.Bytes(makeClip())), MediaSink.Uri(""))
+      val success = exportOf(compositionOf(MediaSource.ofBytes(makeClip())), MediaSink.Uri(""))
 
       val output = success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>()
       withClue("a Uri sink handed back ${output.url}") { output.url.startsWith("blob:") shouldBe true }
@@ -129,7 +132,7 @@ class BrowserExportMediaTest : BrowserExportCase() {
   @Test
   fun aTemporarySinkResolvesToAName() =
     runTest {
-      val success = exportOf(compositionOf(MediaSource.Bytes(makeClip())), MediaSink.Temporary)
+      val success = exportOf(compositionOf(MediaSource.ofBytes(makeClip())), MediaSink.Temporary)
 
       val output = success.output.shouldBeInstanceOf<MediaOutput.Download>()
       withClue("a Temporary sink resolved to ${output.fileName}") { output.fileName.endsWith(".mp4") shouldBe true }
@@ -141,7 +144,7 @@ class BrowserExportMediaTest : BrowserExportCase() {
     runTest {
       val sink = MediaSink.Path("/filmstrip-absent/nested/out.mp4")
 
-      val success = exportOf(compositionOf(MediaSource.Bytes(makeClip())), sink)
+      val success = exportOf(compositionOf(MediaSource.ofBytes(makeClip())), sink)
 
       success.output shouldBe MediaOutput.Download("out.mp4")
       recordedDownloads().last() shouldBe "out.mp4"
@@ -156,7 +159,7 @@ class BrowserExportMediaTest : BrowserExportCase() {
   fun cancellingStopsBeforeSuccess() =
     runTest {
       val filmstrip = webCodecsFilmstrip()
-      val plan = planOf(filmstrip, compositionOf(MediaSource.Bytes(makeClip(frames = 60))))
+      val plan = planOf(filmstrip, compositionOf(MediaSource.ofBytes(makeClip(frames = 60))))
 
       val statuses =
         filmstrip

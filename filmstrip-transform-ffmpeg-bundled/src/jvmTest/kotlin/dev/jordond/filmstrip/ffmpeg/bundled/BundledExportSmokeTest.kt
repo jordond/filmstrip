@@ -70,7 +70,7 @@ class BundledExportSmokeTest {
           is Verdict.Incapable -> fail("the edit cannot run: ${verdict.reasons.map { it.message }}")
         }
 
-      val finished = filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+      val finished = filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
 
       if (finished is ExportStatus.Failure) fail(finished.error.message)
       val info = finished.shouldBeInstanceOf<ExportStatus.Success>().info
@@ -115,7 +115,7 @@ class BundledExportSmokeTest {
 
   private suspend fun composition(): Composition {
     val clip = bundledClip(scratch)
-    val source = MediaSource.of(clip.absolutePath)
+    val source = MediaSource.ofPath(clip.absolutePath)
     return Composition(tracks = listOf(Track(listOf(Clip(source, TimeRange.of(Duration.ZERO, CLIP_LENGTH))))))
   }
 

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.style.TextAlignment
 import dev.jordond.filmstrip.style.TextStyle
@@ -92,7 +93,7 @@ class TextBlockSizeTest {
 
   private companion object {
     val FRAME = Size(1280, 720)
-    const val BLACK = 0xFF000000.toInt()
+    val BLACK = ArgbColor(0xFF000000)
 
     val METRICS_FRAME = Size(1920, 1080)
     const val WORD = "Filmstrip"

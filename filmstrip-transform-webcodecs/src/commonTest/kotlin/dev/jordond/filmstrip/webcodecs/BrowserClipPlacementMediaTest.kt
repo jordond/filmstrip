@@ -4,10 +4,12 @@ import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.CropRect
@@ -201,7 +203,7 @@ class BrowserClipPlacementMediaTest {
     effects: List<EffectSpec> = emptyList(),
   ): Clip =
     Clip(
-      MediaSource.Bytes(makeClip(size.width, size.height, frames = FRAMES) { _, _ -> GREY }),
+      MediaSource.ofBytes(makeClip(size.width, size.height, frames = FRAMES) { _, _ -> GREY }),
       effects = effects,
     )
 
@@ -212,7 +214,7 @@ class BrowserClipPlacementMediaTest {
     val GREY = Rgb(128, 128, 128)
 
     val APP_PAIRS = listOf(listOf(Size(180, 320), Size(320, 180)), listOf(Size(1920, 1080), Size(640, 480)))
-    const val SLATE = 0xFF204060.toInt()
+    val SLATE = ArgbColor(0xFF204060)
     const val FRAMES = 2
     const val FRAME_HEIGHT = 324
     val RECT = NormalizedRect(0.1f, 0.2f, 0.7f, 0.9f)

@@ -336,7 +336,9 @@ class AppleItemFailureMediaTest {
   private fun shorterComposition(): Composition =
     Composition(
       tracks =
-        listOf(Track(listOf(Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH / 2))))),
+        listOf(
+          Track(listOf(Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH / 2)))),
+        ),
     )
 
   private class FailingRig(

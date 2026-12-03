@@ -22,7 +22,7 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
       val orientation =
         when (val arm = image) {
           is ImageSource.Bytes -> {
-            exifOrientationOf(arm.bytes)
+            exifOrientationOf(arm.unsafeBytes())
           }
           is ImageSource.Path, is ImageSource.Uri -> {
             exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
@@ -79,7 +79,7 @@ private fun ImageSource.openImageStream(): ImageInputStream? =
         named?.takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
       is ImageSource.Bytes -> {
-        ImageIO.createImageInputStream(ByteArrayInputStream(arm.bytes))
+        ImageIO.createImageInputStream(ByteArrayInputStream(arm.unsafeBytes()))
       }
     }
   } catch (unreadable: IOException) {

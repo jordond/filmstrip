@@ -119,7 +119,7 @@ abstract class FfmpegPreviewCase {
   internal fun graded(): Composition {
     withClue("the fixture ${landscape.absolutePath} was not downloaded") { landscape.isFile.shouldBeTrue() }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.of(landscape.absolutePath))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(landscape.absolutePath))))),
       effects = listOf(Brightness(BRIGHTNESS)),
     )
   }

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -124,7 +125,7 @@ class AndroidLutMediaTest {
       val path = finished.output.shouldBeInstanceOf<MediaOutput.File>().path
       withClue("the export kept an HDR transfer") {
         probe
-          .infoOf(MediaSource.of(path))
+          .infoOf(MediaSource.ofPath(path))
           .video
           .shouldNotBeNull()
           .hdrTransfer
@@ -189,7 +190,7 @@ class AndroidLutMediaTest {
   private suspend fun flatClip(): MediaSource {
     val file = File(probe.context.cacheDir, "lut-flat.mp4")
     if (!file.exists()) probe.writeBarsClip(file, SOURCE.width, SOURCE.height, listOf(floatArrayOf(0.7f, 0.5f, 0.3f)))
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private suspend fun redOfSwatch(edit: Composition): Double =
@@ -206,15 +207,15 @@ class AndroidLutMediaTest {
       bitmap.eraseColor(SWATCH_COLOR)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE)
   }
 
   private companion object {
     val SOURCE = Size(640, 360)
     val WIDE_CANVAS = AspectRatio(3, 1)
     const val FULL = 255f
-    const val BLACK = 0xFF000000.toInt()
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BLACK = ArgbColor(0xFF000000)
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
     const val SMALL_HEIGHT = 240
     const val HDR_HEIGHT = 360
     const val MID_INTENSITY = 0.5f

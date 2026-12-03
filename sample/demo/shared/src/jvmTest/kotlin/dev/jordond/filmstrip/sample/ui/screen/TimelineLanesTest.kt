@@ -23,10 +23,10 @@ import kotlin.time.Duration.Companion.seconds
 class TimelineLanesTest {
   private val sequence = Sequence()
 
-  private val first = sequence.addProbed(MediaSource.of("/tmp/first.mp4"), 5.seconds)
+  private val first = sequence.addProbed(MediaSource.ofPath("/tmp/first.mp4"), 5.seconds)
 
   private val fast =
-    sequence.addProbed(MediaSource.of("/tmp/second.mp4"), 6.seconds).apply {
+    sequence.addProbed(MediaSource.ofPath("/tmp/second.mp4"), 6.seconds).apply {
       trimEnabled = true
       trimStartSeconds = 1f
       trimEndSeconds = 5f
@@ -153,13 +153,13 @@ class TimelineLanesTest {
   @Test
   fun `a track lane starts at the track's start and a looping one runs to the end of the edit`() {
     val timed = sequence.addTrack("voice").apply { startSeconds = 1.5f }
-    sequence.addTo(timed, ClipContent.Video(MediaSource.of("/tmp/voice.m4a")), "voice").probed(heard(2.seconds))
+    sequence.addTo(timed, ClipContent.Video(MediaSource.ofPath("/tmp/voice.m4a")), "voice").probed(heard(2.seconds))
     val looped =
       sequence.addTrack("music").apply {
         startSeconds = 2.5f
         looping = true
       }
-    sequence.addTo(looped, ClipContent.Video(MediaSource.of("/tmp/music.m4a")), "music").probed(heard(1.seconds))
+    sequence.addTo(looped, ClipContent.Video(MediaSource.ofPath("/tmp/music.m4a")), "music").probed(heard(1.seconds))
     sequence.addTrack("empty")
 
     val built = EditState().composition(sequence).tracks

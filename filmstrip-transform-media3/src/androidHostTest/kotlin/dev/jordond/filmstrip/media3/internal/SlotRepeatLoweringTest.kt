@@ -171,7 +171,7 @@ class SlotRepeatLoweringTest {
   private fun still(at: kotlin.time.Duration): ResolvedClip {
     val length = outputSlotTime(1, FrameRate.of(30))
     return ResolvedClip(
-      source = MediaSource.Image(ImageSource.of("/fixtures/still.jpeg"), length),
+      source = MediaSource.Image(ImageSource.ofPath("/fixtures/still.jpeg"), length),
       info = imageMediaInfoOf(Size(640, 360), EXIF_ORIENTATION_NORMAL, "jpeg", length),
       start = Duration.ZERO,
       end = length,

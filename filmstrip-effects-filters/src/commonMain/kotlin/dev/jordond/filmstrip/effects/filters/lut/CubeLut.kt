@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.lut
 
+import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.math.abs
 
@@ -12,6 +13,7 @@ import kotlin.math.abs
  *
  * @property size How many grid points the table has along each axis.
  */
+@Immutable
 public class CubeLut private constructor(
   public val size: Int,
   internal val entries: FloatArray,

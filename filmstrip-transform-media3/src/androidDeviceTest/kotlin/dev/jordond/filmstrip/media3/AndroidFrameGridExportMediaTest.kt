@@ -39,14 +39,14 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
         Composition(
           listOf(
             Track(
-              clips = listOf(Clip(MediaSource.of(bedFile.path), trim = LoopingCases.VIDEO_TRIM)),
+              clips = listOf(Clip(MediaSource.ofPath(bedFile.path), trim = LoopingCases.VIDEO_TRIM)),
               looping = true,
             ),
             Track(
               clips =
                 listOf(
                   Clip(
-                    MediaSource.of(toneFile.path),
+                    MediaSource.ofPath(toneFile.path),
                     trim = TimeRange.of(Duration.ZERO, LoopingCases.UNDERLAY_RUN),
                   ),
                 ),
@@ -91,7 +91,7 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
         (otherInstant > sameInstant + FRAME_TOLERANCE) shouldBe true
       }
 
-      assertRunsFor(probe.infoOf(MediaSource.of(file.path)), written, tones, plan)
+      assertRunsFor(probe.infoOf(MediaSource.ofPath(file.path)), written, tones, plan)
     }
 
   @Test
@@ -144,7 +144,7 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
       val underlay = probe.fixture(CLIP_LONG)
       val short = File(probe.context.cacheDir, SHORT_CLIP)
       val lastFrame = writePictureEndingInsideItsLastFrame(fixture, short, SHORT_LAST_FRAME_LASTS)
-      val length = probe.infoOf(MediaSource.of(short.path)).duration
+      val length = probe.infoOf(MediaSource.ofPath(short.path)).duration
       withClue("the copy does not end where its last frame was cut") {
         length shouldBe lastFrame + SHORT_LAST_FRAME_LASTS
       }
@@ -153,7 +153,7 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
       val edit =
         Composition(
           listOf(
-            Track(clips = listOf(Clip(MediaSource.of(short.path))), looping = true),
+            Track(clips = listOf(Clip(MediaSource.ofPath(short.path))), looping = true),
             Track(
               clips = listOf(Clip(underlay, trim = TimeRange.of(Duration.ZERO, length * 3))),
               content = TrackContent.Audio,
@@ -205,13 +205,16 @@ class AndroidFrameGridExportMediaTest : AndroidExportCase() {
         Composition(
           listOf(
             Track(
-              clips = listOf(Clip(MediaSource.of(bedFile.path), trim = LoopingCases.VIDEO_TRIM)),
+              clips = listOf(Clip(MediaSource.ofPath(bedFile.path), trim = LoopingCases.VIDEO_TRIM)),
               looping = true,
             ),
             Track(
               clips =
                 listOf(
-                  Clip(MediaSource.of(toneFile.path), trim = TimeRange.of(Duration.ZERO, LoopingCases.UNDERLAY_RUN)),
+                  Clip(
+                    MediaSource.ofPath(toneFile.path),
+                    trim = TimeRange.of(Duration.ZERO, LoopingCases.UNDERLAY_RUN),
+                  ),
                 ),
               content = TrackContent.Audio,
             ),

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.hdr
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportStatus
@@ -88,8 +89,8 @@ class FfmpegHdrSourceAlphaMediaTest {
     val output = File.createTempFile("filmstrip-hdr-source-alpha", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        solids.forEach { solid(it, SLOT) }
-        clip(MediaSource.of(source.absolutePath)) { trim(Duration.ZERO, SLOT) }
+        solids.forEach { solid(ArgbColor(it), SLOT) }
+        clip(MediaSource.ofPath(source.absolutePath)) { trim(Duration.ZERO, SLOT) }
         fill(fill)
         frame(OutputFrame.Fixed(FRAME))
       }
@@ -101,7 +102,7 @@ class FfmpegHdrSourceAlphaMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -110,7 +111,7 @@ class FfmpegHdrSourceAlphaMediaTest {
   }
 
   private val HdrOverlayCells.Cell.rgb: Int
-    get() = overlay and RGB
+    get() = overlay.argb and RGB
 
   private companion object {
     val SLOT = 200.milliseconds

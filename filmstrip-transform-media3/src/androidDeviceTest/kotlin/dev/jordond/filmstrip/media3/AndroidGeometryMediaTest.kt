@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -63,7 +64,7 @@ class AndroidGeometryMediaTest {
     const val EDGE_Y = 0.05f
     const val CENTRE_X = 0.5f
 
-    const val MAGENTA_ARGB = 0xFFFF00FF.toInt()
+    val MAGENTA_ARGB = ArgbColor(0xFFFF00FF)
     val MAGENTA = Triple(255, 0, 255)
 
     const val COLOR_TOLERANCE = 30

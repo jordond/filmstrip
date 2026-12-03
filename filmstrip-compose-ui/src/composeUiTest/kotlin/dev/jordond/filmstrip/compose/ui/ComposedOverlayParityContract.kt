@@ -113,7 +113,7 @@ abstract class ComposedOverlayParityContract {
         withClue("the entrance starts from nothing: $first") { (first.opacity to first.scale) shouldBe (0f to 0f) }
         val overlay = pumped(async { overlays.bake(OUTPUT) }).single()
 
-        val pixels = decodePng(overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes).toPixelMap()
+        val pixels = decodePng(overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()).toPixelMap()
         pixels[pixels.width / 2, pixels.height / 2].shouldBeNear(PLATE, "the baked plate's middle")
       }
     }
@@ -140,7 +140,7 @@ abstract class ComposedOverlayParityContract {
 
         val overlay = pumped(async { overlays.bake(OUTPUT) }).single()
 
-        val pixels = decodePng(overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes).toPixelMap()
+        val pixels = decodePng(overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()).toPixelMap()
         pixels[pixels.width / 2, pixels.height / 2].shouldBeNear(PLATE, "the baked plate's middle")
       }
     }
@@ -189,7 +189,7 @@ abstract class ComposedOverlayParityContract {
         awaitIdle()
 
         val overlay = pumped(async { overlays.bake(OUTPUT) }).single()
-        val bitmap = decodePng(overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes)
+        val bitmap = decodePng(overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray())
         val placement = overlay.placedOn(OUTPUT, Size(bitmap.width, bitmap.height))
         baked = Baked(bitmap, placement.animatedBy(frame).rectOn(OUTPUT))
         repeat(SETTLE_FRAMES) { pumpOnce() }

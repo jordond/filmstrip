@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.film.Film
 import dev.jordond.filmstrip.effects.filters.film.FilmLeak
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -209,7 +211,7 @@ class FfmpegFilmLeakMediaTest {
     const val LIT = 0.1
     const val BAR_ROW = 16
     const val BAR_CODES = 3.0
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     val SLATE_CODES = listOf(0x2F.toDouble(), 0x4F.toDouble(), 0x6F.toDouble())
 
     const val WIDENED_LUMA_CODES = 1.5

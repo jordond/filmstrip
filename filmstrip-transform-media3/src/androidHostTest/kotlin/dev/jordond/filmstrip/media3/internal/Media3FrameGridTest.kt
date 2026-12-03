@@ -258,7 +258,7 @@ class Media3FrameGridTest : Media3FrameGridCase() {
     at: Duration,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of(source),
+      source = MediaSource.ofPath(source),
       info =
         MediaInfo(
           duration = length,

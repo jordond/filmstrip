@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.film
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -43,6 +44,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property seed The seed every random draw takes, so two clips can grain, weave, leak and breathe apart.
  * @throws IllegalArgumentException when a control is outside `0f..1f`.
  */
+@Immutable
 @Poko
 public class Film(
   public val grain: Float = 0.5f,

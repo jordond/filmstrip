@@ -47,8 +47,8 @@ internal fun applePhotoComposition(): Composition =
       listOf(
         Track(
           listOf(
-            Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
-            Clip(MediaSource.Image(ImageSource.of(applePhotoFile()), PHOTO_LENGTH)),
+            Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
+            Clip(MediaSource.Image(ImageSource.ofPath(applePhotoFile()), PHOTO_LENGTH)),
           ),
         ),
       ),
@@ -60,9 +60,9 @@ internal fun applePannedPhotoComposition(): Composition =
       listOf(
         Track(
           listOf(
-            Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
+            Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
             Clip(
-              MediaSource.Image(ImageSource.of(appleSplitPhotoFile()), PHOTO_LENGTH),
+              MediaSource.Image(ImageSource.ofPath(appleSplitPhotoFile()), PHOTO_LENGTH),
               effects = listOf(PHOTO_PAN),
             ),
           ),

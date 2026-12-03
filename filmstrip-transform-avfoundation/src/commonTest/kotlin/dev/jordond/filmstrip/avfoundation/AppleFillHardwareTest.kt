@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.avfoundation.internal.chain.fillCIColor
 import dev.jordond.filmstrip.avfoundation.internal.chain.hasColorSpace
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -141,8 +142,8 @@ class AppleFillHardwareTest {
   }
 
   private companion object {
-    const val BLACK = 0xFF000000.toInt()
-    const val MAGENTA = 0xFFFF00FF.toInt()
+    val BLACK = ArgbColor(0xFF000000)
+    val MAGENTA = ArgbColor(0xFFFF00FF)
     const val SIDE = 16
     const val PROPAGATE = kCVAttachmentMode_ShouldPropagate
   }

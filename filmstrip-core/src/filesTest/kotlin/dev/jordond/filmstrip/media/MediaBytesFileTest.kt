@@ -45,6 +45,11 @@ class MediaBytesFileTest {
     removeEntry(path)
   }
 
+  private fun bytesOf(
+    array: ByteArray,
+    hint: FormatHint? = null,
+  ): MediaSource.Bytes = MediaSource.ofBytes(array, hint) as MediaSource.Bytes
+
   private fun deadDirectory(name: String): Path = Path(root, "filmstrip-media-bytes", name)
 
   private fun read(path: String): ByteArray = SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
@@ -65,14 +70,14 @@ class MediaBytesFileTest {
     ensurePrivateDirectory(nested)
 
     entryAt(nested)?.kind shouldBe MediaBytesEntryKind.Directory
-    SystemFileSystem.exists(Path(MediaBytesFile.fileFor(nested.toString(), MediaSource.Bytes(MOV)))) shouldBe true
+    SystemFileSystem.exists(Path(MediaBytesFile.fileFor(nested.toString(), bytesOf(MOV)))) shouldBe true
   }
 
   @Test
   fun `a source lands under the extension the shared function names`() {
-    val hinted = MediaSource.Bytes(MOV, FormatHint.ThreeGp)
-    val unhinted = MediaSource.Bytes(MOV)
-    val neutral = MediaSource.Bytes(OTHER)
+    val hinted = bytesOf(MOV, FormatHint.ThreeGp)
+    val unhinted = bytesOf(MOV)
+    val neutral = bytesOf(OTHER)
 
     MediaBytesFile.fileFor(root.toString(), hinted) shouldEndWith ".${containerExtensionOf(MOV, FormatHint.ThreeGp)}"
     MediaBytesFile.fileFor(root.toString(), unhinted) shouldEndWith ".${containerExtensionOf(MOV)}"
@@ -81,8 +86,8 @@ class MediaBytesFileTest {
 
   @Test
   fun `the same bytes give one file across sources and calls`() {
-    val first = MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
-    val second = MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV.copyOf()))
+    val first = MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
+    val second = MediaBytesFile.fileFor(root.toString(), bytesOf(MOV.copyOf()))
     val third = MediaBytesFile.fileFor(root.toString(), MOV.copyOf(), containerExtensionOf(MOV))
 
     second shouldBe first
@@ -92,19 +97,19 @@ class MediaBytesFileTest {
 
   @Test
   fun `the same bytes are written once`() {
-    val first = MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
+    val first = MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
     val sentinel = MOV.copyOf().also { it[it.lastIndex] = it[it.lastIndex].inc() }
     plant(Path(first), sentinel)
 
-    MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV.copyOf())) shouldBe first
+    MediaBytesFile.fileFor(root.toString(), bytesOf(MOV.copyOf())) shouldBe first
 
     read(first).toList() shouldBe sentinel.toList()
   }
 
   @Test
   fun `different bytes land apart`() {
-    val first = MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
-    val second = MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(OTHER))
+    val first = MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
+    val second = MediaBytesFile.fileFor(root.toString(), bytesOf(OTHER))
 
     second shouldNotBe first
     read(first).toList() shouldBe MOV.toList()
@@ -113,31 +118,45 @@ class MediaBytesFileTest {
 
   @Test
   fun `an empty buffer lands on an empty file`() {
-    val file = MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(ByteArray(0)))
+    val file = MediaBytesFile.fileFor(root.toString(), bytesOf(ByteArray(0)))
 
     read(file).size shouldBe 0
   }
 
   @Test
   fun `one source digests its bytes once`() {
-    val source = MediaSource.Bytes(MOV.copyOf())
+    val source = bytesOf(MOV.copyOf())
     val first = MediaBytesFile.fileFor(root.toString(), source)
 
-    source.bytes[source.bytes.lastIndex] = source.bytes[source.bytes.lastIndex].inc()
+    source.unsafeBytes()[source.unsafeBytes().lastIndex] = source.unsafeBytes()[source.unsafeBytes().lastIndex].inc()
 
     MediaBytesFile.fileFor(root.toString(), source) shouldBe first
   }
 
   @Test
+  fun `writing into the array after the first read keeps the original file and bytes`() {
+    val array = MOV.copyOf()
+    val source = bytesOf(array)
+    val first = MediaBytesFile.fileFor(root.toString(), source)
+
+    array.fill(7)
+    SystemFileSystem.delete(Path(first))
+    val again = MediaBytesFile.fileFor(root.toString(), source)
+
+    again shouldBe first
+    read(again).toList() shouldBe MOV.toList()
+  }
+
+  @Test
   fun `nothing partial is left beside a written file`() {
-    val file = Path(MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV)))
+    val file = Path(MediaBytesFile.fileFor(root.toString(), bytesOf(MOV)))
 
     SystemFileSystem.list(file.parent!!).filter { it.name.endsWith(".partial") }.shouldBeEmpty()
   }
 
   @Test
   fun `a deleted file is written again`() {
-    val source = MediaSource.Bytes(MOV)
+    val source = bytesOf(MOV)
     val file = MediaBytesFile.fileFor(root.toString(), source)
     SystemFileSystem.delete(Path(file))
 
@@ -148,7 +167,7 @@ class MediaBytesFileTest {
 
   @Test
   fun `a file cut short is written again`() {
-    val source = MediaSource.Bytes(MOV)
+    val source = bytesOf(MOV)
     val file = MediaBytesFile.fileFor(root.toString(), source)
     plant(Path(file), MOV.copyOf(MOV.size / 2))
 
@@ -167,7 +186,7 @@ class MediaBytesFileTest {
     plant(running, MOV)
     plant(stray, MOV)
 
-    MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
+    MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
 
     SystemFileSystem.exists(gone) shouldBe false
     SystemFileSystem.exists(gone.parent!!) shouldBe false
@@ -183,7 +202,7 @@ class MediaBytesFileTest {
     ensurePrivateDirectory(link.parent!!)
     plantSymlink(link, kept.parent!!)
 
-    MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
+    MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
 
     read(kept.toString()).toList() shouldBe MOV.toList()
     entryAt(link) shouldBe null
@@ -199,7 +218,7 @@ class MediaBytesFileTest {
     plantSymlink(Path(dead, "to-file.mp4"), kept)
     plantSymlink(Path(dead, "to-nothing.mp4"), Path(root, "nothing"))
 
-    MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
+    MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
 
     read(kept.toString()).toList() shouldBe MOV.toList()
     entryAt(dead) shouldBe null
@@ -210,7 +229,7 @@ class MediaBytesFileTest {
     val dead = (0 until DEAD_DIRECTORIES).map { deadDirectory((GONE_PROCESS - it).toString()) }
     dead.forEach { plant(Path(it, "nested", "deeper", "left.mp4"), MOV) }
 
-    MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
+    MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
 
     dead.forEach { entryAt(it) shouldBe null }
   }
@@ -220,14 +239,14 @@ class MediaBytesFileTest {
     val names = listOf("0", "-1").map(::deadDirectory)
     names.forEach { plant(Path(it, "left.mp4"), MOV) }
 
-    MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
+    MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
 
     names.forEach { entryAt(it) shouldBe null }
   }
 
   @Test
   fun `a link at the file's name is replaced rather than read through`() {
-    val source = MediaSource.Bytes(MOV)
+    val source = bytesOf(MOV)
     val file = Path(MediaBytesFile.fileFor(root.toString(), source))
     val planted = Path(root, "planted.mp4")
     val sameSize = MOV.copyOf().also { it[it.lastIndex] = it[it.lastIndex].inc() }
@@ -302,8 +321,8 @@ class MediaBytesFileTest {
 
   @Test
   fun `a path handed out survives the next call`() {
-    val first = MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(MOV))
-    val other = MediaBytesFile.fileFor(root.toString(), MediaSource.Bytes(OTHER))
+    val first = MediaBytesFile.fileFor(root.toString(), bytesOf(MOV))
+    val other = MediaBytesFile.fileFor(root.toString(), bytesOf(OTHER))
 
     SystemFileSystem.exists(Path(first)) shouldBe true
     SystemFileSystem.exists(Path(other)) shouldBe true
@@ -315,7 +334,7 @@ class MediaBytesFileTest {
     plant(blocked, MOV)
 
     val failure =
-      shouldThrow<MediaBytesFileFailure> { MediaBytesFile.fileFor(blocked.toString(), MediaSource.Bytes(MOV)) }
+      shouldThrow<MediaBytesFileFailure> { MediaBytesFile.fileFor(blocked.toString(), bytesOf(MOV)) }
 
     failure.message shouldContain "temporary file"
   }

@@ -1,20 +1,28 @@
 package dev.jordond.filmstrip
 
+import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
-import dev.jordond.filmstrip.edit.ClipBuilder
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.EnvelopePoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.audioEffectsOf
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.edit.trackOf
+import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -99,7 +107,7 @@ class CompositionModelTest {
         clip(source("main")) { trim(0.milliseconds, 5_000.milliseconds) }
         track(TrackContent.Audio) {
           clip(source("sting")) { trim(0.milliseconds, 2_000.milliseconds) }
-          startAt(4_000.milliseconds)
+          start(4_000.milliseconds)
         }
       }
 
@@ -261,22 +269,136 @@ class CompositionModelTest {
 
   @Test
   fun `a still's duration does not divide by its speed`() {
-    val still = Clip(MediaSource.Image(ImageSource.of("/fixtures/still.jpg"), 5.seconds), speed = 2.0)
+    val still = Clip(MediaSource.Image(ImageSource.ofPath("/fixtures/still.jpg"), 5.seconds), speed = 2.0)
 
     still.duration shouldBe 5.seconds
   }
 
   @Test
   fun `the clip builder carries a speed`() {
-    ClipBuilder(source("a")).speed(0.7).build().speed shouldBe 0.7
-    ClipBuilder(source("a")).build().speed shouldBe 1.0
+    clipOf(source("a")) { speed(0.7) }.speed shouldBe 0.7
+    clipOf(source("a")).speed shouldBe 1.0
   }
 
   @Test
   fun `the clip builder carries an audio track`() {
-    ClipBuilder(source("a")).audioTrack(AudioTrackId(3)).build().audioTrack shouldBe AudioTrackId(3)
-    ClipBuilder(source("a")).build().audioTrack.shouldBeNull()
+    clipOf(source("a")) { audioTrack(AudioTrackId(3)) }.audioTrack shouldBe AudioTrackId(3)
+    clipOf(source("a")).audioTrack.shouldBeNull()
   }
 
-  private fun source(name: String): MediaSource = MediaSource.of("/fixtures/$name.mp4")
+  @Test
+  fun `built and block clips land on one list in call order`() {
+    val built = clipOf(source("built"))
+    val composition =
+      compositionOf {
+        clip(source("first"))
+        clip(built)
+        clip(source("last"))
+      }
+    val track =
+      trackOf {
+        clip(built)
+        clip(source("last"))
+      }
+
+    composition.clips.map { it.source } shouldContainExactly listOf(source("first"), source("built"), source("last"))
+    track.clips.map { it.source } shouldContainExactly listOf(source("built"), source("last"))
+  }
+
+  @Test
+  fun `built and block tracks land on one list in call order`() {
+    val music = trackOf(TrackContent.Audio) { clip(source("music")) }
+    val composition =
+      compositionOf {
+        clip(source("a"))
+        track(music)
+        track(TrackContent.Audio) { clip(source("voice")) }
+      }
+
+    composition.tracks.drop(1).map { it.clips.single().source } shouldContainExactly
+      listOf(source("music"), source("voice"))
+  }
+
+  @Test
+  fun `built and block effects land on one list in call order on every builder`() {
+    val clip =
+      clipOf(source("a")) {
+        effects(listOf(First))
+        effects { add(Second) }
+        audioEffects { add(Loud) }
+        audioEffects(listOf(Quiet))
+      }
+    val track =
+      trackOf {
+        effects { add(First) }
+        effects(listOf(Second))
+        audioEffects(listOf(Loud))
+        audioEffects { add(Quiet) }
+      }
+    val composition =
+      compositionOf {
+        effects(listOf(First))
+        effects { add(Second) }
+        audioEffects { add(Loud) }
+        audioEffects(listOf(Quiet))
+      }
+
+    listOf(clip.effects, track.effects, composition.effects).forEach { it shouldContainExactly listOf(First, Second) }
+    listOf(clip.audioEffects, track.audioEffects, composition.audioEffects).forEach {
+      it shouldContainExactly listOf(Loud, Quiet)
+    }
+  }
+
+  @Test
+  fun `start sets when a track starts`() {
+    trackOf { start(2.seconds) }.start shouldBe 2.seconds
+  }
+
+  @Test
+  fun `an empty block builds the model's own defaults`() {
+    clipOf(source("a")) shouldBe Clip(source("a"))
+    trackOf {} shouldBe Track(emptyList())
+    trackOf(TrackContent.Audio) {} shouldBe Track(emptyList(), content = TrackContent.Audio)
+    compositionOf { clip(source("a")) } shouldBe Composition(listOf(Track(listOf(Clip(source("a"))))))
+  }
+
+  @Test
+  fun `a clip block sets what the withers set`() {
+    clipOf(source("a")) {
+      fadeIn(1.seconds)
+      snapWithin(100.milliseconds)
+    } shouldBe Clip(source("a")).withFadeIn(1.seconds).withSnapWithin(100.milliseconds)
+  }
+
+  @Test
+  fun `effectsOf keeps the order effects were added in`() {
+    effectsOf {
+      add(Second)
+      add(First)
+    } shouldContainExactly listOf(Second, First)
+    audioEffectsOf {
+      add(Quiet)
+      add(Loud)
+    } shouldContainExactly listOf(Quiet, Loud)
+  }
+
+  private fun source(name: String): MediaSource = MediaSource.ofPath("/fixtures/$name.mp4")
+
+  private object First : EffectSpec {
+    override val id = EffectId("test.first")
+    override val stage = EffectStage.Color
+  }
+
+  private object Second : EffectSpec {
+    override val id = EffectId("test.second")
+    override val stage = EffectStage.Color
+  }
+
+  private object Loud : AudioEffectSpec {
+    override val id = EffectId("test.loud")
+  }
+
+  private object Quiet : AudioEffectSpec {
+    override val id = EffectId("test.quiet")
+  }
 }

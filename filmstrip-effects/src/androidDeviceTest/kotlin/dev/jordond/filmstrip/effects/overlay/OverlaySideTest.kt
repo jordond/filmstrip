@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.effects.overlay
 
 import androidx.core.graphics.createBitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -52,7 +53,7 @@ class OverlaySideTest {
 
   @Test
   fun aPictureAsLongAsTheTextureSideResolvesAndOnePastIsRefused() {
-    val overlay = ImageOverlay(ImageSource.Bytes(ByteArray(0)), Corner.TopStart, 0f, OVERLAY_SCALE)
+    val overlay = ImageOverlay(ImageSource.ofBytes(ByteArray(0)), Corner.TopStart, 0f, OVERLAY_SCALE)
     val picture = DecodedPicture(createBitmap(PICTURE.width, PICTURE.height), color = null)
 
     val drawn = with(BuiltInEffectResolver()) { overlay.toOverlay(picture, PREVIEW, PICTURE.width) }
@@ -65,7 +66,7 @@ class OverlaySideTest {
 
   @Test
   fun aCutAndTurnedPictureIsMeasuredAtTheSizeItIsShown() {
-    val overlay = ImageOverlay(ImageSource.Bytes(ByteArray(0)), Corner.TopStart, 0f, OVERLAY_SCALE)
+    val overlay = ImageOverlay(ImageSource.ofBytes(ByteArray(0)), Corner.TopStart, 0f, OVERLAY_SCALE)
     val bitmap = createBitmap(PICTURE.width, PICTURE.height)
     val picture = DecodedPicture(bitmap, color = null, orientation = PictureOrientation.Rotate90, crop = CUT)
     val shown = PictureOrientation.Rotate90.orientedSize(CUT.size)
@@ -137,7 +138,7 @@ class OverlaySideTest {
 
   private companion object {
     val FRAME = Size(1280, 720)
-    val STYLE = TextStyle(color = 0xFFC8C8C8.toInt(), backgroundColor = 0x40C8C8C8)
+    val STYLE = TextStyle(color = ArgbColor(0xFFC8C8C8), backgroundColor = ArgbColor(0x40C8C8C8))
 
     val PICTURE = Size(12, 8)
 
@@ -157,7 +158,7 @@ class OverlaySideTest {
       )
 
     const val TEXT = "Filmstrip"
-    const val PLATE = 0x80808080.toInt()
+    val PLATE = ArgbColor(0x80808080)
     const val HUGE = 1e7f
 
     const val SWEEP_FROM = 1e4f

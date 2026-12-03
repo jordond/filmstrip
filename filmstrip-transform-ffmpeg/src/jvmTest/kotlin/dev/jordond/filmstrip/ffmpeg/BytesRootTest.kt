@@ -23,7 +23,7 @@ import kotlin.test.Test
 
 class BytesRootTest {
   private val scratch = Files.createTempDirectory("bytes-root-test").toFile()
-  private val source = MediaSource.Bytes(byteArrayOf(1, 2, 3))
+  private val source = MediaSource.ofOwnedBytes(byteArrayOf(1, 2, 3))
 
   @AfterTest
   fun removeScratch() {
@@ -66,7 +66,7 @@ class BytesRootTest {
       val path = File(BytesRoot(root.path) { fallback }.fileFor(source))
 
       path.path shouldStartWith fallback
-      path.readBytes().contentEquals(source.bytes).shouldBeTrue()
+      path.readBytes().contentEquals(source.toByteArray()).shouldBeTrue()
       modeOf(File(fallback)) shouldBe OWNER_ONLY
       modeOf(path.parentFile) shouldBe OWNER_ONLY
       if (root.isDirectory) root.list().orEmpty().toList() shouldBe before
@@ -197,7 +197,7 @@ class BytesRootTest {
 internal object WritesBufferAndExits {
   @JvmStatic
   fun main(args: Array<String>) {
-    val path = checkNotNull(readablePath(MediaSource.Bytes(byteArrayOf(4, 5, 6))))
+    val path = checkNotNull(readablePath(MediaSource.ofOwnedBytes(byteArrayOf(4, 5, 6))))
     check(File(path).isFile)
     println(path)
   }

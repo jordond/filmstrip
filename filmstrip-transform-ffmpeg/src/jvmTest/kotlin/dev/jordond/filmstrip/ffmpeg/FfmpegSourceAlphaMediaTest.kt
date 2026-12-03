@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
@@ -138,7 +139,7 @@ class FfmpegSourceAlphaMediaTest {
   ): String {
     val composition: Composition =
       compositionOf {
-        clip(MediaSource.of(clip.absolutePath))
+        clip(MediaSource.ofPath(clip.absolutePath))
         fill(fill)
       }
     val output = File.createTempFile("filmstrip-source-alpha", ".mp4").also { it.deleteOnExit() }
@@ -157,7 +158,7 @@ class FfmpegSourceAlphaMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -167,7 +168,7 @@ class FfmpegSourceAlphaMediaTest {
 
   private companion object {
     const val SIDE = 64
-    const val SOLID = 0xFF3060A0.toInt()
+    val SOLID = ArgbColor(0xFF3060A0)
     const val TOLERANCE = 2
     const val RADIUS_CLEAR = 0.25f
     const val CLEAR_AT = 96

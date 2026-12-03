@@ -53,7 +53,7 @@ class ComponentsReachFactoriesTest {
       seen.shouldNotBeNull().effectResolvers shouldContain resolver
     }
 
-  private fun oneClip(): Composition = compositionOf { clip(MediaSource.of("/fixtures/clip.mp4")) }
+  private fun oneClip(): Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/clip.mp4")) }
 
   private class HostResolver : EffectResolver {
     override fun resolve(

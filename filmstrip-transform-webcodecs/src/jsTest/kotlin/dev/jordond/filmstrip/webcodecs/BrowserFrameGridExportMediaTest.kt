@@ -62,8 +62,8 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
           listOf(
             Track(
               listOf(
-                Clip(MediaSource.Bytes(green), trim = TimeRange(Duration.ZERO, length)),
-                Clip(MediaSource.Bytes(red)),
+                Clip(MediaSource.ofBytes(green), trim = TimeRange(Duration.ZERO, length)),
+                Clip(MediaSource.ofBytes(red)),
               ),
             ),
           ),
@@ -106,7 +106,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
         makeClip(frames = PAST_END_FRAMES, frameRate = FrameRate.of(GRID_FRAME_RATE)) { index, _ ->
           if (index == PAST_END_FRAMES - 1) Rgb.Red else Rgb.Green
         }
-      val pass = Clip(MediaSource.Bytes(bytes), trim = TimeRange(Duration.ZERO, PAST_END_TRIM))
+      val pass = Clip(MediaSource.ofBytes(bytes), trim = TimeRange(Duration.ZERO, PAST_END_TRIM))
       val composition = Composition(tracks = listOf(Track(listOf(pass, pass))), audio = AudioSpec.Remove)
       val spec = ExportSpec(frameRate = FrameRate.of(GRID_FRAME_RATE))
       val engine = browserEngine()
@@ -166,8 +166,8 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
       Composition(
         tracks =
           listOf(
-            Track(listOf(Clip(MediaSource.Bytes(primary)))),
-            Track(listOf(Clip(MediaSource.Bytes(bed))), content = TrackContent.Audio),
+            Track(listOf(Clip(MediaSource.ofBytes(primary)))),
+            Track(listOf(Clip(MediaSource.ofBytes(bed))), content = TrackContent.Audio),
           ),
         effects = effects,
         audio = AudioSpec.Remove,
@@ -194,7 +194,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
       val bytes = makeClip(frames = 12, frameRate = FrameRate.of(30))
       val spec =
         ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None, frameRate = FrameRate.of(15))
-      val success = exportOf(compositionOf(MediaSource.Bytes(bytes)), MediaSink.Uri(""), spec)
+      val success = exportOf(compositionOf(MediaSource.ofBytes(bytes)), MediaSink.Uri(""), spec)
 
       success.info.video
         .shouldNotBeNull()
@@ -206,7 +206,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
   fun theSourceFrameRateIsProbedRatherThanAssumed() =
     runTest {
       val bytes = makeClip(frames = 12, frameRate = FrameRate.of(20))
-      val success = exportOf(compositionOf(MediaSource.Bytes(bytes)), MediaSink.Uri(""))
+      val success = exportOf(compositionOf(MediaSource.ofBytes(bytes)), MediaSink.Uri(""))
 
       val rate =
         success.info.video
@@ -270,7 +270,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
           makeClip(width = 64, height = 64, frames = 60, frameRate = FrameRate.of(30)) { index, _ -> speedRamp(index) }
         val composition =
           Composition(
-            tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), speed = speed)))),
+            tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), speed = speed)))),
             audio = AudioSpec.Remove,
           )
 
@@ -307,7 +307,7 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
     Composition(
       tracks =
         listOf(
-          Track(listOf(Clip(MediaSource.Bytes(bytes), trim = TimeRange(from, from + trim), speed = speed))),
+          Track(listOf(Clip(MediaSource.ofBytes(bytes), trim = TimeRange(from, from + trim), speed = speed))),
         ),
       audio = audio,
     )

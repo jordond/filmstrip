@@ -155,7 +155,7 @@ class FfmpegOddCropMediaTest : OddCropMediaCase() {
         val composition =
           compositionOf {
             sources.forEach { source ->
-              clip(MediaSource.of(source.absolutePath)) { effects { add(Crop(aspect)) } }
+              clip(MediaSource.ofPath(source.absolutePath)) { effects { add(Crop(aspect)) } }
             }
             effects {
               add(Crop(AspectRatio(4, 3), Fit.Contain))
@@ -184,7 +184,7 @@ class FfmpegOddCropMediaTest : OddCropMediaCase() {
     val composition =
       compositionOf {
         sources.forEach { source ->
-          clip(MediaSource.of(source.absolutePath)) { effects { add(FOUR_THREE) } }
+          clip(MediaSource.ofPath(source.absolutePath)) { effects { add(FOUR_THREE) } }
         }
         effects {
           add(Crop(AspectRatio(4, 3), Fit.Contain))

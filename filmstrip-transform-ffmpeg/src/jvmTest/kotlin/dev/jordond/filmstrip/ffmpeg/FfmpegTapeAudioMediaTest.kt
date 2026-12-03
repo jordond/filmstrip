@@ -48,7 +48,7 @@ class FfmpegTapeAudioMediaTest {
       filters()
       addAudioEffectResolver(TONES)
     }
-  private val source = MediaSource.of(fixture.landscape.absolutePath)
+  private val source = MediaSource.ofPath(fixture.landscape.absolutePath)
 
   @Test
   fun `a steady tape narrows the band to its corners and lays its hiss under the sound`() =
@@ -153,7 +153,7 @@ class FfmpegTapeAudioMediaTest {
   private suspend fun export(composition: Composition): FloatArray {
     val output = File.createTempFile("filmstrip-tape-audio", ".mp4").also { it.delete() }
     try {
-      val finished = filmstrip.export(composition, SPEC, MediaSink.of(output.absolutePath)).toList().last()
+      val finished = filmstrip.export(composition, SPEC, MediaSink.ofPath(output.absolutePath)).toList().last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       finished.shouldBeInstanceOf<ExportStatus.Success>()
       return decodedAudio(output.absolutePath)

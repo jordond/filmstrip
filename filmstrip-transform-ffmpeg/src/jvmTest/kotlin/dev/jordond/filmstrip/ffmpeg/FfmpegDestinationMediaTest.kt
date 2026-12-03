@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
@@ -56,7 +57,7 @@ class FfmpegDestinationMediaTest {
       val path = File(root, "missing/out.mp4").path
       val engine = FfmpegExportEngine(components, runtime)
 
-      val statuses = engine.export(planned(engine, clipOf(fixture.landscape)), MediaSink.of(path)).toList()
+      val statuses = engine.export(planned(engine, clipOf(fixture.landscape)), MediaSink.ofPath(path)).toList()
 
       val refusal = failureOf(statuses).shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
       refusal.sink shouldBe path
@@ -92,10 +93,10 @@ class FfmpegDestinationMediaTest {
       val plan = planned(engine, clipOf(clip))
       clip.delete()
 
-      val statuses = engine.export(plan, MediaSink.of(File(root, "out.mp4").path)).toList()
+      val statuses = engine.export(plan, MediaSink.ofPath(File(root, "out.mp4").path)).toList()
 
       val refusal = failureOf(statuses).shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
-      refusal.source shouldBe MediaSource.of(clip.absolutePath).describe()
+      refusal.source shouldBe MediaSource.ofPath(clip.absolutePath).describe()
       refusal.message shouldBe SOURCE_GONE
       runtime.streamSpawns shouldBe 0
     }
@@ -105,17 +106,17 @@ class FfmpegDestinationMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val picture = File(root, "logo.png").apply { writeBytes(fixture.watermarkPng(OVERLAY_SIZE)) }
-      val image = ImageSource.of(picture.absolutePath)
+      val image = ImageSource.ofPath(picture.absolutePath)
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath))
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath))
           effects { add(ImageOverlay(image, Corner.TopStart)) }
         }
       val engine = FfmpegExportEngine(components, runtime)
       val plan = planned(engine, composition)
       picture.delete()
 
-      val statuses = engine.export(plan, MediaSink.of(File(root, "out.mp4").path)).toList()
+      val statuses = engine.export(plan, MediaSink.ofPath(File(root, "out.mp4").path)).toList()
 
       val refusal = failureOf(statuses).shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
       refusal.specId shouldBe EffectIds.IMAGE_OVERLAY
@@ -130,7 +131,11 @@ class FfmpegDestinationMediaTest {
       val blocked = File(root, "blocked").apply { writeText("not a directory") }
       val engine = FfmpegExportEngine(components, runtime, scratchRoot = Path(blocked.path))
 
-      val statuses = engine.export(planned(engine, clipOf(fixture.landscape)), MediaSink.of(File(root, "out.mp4").path))
+      val statuses =
+        engine.export(
+          planned(engine, clipOf(fixture.landscape)),
+          MediaSink.ofPath(File(root, "out.mp4").path),
+        )
 
       val failure = failureOf(statuses.toList()).shouldBeInstanceOf<FilmstripError.Underlying>()
       failure.platformCode shouldBe null
@@ -154,7 +159,7 @@ class FfmpegDestinationMediaTest {
       failure.platformCode shouldBe null
     }
 
-  private fun clipOf(file: File): Composition = compositionOf { clip(MediaSource.of(file.absolutePath)) }
+  private fun clipOf(file: File): Composition = compositionOf { clip(MediaSource.ofPath(file.absolutePath)) }
 
   private suspend fun planned(
     engine: FfmpegExportEngine,

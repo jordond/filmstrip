@@ -64,7 +64,7 @@ class AndroidClipSpeedMediaTest {
 
       val file = exported(edit)
       val times = videoSampleTimes(file)
-      val written = probe.infoOf(MediaSource.of(file.path)).duration
+      val written = probe.infoOf(MediaSource.ofPath(file.path)).duration
 
       withClue("the last frame sat at ${times.last()} of a clip of ${primary.duration}") {
         ((times.last() - checkNotNull(primary.duration)).absoluteValue <= TAIL_TOLERANCE).shouldBeTrue()

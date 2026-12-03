@@ -39,7 +39,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
             listOf(
               Track(
                 listOf(
-                  Clip(MediaSource.Bytes(bytes), trim = TimeRange(TRIM_START, TRIM_END)),
+                  Clip(MediaSource.ofBytes(bytes), trim = TimeRange(TRIM_START, TRIM_END)),
                 ),
               ),
             ),
@@ -73,7 +73,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
       val plan = planWith(engine, composition)
       withClue("a snapped trim on an untouched clip is meant to copy") { plan.path shouldBe ExportPath.Copy }
 
-      val ramp = rampOf(MediaSource.Bytes(bytes))
+      val ramp = rampOf(MediaSource.ofBytes(bytes))
       val frames = decodeFrames(outputOf(exportWith(engine, plan)))
       val openedFrame = ramp.frameOf(frames.first().at(x = 0.5, y = 0.5))
       withClue("the copy opened on frame $openedFrame and the plan resolved the cut to ${resolved.start}") {
@@ -147,12 +147,12 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
       val bytes = makeClip()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
           audio = AudioSpec.Keep,
         )
       val success = exportOf(composition, MediaSink.Uri(""), ExportSpec())
 
-      val sourcePackets = readEncodedVideoPackets(MediaSource.Bytes(bytes))
+      val sourcePackets = readEncodedVideoPackets(MediaSource.ofBytes(bytes))
       val copiedPackets = readEncodedVideoPackets(outputOf(success))
 
       withClue("the copy carried a different packet count") { copiedPackets.size shouldBe sourcePackets.size }
@@ -169,12 +169,12 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
       val bytes = makeClipInCodec("vp8")
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
           audio = AudioSpec.Keep,
         )
       val success = exportOf(composition, MediaSink.Uri(""), ExportSpec())
 
-      val sourcePackets = readEncodedVideoPackets(MediaSource.Bytes(bytes))
+      val sourcePackets = readEncodedVideoPackets(MediaSource.ofBytes(bytes))
       val copiedPackets = readEncodedVideoPackets(outputOf(success))
 
       withClue("the copy carried a different packet count") { copiedPackets.size shouldBe sourcePackets.size }
@@ -191,12 +191,12 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
       val bytes = makeClipInCodec("av1")
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
           audio = AudioSpec.Keep,
         )
       val success = exportOf(composition, MediaSink.Uri(""), ExportSpec())
 
-      val sourcePackets = readEncodedVideoPackets(MediaSource.Bytes(bytes))
+      val sourcePackets = readEncodedVideoPackets(MediaSource.ofBytes(bytes))
       val copiedPackets = readEncodedVideoPackets(outputOf(success))
 
       withClue("the copy carried a different packet count") { copiedPackets.size shouldBe sourcePackets.size }
@@ -213,7 +213,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
       val bytes = makeClipWithAudio()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
           audio = AudioSpec.Keep,
         )
       val success = exportOf(composition, MediaSink.Uri(""), ExportSpec())
@@ -244,7 +244,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
         listOf(
           Track(
             listOf(
-              Clip(MediaSource.Bytes(bytes), trim = TimeRange(TRIM_START, TRIM_END), snapWithin = snapWithin),
+              Clip(MediaSource.ofBytes(bytes), trim = TimeRange(TRIM_START, TRIM_END), snapWithin = snapWithin),
             ),
           ),
         ),
@@ -270,7 +270,7 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
     bytes: ByteArray,
   ): Ramp {
     val spec = ExportSpec(videoRate = VideoRate.Fixed(MEASURING_BITRATE), frameRate = FrameRate.of(SNAPPED_FRAME_RATE))
-    val plan = planWith(engine, compositionOf(MediaSource.Bytes(bytes)), spec)
+    val plan = planWith(engine, compositionOf(MediaSource.ofBytes(bytes)), spec)
     withClue("the reference ramp was meant to be re-encoded") { plan.path shouldBe ExportPath.Transcode }
     return rampOf(outputOf(exportWith(engine, plan)))
   }

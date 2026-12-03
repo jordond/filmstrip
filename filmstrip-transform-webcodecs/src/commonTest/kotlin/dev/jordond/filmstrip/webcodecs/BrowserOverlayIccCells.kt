@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.authoredHdrNits
@@ -133,13 +134,13 @@ internal class OverlayCell(
     return IntArray(3) { OverlayPixels.sourceOver(under[it], over[it], alpha) }
   }
 
-  fun nits(fill: Int): FloatArray {
+  fun nits(fill: ArgbColor): FloatArray {
     val texel = stored.light(color)
     return OverlayPixels.hdrSourceOver(authoredHdrNits(fill), texel.copyOf(3), texel[3] * opacity)
   }
 
   fun presentedLevels(
-    fill: Int,
+    fill: ArgbColor,
     asUntagged: Boolean = false,
     tiesUp: Boolean = false,
   ): DoubleArray {
@@ -156,7 +157,7 @@ internal class OverlayCell(
   }
 
   fun presented(
-    fill: Int,
+    fill: ArgbColor,
     asUntagged: Boolean = false,
     tiesUp: Boolean = false,
   ): IntArray = presentedLevels(fill, asUntagged, tiesUp).map { it.roundToInt() }.toIntArray()
@@ -214,7 +215,7 @@ internal fun argbOf(codes: ByteArray): IntArray =
 internal fun rgbaOf(argb: Int): List<Byte> = listOf(argb ushr 16, argb ushr 8, argb, argb ushr 24).map { it.toByte() }
 
 internal fun midRangeCodes(): ByteArray =
-  listOf(ColorPictures.TEXEL, AuthoredColors.MID_GREY, AuthoredColors.MID_GREEN)
+  listOf(ColorPictures.TEXEL, AuthoredColors.MID_GREY.argb, AuthoredColors.MID_GREEN.argb)
     .flatMap { argb -> AuthoredColors.channelsOf(argb) + (argb ushr 24) }
     .map { it.toByte() }
     .toByteArray()

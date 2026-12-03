@@ -106,7 +106,7 @@ class IccPicturesTest {
 
   @Test
   fun anUntaggedPngHasNoProfileChunk() {
-    val chunks = chunksOf(OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREY))
+    val chunks = chunksOf(OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREY.argb))
 
     chunks.map { it.first } shouldBe listOf("IHDR", "IDAT", "IEND")
   }
@@ -136,7 +136,7 @@ class IccPicturesTest {
   @Test
   fun aGreyProfileRefusesAColoredTexel() {
     assertFailsWith<IllegalArgumentException> {
-      OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREEN, IccPictures.GREY.profile)
+      OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREEN.argb, IccPictures.GREY.profile)
     }
   }
 

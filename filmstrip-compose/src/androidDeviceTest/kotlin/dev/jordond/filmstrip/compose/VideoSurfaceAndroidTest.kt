@@ -349,7 +349,7 @@ class VideoSurfaceAndroidTest {
       val stream = loader.getResourceAsStream(FIXTURE) ?: fail("$FIXTURE was not packaged into the test APK")
       stream.use { input -> file.writeAtomically { input.copyTo(it) } }
     }
-    val clip = Clip(MediaSource.of(file.path), TimeRange.of(Duration.ZERO, FIXTURE_LENGTH))
+    val clip = Clip(MediaSource.ofPath(file.path), TimeRange.of(Duration.ZERO, FIXTURE_LENGTH))
     return Composition(listOf(Track(listOf(clip))))
   }
 

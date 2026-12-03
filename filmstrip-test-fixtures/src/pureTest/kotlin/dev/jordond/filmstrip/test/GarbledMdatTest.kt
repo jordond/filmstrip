@@ -34,7 +34,7 @@ class GarbledMdatTest {
   @Test
   fun aGarbledMdatIsRefusedAsUndecodable() =
     runTest {
-      val source = MediaSource.of("garbled.mp4")
+      val source = MediaSource.ofPath("garbled.mp4")
       val garbled = UnreadableCase.GarbledMdat.bytesFrom(PrimedAudio.mp4())
 
       UnreadableCase.GarbledMdat.refusalAt(source, garbled) shouldBe undecodableSource(source.describe()).message

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg.support
 
 import dev.jordond.filmstrip.codec.Bitrate
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoRate
@@ -24,7 +25,7 @@ internal object ExportConstants {
   const val MICROS_PER_SECOND = 1_000_000.0
 
   val ENCODE_DEADLINE = kotlin.time.Duration.parse("30s")
-  const val RED = 0xFFFF0000.toInt()
+  val RED = ArgbColor(0xFFFF0000)
   const val HALF = 0.5f
   const val BRIGHTER = 1.5f
 

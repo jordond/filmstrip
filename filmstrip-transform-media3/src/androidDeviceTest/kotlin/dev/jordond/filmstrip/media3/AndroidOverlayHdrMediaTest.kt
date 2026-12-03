@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3
 
 import android.graphics.Color
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -127,7 +128,7 @@ class AndroidOverlayHdrMediaTest {
       probe.filmstrip.assumeEncodesHdr()
 
       val written = export(source, listOf(probe.watermark(Corner.BottomEnd)))
-      val probed = probe.infoOf(MediaSource.of(written.path))
+      val probed = probe.infoOf(MediaSource.ofPath(written.path))
       val video = withClue("the written file has no video track") { probed.video.shouldNotBeNull() }
 
       withClue("an overlay on a kept grade wrote an SDR file") { (video.hdrTransfer != null) shouldBe true }
@@ -187,7 +188,7 @@ class AndroidOverlayHdrMediaTest {
   private fun caption(anchor: Anchor) =
     TextOverlay(
       text = "HELLO",
-      style = TextStyle(fontSize = 0.18f, color = Color.WHITE, backgroundColor = BADGE_COLOR),
+      style = TextStyle(fontSize = 0.18f, color = ArgbColor(Color.WHITE), backgroundColor = BADGE_COLOR),
       anchor = anchor,
     )
 
@@ -217,12 +218,12 @@ class AndroidOverlayHdrLevelTest(
       val source = probe.fixture(grade.clip)
       probe.filmstrip.assumeEncodesHdr()
 
-      val cells = HdrOverlayCells.CELLS.filter { it.background == grade.fill }
+      val cells = HdrOverlayCells.CELLS.filter { it.background.argb == grade.fill }
       val plain = firstTenBitFrame(probe.export(letterboxed(source, emptyList()), HDR_LEVEL_SPEC))
       val (fx, fy) = barMark(cells.first()).centreOn(plain.size)
       val inBar =
         miss(
-          tenBitCodesFromSignal(grade.transfer.signalFromNits(authoredHdrNits(grade.fill))),
+          tenBitCodesFromSignal(grade.transfer.signalFromNits(authoredHdrNits(ArgbColor(grade.fill)))),
           plain.codesAt(fx, fy),
           "the overlay's patch is not in the bar over ${grade.fill.hex()}",
         )
@@ -237,7 +238,7 @@ class AndroidOverlayHdrLevelTest(
     fx: Float,
     fy: Float,
   ): String? {
-    val what = "${cell.overlay.hex()} at ${cell.opacity} over ${cell.background.hex()} on ${grade.transfer}"
+    val what = "${cell.overlay} at ${cell.opacity} over ${cell.background} on ${grade.transfer}"
     val reading =
       try {
         firstTenBitFrame(probe.export(letterboxed(source, listOf(barMark(cell))), HDR_LEVEL_SPEC)).codesAt(fx, fy)
@@ -287,7 +288,13 @@ class AndroidOverlayHdrLevelTest(
   }
 
   private fun barMark(cell: HdrOverlayCells.Cell) =
-    ImageOverlay(ImageSource.Bytes(pngOf(BADGE, cell.overlay)), Corner.TopStart, BAR_MARGIN, BAR_SCALE, cell.opacity)
+    ImageOverlay(
+      ImageSource.ofBytes(pngOf(BADGE, cell.overlay.argb)),
+      Corner.TopStart,
+      BAR_MARGIN,
+      BAR_SCALE,
+      cell.opacity,
+    )
 
   private fun ImageOverlay.centreOn(frame: Size): Pair<Float, Float> {
     val core = placedOn(frame, BADGE).core(frame)
@@ -300,7 +307,7 @@ class AndroidOverlayHdrLevelTest(
   ) = Composition(
     listOf(Track(listOf(Clip(source)))),
     listOf(Crop(AspectRatio.Square, fit = Fit.Contain)) + effects,
-    fill = Fill.Solid(grade.fill),
+    fill = Fill.Solid(ArgbColor(grade.fill)),
   )
 
   companion object {
@@ -309,7 +316,7 @@ class AndroidOverlayHdrLevelTest(
     fun grades(): List<Grade> {
       val fills = HdrOverlayCells.CELLS.map { it.background }.distinct()
       return listOf(HDR_CLIP to HdrTransfer.Pq, HLG_CLIP to HdrTransfer.Hlg).flatMap { (clip, transfer) ->
-        fills.map { fill -> Grade(clip, transfer, fill) }
+        fills.map { fill -> Grade(clip, transfer, fill.argb) }
       }
     }
 

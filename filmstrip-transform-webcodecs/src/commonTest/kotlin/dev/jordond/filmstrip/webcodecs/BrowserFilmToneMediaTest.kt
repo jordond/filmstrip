@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -200,7 +201,7 @@ class BrowserFilmToneMediaTest {
   )
 
   private suspend fun quarteredClip(): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         if ((x < WIDTH / 2) != (y < HEIGHT / 2)) BRIGHT else GREY
       },
@@ -290,8 +291,8 @@ private val KNOT_TIME: Duration = outputSlotTime(KNOT_SLOT, FrameRate.of(FRAME_R
 private val TICK: Int = FilmSignal.grainTickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private val KNOT_TICK: Int = FilmSignal.grainTickAt(KNOT_TIME.toDouble(DurationUnit.SECONDS))
 private const val OWN_SEED = 68
-private const val BLACK_ARGB = 0xFF000000.toInt()
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 
 private const val MOVED_CODES = 3.0
 

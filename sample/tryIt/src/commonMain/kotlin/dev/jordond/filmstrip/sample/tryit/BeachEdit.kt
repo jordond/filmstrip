@@ -1,7 +1,7 @@
 package dev.jordond.filmstrip.sample.tryit
 
-import androidx.compose.ui.graphics.toArgb
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.compose.toArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.color.contrast
@@ -31,7 +31,7 @@ internal data class Steps(
 
 internal val beachClip: SamplePreset by lazy { samplePresets.first { it.file == "beach-sunset.mp4" } }
 
-internal val TRIM_RANGE: ClosedRange<Duration> = 2.seconds..8.seconds
+internal val TRIM_RANGE: OpenEndRange<Duration> = 2.seconds..<8.seconds
 
 internal const val GRADE_SATURATION: Float = 2f
 
@@ -40,7 +40,7 @@ internal const val GRADE_CONTRAST: Float = 1.15f
 internal const val TITLE_TEXT: String = "SUMMER '96"
 
 internal val titleStyle: TextStyle =
-  TextStyle(fontSize = 0.05f, resolvedFontFamily = "Rubik Mono One", color = Tokens.titleCream.toArgb())
+  TextStyle(fontSize = 0.05f, resolvedFontFamily = "Rubik Mono One", color = Tokens.titleCream.toArgbColor())
 
 internal val titleAnchor: Anchor = Anchor(0.5f, 0.18f)
 
@@ -69,7 +69,7 @@ internal fun editPosition(
   steps: Steps,
 ): Duration =
   if (steps.trim) {
-    source.coerceIn(TRIM_RANGE.start, TRIM_RANGE.endInclusive) - TRIM_RANGE.start
+    source.coerceIn(TRIM_RANGE.start, TRIM_RANGE.endExclusive) - TRIM_RANGE.start
   } else {
     source
   }

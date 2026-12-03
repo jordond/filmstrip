@@ -112,7 +112,7 @@ class PlayerFailureReportTest {
   private companion object {
     const val FIRST_PATH = "/Users/someone/Movies/first.mov"
     const val SECOND_PATH = "/Users/someone/Movies/second.mp4"
-    val FIRST = compositionOf { clip(MediaSource.of(FIRST_PATH)) }
-    val SECOND = compositionOf { clip(MediaSource.of(SECOND_PATH)) }
+    val FIRST = compositionOf { clip(MediaSource.ofPath(FIRST_PATH)) }
+    val SECOND = compositionOf { clip(MediaSource.ofPath(SECOND_PATH)) }
   }
 }

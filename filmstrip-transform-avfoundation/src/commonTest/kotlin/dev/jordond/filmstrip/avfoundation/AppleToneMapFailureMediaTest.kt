@@ -66,7 +66,7 @@ class AppleToneMapFailureMediaTest {
           .resolve(composition, SPEC)
           .shouldBeInstanceOf<ResolveResult.Resolved>()
       driver
-        .export(resolved.composition, MediaSink.of(TestScratch.directory + "filmstrip-tone-map-mismatch.mp4"))
+        .export(resolved.composition, MediaSink.ofPath(TestScratch.directory + "filmstrip-tone-map-mismatch.mp4"))
         .toList()
         .last()
         .shouldBeInstanceOf<ExportStatus.Failure>()
@@ -108,7 +108,7 @@ class AppleToneMapFailureMediaTest {
     )
 
   private fun clipOf(path: String): Composition =
-    compositionOf { clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) } }
+    compositionOf { clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) } }
 
   private companion object {
     const val SDR_FIXTURE = "apple_export_a.mp4"

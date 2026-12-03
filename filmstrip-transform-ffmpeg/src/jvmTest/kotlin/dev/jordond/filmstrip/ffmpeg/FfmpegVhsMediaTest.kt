@@ -1,10 +1,12 @@
 package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.Bitrate
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -66,7 +68,7 @@ class FfmpegVhsMediaTest {
   fun `a frame from a windowed preview equals the same frame on export`() =
     runBlocking<Unit> {
       assumeTrue("the fixtures are absent", landscape.isFile)
-      val composition = whole(Clip(MediaSource.of(landscape.path)), listOf(Vhs(intensity = 0.5f)))
+      val composition = whole(Clip(MediaSource.ofPath(landscape.path)), listOf(Vhs(intensity = 0.5f)))
 
       assertSameFrameOnExport(composition)
     }
@@ -75,7 +77,7 @@ class FfmpegVhsMediaTest {
   fun `a clip vhs in a windowed preview equals the same frame on export`() =
     runBlocking<Unit> {
       assumeTrue("the fixtures are absent", landscape.isFile)
-      val composition = whole(Clip(MediaSource.of(landscape.path), effects = listOf(Vhs(intensity = 0.5f))))
+      val composition = whole(Clip(MediaSource.ofPath(landscape.path), effects = listOf(Vhs(intensity = 0.5f))))
 
       assertSameFrameOnExport(composition)
     }
@@ -87,7 +89,7 @@ class FfmpegVhsMediaTest {
       val vhs = Vhs(intensity = 0.5f)
       val composition =
         whole(
-          Clip(MediaSource.of(landscape.path)),
+          Clip(MediaSource.ofPath(landscape.path)),
           listOf(Crop(AspectRatio.Square, fit = Fit.Contain), vhs, swatch()),
           Fill.Solid(BLACK),
         )
@@ -105,7 +107,7 @@ class FfmpegVhsMediaTest {
       val vhs = Vhs(intensity = 0.5f)
       val composition =
         whole(
-          Clip(MediaSource.of(landscape.path), effects = listOf(vhs)),
+          Clip(MediaSource.ofPath(landscape.path), effects = listOf(vhs)),
           listOf(Crop(AspectRatio.Square, fit = Fit.Contain)),
           Fill.Solid(BLACK),
         )
@@ -119,7 +121,7 @@ class FfmpegVhsMediaTest {
       assumeTrue("the fixtures are absent", landscape.isFile)
       val clip =
         Clip(
-          MediaSource.of(landscape.path),
+          MediaSource.ofPath(landscape.path),
           effects = listOf(Crop(AspectRatio.Square, fit = Fit.Contain), Vhs()),
         )
       val frame = squareFrame(whole(clip, fill = Fill.Solid(SWATCH_FILL)))
@@ -132,7 +134,7 @@ class FfmpegVhsMediaTest {
     runBlocking<Unit> {
       assumeTrue("the fixtures are absent", landscape.isFile)
       val vhs = Vhs()
-      val composition = whole(Clip(MediaSource.of(landscape.path), effects = listOf(swatch())), listOf(vhs))
+      val composition = whole(Clip(MediaSource.ofPath(landscape.path), effects = listOf(swatch())), listOf(vhs))
 
       val frame = draw.frames(composition, Duration.ZERO, 1).single()
       val onSignal = patchLumaOnSignal(vhs, RAMP_WIDTH, RAMP_HEIGHT, SWATCH_X, SWATCH_Y, SWATCH_CODE)
@@ -269,17 +271,17 @@ class FfmpegVhsMediaTest {
           LUMA_CODES
       }
       withClue("past the moved picture the right bar is black") {
-        assertFill(frame, ((content.right + shift) * WIDE_WIDTH).toInt() + BAR_MARGIN, y, BLACK)
+        assertFill(frame, ((content.right + shift) * WIDE_WIDTH).toInt() + BAR_MARGIN, y, BLACK.argb)
       }
       withClue("the picture has left the start of its own rect, and black shows there") {
-        assertFill(frame, ((content.left + shift / 2) * WIDE_WIDTH).toInt(), y, BLACK)
+        assertFill(frame, ((content.left + shift / 2) * WIDE_WIDTH).toInt(), y, BLACK.argb)
       }
       withClue("a row with no head band leaves the bar black") {
         assertFill(
           frame,
           (content.right * WIDE_WIDTH).toInt() + (WIDE_WIDTH * content.left).toInt() / 2,
           RAMP_HEIGHT / 2,
-          BLACK,
+          BLACK.argb,
         )
       }
     }
@@ -385,7 +387,7 @@ class FfmpegVhsMediaTest {
     frame: ByteArray,
     x: Int,
     y: Int,
-    fill: Int = BAR_FILL,
+    fill: Int = BAR_FILL.argb,
   ) {
     listOf(fill shr 16 and BYTE, fill shr 8 and BYTE, fill and BYTE).forEachIndexed { channel, code ->
       withClue("column $x row $y channel $channel") {
@@ -443,11 +445,11 @@ class FfmpegVhsMediaTest {
     }
     val file = File.createTempFile("vhs-swatch", ".png").apply { deleteOnExit() }
     ImageIO.write(image, "png", file)
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE, visibleDuring = window)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE, visibleDuring = window)
   }
 
   private companion object {
-    const val BLACK = 0xFF000000.toInt()
+    val BLACK = ArgbColor(0xFF000000)
     const val READ_SLOT = 30
     const val RAMP_WIDTH = 640
     const val RAMP_HEIGHT = 360
@@ -462,11 +464,11 @@ class FfmpegVhsMediaTest {
 
     const val CANVAS = 360
     const val BAR_ROWS = 70
-    const val SWATCH_FILL = 0xFF808080.toInt()
+    val SWATCH_FILL = ArgbColor(0xFF808080)
     const val SWATCH_FILL_CODE = 0x80
     val WIDE_CANVAS = AspectRatio(3, 1)
     const val WIDE_WIDTH = 1080
-    const val BAR_FILL = 0xFF20C040.toInt()
+    val BAR_FILL = ArgbColor(0xFF20C040)
     const val BAR_MARGIN = 12
     const val IN_WINDOW = 22
     const val LATE_IN_CLIP = 45

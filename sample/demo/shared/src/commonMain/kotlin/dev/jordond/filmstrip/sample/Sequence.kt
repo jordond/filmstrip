@@ -9,12 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipBuilder
-import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.canonicalOrder
 import dev.jordond.filmstrip.effects.geometry.kenBurns
 import dev.jordond.filmstrip.geometry.NormalizedRect
@@ -66,7 +68,7 @@ public class ClipEdit internal constructor(
   var audio: AudioLevel by mutableStateOf(AudioLevel.Inherit)
   var audioTrack: AudioTrackId? by mutableStateOf(null)
   var holdSeconds: Float by mutableStateOf(DEFAULT_HOLD_SECONDS)
-  var color: Int by mutableStateOf(EditState.BLACK)
+  var color: ArgbColor by mutableStateOf(EditState.BLACK)
   var panEnabled: Boolean by mutableStateOf(false)
   var panFrom: NormalizedRect by mutableStateOf(NormalizedRect.Full)
   var panTo: NormalizedRect by mutableStateOf(DEFAULT_PAN_TO)
@@ -133,35 +135,32 @@ public class ClipEdit internal constructor(
   ): Clip =
     when (content) {
       is ClipContent.Video -> {
-        ClipBuilder(content.source)
-          .apply {
-            val range = if (trimmed) trimRange() else null
-            val whole = sourceDuration
-            when {
-              range != null -> trim(range)
-              !open && whole != null -> trim(TimeRange(Duration.ZERO, whole))
-            }
-            snapWithin(snapWithinSeconds.asSeconds())
-            speed(speed)
-            audio(audio)
-            audioTrack?.let { audioTrack(it) }
-            fades()
-            looks(panned)
-          }.build()
+        clipOf(content.source) {
+          val range = if (trimmed) trimRange() else null
+          val whole = sourceDuration
+          when {
+            range != null -> trim(range)
+            !open && whole != null -> trim(TimeRange(Duration.ZERO, whole))
+          }
+          snapWithin(snapWithinSeconds.asSeconds())
+          speed(speed)
+          audio(audio)
+          audioTrack?.let { audioTrack(it) }
+          fades()
+          looks(panned)
+        }
       }
       is ClipContent.Image -> {
-        ClipBuilder(MediaSource.Image(content.image, holdSeconds.asSeconds()))
-          .apply {
-            fades()
-            looks(panned)
-          }.build()
+        clipOf(MediaSource.Image(content.image, holdSeconds.asSeconds())) {
+          fades()
+          looks(panned)
+        }
       }
       ClipContent.Solid -> {
-        ClipBuilder(MediaSource.Solid(color, holdSeconds.asSeconds()))
-          .apply {
-            fades()
-            looks(panned)
-          }.build()
+        clipOf(MediaSource.Solid(color, holdSeconds.asSeconds())) {
+          fades()
+          looks(panned)
+        }
       }
     }
 
@@ -172,12 +171,11 @@ public class ClipEdit internal constructor(
 
   private fun ClipBuilder.looks(panned: Boolean) {
     val own =
-      EffectsBuilder()
-        .apply {
-          addAll(transform.effects)
-          addAll(grade.effects)
-          if (panned && pans) kenBurns(panFrom, panTo, panEasing)
-        }.build()
+      effectsOf {
+        addAll(transform.effects)
+        addAll(grade.effects)
+        if (panned && pans) kenBurns(panFrom, panTo, panEasing)
+      }
     if (own.isNotEmpty()) effects { addAll(canonicalOrder(own)) }
   }
 
@@ -241,8 +239,8 @@ public class Sequence {
         Duration.ZERO
       } else {
         compositionOf {
-          playable.forEach { addClip(it.clip(open = false)) }
-          extras.forEach { extra -> extra.track(open = false)?.let { addTrack(it) } }
+          playable.forEach { clip(it.clip(open = false)) }
+          extras.forEach { extra -> extra.track(open = false)?.let { track(it) } }
         }.duration
       }
 

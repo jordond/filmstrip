@@ -84,7 +84,7 @@ class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
   ): Pair<String, Size> {
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, CLIP) }
         fill(Fill.Solid(BAR))
         effects {
           crop(AspectRatio.Square, Fit.Contain)
@@ -108,7 +108,7 @@ class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
         .path
     val written =
       filmstrip
-        .probe(MediaSource.of(path))
+        .probe(MediaSource.ofPath(path))
         .shouldBeInstanceOf<ProbeResult.Success>()
         .info.video
     written?.hdrTransfer shouldBe transfer

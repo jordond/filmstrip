@@ -68,7 +68,10 @@ class FfmpegProberReadMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val probed = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig())).probe(MediaSource.of(fixture.landscape.path))
+      val probed =
+        FfmpegProber(
+          FfmpegRuntime.unshared(FfmpegConfig()),
+        ).probe(MediaSource.ofPath(fixture.landscape.path))
 
       val info = probed.shouldBeInstanceOf<ProbeResult.Success>().info
       info.video.shouldNotBeNull().displaySize shouldBe Size(640, 360)
@@ -82,7 +85,7 @@ class FfmpegProberReadMediaTest {
 
       val primed = File.createTempFile("filmstrip-primed", ".mp4").apply { writeBytes(PrimedAudio.mp4()) }
       try {
-        val probed = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig())).probe(MediaSource.of(primed.path))
+        val probed = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig())).probe(MediaSource.ofPath(primed.path))
 
         val duration = probed.shouldBeInstanceOf<ProbeResult.Success>().info.duration
         (duration - PrimedAudio.presentedLength).absoluteValue shouldBeLessThanOrEqualTo 1.microseconds
@@ -118,8 +121,8 @@ class FfmpegProberReadMediaTest {
       try {
         val composition =
           compositionOf {
-            clip(MediaSource.of(fixture.landscape.absolutePath))
-            track(TrackContent.Audio) { clip(MediaSource.of(source.path)) }
+            clip(MediaSource.ofPath(fixture.landscape.absolutePath))
+            track(TrackContent.Audio) { clip(MediaSource.ofPath(source.path)) }
           }.withAudio(AudioSpec.AudioOnly)
 
         val finished =
@@ -127,7 +130,7 @@ class FfmpegProberReadMediaTest {
             .export(
               composition,
               ExportSpec(),
-              MediaSink.of(output.absolutePath),
+              MediaSink.ofPath(output.absolutePath),
             ).toList()
             .last()
 
@@ -147,7 +150,7 @@ class FfmpegProberReadMediaTest {
   private suspend fun assertProbedAtSharedLength(bytes: ByteArray) {
     val file = File.createTempFile("filmstrip-fragmented", ".mp4").apply { writeBytes(bytes) }
     try {
-      val probed = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig())).probe(MediaSource.of(file.path))
+      val probed = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig())).probe(MediaSource.ofPath(file.path))
 
       probed.shouldBeInstanceOf<ProbeResult.Success>().info.duration shouldBe sharedLengthOf(bytes)
     } finally {
@@ -168,8 +171,13 @@ class FfmpegProberReadMediaTest {
       val prober = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig()))
       val alpha = proRes4444Clip(64, 64, red = 200, green = 40, blue = 40, alpha = 128)
 
-      val clip = prober.probe(MediaSource.of(alpha.path)).shouldBeInstanceOf<ProbeResult.Success>().info
-      val opaque = prober.probe(MediaSource.of(fixture.landscape.path)).shouldBeInstanceOf<ProbeResult.Success>().info
+      val clip = prober.probe(MediaSource.ofPath(alpha.path)).shouldBeInstanceOf<ProbeResult.Success>().info
+      val opaque =
+        prober
+          .probe(
+            MediaSource.ofPath(fixture.landscape.path),
+          ).shouldBeInstanceOf<ProbeResult.Success>()
+          .info
 
       clip.video.shouldNotBeNull().hasAlpha shouldBe true
       opaque.video.shouldNotBeNull().hasAlpha shouldBe false
@@ -183,7 +191,7 @@ class FfmpegProberReadMediaTest {
       val prober = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig()))
       val webm = vp9AlphaClip()
 
-      val clip = prober.probe(MediaSource.of(webm.path)).shouldBeInstanceOf<ProbeResult.Success>().info
+      val clip = prober.probe(MediaSource.ofPath(webm.path)).shouldBeInstanceOf<ProbeResult.Success>().info
 
       clip.video.shouldNotBeNull().hasAlpha shouldBe false
     }
@@ -195,7 +203,7 @@ class FfmpegProberReadMediaTest {
 
       val junk = File.createTempFile("filmstrip-probe", ".mp4").apply { writeText("not a video") }
       try {
-        val probed = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig())).probe(MediaSource.of(junk.path))
+        val probed = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig())).probe(MediaSource.ofPath(junk.path))
 
         val error =
           probed
@@ -216,7 +224,7 @@ class FfmpegProberReadMediaTest {
 
       val runtime = FfmpegRuntime.unshared(FfmpegConfig())
       val prober = FfmpegProber(runtime)
-      val source = MediaSource.of(fixture.landscape.path)
+      val source = MediaSource.ofPath(fixture.landscape.path)
 
       prober.probe(source)
       prober.probe(source)
@@ -267,7 +275,7 @@ class FfmpegProberReadMediaTest {
       try {
         val runtime = FfmpegRuntime.unshared(FfmpegConfig())
         val prober = FfmpegProber(runtime)
-        val source = MediaSource.of(later.path)
+        val source = MediaSource.ofPath(later.path)
 
         prober.probe(source).shouldBeInstanceOf<ProbeResult.Failure>()
         fixture.landscape.copyTo(later, overwrite = true)

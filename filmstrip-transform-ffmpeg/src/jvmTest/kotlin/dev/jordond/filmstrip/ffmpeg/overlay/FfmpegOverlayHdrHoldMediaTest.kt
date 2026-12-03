@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -76,8 +77,8 @@ class FfmpegOverlayHdrHoldMediaTest {
     runTest(timeout = TIMEOUT) { assertWindowed(HdrTransfer.Hlg) }
 
   private suspend fun assertHeld(transfer: HdrTransfer) {
-    val onClip = overlay(MID_GREEN)
-    val onBar = listOf(overlay(MID_GREY), overlay(WHITE, HALF))
+    val onClip = overlay(MID_GREEN.argb)
+    val onBar = listOf(overlay(MID_GREY.argb), overlay(WHITE.argb, HALF))
     val exported = exported(transfer, onBar, clips = 2, onLastClip = onClip)
     val plan = exported.plan
     val rate = plan.output.frameRate
@@ -113,12 +114,12 @@ class FfmpegOverlayHdrHoldMediaTest {
   private suspend fun assertWindowed(transfer: HdrTransfer) {
     val windowed =
       ImageOverlay(
-        image = ImageSource.ofBytes(pngOf(WHITE, OVERLAY_SIZE)),
+        image = ImageSource.ofBytes(pngOf(WHITE.argb, OVERLAY_SIZE)),
         corner = Corner.TopStart,
         opacity = HALF,
         visibleDuring = WINDOW,
       )
-    val exported = exported(transfer, listOf(overlay(MID_GREY), windowed))
+    val exported = exported(transfer, listOf(overlay(MID_GREY.argb), windowed))
     val plan = exported.plan
     val rate = plan.output.frameRate
     val frames = framesIn(plan.duration, rate)
@@ -144,8 +145,8 @@ class FfmpegOverlayHdrHoldMediaTest {
 
   private fun expectedCodes(
     transfer: HdrTransfer,
-    background: Int,
-    color: Int,
+    background: ArgbColor,
+    color: ArgbColor,
     alpha: Float,
   ): IntArray = tenBitCodesFromSignal(transfer.signalFromNits(hdrSourceOver(authoredHdrNits(background), color, alpha)))
 
@@ -171,7 +172,7 @@ class FfmpegOverlayHdrHoldMediaTest {
 
   private fun barProbe(plan: ExportPlan): Pair<Int, Int> {
     val size = plan.output.size
-    val rect = drawnRect(overlay(WHITE), size, TimeRange.of(Duration.ZERO, plan.duration), Duration.ZERO)
+    val rect = drawnRect(overlay(WHITE.argb), size, TimeRange.of(Duration.ZERO, plan.duration), Duration.ZERO)
     val content = containedRect(FIXTURE_SIZE, size)
     withClue("the overlay at $rect is not inside the bar above $content") { (rect.bottom < content.top).shouldBeTrue() }
     return centreOf(rect, size)
@@ -202,7 +203,7 @@ class FfmpegOverlayHdrHoldMediaTest {
       compositionOf {
         track {
           repeat(clips) { index ->
-            clip(MediaSource.of(source.absolutePath)) {
+            clip(MediaSource.ofPath(source.absolutePath)) {
               if (index == clips - 1) onLastClip?.let { mark -> effects { add(mark) } }
             }
           }
@@ -221,7 +222,7 @@ class FfmpegOverlayHdrHoldMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

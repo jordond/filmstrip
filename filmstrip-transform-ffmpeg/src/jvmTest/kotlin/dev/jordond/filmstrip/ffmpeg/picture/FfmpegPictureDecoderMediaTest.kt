@@ -192,7 +192,7 @@ class FfmpegPictureDecoderMediaTest {
     val decoder = FfmpegPictureDecoder(hostFfmpeg, scratch = scratch)
 
     decoder.measure(ImageSource.ofBytes(webp.readBytes())).value() shouldBe OVERLAY_SIZE
-    decoder.measure(ImageSource.of(webp.absolutePath)).value() shouldBe OVERLAY_SIZE
+    decoder.measure(ImageSource.ofPath(webp.absolutePath)).value() shouldBe OVERLAY_SIZE
     withClue("the picture's bytes were left in ${scratch.list()?.toList()}") {
       scratch
         .list()

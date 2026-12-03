@@ -85,7 +85,7 @@ class StoryDrawingCaptureTest {
     }
 
   private fun pictureOf(overlay: ImageOverlay): BufferedImage =
-    ImageIO.read(ByteArrayInputStream(overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes))
+    ImageIO.read(ByteArrayInputStream(overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()))
 
   private fun alphaAt(argb: Int): Int = argb ushr ALPHA_SHIFT
 

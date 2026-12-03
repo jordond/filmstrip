@@ -102,10 +102,10 @@ class AppleToneMapRenderHardwareTest {
       val source = fixture(SDR_FIXTURE)
       val held =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
-          clip(MediaSource.of(source)) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, CLIP) }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(fixture(BED_FIXTURE))) { trim(Duration.ZERO, TAIL_END) }
+            clip(MediaSource.ofPath(fixture(BED_FIXTURE))) { trim(Duration.ZERO, TAIL_END) }
           }
         }
       val graph = graphOf(held)
@@ -116,8 +116,8 @@ class AppleToneMapRenderHardwareTest {
         renderedFrameOf(
           graphOf(
             compositionOf {
-              clip(MediaSource.of(fixture(HD_SDR_FIXTURE))) { trim(Duration.ZERO, CLIP) }
-              clip(MediaSource.of(source)) { trim(Duration.ZERO, CLIP) }
+              clip(MediaSource.ofPath(fixture(HD_SDR_FIXTURE))) { trim(Duration.ZERO, CLIP) }
+              clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, CLIP) }
             },
           ),
           LAST_CLIP_FRAME,
@@ -129,12 +129,12 @@ class AppleToneMapRenderHardwareTest {
       }
     }
 
-  private fun clipOf(path: String): Composition = compositionOf { clip(MediaSource.of(path)) }
+  private fun clipOf(path: String): Composition = compositionOf { clip(MediaSource.ofPath(path)) }
 
   private fun brightened(
     path: String,
     factor: Float,
-  ): Composition = compositionOf { clip(MediaSource.of(path)) { addEffects(listOf(Brightness(factor))) } }
+  ): Composition = compositionOf { clip(MediaSource.ofPath(path)) { effects(listOf(Brightness(factor))) } }
 
   private suspend fun graphOf(composition: Composition): AvComposition = resolved(composition).toAvComposition()
 

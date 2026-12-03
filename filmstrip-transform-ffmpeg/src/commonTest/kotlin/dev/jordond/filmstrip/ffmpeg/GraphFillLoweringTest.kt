@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -30,14 +31,14 @@ import kotlin.time.Duration.Companion.milliseconds
 class GraphFillLoweringTest : GraphLoweringCase() {
   @Test
   fun `a solid fill renders as a hex color on the pad`() {
-    val graph = graphFor(fill = Fill.Solid(0xFFFF0000.toInt()))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0xFFFF0000)))
 
     graph shouldContain containedTail("0xff0000")
   }
 
   @Test
   fun `the same color reaches the gap a late-starting track leaves`() {
-    val graph = graphFor(fill = Fill.Solid(0xFFFF0000.toInt()), trackStart = 500.milliseconds)
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0xFFFF0000)), trackStart = 500.milliseconds)
 
     graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, FrameRate.of(30))}:color=0xff0000"
   }
@@ -112,7 +113,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
 
   @Test
   fun `with no composition effect the bars are painted straight in`() {
-    val graph = graphFor(fill = Fill.Solid(0xFFFF0000.toInt()))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0xFFFF0000)))
 
     graph shouldContain containedTail("0xff0000")
     graph shouldNotContain "yuva420p"
@@ -121,7 +122,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
 
   @Test
   fun `a composition effect defers a solid fill's bars to a final overlay`() {
-    val graph = graphFor(fill = Fill.Solid(0xFFFF0000.toInt()), compositionEffects = listOf(compositionEffect()))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0xFFFF0000)), compositionEffects = listOf(compositionEffect()))
 
     graph shouldContain containedTail("black@0")
     graph shouldContain "format=pix_fmts=yuva420p"
@@ -139,8 +140,8 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   fun `a kept grade defers a solid fill onto the codes the shared HDR light puts it at`() {
     val color = 0xFF308020.toInt()
     for (transfer in HdrTransfer.entries) {
-      val graph = graphFor(fill = Fill.Solid(color), trackStart = 500.milliseconds, hdrTransfer = transfer)
-      val (luma, cb, cr) = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
+      val graph = graphFor(fill = Fill.Solid(ArgbColor(color)), trackStart = 500.milliseconds, hdrTransfer = transfer)
+      val (luma, cb, cr) = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(ArgbColor(color))))
 
       graph shouldContain containedTail("black@0")
       graph shouldContain "tpad=start=${outputSlotOf(500.milliseconds, FrameRate.of(30))}:color=black@0"
@@ -154,8 +155,8 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   fun `a kept grade writes the fill's codes once and loops that frame`() {
     val color = 0xFF308020.toInt()
     for (transfer in HdrTransfer.entries) {
-      val graph = graphFor(fill = Fill.Solid(color), trackStart = 500.milliseconds, hdrTransfer = transfer)
-      val (luma, cb, cr) = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
+      val graph = graphFor(fill = Fill.Solid(ArgbColor(color)), trackStart = 500.milliseconds, hdrTransfer = transfer)
+      val (luma, cb, cr) = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(ArgbColor(color))))
       val grade = "setparams=color_primaries=bt2020:color_trc=${transfer.ffmpegTag}:colorspace=bt2020nc"
 
       graph shouldContain
@@ -184,7 +185,8 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   @Test
   fun `a deferred fill restamps joined clips onto the output frame grid ahead of the lead`() {
     for (transfer in HdrTransfer.entries) {
-      val graph = graphFor(fill = Fill.Solid(0), trackStart = 500.milliseconds, hdrTransfer = transfer, passes = 2)
+      val graph =
+        graphFor(fill = Fill.Solid(ArgbColor(0)), trackStart = 500.milliseconds, hdrTransfer = transfer, passes = 2)
 
       graph shouldContain "[v0][v1]concat=n=2:v=1:a=0,copy,settb=expr=1/30[vcat];[vcat]tpad=start="
     }
@@ -192,7 +194,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
 
   @Test
   fun `a fill painted straight in restamps joined clips onto the output frame grid ahead of the lead`() {
-    val graph = graphFor(fill = Fill.Solid(0), trackStart = 500.milliseconds, passes = 2)
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0)), trackStart = 500.milliseconds, passes = 2)
 
     graph shouldContain "[v0][v1]concat=n=2:v=1:a=0,copy,settb=expr=1/30[vcat];[vcat]tpad=start="
     graph shouldNotContain "shortest=1"
@@ -212,7 +214,10 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   @Test
   fun `flattens the fill between a color effect and a composition overlay`() {
     val graph =
-      graphFor(fill = Fill.Solid(0xFFFF0000.toInt()), compositionEffects = listOf(compositionEffect(), logoOverlay()))
+      graphFor(
+        fill = Fill.Solid(ArgbColor(0xFFFF0000)),
+        compositionEffects = listOf(compositionEffect(), logoOverlay()),
+      )
 
     val effectIndex = graph.indexOf("eq=brightness=0.1")
     val fillIndex = graph.indexOf("color=c=0xff0000:s=1920x1080:r=30")
@@ -234,7 +239,7 @@ class GraphFillLoweringTest : GraphLoweringCase() {
   fun `a composition with only overlays paints the fill straight in`() {
     val graph =
       graphFor(
-        fill = Fill.Solid(0xFFFF0000.toInt()),
+        fill = Fill.Solid(ArgbColor(0xFFFF0000)),
         trackStart = 500.milliseconds,
         compositionEffects = listOf(logoOverlay()),
       )

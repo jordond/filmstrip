@@ -250,8 +250,8 @@ internal class SourceReader(
           }
           is MediaSource.Bytes -> {
             SourceReader(
-              Input(inputOptions(BufferSource(arm.bytes.toUint8Array()))),
-              { headerBytesOf(arm.bytes) },
+              Input(inputOptions(BufferSource(arm.unsafeBytes().toUint8Array()))),
+              { headerBytesOf(arm.unsafeBytes()) },
               tenBitDeadline,
               firstSampleOf,
             )

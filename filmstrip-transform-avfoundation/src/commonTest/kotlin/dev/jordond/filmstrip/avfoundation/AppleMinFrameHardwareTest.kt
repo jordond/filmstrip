@@ -68,7 +68,7 @@ class AppleMinFrameHardwareTest {
       MeasuredFrame(
         asked,
       ).fittedBetween(encoder.minSize, encoder.maxSize, encoder.sizeAlignment).shouldNotBeNull()
-    val composition = compositionOf { clip(MediaSource.of(fixture(CLIP))) }
+    val composition = compositionOf { clip(MediaSource.ofPath(fixture(CLIP))) }
     val spec = ExportSpec(heightPx = height, videoCodec = encoder.codec)
     val output = TestScratch.directory + "filmstrip-apple-min-frame-${encoder.codec}-$height.mp4"
 
@@ -100,7 +100,7 @@ class AppleMinFrameHardwareTest {
   }
 
   private suspend fun shape(): Size =
-    withContext(Dispatchers.Default) { filmstrip.probe(MediaSource.of(fixture(CLIP))) }
+    withContext(Dispatchers.Default) { filmstrip.probe(MediaSource.ofPath(fixture(CLIP))) }
       .shouldBeInstanceOf<ProbeResult.Success>()
       .info.video
       .shouldNotBeNull()

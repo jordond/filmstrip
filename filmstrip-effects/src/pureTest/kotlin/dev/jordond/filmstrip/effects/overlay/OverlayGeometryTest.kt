@@ -241,7 +241,7 @@ class OverlayGeometryTest {
 
   @Test
   fun `a point lands the overlay's centre on it at its scale`() {
-    val at = ImageOverlay(ImageSource.of("/logo.png"), OverlayPosition.At(Anchor(0.3f, 0.6f)), scale = 0.25f)
+    val at = ImageOverlay(ImageSource.ofPath("/logo.png"), OverlayPosition.Centered(Anchor(0.3f, 0.6f)), scale = 0.25f)
 
     listOf(LANDSCAPE, PORTRAIT).forEach { frame ->
       withClue("$frame") {
@@ -259,7 +259,7 @@ class OverlayGeometryTest {
 
   @Test
   fun `a point past the frame keeps the centre there`() {
-    val at = ImageOverlay(ImageSource.of("/logo.png"), OverlayPosition.At(Anchor(1.1f, -0.2f)), scale = 0.25f)
+    val at = ImageOverlay(ImageSource.ofPath("/logo.png"), OverlayPosition.Centered(Anchor(1.1f, -0.2f)), scale = 0.25f)
 
     val placement = at.placedOn(LANDSCAPE, SQUARE_IMAGE)
 
@@ -269,7 +269,7 @@ class OverlayGeometryTest {
 
   @Test
   fun `either constructor places a corner overlay the same`() {
-    val image = ImageSource.of("/logo.png")
+    val image = ImageSource.ofPath("/logo.png")
     val byCorner = ImageOverlay(image, Corner.TopEnd, margin = 0.1f, scale = 0.3f)
     val byPosition = ImageOverlay(image, OverlayPosition.Corner(Corner.TopEnd, margin = 0.1f), scale = 0.3f)
 
@@ -284,7 +284,7 @@ class OverlayGeometryTest {
     corner: Corner = Corner.BottomEnd,
     margin: Float = ImageOverlay.DEFAULT_MARGIN,
     scale: Float = ImageOverlay.DEFAULT_SCALE,
-  ): ImageOverlay = ImageOverlay(ImageSource.of("/logo.png"), corner, margin, scale)
+  ): ImageOverlay = ImageOverlay(ImageSource.ofPath("/logo.png"), corner, margin, scale)
 
   private fun assertClose(
     expected: Float,

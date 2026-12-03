@@ -108,10 +108,10 @@ class OverlayCaptureTest {
         val overlay = pumped(work).shouldNotBeNull()
 
         val bounds = TURNED.boundsOn(PLATE_PX, CANVAS, OUTPUT).shouldNotBeNull()
-        overlay.position shouldBe OverlayPosition.At(bounds.center)
+        overlay.position shouldBe OverlayPosition.Centered(bounds.center)
         overlay.scale shouldBe bounds.raster.width.toFloat() / OUTPUT.width
         overlay.opacity shouldBe 0.5f
-        val png = overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+        val png = overlay.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
         png.copyOfRange(0, PNG_SIGNATURE.size).toList() shouldBe PNG_SIGNATURE.toList()
         Size(png.bigEndianAt(IHDR_WIDTH), png.bigEndianAt(IHDR_HEIGHT)) shouldBe
           Size(bounds.raster.width, bounds.raster.height)

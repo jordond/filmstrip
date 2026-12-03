@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
@@ -80,7 +81,7 @@ class FillPlanTest {
 
   @Test
   fun `paintsFillAfterEffects holds back only a color a bar or a gap would otherwise show`() {
-    val red = Fill.Solid(0xFFFF0000.toInt())
+    val red = Fill.Solid(ArgbColor(0xFFFF0000))
 
     fixture.resolve(coveredComposition(Fit.Contain).withFill(red)).paintsFillAfterEffects shouldBe true
     fixture.resolve(coveredComposition(Fit.Contain).withFill(Fill.Blurred())).paintsFillAfterEffects shouldBe false
@@ -136,7 +137,7 @@ class FillPlanTest {
 
   @Test
   fun `derivesFromFrame is true only for a blurred fill`() {
-    Fill.Solid(0xFFFF0000.toInt()).derivesFromFrame shouldBe false
+    Fill.Solid(ArgbColor(0xFFFF0000)).derivesFromFrame shouldBe false
     Fill.Blurred().derivesFromFrame shouldBe true
   }
 
@@ -156,7 +157,7 @@ class FillPlanTest {
 
   @Test
   fun `an hdr source kept as hdr carries a solid fill through to the negotiated composition`() {
-    val fill = Fill.Solid(0xFFFF00FFL.toInt())
+    val fill = Fill.Solid(ArgbColor(0xFFFF00FF))
     val resolved =
       fixture.resolve(
         composition(

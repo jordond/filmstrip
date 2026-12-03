@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -87,7 +88,7 @@ class FfmpegOverlayHdrFormatMediaTest {
       withClue("the JDK decodes HEIC here, so this does not reach ffmpeg's decode") {
         ImageIO.read(heic).shouldBeNull()
       }
-      val overlay = ImageOverlay(ImageSource.of(heic.absolutePath), Corner.TopStart)
+      val overlay = ImageOverlay(ImageSource.ofPath(heic.absolutePath), Corner.TopStart)
       val drawn = withClue("ffmpeg decodes the HEIC") { decodedCentreOrNull(heic).shouldNotBeNull() }
       val authored = AuthoredColors.channelsOf(MID_GREEN)
       withClue("ffmpeg decodes the HEIC to ${AuthoredColors.channelsOf(drawn)}, not $authored") {
@@ -98,20 +99,20 @@ class FfmpegOverlayHdrFormatMediaTest {
           .shouldBeTrue()
       }
       resolve(overlay, HdrTransfer.Pq).shouldBeInstanceOf<EffectResolution.Resolved>()
-      assertExportLands("heic", overlay, drawn)
+      assertExportLands("heic", overlay, ArgbColor(drawn))
     }
 
   @Test
   fun `an sRGB PNG and the same picture as a lossless WebP carry the same texels onto the grade`() {
     if (!fixture.available()) return
-    val texels = intArrayOf(WHITE, MID_GREY, MID_GREEN, DODGER_BLUE, HALF_ORANGE, QUARTER_WHITE)
+    val texels = intArrayOf(WHITE.argb, MID_GREY.argb, MID_GREEN.argb, DODGER_BLUE, HALF_ORANGE, QUARTER_WHITE)
     val image = BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB).apply { setRGB(0, 0, 3, 2, texels, 0, 3) }
     val png = ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
     val webp = encoded(png, "webp", listOf("-c:v", "libwebp", "-lossless", "1")) ?: return
 
     for (transfer in HdrTransfer.entries) {
       val fromJdk = mappedRaster(ImageSource.ofBytes(png), transfer)
-      val fromFfmpeg = mappedRaster(ImageSource.of(webp.absolutePath), transfer)
+      val fromFfmpeg = mappedRaster(ImageSource.ofPath(webp.absolutePath), transfer)
       (fromFfmpeg.width to fromFfmpeg.height) shouldBe (fromJdk.width to fromJdk.height)
       texels.indices.forEach { index ->
         val jdk = fromJdk.getPixel(index % 3, index / 3, IntArray(4))
@@ -142,7 +143,7 @@ class FfmpegOverlayHdrFormatMediaTest {
     extension: String,
     encode: List<String>,
   ) {
-    val picture = encoded(pngOf(MID_GREEN, OVERLAY_SIZE), extension, encode) ?: return
+    val picture = encoded(pngOf(MID_GREEN.argb, OVERLAY_SIZE), extension, encode) ?: return
     withClue("the JDK decodes $extension here, so this does not reach ffmpeg's decode") {
       ImageIO.read(picture).shouldBeNull()
     }
@@ -153,19 +154,19 @@ class FfmpegOverlayHdrFormatMediaTest {
   private suspend fun assertExportLands(
     what: String,
     overlay: ImageOverlay,
-    drawn: Int = decodedCentreOf(overlay.image),
+    drawn: ArgbColor = ArgbColor(decodedCentreOf(overlay.image)),
   ) {
     val exported = exportedOverFill(HdrTransfer.Pq, MID_GREY, overlay)
     val read = tenBitCodesAt(exported.file, probeOf(exported.plan.output.size, exported.plan.duration))
     val expected = expectedCodes(HdrTransfer.Pq, MID_GREY, drawn)
-    withClue("$what read ${read.toList()}, expected ${expected.toList()} for ${drawn.toUInt().toString(16)}") {
+    withClue("$what read ${read.toList()}, expected ${expected.toList()} for $drawn") {
       read.indices.all { abs(read[it] - expected[it]) <= CODE_TOLERANCE }.shouldBeTrue()
     }
     exported.file.delete()
   }
 
   private fun decodedCentreOf(image: ImageSource): Int {
-    val bytes = image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+    val bytes = image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
     val file = File.createTempFile("filmstrip-format", ".bin").apply { writeBytes(bytes) }
     return decodedCentre(file).also { file.delete() }
   }
@@ -184,7 +185,7 @@ class FfmpegOverlayHdrFormatMediaTest {
         .first()
         .image
         .shouldBeInstanceOf<ImageSource.Bytes>()
-        .bytes
+        .toByteArray()
     return ImageIO.read(ByteArrayInputStream(mapped)).raster
   }
 
@@ -197,29 +198,29 @@ class FfmpegOverlayHdrFormatMediaTest {
 
   private fun expectedCodes(
     transfer: HdrTransfer,
-    background: Int,
-    color: Int,
+    background: ArgbColor,
+    color: ArgbColor,
   ): IntArray = tenBitCodesFromSignal(transfer.signalFromNits(hdrSourceOver(authoredHdrNits(background), color, 1f)))
 
   private fun probeOf(
     output: Size,
     duration: Duration,
   ): Pair<Int, Int> {
-    val spec = ImageOverlay(ImageSource.ofBytes(pngOf(MID_GREEN, OVERLAY_SIZE)), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofBytes(pngOf(MID_GREEN.argb, OVERLAY_SIZE)), Corner.TopStart)
     val rect = drawnRect(spec, output, TimeRange.of(Duration.ZERO, duration), Duration.ZERO)
     return centreOf(rect, output)
   }
 
   private suspend fun exportedOverFill(
     transfer: HdrTransfer,
-    fill: Int,
+    fill: ArgbColor,
     overlay: ImageOverlay,
   ): ExportedOverlay {
     val source = if (transfer == HdrTransfer.Pq) fixture.hdr else fixture.hdrHlg
     val output = File.createTempFile("filmstrip-hdr-format", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        track { clip(MediaSource.of(source.absolutePath)) }
+        track { clip(MediaSource.ofPath(source.absolutePath)) }
         effects {
           crop(AspectRatio.Portrait, fit = Fit.Contain)
           add(overlay)
@@ -234,7 +235,7 @@ class FfmpegOverlayHdrFormatMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

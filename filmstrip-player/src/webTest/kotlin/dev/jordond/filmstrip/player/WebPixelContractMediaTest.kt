@@ -81,7 +81,7 @@ class WebPixelContractMediaTest : PlayerPixelContractTest() {
         withClue("$at is outside the ramp, at $opacity") { (opacity > 0f && opacity < 1f).shouldBeTrue() }
 
         val previewed = preview.asTestFrame()
-        val expected = under.asTestFrame().around(rect).towards(Rgb.of(BADGE_COLOR), opacity)
+        val expected = under.asTestFrame().around(rect).towards(Rgb.of(BADGE_COLOR.argb), opacity)
         assertReads(expected, previewed.around(rect), "the preview's badge at $at, $opacity opaque")
 
         val exported = exportFrame(composition, at)

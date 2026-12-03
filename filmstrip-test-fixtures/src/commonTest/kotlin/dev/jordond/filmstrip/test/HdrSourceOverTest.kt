@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.test
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.authoredHdrNits
 import io.kotest.assertions.withClue
@@ -95,7 +96,7 @@ class HdrSourceOverTest {
 
   @Test
   fun anOverlayDifferingFromTheFillOnlyInAlphaIsNotABlend() {
-    val translucentGrey = AuthoredColors.MID_GREY and 0x00FFFFFF or 0x80000000.toInt()
+    val translucentGrey = ArgbColor(AuthoredColors.MID_GREY.argb and 0x00FFFFFF or 0x80000000.toInt())
 
     HdrOverlayCells.Cell(translucentGrey, AuthoredColors.MID_GREY, 0.5f).isBlend shouldBe false
     HdrOverlayCells.Cell(translucentGrey, AuthoredColors.MID_GREEN, 0.5f).isBlend shouldBe true

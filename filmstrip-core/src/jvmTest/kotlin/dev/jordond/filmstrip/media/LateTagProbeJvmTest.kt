@@ -28,7 +28,7 @@ class LateTagProbeJvmTest {
           val file = temporaryDirectory.resolve("late-$exif.${still.format}").toFile()
           file.writeBytes(still.bytes(exif))
 
-          val info = probe(ImageSource.of(file.path))
+          val info = probe(ImageSource.ofPath(file.path))
 
           withClue("${still.format} $exif") { info shouldBe expected(still, exif) }
           withClue("${still.format} $exif") { info.video?.displaySize shouldBe displayed(still.size, exif) }

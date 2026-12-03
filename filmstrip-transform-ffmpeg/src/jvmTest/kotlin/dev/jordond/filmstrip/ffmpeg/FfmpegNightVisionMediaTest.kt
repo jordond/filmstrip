@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.effects.filters.film.FilmSignal
@@ -304,7 +306,7 @@ class FfmpegNightVisionMediaTest {
         stored.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return Clip(MediaSource.of(stored.path), effects = effects.toList())
+    return Clip(MediaSource.ofPath(stored.path), effects = effects.toList())
   }
 
   private fun rampAt(x: Double): DoubleArray = doubleArrayOf(0.2 + 0.6 * x, 0.45, 0.6 - 0.4 * x)
@@ -333,7 +335,7 @@ class FfmpegNightVisionMediaTest {
     const val READ_STRIDE = 22
     const val BAR_READ = 16
     const val BAR_CODES = 3.0
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     val SLATE_CODES = listOf(0x2F.toDouble(), 0x4F.toDouble(), 0x6F.toDouble())
 
     val CHROMA_ROWS = listOf(0 to 0.5, 1 to 0.5)

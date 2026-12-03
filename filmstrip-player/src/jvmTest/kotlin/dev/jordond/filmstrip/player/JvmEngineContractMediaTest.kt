@@ -84,5 +84,8 @@ private class VanishingSourcePlanner(
 
 private fun compositionOf(source: File): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of(source.absolutePath), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks =
+      listOf(
+        Track(listOf(Clip(MediaSource.ofPath(source.absolutePath), TimeRange.of(Duration.ZERO, CLIP_LENGTH)))),
+      ),
   )

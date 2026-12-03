@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.betamax.betamax
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8
@@ -109,11 +109,11 @@ class TapePictureAnchorTest {
   @Test
   fun `the builder makes the same looks as the constructors`() {
     val built =
-      EffectsBuilder()
-        .vhs { tracking = rolling(PERIOD, at = anchor) { snow = 0.8f } }
-        .betamax { tracking = rolling(at = anchor) }
-        .hi8 { tracking = rolling(PERIOD, anchor) }
-        .build()
+      effectsOf {
+        vhs { rolling(PERIOD, at = anchor) { snow(0.8f) } }
+          .betamax { rolling(at = anchor) }
+          .hi8 { rolling(PERIOD, anchor) }
+      }
 
     built shouldBe
       listOf(

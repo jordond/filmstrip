@@ -51,14 +51,14 @@ class SampleSessionTest {
   fun `a pick opens the editor over the start screen`() {
     state.backStack.toList() shouldBe listOf(SampleRoute.Start)
 
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
 
     state.backStack.toList() shouldBe listOf(SampleRoute.Start, SampleRoute.Editor)
   }
 
   @Test
   fun `back from the editor closes the clip and lands on the start screen`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
 
     state.navigateBack()
 
@@ -68,7 +68,7 @@ class SampleSessionTest {
 
   @Test
   fun `back from an overlay stays in the editor`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
     state.openExport()
 
     state.navigateBack()
@@ -110,7 +110,7 @@ class SampleSessionTest {
       )
     state.compositionFrameLabel().shouldBeNull()
 
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
 
     state.compositionFrameLabel() shouldBe "1280 x 720"
     state.options.targetHeight shouldBe 1080
@@ -393,8 +393,8 @@ class SampleSessionTest {
     )
 
   internal companion object {
-    val FIRST = MediaSource.of("/tmp/first.mp4")
-    val SECOND = MediaSource.of("/tmp/second.mp4")
+    val FIRST = MediaSource.ofPath("/tmp/first.mp4")
+    val SECOND = MediaSource.ofPath("/tmp/second.mp4")
     val PRESET = SamplePreset("First", "held", "first.mp4", 1L, 5.seconds)
     val NEXT_PRESET = SamplePreset("Next", "held", "next.mp4", 1L, 5.seconds)
 

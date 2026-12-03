@@ -120,12 +120,12 @@ class AuthoredHdrLightTest {
     listOf(MID_GREY, MID_GREEN, WHITE).forEach { color ->
       val channels =
         authoredHdrNits(
-          ((color shr 16) and 0xFF) / 255f,
-          ((color shr 8) and 0xFF) / 255f,
-          (color and 0xFF) / 255f,
+          color.red / 255f,
+          color.green / 255f,
+          color.blue / 255f,
         )
 
-      withClue("0x${color.toUInt().toString(16)}") { authoredHdrNits(color) shouldBe channels }
+      withClue("$color") { authoredHdrNits(color) shouldBe channels }
     }
   }
 
@@ -136,7 +136,7 @@ class AuthoredHdrLightTest {
       val texels = authoredHdrTexels(argb)
 
       argb.forEachIndexed { index, color ->
-        val expected = authoredHdrNits(color)
+        val expected = authoredHdrNits(ArgbColor(color))
         repeat(3) { channel ->
           withClue("code $index shifted by $shift, channel $channel") {
             texels[index * 4 + channel] shouldBe expected[channel]
@@ -149,7 +149,7 @@ class AuthoredHdrLightTest {
   @Test
   fun `a texel keeps its straight color and its alpha untouched`() {
     val alphas = intArrayOf(0, 128, 255)
-    val texels = authoredHdrTexels(IntArray(alphas.size) { (alphas[it] shl 24) or (MID_GREEN and 0xFFFFFF) })
+    val texels = authoredHdrTexels(IntArray(alphas.size) { (alphas[it] shl 24) or (MID_GREEN.argb and 0xFFFFFF) })
     val color = authoredHdrNits(MID_GREEN)
 
     alphas.forEachIndexed { index, alpha ->
@@ -170,11 +170,11 @@ class AuthoredHdrLightTest {
   }
 
   private companion object {
-    const val WHITE = 0xFFFFFFFF.toInt()
-    const val BLACK = 0xFF000000.toInt()
-    const val RED = 0xFFFF0000.toInt()
+    val WHITE = ArgbColor(0xFFFFFFFF)
+    val BLACK = ArgbColor(0xFF000000)
+    val RED = ArgbColor(0xFFFF0000)
 
-    const val MID_GREY = 0xFF808080.toInt()
-    const val MID_GREEN = 0xFF308020.toInt()
+    val MID_GREY = ArgbColor(0xFF808080)
+    val MID_GREEN = ArgbColor(0xFF308020)
   }
 }

@@ -78,9 +78,10 @@ class AppleSeekAbandonMediaTest {
       }
     }
 
-  private fun unreadableComposition(): Composition = clipOf(MediaSource.of(appleFixtureClip() + ".absent"), CLIP_LENGTH)
+  private fun unreadableComposition(): Composition =
+    clipOf(MediaSource.ofPath(appleFixtureClip() + ".absent"), CLIP_LENGTH)
 
-  private fun shorterComposition(): Composition = clipOf(MediaSource.of(appleFixtureClip()), CLIP_LENGTH / 2)
+  private fun shorterComposition(): Composition = clipOf(MediaSource.ofPath(appleFixtureClip()), CLIP_LENGTH / 2)
 
   private fun clipOf(
     source: MediaSource,

@@ -52,7 +52,7 @@ class FfmpegOverlaySizeMediaTest {
         "still.jpg" to jpegOf(MID),
       )
     for ((name, bytes) in pictures) {
-      val image = ImageSource.of(File(directory, name).apply { writeBytes(bytes) }.path)
+      val image = ImageSource.ofPath(File(directory, name).apply { writeBytes(bytes) }.path)
       val measured = decoder.measure(image).shouldBeInstanceOf<OverlayPictureRead.Read<Size>>().value
       val counting = CountingDecoder(decoder)
       val spec = ImageOverlay(image, Corner.TopStart)
@@ -66,7 +66,7 @@ class FfmpegOverlaySizeMediaTest {
   @Test
   fun `a GIF is sized by its logical screen from one decode`() {
     if (!fixture.available()) return
-    val image = ImageSource.of(File(directory, "small-frame.gif").apply { writeBytes(SMALL_FRAME_GIF) }.path)
+    val image = ImageSource.ofPath(File(directory, "small-frame.gif").apply { writeBytes(SMALL_FRAME_GIF) }.path)
     val counting = CountingDecoder(decoder)
     val spec = ImageOverlay(image, Corner.TopStart)
 
@@ -79,7 +79,7 @@ class FfmpegOverlaySizeMediaTest {
   fun `a WebP the JDK has no reader for is measured by this ffmpeg`() {
     if (!fixture.available()) return
     val webp = encoded(pngOf(OPAQUE, MID), "webp", listOf("-c:v", "libwebp", "-lossless", "1")) ?: return
-    val image = ImageSource.of(webp.absolutePath)
+    val image = ImageSource.ofPath(webp.absolutePath)
     val counting = CountingDecoder(decoder)
     val spec = ImageOverlay(image, Corner.TopStart)
 

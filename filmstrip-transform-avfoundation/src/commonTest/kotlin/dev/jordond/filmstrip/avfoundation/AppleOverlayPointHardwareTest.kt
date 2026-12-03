@@ -46,7 +46,11 @@ class AppleOverlayPointHardwareTest {
   private suspend fun assertLandsWherePlaced(frame: Size) {
     val output = TestScratch.directory + "filmstrip-apple-overlay-point-${frame.width}x${frame.height}.mp4"
     val overlay =
-      ImageOverlay(ImageSource.ofBytes(OverlayPixels.pngOf(PICTURE, COLOR)), OverlayPosition.At(POINT), scale = SCALE)
+      ImageOverlay(
+        ImageSource.ofBytes(OverlayPixels.pngOf(PICTURE, COLOR)),
+        OverlayPosition.Centered(POINT),
+        scale = SCALE,
+      )
     val edit =
       compositionOf {
         solid(AuthoredColors.MID_GREY, 1.seconds)
@@ -56,7 +60,7 @@ class AppleOverlayPointHardwareTest {
 
     val success =
       withContext(Dispatchers.Default) {
-        filmstrip.export(edit, ExportSpec(), MediaSink.of(output)).toList().last()
+        filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(output)).toList().last()
       }.shouldBeInstanceOf<ExportStatus.Success>()
 
     val size = success.info.video?.displaySize
@@ -83,7 +87,7 @@ class AppleOverlayPointHardwareTest {
         "below the bottom edge" to (middleX to rect.bottom + edgeY),
       )
     inside.forEach { (what, point) -> assertReads(drawn, point, COLOR, "$what on $frame") }
-    outside.forEach { (what, point) -> assertReads(drawn, point, AuthoredColors.MID_GREY, "$what on $frame") }
+    outside.forEach { (what, point) -> assertReads(drawn, point, AuthoredColors.MID_GREY.argb, "$what on $frame") }
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
   }
 

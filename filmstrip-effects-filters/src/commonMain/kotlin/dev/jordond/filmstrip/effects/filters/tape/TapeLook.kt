@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
+import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
@@ -21,6 +22,7 @@ import kotlin.time.Duration
  * @property settle How the look eases to its intensity from another strength, or null when it is the same strength
  * throughout.
  */
+@Immutable
 public interface TapeLook : EffectSpec {
   public val intensity: Float
   public val seed: Int

@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -22,7 +23,7 @@ internal fun badgeFile(context: Context): File {
   val file = File(context.cacheDir, "badge.png")
   if (file.exists()) return file
   val bitmap = Bitmap.createBitmap(BADGE_PX, BADGE_PX, Bitmap.Config.ARGB_8888)
-  bitmap.eraseColor(BADGE_COLOR)
+  bitmap.eraseColor(BADGE_COLOR.argb)
   file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
   return file
 }
@@ -164,7 +165,7 @@ internal fun distance(
 
 internal fun luminance(color: Triple<Int, Int, Int>): Int = color.first + color.second + color.third
 
-internal const val BADGE_COLOR = 0xFFFF8C00.toInt()
+internal val BADGE_COLOR = ArgbColor(0xFFFF8C00)
 internal const val BADGE_PX = 64
 internal const val BADGE_SCALE = 0.3f
 

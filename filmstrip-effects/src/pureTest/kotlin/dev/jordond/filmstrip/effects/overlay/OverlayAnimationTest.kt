@@ -366,7 +366,7 @@ class OverlayAnimationTest {
     opacity: Float = 1f,
   ): ImageOverlay =
     ImageOverlay(
-      image = ImageSource.of("/logo.png"),
+      image = ImageSource.ofPath("/logo.png"),
       corner = Corner.BottomEnd,
       opacity = opacity,
       visibleDuring = visibleDuring,

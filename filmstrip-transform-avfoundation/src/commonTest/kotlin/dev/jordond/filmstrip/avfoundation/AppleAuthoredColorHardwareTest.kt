@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.crop
@@ -59,8 +60,8 @@ class AppleAuthoredColorHardwareTest {
 
   private suspend fun assertLandsAsAuthored(
     portrait: String,
-    fill: Int,
-    overlay: Int,
+    fill: ArgbColor,
+    overlay: ArgbColor,
     name: String,
   ) {
     val pixels = AuthoredColors.channelsOf(overlay).let { Triple(it[0], it[1], it[2]) }
@@ -69,7 +70,7 @@ class AppleAuthoredColorHardwareTest {
     val caption = TextOverlay(CAPTION, plate)
     val composition =
       compositionOf {
-        clip(MediaSource.of(portrait)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(portrait)) { trim(Duration.ZERO, CLIP) }
         fill(Fill.Solid(fill))
         effects {
           crop(AspectRatio.Landscape, Fit.Contain)
@@ -92,9 +93,13 @@ class AppleAuthoredColorHardwareTest {
     val drawn = frameOf(output, CLIP / 2)
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
 
-    assertAuthored(drawn.average(1f - bar / 2f, 0.5f), fill, "the fill in the far bar")
-    assertAuthored(drawn.average((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f), overlay, "the badge")
-    assertAuthored(drawn.average(0.5f, 1f - FONT_SIZE / 2f), overlay, "the caption's plate")
+    assertAuthored(drawn.average(1f - bar / 2f, 0.5f), fill.argb, "the fill in the far bar")
+    assertAuthored(
+      drawn.average((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f),
+      overlay.argb,
+      "the badge",
+    )
+    assertAuthored(drawn.average(0.5f, 1f - FONT_SIZE / 2f), overlay.argb, "the caption's plate")
   }
 
   private fun assertAuthored(
@@ -117,7 +122,7 @@ class AppleAuthoredColorHardwareTest {
     output: String,
   ): ExportStatus.Success =
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, SPEC, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, SPEC, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()

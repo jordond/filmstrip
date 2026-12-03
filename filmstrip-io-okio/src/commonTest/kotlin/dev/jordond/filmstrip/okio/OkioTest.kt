@@ -40,7 +40,7 @@ class OkioTest {
 
     val source = buffer.readMediaSource(FormatHint.Mp4).shouldBeInstanceOf<MediaSource.Bytes>()
 
-    source.bytes shouldBe BYTES
+    source.toByteArray() shouldBe BYTES
     source.hint shouldBe FormatHint.Mp4
     buffer.exhausted() shouldBe true
   }
@@ -58,7 +58,7 @@ class OkioTest {
   fun aSourceIsDrainedAsAnImage() {
     val buffer = Buffer().apply { write(BYTES) }
 
-    buffer.readImageSource().shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe BYTES
+    buffer.readImageSource().shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe BYTES
     buffer.exhausted() shouldBe true
   }
 
@@ -68,9 +68,9 @@ class OkioTest {
 
     val source = bytes.toMediaSource(FormatHint.Mov).shouldBeInstanceOf<MediaSource.Bytes>()
 
-    source.bytes shouldBe BYTES
+    source.toByteArray() shouldBe BYTES
     source.hint shouldBe FormatHint.Mov
-    bytes.toImageSource().shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe BYTES
+    bytes.toImageSource().shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe BYTES
   }
 
   private companion object {

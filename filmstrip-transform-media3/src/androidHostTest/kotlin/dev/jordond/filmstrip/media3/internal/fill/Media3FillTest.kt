@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3.internal.fill
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.hlgSceneFromNits
@@ -62,8 +63,8 @@ class Media3FillTest {
   }
 
   private companion object {
-    const val WHITE = 0xFFFFFFFF.toInt()
-    const val BLACK = 0xFF000000.toInt()
-    const val MAGENTA = 0xFFFF00FF.toInt()
+    val WHITE = ArgbColor(0xFFFFFFFF)
+    val BLACK = ArgbColor(0xFF000000)
+    val MAGENTA = ArgbColor(0xFFFF00FF)
   }
 }

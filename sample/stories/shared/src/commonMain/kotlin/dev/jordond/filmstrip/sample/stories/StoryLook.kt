@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.sample.stories
 
 import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.color.brightness
 import dev.jordond.filmstrip.effects.color.contrast
@@ -22,7 +23,7 @@ internal enum class StoryLook(
   ;
 
   val effects: List<EffectSpec>
-    get() = EffectsBuilder().apply(lower).build()
+    get() = effectsOf(lower)
 
   fun previous(): StoryLook = entries[(ordinal + entries.size - 1) % entries.size]
 }

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.test
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.roundToInt
@@ -15,7 +16,7 @@ public object OverlayPixels {
 
   public fun hdrSourceOver(
     background: FloatArray,
-    overlay: Int,
+    overlay: ArgbColor,
     alpha: Float,
   ): FloatArray = hdrSourceOver(background, authoredHdrNits(overlay), alpha)
 

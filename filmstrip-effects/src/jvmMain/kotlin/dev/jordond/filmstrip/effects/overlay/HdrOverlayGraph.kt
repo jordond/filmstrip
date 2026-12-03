@@ -59,7 +59,7 @@ internal fun PlacedPicture.gradedOverlay(
     val alpha = if (mask) opacity else emptyList()
     val fadesFirst = fading && window.sized
     return AuxInput(
-      ImageSource.ofBytes(graded.raster.png),
+      ImageSource.ofOwnedBytes(graded.raster.png),
       buildList {
         if (flipbook != null && rate != null) {
           addAll(cellNodes(flipbook, animated, rate, attributes.span, HDR_RGBA))

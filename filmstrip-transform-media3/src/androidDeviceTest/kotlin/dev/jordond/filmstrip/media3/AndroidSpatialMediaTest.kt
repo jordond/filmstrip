@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -196,7 +197,7 @@ class AndroidSpatialMediaTest {
         listOf(floatArrayOf(light, light, light), floatArrayOf(dark, dark, dark)),
       )
     }
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private fun swatchOverlay(): ImageOverlay {
@@ -206,7 +207,7 @@ class AndroidSpatialMediaTest {
       bitmap.eraseColor(SWATCH_COLOR)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
     }
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE)
   }
 
   private companion object {
@@ -216,7 +217,7 @@ class AndroidSpatialMediaTest {
     const val SIGMA = 0.05f
     const val LIGHT = 0.8
     const val DARK = 0.3
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     const val HALF = 0.5
 
     const val EDGE_PX = 4

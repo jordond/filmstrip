@@ -137,7 +137,7 @@ class OutputDriftTest {
       copyBlockedBy = emptyList(),
       composition =
         compositionOf {
-          clip(MediaSource.of("clip.mp4"))
+          clip(MediaSource.ofPath("clip.mp4"))
           audio(audio)
         },
       spec = ExportSpec(),

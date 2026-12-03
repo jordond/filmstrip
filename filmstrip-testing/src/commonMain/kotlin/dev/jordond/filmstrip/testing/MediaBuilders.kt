@@ -113,7 +113,7 @@ public fun testAudioTrack(
  * @param name What to call the file, without an extension.
  * @return A path source under a folder that does not exist.
  */
-public fun testMediaSource(name: String = "clip"): MediaSource = MediaSource.of("/filmstrip-testing/$name.mp4")
+public fun testMediaSource(name: String = "clip"): MediaSource = MediaSource.ofPath("/filmstrip-testing/$name.mp4")
 
 /**
  * Makes a sink that stands for an output file called [name].
@@ -123,7 +123,7 @@ public fun testMediaSource(name: String = "clip"): MediaSource = MediaSource.of(
  * @param name What to call the file, without an extension.
  * @return A path sink under a folder that does not exist.
  */
-public fun testMediaSink(name: String = "export"): MediaSink = MediaSink.of("/filmstrip-testing/$name.mp4")
+public fun testMediaSink(name: String = "export"): MediaSink = MediaSink.ofPath("/filmstrip-testing/$name.mp4")
 
 /**
  * Makes the [MediaOutput.File] an export to [testMediaSink] with the same [name] reports.

@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.hdrPaintNodes
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.solidInput
@@ -54,7 +56,7 @@ class SolidInputTest {
 
   private companion object {
     const val FRAME_RATE = 25
-    val SOLID = MediaSource.Solid(0xFF308020.toInt(), 1.seconds)
-    val TRANSLUCENT = MediaSource.Solid(0x80308020.toInt(), 1.seconds)
+    val SOLID = MediaSource.Solid(ArgbColor(0xFF308020), 1.seconds)
+    val TRANSLUCENT = MediaSource.Solid(ArgbColor(0x80308020), 1.seconds)
   }
 }

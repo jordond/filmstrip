@@ -68,7 +68,7 @@ class BrowserHdrFillBlurMediaTest {
     val fill = Fill.Blurred(radius = COVER_RADIUS, dim = 0f)
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(filler)), Clip(MediaSource.Bytes(tall))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(filler)), Clip(MediaSource.ofBytes(tall))))),
         audio = AudioSpec.Remove,
         fill = fill,
       )
@@ -80,7 +80,7 @@ class BrowserHdrFillBlurMediaTest {
 
     val plan = fill.blurPlan(Size(COVER_WIDTH, COVER_HEIGHT))
     val sigma = plan.sigmaPx / plan.width
-    val decoded = decodeTenBitFrames(MediaSource.Bytes(tall), transfer).first()
+    val decoded = decodeTenBitFrames(MediaSource.ofBytes(tall), transfer).first()
     val sourceNits = (0 until TALL_HEIGHT).map { decoded.nitsAt(x = 0.5, y = (it + 0.5) / TALL_HEIGHT)[1].toDouble() }
     val rows = (0 until COVER_HEIGHT).map { sourceNits[it + CROP_TOP].toFloat() }
     val cover = DoubleArray(COVER_WIDTH * COVER_HEIGHT) { rows[it / COVER_WIDTH].toDouble() }
@@ -166,7 +166,7 @@ class BrowserHdrFillBlurMediaTest {
     val fill = Fill.Blurred(radius = COVER_RADIUS, dim = 0f)
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(filler)), Clip(MediaSource.Bytes(tall))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(filler)), Clip(MediaSource.ofBytes(tall))))),
         audio = AudioSpec.Remove,
         fill = fill,
       )
@@ -174,7 +174,7 @@ class BrowserHdrFillBlurMediaTest {
       decodeTenBitFrames(outputOf(hdrExportOf(composition, transfer)), transfer)
         .lastOrNull()
         .shouldNotBeNull()
-    val source = decodeTenBitFrames(MediaSource.Bytes(tall), transfer).first()
+    val source = decodeTenBitFrames(MediaSource.ofBytes(tall), transfer).first()
 
     val plan = fill.blurPlan(Size(COVER_WIDTH, COVER_HEIGHT))
     val sigma = plan.sigmaPx / plan.width

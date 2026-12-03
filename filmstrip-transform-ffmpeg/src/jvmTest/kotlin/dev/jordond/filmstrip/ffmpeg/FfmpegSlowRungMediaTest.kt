@@ -63,11 +63,11 @@ class FfmpegSlowRungMediaTest {
     runTest(timeout = TIMEOUT) {
       withClue("the fixtures are absent") { fixture.available() shouldBe true }
       val engine = engineStalling(largest)
-      val source = MediaSource.of(fixture.landscape.absolutePath)
+      val source = MediaSource.ofPath(fixture.landscape.absolutePath)
       val output = File(directory, "small.mp4")
 
       val plan = engine.plan(compositionOf { clip(source) }, ExportSpec(heightPx = SMALL_HEIGHT)).planned()
-      val finished = engine.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+      val finished = engine.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
 
       withClue((finished as? ExportStatus.Failure)?.error?.message) {
         finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -79,7 +79,7 @@ class FfmpegSlowRungMediaTest {
     runTest(timeout = TIMEOUT) {
       withClue("the fixtures are absent") { fixture.available() shouldBe true }
       val engine = engineStalling(largest)
-      val source = MediaSource.of(fixture.landscape.absolutePath)
+      val source = MediaSource.ofPath(fixture.landscape.absolutePath)
 
       val plan = engine.plan(compositionOf { clip(source) }, ExportSpec(heightPx = SMALL_HEIGHT)).planned()
 
@@ -98,7 +98,7 @@ class FfmpegSlowRungMediaTest {
     runTest(timeout = TIMEOUT) {
       withClue("the fixtures are absent") { fixture.available() shouldBe true }
       val engine = engineStalling(smallest)
-      val source = MediaSource.of(fixture.landscape.absolutePath)
+      val source = MediaSource.ofPath(fixture.landscape.absolutePath)
 
       val verdict = engine.plan(compositionOf { clip(source) }, ExportSpec(heightPx = SMALL_HEIGHT))
 
@@ -110,7 +110,7 @@ class FfmpegSlowRungMediaTest {
   fun `a plan read a rung at a time lands on the frame the whole measurement gives it`() =
     runTest(timeout = TIMEOUT) {
       withClue("the fixtures are absent") { fixture.available() shouldBe true }
-      val source = MediaSource.of(fixture.portrait.absolutePath)
+      val source = MediaSource.ofPath(fixture.portrait.absolutePath)
       val ceiling = smallest
       val measured =
         engineOver(refusedAbove = ceiling)
@@ -145,7 +145,7 @@ class FfmpegSlowRungMediaTest {
   fun `the plan an edit falls back on lands on the frame the whole measurement gives it`() =
     runTest(timeout = TIMEOUT) {
       withClue("the fixtures are absent") { fixture.available() shouldBe true }
-      val source = MediaSource.of(fixture.portrait.absolutePath)
+      val source = MediaSource.ofPath(fixture.portrait.absolutePath)
       val ceiling = RESOLUTION_LADDER[RESOLUTION_LADDER.size - 2]
       val measured =
         engineOver(refusedAbove = ceiling)

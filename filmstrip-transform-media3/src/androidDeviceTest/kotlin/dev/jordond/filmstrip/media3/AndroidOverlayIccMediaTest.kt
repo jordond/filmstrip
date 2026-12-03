@@ -221,7 +221,7 @@ class AndroidOverlayIccMediaTest {
     picture: ByteArray,
     corner: Corner,
     opacity: Float = 1f,
-  ) = ImageOverlay(ImageSource.Bytes(picture), corner, BAR_MARGIN, BAR_SCALE, opacity)
+  ) = ImageOverlay(ImageSource.ofBytes(picture), corner, BAR_MARGIN, BAR_SCALE, opacity)
 
   private fun letterboxed(
     source: MediaSource,
@@ -262,7 +262,7 @@ class AndroidOverlayIccMediaTest {
   }
 
   private companion object {
-    const val FILL_ARGB = AuthoredColors.MID_GREY
+    val FILL_ARGB = AuthoredColors.MID_GREY
 
     const val HALF = 0.5f
     const val HEIC_UNDECODED = "Android's HEIC decoder hands back no frame for the ColorPictures HEIC stills"

@@ -623,6 +623,35 @@ public final class dev/jordond/filmstrip/codec/VideoCodec : java/lang/Enum {
 	public static fun values ()[Ldev/jordond/filmstrip/codec/VideoCodec;
 }
 
+public final class dev/jordond/filmstrip/color/ArgbColor {
+	public static final field Companion Ldev/jordond/filmstrip/color/ArgbColor$Companion;
+	public static final synthetic fun box-impl (I)Ldev/jordond/filmstrip/color/ArgbColor;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public static final fun getAlpha-impl (I)I
+	public final fun getArgb ()I
+	public static final fun getBlue-impl (I)I
+	public static final fun getGreen-impl (I)I
+	public static final fun getRed-impl (I)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class dev/jordond/filmstrip/color/ArgbColor$Companion {
+	public final fun getBlack-cHUvUwg ()I
+	public final fun getTransparent-cHUvUwg ()I
+	public final fun getWhite-cHUvUwg ()I
+}
+
+public final class dev/jordond/filmstrip/color/ArgbColorKt {
+	public static final fun ArgbColor (J)I
+}
+
 public final class dev/jordond/filmstrip/diagnostics/BackendInfo {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getArtifact ()Ljava/lang/String;
@@ -679,10 +708,8 @@ public abstract interface class dev/jordond/filmstrip/diagnostics/DiagnosticList
 }
 
 public final class dev/jordond/filmstrip/edit/AudioEffectsBuilder {
-	public fun <init> ()V
 	public final fun add (Ldev/jordond/filmstrip/audio/AudioEffectSpec;)Ldev/jordond/filmstrip/edit/AudioEffectsBuilder;
 	public final fun addAll (Ljava/util/List;)Ldev/jordond/filmstrip/edit/AudioEffectsBuilder;
-	public final fun build ()Ljava/util/List;
 }
 
 public abstract interface class dev/jordond/filmstrip/edit/AudioLevel {
@@ -787,20 +814,18 @@ public final class dev/jordond/filmstrip/edit/Clip {
 }
 
 public final class dev/jordond/filmstrip/edit/ClipBuilder {
-	public fun <init> (Ldev/jordond/filmstrip/media/MediaSource;)V
-	public final fun addAudioEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/ClipBuilder;
-	public final fun addEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun audio (Ldev/jordond/filmstrip/edit/AudioLevel;)Ldev/jordond/filmstrip/edit/ClipBuilder;
+	public final fun audioEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun audioEffects (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun audioTrack-1aA2Zc0 (J)Ldev/jordond/filmstrip/edit/ClipBuilder;
-	public final fun build ()Ldev/jordond/filmstrip/edit/Clip;
+	public final fun effects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun effects (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun fadeIn-LRDsOJo (J)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun fadeOut-LRDsOJo (J)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun snapWithin-LRDsOJo (J)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun speed (D)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun trim (Ldev/jordond/filmstrip/edit/TimeRange;)Ldev/jordond/filmstrip/edit/ClipBuilder;
-	public final fun trim (Lkotlin/ranges/ClosedRange;)Ldev/jordond/filmstrip/edit/ClipBuilder;
+	public final fun trim (Lkotlin/ranges/OpenEndRange;)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun trim-QTBD994 (JJ)Ldev/jordond/filmstrip/edit/ClipBuilder;
 }
 
@@ -832,36 +857,38 @@ public final class dev/jordond/filmstrip/edit/Composition {
 }
 
 public final class dev/jordond/filmstrip/edit/CompositionBuilder {
-	public fun <init> ()V
-	public final fun addAudioEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
-	public final fun addClip (Ldev/jordond/filmstrip/edit/Clip;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
-	public final fun addEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
-	public final fun addTrack (Ldev/jordond/filmstrip/edit/Track;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public final fun audio (Ldev/jordond/filmstrip/edit/AudioSpec;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
+	public final fun audioEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public final fun audioEffects (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
-	public final fun build ()Ldev/jordond/filmstrip/edit/Composition;
+	public final fun clip (Ldev/jordond/filmstrip/edit/Clip;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public final fun clip (Ldev/jordond/filmstrip/media/MediaSource;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public static synthetic fun clip$default (Ldev/jordond/filmstrip/edit/CompositionBuilder;Ldev/jordond/filmstrip/media/MediaSource;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
+	public final fun effects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public final fun effects (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public final fun fill (Ldev/jordond/filmstrip/geometry/Fill;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public final fun frame (Ldev/jordond/filmstrip/edit/OutputFrame;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public final fun image-8Mi8wO0 (Ldev/jordond/filmstrip/media/ImageSource;JLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public static synthetic fun image-8Mi8wO0$default (Ldev/jordond/filmstrip/edit/CompositionBuilder;Ldev/jordond/filmstrip/media/ImageSource;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
-	public final fun solid-8Mi8wO0 (IJLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
-	public static synthetic fun solid-8Mi8wO0$default (Ldev/jordond/filmstrip/edit/CompositionBuilder;IJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
+	public final fun solid-WvI6LO8 (IJLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
+	public static synthetic fun solid-WvI6LO8$default (Ldev/jordond/filmstrip/edit/CompositionBuilder;IJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
+	public final fun track (Ldev/jordond/filmstrip/edit/Track;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public final fun track (Ldev/jordond/filmstrip/edit/TrackContent;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 	public static synthetic fun track$default (Ldev/jordond/filmstrip/edit/CompositionBuilder;Ldev/jordond/filmstrip/edit/TrackContent;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/CompositionBuilder;
 }
 
 public final class dev/jordond/filmstrip/edit/CompositionBuilderKt {
+	public static final fun audioEffectsOf (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static final fun clipOf (Ldev/jordond/filmstrip/media/MediaSource;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/Clip;
+	public static synthetic fun clipOf$default (Ldev/jordond/filmstrip/media/MediaSource;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/Clip;
 	public static final fun compositionOf (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/Composition;
+	public static final fun effectsOf (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static final fun trackOf (Ldev/jordond/filmstrip/edit/TrackContent;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/Track;
+	public static synthetic fun trackOf$default (Ldev/jordond/filmstrip/edit/TrackContent;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/Track;
 }
 
 public final class dev/jordond/filmstrip/edit/EffectsBuilder {
-	public fun <init> ()V
 	public final fun add (Ldev/jordond/filmstrip/effect/EffectSpec;)Ldev/jordond/filmstrip/edit/EffectsBuilder;
 	public final fun addAll (Ljava/util/List;)Ldev/jordond/filmstrip/edit/EffectsBuilder;
-	public final fun build ()Ljava/util/List;
 }
 
 public final class dev/jordond/filmstrip/edit/EnvelopeAnchor : java/lang/Enum {
@@ -931,7 +958,7 @@ public final class dev/jordond/filmstrip/edit/TimeRange$Companion {
 }
 
 public final class dev/jordond/filmstrip/edit/TimeRangeKt {
-	public static final fun TimeRange (Lkotlin/ranges/ClosedRange;)Ldev/jordond/filmstrip/edit/TimeRange;
+	public static final fun TimeRange (Lkotlin/ranges/OpenEndRange;)Ldev/jordond/filmstrip/edit/TimeRange;
 }
 
 public final class dev/jordond/filmstrip/edit/Track {
@@ -962,17 +989,13 @@ public final class dev/jordond/filmstrip/edit/Track {
 }
 
 public final class dev/jordond/filmstrip/edit/TrackBuilder {
-	public fun <init> ()V
-	public fun <init> (Ldev/jordond/filmstrip/edit/TrackContent;)V
-	public synthetic fun <init> (Ldev/jordond/filmstrip/edit/TrackContent;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun addAudioEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/TrackBuilder;
-	public final fun addClip (Ldev/jordond/filmstrip/edit/Clip;)Ldev/jordond/filmstrip/edit/TrackBuilder;
-	public final fun addEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun audio (Ldev/jordond/filmstrip/edit/AudioLevel;)Ldev/jordond/filmstrip/edit/TrackBuilder;
+	public final fun audioEffects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun audioEffects (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/TrackBuilder;
-	public final fun build ()Ldev/jordond/filmstrip/edit/Track;
+	public final fun clip (Ldev/jordond/filmstrip/edit/Clip;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun clip (Ldev/jordond/filmstrip/media/MediaSource;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public static synthetic fun clip$default (Ldev/jordond/filmstrip/edit/TrackBuilder;Ldev/jordond/filmstrip/media/MediaSource;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
+	public final fun effects (Ljava/util/List;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun effects (Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun fadeIn-LRDsOJo (J)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun fadeOut-LRDsOJo (J)Ldev/jordond/filmstrip/edit/TrackBuilder;
@@ -980,9 +1003,9 @@ public final class dev/jordond/filmstrip/edit/TrackBuilder {
 	public static synthetic fun image-8Mi8wO0$default (Ldev/jordond/filmstrip/edit/TrackBuilder;Ldev/jordond/filmstrip/media/ImageSource;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun looping (Z)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public static synthetic fun looping$default (Ldev/jordond/filmstrip/edit/TrackBuilder;ZILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
-	public final fun solid-8Mi8wO0 (IJLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/TrackBuilder;
-	public static synthetic fun solid-8Mi8wO0$default (Ldev/jordond/filmstrip/edit/TrackBuilder;IJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
-	public final fun startAt-LRDsOJo (J)Ldev/jordond/filmstrip/edit/TrackBuilder;
+	public final fun solid-WvI6LO8 (IJLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/TrackBuilder;
+	public static synthetic fun solid-WvI6LO8$default (Ldev/jordond/filmstrip/edit/TrackBuilder;IJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
+	public final fun start-LRDsOJo (J)Ldev/jordond/filmstrip/edit/TrackBuilder;
 }
 
 public final class dev/jordond/filmstrip/edit/TrackContent : java/lang/Enum {
@@ -1726,10 +1749,10 @@ public final class dev/jordond/filmstrip/geometry/Fill$Companion {
 
 public final class dev/jordond/filmstrip/geometry/Fill$Solid : dev/jordond/filmstrip/geometry/Fill {
 	public fun <init> ()V
-	public fun <init> (I)V
 	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getColor ()I
+	public final fun getColor-cHUvUwg ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1917,16 +1940,16 @@ public abstract interface class dev/jordond/filmstrip/media/ImageSource {
 }
 
 public final class dev/jordond/filmstrip/media/ImageSource$Bytes : dev/jordond/filmstrip/media/ImageSource {
-	public fun <init> ([B)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBytes ()[B
+	public final fun getSize ()I
 	public fun hashCode ()I
+	public final fun toByteArray ()[B
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/jordond/filmstrip/media/ImageSource$Companion {
-	public final fun of (Ljava/lang/String;)Ldev/jordond/filmstrip/media/ImageSource;
 	public final fun ofBytes ([B)Ldev/jordond/filmstrip/media/ImageSource;
+	public final fun ofPath (Ljava/lang/String;)Ldev/jordond/filmstrip/media/ImageSource;
 	public final fun ofUri (Ljava/lang/String;)Ldev/jordond/filmstrip/media/ImageSource;
 }
 
@@ -1998,7 +2021,7 @@ public abstract interface class dev/jordond/filmstrip/media/MediaSink {
 }
 
 public final class dev/jordond/filmstrip/media/MediaSink$Companion {
-	public final fun of (Ljava/lang/String;)Ldev/jordond/filmstrip/media/MediaSink;
+	public final fun ofPath (Ljava/lang/String;)Ldev/jordond/filmstrip/media/MediaSink;
 	public final fun ofUri (Ljava/lang/String;)Ldev/jordond/filmstrip/media/MediaSink;
 	public final fun temporary ()Ldev/jordond/filmstrip/media/MediaSink;
 }
@@ -2031,21 +2054,20 @@ public abstract interface class dev/jordond/filmstrip/media/MediaSource {
 }
 
 public final class dev/jordond/filmstrip/media/MediaSource$Bytes : dev/jordond/filmstrip/media/MediaSource {
-	public fun <init> ([BLdev/jordond/filmstrip/media/FormatHint;)V
-	public synthetic fun <init> ([BLdev/jordond/filmstrip/media/FormatHint;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBytes ()[B
 	public final fun getHint ()Ldev/jordond/filmstrip/media/FormatHint;
+	public final fun getSize ()I
 	public fun hashCode ()I
+	public final fun toByteArray ()[B
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/jordond/filmstrip/media/MediaSource$Companion {
-	public final fun of (Ljava/lang/String;)Ldev/jordond/filmstrip/media/MediaSource;
 	public final fun ofBytes ([BLdev/jordond/filmstrip/media/FormatHint;)Ldev/jordond/filmstrip/media/MediaSource;
 	public static synthetic fun ofBytes$default (Ldev/jordond/filmstrip/media/MediaSource$Companion;[BLdev/jordond/filmstrip/media/FormatHint;ILjava/lang/Object;)Ldev/jordond/filmstrip/media/MediaSource;
 	public final fun ofImage-HG0u8IE (Ldev/jordond/filmstrip/media/ImageSource;J)Ldev/jordond/filmstrip/media/MediaSource;
-	public final fun ofSolid-HG0u8IE (IJ)Ldev/jordond/filmstrip/media/MediaSource;
+	public final fun ofPath (Ljava/lang/String;)Ldev/jordond/filmstrip/media/MediaSource;
+	public final fun ofSolid-ohByIKo (IJ)Ldev/jordond/filmstrip/media/MediaSource;
 	public final fun ofUri (Ljava/lang/String;)Ldev/jordond/filmstrip/media/MediaSource;
 }
 
@@ -2069,7 +2091,7 @@ public final class dev/jordond/filmstrip/media/MediaSource$Path : dev/jordond/fi
 public final class dev/jordond/filmstrip/media/MediaSource$Solid : dev/jordond/filmstrip/media/MediaSource {
 	public synthetic fun <init> (IJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getColor ()I
+	public final fun getColor-cHUvUwg ()I
 	public final fun getDuration-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2727,12 +2749,12 @@ public final class dev/jordond/filmstrip/style/TextAlignment : java/lang/Enum {
 public final class dev/jordond/filmstrip/style/TextStyle {
 	public static final field Companion Ldev/jordond/filmstrip/style/TextStyle$Companion;
 	public fun <init> ()V
-	public fun <init> (FLjava/lang/String;Ldev/jordond/filmstrip/style/FontWeight;ILjava/lang/Integer;Ldev/jordond/filmstrip/style/TextAlignment;F)V
-	public synthetic fun <init> (FLjava/lang/String;Ldev/jordond/filmstrip/style/FontWeight;ILjava/lang/Integer;Ldev/jordond/filmstrip/style/TextAlignment;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FLjava/lang/String;Ldev/jordond/filmstrip/style/FontWeight;ILdev/jordond/filmstrip/color/ArgbColor;Ldev/jordond/filmstrip/style/TextAlignment;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FLjava/lang/String;Ldev/jordond/filmstrip/style/FontWeight;ILdev/jordond/filmstrip/color/ArgbColor;Ldev/jordond/filmstrip/style/TextAlignment;FLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAlignment ()Ldev/jordond/filmstrip/style/TextAlignment;
-	public final fun getBackgroundColor ()Ljava/lang/Integer;
-	public final fun getColor ()I
+	public final fun getBackgroundColor-F-Q9Eng ()Ldev/jordond/filmstrip/color/ArgbColor;
+	public final fun getColor-cHUvUwg ()I
 	public final fun getFontSize ()F
 	public final fun getMaxWidth ()F
 	public final fun getResolvedFontFamily ()Ljava/lang/String;
@@ -2740,8 +2762,8 @@ public final class dev/jordond/filmstrip/style/TextStyle {
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public final fun withAlignment (Ldev/jordond/filmstrip/style/TextAlignment;)Ldev/jordond/filmstrip/style/TextStyle;
-	public final fun withBackgroundColor (Ljava/lang/Integer;)Ldev/jordond/filmstrip/style/TextStyle;
-	public final fun withColor (I)Ldev/jordond/filmstrip/style/TextStyle;
+	public final fun withBackgroundColor-SOKnbk4 (Ldev/jordond/filmstrip/color/ArgbColor;)Ldev/jordond/filmstrip/style/TextStyle;
+	public final fun withColor-zE8lG5w (I)Ldev/jordond/filmstrip/style/TextStyle;
 	public final fun withFontSize (F)Ldev/jordond/filmstrip/style/TextStyle;
 	public final fun withMaxWidth (F)Ldev/jordond/filmstrip/style/TextStyle;
 	public final fun withResolvedFontFamily (Ljava/lang/String;)Ldev/jordond/filmstrip/style/TextStyle;

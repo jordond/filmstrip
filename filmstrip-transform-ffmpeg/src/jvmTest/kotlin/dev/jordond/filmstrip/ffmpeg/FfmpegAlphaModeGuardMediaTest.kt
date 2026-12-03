@@ -81,7 +81,7 @@ class FfmpegAlphaModeGuardMediaTest {
       val overlay =
         ImageOverlay(ImageSource.ofBytes(pngOf(TRANSLUCENT, OVERLAY_SIZE)), Corner.TopStart, opacity = HALF_OPACITY)
       val composition =
-        draw.composition(listOf(Clip(MediaSource.of(fixture.hdr.absolutePath))), listOf(CONTAIN, overlay))
+        draw.composition(listOf(Clip(MediaSource.ofPath(fixture.hdr.absolutePath))), listOf(CONTAIN, overlay))
       val (toolchain, invocation) =
         draw.engine.runs
           .lowered(composition, ExportSpec(hdr = HdrMode.KeepHdr), null)

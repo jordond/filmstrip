@@ -19,9 +19,8 @@ internal fun solidInput(
   val frame = "s=${size.width}x${size.height}:r=${frameRate.ratioText}:d=${formatSeconds(length)}"
   if (transfer != null) return InputSource.Generated("color=$frame," + hdrPaintNodes(solid.color, transfer).render())
 
-  val color = "color=c=${solidColor(solid.color)}:$frame"
-  return InputSource.Generated(if (solid.color ushr ALPHA_SHIFT == OPAQUE) color else "$color,format=rgba")
+  val color = "color=c=${solidColor(solid.color.argb)}:$frame"
+  return InputSource.Generated(if (solid.color.alpha == OPAQUE) color else "$color,format=rgba")
 }
 
-private const val ALPHA_SHIFT = 24
 private const val OPAQUE = 0xFF

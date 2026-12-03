@@ -4,6 +4,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -265,7 +266,7 @@ class BrowserLutMediaTest {
   @Test
   fun aClipLutLeavesACanvasBarClearOverTheFill() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
+      val square = MediaSource.ofOwnedBytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
       val fill = Fill.Solid(SLATE_ARGB)
 
@@ -302,8 +303,8 @@ class BrowserLutMediaTest {
       val clip = makeHdrClip(HdrTransfer.Pq, WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
       val spec = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
-      val plain = frameOf(edit(Clip(MediaSource.Bytes(clip))), spec = spec)
-      val frame = frameOf(edit(Clip(MediaSource.Bytes(clip), effects = listOf(Lut(table)))), spec = spec)
+      val plain = frameOf(edit(Clip(MediaSource.ofOwnedBytes(clip))), spec = spec)
+      val frame = frameOf(edit(Clip(MediaSource.ofOwnedBytes(clip), effects = listOf(Lut(table)))), spec = spec)
 
       worstCodes(frame, plain, table) shouldBeLessThan DRAWN_CODES
     }
@@ -331,14 +332,14 @@ class BrowserLutMediaTest {
   }
 
   private suspend fun ramp(): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(60 + 120 * x / WIDTH, 170 - 80 * y / HEIGHT, 90 + 50 * x / WIDTH)
       },
     )
 
   private suspend fun flat(colour: Rgb): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> colour })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> colour })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -472,8 +473,8 @@ private const val EFFECT_CODES = 12.0
 private const val DRAWN_CODES = 4.0
 private const val SEAM_CODES = 8
 private const val BAR_READ_OF_WIDTH = 16
-private const val SLATE_ARGB = 0xFF405060.toInt()
-private const val BLACK_ARGB = 0xFF000000.toInt()
+private val SLATE_ARGB = ArgbColor(0xFF405060)
+private val BLACK_ARGB = ArgbColor(0xFF000000)
 private const val SWATCH_ARGB = 0xFF202020.toInt()
 private const val SWATCH_PX = 64
 private const val SWATCH_SCALE = 0.3f

@@ -52,7 +52,7 @@ class FfmpegExportSpecMediaTest {
       val codes = tenBitCodesFromSignal(floatArrayOf(signal.toFloat(), signal.toFloat(), signal.toFloat()))
       val clip = writeFlatPq(codes)
       val edit =
-        Composition(listOf(Track(listOf(Clip(MediaSource.of(clip.absolutePath))))), audio = AudioSpec.Remove)
+        Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(clip.absolutePath))))), audio = AudioSpec.Remove)
       val planner = FfmpegPreviewPlanner(CONTRACT_COMPONENTS)
       val autoKeeps =
         planner

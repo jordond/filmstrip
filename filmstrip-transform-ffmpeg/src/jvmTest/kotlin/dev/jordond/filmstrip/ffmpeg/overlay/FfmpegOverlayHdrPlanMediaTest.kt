@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.SIXTEEN_BIT_MAX
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
@@ -40,7 +41,8 @@ import kotlin.time.Duration.Companion.seconds
 class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
   @Test
   fun `the pre-map carries each texel onto the grade's signal and its alpha across untouched`() {
-    val texels = intArrayOf(WHITE, MID_GREY, MID_GREEN, MID_GREEN and TRANSLUCENT_MASK or HALF_ALPHA)
+    val texels =
+      intArrayOf(WHITE.argb, MID_GREY.argb, MID_GREEN.argb, MID_GREEN.argb and TRANSLUCENT_MASK or HALF_ALPHA)
     val image = BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB).apply { setRGB(0, 0, 2, 2, texels, 0, 2) }
     val png = ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
 
@@ -52,13 +54,13 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
         }
       val images =
         resolved.effect.fragment.auxInputs
-          .map { it.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes }
+          .map { it.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() }
       withClue("the picture is read once for its color and once for its alpha") { images.size shouldBe 2 }
       images[1] shouldBe images[0]
       val raster = ImageIO.read(ByteArrayInputStream(images[0])).raster
 
       texels.forEachIndexed { index, texel ->
-        val signal = transfer.signalFromNits(authoredHdrNits(texel))
+        val signal = transfer.signalFromNits(authoredHdrNits(ArgbColor(texel)))
         val alpha = alphaOf(texel) * SIXTEEN_BIT_MAX / 255
         val expected = IntArray(3) { (signal[it] * SIXTEEN_BIT_MAX).roundToInt() } + alpha
         withClue("$transfer texel $index") { raster.getPixel(index % 2, index / 2, IntArray(4)) shouldBe expected }
@@ -68,7 +70,7 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
 
   @Test
   fun `an opaque still overlay on a kept grade resolves exactly`() {
-    val png = pngOf(WHITE, OVERLAY_SIZE)
+    val png = pngOf(WHITE.argb, OVERLAY_SIZE)
     val resolution = resolve(ImageOverlay(ImageSource.ofBytes(png), Corner.TopStart), HdrTransfer.Pq)
 
     withClue("every texel it draws is opaque, so it lands on the rule") {
@@ -78,7 +80,7 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
 
   @Test
   fun `an opaque overlay sliding on a kept grade resolves exactly`() {
-    val sliding = overlay(WHITE, animation = slideIn(OverlayOffset(SLIDE_FRACTION, 0f), RAMP))
+    val sliding = overlay(WHITE.argb, animation = slideIn(OverlayOffset(SLIDE_FRACTION, 0f), RAMP))
 
     for (transfer in HdrTransfer.entries) {
       withClue("$transfer: a slide keeps every texel opaque") {
@@ -90,7 +92,7 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
   @Test
   fun `a fading or translucent overlay on a kept grade resolves exactly`() {
     for (transfer in HdrTransfer.entries) {
-      for (spec in listOf(overlay(WHITE, animation = fade(inDuration = RAMP)), overlay(WHITE, HALF))) {
+      for (spec in listOf(overlay(WHITE.argb, animation = fade(inDuration = RAMP)), overlay(WHITE.argb, HALF))) {
         withClue("$transfer: partial alpha blends in linear light") {
           resolve(spec, transfer).shouldBeInstanceOf<EffectResolution.Resolved>()
         }
@@ -100,7 +102,7 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
 
   @Test
   fun `the blend on a kept grade runs on the overlay's rectangle rather than the frame`() {
-    val spec = overlay(WHITE)
+    val spec = overlay(WHITE.argb)
     val resolved = resolve(spec, HdrTransfer.Pq).shouldBeInstanceOf<EffectResolution.Resolved>()
     val crop =
       withClue("a graded overlay names the region it blends on") {
@@ -133,7 +135,7 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
   @Test
   fun `a still overlay on a kept grade decodes its picture to light once`() {
     for (transfer in HdrTransfer.entries) {
-      val still = resolve(overlay(WHITE, HALF), transfer).shouldBeInstanceOf<EffectResolution.Resolved>()
+      val still = resolve(overlay(WHITE.argb, HALF), transfer).shouldBeInstanceOf<EffectResolution.Resolved>()
       val fragment = still.effect.fragment
       val (picture, mask) = fragment.auxInputs
       withClue("$transfer: the picture is decoded on its branch") {
@@ -144,7 +146,7 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
 
       val windowed =
         ImageOverlay(
-          image = ImageSource.ofBytes(pngOf(WHITE, OVERLAY_SIZE)),
+          image = ImageSource.ofBytes(pngOf(WHITE.argb, OVERLAY_SIZE)),
           corner = Corner.TopStart,
           opacity = HALF,
           visibleDuring = TimeRange.of(Duration.ZERO, 1.seconds),
@@ -158,7 +160,7 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
         gated[1].timeline.shouldNotBeNull()
       }
 
-      val sliding = overlay(WHITE, animation = slideIn(OverlayOffset(SLIDE_FRACTION, 0f), RAMP))
+      val sliding = overlay(WHITE.argb, animation = slideIn(OverlayOffset(SLIDE_FRACTION, 0f), RAMP))
       val driven =
         resolve(sliding, transfer)
           .shouldBeInstanceOf<EffectResolution.Resolved>()
@@ -169,7 +171,7 @@ class FfmpegOverlayHdrPlanMediaTest : FfmpegOverlayHdrCase() {
 
       val fading =
         resolve(
-          overlay(WHITE, animation = fade(inDuration = RAMP)),
+          overlay(WHITE.argb, animation = fade(inDuration = RAMP)),
           transfer,
         ).shouldBeInstanceOf<EffectResolution.Resolved>()
       val (held, faded) = fading.effect.fragment.auxInputs

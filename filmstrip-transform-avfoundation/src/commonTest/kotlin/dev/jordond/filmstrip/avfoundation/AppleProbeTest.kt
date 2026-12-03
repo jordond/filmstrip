@@ -81,7 +81,7 @@ class AppleProbeTest {
   @Test
   fun `names the tracks of a transport stream by their place`() =
     runTest(timeout = TIMEOUT) {
-      val result = filmstrip.probe(MediaSource.of(fixture(ThreeAudioTs.fileName)))
+      val result = filmstrip.probe(MediaSource.ofPath(fixture(ThreeAudioTs.fileName)))
 
       if (Platform.osFamily == OsFamily.IOS) {
         result.shouldBeInstanceOf<ProbeResult.Failure>().error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
@@ -103,13 +103,13 @@ class AppleProbeTest {
   @Test
   fun `refuses a matroska file as unreadable`() =
     runTest(timeout = TIMEOUT) {
-      val result = filmstrip.probe(MediaSource.of(fixture(ThreeAudioMatroska.fileName)))
+      val result = filmstrip.probe(MediaSource.ofPath(fixture(ThreeAudioMatroska.fileName)))
 
       result.shouldBeInstanceOf<ProbeResult.Failure>().error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
     }
 
   private suspend fun probe(name: String): MediaInfo =
-    filmstrip.probe(MediaSource.of(fixture(name))).shouldBeInstanceOf<ProbeResult.Success>().info
+    filmstrip.probe(MediaSource.ofPath(fixture(name))).shouldBeInstanceOf<ProbeResult.Success>().info
 
   private companion object {
     val TIMEOUT = 5.minutes

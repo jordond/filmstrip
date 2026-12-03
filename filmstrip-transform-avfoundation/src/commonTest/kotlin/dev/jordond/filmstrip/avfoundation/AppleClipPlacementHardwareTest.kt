@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.KenBurns
@@ -41,11 +42,11 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
       val crop = Crop(AspectRatio.Portrait, Fit.Contain)
       val (path, plan) =
         exported("letterbox") {
-          clip(MediaSource.of(fixture(LANDSCAPE))) {
+          clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
             trim(0.seconds, 1.seconds)
             effects { add(crop) }
           }
-          fill(Fill.Solid(SLATE.toArgb()))
+          fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
         }
       val content = placementOf(Size(640, 360), listOf(listOf(crop)), plan.output.size).drawnRect
 
@@ -61,11 +62,11 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
       val crop = Crop(AspectRatio.Portrait, Fit.Contain)
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture(LANDSCAPE))) {
+          clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
             trim(0.seconds, 1.seconds)
             effects { add(crop) }
           }
-          fill(Fill.Solid(SLATE.toArgb()))
+          fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
         }
       val (exportPath, exportPlan) = exported(composition, temporaryPath("letterbox-export"))
       val content = placementOf(Size(640, 360), listOf(listOf(crop)), exportPlan.output.size).drawnRect
@@ -102,11 +103,11 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
     runTest(timeout = TIMEOUT) {
       val (path, _) =
         exported("stretch") {
-          clip(MediaSource.of(fixture(LANDSCAPE))) {
+          clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
             trim(0.seconds, 1.seconds)
             effects { crop(AspectRatio.Portrait, fit = Fit.Stretch) }
           }
-          fill(Fill.Solid(SLATE.toArgb()))
+          fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
         }
 
       isSlate(samplePixel(path, BAR_CENTRES[1], EDGE)).shouldBeFalse()
@@ -119,12 +120,12 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
     runTest(timeout = TIMEOUT) {
       val (path, _) =
         exported("canvas") {
-          clip(MediaSource.of(fixture(LANDSCAPE))) {
+          clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
             trim(0.seconds, 1.seconds)
             effects { crop(AspectRatio.Square, fit = Fit.Contain) }
           }
           effects { crop(NormalizedRect(0f, 0f, 0.5f, 1f)) }
-          fill(Fill.Solid(SLATE.toArgb()))
+          fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
         }
 
       val top = samplePixel(path, 0.5f, EDGE)
@@ -139,11 +140,11 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
       listOf(listOf(SQUARE, MARK), listOf(SQUARE, PAN, MARK)).forEachIndexed { index, chain ->
         val (path, plan) =
           exported("overlay-$index") {
-            clip(MediaSource.of(fixture(LANDSCAPE))) {
+            clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
               trim(0.seconds, 1.seconds)
               effects { chain.forEach { add(it) } }
             }
-            fill(Fill.Solid(SLATE.toArgb()))
+            fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
           }
         val size = plan.output.size
         val marked = MARK.placedOn(size, MARK_PICTURE).rectOn(size)
@@ -166,7 +167,7 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
       val crop = Crop(AspectRatio.Square, Fit.Crop)
       val (path, _) =
         exported("turned-square") {
-          clip(MediaSource.of(fixture(LANDSCAPE))) {
+          clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
             trim(0.seconds, 1.seconds)
             effects { add(Rotate(QUARTER_TURN)) }
           }
@@ -187,12 +188,12 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
       val crop = Crop(AspectRatio(4, 5), Fit.Crop)
       val (path, _) =
         exported("canvas-measured") {
-          clip(MediaSource.of(fixture(LANDSCAPE))) {
+          clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
             trim(0.seconds, 1.seconds)
             effects { add(SQUARE) }
           }
           effects { add(crop) }
-          fill(Fill.Solid(SLATE.toArgb()))
+          fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
         }
       val source = Size(plain.width, plain.height)
       val canvas = placementOf(source, listOf(listOf(SQUARE), listOf(crop)), source).canvases.single()
@@ -211,7 +212,7 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
       val tall = Crop(AspectRatio(9, 16), Fit.Contain)
       val (path, plan) =
         exported("nested") {
-          clip(MediaSource.of(fixture(LANDSCAPE))) {
+          clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
             trim(0.seconds, 1.seconds)
             effects { add(SQUARE) }
           }
@@ -219,7 +220,7 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
             add(Rotate(QUARTER_TURN))
             add(tall)
           }
-          fill(Fill.Solid(SLATE.toArgb()))
+          fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
         }
       val source = Size(plain.width, plain.height)
       val output = plan.output.size
@@ -240,7 +241,7 @@ class AppleClipPlacementHardwareTest : ApplePlacementCase() {
     }
 
   private suspend fun reference(): FrameProbe {
-    val (path, _) = exported("plain") { clip(MediaSource.of(fixture(LANDSCAPE))) { trim(0.seconds, 1.seconds) } }
+    val (path, _) = exported("plain") { clip(MediaSource.ofPath(fixture(LANDSCAPE))) { trim(0.seconds, 1.seconds) } }
     return frameOf(path).also { remove(path) }
   }
 

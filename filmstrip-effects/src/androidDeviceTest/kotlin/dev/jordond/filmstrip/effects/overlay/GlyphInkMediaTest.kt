@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.effects.overlay
 import android.graphics.Canvas
 import android.text.StaticLayout
 import androidx.core.graphics.createBitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.style.TextStyle
 import dev.jordond.filmstrip.test.GLYPH_INKS
@@ -23,7 +24,7 @@ class GlyphInkMediaTest {
     var worstCase = "nothing"
     for (ink in GLYPH_INKS) {
       for (fontSize in FONT_SIZES) {
-        val block = textBlock(WORDS, TextStyle(fontSize = fontSize, color = ink), FRAME).shouldNotBeNull()
+        val block = textBlock(WORDS, TextStyle(fontSize = fontSize, color = ArgbColor(ink)), FRAME).shouldNotBeNull()
         val glyphs = textCoverage(block.width, block.height, ::textBitmap) { block.draw(it) }
         for (texel in glyphs.indices step CHANNELS) {
           val alpha = glyphs.codeAt(texel + ALPHA)
@@ -87,16 +88,17 @@ class GlyphInkMediaTest {
   }
 
   private fun ByteArray.isColor(texel: Int): Boolean =
-    codeAt(texel + ALPHA) == OPAQUE && (0 until ALPHA).any { abs(codeAt(texel + it) - codeOf(INK, SHIFTS[it])) > REACH }
+    codeAt(texel + ALPHA) == OPAQUE &&
+      (0 until ALPHA).any { abs(codeAt(texel + it) - codeOf(INK.argb, SHIFTS[it])) > REACH }
 
   private fun ShortArray.isColor(texel: Int): Boolean =
-    (0 until ALPHA).any { abs(sampleAt(texel + it) / EIGHT_BIT_STEP.toDouble() - codeOf(INK, SHIFTS[it])) > REACH }
+    (0 until ALPHA).any { abs(sampleAt(texel + it) / EIGHT_BIT_STEP.toDouble() - codeOf(INK.argb, SHIFTS[it])) > REACH }
 
   private fun ByteArray.isInk(texel: Int): Boolean {
     val coverage = codeAt(texel + ALPHA)
     if (coverage == 0) return false
     val reach = glyphInkReach(coverage)
-    return (0 until ALPHA).all { abs(straightAt(texel + it, coverage) - codeOf(INK, SHIFTS[it])) <= reach }
+    return (0 until ALPHA).all { abs(straightAt(texel + it, coverage) - codeOf(INK.argb, SHIFTS[it])) <= reach }
   }
 
   private fun ByteArray.codeAt(index: Int): Int = this[index].toInt() and OPAQUE
@@ -121,7 +123,7 @@ class GlyphInkMediaTest {
     val FONT_SIZES = listOf(0.02f, 0.04f, 0.1f, 0.3f)
     val SHIFTS = listOf(16, 8, 0)
 
-    const val INK = 0xFF00FF00.toInt()
+    val INK = ArgbColor(0xFF00FF00)
     const val EMOJI = "😀"
     const val EMOJI_SIZE = 0.1f
 

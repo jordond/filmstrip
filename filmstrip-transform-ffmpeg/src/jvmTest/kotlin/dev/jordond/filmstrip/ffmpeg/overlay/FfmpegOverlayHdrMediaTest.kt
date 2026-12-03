@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.srgbToLinear
@@ -98,7 +99,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
     for (transfer in HdrTransfer.entries) {
       for (cell in colored) {
         val rule = cell.codes(transfer)
-        val (red, green, blue) = channelsOf(cell.overlay).toList().map { it / FULL_SCALE }
+        val (red, green, blue) = channelsOf(cell.overlay.argb).toList().map { it / FULL_SCALE }
         val raw = tenBitCodesFromSignal(floatArrayOf(red, green, blue))
         val unrotated = floatArrayOf(red, green, blue).map { srgbToLinear(it) * HDR_REFERENCE_WHITE_NITS }
         val wrongs =
@@ -109,7 +110,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
         wrongs.forEach { (name, wrong) ->
           val miss = rule.indices.maxOf { abs(wrong[it] - rule[it]) }
           withClue(
-            "$transfer ${hex(cell.overlay)} drawn from $name lands $miss codes from ${rule.toList()}, " +
+            "$transfer ${hex(cell.overlay.argb)} drawn from $name lands $miss codes from ${rule.toList()}, " +
               "too close for a bound of $CODE_TOLERANCE to tell apart",
           ) { (2 * CODE_TOLERANCE < miss).shouldBeTrue() }
         }
@@ -129,7 +130,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
   fun `an animated overlay on a kept grade is drawn where the sampler puts it`() =
     runTest(timeout = TIMEOUT) {
       val transfer = HdrTransfer.Pq
-      val sliding = overlay(MID_GREEN, animation = slideIn(OverlayOffset(SLIDE_FRACTION, 0f), RAMP))
+      val sliding = overlay(MID_GREEN.argb, animation = slideIn(OverlayOffset(SLIDE_FRACTION, 0f), RAMP))
       val exported = exportedOverFill(transfer, MID_GREY, sliding)
       val size = exported.plan.output.size
       val span = TimeRange.of(Duration.ZERO, exported.plan.duration)
@@ -160,7 +161,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
   fun `a growing overlay on a kept PQ grade is drawn at the size the sampler answers`() =
     runTest(timeout = TIMEOUT) {
       val transfer = HdrTransfer.Pq
-      val growing = overlay(MID_GREEN, animation = GROW)
+      val growing = overlay(MID_GREEN.argb, animation = GROW)
       val exported = exportedOverFill(transfer, MID_GREY, growing)
       val size = exported.plan.output.size
       val span = TimeRange.of(Duration.ZERO, exported.plan.duration)
@@ -210,9 +211,9 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
 
   private suspend fun assertOpaqueLandings(transfer: HdrTransfer) {
     for (cell in HdrOverlayCells.CELLS.filter { it.opacity == 1f }) {
-      val exported = exportedOverFill(transfer, cell.background, overlay(cell.overlay))
+      val exported = exportedOverFill(transfer, cell.background, overlay(cell.overlay.argb))
       val read = tenBitCodesAt(exported.file, probeOf(exported.plan))
-      assertCodes(read, cell.codes(transfer), "$transfer ${hex(cell.overlay)} opaque")
+      assertCodes(read, cell.codes(transfer), "$transfer ${hex(cell.overlay.argb)} opaque")
       exported.file.delete()
     }
   }
@@ -220,7 +221,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
   private suspend fun assertLinearBlends(transfer: HdrTransfer) {
     for (cell in HdrOverlayCells.CELLS.filter { it.opacity < 1f }) {
       val (color, background, opacity) = cell
-      val exported = exportedOverFill(transfer, BLACK, overlay(color, opacity), under = overlay(background))
+      val exported = exportedOverFill(transfer, BLACK, overlay(color.argb, opacity), under = overlay(background.argb))
       val read = tenBitCodesAt(exported.file, probeOf(exported.plan))
       val wrong =
         if (cell.isBlend) {
@@ -230,14 +231,19 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
           ""
         }
 
-      assertCodes(read, cell.codes(transfer), "$transfer ${hex(color)} over ${hex(background)} at $opacity", wrong)
+      assertCodes(
+        read,
+        cell.codes(transfer),
+        "$transfer ${hex(color.argb)} over ${hex(background.argb)} at $opacity",
+        wrong,
+      )
       exported.file.delete()
     }
   }
 
   private suspend fun assertFadeLandings(transfer: HdrTransfer) {
-    val fading = overlay(WHITE, animation = fade(inDuration = RAMP))
-    val exported = exportedOverFill(transfer, BLACK, fading, under = overlay(MID_GREY))
+    val fading = overlay(WHITE.argb, animation = fade(inDuration = RAMP))
+    val exported = exportedOverFill(transfer, BLACK, fading, under = overlay(MID_GREY.argb))
     val span = TimeRange.of(Duration.ZERO, exported.plan.duration)
 
     val rate = exported.plan.output.frameRate
@@ -266,7 +272,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
 
   private fun probeOf(plan: ExportPlan): Pair<Int, Int> {
     val span = TimeRange.of(Duration.ZERO, plan.duration)
-    val spec = overlay(WHITE)
+    val spec = overlay(WHITE.argb)
     val rect = drawnRect(spec, plan.output.size, span, Duration.ZERO)
     val content = containedRect(FIXTURE_SIZE, plan.output.size)
     withClue("the overlay at $rect is not inside the bar above $content") { (rect.bottom < content.top).shouldBeTrue() }
@@ -275,7 +281,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
 
   private suspend fun exportedOverFill(
     transfer: HdrTransfer,
-    fill: Int,
+    fill: ArgbColor,
     overlay: ImageOverlay,
     under: ImageOverlay? = null,
   ): ExportedOverlay {
@@ -283,7 +289,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
     val output = File.createTempFile("filmstrip-hdr-overlay", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        track { clip(MediaSource.of(source.absolutePath)) }
+        track { clip(MediaSource.ofPath(source.absolutePath)) }
         effects {
           crop(AspectRatio.Portrait, fit = Fit.Contain)
           under?.let { add(it) }
@@ -297,7 +303,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
         is Verdict.Degraded -> verdict.plan
         is Verdict.Incapable -> error(verdict.reasons.joinToString { it.message })
       }
-    val statuses = fixture.filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList()
+    val statuses = fixture.filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList()
     val finished = statuses.last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
     finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -305,7 +311,7 @@ class FfmpegOverlayHdrMediaTest : FfmpegOverlayHdrCase() {
   }
 
   private fun HdrOverlayCells.Cell.isColored(): Boolean =
-    channelsOf(overlay).let { (red, green, blue) -> red != green || green != blue }
+    channelsOf(overlay.argb).let { (red, green, blue) -> red != green || green != blue }
 
   private fun hex(color: Int): String = color.toUInt().toString(16)
 

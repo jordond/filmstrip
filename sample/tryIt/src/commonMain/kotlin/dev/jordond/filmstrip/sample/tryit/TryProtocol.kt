@@ -19,7 +19,7 @@ internal sealed interface Control {
 internal data class TryStatus(
   val position: Duration = Duration.ZERO,
   val duration: Duration? = null,
-  val trimRange: ClosedRange<Duration>? = null,
+  val trimRange: OpenEndRange<Duration>? = null,
   val export: ExportState = ExportState.Idle,
   val exportRefusal: String? = null,
   val error: String? = null,
@@ -67,8 +67,8 @@ internal fun encodeStatus(status: TryStatus): String =
     append('}')
   }
 
-private fun encodeRange(range: ClosedRange<Duration>): String =
-  """{"startMs":${range.start.inWholeMilliseconds},"endMs":${range.endInclusive.inWholeMilliseconds}}"""
+private fun encodeRange(range: OpenEndRange<Duration>): String =
+  """{"startMs":${range.start.inWholeMilliseconds},"endMs":${range.endExclusive.inWholeMilliseconds}}"""
 
 private fun encodeExport(export: ExportState): String =
   when (export) {

@@ -279,7 +279,7 @@ class SpatialShaderProgramMediaTest {
       (x + 0.5) / width,
       (y + 0.5) / height,
       width.toDouble() / height,
-      vignette.strength.toDouble(),
+      vignette.intensity.toDouble(),
       vignette.radius.toDouble(),
       vignette.softness.toDouble(),
     )

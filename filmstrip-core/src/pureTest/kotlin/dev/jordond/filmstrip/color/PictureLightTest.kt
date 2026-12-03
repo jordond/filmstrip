@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 
 class PictureLightTest {
-  private val texels = intArrayOf(BLACK, MID_GREY, WHITE, RED, HALF_ALPHA_TEAL, OFF_GREY)
+  private val texels = intArrayOf(BLACK, MID_GREY, WHITE, RED.argb, HALF_ALPHA_TEAL, OFF_GREY)
 
   @Test
   fun `an untagged picture lands on its stored codes and on authored light`() {
@@ -94,7 +94,7 @@ class PictureLightTest {
     val expected = p3InBt2020(column = 0)
     withClue("P3 red should sit just outside BT.2020 on blue") { (expected[2] < 0.0).shouldBeTrue() }
 
-    val nits = pictureLight(Icc(TestIccProfiles.displayP3), intArrayOf(RED))
+    val nits = pictureLight(Icc(TestIccProfiles.displayP3), intArrayOf(RED.argb))
     val wanted = FloatArray(3) { (expected[it].coerceAtLeast(0.0) * HDR_REFERENCE_WHITE_NITS).toFloat() }
     (0 until 3).forEach { nits[it] shouldBeNear wanted[it] }
     withClue("P3 red landed no further out than BT.709 red") { (nits[0] > authoredHdrNits(RED)[0]).shouldBeTrue() }
@@ -102,7 +102,7 @@ class PictureLightTest {
       withClue("$transfer") { codes(nits.copyOfRange(0, 3), transfer) shouldBe codes(wanted, transfer) }
     }
 
-    pictureSrgbCodes(Icc(TestIccProfiles.displayP3), intArrayOf(RED))[0] shouldBe RED
+    pictureSrgbCodes(Icc(TestIccProfiles.displayP3), intArrayOf(RED.argb))[0] shouldBe RED.argb
   }
 
   @Test
@@ -365,7 +365,7 @@ class PictureLightTest {
     const val BLACK = 0xFF000000.toInt()
     const val WHITE = 0xFFFFFFFF.toInt()
     const val MID_GREY = 0xFF808080.toInt()
-    const val RED = 0xFFFF0000.toInt()
+    val RED = ArgbColor(0xFFFF0000)
     const val HALF_ALPHA_TEAL = 0x80208A90.toInt()
     const val OFF_GREY = 0xFF406080.toInt()
     const val NITS_TOLERANCE = 0.05f

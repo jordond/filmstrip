@@ -61,7 +61,7 @@ internal object AppleShortClips : ShortClipBackend, ClipParityBackend by AppleCl
   override suspend fun sourceAt(rate: FrameRate): MediaSource {
     val moving = Clip(fixtureClip, MOVING_RUN, effects = listOf(MOVING_PAN))
     val path = AppleClipParity.export(Composition(listOf(Track(listOf(moving)))), ExportSpec(frameRate = rate))
-    return MediaSource.of(path)
+    return MediaSource.ofPath(path)
   }
 }
 

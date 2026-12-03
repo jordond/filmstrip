@@ -100,7 +100,7 @@ class EffectOverlayLoweringTest : EffectLoweringCase() {
 
   @Test
   fun `refuses a still overlay it cannot measure`() {
-    val spec = ImageOverlay(ImageSource.of("/no/such/logo.png"), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath("/no/such/logo.png"), Corner.TopStart)
 
     val resolution = resolver.resolve(spec, capabilities(), attributes(Size(640, 360)))
 

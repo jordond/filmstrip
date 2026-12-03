@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.DARK
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.MID_RESPONSE
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.TIMEOUT
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.WIDE_CANVAS
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -58,7 +59,7 @@ class AppleDigicamHardwareTest {
       val crop = Crop(WIDE_CANVAS, fit = Fit.Contain)
       val source = exports.flatClip("mid", MID_RESPONSE)
       val edit = { effects: List<EffectSpec> ->
-        Composition(listOf(Track(listOf(Clip(source, effects = effects)))), fill = Fill.Solid(BAR_FILL))
+        Composition(listOf(Track(listOf(Clip(source, effects = effects)))), fill = Fill.Solid(ArgbColor(BAR_FILL)))
       }
 
       val plain = exports.export(edit(listOf(crop)), "canvas-plain")

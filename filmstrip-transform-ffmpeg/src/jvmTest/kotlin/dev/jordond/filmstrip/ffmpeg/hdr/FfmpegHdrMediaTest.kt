@@ -38,7 +38,7 @@ class FfmpegHdrMediaTest {
   fun `keeps an hdr grade through a re-encode`() =
     runTest(timeout = TIMEOUT) {
       val output = File.createTempFile("filmstrip-hdr", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.hdr.absolutePath)) { effects { rotate(90) } } }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.hdr.absolutePath)) { effects { rotate(90) } } }
       val spec = ExportSpec(hdr = HdrMode.KeepHdr)
 
       val plan =
@@ -51,7 +51,7 @@ class FfmpegHdrMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -66,7 +66,7 @@ class FfmpegHdrMediaTest {
   fun `tone-maps an hdr grade down to rec709 when the build can`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
-      val composition = compositionOf { clip(MediaSource.of(fixture.hdr.absolutePath)) { effects { rotate(90) } } }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.hdr.absolutePath)) { effects { rotate(90) } } }
       val verdict = fixture.filmstrip.plan(composition, ExportSpec(hdr = HdrMode.ToneMapToSdr))
 
       if (!canToneMap()) {
@@ -80,7 +80,7 @@ class FfmpegHdrMediaTest {
       val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -97,7 +97,7 @@ class FfmpegHdrMediaTest {
       if (!fixture.available()) return@runTest
 
       val output = File.createTempFile("filmstrip-hdr-copy", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.hdr.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.hdr.absolutePath)) }
 
       val plan =
         fixture.filmstrip
@@ -108,7 +108,7 @@ class FfmpegHdrMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)

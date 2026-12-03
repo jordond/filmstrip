@@ -43,7 +43,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
 class AppleAudioTrackMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
-  private val source = MediaSource.of(fixture(ThreeAudio.FILE_NAME))
+  private val source = MediaSource.ofPath(fixture(ThreeAudio.FILE_NAME))
 
   @Test
   fun `a re-encoded clip plays each track it names and none of the others`() =
@@ -58,7 +58,7 @@ class AppleAudioTrackMediaTest {
   @Test
   fun `a transport stream clip plays each track it names and none of the others`() =
     runTest(timeout = TIMEOUT) {
-      val stream = MediaSource.of(fixture(ThreeAudioTs.fileName))
+      val stream = MediaSource.ofPath(fixture(ThreeAudioTs.fileName))
       if (Platform.osFamily == OsFamily.IOS) {
         val first = Clip(stream, effects = listOf(Brightness(0.1f)), audioTrack = ThreeAudioTs.tracks.first().id)
         val output = TestScratch.directory + "filmstrip-apple-track-ts.mp4"
@@ -138,7 +138,7 @@ class AppleAudioTrackMediaTest {
   ): ExportStatus =
     withContext(Dispatchers.Default) {
       NSFileManager.defaultManager.removeItemAtPath(output, error = null)
-      filmstrip.export(composition, ExportSpec(), MediaSink.of(output)).toList().last()
+      filmstrip.export(composition, ExportSpec(), MediaSink.ofPath(output)).toList().last()
     }
 
   private fun assertHears(

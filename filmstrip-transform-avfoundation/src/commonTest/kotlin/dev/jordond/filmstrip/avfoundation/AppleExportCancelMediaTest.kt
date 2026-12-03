@@ -111,7 +111,7 @@ class AppleExportCancelMediaTest {
         val reached = CompletableDeferred<ExportStatus>()
         val job =
           launch {
-            filmstrip.export(composition, spec, MediaSink.of(cancelled)).collect {
+            filmstrip.export(composition, spec, MediaSink.ofPath(cancelled)).collect {
               if (it is S || it is ExportStatus.Success || it is ExportStatus.Failure) reached.complete(it)
             }
           }
@@ -126,8 +126,8 @@ class AppleExportCancelMediaTest {
   private fun gradedClip(): Composition = passesOf(hdrFixtureName(HdrTransfer.Pq), count = 12)
 
   private fun heldTailClip(): Composition {
-    val graded = MediaSource.of(hdrFixture(HdrTransfer.Hlg))
-    val bed = MediaSource.of(fixture("tone_bed_880.mp4"))
+    val graded = MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))
+    val bed = MediaSource.ofPath(fixture("tone_bed_880.mp4"))
     return compositionOf {
       clip(graded) { trim(Duration.ZERO, 500.milliseconds) }
       track(TrackContent.Audio) { repeat(BED_PASSES) { clip(bed) } }
@@ -138,7 +138,7 @@ class AppleExportCancelMediaTest {
     name: String,
     count: Int,
   ): Composition {
-    val source = MediaSource.of(fixture(name))
+    val source = MediaSource.ofPath(fixture(name))
     return compositionOf { repeat(count) { clip(source) } }
   }
 
@@ -166,12 +166,12 @@ class AppleExportCancelMediaTest {
     }
 
   private suspend fun exportsAfterwards() {
-    val short = MediaSource.of(fixture("apple_export_a.mp4"))
+    val short = MediaSource.ofPath(fixture("apple_export_a.mp4"))
     val composition = compositionOf { clip(short) { trim(0.seconds, 1.seconds) } }
 
     val statuses =
       withContext(Dispatchers.Default) {
-        filmstrip.export(composition, ExportSpec(heightPx = 180), MediaSink.of(following)).toList()
+        filmstrip.export(composition, ExportSpec(heightPx = 180), MediaSink.ofPath(following)).toList()
       }
 
     statuses.last().shouldBeInstanceOf<ExportStatus.Success>()

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -127,10 +128,10 @@ class BrowserEffectAlphaMediaTest {
     }
 
   private suspend fun flat(color: Rgb): MediaSource =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, _ -> color })
+    MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, _ -> color })
 
   private suspend fun verticalEdge(): MediaSource =
-    MediaSource.Bytes(
+    MediaSource.ofBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, x, _ ->
         if (x <
           WIDTH / 2
@@ -161,7 +162,7 @@ private val BRIGHT = Rgb(230, 225, 220)
 private val LIGHT = Rgb(220, 220, 220)
 private val DARK = Rgb(40, 40, 40)
 private val FILL = Rgb(0x30, 0x80, 0xC0)
-private const val FILL_ARGB = 0xFF3080C0.toInt()
+private val FILL_ARGB = ArgbColor(0xFF3080C0)
 private const val WIDTH = 320
 private const val HEIGHT = 180
 private const val FRAMES = 12

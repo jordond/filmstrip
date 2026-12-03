@@ -32,7 +32,7 @@ internal suspend fun Media3ExportProbe.writeBarsClip(
   val still = File(context.cacheDir, "${target.nameWithoutExtension}.png")
   val bitmap = barsBitmap(width, height, bars)
   still.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, BARS_PNG_QUALITY, it) }
-  val source = MediaSource.Image(ImageSource.of(still.path), LENGTH)
+  val source = MediaSource.Image(ImageSource.ofPath(still.path), LENGTH)
   val picture = export(Composition(listOf(Track(listOf(Clip(source))))), ExportSpec(heightPx = height))
   copyNaming(picture, target, colorStandard)
 }

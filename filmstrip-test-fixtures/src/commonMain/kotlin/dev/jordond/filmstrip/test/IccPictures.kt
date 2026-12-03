@@ -40,14 +40,14 @@ public object IccPictures {
     IccPicture(
       name = "sRGB",
       profile = matrixProfile("sRGB", SRGB_COLORANTS, parametricSrgbCurve()),
-      texel = AuthoredColors.MID_GREEN,
+      texel = AuthoredColors.MID_GREEN.argb,
     )
 
   public val LINEAR_SRGB: IccPicture =
     IccPicture(
       name = "linear sRGB",
       profile = matrixProfile("Linear sRGB", SRGB_COLORANTS, curve(IntArray(0))),
-      texel = AuthoredColors.MID_GREY,
+      texel = AuthoredColors.MID_GREY.argb,
     )
 
   public val DISPLAY_P3: IccPicture =
@@ -74,7 +74,7 @@ public object IccPictures {
           description = "Grey gamma 563/256",
           tags = listOf("kTRC" to curve(intArrayOf(GAMMA_U8_FIXED8))),
         ),
-      texel = AuthoredColors.MID_GREY,
+      texel = AuthoredColors.MID_GREY.argb,
     )
 
   public val ALL: List<IccPicture> = listOf(SRGB, LINEAR_SRGB, DISPLAY_P3, LUT_SRGB, GREY)

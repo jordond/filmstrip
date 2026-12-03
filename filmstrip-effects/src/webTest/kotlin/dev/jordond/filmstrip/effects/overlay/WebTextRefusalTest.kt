@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Size
@@ -67,11 +68,11 @@ class WebTextRefusalTest {
   @Test
   fun coverageAsLongAsATextureSideIsDrawnAndOnePastIsRefused() {
     for ((width, height) in listOf(MAX_SIDE to 1, 1 to MAX_SIDE)) {
-      val drawn = textCoverage(width.toLong(), height.toLong(), GREY, MAX_SIDE) { _, _ -> }
+      val drawn = textCoverage(width.toLong(), height.toLong(), GREY.argb, MAX_SIDE) { _, _ -> }
       withClue("$width by $height") { drawn.shouldBeInstanceOf<TextRaster.Drawn<ByteArray>>() }
     }
     for ((width, height) in listOf(MAX_SIDE + 1 to 1, 1 to MAX_SIDE + 1)) {
-      val past = textCoverage(width.toLong(), height.toLong(), GREY, MAX_SIDE) { _, _ -> }
+      val past = textCoverage(width.toLong(), height.toLong(), GREY.argb, MAX_SIDE) { _, _ -> }
       val refused = withClue("$width by $height") { past.shouldBeInstanceOf<TextRaster.Refused>() }
       refused.reason shouldBe textPastTextureSide(width, height, MAX_SIDE, WEBGL)
     }
@@ -124,7 +125,7 @@ class WebTextRefusalTest {
       canvas
     }
     val (wide, tall) = width.toLong() to height.toLong()
-    val drawn = textCoverage(wide, tall, GREY, MAX_SIDE, tileSide = SMALL_TILE, tileCanvas = refusing) { _, _ -> }
+    val drawn = textCoverage(wide, tall, GREY.argb, MAX_SIDE, tileSide = SMALL_TILE, tileCanvas = refusing) { _, _ -> }
 
     val refused = drawn.shouldBeInstanceOf<TextRaster.Refused>()
     refused.reason shouldBe textAllocationFailed(width, height)
@@ -146,7 +147,7 @@ class WebTextRefusalTest {
   private companion object {
     val FRAME = Size(1280, 720)
     val MAX_SIDE = TEXT_CAPABILITIES.maxTextureSize
-    const val GREY = 0xFF808080.toInt()
+    val GREY = ArgbColor(0xFF808080)
 
     val TALL_STYLE = TextStyle(fontSize = 0.5f, maxWidth = 0.1f)
     val TALL_TEXT = List(100) { "word" }.joinToString(" ")

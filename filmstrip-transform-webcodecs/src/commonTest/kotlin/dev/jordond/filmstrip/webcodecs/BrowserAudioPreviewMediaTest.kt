@@ -193,7 +193,7 @@ class BrowserAudioPreviewMediaTest {
   fun slicesOfASpedClipJoinWithNoClickOrGap() =
     runTest {
       listOf(1.0 / 32.0, 0.7, 1.5, 32.0).forEach { speed ->
-        val source = MediaSource.Bytes(makeClipWithAudio(frames = if (speed > 10.0) 480 else 30))
+        val source = MediaSource.ofBytes(makeClipWithAudio(frames = if (speed > 10.0) 480 else 30))
         val clip = spedClip(source, speed, end = if (speed > 10.0) 16.seconds else 1.seconds)
 
         val slices = scheduledFrom(clip, Duration.ZERO, pumps = 2)
@@ -249,7 +249,7 @@ class BrowserAudioPreviewMediaTest {
   }
 
   private suspend fun steppedSource(): MediaSource =
-    MediaSource.Bytes(
+    MediaSource.ofBytes(
       makeClipWithAudio(frames = (STEPPED_LENGTH.toDouble(DurationUnit.SECONDS) * 30).roundToInt()) { seconds ->
         if (seconds.seconds < TONE_STEP) LOW_HZ else HIGH_HZ
       },

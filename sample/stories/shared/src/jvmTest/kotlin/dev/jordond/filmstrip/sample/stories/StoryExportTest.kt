@@ -80,14 +80,14 @@ class StoryExportTest {
 
       baked shouldHaveSize 3
       val (drawing, caption, sticker) = baked
-      drawing.position shouldBe OverlayPosition.At(Anchor.Center)
+      drawing.position shouldBe OverlayPosition.Centered(Anchor.Center)
       drawing.scale shouldBe 1f
       caption.position
-        .shouldBeInstanceOf<OverlayPosition.At>()
+        .shouldBeInstanceOf<OverlayPosition.Centered>()
         .center.x shouldBe 0.5f
       val side = (STICKER_DP * OVERLAY_LAYOUT_DENSITY).toInt()
       val bounds = placed.boundsOn(IntSize(side, side), stage.canvas, OUTPUT).shouldNotBeNull()
-      sticker.position shouldBe OverlayPosition.At(bounds.center)
+      sticker.position shouldBe OverlayPosition.Centered(bounds.center)
       sticker.scale shouldBe bounds.raster.width.toFloat() / OUTPUT.width
     }
 
@@ -266,8 +266,8 @@ class StoryExportTest {
   private companion object {
     val OUTPUT = Size(360, 640)
     const val STICKER_DP = 72
-    val EDIT = storyComposition(MediaSource.of("/tmp/story.mp4"), StoryLook.Mono)
-    val BAKED = ImageOverlay(ImageSource.ofBytes(ByteArray(1)), OverlayPosition.At(Anchor(0.3f, 0.6f)))
+    val EDIT = storyComposition(MediaSource.ofPath("/tmp/story.mp4"), StoryLook.Mono)
+    val BAKED = ImageOverlay(ImageSource.ofBytes(ByteArray(1)), OverlayPosition.Centered(Anchor(0.3f, 0.6f)))
 
     fun planFor(
       composition: Composition,

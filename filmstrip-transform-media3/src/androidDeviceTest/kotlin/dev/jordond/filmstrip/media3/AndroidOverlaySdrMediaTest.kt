@@ -51,7 +51,7 @@ class AndroidOverlaySdrMediaTest {
     val read = soft.averageAt(fx, fy).toList()
 
     withClue("the overlay's patch is not in the bar, it reads $under") {
-      under.all { abs(it - Color.red(FILL_ARGB)) < AuthoredColors.TOLERANCE } shouldBe true
+      under.all { abs(it - Color.red(FILL_ARGB.argb)) < AuthoredColors.TOLERANCE } shouldBe true
     }
     val expected = under.indices.map { sourceOver(under[it], over[it], texelAlpha / MAX_CODE) }
     val off = expected.indices.maxOf { abs(expected[it] - read[it]) }
@@ -61,7 +61,7 @@ class AndroidOverlaySdrMediaTest {
   }
 
   private fun barMark(argb: Int) =
-    ImageOverlay(ImageSource.Bytes(pngOf(BADGE, argb)), Corner.TopStart, BAR_MARGIN, BAR_SCALE)
+    ImageOverlay(ImageSource.ofBytes(pngOf(BADGE, argb)), Corner.TopStart, BAR_MARGIN, BAR_SCALE)
 
   private fun letterboxed(
     source: MediaSource,
@@ -75,7 +75,7 @@ class AndroidOverlaySdrMediaTest {
   private fun Int.withAlpha(alpha: Int): Int = (this and RGB_MASK) or (alpha shl ALPHA_SHIFT)
 
   private companion object {
-    const val FILL_ARGB = AuthoredColors.MID_GREY
+    val FILL_ARGB = AuthoredColors.MID_GREY
     const val WHITE = 0xFFFFFFFF.toInt()
 
     const val HALF = 0.5f

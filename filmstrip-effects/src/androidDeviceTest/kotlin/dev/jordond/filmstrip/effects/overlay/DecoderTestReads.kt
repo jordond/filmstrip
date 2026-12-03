@@ -53,7 +53,7 @@ internal fun ByteArray.refusalMiss(
   conversion: DecoderConversion?,
 ): String? {
   val want = conversion?.refusal ?: pictureYcbcrCoding(this)?.refusal
-  val picture = ImageSource.Bytes(this).read(context = null)
+  val picture = ImageSource.ofBytes(this).read(context = null)
   val reason = (picture as? RefusedPicture)?.reason
   return "$what came to $picture, ${reason ?: "drawn"}, where it should be refused as: $want".takeIf { reason != want }
 }

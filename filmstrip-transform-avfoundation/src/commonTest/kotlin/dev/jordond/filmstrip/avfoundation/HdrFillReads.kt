@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.crop
@@ -28,12 +29,12 @@ import platform.Foundation.NSFileManager
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun Filmstrip.exportedFrame(
   transfer: HdrTransfer,
-  color: Int,
+  color: ArgbColor,
 ): HdrFrameProbe {
   val source = hdrFixture(transfer)
   val composition =
     compositionOf {
-      clip(MediaSource.of(source))
+      clip(MediaSource.ofPath(source))
       fill(Fill.Solid(color))
       effects { crop(AspectRatio.Square, Fit.Contain) }
     }
@@ -55,7 +56,7 @@ internal suspend fun Filmstrip.exportedFrame(
       .path
 
   try {
-    val written = probe(MediaSource.of(path)).shouldBeInstanceOf<ProbeResult.Success>().info.video
+    val written = probe(MediaSource.ofPath(path)).shouldBeInstanceOf<ProbeResult.Success>().info.video
     written?.hdrTransfer shouldBe transfer
 
     return hdrFrameOf(path) ?: error("could not decode a frame of the $transfer export")
@@ -64,7 +65,7 @@ internal suspend fun Filmstrip.exportedFrame(
   }
 }
 
-internal fun HdrFrameProbe.lightOff(color: Int): List<Float> {
+internal fun HdrFrameProbe.lightOff(color: ArgbColor): List<Float> {
   val expected = authoredHdrNits(color)
   val read = nitsAt(FILL_CENTRE, FILL_BAR)
   return List(3) { (read[it] - expected[it]) / expected[it] }

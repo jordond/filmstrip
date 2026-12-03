@@ -34,7 +34,7 @@ class PrimedAudioProbeAppleTest {
   @Test
   fun aPathReportsTheLengthTheMovieHeaderPresents() =
     runTest {
-      durationOf(MediaSource.of(path.toString())) shouldBe PrimedAudio.presentedLength
+      durationOf(MediaSource.ofPath(path.toString())) shouldBe PrimedAudio.presentedLength
     }
 
   @Test
@@ -52,7 +52,7 @@ class PrimedAudioProbeAppleTest {
   @Test
   fun aFragmentedPathReportsTheLengthItsFragmentsPresent() =
     runTest {
-      durationOf(MediaSource.of(fragmented.toString())) shouldBe sharedLengthOf(PrimedAudio.fragmentedMp4())
+      durationOf(MediaSource.ofPath(fragmented.toString())) shouldBe sharedLengthOf(PrimedAudio.fragmentedMp4())
     }
 
   @Test

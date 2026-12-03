@@ -313,11 +313,11 @@ class DefaultFilmstripTest {
     statuses.single().shouldBeInstanceOf<ExportStatus.Failure>().error
 
   private companion object {
-    val COMPOSITION: Composition = compositionOf { clip(MediaSource.of("/fixtures/clip.mp4")) }
+    val COMPOSITION: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/clip.mp4")) }
 
     val SPEC = ExportSpec(heightPx = 720)
 
-    val SINK: MediaSink = MediaSink.of("/out/clip.mp4")
+    val SINK: MediaSink = MediaSink.ofPath("/out/clip.mp4")
 
     val SOURCE_FAILURE = FilmstripError.SourceUnreadable("/fixtures/clip.mp4", "The decoder went away.")
 

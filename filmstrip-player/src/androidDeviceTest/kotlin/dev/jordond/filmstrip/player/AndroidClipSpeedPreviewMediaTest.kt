@@ -159,7 +159,7 @@ class AndroidClipSpeedPreviewMediaTest {
 
   private suspend fun movingSource(): MediaSource {
     val panned = Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, CLIP_LENGTH), effects = listOf(FIXTURE_PAN))
-    return MediaSource.of(export(Composition(listOf(Track(listOf(panned))))).path)
+    return MediaSource.ofPath(export(Composition(listOf(Track(listOf(panned))))).path)
   }
 
   private fun composition(

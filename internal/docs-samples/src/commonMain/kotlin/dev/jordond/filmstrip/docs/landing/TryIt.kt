@@ -16,9 +16,9 @@ internal fun tryItComposition(): Composition {
   // region try-it
   val composition =
     compositionOf {
-      clip(MediaSource.of("beach.mp4")) {
+      clip(MediaSource.ofPath("beach.mp4")) {
         // Press TRIM, GRADE or TITLE // step: none
-        trim(2.seconds..8.seconds) // step: trim
+        trim(2.seconds..<8.seconds) // step: trim
       }
       // step: grade title
       effects {

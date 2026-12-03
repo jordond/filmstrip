@@ -52,7 +52,7 @@ class FfmpegPreviewWindowMediaTest {
   fun `a windowed preview moves an overlay's branch onto the frame its index counts from the span`() =
     runTest(timeout = TIMEOUT) {
       withClue("the fixture ${landscape.absolutePath} was not downloaded") { landscape.isFile.shouldBeTrue() }
-      val source = MediaSource.of(landscape.absolutePath)
+      val source = MediaSource.ofPath(landscape.absolutePath)
       val edits =
         mapOf(
           "a clip opening the composition" to Composition(listOf(Track(listOf(marked(source))))),

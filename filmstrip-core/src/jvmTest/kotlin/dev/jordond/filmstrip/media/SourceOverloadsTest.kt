@@ -58,6 +58,6 @@ class SourceOverloadsTest {
   private companion object {
     const val HEIGHT = 60
 
-    val SOURCE: MediaSource = MediaSource.of("still.mp4")
+    val SOURCE: MediaSource = MediaSource.ofPath("still.mp4")
   }
 }

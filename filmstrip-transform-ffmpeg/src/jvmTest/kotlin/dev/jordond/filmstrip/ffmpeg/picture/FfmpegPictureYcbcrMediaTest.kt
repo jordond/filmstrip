@@ -204,7 +204,7 @@ class FfmpegPictureYcbcrMediaTest {
           resolvedImage(
             spec,
             HdrRender.attributes(transfer, 2.seconds),
-          ).shouldBeInstanceOf<ImageSource.Bytes>().bytes
+          ).shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
         val graded = ImageIO.read(ByteArrayInputStream(mapped))
         val landed =
           graded.raster
@@ -253,7 +253,7 @@ class FfmpegPictureYcbcrMediaTest {
         resolvedImage(spec, SDR).shouldBeInstanceOf<ImageSource.Bytes>()
       }
     val srgb = pictureSrgbCodes(color, intArrayOf(stored)).single()
-    val image = ImageIO.read(ByteArrayInputStream(drawn.bytes))
+    val image = ImageIO.read(ByteArrayInputStream(drawn.toByteArray()))
     withClue("$name on an SDR grade") { image.getRGB(image.width / 2, image.height / 2) shouldBe srgb }
 
     for (transfer in HdrTransfer.entries) {
@@ -261,7 +261,7 @@ class FfmpegPictureYcbcrMediaTest {
         resolvedImage(
           spec,
           HdrRender.attributes(transfer, 2.seconds),
-        ).shouldBeInstanceOf<ImageSource.Bytes>().bytes
+        ).shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
       val graded = ImageIO.read(ByteArrayInputStream(mapped))
       val signal = transfer.signalFromNits(pictureLight(color, intArrayOf(stored)).copyOf(3))
       val wide = signal.map { (it.coerceIn(0f, 1f) * SIXTEEN_BIT_MAX).roundToInt() }
@@ -319,7 +319,7 @@ class FfmpegPictureYcbcrMediaTest {
     val file = File.createTempFile("filmstrip-ycbcr", ".y4m")
     try {
       file.writeBytes(header.encodeToByteArray() + body.toByteArray())
-      return use(ImageSource.of(file.absolutePath))
+      return use(ImageSource.ofPath(file.absolutePath))
     } finally {
       file.delete()
     }

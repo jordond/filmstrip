@@ -26,7 +26,7 @@ class BrowserOverlayPointMediaTest {
   fun aPictureAtAPointCoversTheRectanglePlacedOnGivesOnAPortraitFrame() = runTest { assertLandsWherePlaced(PORTRAIT) }
 
   private suspend fun assertLandsWherePlaced(frame: Size) {
-    val overlay = ImageOverlay(IMAGE, OverlayPosition.At(POINT), scale = SCALE)
+    val overlay = ImageOverlay(IMAGE, OverlayPosition.Centered(POINT), scale = SCALE)
     val composition =
       compositionOf {
         solid(AuthoredColors.MID_GREY, LENGTH)
@@ -72,7 +72,7 @@ class BrowserOverlayPointMediaTest {
     const val COLOR = 0xFFE67814.toInt()
     val IMAGE: ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(PICTURE, COLOR))
     val OVERLAY = rgbOf(COLOR)
-    val FILL = rgbOf(AuthoredColors.MID_GREY)
+    val FILL = rgbOf(AuthoredColors.MID_GREY.argb)
     const val SCALE = 0.25f
     val POINT = Anchor(0.3f, 0.6f)
     val LANDSCAPE = Size(640, 360)

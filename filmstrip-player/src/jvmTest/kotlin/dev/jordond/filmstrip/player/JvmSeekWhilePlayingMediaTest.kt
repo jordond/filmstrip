@@ -140,7 +140,7 @@ class JvmSeekWhilePlayingMediaTest {
 }
 
 private fun jvmAudioTailComposition(): Composition {
-  val source = MediaSource.of(jvmFixtureClip())
+  val source = MediaSource.ofPath(jvmFixtureClip())
   return Composition(
     tracks =
       listOf(
@@ -155,7 +155,7 @@ private fun jvmVideoCompositionOf(file: File): Composition =
     tracks =
       listOf(
         Track(
-          listOf(Clip(MediaSource.of(file.absolutePath), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+          listOf(Clip(MediaSource.ofPath(file.absolutePath), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
           content = TrackContent.Video,
         ),
       ),

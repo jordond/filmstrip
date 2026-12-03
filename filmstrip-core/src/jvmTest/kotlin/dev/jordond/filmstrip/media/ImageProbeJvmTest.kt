@@ -25,7 +25,7 @@ class ImageProbeJvmTest {
       val file = temporaryDirectory.resolve("probe.bmp").toFile()
       file.writeBytes(imageProbeBytes())
 
-      val result = PlatformProber().probe(MediaSource.Image(ImageSource.of(file.path), IMAGE_PROBE_DURATION))
+      val result = PlatformProber().probe(MediaSource.Image(ImageSource.ofPath(file.path), IMAGE_PROBE_DURATION))
 
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedImageInfo(FORMAT)
     }
@@ -59,7 +59,7 @@ class ImageProbeJvmTest {
       val file = temporaryDirectory.resolve("sideways.jpg").toFile()
       file.writeBytes(rotatedImageProbeBytes())
 
-      val result = PlatformProber().probe(MediaSource.Image(ImageSource.of(file.path), IMAGE_PROBE_DURATION))
+      val result = PlatformProber().probe(MediaSource.Image(ImageSource.ofPath(file.path), IMAGE_PROBE_DURATION))
 
       result.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe expectedRotatedImageInfo(JPEG)
     }
@@ -103,7 +103,7 @@ class ImageProbeJvmTest {
     runTest {
       val missing = temporaryDirectory.resolve("absent.bmp").toString()
 
-      val result = PlatformProber().probe(MediaSource.Image(ImageSource.of(missing), IMAGE_PROBE_DURATION))
+      val result = PlatformProber().probe(MediaSource.Image(ImageSource.ofPath(missing), IMAGE_PROBE_DURATION))
 
       val failure = result.shouldBeInstanceOf<ProbeResult.Failure>()
       val error = failure.error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
@@ -122,7 +122,7 @@ class ImageProbeJvmTest {
   @Test
   fun `a video source still declines and names the artifact to add`() =
     runTest {
-      val result = PlatformProber().probe(MediaSource.of("/clips/a.mp4"))
+      val result = PlatformProber().probe(MediaSource.ofPath("/clips/a.mp4"))
 
       val failure = result.shouldBeInstanceOf<ProbeResult.Failure>()
       val error = failure.error.shouldBeInstanceOf<FilmstripError.BackendMissing>()

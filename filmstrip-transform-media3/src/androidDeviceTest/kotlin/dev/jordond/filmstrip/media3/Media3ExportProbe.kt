@@ -104,7 +104,7 @@ internal class Media3ExportProbe(
     at: Duration = MID_CLIP,
   ): Bitmap = eightBitFrameAt(video, at)
 
-  fun fixture(name: String = CLIP): MediaSource = MediaSource.of(fixtureFile(name).path)
+  fun fixture(name: String = CLIP): MediaSource = MediaSource.ofPath(fixtureFile(name).path)
 
   fun fixtureFile(name: String = CLIP): File {
     val stream =
@@ -121,7 +121,7 @@ internal class Media3ExportProbe(
     visibleDuring: TimeRange? = null,
     animation: OverlayAnimation? = null,
   ) = ImageOverlay(
-    ImageSource.of(badgeFile(context).path),
+    ImageSource.ofPath(badgeFile(context).path),
     corner,
     margin,
     BADGE_SCALE,

@@ -104,7 +104,9 @@ class AppleHeldRedrawHardwareTest {
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, LENGTH))),
+            listOf(
+              Clip(MediaSource.ofPath(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, LENGTH)),
+            ),
           ),
         ),
       effects = listOf(vhs),

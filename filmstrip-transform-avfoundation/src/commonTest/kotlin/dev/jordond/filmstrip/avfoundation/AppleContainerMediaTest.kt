@@ -54,7 +54,11 @@ class AppleContainerMediaTest {
     }
 
   private fun composition() =
-    compositionOf { clip(MediaSource.of(fixture("apple_export_a.mp4"))) { trim(0.milliseconds, 1_000.milliseconds) } }
+    compositionOf {
+      clip(
+        MediaSource.ofPath(fixture("apple_export_a.mp4")),
+      ) { trim(0.milliseconds, 1_000.milliseconds) }
+    }
 
   private suspend fun exported(
     container: Container?,
@@ -65,7 +69,7 @@ class AppleContainerMediaTest {
       NSFileManager.defaultManager.removeItemAtPath(output, null)
       val statuses =
         filmstrip
-          .export(composition(), ExportSpec(heightPx = 240, container = container), MediaSink.of(output))
+          .export(composition(), ExportSpec(heightPx = 240, container = container), MediaSink.ofPath(output))
           .toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)

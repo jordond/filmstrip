@@ -79,7 +79,7 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
     gain: ResolvedGain = FLAT,
     bytes: ByteArray? = null,
   ): Float32Array {
-    val source = MediaSource.Bytes(bytes ?: makeClipWithAudio(frames = CLIP_FRAMES, sampleRate = sampleRate))
+    val source = MediaSource.ofBytes(bytes ?: makeClipWithAudio(frames = CLIP_FRAMES, sampleRate = sampleRate))
     val sources = SourceCache()
     try {
       val windows = mutableListOf<AudioBuffer>()

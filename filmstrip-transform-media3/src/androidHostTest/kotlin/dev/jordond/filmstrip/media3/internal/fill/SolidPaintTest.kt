@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3.internal.fill
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.media.HdrTransfer
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -27,6 +28,6 @@ class SolidPaintTest {
   }
 
   private companion object {
-    const val HALF_GREEN = 0x80308020.toInt()
+    val HALF_GREEN = ArgbColor(0x80308020)
   }
 }

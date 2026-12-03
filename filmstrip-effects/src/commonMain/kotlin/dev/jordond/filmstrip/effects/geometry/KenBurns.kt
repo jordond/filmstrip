@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.geometry
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.EffectsBuilder
@@ -32,6 +33,7 @@ import kotlin.time.Duration
  * @property easing How the motion is paced between them.
  * @throws IllegalArgumentException when [from] or [to] has no area or reaches outside the frame.
  */
+@Immutable
 @Poko
 @ExperimentalFilmstripApi
 public class KenBurns(

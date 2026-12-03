@@ -28,16 +28,16 @@ class SourceUrisTest {
   fun aPathOpensAsAFileUriAndAUriAsItself() {
     val path = File(context.cacheDir, "clip.mp4").path
 
-    MediaSource.of(path).toAndroidUri().path shouldBe path
-    MediaSource.of(path).toAndroidUri().scheme shouldBe "file"
+    MediaSource.ofPath(path).toAndroidUri().path shouldBe path
+    MediaSource.ofPath(path).toAndroidUri().scheme shouldBe "file"
     MediaSource.ofUri(CONTENT).toAndroidUri().toString() shouldBe CONTENT
-    ImageSource.of(path).toAndroidUri(format = null).path shouldBe path
+    ImageSource.ofPath(path).toAndroidUri(format = null).path shouldBe path
     ImageSource.ofUri(CONTENT).toAndroidUri(format = null).toString() shouldBe CONTENT
   }
 
   @Test
   fun inMemoryVideoOpensFromTheFileTheCacheKeepsForIt() {
-    val source = MediaSource.Bytes(BYTES)
+    val source = MediaSource.ofOwnedBytes(BYTES)
 
     val uri = source.toAndroidUri()
 
@@ -63,7 +63,7 @@ class SourceUrisTest {
 
   @Test
   fun aStillAsAVideoSourceIsRefusedByName() {
-    val still = MediaSource.Image(ImageSource.of("/sdcard/still.jpg"), 2.seconds)
+    val still = MediaSource.Image(ImageSource.ofPath("/sdcard/still.jpg"), 2.seconds)
 
     val failure = assertFailsWith<Media3LoweringFailure> { still.toAndroidUri() }
 

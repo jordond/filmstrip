@@ -26,7 +26,7 @@ class AppleOverlayIccSmallBadgeHardwareTest : AppleOverlayIccCase() {
         val badges = pictures.zip(CORNERS) { picture, corner -> picture.badgeAt(corner, SMALL_SCALE) }
         val drawnOverlays = badges.zip(pictures.map { it.degradedBy })
         val drawn =
-          drawnSdrFrame(FRAME, AuthoredColors.MID_GREY, drawnOverlays, TimeRange.of(Duration.ZERO, CLIP), CLIP / 2)
+          drawnSdrFrame(FRAME, AuthoredColors.MID_GREY.argb, drawnOverlays, TimeRange.of(Duration.ZERO, CLIP), CLIP / 2)
         pictures.forEach { it.removeFile() }
 
         pictures.zip(badges).filter { (picture, _) -> picture !in ENCODED }.mapNotNullTo(misses) { (picture, badge) ->

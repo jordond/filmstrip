@@ -61,7 +61,7 @@ class FragmentCropTest {
 
   @Test
   fun `a merge runs on the prepared region and the pads its aux inputs were given`() {
-    val logo = AuxInput(ImageSource.of("/logo.png"))
+    val logo = AuxInput(ImageSource.ofPath("/logo.png"))
     val fragment =
       FilterFragment(
         chain = listOf(FilterNode("scale", "w" to "64", "h" to "64")),

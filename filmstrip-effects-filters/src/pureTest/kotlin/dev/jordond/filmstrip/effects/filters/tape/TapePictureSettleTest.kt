@@ -1,7 +1,7 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.betamax.betamax
@@ -205,14 +205,14 @@ class TapePictureSettleTest {
   @Test
   fun `the builder makes the same looks as the constructors`() {
     val built =
-      EffectsBuilder()
-        .vhs {
-          intensity = 0.6f
-          tape = TapeSpeed.SP
+      effectsOf {
+        vhs {
+          intensity(0.6f)
+          tape(TapeSpeed.SP)
           settle(from = 1f, over = OVER, easing = Easing.EaseOut)
         }.betamax { settle(0.2f, OVER) }
-        .hi8 { settle = TapeSettle(0.9f, OVER) }
-        .build()
+          .hi8 { settle(TapeSettle(0.9f, OVER)) }
+      }
 
     built shouldBe
       listOf(

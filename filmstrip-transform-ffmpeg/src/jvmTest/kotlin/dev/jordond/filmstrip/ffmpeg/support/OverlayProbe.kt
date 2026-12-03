@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.support
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.formatSeconds
 import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.CHANNEL_DRIFT
 import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.PROBE_SIDE
@@ -20,7 +21,7 @@ import kotlin.time.DurationUnit
 
 internal object OverlayConstants {
   const val OVERLAY_COLOR = 0xFFE67814.toInt()
-  const val BAR_FILL = 0xFF2050A0.toInt()
+  val BAR_FILL = ArgbColor(0xFF2050A0)
 
   val OVERLAY_SIZE = Size(64, 64)
 

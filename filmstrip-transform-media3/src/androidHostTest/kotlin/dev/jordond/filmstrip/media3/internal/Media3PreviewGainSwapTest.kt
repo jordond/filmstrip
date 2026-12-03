@@ -244,7 +244,7 @@ class Media3PreviewGainSwapTest {
 
   private fun clip(gain: ResolvedGain): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of("clip.m4a"),
+      source = MediaSource.ofPath("clip.m4a"),
       info =
         MediaInfo(
           duration = 2.seconds,

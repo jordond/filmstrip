@@ -96,8 +96,8 @@ class ApplePrimedAudioMediaTest {
 
   private fun composition(audio: String = path): Composition =
     compositionOf {
-      clip(MediaSource.of(fixture("apple_export_a.mp4")))
-      track(TrackContent.Audio) { clip(MediaSource.of(audio)) }
+      clip(MediaSource.ofPath(fixture("apple_export_a.mp4")))
+      track(TrackContent.Audio) { clip(MediaSource.ofPath(audio)) }
     }
 
   private fun write(

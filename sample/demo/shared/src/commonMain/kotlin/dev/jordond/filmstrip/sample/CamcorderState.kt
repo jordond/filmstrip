@@ -54,7 +54,7 @@ public class CamcorderState {
 
   internal fun elements(stock: TapeStock): CamcorderBuilder.() -> Unit =
     {
-      this@CamcorderState.recordedAt?.let { recordedAt = it }
+      this@CamcorderState.recordedAt?.let { recordedAt(it) }
       when (transport) {
         CamcorderTransport.Rec -> rec()
         CamcorderTransport.Play -> transport(TransportMode.Play)

@@ -61,7 +61,7 @@ abstract class OddCropMediaCase {
     effects: List<EffectSpec>,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(source.absolutePath)) { effects { effects.forEach { add(it) } } }
+      clip(MediaSource.ofPath(source.absolutePath)) { effects { effects.forEach { add(it) } } }
     }
 
   internal fun cutOf(
@@ -80,7 +80,7 @@ abstract class OddCropMediaCase {
         is Verdict.Degraded -> verdict.plan
         is Verdict.Incapable -> error(verdict.reasons.joinToString { it.message })
       }
-    val finished = filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+    val finished = filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
     finished.shouldBeInstanceOf<ExportStatus.Success>()
     val size = finished.info.video!!.displaySize

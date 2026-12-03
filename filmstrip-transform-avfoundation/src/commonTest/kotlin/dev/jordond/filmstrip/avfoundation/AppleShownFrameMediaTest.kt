@@ -263,7 +263,7 @@ class AppleShownFrameMediaTest {
     speed: Double,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(path)) {
+      clip(MediaSource.ofPath(path)) {
         trim(trim)
         speed(speed)
       }
@@ -320,7 +320,7 @@ class AppleShownFrameMediaTest {
         .export(
           composition,
           ExportSpec(frameRate = rate),
-          MediaSink.of(output),
+          MediaSink.ofPath(output),
         ).toList()
     when (val finished = statuses.last()) {
       is ExportStatus.Failure -> error(finished.error.message)

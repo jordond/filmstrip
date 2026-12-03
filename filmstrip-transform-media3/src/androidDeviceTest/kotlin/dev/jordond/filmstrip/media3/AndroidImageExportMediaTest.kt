@@ -181,7 +181,7 @@ class AndroidImageExportMediaTest {
 
       val written = transformed(Media3Composition.Builder(sequence).build())
 
-      val probed = probe.infoOf(MediaSource.of(written.path))
+      val probed = probe.infoOf(MediaSource.ofPath(written.path))
       probed.duration shouldBeCloseTo PHOTO
     }
 
@@ -229,20 +229,20 @@ class AndroidImageExportMediaTest {
 
   private suspend fun exported(plan: ExportPlan): Written {
     val file = probe.export(plan)
-    val probed = probe.infoOf(MediaSource.of(file.path))
+    val probed = probe.infoOf(MediaSource.ofPath(file.path))
     return Written(file, probed)
   }
 
   private fun composition(vararg clips: Clip) = Composition(listOf(Track(clips.toList())))
 
-  private fun stillSource(duration: Duration) = MediaSource.Image(ImageSource.of(photoFile().path), duration)
+  private fun stillSource(duration: Duration) = MediaSource.Image(ImageSource.ofPath(photoFile().path), duration)
 
   private fun photoFile(): File {
     val file = File(probe.context.cacheDir, "image-export-photo.png")
     if (file.exists()) return file
 
     val bitmap = Bitmap.createBitmap(PHOTO_WIDTH, PHOTO_HEIGHT, Bitmap.Config.ARGB_8888)
-    bitmap.eraseColor(BADGE_COLOR)
+    bitmap.eraseColor(BADGE_COLOR.argb)
     file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
     return file
   }

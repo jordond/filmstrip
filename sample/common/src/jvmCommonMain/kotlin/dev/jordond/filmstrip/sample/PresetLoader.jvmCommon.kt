@@ -20,7 +20,7 @@ public actual suspend fun loadPreset(preset: SamplePreset): MediaSource =
       check(partial.renameTo(cached)) { "Downloaded ${preset.name} but could not move it to ${cached.path}." }
     }
 
-    MediaSource.of(cached.absolutePath)
+    MediaSource.ofPath(cached.absolutePath)
   }
 
 public actual val presetsAvailable: Boolean = true

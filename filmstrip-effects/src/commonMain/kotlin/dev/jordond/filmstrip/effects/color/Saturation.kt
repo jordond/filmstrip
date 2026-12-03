@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.color
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -19,6 +20,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * grey. Negative values are read as `0f`.
  * @throws IllegalArgumentException when [factor] is not a finite number.
  */
+@Immutable
 @Poko
 public class Saturation(
   public val factor: Float,

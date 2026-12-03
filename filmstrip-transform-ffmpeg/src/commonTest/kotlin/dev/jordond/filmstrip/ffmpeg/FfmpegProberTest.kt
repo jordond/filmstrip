@@ -52,7 +52,7 @@ class FfmpegProberTest {
       val runtime = FfmpegRuntime.unshared(FfmpegConfig(executablePath = NOWHERE))
       val prober = FfmpegProber(runtime)
 
-      val failure = prober.probe(MediaSource.of("/nonexistent/clip.mp4")).shouldBeInstanceOf<ProbeResult.Failure>()
+      val failure = prober.probe(MediaSource.ofPath("/nonexistent/clip.mp4")).shouldBeInstanceOf<ProbeResult.Failure>()
 
       failure.error.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().tool shouldBe "ffmpeg"
       runtime.probeSpawns shouldBe 0

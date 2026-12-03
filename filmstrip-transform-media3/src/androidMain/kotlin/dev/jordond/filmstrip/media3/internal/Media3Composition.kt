@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.ExportPath
@@ -157,10 +158,10 @@ internal fun ResolvedComposition.compositionVideoEffects(wrapper: EffectWrapper 
   return (effectsUnderFill.toMedia3Effects() + flatten + effectsOverFill.toMedia3Effects()).map(wrapper::wrap)
 }
 
-private fun Fill.flattenColor(): Int =
+private fun Fill.flattenColor(): ArgbColor =
   when (val arm = this) {
     is Fill.Solid -> arm.color
-    is Fill.Blurred -> BLACK
+    is Fill.Blurred -> ArgbColor.Black
   }
 
 private fun ResolvedTrack.trackTypes(
@@ -171,7 +172,5 @@ private fun ResolvedTrack.trackTypes(
     if (keepVideo && content != TrackContent.Audio) add(C.TRACK_TYPE_VIDEO)
     if (keepAudio && content != TrackContent.Video) add(C.TRACK_TYPE_AUDIO)
   }
-
-private const val BLACK = 0xFF000000.toInt()
 
 private const val NOTHING_CONTRIBUTES = "Nothing in this composition contributes a track to encode."

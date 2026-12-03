@@ -64,7 +64,7 @@ class AndroidClipAudioStartMediaTest {
     runTest(timeout = TIMEOUT) {
       val file = probe.fixtureFile(CLICK).let { it.copyTo(File(it.parentFile, URI_LIKE_NAME), overwrite = true) }
       try {
-        assertClickLands(1.0, MediaSource.of(file.path))
+        assertClickLands(1.0, MediaSource.ofPath(file.path))
       } finally {
         file.delete()
       }
@@ -79,9 +79,9 @@ class AndroidClipAudioStartMediaTest {
       try {
         remuxed(click, single, listOf(AudioCopy()))
         remuxed(click, twin, listOf(AudioCopy(DECOY_RATE), AudioCopy()))
-        val expected = readingsOf(1.0, MediaSource.of(single.path))
-        val second = probe.infoOf(MediaSource.of(twin.path)).audioTracks[1].id
-        val read = readingsOf(1.0, MediaSource.of(twin.path), second)
+        val expected = readingsOf(1.0, MediaSource.ofPath(single.path))
+        val second = probe.infoOf(MediaSource.ofPath(twin.path)).audioTracks[1].id
+        val read = readingsOf(1.0, MediaSource.ofPath(twin.path), second)
         val off =
           read.zip(expected).filter { (twoTracks, oneTrack) ->
             abs(twoTracks.frames - oneTrack.frames) >

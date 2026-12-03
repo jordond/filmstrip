@@ -37,7 +37,7 @@ class UnreadableSourceAndroidMediaTest {
       assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
       writeAsShell(shellPath, PrimedAudio.mp4())
 
-      val result = PlatformProber().probe(MediaSource.of(shellPath))
+      val result = PlatformProber().probe(MediaSource.ofPath(shellPath))
 
       when (result) {
         is ProbeResult.Success -> {
@@ -45,7 +45,7 @@ class UnreadableSourceAndroidMediaTest {
         }
         is ProbeResult.Failure -> {
           val error = result.error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
-          error.source shouldBe MediaSource.of(shellPath).describe()
+          error.source shouldBe MediaSource.ofPath(shellPath).describe()
           error.message shouldStartWith NO_READABLE_TRACK
         }
       }
@@ -56,7 +56,7 @@ class UnreadableSourceAndroidMediaTest {
     runTest {
       cached.writeBytes(PrimedAudio.mp4())
 
-      val result = PlatformProber().probe(MediaSource.of(cached.path))
+      val result = PlatformProber().probe(MediaSource.ofPath(cached.path))
 
       result
         .shouldBeInstanceOf<ProbeResult.Success>()

@@ -118,7 +118,7 @@ class BrowserKenBurnsMediaTest {
 
   private suspend fun single(effects: List<EffectSpec>): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(rampClip()), effects = effects)))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(rampClip()), effects = effects)))),
       audio = AudioSpec.Remove,
     )
 

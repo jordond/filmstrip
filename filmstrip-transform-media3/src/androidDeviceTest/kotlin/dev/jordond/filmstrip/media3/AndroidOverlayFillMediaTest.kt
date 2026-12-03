@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -112,7 +113,7 @@ class AndroidOverlayFillMediaTest {
     runTest(timeout = TIMEOUT) {
       val source = probe.fixture()
       val stripped = Composition(listOf(Track(listOf(Clip(source)))), audio = AudioSpec.AudioOnly)
-      val soundOnly = MediaSource.of(probe.export(stripped).path)
+      val soundOnly = MediaSource.ofPath(probe.export(stripped).path)
       val mark = probe.watermark(Corner.BottomEnd)
       val plain = probe.frame(probe.export(between(source, soundOnly, emptyList())), BETWEEN)
       val marked = probe.frame(probe.export(between(source, soundOnly, listOf(mark))), BETWEEN)
@@ -174,7 +175,7 @@ class AndroidOverlayFillMediaTest {
     }
 
   private fun barMark(opacity: Float = 1f) =
-    ImageOverlay(ImageSource.of(badgeFile(probe.context).path), Corner.TopStart, BAR_MARGIN, BAR_SCALE, opacity)
+    ImageOverlay(ImageSource.ofPath(badgeFile(probe.context).path), Corner.TopStart, BAR_MARGIN, BAR_SCALE, opacity)
 
   private fun squareCrop(): EffectSpec = Crop(AspectRatio.Square, fit = Fit.Contain)
 
@@ -212,9 +213,9 @@ class AndroidOverlayFillMediaTest {
   private fun Region.mirrored() = Region(1f - right, top, 1f - left, bottom)
 
   private companion object {
-    const val FILL_ARGB = 0xFF4000C0.toInt()
+    val FILL_ARGB = ArgbColor(0xFF4000C0)
     val FILL = Fill.Solid(FILL_ARGB)
-    val FILL_RGB = Triple(Color.red(FILL_ARGB), Color.green(FILL_ARGB), Color.blue(FILL_ARGB))
+    val FILL_RGB = Triple(Color.red(FILL_ARGB.argb), Color.green(FILL_ARGB.argb), Color.blue(FILL_ARGB.argb))
     const val FILL_TOLERANCE = 40
 
     const val BAR_MARGIN = 0.02f

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -119,16 +120,16 @@ internal fun gradeNodes(transfer: HdrTransfer?): List<FilterNode> {
 }
 
 internal fun hdrPaintCodes(
-  argb: Int,
+  color: ArgbColor,
   transfer: HdrTransfer,
-): IntArray = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(argb)))
+): IntArray = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
 
 internal fun hdrPaintNodes(
-  argb: Int,
+  color: ArgbColor,
   transfer: HdrTransfer,
 ): List<FilterNode> {
-  val (luma, cb, cr) = hdrPaintCodes(argb, transfer)
-  val alpha = argb ushr ALPHA_SHIFT
+  val (luma, cb, cr) = hdrPaintCodes(color, transfer)
+  val alpha = color.alpha
   val paint =
     if (alpha == OPAQUE_ALPHA) {
       listOf(
@@ -170,5 +171,4 @@ private const val HDR_PAINT_FORMAT = "yuv420p10le"
 private const val HDR_PAINT_ALPHA_FORMAT = "yuva420p16le"
 private const val SIXTEEN_BIT_SHIFT = 6
 private const val EIGHT_TO_SIXTEEN_BIT = 257
-private const val ALPHA_SHIFT = 24
 private const val OPAQUE_ALPHA = 0xFF

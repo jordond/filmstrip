@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.geometry
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -15,6 +16,7 @@ import dev.jordond.filmstrip.geometry.Fit
  * rounding is reported as a `ResolutionClamped` adjustment.
  * @property fit How the frame is fitted to [heightPx].
  */
+@Immutable
 @Poko
 public class Scale(
   public val heightPx: Int,

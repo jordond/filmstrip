@@ -82,7 +82,7 @@ class WebThumbnailContractMediaTest {
       try {
         val frame = thumbnail.frame()
         val rect = badge.placedOn(frame.size, BADGE_SIZE).rectOn(frame.size)
-        assertReads(Rgb.of(BADGE_COLOR), frame.around(rect), "the badge at ${thumbnail.presentationTime}")
+        assertReads(Rgb.of(BADGE_COLOR.argb), frame.around(rect), "the badge at ${thumbnail.presentationTime}")
       } finally {
         thumbnail.image.close()
       }
@@ -163,9 +163,9 @@ class WebThumbnailContractMediaTest {
     frame.size shouldBe FIXTURE_FRAME
     val rect = badge.placedOn(frame.size, BADGE_SIZE).rectOn(frame.size)
     val mirrored = NormalizedRect(1f - rect.right, rect.top, 1f - rect.left, rect.bottom)
-    assertReads(Rgb.of(BADGE_COLOR), frame.around(rect), "$what, the badge")
-    assertReads(Rgb.of(GAP_FILL), frame.around(mirrored), "$what, the fill across from the badge")
-    assertReads(Rgb.of(GAP_FILL), frame.around(CENTRE), "$what, the fill in the middle")
+    assertReads(Rgb.of(BADGE_COLOR.argb), frame.around(rect), "$what, the badge")
+    assertReads(Rgb.of(GAP_FILL.argb), frame.around(mirrored), "$what, the fill across from the badge")
+    assertReads(Rgb.of(GAP_FILL.argb), frame.around(CENTRE), "$what, the fill in the middle")
   }
 
   private suspend fun readback(
@@ -208,7 +208,7 @@ class WebThumbnailContractMediaTest {
 
     val IN_GAP = 400.milliseconds
 
-    const val GAP_FILL = AuthoredColors.MID_GREY
+    val GAP_FILL = AuthoredColors.MID_GREY
 
     val CENTRE = NormalizedRect(0.45f, 0.45f, 0.55f, 0.55f)
   }

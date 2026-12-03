@@ -40,7 +40,7 @@ internal fun resolvedClip(
   source: String = "clip.mp4",
 ): ResolvedClip =
   ResolvedClip(
-    source = MediaSource.of(source),
+    source = MediaSource.ofPath(source),
     info =
       MediaInfo(
         duration = length + 1.seconds,

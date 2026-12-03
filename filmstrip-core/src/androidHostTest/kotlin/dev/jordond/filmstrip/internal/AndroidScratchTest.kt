@@ -62,24 +62,24 @@ class AndroidScratchTest {
 
   @Test
   fun `a source names its file from its hint`() {
-    val hinted = AndroidScratch.fileFor(context, MediaSource.Bytes(PNG, FormatHint.Mov))
+    val hinted = AndroidScratch.fileFor(context, MediaSource.ofOwnedBytes(PNG, FormatHint.Mov))
 
     hinted.extension shouldBe containerExtensionOf(PNG, FormatHint.Mov)
   }
 
   @Test
   fun `an unhinted source lands under the name the shared function gives it`() {
-    val unhinted = AndroidScratch.fileFor(context, MediaSource.Bytes(PNG))
+    val unhinted = AndroidScratch.fileFor(context, MediaSource.ofOwnedBytes(PNG))
 
     unhinted.extension shouldBe containerExtensionOf(PNG)
   }
 
   @Test
   fun `a source probed and then lowered lands on one file`() {
-    val source = MediaSource.Bytes(PNG, FormatHint.Mp4)
+    val source = MediaSource.ofOwnedBytes(PNG, FormatHint.Mp4)
 
     val probed = AndroidScratch.fileFor(context, source)
-    val lowered = AndroidScratch.fileFor(context, MediaSource.Bytes(PNG.copyOf(), FormatHint.Mp4))
+    val lowered = AndroidScratch.fileFor(context, MediaSource.ofOwnedBytes(PNG.copyOf(), FormatHint.Mp4))
 
     lowered shouldBe probed
   }

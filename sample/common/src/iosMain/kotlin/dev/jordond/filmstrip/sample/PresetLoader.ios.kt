@@ -31,7 +31,7 @@ public actual suspend fun loadPreset(preset: SamplePreset): MediaSource {
     }
   }
 
-  return MediaSource.of(path)
+  return MediaSource.ofPath(path)
 }
 
 private suspend fun download(

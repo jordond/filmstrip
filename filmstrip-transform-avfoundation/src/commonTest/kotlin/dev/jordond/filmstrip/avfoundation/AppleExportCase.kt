@@ -56,7 +56,7 @@ abstract class AppleExportCase {
         }
       }
 
-      val statuses = filmstrip.export(composition, spec, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, spec, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>().info

@@ -92,7 +92,8 @@ class AudioDecodeCloseMediaTest {
     open: () -> MediabunnyIterator<WrappedAudioBuffer>,
   ): AudioBuffer? = BrowserAudioMix.decode(track, 0.0, SPAN_SECONDS, OfflineAudioContext(1, FRAMES, RATE), open)
 
-  private suspend fun opened(): SourceReader = SourceReader.of(MediaSource.Bytes(makeClipWithAudio())).shouldNotBeNull()
+  private suspend fun opened(): SourceReader =
+    SourceReader.of(MediaSource.ofBytes(makeClipWithAudio())).shouldNotBeNull()
 
   private companion object {
     const val SPAN_SECONDS = 0.2

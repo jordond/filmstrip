@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.TimeRange
@@ -42,6 +43,7 @@ import kotlin.time.Duration
  * cells, one frame each, and the overlay draws one cell at a time. [scale] is the width of a cell, and the height
  * follows the cell's aspect.
  */
+@Immutable
 @Poko
 public class ImageOverlay(
   public val image: ImageSource,
@@ -100,23 +102,23 @@ public fun EffectsBuilder.imageOverlay(
 ): EffectsBuilder = add(ImageOverlay(image, corner, margin, scale, opacity, visibleDuring, animation, sheet))
 
 /**
- * Composite [image] into [corner], visible only during [at].
+ * Composite [image] into [corner], visible only during [visibleDuring], written `2.seconds..<8.seconds`.
  *
  * Sized and inset the same way as the overload that takes a [TimeRange], and a [sheet] is drawn the same way.
  */
 public fun EffectsBuilder.imageOverlay(
   image: ImageSource,
   corner: Corner,
-  at: ClosedRange<Duration>,
+  visibleDuring: OpenEndRange<Duration>,
   margin: Float = ImageOverlay.DEFAULT_MARGIN,
   scale: Float = ImageOverlay.DEFAULT_SCALE,
   opacity: Float = 1f,
   animation: OverlayAnimation? = null,
   sheet: SpriteSheet? = null,
-): EffectsBuilder = add(ImageOverlay(image, corner, margin, scale, opacity, TimeRange(at), animation, sheet))
+): EffectsBuilder = add(ImageOverlay(image, corner, margin, scale, opacity, TimeRange(visibleDuring), animation, sheet))
 
 /**
- * Composite [image] with its centre on [at], sized as a fraction of the frame it is drawn on.
+ * Composite [image] with its centre on [center], sized as a fraction of the frame it is drawn on.
  *
  * That frame is the clip's frame when this is called on a clip, and the output frame when it is called on the
  * composition. A point near an edge leaves the overlay hanging off it, and on Android a point past an edge is held on
@@ -124,29 +126,30 @@ public fun EffectsBuilder.imageOverlay(
  */
 public fun EffectsBuilder.imageOverlay(
   image: ImageSource,
-  at: Anchor,
+  center: Anchor,
   scale: Float = ImageOverlay.DEFAULT_SCALE,
   opacity: Float = 1f,
   visibleDuring: TimeRange? = null,
   animation: OverlayAnimation? = null,
   sheet: SpriteSheet? = null,
-): EffectsBuilder = add(ImageOverlay(image, OverlayPosition.At(at), scale, opacity, visibleDuring, animation, sheet))
+): EffectsBuilder =
+  add(ImageOverlay(image, OverlayPosition.Centered(center), scale, opacity, visibleDuring, animation, sheet))
 
 /**
- * Composite [image] with its centre on [at], visible only during [during].
+ * Composite [image] with its centre on [center], visible only during [visibleDuring], written `2.seconds..<8.seconds`.
  *
  * Sized and placed the same way as the overload that takes a [TimeRange], and a [sheet] is drawn the same way.
  */
 public fun EffectsBuilder.imageOverlay(
   image: ImageSource,
-  at: Anchor,
-  during: ClosedRange<Duration>,
+  center: Anchor,
+  visibleDuring: OpenEndRange<Duration>,
   scale: Float = ImageOverlay.DEFAULT_SCALE,
   opacity: Float = 1f,
   animation: OverlayAnimation? = null,
   sheet: SpriteSheet? = null,
 ): EffectsBuilder =
-  add(ImageOverlay(image, OverlayPosition.At(at), scale, opacity, TimeRange(during), animation, sheet))
+  add(ImageOverlay(image, OverlayPosition.Centered(center), scale, opacity, TimeRange(visibleDuring), animation, sheet))
 
 /**
  * Resolves this overlay against the frame it is composited onto.
@@ -156,8 +159,8 @@ public fun EffectsBuilder.imageOverlay(
  *
  * An [OverlayPosition.Corner] inset is measured off the frame's shorter side, so the same margin reads as the same
  * distance from the edge in portrait and in landscape. A margin large enough to carry the overlay past the middle of
- * the frame is held at the middle rather than allowed to cross to the far side. An [OverlayPosition.At] brings the
- * overlay's centre to its point as given.
+ * the frame is held at the middle rather than allowed to cross to the far side. An [OverlayPosition.Centered] brings
+ * the overlay's centre to its point as given.
  *
  * @param frame The frame the overlay is drawn on, in pixels.
  * @param image The pixel size of what is drawn, which is one cell for an overlay with a sheet.
@@ -180,7 +183,7 @@ public fun ImageOverlay.placedOn(
         frameAnchor = position.corner.inset(inset.fractionOf(frame.width), inset.fractionOf(frame.height)),
       )
     }
-    is OverlayPosition.At -> {
+    is OverlayPosition.Centered -> {
       OverlayPlacement(size, overlayAnchor = Anchor.Center, frameAnchor = position.center)
     }
   }

@@ -182,7 +182,7 @@ internal fun Vignette.toStep(limit: String? = spatialKernelLimit()): EffectResol
         val kernel = KERNELS[VIGNETTE_KERNEL] as? CIColorKernel ?: error(SPATIAL_KERNEL_LIMIT)
         val extent = image.extent
         val box = extent.useContents { CIVector.vectorWithX(origin.x, Y = origin.y, Z = size.width, W = size.height) }
-        val shape = CIVector.vectorWithX(strength.toDouble(), Y = radius.toDouble(), Z = softness.toDouble())
+        val shape = CIVector.vectorWithX(intensity.toDouble(), Y = radius.toDouble(), Z = softness.toDouble())
         image.inSignalOf(frame.attributes.hdrTransfer, frame.attributes.colorSpace) { signal ->
           kernel.applyWithExtent(extent, arguments = listOf(signal, box, shape)) ?: error(SPATIAL_KERNEL_LIMIT)
         }

@@ -50,7 +50,7 @@ class AndroidAuthoredColorMediaTest {
       COLORS.forEach { argb ->
         val written = written(letterboxed(source, Fill.Solid(argb)))
 
-        BAR_COLUMNS.forEach { x -> written.assertReads(argb, x, barMiddle, "the fill in the bar at $x") }
+        BAR_COLUMNS.forEach { x -> written.assertReads(argb.argb, x, barMiddle, "the fill in the bar at $x") }
       }
     }
 
@@ -67,7 +67,7 @@ class AndroidAuthoredColorMediaTest {
       COLORS.forEach { argb ->
         val written = written(letterboxed(source, Fill.Solid(argb)), hevc)
 
-        written.assertReads(argb, BAR_COLUMNS[1], barMiddle, "the HEVC fill in the bar")
+        written.assertReads(argb.argb, BAR_COLUMNS[1], barMiddle, "the HEVC fill in the bar")
       }
     }
 
@@ -77,12 +77,18 @@ class AndroidAuthoredColorMediaTest {
       val source = probe.fixture()
 
       COLORS.forEach { argb ->
-        val swatch = ImageOverlay(ImageSource.of(swatchFile(argb).path), Corner.BottomEnd, scale = SWATCH_SCALE)
+        val swatch =
+          ImageOverlay(ImageSource.ofPath(swatchFile(argb.argb).path), Corner.BottomEnd, scale = SWATCH_SCALE)
         val written = written(plain(source, swatch))
         val frameSize = written.codes.size
         val rect = swatch.placedOn(frameSize, SWATCH).rectOn(frameSize)
 
-        written.assertReads(argb, (rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f, "the overlay image")
+        written.assertReads(
+          argb.argb,
+          (rect.left + rect.right) / 2f,
+          (rect.top + rect.bottom) / 2f,
+          "the overlay image",
+        )
       }
     }
 
@@ -100,7 +106,7 @@ class AndroidAuthoredColorMediaTest {
           )
         val written = written(plain(source, caption))
 
-        written.assertReads(argb, caption.anchor.x, caption.anchor.y, "the text plate")
+        written.assertReads(argb.argb, caption.anchor.x, caption.anchor.y, "the text plate")
       }
     }
 

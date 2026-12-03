@@ -222,7 +222,7 @@ internal class WriterSessionRig(
   }
 
   private suspend fun composition(): AvComposition {
-    val source = MediaSource.of(fixture(CLIP))
+    val source = MediaSource.ofPath(fixture(CLIP))
     return laidPlan(listOf(laidTrack(TrackContent.AudioAndVideo, 0.seconds, source to 2.seconds)), 2.seconds)
       .toAvComposition()
   }

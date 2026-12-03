@@ -155,9 +155,9 @@ internal fun filtersEdit(
           } else {
             digicam {
               if (settings.ccd) {
-                sharpness = Digicam.Ccd.sharpness
-                noise = Digicam.Ccd.noise
-                clip = Digicam.Ccd.clip
+                sharpness(Digicam.Ccd.sharpness)
+                noise(Digicam.Ccd.noise)
+                clip(Digicam.Ccd.clip)
               }
               if (settings.stamp) stamp()
             }
@@ -170,32 +170,31 @@ internal fun filtersEdit(
 private fun EffectsBuilder.tapeEffects(settings: FilterSettings) {
   val display = settings.camcorder
   val shared: TapeLookBuilder.() -> Unit = {
-    intensity = settings.intensity()
-    tracking =
-      when (settings.tracking) {
-        TrackingMode.Events -> events { snow = settings.snow }
-        TrackingMode.Rolling -> rolling { snow = settings.snow }
-        TrackingMode.Off -> Tracking.Off
-      }
+    intensity(settings.intensity())
+    when (settings.tracking) {
+      TrackingMode.Events -> events { snow(settings.snow) }
+      TrackingMode.Rolling -> rolling { snow(settings.snow) }
+      TrackingMode.Off -> tracking(Tracking.Off)
+    }
     if (settings.settle) settle(from = 1f, over = SETTLE_OVER)
     if (display.shown && display.mode == CamcorderMode.OnTape) camcorder { display.addTo(this) }
   }
   when (settings.format) {
     TapeFormat.Vhs -> {
       vhs {
-        tape = settings.tape
+        tape(settings.tape)
         shared()
       }
     }
     TapeFormat.Betamax -> {
       betamax {
-        tape = settings.beta
+        tape(settings.beta)
         shared()
       }
     }
     TapeFormat.Hi8 -> {
       hi8 {
-        tape = settings.hi8
+        tape(settings.hi8)
         shared()
       }
     }
@@ -302,7 +301,7 @@ private fun tapeCode(settings: FilterSettings): List<List<CodePart>> {
     buildList {
       if (intensity != FilterSettings.FULL) add(settingCode("intensity", floatLiteral(intensity)))
       speedCode(settings)?.let { add(settingCode("tape", it)) }
-      trackingCode(settings)?.let { add(settingCode("tracking", it)) }
+      trackingCode(settings)?.let { add(it) }
       if (settings.settle) add(listOf(CodePart("    settle(from = 1f, over = 3.seconds)", CodeKind.Call)))
       if (display.shown && display.mode == CamcorderMode.OnTape) addAll(camcorderCode(display, "    "))
     }
@@ -332,19 +331,20 @@ private fun speedName(settings: FilterSettings): String =
     TapeFormat.Hi8 -> settings.hi8.name
   }
 
-private fun trackingCode(settings: FilterSettings): String? {
-  val snow = if (settings.snow == Tracking.DEFAULT_SNOW) null else " { snow = ${floatLiteral(settings.snow)} }"
+private fun trackingCode(settings: FilterSettings): List<CodePart>? {
+  val snow = if (settings.snow == Tracking.DEFAULT_SNOW) null else " { snow(${floatLiteral(settings.snow)}) }"
   return when (settings.tracking) {
-    TrackingMode.Events -> snow?.let { "events$it" }
-    TrackingMode.Rolling -> "rolling${snow ?: "()"}"
-    TrackingMode.Off -> "Tracking.Off"
+    TrackingMode.Events -> snow?.let { listOf(CodePart("    events$it", CodeKind.Call)) }
+    TrackingMode.Rolling -> listOf(CodePart("    rolling${snow ?: "()"}", CodeKind.Call))
+    TrackingMode.Off -> settingCode("tracking", "Tracking.Off")
   }
 }
 
 private fun settingCode(
   name: String,
   value: String,
-): List<CodePart> = listOf(CodePart("    $name = ", CodeKind.Call), CodePart(value, CodeKind.Value))
+): List<CodePart> =
+  listOf(CodePart("    $name(", CodeKind.Call), CodePart(value, CodeKind.Value), CodePart(")", CodeKind.Call))
 
 private fun camcorderCode(
   display: CamcorderSettings,

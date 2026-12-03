@@ -19,7 +19,7 @@ class BrowserExportSmokeTest {
       val bytes = makeClip()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
           audio = AudioSpec.Remove,
         )
       val success = exportOf(composition)

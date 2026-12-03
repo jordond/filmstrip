@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.BT2020_LUMA_B
 import dev.jordond.filmstrip.color.BT2020_LUMA_G
 import dev.jordond.filmstrip.color.BT2020_LUMA_R
@@ -25,7 +26,7 @@ class AppleHdrFillCoreImageHardwareTest {
   fun `core image reads an hlg fill bright by what its display mapping gives`() =
     runTest(timeout = TIMEOUT) {
       if (isSimulator()) {
-        val off = filmstrip.exportedFrame(HdrTransfer.Hlg, MID_BLUE).lightOff(MID_BLUE)
+        val off = filmstrip.exportedFrame(HdrTransfer.Hlg, ArgbColor(MID_BLUE)).lightOff(ArgbColor(MID_BLUE))
         withClue("Core Image's HLG decode read the bar off by $off") {
           off.all { it in IOS_SIMULATOR_CORE_IMAGE_HLG_DRIFT }.shouldBeTrue()
         }
@@ -33,8 +34,8 @@ class AppleHdrFillCoreImageHardwareTest {
       }
 
       for (color in listOf(MID_BLUE, MID_RED, MID_GREEN)) {
-        val off = filmstrip.exportedFrame(HdrTransfer.Hlg, color).lightOff(color)
-        val drift = coreImageHlgDrift(color)
+        val off = filmstrip.exportedFrame(HdrTransfer.Hlg, ArgbColor(color)).lightOff(ArgbColor(color))
+        val drift = coreImageHlgDrift(ArgbColor(color))
 
         withClue("Core Image's HLG decode read the bar of ${color.toUInt().toString(HEX)} off by $off") {
           off.forEach { it shouldBe (drift plusOrMinus ENCODE_TOLERANCE) }
@@ -42,7 +43,7 @@ class AppleHdrFillCoreImageHardwareTest {
       }
     }
 
-  private fun coreImageHlgDrift(color: Int): Float {
+  private fun coreImageHlgDrift(color: ArgbColor): Float {
     val nits = authoredHdrNits(color)
     val scene = hlgSceneFromNits(DoubleArray(3) { nits[it].toDouble() })
     val luminance = BT2020_LUMA_R * scene[0] + BT2020_LUMA_G * scene[1] + BT2020_LUMA_B * scene[2]

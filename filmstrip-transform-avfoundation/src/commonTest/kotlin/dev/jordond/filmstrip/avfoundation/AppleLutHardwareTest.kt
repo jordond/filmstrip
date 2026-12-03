@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -131,7 +132,7 @@ class AppleLutHardwareTest {
   @Test
   fun aToneMappedExportReadsLikeTheTable() =
     runTest(timeout = TIMEOUT) {
-      val clip = Clip(MediaSource.of(hdrFixture(HdrTransfer.Pq)))
+      val clip = Clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq)))
       val plain = export(Composition(listOf(Track(listOf(clip)))), "hdr-plain", TONE_MAP)
       val looked = export(Composition(listOf(Track(listOf(clip))), listOf(Lut(table))), "hdr-lut", TONE_MAP)
 
@@ -154,7 +155,7 @@ class AppleLutHardwareTest {
   fun anHdrSourceIsToneMappedAndReportedUnderALut() =
     runTest(timeout = TIMEOUT) {
       val edit =
-        Composition(listOf(Track(listOf(Clip(MediaSource.of(hdrFixture(HdrTransfer.Pq)))))), listOf(Lut(table)))
+        Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq)))))), listOf(Lut(table)))
 
       val verdict = filmstrip.plan(edit, ExportSpec(heightPx = HDR_HEIGHT)).shouldBeInstanceOf<Verdict.Degraded>()
 
@@ -205,7 +206,7 @@ class AppleLutHardwareTest {
     withContext(
       Dispatchers.Default,
     ) { writeTaggedBars(path, FRAMES, primaries, matrix, listOf(Triple(MID, MID, MID))) }
-    return MediaSource.of(path)
+    return MediaSource.ofPath(path)
   }
 
   private suspend fun export(
@@ -216,7 +217,7 @@ class AppleLutHardwareTest {
     val path = TestScratch.directory + "filmstrip-lut-$name.mp4"
     remove(path)
     val status =
-      withContext(Dispatchers.Default) { filmstrip.export(edit, spec, MediaSink.of(path)).toList().last() }
+      withContext(Dispatchers.Default) { filmstrip.export(edit, spec, MediaSink.ofPath(path)).toList().last() }
     status.shouldBeInstanceOf<ExportStatus.Success>()
     return path
   }
@@ -251,7 +252,7 @@ class AppleLutHardwareTest {
     const val FRAMES = 15
     const val CENTRE = 0.5f
     const val BAR_FX = 0.1f
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
     const val MID = 120
     const val MAX_CODE = 255f
     const val HDR_HEIGHT = 720

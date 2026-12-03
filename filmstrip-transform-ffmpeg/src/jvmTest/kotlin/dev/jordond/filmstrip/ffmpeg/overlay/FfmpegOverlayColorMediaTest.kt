@@ -101,7 +101,7 @@ class FfmpegOverlayColorMediaTest {
       val overlay = ImageOverlay(ImageSource.ofBytes(png), Corner.TopStart)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.of(fixture.landscape.absolutePath))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(fixture.landscape.absolutePath))))),
           effects = listOf(overlay),
         )
       val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()

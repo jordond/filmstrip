@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.BlurPlan
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.color.hlgNitsFromScene
@@ -77,7 +78,7 @@ class BrowserSpatialMediaTest {
   fun aBlurAcrossAHorizontalEdgeMatchesTheSharedPlan() =
     runTest {
       val source =
-        MediaSource.Bytes(
+        MediaSource.ofBytes(
           makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _, y ->
             if (y <
               HEIGHT / 2
@@ -110,7 +111,7 @@ class BrowserSpatialMediaTest {
       val picture = DoubleArray(width * height) { plain.redAt(middle + it % width) / MAX_CODE }
 
       val reference = blurPlane(picture, alpha, width, height, MID_SIGMA.toDouble())
-      val fillRed = (FILL_ARGB shr RED_SHIFT and BYTE_MASK).toDouble()
+      val fillRed = FILL_ARGB.red.toDouble()
       var worst = 0.0
       for (index in reference.indices) {
         val expected = if (alpha[index] == 1.0) reference[index] * MAX_CODE else fillRed
@@ -139,7 +140,7 @@ class BrowserSpatialMediaTest {
   @Test
   fun aVignetteAtPreviewHeightFollowsTheSharedGain() =
     runTest {
-      val source = MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Grey })
+      val source = MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Grey })
 
       assertVignette(source, VIGNETTE_POINTS, onClip = true, contained = false, heightPx = HEIGHT / 2)
     }
@@ -147,7 +148,7 @@ class BrowserSpatialMediaTest {
   @Test
   fun aVignetteFollowsTheSharedGainAlongItsRamp() =
     runTest {
-      val source = MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Grey })
+      val source = MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Grey })
 
       assertVignette(source, VIGNETTE_POINTS, onClip = true, contained = false)
     }
@@ -155,7 +156,7 @@ class BrowserSpatialMediaTest {
   @Test
   fun aClipVignetteOnAContainedClipSpansTheClipsOwnFrame() =
     runTest {
-      val source = MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Grey })
+      val source = MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Grey })
 
       assertVignette(source, CONTAINED_POINTS, onClip = true, contained = true)
     }
@@ -163,7 +164,7 @@ class BrowserSpatialMediaTest {
   @Test
   fun aCompositionVignetteOnAContainedClipSpansTheLayout() =
     runTest {
-      val source = MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Grey })
+      val source = MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Grey })
 
       assertVignette(source, CONTAINED_POINTS, onClip = false, contained = true)
     }
@@ -177,7 +178,7 @@ class BrowserSpatialMediaTest {
   @Test
   fun aClipOverlayStaysSharpOverTheBlur() =
     runTest {
-      val source = MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Black })
+      val source = MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> Rgb.Black })
       val overlay =
         ImageOverlay(ImageSource.ofBytes(OverlayPixels.pngOf(Size(4, 4), OVERLAY_ARGB)), Corner.TopStart, 0f, 0.25f)
       val sharp = frameOf(listOf(Clip(source, effects = listOf(overlay))))
@@ -218,7 +219,7 @@ class BrowserSpatialMediaTest {
           ((x * width).toInt() + 0.5) / width,
           (((y * height).toInt() + 0.5) / height - top) / band,
           width / (height * band),
-          vignette.strength.toDouble(),
+          vignette.intensity.toDouble(),
           vignette.radius.toDouble(),
           vignette.softness.toDouble(),
         )
@@ -237,7 +238,7 @@ class BrowserSpatialMediaTest {
     val bytes = makeHdrClip(transfer, width = HDR_SIDE, height = HDR_SIDE) { KEPT_NITS }
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(vignette))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = listOf(vignette))))),
         audio = AudioSpec.Remove,
       )
     val spec =
@@ -251,7 +252,7 @@ class BrowserSpatialMediaTest {
         ((x * frame.width).toInt() + 0.5) / frame.width,
         ((y * frame.height).toInt() + 0.5) / frame.height,
         frame.width.toDouble() / frame.height,
-        vignette.strength.toDouble(),
+        vignette.intensity.toDouble(),
         vignette.radius.toDouble(),
         vignette.softness.toDouble(),
       ).toFloat()
@@ -299,7 +300,7 @@ class BrowserSpatialMediaTest {
     if (!webCodecsFilmstrip().encodesHdr()) return
 
     val source =
-      MediaSource.Bytes(
+      MediaSource.ofBytes(
         makeHdrClip(transfer, width = HDR_SIDE, height = HDR_SIDE) { y ->
           if (y <
             HDR_SIDE / 2
@@ -374,7 +375,7 @@ class BrowserSpatialMediaTest {
     }
 
   private suspend fun verticalEdge(): MediaSource =
-    MediaSource.Bytes(
+    MediaSource.ofBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ -> if (x < WIDTH / 2) LIGHT else DARK },
     )
 
@@ -418,8 +419,7 @@ class BrowserSpatialMediaTest {
     const val FRAME_RATE = 30
     const val MIDDLE_SLOT = 6L
     const val OVERLAY_ARGB = 0xFFF0F0F0.toInt()
-    const val FILL_ARGB = 0xFF3080C0.toInt()
-    const val RED_SHIFT = 16
+    val FILL_ARGB = ArgbColor(0xFF3080C0)
     const val MID_SIGMA = 0.05f
     const val UNEVEN_SIGMA = 0.07f
     const val MAX_CODE = 255.0

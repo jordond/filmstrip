@@ -124,7 +124,7 @@ class OverlaySpriteSheetGraphTest {
 
   @Test
   fun `a window cuts the sheet from where it opens`() {
-    val window = 500.milliseconds..1500.milliseconds
+    val window = 500.milliseconds..<1500.milliseconds
     val spec =
       ImageOverlay(
         ImageSource.ofBytes(SpriteSheets.png()),

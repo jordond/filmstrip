@@ -204,7 +204,7 @@ class EffectAnimatedOverlayLoweringTest : EffectLoweringCase() {
   @Test
   fun `refuses an animated overlay it cannot measure`() {
     val spec =
-      ImageOverlay(ImageSource.of("/no/such/logo.png"), Corner.TopStart, animation = fade(inDuration = 1.seconds))
+      ImageOverlay(ImageSource.ofPath("/no/such/logo.png"), Corner.TopStart, animation = fade(inDuration = 1.seconds))
 
     val resolution = resolver.resolve(spec, capabilities(), attributes(Size(640, 360)))
 

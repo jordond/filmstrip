@@ -71,7 +71,7 @@ class BrowserToneMapMediaTest {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
 
       val hdr = patchClip(HdrTransfer.Pq, PQ_PATCHES)
-      val sdr = MediaSource.Bytes(makeClip { _, _ -> Rgb.Green })
+      val sdr = MediaSource.ofBytes(makeClip { _, _ -> Rgb.Green })
       val composition =
         Composition(tracks = listOf(Track(listOf(Clip(hdr), Clip(sdr)))), audio = AudioSpec.Remove)
       val success = exportOf(composition, MediaSink.Uri(""), AUTO)
@@ -221,7 +221,7 @@ class BrowserToneMapMediaTest {
     patches: List<FloatArray>,
     scale: Int = 1,
   ): MediaSource =
-    MediaSource.Bytes(
+    MediaSource.ofBytes(
       makeHdrClip(
         transfer,
         width = PATCH_WIDTH * scale,

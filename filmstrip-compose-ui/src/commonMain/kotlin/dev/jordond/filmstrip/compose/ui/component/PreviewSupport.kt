@@ -25,7 +25,10 @@ internal val PreviewScale: TimelineScale = TimelineScale(PreviewDuration, pixels
 
 internal fun previewComposition(): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of("preview.mp4"), TimeRange.of(Duration.ZERO, PreviewDuration))))),
+    tracks =
+      listOf(
+        Track(listOf(Clip(MediaSource.ofPath("preview.mp4"), TimeRange.of(Duration.ZERO, PreviewDuration)))),
+      ),
   )
 
 @Composable

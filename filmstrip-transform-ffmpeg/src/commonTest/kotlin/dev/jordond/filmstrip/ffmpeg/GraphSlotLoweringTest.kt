@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
@@ -160,7 +161,7 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
 
   @Test
   fun `a looping solid splits one generated input`() {
-    val solid = MediaSource.Solid(0xFF308020.toInt(), 1.seconds)
+    val solid = MediaSource.Solid(ArgbColor(0xFF308020), 1.seconds)
     val passes =
       passesCovering(listOf(1.seconds), 3.seconds).map { pass ->
         loopedClip(Duration.ZERO, pass.length, pass.offset, pass.index, source = solid)

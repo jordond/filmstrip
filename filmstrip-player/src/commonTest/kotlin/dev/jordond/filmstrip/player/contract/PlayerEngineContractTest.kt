@@ -34,7 +34,7 @@ abstract class PlayerEngineContractTest {
   protected abstract val bytesFixture: Composition
 
   protected open val unreadableFixture: Composition
-    get() = Composition(tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(ByteArray(UNREADABLE_BYTES)))))))
+    get() = Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(ByteArray(UNREADABLE_BYTES)))))))
 
   protected abstract fun createFailingItem(scope: CoroutineScope): FailingItem
 

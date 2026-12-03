@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HLG_NOMINAL_PEAK_NITS
 import dev.jordond.filmstrip.color.PQ_PEAK_NITS
 import dev.jordond.filmstrip.color.authoredHdrNits
@@ -21,7 +22,7 @@ class HdrExpressionsTest {
   fun `a color's light encodes onto the signal core writes it at`() {
     for (transfer in HdrTransfer.entries) {
       for (color in COLORS) {
-        val nits = authoredHdrNits(color)
+        val nits = authoredHdrNits(ArgbColor(color))
         val peak = peakOf(transfer)
         val signal = encode(transfer, FloatArray(3) { nits[it] / peak })
 

@@ -134,7 +134,7 @@ internal val CLIP_LENGTH: Duration = 4.seconds
 
 internal fun testComposition(path: String): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of(path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
   )
 
 internal fun filmstripWith(engine: PlayerEngine): Filmstrip =

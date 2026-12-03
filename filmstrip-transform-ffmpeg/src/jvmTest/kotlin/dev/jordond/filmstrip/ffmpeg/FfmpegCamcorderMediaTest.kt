@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -177,7 +178,7 @@ class FfmpegCamcorderMediaTest {
       val lit =
         (0 until LARGE_HEIGHT)
           .flatMap { y -> (0 until LARGE_WIDTH).map { x -> raster.argbAt(x, y) } }
-          .filter { it != CLEAR && it != OPAQUE_BLACK }
+          .filter { it != CLEAR && it != OPAQUE_BLACK.argb }
           .distinct()
 
       withClue("the raster draws the red dot and white text") { lit.size shouldBe 2 }

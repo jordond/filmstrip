@@ -69,12 +69,12 @@ internal object PlanFixtures {
 
   val EDIT =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.of("planned.mp4"), TimeRange.of(Duration.ZERO, 2.seconds))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("planned.mp4"), TimeRange.of(Duration.ZERO, 2.seconds))))),
     )
   val PARAMETERS_EDIT = Composition(tracks = EDIT.tracks, fill = Fill.Blurred())
   val OTHER_EDIT =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.of("other.mp4"), TimeRange.of(Duration.ZERO, 2.seconds))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("other.mp4"), TimeRange.of(Duration.ZERO, 2.seconds))))),
     )
   val PLAN =
     PreviewPlan(

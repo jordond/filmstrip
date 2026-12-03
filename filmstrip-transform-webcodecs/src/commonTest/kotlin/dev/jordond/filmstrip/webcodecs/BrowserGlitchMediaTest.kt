@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -152,7 +153,7 @@ class BrowserGlitchMediaTest {
   @Test
   fun aClearBarBesideThePictureHoldsTheFillWhereTheSplitReadsPicture() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(HEIGHT, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
+      val square = MediaSource.ofOwnedBytes(makeClip(HEIGHT, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
       val wide = Crop(AspectRatio(WIDTH, HEIGHT), Fit.Contain)
       val params = GlitchParams.of(BURSTING)
 
@@ -216,7 +217,7 @@ class BrowserGlitchMediaTest {
   )
 
   private suspend fun teethClip(): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
         val phase = x % TOOTH_PX
         val code = TOOTH_LOW + minOf(phase, TOOTH_PX - phase) * TOOTH_SLOPE
@@ -225,7 +226,7 @@ class BrowserGlitchMediaTest {
     )
 
   private suspend fun gridClip(): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(tooth(x), tooth(y), tooth(x + y))
       },
@@ -237,7 +238,7 @@ class BrowserGlitchMediaTest {
   }
 
   private suspend fun greyClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -366,7 +367,7 @@ private fun damageOnFrame(
 private const val TOOTH_PX = 32
 private const val TOOTH_LOW = 32
 private const val TOOTH_SLOPE = 12
-private const val BLACK_ARGB = 0xFF000000.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
 private const val SWATCH_CODE = 0x20
 private const val SWATCH_ARGB = 0xFF202020.toInt()
 private const val SWATCH_PX = 64

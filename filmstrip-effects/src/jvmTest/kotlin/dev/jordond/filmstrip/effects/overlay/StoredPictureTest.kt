@@ -239,7 +239,7 @@ class StoredPictureTest {
       val shown = orientedSamples(orientation, OrientedPictures.samples(), OrientedPictures.SIZE)
       withClue("$orientation") { drawn.orientation shouldBe PictureOrientation.Normal }
       withClue("$orientation") { drawn.size shouldBe orientation.orientedSize(OrientedPictures.SIZE) }
-      val bytes = drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+      val bytes = drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
       withClue("$orientation") { argbOf(bytes) shouldBe pictureSrgbCodes(pictureColor(png), shown) }
     }
   }
@@ -287,7 +287,7 @@ class StoredPictureTest {
       }
 
     try {
-      sdrOverlayImage(ImageSource.of(file.path), decoder).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
+      sdrOverlayImage(ImageSource.ofPath(file.path), decoder).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
 
       File(checkNotNull(named)).extension shouldBe "wbmp"
       withClue("the copy outlived the decode") { File(checkNotNull(named)).exists() shouldBe false }
@@ -311,7 +311,7 @@ class StoredPictureTest {
     val drawn =
       sdrOverlayImage(ImageSource.ofBytes(UNREADABLE), decoder, UNREADABLE).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
 
-    val png = drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+    val png = drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
     pictureColor(png).shouldBeNull()
     val read = ImageIO.read(png.inputStream())
     read.raster.dataBuffer.dataType shouldBe DataBuffer.TYPE_USHORT
@@ -323,7 +323,7 @@ class StoredPictureTest {
     for (bytes in listOf(WBMP, gifOf())) {
       val file = File.createTempFile("badge", ".picture").apply { writeBytes(bytes) }
       try {
-        val refused = sdrOverlayImage(ImageSource.of(file.path), null).shouldBeInstanceOf<SdrOverlayImage.Refused>()
+        val refused = sdrOverlayImage(ImageSource.ofPath(file.path), null).shouldBeInstanceOf<SdrOverlayImage.Refused>()
 
         refused.message shouldContain file.path
       } finally {
@@ -339,7 +339,7 @@ class StoredPictureTest {
     val drawn = sdrOverlayImage(ImageSource.ofBytes(gifOf()), decoder).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
 
     decoder.decodes.size shouldBe 1
-    drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldNotBe gifOf()
+    drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldNotBe gifOf()
   }
 
   @Test
@@ -348,7 +348,7 @@ class StoredPictureTest {
 
     val drawn = sdrOverlayImage(ImageSource.ofBytes(bmp), null).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
 
-    drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe bmp
+    drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe bmp
   }
 
   @Test
@@ -358,7 +358,11 @@ class StoredPictureTest {
     val file = File.createTempFile("corrupt", ".png").apply { writeBytes(corrupt) }
     try {
       for (decoder in listOf(null, FakeDecoder(size = null, reason = REASON))) {
-        val refused = sdrOverlayImage(ImageSource.of(file.path), decoder).shouldBeInstanceOf<SdrOverlayImage.Refused>()
+        val refused =
+          sdrOverlayImage(
+            ImageSource.ofPath(file.path),
+            decoder,
+          ).shouldBeInstanceOf<SdrOverlayImage.Refused>()
 
         refused.message shouldContain file.path
       }
@@ -372,7 +376,7 @@ class StoredPictureTest {
     val file = File.createTempFile("huge", ".png")
     try {
       RandomAccessFile(file, "rw").use { it.setLength(PICTURE_PEAK_CEILING + 1) }
-      val spec = ImageOverlay(ImageSource.of(file.path), Corner.TopStart)
+      val spec = ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart)
 
       spec.image.encodedBytes().shouldBeNull()
       val refused =
@@ -390,7 +394,7 @@ class StoredPictureTest {
     try {
       val encoded = ByteArray(32) { it.toByte() }
       file.writeBytes(encoded)
-      val image = ImageSource.of(file.path)
+      val image = ImageSource.ofPath(file.path)
 
       image.encodedRead(encoded.size.toLong()).bytes shouldBe encoded
       image.encodedRead(encoded.size * 2L).bytes shouldBe encoded
@@ -408,7 +412,7 @@ class StoredPictureTest {
     val first = pngOf(rgbOf(TEXELS))
     val second = pngOf(rgbOf(intArrayOf(0xFF102030.toInt())))
     file.writeBytes(first)
-    val image = ImageSource.of(file.path)
+    val image = ImageSource.ofPath(file.path)
     val composition =
       Composition(
         tracks = listOf(Track(emptyList())),

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
@@ -63,7 +64,7 @@ class OverlayCaptureExportMediaTest {
         val output = File.createTempFile("filmstrip-capture", ".mp4").also { it.delete() }
 
         withContext(Dispatchers.Default) {
-          val statuses = filmstrip.export(plan, MediaSink.of(output.path)).toList()
+          val statuses = filmstrip.export(plan, MediaSink.ofPath(output.path)).toList()
           statuses.last().shouldBeInstanceOf<ExportStatus.Success>()
         }
 
@@ -88,7 +89,7 @@ class OverlayCaptureExportMediaTest {
                 .export(
                   EDIT,
                   ExportSpec(),
-                  MediaSink.of(output.path),
+                  MediaSink.ofPath(output.path),
                 ) { size -> overlays.bake(size).also { baked += it } }
                 .toList()
             },
@@ -135,7 +136,7 @@ class OverlayCaptureExportMediaTest {
       frame,
       bounds.raster.left + CORNER_INSET,
       bounds.raster.top + CORNER_INSET,
-      GREY,
+      GREY.argb,
       "inside the raster outside the turned plate",
     )
   }
@@ -190,7 +191,7 @@ class OverlayCaptureExportMediaTest {
     val CANVAS = OverlayCanvas(360.dp)
     val TURNED = OverlayTransform(Anchor(0.3f, 0.6f), rotationDegrees = 30f)
     const val COLOR = 0xFFE67814.toInt()
-    const val GREY = 0xFF808080.toInt()
+    val GREY = ArgbColor(0xFF808080)
     val EDIT =
       compositionOf {
         solid(GREY, 1.seconds)

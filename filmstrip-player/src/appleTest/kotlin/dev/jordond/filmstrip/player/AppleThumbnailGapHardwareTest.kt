@@ -115,8 +115,8 @@ class AppleThumbnailGapHardwareTest {
         frame.size shouldBe FIXTURE_FRAME
         thumbnail.presentationTime shouldBe IN_GAP
 
-        frame.assertAuthored(HALF, HALF, MID_GREY, "the fill at the centre")
-        frame.assertAuthored(CORNER_FRACTION, CORNER_FRACTION, MID_GREY, "the fill by the top start corner")
+        frame.assertAuthored(HALF, HALF, MID_GREY.argb, "the fill at the centre")
+        frame.assertAuthored(CORNER_FRACTION, CORNER_FRACTION, MID_GREY.argb, "the fill by the top start corner")
       } finally {
         thumbnail.image.close()
       }
@@ -149,8 +149,8 @@ class AppleThumbnailGapHardwareTest {
         frame.size shouldBe FIXTURE_FRAME
         read.presentationTime shouldBe IN_GAP
 
-        frame.assertAuthored(HALF, HALF, MID_GREY, "the fill at the centre")
-        frame.assertAuthored(CORNER_FRACTION, CORNER_FRACTION, MID_GREY, "the fill by the top start corner")
+        frame.assertAuthored(HALF, HALF, MID_GREY.argb, "the fill at the centre")
+        frame.assertAuthored(CORNER_FRACTION, CORNER_FRACTION, MID_GREY.argb, "the fill by the top start corner")
       }
     }
 
@@ -184,11 +184,11 @@ class AppleThumbnailGapHardwareTest {
       val bar = (1f - stillWidth) / 2f
       val readings =
         listOf(
-          Reading("fill", MID_GREY, "still's frame", IN_STILL, bar / 2f to HALF),
-          Reading("fill", MID_GREY, "gap", IN_GAP, HALF to HALF),
-          Reading("overlay", MID_GREEN, "still's frame", IN_STILL, badgeAt),
-          Reading("overlay", MID_GREEN, "gap", IN_GAP, badgeAt),
-          Reading(STILL_SUBJECT, MID_GREEN, "still's frame", IN_STILL, HALF to HALF),
+          Reading("fill", MID_GREY.argb, "still's frame", IN_STILL, bar / 2f to HALF),
+          Reading("fill", MID_GREY.argb, "gap", IN_GAP, HALF to HALF),
+          Reading("overlay", MID_GREEN.argb, "still's frame", IN_STILL, badgeAt),
+          Reading("overlay", MID_GREEN.argb, "gap", IN_GAP, badgeAt),
+          Reading(STILL_SUBJECT, MID_GREEN.argb, "still's frame", IN_STILL, HALF to HALF),
         )
 
       val times = listOf(IN_GAP, IN_STILL)
@@ -249,7 +249,7 @@ class AppleThumbnailGapHardwareTest {
   ) {
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
     val spec = ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
-    val statuses = Filmstrip { avFoundationBackend() }.export(composition, spec, MediaSink.of(output)).toList()
+    val statuses = Filmstrip { avFoundationBackend() }.export(composition, spec, MediaSink.ofPath(output)).toList()
     when (val finished = statuses.last()) {
       is ExportStatus.Failure -> fail(finished.error.message)
       else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -294,7 +294,7 @@ class AppleThumbnailGapHardwareTest {
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+            listOf(Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
             start = GAP_LENGTH,
           ),
         ),
@@ -308,8 +308,8 @@ class AppleThumbnailGapHardwareTest {
         listOf(
           Track(
             listOf(
-              Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
-              Clip(MediaSource.Image(ImageSource.of(greenPhoto(STILL_NAME, STILL)), STILL_LENGTH)),
+              Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
+              Clip(MediaSource.Image(ImageSource.ofPath(greenPhoto(STILL_NAME, STILL)), STILL_LENGTH)),
             ),
             start = GAP_LENGTH,
           ),
@@ -319,7 +319,7 @@ class AppleThumbnailGapHardwareTest {
     )
 
   private fun badge(): ImageOverlay =
-    ImageOverlay(ImageSource.of(greenPhoto(BADGE_NAME, BADGE)), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
+    ImageOverlay(ImageSource.ofPath(greenPhoto(BADGE_NAME, BADGE)), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
 
   private fun greenPhoto(
     name: String,
@@ -337,9 +337,9 @@ class AppleThumbnailGapHardwareTest {
     val midX = (rect.left + rect.right) / 2f
     val midY = (rect.top + rect.bottom) / 2f
 
-    assertAuthored(midX, midY, MID_GREEN, "the badge")
-    assertAuthored(1f - midX, midY, MID_GREY, "the fill across from the badge")
-    assertAuthored(HALF, HALF, MID_GREY, "the fill at the centre")
+    assertAuthored(midX, midY, MID_GREEN.argb, "the badge")
+    assertAuthored(1f - midX, midY, MID_GREY.argb, "the fill across from the badge")
+    assertAuthored(HALF, HALF, MID_GREY.argb, "the fill at the centre")
   }
 
   private class Reading(

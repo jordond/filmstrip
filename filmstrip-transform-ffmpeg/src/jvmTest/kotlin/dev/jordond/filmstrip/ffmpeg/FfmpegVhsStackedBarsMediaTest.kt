@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -82,7 +84,7 @@ class FfmpegVhsStackedBarsMediaTest {
 
   private companion object {
     const val FAINT = 0.02f
-    const val LIGHT = 0xFFF0F0F0.toInt()
+    val LIGHT = ArgbColor(0xFFF0F0F0)
     const val LIGHT_LUMA = 222.0
     const val DARK = 120
     const val ROW_STEP = 6
@@ -93,7 +95,7 @@ class FfmpegVhsStackedBarsMediaTest {
 
     const val EDGE_PIXELS = 1.5
     const val SIDE = 360
-    const val FILL = 0xFF20C040.toInt()
+    val FILL = ArgbColor(0xFF20C040)
     const val FILL_LUMA = 144.0
     const val CLOSE = 12.0
   }

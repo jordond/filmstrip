@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.sample.EditScope
 import dev.jordond.filmstrip.sample.OverlayMotionState
 import dev.jordond.filmstrip.sample.SampleAppState
@@ -76,22 +77,22 @@ internal fun WindowSlider(
 
 internal val Palette =
   listOf(
-    0xFFFFFFFF.toInt(),
-    0xFF000000.toInt(),
-    0xFFFFB454.toInt(),
-    0xFF5FD3A3.toInt(),
-    0xFF8E9BFF.toInt(),
-    0xFFFF6F6F.toInt(),
+    ArgbColor(0xFFFFFFFF),
+    ArgbColor(0xFF000000),
+    ArgbColor(0xFFFFB454),
+    ArgbColor(0xFF5FD3A3),
+    ArgbColor(0xFF8E9BFF),
+    ArgbColor(0xFFFF6F6F),
   )
 
 internal val Plates =
   listOf(
-    0xFF000000.toInt(),
-    0xFF1A1A21.toInt(),
-    0xFFFFFFFF.toInt(),
-    0xFFFFB454.toInt(),
-    0xFF8E9BFF.toInt(),
-    0xFF5FD3A3.toInt(),
+    ArgbColor(0xFF000000),
+    ArgbColor(0xFF1A1A21),
+    ArgbColor(0xFFFFFFFF),
+    ArgbColor(0xFFFFB454),
+    ArgbColor(0xFF8E9BFF),
+    ArgbColor(0xFF5FD3A3),
   )
 
 @Composable

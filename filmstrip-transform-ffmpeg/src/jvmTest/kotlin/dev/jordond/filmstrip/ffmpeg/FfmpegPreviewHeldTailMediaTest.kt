@@ -132,7 +132,7 @@ class FfmpegPreviewHeldTailMediaTest : FfmpegPreviewCase() {
     onClip: Boolean = false,
   ): Composition {
     withClue("the fixture ${landscape.absolutePath} was not downloaded") { landscape.isFile.shouldBeTrue() }
-    val source = MediaSource.of(landscape.absolutePath)
+    val source = MediaSource.ofPath(landscape.absolutePath)
     val primary =
       Clip(source, TimeRange.of(Duration.ZERO, 1.seconds), effects = listOfNotNull(overlay.takeIf { onClip }))
     return Composition(

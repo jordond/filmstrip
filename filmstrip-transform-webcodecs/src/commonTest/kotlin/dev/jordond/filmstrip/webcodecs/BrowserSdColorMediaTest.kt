@@ -67,7 +67,7 @@ class BrowserSdColorMediaTest {
   @Test
   fun aVhsOnATaggedClipReadsTheSignalOverTheClipsCorrectedColourAtBothScopes() =
     runTest {
-      val source = MediaSource.Bytes(SdClips.smpte170m)
+      val source = MediaSource.ofBytes(SdClips.smpte170m)
       val frame = firstCodes(source)
       val shownAt = { x: Double -> frame.displayedAt(x.coerceAtMost(LAST_COLUMN), SMPTE_C_PRIMARIES).toDoubleArray() }
       val moved =
@@ -104,7 +104,7 @@ class BrowserSdColorMediaTest {
   @Test
   fun anUntaggedClipReadsTheSameAfterAnExportAsTheBrowserReadsItBefore() =
     runTest {
-      val source = MediaSource.Bytes(SdClips.untagged)
+      val source = MediaSource.ofBytes(SdClips.untagged)
       val before = decodeFrames(source).first()
       val after = decodeFrames(outputOf(exportOf(single(source), MediaSink.Uri(""), SPEC))).first()
       BAR_CENTRES.forEach { x ->
@@ -119,7 +119,7 @@ class BrowserSdColorMediaTest {
   @Test
   fun anUntaggedClipReadsTheSameInAPreviewAsTheBrowserReadsItBefore() =
     runTest {
-      val source = MediaSource.Bytes(SdClips.untagged)
+      val source = MediaSource.ofBytes(SdClips.untagged)
       val before = decodeFrames(source).first()
       val frame = previewFrameOf(source)
       BAR_CENTRES.forEach { x ->
@@ -138,7 +138,7 @@ class BrowserSdColorMediaTest {
     named: String,
     primaries: Int,
   ) {
-    val source = MediaSource.Bytes(clip)
+    val source = MediaSource.ofBytes(clip)
     val frame = firstCodes(source)
     frame.primaries shouldBe named
     val written = firstCodes(outputOf(exportOf(single(source), MediaSink.Uri(""), SPEC)))
@@ -155,7 +155,7 @@ class BrowserSdColorMediaTest {
     primaries: Int,
     path: ExportPath = ExportPath.Transcode,
   ) {
-    val source = MediaSource.Bytes(clip)
+    val source = MediaSource.ofBytes(clip)
     val frame = firstCodes(source)
     frame.primaries shouldBe named
     val drawn = previewFrameOf(source, path = path)

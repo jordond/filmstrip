@@ -97,7 +97,7 @@ class FfmpegAnimatedPictureMediaTest {
           source = SheetReads.backdrop(FrameRate.of(30), CLIP_LENGTH * 2),
         ) { source ->
           compositionOf {
-            clip(MediaSource.of(source.absolutePath)) { speed(2.0) }
+            clip(MediaSource.ofPath(source.absolutePath)) { speed(2.0) }
             effects { add(spec) }
           }
         }
@@ -126,7 +126,7 @@ class FfmpegAnimatedPictureMediaTest {
       val spec = overlayOf(bytes)
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.hdr.absolutePath))
+          clip(MediaSource.ofPath(fixture.hdr.absolutePath))
           effects { add(spec) }
         }
       val plan =
@@ -163,11 +163,11 @@ class FfmpegAnimatedPictureMediaTest {
     val bytes = AnimatedWebps.bytes(AnimatedPictures.COUNTER_CANVAS, AnimatedPictures.counterOps(), loops = 0)
     val file = File(root, "counters.webp").apply { writeBytes(bytes) }
     val spawned = SpawnLog()
-    val a = ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SCALE)
-    val b = ImageOverlay(ImageSource.of(file.path), Corner.BottomEnd, scale = SCALE)
+    val a = ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SCALE)
+    val b = ImageOverlay(ImageSource.ofPath(file.path), Corner.BottomEnd, scale = SCALE)
     val composition =
       compositionOf {
-        clip(MediaSource.of("clip.mp4"))
+        clip(MediaSource.ofPath("clip.mp4"))
         effects {
           add(a)
           add(b)
@@ -262,7 +262,7 @@ class FfmpegAnimatedPictureMediaTest {
           .single()
           .image
           .shouldBeInstanceOf<ImageSource.Bytes>()
-          .bytes
+          .toByteArray()
       val image = ImageIO.read(ByteArrayInputStream(drawn))
       val read = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
       withClue(still.name) { read.toList() shouldBe packedTruth(still.truth()).toList() }
@@ -302,7 +302,7 @@ class FfmpegAnimatedPictureMediaTest {
     source: File = SheetReads.backdrop(FrameRate.of(SOURCE_RATE), CLIP_LENGTH),
     build: (File) -> Composition = {
       compositionOf {
-        clip(MediaSource.of(it.absolutePath))
+        clip(MediaSource.ofPath(it.absolutePath))
         effects { add(spec) }
       }
     },
@@ -313,7 +313,7 @@ class FfmpegAnimatedPictureMediaTest {
     source.delete()
     val size = plan.output.size
     val span = TimeRange.of(Duration.ZERO, plan.duration)
-    val timeline = timelineOf((spec.image as ImageSource.Bytes).bytes)
+    val timeline = timelineOf((spec.image as ImageSource.Bytes).toByteArray())
     val start = spec.drawnRangeWithin(span).start
     val seen = mutableSetOf<Int>()
     SheetReads.forEachFrame(output.absolutePath, size) { slot, rgb ->
@@ -340,7 +340,7 @@ class FfmpegAnimatedPictureMediaTest {
     val plan =
       fixture.plannedRun(
         compositionOf {
-          clip(MediaSource.of(source.absolutePath))
+          clip(MediaSource.ofPath(source.absolutePath))
           effects { add(spec) }
         },
         ExportSpec(frameRate = FrameRate.of(SOURCE_RATE), videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),

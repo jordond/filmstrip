@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.vhs
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.effect.EffectId
@@ -44,6 +45,7 @@ import kotlin.time.Duration
  * throughout.
  * @throws IllegalArgumentException when [intensity] is outside `0f..1f`.
  */
+@Immutable
 @Poko
 public class Vhs(
   override val intensity: Float = 1f,

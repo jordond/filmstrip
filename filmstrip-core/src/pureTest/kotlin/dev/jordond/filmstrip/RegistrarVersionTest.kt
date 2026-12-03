@@ -207,10 +207,10 @@ class RegistrarVersionTest {
     val CORE = FilmstripVersion.name
     const val OTHER = "0.0.1-other"
     const val TRANSFORM = "dev.jordond.filmstrip:filmstrip-transform"
-    val SOURCE = MediaSource.of("/fixtures/clip.mp4")
+    val SOURCE = MediaSource.ofPath("/fixtures/clip.mp4")
     val COMPOSITION: Composition = compositionOf { clip(SOURCE) }
     val SPEC = ExportSpec(heightPx = 720)
-    val SINK: MediaSink = MediaSink.of("/out/clip.mp4")
+    val SINK: MediaSink = MediaSink.ofPath("/out/clip.mp4")
 
     fun planOf(composition: Composition): ExportPlan =
       ExportPlan(

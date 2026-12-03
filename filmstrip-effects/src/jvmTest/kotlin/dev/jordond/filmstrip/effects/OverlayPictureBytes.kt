@@ -84,7 +84,7 @@ internal fun mappedRaster(
       .first()
       .image
       .shouldBeInstanceOf<ImageSource.Bytes>()
-      .bytes
+      .toByteArray()
   return ImageIO.read(ByteArrayInputStream(mapped)).raster
 }
 

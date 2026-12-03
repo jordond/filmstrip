@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.color
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -21,6 +22,7 @@ import kotlin.math.sin
  * hue for the one opposite it.
  * @throws IllegalArgumentException when [degrees] is not a finite number.
  */
+@Immutable
 @Poko
 public class HueRotate(
   public val degrees: Float,

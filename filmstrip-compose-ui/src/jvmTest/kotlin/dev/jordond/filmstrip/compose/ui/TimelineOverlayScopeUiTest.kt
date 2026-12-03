@@ -111,7 +111,7 @@ class TimelineOverlayScopeUiTest {
 
     val COMPOSITION =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.of("timeline.mp4"), TimeRange.of(Duration.ZERO, DURATION))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("timeline.mp4"), TimeRange.of(Duration.ZERO, DURATION))))),
       )
   }
 }

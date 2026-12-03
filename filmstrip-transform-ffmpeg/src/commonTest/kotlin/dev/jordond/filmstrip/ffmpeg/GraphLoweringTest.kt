@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
@@ -68,13 +69,14 @@ class GraphLoweringTest : GraphLoweringCase() {
     val odd =
       fragmentEffect(
         FilterFragment(
-          auxInputs = listOf(AuxInput(ImageSource.of("/logo.png"))),
+          auxInputs = listOf(AuxInput(ImageSource.ofPath("/logo.png"))),
           merge = FilterNode("overlay@mark", "x" to "43", "y" to "7", "eof_action" to "pass"),
         ),
       )
 
-    val eightBit = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(odd))
-    val kept = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(odd), hdrTransfer = HdrTransfer.Hlg)
+    val eightBit = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(odd))
+    val kept =
+      graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(odd), hdrTransfer = HdrTransfer.Hlg)
 
     eightBit shouldContain "overlay@mark=x=42:y=6:eof_action=pass:format=yuv420"
     kept shouldContain "overlay@mark=x=43:y=7:eof_action=pass:format=auto"
@@ -85,7 +87,7 @@ class GraphLoweringTest : GraphLoweringCase() {
     val premultiplied =
       fragmentEffect(
         FilterFragment(
-          auxInputs = listOf(AuxInput(ImageSource.of("/logo.exr"))),
+          auxInputs = listOf(AuxInput(ImageSource.ofPath("/logo.exr"))),
           merge = FilterNode("overlay@mark", "x" to "0", "y" to "0", "alpha" to "premultiplied"),
         ),
       )
@@ -93,7 +95,7 @@ class GraphLoweringTest : GraphLoweringCase() {
     (overlaysOf(hdrTransfer = null) + overlaysOf(hdrTransfer = HdrTransfer.Pq)).forEach {
       it shouldContain "alpha=$OVERLAY_ALPHA"
     }
-    val merged = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(premultiplied))
+    val merged = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(premultiplied))
     merged shouldContain "overlay@mark=x=0:y=0:format=yuv420:alpha=$OVERLAY_ALPHA"
     merged shouldNotContain "premultiplied"
   }
@@ -103,7 +105,7 @@ class GraphLoweringTest : GraphLoweringCase() {
     val tall = Size(1080, 1920)
     val graphs =
       listOf(
-        graphFor(fill = Fill.Solid(0xFFFF0000.toInt()), compositionEffects = effects, hdrTransfer = hdrTransfer),
+        graphFor(fill = Fill.Solid(ArgbColor(0xFFFF0000)), compositionEffects = effects, hdrTransfer = hdrTransfer),
         graphFor(fill = Fill.Blurred(), output = tall, hdrTransfer = hdrTransfer),
         graphFor(fill = Fill.Blurred(), output = tall, compositionEffects = effects, hdrTransfer = hdrTransfer),
       )
@@ -118,8 +120,8 @@ class GraphLoweringTest : GraphLoweringCase() {
   @Test
   fun `gathers the files an effect's nodes name, from either scope`() {
     val sidecar = Sidecar(CUBE.encodeToByteArray(), "cube")
-    val composition = invocationFor(fill = Fill.Solid(0), compositionEffects = listOf(gradeEffect(sidecar)))
-    val clip = invocationFor(fill = Fill.Solid(0), clipEffects = listOf(gradeEffect(sidecar)))
+    val composition = invocationFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(gradeEffect(sidecar)))
+    val clip = invocationFor(fill = Fill.Solid(ArgbColor(0)), clipEffects = listOf(gradeEffect(sidecar)))
 
     composition.sidecars shouldBe listOf(sidecar)
     composition.filterGraph shouldContain "lut3d=file=${sidecar.placeholder}"
@@ -132,7 +134,7 @@ class GraphLoweringTest : GraphLoweringCase() {
     val sidecar = Sidecar(CUBE.encodeToByteArray(), "cube")
     val invocation =
       invocationFor(
-        fill = Fill.Solid(0),
+        fill = Fill.Solid(ArgbColor(0)),
         compositionEffects = listOf(gradeEffect(sidecar)),
         clipEffects = listOf(gradeEffect(sidecar)),
       )

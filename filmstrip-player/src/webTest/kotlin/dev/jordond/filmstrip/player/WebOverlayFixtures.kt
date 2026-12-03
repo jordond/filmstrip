@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
@@ -13,9 +14,9 @@ import kotlin.math.roundToInt
 
 internal val BADGE_SIZE: Size = Size(26, 12)
 
-internal const val BADGE_COLOR: Int = AuthoredColors.MID_GREEN
+internal val BADGE_COLOR: ArgbColor = AuthoredColors.MID_GREEN
 
-internal val BADGE: ImageSource by lazy { ImageSource.ofBytes(OverlayPixels.pngOf(BADGE_SIZE, BADGE_COLOR)) }
+internal val BADGE: ImageSource by lazy { ImageSource.ofBytes(OverlayPixels.pngOf(BADGE_SIZE, BADGE_COLOR.argb)) }
 
 internal data class Rgb(
   val red: Int,

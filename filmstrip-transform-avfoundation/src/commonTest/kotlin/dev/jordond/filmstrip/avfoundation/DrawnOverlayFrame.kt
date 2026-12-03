@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.avfoundation.internal.chain.fillCIColor
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -69,7 +70,7 @@ internal fun drawnSdrFrame(
     )
   val bounds = CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble())
   val resolver = BuiltInEffectResolver()
-  val frame = CIImage(color = fillCIColor(fill, transfer = null)).imageByCroppingToRect(bounds)
+  val frame = CIImage(color = fillCIColor(ArgbColor(fill), transfer = null)).imageByCroppingToRect(bounds)
   return overlays.fold(frame) { image, (overlay, degradedBy) ->
     val effect =
       when (val resolved = resolver.resolve(overlay, capabilities, attributes).shouldNotBeNull()) {

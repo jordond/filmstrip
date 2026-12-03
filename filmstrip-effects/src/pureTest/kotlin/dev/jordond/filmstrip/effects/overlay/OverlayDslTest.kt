@@ -1,8 +1,9 @@
 package dev.jordond.filmstrip.effects.overlay
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.edit.effectsOf
+import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.media.FramePlays
 import dev.jordond.filmstrip.media.ImageSource
@@ -18,13 +19,47 @@ class OverlayDslTest {
   fun anImageOverlayAtARangeIsTheOverlayVisibleDuringThatRange() {
     val logo = ImageSource.Path("/fixtures/logo.png")
 
-    val ranged = EffectsBuilder().imageOverlay(logo, Corner.TopEnd, at = 1.seconds..3.seconds, opacity = 0.5f).build()
+    val ranged =
+      effectsOf {
+        imageOverlay(
+          logo,
+          Corner.TopEnd,
+          visibleDuring = 1.seconds..<3.seconds,
+          opacity = 0.5f,
+        )
+      }
     val timed =
-      EffectsBuilder()
-        .imageOverlay(logo, Corner.TopEnd, opacity = 0.5f, visibleDuring = TimeRange.of(1.seconds, 3.seconds))
-        .build()
+      effectsOf {
+        imageOverlay(
+          logo,
+          Corner.TopEnd,
+          opacity = 0.5f,
+          visibleDuring = TimeRange.of(1.seconds, 3.seconds),
+        )
+      }
 
     ranged shouldBe timed
+  }
+
+  @Test
+  fun aTextOverlayOverAHalfOpenRangeIsVisibleDuringThatRange() {
+    val ranged = effectsOf { textOverlay("Hello", visibleDuring = 2.seconds..<5.seconds) }
+
+    ranged.single().shouldBeInstanceOf<TextOverlay>().visibleDuring shouldBe TimeRange(2.seconds, 5.seconds)
+  }
+
+  @Test
+  fun anImageOverlayCentredOnAPointOverARangeIsCenteredAndVisibleDuringIt() {
+    val logo = ImageSource.Path("/fixtures/logo.png")
+    val point = Anchor(0.3f, 0.6f)
+
+    val overlay =
+      effectsOf { imageOverlay(logo, center = point, visibleDuring = 2.seconds..<5.seconds) }
+        .single()
+        .shouldBeInstanceOf<ImageOverlay>()
+
+    overlay.position shouldBe OverlayPosition.Centered(point)
+    overlay.visibleDuring shouldBe TimeRange(2.seconds, 5.seconds)
   }
 
   @Test
@@ -33,17 +68,23 @@ class OverlayDslTest {
     val flipbook = SpriteSheet(4, 3, 100.milliseconds, frameCount = 10, plays = FramePlays.Times(2))
 
     val ranged =
-      EffectsBuilder()
-        .imageOverlay(
+      effectsOf {
+        imageOverlay(
           sheet,
           Corner.TopEnd,
-          at = 1.seconds..3.seconds,
+          visibleDuring = 1.seconds..<3.seconds,
           sheet = flipbook,
-        ).build()
+        )
+      }
     val timed =
-      EffectsBuilder()
-        .imageOverlay(sheet, Corner.TopEnd, visibleDuring = TimeRange.of(1.seconds, 3.seconds), sheet = flipbook)
-        .build()
+      effectsOf {
+        imageOverlay(
+          sheet,
+          Corner.TopEnd,
+          visibleDuring = TimeRange.of(1.seconds, 3.seconds),
+          sheet = flipbook,
+        )
+      }
     val direct =
       listOf(ImageOverlay(sheet, Corner.TopEnd, visibleDuring = TimeRange.of(1.seconds, 3.seconds), sheet = flipbook))
 
@@ -56,7 +97,7 @@ class OverlayDslTest {
   fun aFadeInOnlyInsideEffectsGoesToTheOverlayAndAFadeOutOutsideGoesToTheClip() {
     val composition =
       compositionOf {
-        clip(MediaSource.of("a.mp4")) {
+        clip(MediaSource.ofPath("a.mp4")) {
           effects {
             textOverlay("x", animation = fade(inDuration = 1.seconds))
           }

@@ -5,8 +5,10 @@ import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.CoreImageEffect
@@ -84,7 +86,7 @@ class AppleToneMapExportHardwareTest {
   fun `a trimmed export opens on the curve`() =
     runTest(timeout = TIMEOUT) {
       val trimmed =
-        compositionOf { clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(TRIM_START, TRIM_START + CLIP) } }
+        compositionOf { clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(TRIM_START, TRIM_START + CLIP) } }
       val path = exported(trimmed, "trim")
       assertWritten(
         codeFramesOf(path, 1).single().at(CENTRE, CENTRE),
@@ -99,8 +101,8 @@ class AppleToneMapExportHardwareTest {
     runTest(timeout = TIMEOUT) {
       val mixed =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) { trim(Duration.ZERO, CLIP) }
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
         }
       val path = exported(mixed, "pq-hlg")
       val frames = codeFramesOf(path, CLIP_FRAMES + 2)
@@ -120,8 +122,8 @@ class AppleToneMapExportHardwareTest {
       val gapped =
         compositionOf {
           track {
-            clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
-            startAt(GAP)
+            clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+            start(GAP)
           }
         }
       val path = exported(gapped, "gap")
@@ -136,9 +138,9 @@ class AppleToneMapExportHardwareTest {
     runTest(timeout = TIMEOUT) {
       val held =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(fixture(BED_FIXTURE))) { trim(Duration.ZERO, 1.seconds) }
+            clip(MediaSource.ofPath(fixture(BED_FIXTURE))) { trim(Duration.ZERO, 1.seconds) }
           }
         }
       val path = exported(held, "tail")
@@ -153,7 +155,7 @@ class AppleToneMapExportHardwareTest {
     runTest(timeout = TIMEOUT) {
       val hlg = hdrFixture(HdrTransfer.Hlg)
       val plainPath = exported(clipOf(hlg), "rotate-plain")
-      val turned = compositionOf { clip(MediaSource.of(hlg)) { addEffects(listOf(Rotate(HALF_TURN))) } }
+      val turned = compositionOf { clip(MediaSource.ofPath(hlg)) { effects(listOf(Rotate(HALF_TURN))) } }
       val turnedPath = exported(turned, "rotate")
       val plain = codeFramesOf(plainPath, 1).single()
       val rotated = codeFramesOf(turnedPath, 1).single()
@@ -170,10 +172,10 @@ class AppleToneMapExportHardwareTest {
     runTest(timeout = TIMEOUT) {
       val boxed =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) {
-            addEffects(listOf(Crop(AspectRatio.Portrait, Fit.Contain)))
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) {
+            effects(listOf(Crop(AspectRatio.Portrait, Fit.Contain)))
           }
-          fill(Fill.Solid(FILL.toArgb()))
+          fill(Fill.Solid(ArgbColor(FILL.toArgb())))
         }
       val path = exported(boxed, "fill")
       val frame = codeFramesOf(path, 1).single()
@@ -187,7 +189,7 @@ class AppleToneMapExportHardwareTest {
     runTest(timeout = TIMEOUT) {
       val png = solidPng(BADGE_PIXELS, BADGE_PIXELS, OVERLAY)
       val badge = ImageOverlay(ImageSource.ofBytes(png), Corner.TopStart)
-      val badged = compositionOf { clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { addEffects(listOf(badge)) } }
+      val badged = compositionOf { clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { effects(listOf(badge)) } }
       val path = exported(badged, "overlay")
       val frame = codeFramesOf(path, 1).single()
       val size = Size(frame.width, frame.height)
@@ -202,7 +204,7 @@ class AppleToneMapExportHardwareTest {
   fun `a colour effect grades the sdr codes`() =
     runTest(timeout = TIMEOUT) {
       val inverted =
-        compositionOf { clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { addEffects(listOf(Invert())) } }
+        compositionOf { clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { effects(listOf(Invert())) } }
       val path = exported(inverted, "invert")
       val expected = curveOfFixture(HdrTransfer.Hlg)
       val read = codeFramesOf(path, 1).single().at(CENTRE, CENTRE)
@@ -227,7 +229,7 @@ class AppleToneMapExportHardwareTest {
               ),
             )
           }
-        val probed = compositionOf { clip(MediaSource.of(hdrFixture(transfer))) { effects { add(Probe) } } }
+        val probed = compositionOf { clip(MediaSource.ofPath(hdrFixture(transfer))) { effects { add(Probe) } } }
         val path = exported(probed, "probe-$transfer", probing)
         assertCodes(seen.load().shouldNotBeNull(), curveOfFixture(transfer), "what the step saw on $transfer")
         remove(path)
@@ -242,10 +244,11 @@ class AppleToneMapExportHardwareTest {
           avFoundationBackend()
           addEffectResolver(StepResolver(CoreImageEffect { _, _ -> throw IllegalStateException(REASON) }))
         }
-      val composition = compositionOf { clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) { effects { add(Probe) } } }
+      val composition =
+        compositionOf { clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) { effects { add(Probe) } } }
       val status =
         withContext(Dispatchers.Default) {
-          throwing.export(composition, SPEC, MediaSink.of(temporaryPath("throws"))).toList().last()
+          throwing.export(composition, SPEC, MediaSink.ofPath(temporaryPath("throws"))).toList().last()
         }
 
       val error = status.shouldBeInstanceOf<ExportStatus.Failure>().error
@@ -262,7 +265,7 @@ class AppleToneMapExportHardwareTest {
       }
     }
 
-  private fun clipOf(path: String): Composition = compositionOf { clip(MediaSource.of(path)) }
+  private fun clipOf(path: String): Composition = compositionOf { clip(MediaSource.ofPath(path)) }
 
   private suspend fun exported(
     composition: Composition,
@@ -271,7 +274,7 @@ class AppleToneMapExportHardwareTest {
   ): String {
     val output = temporaryPath(name)
     val status =
-      withContext(Dispatchers.Default) { through.export(composition, SPEC, MediaSink.of(output)).toList().last() }
+      withContext(Dispatchers.Default) { through.export(composition, SPEC, MediaSink.ofPath(output)).toList().last() }
     status
       .shouldBeInstanceOf<ExportStatus.Success>()
       .info.video

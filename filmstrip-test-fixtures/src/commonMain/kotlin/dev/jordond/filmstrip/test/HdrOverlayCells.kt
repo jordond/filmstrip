@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.test
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.hlgSceneFromNits
 import dev.jordond.filmstrip.color.hlgSignalFromScene
@@ -10,17 +11,17 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import kotlin.math.abs
 
 public object HdrOverlayCells {
-  public const val WHITE: Int = 0xFFFFFFFF.toInt()
+  public val WHITE: ArgbColor = ArgbColor.White
 
-  public const val BLACK: Int = 0xFF000000.toInt()
+  public val BLACK: ArgbColor = ArgbColor.Black
 
   public data class Cell(
-    val overlay: Int,
-    val background: Int,
+    val overlay: ArgbColor,
+    val background: ArgbColor,
     val opacity: Float,
   ) {
     public val isBlend: Boolean
-      get() = opacity < 1f && (overlay and RGB) != (background and RGB)
+      get() = opacity < 1f && (overlay.argb and RGB) != (background.argb and RGB)
 
     public fun nits(): FloatArray = OverlayPixels.hdrSourceOver(authoredHdrNits(background), overlay, opacity)
 

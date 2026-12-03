@@ -55,7 +55,7 @@ internal object SpatialShader {
       ) { width, height ->
         mapOf(
           "uAspect" to floatArrayOf(width.toFloat() / height),
-          "uStrength" to floatArrayOf(vignette.strength),
+          "uStrength" to floatArrayOf(vignette.intensity),
           "uRadius" to floatArrayOf(vignette.radius),
           "uSoftness" to floatArrayOf(vignette.softness),
         ) + signal

@@ -27,7 +27,7 @@ class AndroidOverlayOrientationMediaTest {
   @Test
   fun aPictureTaggedSixIsDrawnTurnedOnAnSdrExport() =
     runTest(timeout = TIMEOUT) {
-      val badge = ImageOverlay(ImageSource.Bytes(TAGGED), Corner.TopStart, MARGIN, SCALE)
+      val badge = ImageOverlay(ImageSource.ofBytes(TAGGED), Corner.TopStart, MARGIN, SCALE)
       val composition = Composition(listOf(Track(listOf(Clip(probe.fixture())))), listOf(badge))
       val frame = probe.frame(probe.export(composition))
       val size = frame.frameSize()

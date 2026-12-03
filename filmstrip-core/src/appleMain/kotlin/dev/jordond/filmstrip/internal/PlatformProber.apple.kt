@@ -135,7 +135,7 @@ internal actual class PlatformProber internal constructor(
           FilmstripError.SourceUnreadable(
             source.describe(),
             if (source is MediaSource.Bytes) {
-              AppleScratch.unreadableUnder(containerExtensionOf(source.bytes, source.hint))
+              AppleScratch.unreadableUnder(containerExtensionOf(source.unsafeBytes(), source.hint))
             } else {
               "The asset has no readable video or audio track."
             },

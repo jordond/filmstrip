@@ -31,7 +31,7 @@ class PlannerCopyTest : PlannerCase() {
 
   @Test
   fun `an untouched clip mp4 cannot carry is encoded rather than copied`() {
-    val source = MediaSource.of("/clips/untouched-vp8.webm")
+    val source = MediaSource.ofPath("/clips/untouched-vp8.webm")
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val infos = mapOf(source to info(Size(1920, 1080), 6_000.milliseconds, codec = "vp8"))
 

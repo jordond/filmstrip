@@ -197,7 +197,7 @@ class OverlayPictureProfileHardwareTest {
   fun `a path keeps the description it was decoded with after the file is removed`() {
     val png = IccPictures.DISPLAY_P3.pngOf(RASTER)
     val path = written(png, "path")
-    val pixels = ImageSource.of(path).read().orFail("the path")
+    val pixels = ImageSource.ofPath(path).read().orFail("the path")
     NSFileManager.defaultManager.removeItemAtPath(path, error = null)
 
     withClue("the path was decoded into a color space, not as its codes") { pixels.codes.colorSpace.shouldBeNull() }
@@ -209,7 +209,7 @@ class OverlayPictureProfileHardwareTest {
     val png = IccPictures.DISPLAY_P3.pngOf(RASTER)
     val path = written(png, "rewritten")
     try {
-      val pixels = ImageSource.of(path).read().orFail("the path")
+      val pixels = ImageSource.ofPath(path).read().orFail("the path")
       NSFileHandle.fileHandleForWritingAtPath(path)?.run {
         truncateFileAtOffset(0u)
         closeFile()
@@ -265,7 +265,7 @@ class OverlayPictureProfileHardwareTest {
     const val HALF_ALPHA = 0x80000000.toInt()
     const val RGB_MASK = 0xFFFFFF
 
-    val PROBES = intArrayOf(0xFFC08040.toInt(), 0xFFFF0000.toInt(), 0xFF00FF00.toInt(), AuthoredColors.MID_GREY)
+    val PROBES = intArrayOf(0xFFC08040.toInt(), 0xFFFF0000.toInt(), 0xFF00FF00.toInt(), AuthoredColors.MID_GREY.argb)
 
     val ICC_CASES: List<Triple<String, ByteArray, Int>> =
       listOf(IccPictures.DISPLAY_P3, IccPictures.LINEAR_SRGB).flatMap { picture ->

@@ -128,7 +128,7 @@ class CoreImageChainSpatialCropTest {
 
   private fun still(): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.Image(ImageSource.of(PATH), CLIP),
+      source = MediaSource.Image(ImageSource.ofPath(PATH), CLIP),
       info = imageMediaInfoOf(PHOTO_SIZE, EXIF_ORIENTATION_NORMAL, "png", CLIP),
       start = Duration.ZERO,
       end = CLIP,

@@ -58,6 +58,6 @@ class EngineDispatchTest {
   }
 
   private companion object {
-    val FIRST = compositionOf { clip(MediaSource.of("/fixtures/first.mp4")) }
+    val FIRST = compositionOf { clip(MediaSource.ofPath("/fixtures/first.mp4")) }
   }
 }

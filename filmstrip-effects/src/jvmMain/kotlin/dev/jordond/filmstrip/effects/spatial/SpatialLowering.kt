@@ -175,14 +175,14 @@ internal fun vignetteFragment(
   stored: Size,
   transfer: HdrTransfer?,
 ): FilterFragment {
-  val shape = VignetteShape(vignette.strength, vignette.radius, vignette.softness, frame)
+  val shape = VignetteShape(vignette.intensity, vignette.radius, vignette.softness, frame)
   val map =
     GainMaps.of(shape, stored) { x, y ->
       vignetteGain(
         x,
         y,
         frame.width.toDouble() / frame.height,
-        vignette.strength.toDouble(),
+        vignette.intensity.toDouble(),
         vignette.radius.toDouble(),
         vignette.softness.toDouble(),
       )

@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureRamp
 import dev.jordond.filmstrip.effects.filters.tape.TapeSettle
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
@@ -276,7 +278,7 @@ class FfmpegVhsSettleMediaTest {
     const val MIDDLE_GAP = 1.0
     val RAMP_FROM_START = TapePictureRamp.of(SETTLING_FROM_START, TimeRange(Duration.ZERO)).shouldNotBeNull()
     const val BAR_SIDE = 360
-    const val BAR_FILL = 0xFF20C040.toInt()
+    val BAR_FILL = ArgbColor(0xFF20C040)
     val EDGE_ROWS = listOf(40, 100, 180, 300)
     const val EDGE_COLUMNS = 6
     const val STEP_LOW = 64

@@ -311,12 +311,12 @@ class ComposedOverlayStateTest {
     withClue("the baked picture") { png().contentEquals(other.png()) shouldBe true }
   }
 
-  private fun ImageOverlay.png(): ByteArray = image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+  private fun ImageOverlay.png(): ByteArray = image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
 
   private fun at(center: Anchor): OverlayTransform = OverlayTransform(center, MID.scale, MID.rotationDegrees)
 
   private fun positionOf(transform: OverlayTransform): OverlayPosition =
-    OverlayPosition.At(transform.boundsOn(PLATE_PX, CANVAS, OUTPUT).shouldNotBeNull().center)
+    OverlayPosition.Centered(transform.boundsOn(PLATE_PX, CANVAS, OUTPUT).shouldNotBeNull().center)
 
   private companion object {
     val OUTPUT = Size(640, 360)

@@ -106,7 +106,7 @@ class JvmThumbnailContractMediaTest {
             DoubleArray(RGB) { (stored[it].toInt() and BYTE_MASK) / MAX_CODE },
             SMPTE_C_PRIMARIES,
           )
-        val composition = compositionOf { clip(MediaSource.of(clip.path)) }
+        val composition = compositionOf { clip(MediaSource.ofPath(clip.path)) }
         val request = ThumbnailRequest(composition, Duration.ZERO, SD_SIDE, REVISION, precise = true)
         val thumbnail = source(request).awaitThumbnail(request)
         try {

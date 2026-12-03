@@ -313,7 +313,7 @@ class PlannerBuildTest : PlannerCase() {
 
   @Test
   fun `auto walks this backend's own ladder to the encoder that is actually there`() {
-    val source = MediaSource.of("/clips/mpeg2.mp4")
+    val source = MediaSource.ofPath("/clips/mpeg2.mp4")
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val sourceInfos = infos + (source to info(Size(1920, 1080), 4_000.milliseconds, codec = "mpeg2video"))
 

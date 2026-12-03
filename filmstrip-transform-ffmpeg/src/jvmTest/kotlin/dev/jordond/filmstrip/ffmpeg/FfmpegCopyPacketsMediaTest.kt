@@ -36,7 +36,7 @@ class FfmpegCopyPacketsMediaTest {
           setExecutable(true)
         }
       val filmstrip = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = hostFfmpeg, probePath = ffprobe.path)) }
-      val source = MediaSource.of(fixture.long.absolutePath)
+      val source = MediaSource.ofPath(fixture.long.absolutePath)
       val composition = compositionOf { clip(source) { trim(TimeRange.of(Duration.ZERO, WINDOW_END)) } }
 
       try {

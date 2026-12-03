@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.audioFramesOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -67,7 +68,7 @@ class AppleStretchedAudioMediaTest {
       listOf(abandoned, other).forEach { path ->
         manager.setAttributes(mapOf<Any?, Any?>(NSFileModificationDate to old), ofItemAtPath = path, error = null)
       }
-      val resolved = resolved(compositionOf { clip(MediaSource.of(fixture(SHORT))) { speed(1.5) } })
+      val resolved = resolved(compositionOf { clip(MediaSource.ofPath(fixture(SHORT))) { speed(1.5) } })
 
       val stretched = StretchedAudio(root)
       withContext(Dispatchers.Default) { stretched.renderAll(resolved, root) }
@@ -87,7 +88,7 @@ class AppleStretchedAudioMediaTest {
         val resolved =
           resolved(
             compositionOf {
-              clip(MediaSource.of(fixture(SHORT))) {
+              clip(MediaSource.ofPath(fixture(SHORT))) {
                 trim(TimeRange.of(Duration.ZERO, 2.seconds))
                 speed(speed)
               }
@@ -120,7 +121,7 @@ class AppleStretchedAudioMediaTest {
       val resolved =
         resolved(
           compositionOf {
-            clip(MediaSource.of(fixture(SHORT))) {
+            clip(MediaSource.ofPath(fixture(SHORT))) {
               trim(TimeRange.of(Duration.ZERO, 2.seconds))
               audioEffects { add(Delay(LATENCY_FRAMES)) }
             }
@@ -161,10 +162,10 @@ class AppleStretchedAudioMediaTest {
         resolved(
           compositionOf {
             track(TrackContent.Video) {
-              clip(MediaSource.of(fixture(SHORT))) { trim(TimeRange.of(Duration.ZERO, 2.seconds)) }
+              clip(MediaSource.ofPath(fixture(SHORT))) { trim(TimeRange.of(Duration.ZERO, 2.seconds)) }
             }
             track(TrackContent.Audio) {
-              clip(MediaSource.of(fixture(SHORT))) {
+              clip(MediaSource.ofPath(fixture(SHORT))) {
                 trim(TimeRange.of(Duration.ZERO, 800.milliseconds))
                 audioEffects { add(Delay(LATENCY_FRAMES)) }
               }
@@ -197,10 +198,10 @@ class AppleStretchedAudioMediaTest {
       val root = temporaryRoot()
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture(LONG))) { speed(CLIP_SPEED_RANGE.start) }
+          clip(MediaSource.ofPath(fixture(LONG))) { speed(CLIP_SPEED_RANGE.start) }
         }
       val resolved = resolved(composition)
-      val sink = MediaSink.of(TestScratch.directory + "filmstrip-apple-speed-cancelled.mp4")
+      val sink = MediaSink.ofPath(TestScratch.directory + "filmstrip-apple-speed-cancelled.mp4")
 
       withContext(Dispatchers.Default) {
         val seen = mutableListOf<ExportStatus>()
@@ -233,8 +234,8 @@ class AppleStretchedAudioMediaTest {
       val resolved =
         resolved(
           compositionOf {
-            clip(MediaSource.of(fixture(SHORT))) { speed(0.7) }
-            clip(MediaSource.of(fixture(SHORT))) { speed(1.5) }
+            clip(MediaSource.ofPath(fixture(SHORT))) { speed(0.7) }
+            clip(MediaSource.ofPath(fixture(SHORT))) { speed(1.5) }
           },
         )
       var renders = 0
@@ -247,7 +248,7 @@ class AppleStretchedAudioMediaTest {
 
       val finished =
         withContext(Dispatchers.Default) {
-          driver.export(resolved, MediaSink.of(TestScratch.directory + "filmstrip-apple-speed-failed.mp4")).toList()
+          driver.export(resolved, MediaSink.ofPath(TestScratch.directory + "filmstrip-apple-speed-failed.mp4")).toList()
         }
 
       renders shouldBe 2
@@ -261,8 +262,8 @@ class AppleStretchedAudioMediaTest {
   fun `an export that fails after its render leaves no file`() =
     runTest(timeout = TIMEOUT) {
       val root = temporaryRoot()
-      val resolved = resolved(compositionOf { clip(MediaSource.of(fixture(SHORT))) { speed(1.5) } })
-      val unwritable = MediaSink.of("relative/filmstrip-apple-speed.mp4")
+      val resolved = resolved(compositionOf { clip(MediaSource.ofPath(fixture(SHORT))) { speed(1.5) } })
+      val unwritable = MediaSink.ofPath("relative/filmstrip-apple-speed.mp4")
 
       val finished =
         withContext(Dispatchers.Default) {

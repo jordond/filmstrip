@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.canonicalOrder
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
@@ -43,14 +43,15 @@ class CamcorderTest {
   fun `the builder declares each element in order`() {
     val start = RecordedAt(1997, 6, 14, 15, 32)
     val effects =
-      EffectsBuilder()
-        .camcorder {
+      effectsOf {
+        camcorder {
           rec()
           date(start)
           clock()
           battery(0.25f)
           counter(10.seconds, withFrames = true)
-        }.build()
+        }
+      }
 
     val camcorder = effects.single().shouldBeInstanceOf<Camcorder>()
     camcorder.recordedAt shouldBe start
@@ -66,7 +67,7 @@ class CamcorderTest {
 
   @Test
   fun `a camcorder inside vhs is recorded ahead of the tape`() {
-    val effects = EffectsBuilder().vhs { camcorder { rec() } }.build()
+    val effects = effectsOf { vhs { camcorder { rec() } } }
 
     effects.map { it.id } shouldContainExactly listOf(Camcorder.ID, Vhs.ID)
     canonicalOrder(effects).map { it.id } shouldContainExactly listOf(Camcorder.ID, Vhs.ID)
@@ -76,9 +77,11 @@ class CamcorderTest {
   fun `a second camcorder inside one vhs fails by name`() {
     val error =
       shouldThrow<IllegalArgumentException> {
-        EffectsBuilder().vhs {
-          camcorder { rec() }
-          camcorder { tape(TapeSpeed.SP) }
+        effectsOf {
+          vhs {
+            camcorder { rec() }
+            camcorder { tape(TapeSpeed.SP) }
+          }
         }
       }
 
@@ -88,10 +91,10 @@ class CamcorderTest {
   @Test
   fun `a camcorder after vhs stays over the tape`() {
     val effects =
-      EffectsBuilder()
-        .vhs()
-        .camcorder { rec() }
-        .build()
+      effectsOf {
+        vhs()
+          .camcorder { rec() }
+      }
 
     canonicalOrder(effects).map { it.id } shouldContainExactly listOf(Vhs.ID, Camcorder.ID)
   }

@@ -14,7 +14,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
 class ProberChainTest {
-  private val source = MediaSource.of("/does/not/exist.mp4")
+  private val source = MediaSource.ofPath("/does/not/exist.mp4")
 
   @Test
   fun `a registered prober answers ahead of the platform`() =

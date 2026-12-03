@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.CoreImageEffect
 import dev.jordond.filmstrip.effect.FrameInfo
@@ -253,7 +254,7 @@ class TimedOverlayHardwareTest {
 
     const val CAPTION = "caption"
 
-    val PLATED = TextStyle(backgroundColor = 0xFF6699CC.toInt())
+    val PLATED = TextStyle(backgroundColor = ArgbColor(0xFF6699CC))
 
     const val HALF = 0.5f
     const val DRIFT = 0.02f

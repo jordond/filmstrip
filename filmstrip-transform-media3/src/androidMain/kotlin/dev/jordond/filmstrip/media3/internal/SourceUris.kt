@@ -54,7 +54,7 @@ internal fun ImageSource.toAndroidUri(format: String?): Uri =
                 "and nothing that read it named the format to write it under.",
             ),
           )
-      cached { context -> AndroidScratch.fileFor(context, arm.bytes, extension) }
+      cached { context -> AndroidScratch.fileFor(context, arm.unsafeBytes(), extension) }
     }
   }
 

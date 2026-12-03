@@ -80,8 +80,8 @@ class TryEngineTrimTest {
       runCurrent()
       lateEngine.apply(Control.SetSteps(Steps(trim = true)))
       runCurrent()
-      late.edits.single().startAt shouldBe TRIM_RANGE.endInclusive - TRIM_RANGE.start
-      statusOf(lateEngine.state.value).position shouldBe TRIM_RANGE.endInclusive
+      late.edits.single().startAt shouldBe TRIM_RANGE.endExclusive - TRIM_RANGE.start
+      statusOf(lateEngine.state.value).position shouldBe TRIM_RANGE.endExclusive
     }
 
   @Test

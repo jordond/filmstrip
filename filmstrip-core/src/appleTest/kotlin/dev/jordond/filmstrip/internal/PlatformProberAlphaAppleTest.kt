@@ -12,7 +12,7 @@ class PlatformProberAlphaAppleTest {
   @Test
   fun `a prores 4444 clip written with alpha reads as alpha`() =
     runTest {
-      val probed = PlatformProber().probe(MediaSource.Bytes(Base64.decode(PRORES_4444_WITH_ALPHA)))
+      val probed = PlatformProber().probe(MediaSource.ofBytes(Base64.decode(PRORES_4444_WITH_ALPHA)))
 
       probed
         .shouldBeInstanceOf<ProbeResult.Success>()

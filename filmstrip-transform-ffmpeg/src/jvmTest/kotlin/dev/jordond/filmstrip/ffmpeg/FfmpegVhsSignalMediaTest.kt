@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8
 import dev.jordond.filmstrip.effects.filters.tape.TapeLook
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams

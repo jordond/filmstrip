@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg.overlay
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -115,7 +116,7 @@ class FfmpegTextOverlayMediaTest {
     }
 
   private fun expectedCodes(opacity: Float): List<Int> {
-    val fill = FILL and BYTE_MASK
+    val fill = FILL.blue
     return List(RGB) { OverlayPixels.sourceOver(fill, PLATE_GREY, opacity * PLATE_ALPHA / CODE_MAX) }
   }
 
@@ -168,7 +169,7 @@ class FfmpegTextOverlayMediaTest {
     source: File = fixture.landscape,
   ): Composition =
     compositionOf {
-      track { clip(MediaSource.of(source.absolutePath)) { trim(TimeRange.of(Duration.ZERO, LENGTH)) } }
+      track { clip(MediaSource.ofPath(source.absolutePath)) { trim(TimeRange.of(Duration.ZERO, LENGTH)) } }
       effects {
         crop(AspectRatio.Portrait, fit = Fit.Contain)
         add(text)
@@ -189,7 +190,7 @@ class FfmpegTextOverlayMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -203,9 +204,14 @@ class FfmpegTextOverlayMediaTest {
     const val FONT_SIZE = 0.1f
     const val PLATE_GREY = 0xC8
     const val PLATE_ALPHA = 0x40
-    val PLATE_COLOR = (0xFF shl 24) or (PLATE_GREY * 0x010101)
-    val STYLE = TextStyle(fontSize = FONT_SIZE, backgroundColor = (PLATE_ALPHA shl 24) or (PLATE_GREY * 0x010101))
-    val FILL = 0xFF303030.toInt()
+    val PLATE_COLOR = ArgbColor((0xFF shl 24) or (PLATE_GREY * 0x010101))
+    val STYLE =
+      TextStyle(
+        fontSize = FONT_SIZE,
+        backgroundColor =
+          ArgbColor((PLATE_ALPHA shl 24) or (PLATE_GREY * 0x010101)),
+      )
+    val FILL = ArgbColor(0xFF303030)
 
     val LENGTH = 2.seconds
     val WINDOW = TimeRange.of(500.milliseconds, 1_500.milliseconds)

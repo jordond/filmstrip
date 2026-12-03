@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
@@ -419,10 +420,10 @@ class OverlayExportTest {
     val TOP = picture(0.6f)
     val DROPPED = Adjustment(AdjustmentKind.EffectDropped, "a blur", "nothing", "The blur was left out.")
     val NO_HEVC = FilmstripError.NoEncoder(VideoCodec.Hevc, "No HEVC encoder.")
-    val SINK: MediaSink = MediaSink.of("/tmp/filmstrip-overlay-export-never-written.mp4")
-    const val GREY = 0xFF808080.toInt()
+    val SINK: MediaSink = MediaSink.ofPath("/tmp/filmstrip-overlay-export-never-written.mp4")
+    val GREY = ArgbColor(0xFF808080)
 
     fun picture(at: Float): ImageOverlay =
-      ImageOverlay(ImageSource.ofBytes(byteArrayOf(1)), OverlayPosition.At(Anchor(at, at)))
+      ImageOverlay(ImageSource.ofBytes(byteArrayOf(1)), OverlayPosition.Centered(Anchor(at, at)))
   }
 }

@@ -124,7 +124,7 @@ class StoryOverlaysTest {
       baked shouldHaveSize 1
       val overlay: ImageOverlay = baked.single()
       val bounds = ON_FRAME.boundsOn(STICKER_PX, stage.canvas, OUTPUT).shouldNotBeNull()
-      overlay.position.shouldBeInstanceOf<OverlayPosition.At>().center shouldBe bounds.center
+      overlay.position.shouldBeInstanceOf<OverlayPosition.Centered>().center shouldBe bounds.center
       overlay.visibleDuring shouldBe TimeRange(1.seconds, 2.seconds)
     }
 
@@ -177,7 +177,7 @@ class StoryOverlaysTest {
             .single()
             .image
             .shouldBeInstanceOf<ImageSource.Bytes>()
-        val bitmap = Bitmap.makeFromImage(Image.makeFromEncoded(image.bytes))
+        val bitmap = Bitmap.makeFromImage(Image.makeFromEncoded(image.toByteArray()))
         val drawn =
           (0 until bitmap.width).sumOf { x -> (0 until bitmap.height).count { y -> bitmap.getAlphaf(x, y) > 0.5f } }
 

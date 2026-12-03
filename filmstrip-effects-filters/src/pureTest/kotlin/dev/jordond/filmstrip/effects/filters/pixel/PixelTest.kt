@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.pixel
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectStage
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
@@ -63,11 +63,8 @@ class PixelTest {
 
   @Test
   fun theBuilderAddsThePixelLookItWasGiven() {
-    val builder = EffectsBuilder()
-
-    builder.pixel(cells = 96, levels = 6, dither = 0.25f, palette = PixelPalette.Cga)
-
-    builder.build() shouldContainExactly listOf(Pixel(96, 6, 0.25f, PixelPalette.Cga))
+    effectsOf { pixel(cells = 96, levels = 6, dither = 0.25f, palette = PixelPalette.Cga) } shouldContainExactly
+      listOf(Pixel(96, 6, 0.25f, PixelPalette.Cga))
   }
 
   @Test

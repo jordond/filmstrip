@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.edit
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import kotlin.time.Duration
 
@@ -11,16 +12,19 @@ import kotlin.time.Duration
  * and are not capped, so a gain above `1f` boosts, and a [Mute] at any of them silences everything
  * below it. A gain is finite and zero or more.
  */
+@Immutable
 public sealed interface AudioLevel {
   /**
    * Take the level from the enclosing scope, which is the track for a clip and the composition for
    * a track.
    */
+  @Immutable
   public data object Inherit : AudioLevel
 
   /**
    * Contribute silence, without changing timing or the output's track count.
    */
+  @Immutable
   public data object Mute : AudioLevel
 
   /**
@@ -30,6 +34,7 @@ public sealed interface AudioLevel {
    *   above `1f` boosts. Finite and zero or more.
    * @throws IllegalArgumentException when [gain] is negative or not finite.
    */
+  @Immutable
   @Poko
   public class Volume(
     public val gain: Float,
@@ -54,6 +59,7 @@ public sealed interface AudioLevel {
    *   on, which is the trimmed clip for a clip and the whole run a track covers. A looping track
    *   covers every pass, so a point anchored to its end lands where the composition ends.
    */
+  @Immutable
   @Poko
   public class Envelope(
     public val points: List<EnvelopePoint>,
@@ -69,6 +75,7 @@ public sealed interface AudioLevel {
  * @property from Which edge of the scope [at] is measured from.
  * @throws IllegalArgumentException when [at] is negative, or [gain] is negative or not finite.
  */
+@Immutable
 @Poko
 public class EnvelopePoint(
   public val at: Duration,
@@ -105,25 +112,30 @@ public enum class EnvelopeAnchor {
  * [Mute] keeps a silent track in the output, [Remove] writes no audio track at all. To quieten one
  * clip or one track rather than the whole edit, see [AudioLevel].
  */
+@Immutable
 public sealed interface AudioSpec {
   /**
    * Pass audio through unchanged.
    */
+  @Immutable
   public data object Keep : AudioSpec
 
   /**
    * Keep the track and write silence, preserving track count and timing.
    */
+  @Immutable
   public data object Mute : AudioSpec
 
   /**
    * Drop the audio track entirely. A different operation from [Mute].
    */
+  @Immutable
   public data object Remove : AudioSpec
 
   /**
    * Keep audio and drop video.
    */
+  @Immutable
   public data object AudioOnly : AudioSpec
 
   /**
@@ -133,6 +145,7 @@ public sealed interface AudioSpec {
    *   above `1f` boosts. Finite and zero or more.
    * @throws IllegalArgumentException when [gain] is negative or not finite.
    */
+  @Immutable
   @Poko
   public class Volume(
     public val gain: Float,

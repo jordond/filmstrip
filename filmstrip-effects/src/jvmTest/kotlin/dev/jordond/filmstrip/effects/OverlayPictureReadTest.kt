@@ -33,8 +33,10 @@ class OverlayPictureReadTest {
     val expected = pictureSrgbCodes(pictureColor(png), TEXELS)
 
     val drawn = auxImage(overlayOf(png), null).shouldBeInstanceOf<ImageSource.Bytes>()
-    withClue("the PNG handed to the graph still describes its color") { pictureColor(drawn.bytes).shouldBeNull() }
-    argbOf(drawn.bytes) shouldBe expected
+    withClue(
+      "the PNG handed to the graph still describes its color",
+    ) { pictureColor(drawn.toByteArray()).shouldBeNull() }
+    argbOf(drawn.toByteArray()) shouldBe expected
     withClue("the linear profile moves no texel, so this cannot tell a tagged read from an untagged one") {
       TEXELS.indices.any { channelGap(TEXELS[it], expected[it]) > MID_TONE_MOVE } shouldBe true
     }
@@ -58,7 +60,7 @@ class OverlayPictureReadTest {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(TEXELS), LINEAR_COLOR))
 
     val drawn = auxImage(overlayOf(JPEG_XL), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
-    argbOf(drawn.bytes) shouldBe pictureSrgbCodes(LINEAR_COLOR, TEXELS)
+    argbOf(drawn.toByteArray()) shouldBe pictureSrgbCodes(LINEAR_COLOR, TEXELS)
   }
 
   @Test
@@ -110,7 +112,7 @@ class OverlayPictureReadTest {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(DECODED_TEXELS), null))
 
     val drawn = auxImage(overlayOf(png), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
-    argbOf(drawn.bytes) shouldBe pictureSrgbCodes(pictureColor(png), DECODED_TEXELS)
+    argbOf(drawn.toByteArray()) shouldBe pictureSrgbCodes(pictureColor(png), DECODED_TEXELS)
   }
 
   @Test

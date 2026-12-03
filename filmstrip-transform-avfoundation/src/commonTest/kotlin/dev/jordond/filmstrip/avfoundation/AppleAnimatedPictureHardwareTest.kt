@@ -153,7 +153,7 @@ class AppleAnimatedPictureHardwareTest {
   ): Composition {
     val source = if (transfer == null) fixture(LANDSCAPE) else hdrFixture(transfer)
     return compositionOf {
-      clip(MediaSource.of(source)) {
+      clip(MediaSource.ofPath(source)) {
         trim(Duration.ZERO, clip)
         speed(speed)
       }

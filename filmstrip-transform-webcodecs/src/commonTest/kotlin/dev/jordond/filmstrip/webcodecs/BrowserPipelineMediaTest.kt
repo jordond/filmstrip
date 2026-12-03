@@ -179,7 +179,7 @@ class BrowserPipelineMediaTest {
     start: Duration = Duration.ZERO,
     audio: AudioSpec = AudioSpec.Remove,
   ): Composition =
-    Composition(tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))), start = start)), audio = audio)
+    Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))), start = start)), audio = audio)
 
   private class Stopped : Exception("stopped")
 

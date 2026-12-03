@@ -151,7 +151,7 @@ class BrowserFractionalRateMediaTest : BrowserPreviewCase() {
   }
 
   private suspend fun indexedClip(green: Int): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makeClip(width = WIDTH, height = HEIGHT, frames = INDEXED_FRAMES, frameRate = FrameRate.of(FRAME_RATE)) { k, _ ->
         Rgb(CHANNEL_BASE + k % RED_LEVELS * RED_STEP, green, CHANNEL_BASE + k / RED_LEVELS * BLUE_STEP)
       },

@@ -8,6 +8,7 @@ import androidx.media3.effect.AlphaScale
 import androidx.media3.effect.RgbMatrix
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
@@ -103,14 +104,14 @@ class Media3CompositionTest {
         .clips
         .single()
 
-    clip.clipVideoEffects(Fill.Solid(0xFF000000.toInt()), OUTPUT).last().shouldBeInstanceOf<PlacedFrame>()
+    clip.clipVideoEffects(Fill.Solid(ArgbColor(0xFF000000)), OUTPUT).last().shouldBeInstanceOf<PlacedFrame>()
     graded.compositionVideoEffects().first().shouldBeInstanceOf<RgbMatrix>()
   }
 
   @Test
   fun `blurs a clip for Fill Blurred and leaves it alone for Fill Solid`() {
     barred().clipVideoEffects(Fill.Blurred(), OUTPUT).any { it is FillCoverBlur } shouldBe true
-    barred().clipVideoEffects(Fill.Solid(0xFFFF0000.toInt()), OUTPUT).any { it is FillCoverBlur } shouldBe false
+    barred().clipVideoEffects(Fill.Solid(ArgbColor(0xFFFF0000)), OUTPUT).any { it is FillCoverBlur } shouldBe false
   }
 
   @Test
@@ -320,7 +321,7 @@ class Media3CompositionTest {
     canvasEffectIndices: List<Int> = emptyList(),
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of("clip.mp4"),
+      source = MediaSource.ofPath("clip.mp4"),
       info =
         MediaInfo(
           duration = 1.seconds,

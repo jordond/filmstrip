@@ -213,7 +213,7 @@ class AvifDecoderMatrixMediaTest {
     val conversion = checkNotNull(file.conversionHere()) { "$still has no conversion" }
     val handed = pictureYcbcrCoding(file.forAndroidDecoder(Build.VERSION.SDK_INT).bytes)?.codestream
     withClue("$still reaches the decoder as $handed") { handed?.transfer shouldBe PQ_TRANSFER }
-    val picture = ImageSource.Bytes(file).read(context = null)
+    val picture = ImageSource.ofBytes(file).read(context = null)
     val decoded = withClue("$still came to $picture") { picture.shouldBeInstanceOf<DecodedPicture>() }
     val space = decoded.bitmap.colorSpace
 
@@ -265,7 +265,7 @@ class AvifDecoderMatrixMediaTest {
   ): String? {
     if (conversion.refused) return file.refusalMiss(what, conversion)
     checkNotNull(conversion)
-    val picture = ImageSource.Bytes(file).read(context = null)
+    val picture = ImageSource.ofBytes(file).read(context = null)
     if (picture !is DecodedPicture) return "$what came to $picture"
     if (picture.limits != conversion.limits) return "$what reported ${picture.limits}, not ${conversion.limits}"
     val read = picture.bitmap.getPixel(picture.bitmap.width / 2, picture.bitmap.height / 2)

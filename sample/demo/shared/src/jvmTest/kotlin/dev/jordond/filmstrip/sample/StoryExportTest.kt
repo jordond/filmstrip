@@ -111,7 +111,7 @@ class StoryExportTest {
 
   private companion object {
     val OUTPUT = Size(1280, 720)
-    val BAKED = ImageOverlay(ImageSource.ofBytes(ByteArray(1)), OverlayPosition.At(Anchor(0.3f, 0.6f)))
+    val BAKED = ImageOverlay(ImageSource.ofBytes(ByteArray(1)), OverlayPosition.Centered(Anchor(0.3f, 0.6f)))
     const val BAKE_FAILED = "The stage left composition before the bake finished."
 
     fun planFor(

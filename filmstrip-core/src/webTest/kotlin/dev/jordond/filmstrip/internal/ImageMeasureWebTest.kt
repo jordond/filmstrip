@@ -53,7 +53,7 @@ class ImageMeasureWebTest {
   @Test
   fun aPathOrBytesNoBrowserDecodesAreUnreadable() =
     runTest {
-      measureImage(ImageSource.of("/photos/beach.jpg")).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
+      measureImage(ImageSource.ofPath("/photos/beach.jpg")).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
       measureImage(ImageSource.ofBytes(ByteArray(64) { it.toByte() })).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 }

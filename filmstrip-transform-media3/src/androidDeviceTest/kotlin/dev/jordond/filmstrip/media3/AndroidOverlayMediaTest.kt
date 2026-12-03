@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3
 
 import android.graphics.Color
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -146,7 +147,7 @@ class AndroidOverlayMediaTest {
   fun anUnreadableWatermarkIsRefusedWhilePlanning() =
     runTest(timeout = TIMEOUT) {
       val source = probe.fixture()
-      val missing = ImageOverlay(ImageSource.of("/does/not/exist.png"), Corner.BottomEnd)
+      val missing = ImageOverlay(ImageSource.ofPath("/does/not/exist.png"), Corner.BottomEnd)
 
       val verdict = probe.filmstrip.plan(Composition(listOf(Track(listOf(Clip(source)))), listOf(missing)), SPEC)
 
@@ -161,7 +162,7 @@ class AndroidOverlayMediaTest {
   private fun caption(anchor: Anchor) =
     TextOverlay(
       text = "HELLO",
-      style = TextStyle(fontSize = 0.18f, color = Color.WHITE, backgroundColor = BADGE_COLOR),
+      style = TextStyle(fontSize = 0.18f, color = ArgbColor(Color.WHITE), backgroundColor = BADGE_COLOR),
       anchor = anchor,
     )
 

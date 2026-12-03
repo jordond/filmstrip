@@ -63,7 +63,7 @@ internal fun sdrOverlayImage(
   val decoded =
     decoder != null && (codestream || heif || unprobed || lossyWebp || (bytes == null && image.toolchainOnly))
   val orientation = orientationLeftOf(bytes)
-  val opened = if (image is ImageSource.Bytes) image else bytes?.let(ImageSource::ofBytes) ?: image
+  val opened = if (image is ImageSource.Bytes) image else bytes?.let(ImageSource::ofOwnedBytes) ?: image
   if (described == null && !decoded) {
     val stored = if (bytes == null) null else oneFrameOf(image, bytes, opened, decoder) { return it }
     val shown = if (bytes == null || stored == null) null else shownOf(bytes, stored)
@@ -106,7 +106,7 @@ internal fun sdrOverlayImage(
   }
   val deep = (picture.samples as? StoredSamples.Rgba16)?.takeIf { asStored }
   val png = deep?.let { rgba16Png(it.rgba, picture.size) } ?: argbPng(codes, picture.size)
-  return SdrOverlayImage.Drawn(ImageSource.ofBytes(png), picture.size, picture.limits)
+  return SdrOverlayImage.Drawn(ImageSource.ofOwnedBytes(png), picture.size, picture.limits)
 }
 
 private fun storedPicture(
@@ -149,7 +149,7 @@ private fun decodedOnce(
   if (image is ImageSource.Bytes) return decoder.decode(image)
   val container = pictureContainerOf(bytes)
   if (probedByContent(bytes, container) || container == PictureContainer.Heif) {
-    return decoder.decode(ImageSource.ofBytes(bytes))
+    return decoder.decode(ImageSource.ofOwnedBytes(bytes))
   }
   val copy =
     try {
@@ -159,7 +159,7 @@ private fun decodedOnce(
     }
   return try {
     copy.writeBytes(bytes)
-    decoder.decode(ImageSource.of(copy.path))
+    decoder.decode(ImageSource.ofPath(copy.path))
   } catch (unwritable: IOException) {
     OverlayPictureRead.Refused(unwritable.message.orEmpty())
   } finally {
@@ -206,7 +206,7 @@ internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): Held
     when (val arm = this) {
       is ImageSource.Path -> arm.path
       is ImageSource.Uri -> filePathOf(arm.uri)
-      is ImageSource.Bytes -> return HeldBytes(arm.bytes)
+      is ImageSource.Bytes -> return HeldBytes(arm.unsafeBytes())
     }
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   return try {

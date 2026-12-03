@@ -71,8 +71,8 @@ class FfmpegPictureUntaggedMediaTest {
       withClue("the AVIF reached the SDR graph undecoded") {
         resolvedImage(spec, SDR).shouldBeInstanceOf<ImageSource.Bytes>()
       }
-    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.bytes).shouldBeNull() }
-    val image = ImageIO.read(ByteArrayInputStream(drawn.bytes))
+    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.toByteArray()).shouldBeNull() }
+    val image = ImageIO.read(ByteArrayInputStream(drawn.toByteArray()))
     withClue("SDR codes") { image.getRGB(0, 0, image.width, image.height, null, 0, image.width) shouldBe stored }
     assertLandsUntagged("P3 codestream AVIF", spec, decoded)
   }
@@ -94,7 +94,7 @@ class FfmpegPictureUntaggedMediaTest {
         resolvedImage(
           spec,
           HdrRender.attributes(transfer, 2.seconds),
-        ).shouldBeInstanceOf<ImageSource.Bytes>().bytes
+        ).shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
       val graded = ImageIO.read(ByteArrayInputStream(mapped))
       val signal = transfer.signalFromNits(pictureLight(null, texel).copyOf(3))
       val expected = signal.map { (it.coerceIn(0f, 1f) * SIXTEEN_BIT_MAX).roundToInt() }

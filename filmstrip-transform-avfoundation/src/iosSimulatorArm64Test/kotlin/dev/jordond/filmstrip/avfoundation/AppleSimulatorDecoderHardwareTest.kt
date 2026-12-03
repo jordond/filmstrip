@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
@@ -21,7 +22,7 @@ class AppleSimulatorDecoderHardwareTest {
   @Test
   fun `the simulator refuses a prores 4444 clip at probe and at plan`() =
     runTest(timeout = TIMEOUT) {
-      val source = MediaSource.Bytes(Base64.decode(AlphaClips.OPAQUE))
+      val source = MediaSource.ofBytes(Base64.decode(AlphaClips.OPAQUE))
       val composition =
         compositionOf {
           clip(source)
@@ -47,6 +48,6 @@ class AppleSimulatorDecoderHardwareTest {
 
   private companion object {
     val TIMEOUT = 2.minutes
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
   }
 }

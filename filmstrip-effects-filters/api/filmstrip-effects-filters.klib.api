@@ -317,26 +317,15 @@ sealed interface dev.jordond.filmstrip.effects.filters.vhs/Tracking { // dev.jor
 }
 
 abstract class dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder { // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder|null[0]
-    final var clock // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.clock|{}clock[0]
-        final fun <get-clock>(): dev.jordond.filmstrip.effects.filters.vhs/TapeClock // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.clock.<get-clock>|<get-clock>(){}[0]
-        final fun <set-clock>(dev.jordond.filmstrip.effects.filters.vhs/TapeClock) // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.clock.<set-clock>|<set-clock>(dev.jordond.filmstrip.effects.filters.vhs.TapeClock){}[0]
-    final var intensity // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.intensity|{}intensity[0]
-        final fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.intensity.<get-intensity>|<get-intensity>(){}[0]
-        final fun <set-intensity>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.intensity.<set-intensity>|<set-intensity>(kotlin.Float){}[0]
-    final var seed // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.seed|{}seed[0]
-        final fun <get-seed>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.seed.<get-seed>|<get-seed>(){}[0]
-        final fun <set-seed>(kotlin/Int) // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.seed.<set-seed>|<set-seed>(kotlin.Int){}[0]
-    final var settle // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.settle|{}settle[0]
-        final fun <get-settle>(): dev.jordond.filmstrip.effects.filters.tape/TapeSettle? // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.settle.<get-settle>|<get-settle>(){}[0]
-        final fun <set-settle>(dev.jordond.filmstrip.effects.filters.tape/TapeSettle?) // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.settle.<set-settle>|<set-settle>(dev.jordond.filmstrip.effects.filters.tape.TapeSettle?){}[0]
-    final var tracking // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.tracking|{}tracking[0]
-        final fun <get-tracking>(): dev.jordond.filmstrip.effects.filters.vhs/Tracking // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.tracking.<get-tracking>|<get-tracking>(){}[0]
-        final fun <set-tracking>(dev.jordond.filmstrip.effects.filters.vhs/Tracking) // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.tracking.<set-tracking>|<set-tracking>(dev.jordond.filmstrip.effects.filters.vhs.Tracking){}[0]
-
-    final fun camcorder(kotlin/Function1<dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder, kotlin/Unit>) // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.camcorder|camcorder(kotlin.Function1<dev.jordond.filmstrip.effects.filters.camcorder.CamcorderBuilder,kotlin.Unit>){}[0]
-    final fun events(kotlin/Float = ..., kotlin/Function1<dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.effects.filters.vhs/Tracking.Events // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.events|events(kotlin.Float;kotlin.Function1<dev.jordond.filmstrip.effects.filters.vhs.TrackingBuilder,kotlin.Unit>){}[0]
-    final fun rolling(kotlin.time/Duration = ..., kotlin.time/Duration = ..., dev.jordond.filmstrip.effects.filters.vhs/TrackingSettle? = ..., kotlin/Function1<dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.effects.filters.vhs/Tracking.Rolling // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.rolling|rolling(kotlin.time.Duration;kotlin.time.Duration;dev.jordond.filmstrip.effects.filters.vhs.TrackingSettle?;kotlin.Function1<dev.jordond.filmstrip.effects.filters.vhs.TrackingBuilder,kotlin.Unit>){}[0]
-    final fun settle(kotlin/Float, kotlin.time/Duration, dev.jordond.filmstrip.motion/Easing = ...) // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.settle|settle(kotlin.Float;kotlin.time.Duration;dev.jordond.filmstrip.motion.Easing){}[0]
+    final fun camcorder(kotlin/Function1<dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder, kotlin/Unit>): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.camcorder|camcorder(kotlin.Function1<dev.jordond.filmstrip.effects.filters.camcorder.CamcorderBuilder,kotlin.Unit>){}[0]
+    final fun clock(dev.jordond.filmstrip.effects.filters.vhs/TapeClock): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.clock|clock(dev.jordond.filmstrip.effects.filters.vhs.TapeClock){}[0]
+    final fun events(kotlin/Float = ..., kotlin/Function1<dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.events|events(kotlin.Float;kotlin.Function1<dev.jordond.filmstrip.effects.filters.vhs.TrackingBuilder,kotlin.Unit>){}[0]
+    final fun intensity(kotlin/Float): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.intensity|intensity(kotlin.Float){}[0]
+    final fun rolling(kotlin.time/Duration = ..., kotlin.time/Duration = ..., dev.jordond.filmstrip.effects.filters.vhs/TrackingSettle? = ..., kotlin/Function1<dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.rolling|rolling(kotlin.time.Duration;kotlin.time.Duration;dev.jordond.filmstrip.effects.filters.vhs.TrackingSettle?;kotlin.Function1<dev.jordond.filmstrip.effects.filters.vhs.TrackingBuilder,kotlin.Unit>){}[0]
+    final fun seed(kotlin/Int): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.seed|seed(kotlin.Int){}[0]
+    final fun settle(dev.jordond.filmstrip.effects.filters.tape/TapeSettle?): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.settle|settle(dev.jordond.filmstrip.effects.filters.tape.TapeSettle?){}[0]
+    final fun settle(kotlin/Float, kotlin.time/Duration, dev.jordond.filmstrip.motion/Easing = ...): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.settle|settle(kotlin.Float;kotlin.time.Duration;dev.jordond.filmstrip.motion.Easing){}[0]
+    final fun tracking(dev.jordond.filmstrip.effects.filters.vhs/Tracking): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.tracking|tracking(dev.jordond.filmstrip.effects.filters.vhs.Tracking){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.filters.betamax/Betamax : dev.jordond.filmstrip.effects.filters.tape/TapeLook { // dev.jordond.filmstrip.effects.filters.betamax/Betamax|null[0]
@@ -378,9 +367,7 @@ final class dev.jordond.filmstrip.effects.filters.betamax/Betamax : dev.jordond.
 }
 
 final class dev.jordond.filmstrip.effects.filters.betamax/BetamaxBuilder : dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder { // dev.jordond.filmstrip.effects.filters.betamax/BetamaxBuilder|null[0]
-    final var tape // dev.jordond.filmstrip.effects.filters.betamax/BetamaxBuilder.tape|{}tape[0]
-        final fun <get-tape>(): dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed // dev.jordond.filmstrip.effects.filters.betamax/BetamaxBuilder.tape.<get-tape>|<get-tape>(){}[0]
-        final fun <set-tape>(dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed) // dev.jordond.filmstrip.effects.filters.betamax/BetamaxBuilder.tape.<set-tape>|<set-tape>(dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed){}[0]
+    final fun tape(dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed): dev.jordond.filmstrip.effects.filters.betamax/BetamaxBuilder // dev.jordond.filmstrip.effects.filters.betamax/BetamaxBuilder.tape|tape(dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.filters.bloom/Bloom : dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effects.filters.bloom/Bloom|null[0]
@@ -450,24 +437,19 @@ final class dev.jordond.filmstrip.effects.filters.camcorder/Camcorder : dev.jord
 }
 
 final class dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder { // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder|null[0]
-    final var recordedAt // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.recordedAt|{}recordedAt[0]
-        final fun <get-recordedAt>(): dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.recordedAt.<get-recordedAt>|<get-recordedAt>(){}[0]
-        final fun <set-recordedAt>(dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.recordedAt.<set-recordedAt>|<set-recordedAt>(dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt){}[0]
-    final var textSize // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.textSize|{}textSize[0]
-        final fun <get-textSize>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.textSize.<get-textSize>|<get-textSize>(){}[0]
-        final fun <set-textSize>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.textSize.<set-textSize>|<set-textSize>(kotlin.Float){}[0]
-
-    final fun battery(kotlin/Float, kotlin/Boolean = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.battery|battery(kotlin.Float;kotlin.Boolean;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun clock(dev.jordond.filmstrip.effects.filters.camcorder/ClockStyle = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.clock|clock(dev.jordond.filmstrip.effects.filters.camcorder.ClockStyle;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun counter(kotlin.time/Duration = ..., kotlin/Boolean = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.counter|counter(kotlin.time.Duration;kotlin.Boolean;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun date(dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt = ..., dev.jordond.filmstrip.effects.filters.camcorder/DateStyle = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.date|date(dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt;dev.jordond.filmstrip.effects.filters.camcorder.DateStyle;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun label(kotlin/String, dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.label|label(kotlin.String;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun pause(dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.pause|pause(dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun play(dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.play|play(dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun rec(dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.rec|rec(dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun stamp(dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.stamp|stamp(dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun tape(dev.jordond.filmstrip.effects.filters.tape/TapeStock, dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.tape|tape(dev.jordond.filmstrip.effects.filters.tape.TapeStock;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
-    final fun transport(dev.jordond.filmstrip.effects.filters.camcorder/TransportMode, dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.transport|transport(dev.jordond.filmstrip.effects.filters.camcorder.TransportMode;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun battery(kotlin/Float, kotlin/Boolean = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.battery|battery(kotlin.Float;kotlin.Boolean;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun clock(dev.jordond.filmstrip.effects.filters.camcorder/ClockStyle = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.clock|clock(dev.jordond.filmstrip.effects.filters.camcorder.ClockStyle;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun counter(kotlin.time/Duration = ..., kotlin/Boolean = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.counter|counter(kotlin.time.Duration;kotlin.Boolean;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun date(dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt = ..., dev.jordond.filmstrip.effects.filters.camcorder/DateStyle = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.date|date(dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt;dev.jordond.filmstrip.effects.filters.camcorder.DateStyle;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun label(kotlin/String, dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.label|label(kotlin.String;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun pause(dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.pause|pause(dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun play(dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.play|play(dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun rec(dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.rec|rec(dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun recordedAt(dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.recordedAt|recordedAt(dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt){}[0]
+    final fun stamp(dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.stamp|stamp(dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun tape(dev.jordond.filmstrip.effects.filters.tape/TapeStock, dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.tape|tape(dev.jordond.filmstrip.effects.filters.tape.TapeStock;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun textSize(kotlin/Float): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.textSize|textSize(kotlin.Float){}[0]
+    final fun transport(dev.jordond.filmstrip.effects.filters.camcorder/TransportMode, dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.transport|transport(dev.jordond.filmstrip.effects.filters.camcorder.TransportMode;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt { // dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt|null[0]
@@ -554,20 +536,11 @@ final class dev.jordond.filmstrip.effects.filters.digicam/Digicam : dev.jordond.
 }
 
 final class dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder { // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder|null[0]
-    final var clip // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.clip|{}clip[0]
-        final fun <get-clip>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.clip.<get-clip>|<get-clip>(){}[0]
-        final fun <set-clip>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.clip.<set-clip>|<set-clip>(kotlin.Float){}[0]
-    final var noise // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.noise|{}noise[0]
-        final fun <get-noise>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.noise.<get-noise>|<get-noise>(){}[0]
-        final fun <set-noise>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.noise.<set-noise>|<set-noise>(kotlin.Float){}[0]
-    final var seed // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.seed|{}seed[0]
-        final fun <get-seed>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.seed.<get-seed>|<get-seed>(){}[0]
-        final fun <set-seed>(kotlin/Int) // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.seed.<set-seed>|<set-seed>(kotlin.Int){}[0]
-    final var sharpness // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.sharpness|{}sharpness[0]
-        final fun <get-sharpness>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.sharpness.<get-sharpness>|<get-sharpness>(){}[0]
-        final fun <set-sharpness>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.sharpness.<set-sharpness>|<set-sharpness>(kotlin.Float){}[0]
-
-    final fun stamp(dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...) // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.stamp|stamp(dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
+    final fun clip(kotlin/Float): dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.clip|clip(kotlin.Float){}[0]
+    final fun noise(kotlin/Float): dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.noise|noise(kotlin.Float){}[0]
+    final fun seed(kotlin/Int): dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.seed|seed(kotlin.Int){}[0]
+    final fun sharpness(kotlin/Float): dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.sharpness|sharpness(kotlin.Float){}[0]
+    final fun stamp(dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder // dev.jordond.filmstrip.effects.filters.digicam/DigicamBuilder.stamp|stamp(dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.filters.film/Film : dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effects.filters.film/Film|null[0]
@@ -691,9 +664,7 @@ final class dev.jordond.filmstrip.effects.filters.hi8/Hi8 : dev.jordond.filmstri
 }
 
 final class dev.jordond.filmstrip.effects.filters.hi8/Hi8Builder : dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder { // dev.jordond.filmstrip.effects.filters.hi8/Hi8Builder|null[0]
-    final var tape // dev.jordond.filmstrip.effects.filters.hi8/Hi8Builder.tape|{}tape[0]
-        final fun <get-tape>(): dev.jordond.filmstrip.effects.filters.hi8/Hi8Speed // dev.jordond.filmstrip.effects.filters.hi8/Hi8Builder.tape.<get-tape>|<get-tape>(){}[0]
-        final fun <set-tape>(dev.jordond.filmstrip.effects.filters.hi8/Hi8Speed) // dev.jordond.filmstrip.effects.filters.hi8/Hi8Builder.tape.<set-tape>|<set-tape>(dev.jordond.filmstrip.effects.filters.hi8.Hi8Speed){}[0]
+    final fun tape(dev.jordond.filmstrip.effects.filters.hi8/Hi8Speed): dev.jordond.filmstrip.effects.filters.hi8/Hi8Builder // dev.jordond.filmstrip.effects.filters.hi8/Hi8Builder.tape|tape(dev.jordond.filmstrip.effects.filters.hi8.Hi8Speed){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.filters.lut/CubeLut { // dev.jordond.filmstrip.effects.filters.lut/CubeLut|null[0]
@@ -875,30 +846,14 @@ final class dev.jordond.filmstrip.effects.filters.tape/TapeAudio : dev.jordond.f
 }
 
 final class dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder { // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder|null[0]
-    final var bandLimit // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.bandLimit|{}bandLimit[0]
-        final fun <get-bandLimit>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.bandLimit.<get-bandLimit>|<get-bandLimit>(){}[0]
-        final fun <set-bandLimit>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.bandLimit.<set-bandLimit>|<set-bandLimit>(kotlin.Float){}[0]
-    final var flutter // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.flutter|{}flutter[0]
-        final fun <get-flutter>(): dev.jordond.filmstrip.effects.filters.tape/Wobble // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.flutter.<get-flutter>|<get-flutter>(){}[0]
-        final fun <set-flutter>(dev.jordond.filmstrip.effects.filters.tape/Wobble) // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.flutter.<set-flutter>|<set-flutter>(dev.jordond.filmstrip.effects.filters.tape.Wobble){}[0]
-    final var hiss // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.hiss|{}hiss[0]
-        final fun <get-hiss>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.hiss.<get-hiss>|<get-hiss>(){}[0]
-        final fun <set-hiss>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.hiss.<set-hiss>|<set-hiss>(kotlin.Float){}[0]
-    final var intensity // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.intensity|{}intensity[0]
-        final fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.intensity.<get-intensity>|<get-intensity>(){}[0]
-        final fun <set-intensity>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.intensity.<set-intensity>|<set-intensity>(kotlin.Float){}[0]
-    final var mono // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.mono|{}mono[0]
-        final fun <get-mono>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.mono.<get-mono>|<get-mono>(){}[0]
-        final fun <set-mono>(kotlin/Boolean) // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.mono.<set-mono>|<set-mono>(kotlin.Boolean){}[0]
-    final var seed // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.seed|{}seed[0]
-        final fun <get-seed>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.seed.<get-seed>|<get-seed>(){}[0]
-        final fun <set-seed>(kotlin/Int) // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.seed.<set-seed>|<set-seed>(kotlin.Int){}[0]
-    final var tape // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.tape|{}tape[0]
-        final fun <get-tape>(): dev.jordond.filmstrip.effects.filters.tape/TapeStock // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.tape.<get-tape>|<get-tape>(){}[0]
-        final fun <set-tape>(dev.jordond.filmstrip.effects.filters.tape/TapeStock) // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.tape.<set-tape>|<set-tape>(dev.jordond.filmstrip.effects.filters.tape.TapeStock){}[0]
-    final var wow // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.wow|{}wow[0]
-        final fun <get-wow>(): dev.jordond.filmstrip.effects.filters.tape/Wobble // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.wow.<get-wow>|<get-wow>(){}[0]
-        final fun <set-wow>(dev.jordond.filmstrip.effects.filters.tape/Wobble) // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.wow.<set-wow>|<set-wow>(dev.jordond.filmstrip.effects.filters.tape.Wobble){}[0]
+    final fun bandLimit(kotlin/Float): dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.bandLimit|bandLimit(kotlin.Float){}[0]
+    final fun flutter(dev.jordond.filmstrip.effects.filters.tape/Wobble): dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.flutter|flutter(dev.jordond.filmstrip.effects.filters.tape.Wobble){}[0]
+    final fun hiss(kotlin/Float): dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.hiss|hiss(kotlin.Float){}[0]
+    final fun intensity(kotlin/Float): dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.intensity|intensity(kotlin.Float){}[0]
+    final fun mono(kotlin/Boolean): dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.mono|mono(kotlin.Boolean){}[0]
+    final fun seed(kotlin/Int): dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.seed|seed(kotlin.Int){}[0]
+    final fun tape(dev.jordond.filmstrip.effects.filters.tape/TapeStock): dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.tape|tape(dev.jordond.filmstrip.effects.filters.tape.TapeStock){}[0]
+    final fun wow(dev.jordond.filmstrip.effects.filters.tape/Wobble): dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeAudioBuilder.wow|wow(dev.jordond.filmstrip.effects.filters.tape.Wobble){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.filters.tape/TapeSettle { // dev.jordond.filmstrip.effects.filters.tape/TapeSettle|null[0]
@@ -937,15 +892,9 @@ final class dev.jordond.filmstrip.effects.filters.tape/Wobble { // dev.jordond.f
 }
 
 final class dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder { // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder|null[0]
-    final var height // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.height|{}height[0]
-        final fun <get-height>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.height.<get-height>|<get-height>(){}[0]
-        final fun <set-height>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.height.<set-height>|<set-height>(kotlin.Float){}[0]
-    final var shift // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.shift|{}shift[0]
-        final fun <get-shift>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.shift.<get-shift>|<get-shift>(){}[0]
-        final fun <set-shift>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.shift.<set-shift>|<set-shift>(kotlin.Float){}[0]
-    final var snow // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.snow|{}snow[0]
-        final fun <get-snow>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.snow.<get-snow>|<get-snow>(){}[0]
-        final fun <set-snow>(kotlin/Float) // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.snow.<set-snow>|<set-snow>(kotlin.Float){}[0]
+    final fun height(kotlin/Float): dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.height|height(kotlin.Float){}[0]
+    final fun shift(kotlin/Float): dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.shift|shift(kotlin.Float){}[0]
+    final fun snow(kotlin/Float): dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder // dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder.snow|snow(kotlin.Float){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.filters.vhs/TrackingSettle { // dev.jordond.filmstrip.effects.filters.vhs/TrackingSettle|null[0]
@@ -1002,9 +951,7 @@ final class dev.jordond.filmstrip.effects.filters.vhs/Vhs : dev.jordond.filmstri
 }
 
 final class dev.jordond.filmstrip.effects.filters.vhs/VhsBuilder : dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder { // dev.jordond.filmstrip.effects.filters.vhs/VhsBuilder|null[0]
-    final var tape // dev.jordond.filmstrip.effects.filters.vhs/VhsBuilder.tape|{}tape[0]
-        final fun <get-tape>(): dev.jordond.filmstrip.effects.filters.vhs/TapeSpeed // dev.jordond.filmstrip.effects.filters.vhs/VhsBuilder.tape.<get-tape>|<get-tape>(){}[0]
-        final fun <set-tape>(dev.jordond.filmstrip.effects.filters.vhs/TapeSpeed) // dev.jordond.filmstrip.effects.filters.vhs/VhsBuilder.tape.<set-tape>|<set-tape>(dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed){}[0]
+    final fun tape(dev.jordond.filmstrip.effects.filters.vhs/TapeSpeed): dev.jordond.filmstrip.effects.filters.vhs/VhsBuilder // dev.jordond.filmstrip.effects.filters.vhs/VhsBuilder.tape|tape(dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.filters/FilterAudioEffectResolver : dev.jordond.filmstrip.audio/AudioEffectResolver { // dev.jordond.filmstrip.effects.filters/FilterAudioEffectResolver|null[0]

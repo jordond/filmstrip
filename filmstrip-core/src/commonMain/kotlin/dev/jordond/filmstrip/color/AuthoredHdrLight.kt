@@ -24,19 +24,15 @@ public fun authoredHdrNits(
 }
 
 /**
- * Converts a packed sRGB [color] to linear BT.2020 display light, in cd/m2.
+ * Converts an sRGB [color] to linear BT.2020 display light, in cd/m2.
  *
- * The packed form of [authoredHdrNits], with alpha ignored.
+ * The [ArgbColor] form of [authoredHdrNits], with alpha ignored.
  *
  * @return Red, green and blue in that order.
  */
 @InternalFilmstripApi
-public fun authoredHdrNits(color: Int): FloatArray =
-  authoredHdrNits(
-    channel(color, RED_SHIFT) / MAX_CODE,
-    channel(color, GREEN_SHIFT) / MAX_CODE,
-    channel(color, 0) / MAX_CODE,
-  )
+public fun authoredHdrNits(color: ArgbColor): FloatArray =
+  authoredHdrNits(color.red / MAX_CODE, color.green / MAX_CODE, color.blue / MAX_CODE)
 
 /**
  * Converts straight, unpremultiplied ARGB texels to the display light [authoredHdrNits] puts each

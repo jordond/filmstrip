@@ -14,7 +14,7 @@ internal suspend fun quickStart(path: String) {
 
   val composition =
     compositionOf {
-      clip(MediaSource.of(path))
+      clip(MediaSource.ofPath(path))
     }
 
   val plan =

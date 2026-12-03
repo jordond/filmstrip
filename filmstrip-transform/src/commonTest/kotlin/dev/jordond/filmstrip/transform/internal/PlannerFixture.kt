@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.capability.VideoEncoderCapability
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -154,7 +155,7 @@ internal class PlannerFixture {
     audioEffects: List<AudioEffectSpec> = emptyList(),
     audioBitrate: Bitrate? = null,
   ): Clip {
-    val source = MediaSource.of("/fixtures/clip-${registry.size}.mp4")
+    val source = MediaSource.ofPath("/fixtures/clip-${registry.size}.mp4")
     registry[source] =
       MediaInfo(
         duration = duration,
@@ -228,7 +229,7 @@ internal class PlannerFixture {
   }
 
   fun audioOnlyClip(duration: Duration = 6_000.milliseconds): Clip {
-    val source = MediaSource.of("/fixtures/audio-${registry.size}.m4a")
+    val source = MediaSource.ofPath("/fixtures/audio-${registry.size}.m4a")
     registry[source] =
       MediaInfo(
         duration = duration,
@@ -247,13 +248,13 @@ internal class PlannerFixture {
     duration: Duration = 6_000.milliseconds,
     trim: TimeRange? = null,
   ): Clip {
-    val source = MediaSource.Image(ImageSource.of("/fixtures/still-${registry.size}.jpg"), duration)
+    val source = MediaSource.Image(ImageSource.ofPath("/fixtures/still-${registry.size}.jpg"), duration)
     registry[source] = imageMediaInfoOf(size, EXIF_ORIENTATION_NORMAL, "jpeg", duration)
     return Clip(source, trim)
   }
 
   fun solidClip(
-    color: Int = BLACK,
+    color: ArgbColor = ArgbColor.Black,
     duration: Duration = 2_000.milliseconds,
     trim: TimeRange? = null,
     speed: Double = 1.0,
@@ -356,5 +357,3 @@ internal val ROUNDS_IT = Degradation(DegradationReason.ApproximateAlgorithm, "th
 internal val CONVERTS_IT = Degradation(DegradationReason.ColorSpaceConverted, "this resolver converts its color")
 
 internal val CLAMPS_IT = Degradation(DegradationReason.ResolutionClamped, "this resolver clamps its size")
-
-private const val BLACK = 0xFF000000.toInt()

@@ -243,7 +243,7 @@ class EncodedPictureProfileHardwareTest {
     const val JPEG = "public.jpeg"
     val WRITTEN = listOf(HEIC, JPEG)
 
-    val PROBES = intArrayOf(TEXEL, 0xFFFF0000.toInt(), 0xFF00FF00.toInt(), AuthoredColors.MID_GREY)
+    val PROBES = intArrayOf(TEXEL, 0xFFFF0000.toInt(), 0xFF00FF00.toInt(), AuthoredColors.MID_GREY.argb)
 
     const val RGB = 3
     const val MAX_CODE = 255f

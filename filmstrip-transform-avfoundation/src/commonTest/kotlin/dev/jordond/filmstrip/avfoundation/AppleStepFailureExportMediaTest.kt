@@ -41,14 +41,14 @@ class AppleStepFailureExportMediaTest {
         }
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, CLIP) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, CLIP) }
           effects { add(Throwing) }
         }
       val output = TestScratch.directory + "filmstrip-apple-step-failure.mp4"
 
       val statuses =
         withContext(Dispatchers.Default) {
-          filmstrip.export(composition, ExportSpec(heightPx = 180), MediaSink.of(output)).toList()
+          filmstrip.export(composition, ExportSpec(heightPx = 180), MediaSink.ofPath(output)).toList()
         }
 
       val failed = statuses.last().shouldBeInstanceOf<ExportStatus.Failure>()

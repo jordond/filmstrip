@@ -82,9 +82,9 @@ private fun Fill.clearColor(transfer: HdrTransfer?): FloatArray =
     is Fill.Solid -> {
       if (transfer == null) {
         floatArrayOf(
-          ((arm.color shr RED_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
-          ((arm.color shr GREEN_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
-          (arm.color and BYTE_MASK) / MAX_CHANNEL,
+          arm.color.red / MAX_CHANNEL,
+          arm.color.green / MAX_CHANNEL,
+          arm.color.blue / MAX_CHANNEL,
         )
       } else {
         authoredCompositorLightOf(arm.color)
@@ -97,9 +97,6 @@ private fun Fill.clearColor(transfer: HdrTransfer?): FloatArray =
 
 private val UNIT_QUAD = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
 
-private const val RED_SHIFT = 16
-private const val GREEN_SHIFT = 8
-private const val BYTE_MASK = 0xFF
 private const val MAX_CHANNEL = 255f
 
 private const val COLOR_BUFFER_FLOAT = "EXT_color_buffer_float"

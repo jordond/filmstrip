@@ -50,7 +50,7 @@ class ApplePreviewAudioTrackMediaTest : ChosenAudioTrackContractTest(ApplePrevie
 
 @OptIn(ExperimentalForeignApi::class)
 private object ApplePreviewAudio : PreviewAudioUnderTest {
-  override val source: MediaSource get() = MediaSource.of(appleFixture(ThreeAudio.FILE_NAME))
+  override val source: MediaSource get() = MediaSource.ofPath(appleFixture(ThreeAudio.FILE_NAME))
 
   override suspend fun heard(clip: Clip): HeardTone {
     val plan =

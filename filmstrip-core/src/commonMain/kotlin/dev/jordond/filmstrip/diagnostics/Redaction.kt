@@ -87,7 +87,7 @@ private fun MediaSource.redactedName(): String =
   when (val arm = this) {
     is MediaSource.Path -> redactLocation(arm.path)
     is MediaSource.Uri -> redactLocation(arm.uri)
-    is MediaSource.Bytes -> "bytes-${arm.bytes.size}"
+    is MediaSource.Bytes -> "bytes-${arm.size}"
     is MediaSource.Image -> "image-${arm.image.redactedName()}"
     is MediaSource.Solid -> "solid"
   }
@@ -96,7 +96,7 @@ private fun ImageSource.redactedName(): String =
   when (val arm = this) {
     is ImageSource.Path -> redactLocation(arm.path)
     is ImageSource.Uri -> redactLocation(arm.uri)
-    is ImageSource.Bytes -> "bytes-${arm.bytes.size}"
+    is ImageSource.Bytes -> "bytes-${arm.size}"
   }
 
 internal const val MAX_CAUSES: Int = 8

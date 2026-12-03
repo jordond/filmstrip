@@ -20,9 +20,9 @@ class LandingSnippetTest {
 
   @Test
   fun `the snippet carries the trim the sample keeps`() {
-    val (start, end) = Regex("""trim\((\d+)\.seconds\.\.(\d+)\.seconds\)""").find(snippet)!!.destructured
+    val (start, end) = Regex("""trim\((\d+)\.seconds\.\.<(\d+)\.seconds\)""").find(snippet)!!.destructured
     start.toInt().seconds shouldBe TRIM_RANGE.start
-    end.toInt().seconds shouldBe TRIM_RANGE.endInclusive
+    end.toInt().seconds shouldBe TRIM_RANGE.endExclusive
   }
 
   @Test

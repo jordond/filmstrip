@@ -120,7 +120,7 @@ class AppleCopyPreviewMediaTest {
     }
 
   private suspend fun previewOf(end: Duration): PreviewPlan {
-    val source = MediaSource.of(appleFixture(LONG))
+    val source = MediaSource.ofPath(appleFixture(LONG))
     val composition = compositionOf { clip(source) { trim(TimeRange.of(Duration.ZERO, end)) } }
     val plan =
       AvPreviewPlanner(CONTRACT_COMPONENTS)

@@ -118,7 +118,7 @@ class FfmpegOverlayPictureParityMediaTest {
           .effect.fragment.auxInputs
           .first()
           .image as ImageSource.Bytes
-      ).bytes
+      ).toByteArray()
     return ImageIO.read(ByteArrayInputStream(mapped)).raster
   }
 

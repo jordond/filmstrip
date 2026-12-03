@@ -67,7 +67,7 @@ class AppleUnreadableSourceHardwareTest {
       NSFileManager.defaultManager.removeItemAtPath(path, error = null)
       val bytes = case.bytesFrom(NSData.dataWithContentsOfFile(fixture(FIXTURE))!!.toByteArray())
       bytes?.let { writeBytes(path, it) }
-      val source = MediaSource.of(path)
+      val source = MediaSource.ofPath(path)
       val refusal = case.refusalAt(source, bytes)
       val composition = Composition(listOf(Track(listOf(Clip(source)))))
       val started = TimeSource.Monotonic.markNow()
@@ -88,7 +88,7 @@ class AppleUnreadableSourceHardwareTest {
         }
       withClue("${case.name} planned") { refusal.shouldBeNull() }
       val planned = started.elapsedNow()
-      val sink = MediaSink.of(TestScratch.directory + "filmstrip-unreadable-out.mp4")
+      val sink = MediaSink.ofPath(TestScratch.directory + "filmstrip-unreadable-out.mp4")
       val last = filmstrip.export(plan, sink).toList().last()
       val ended = started.elapsedNow() - planned
       val outcome =

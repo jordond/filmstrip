@@ -57,7 +57,7 @@ class AppleOverlayPictureAtExportHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
   private val picture = TestScratch.directory + "filmstrip-apple-picture-at-export.png"
   private val output = TestScratch.directory + "filmstrip-apple-picture-at-export.mp4"
-  private val badge = ImageOverlay(ImageSource.of(picture), Corner.TopStart)
+  private val badge = ImageOverlay(ImageSource.ofPath(picture), Corner.TopStart)
 
   @AfterTest
   fun cleanUp() {
@@ -68,10 +68,10 @@ class AppleOverlayPictureAtExportHardwareTest {
   @Test
   fun `a picture changed after planning draws its new bytes`() =
     runTest(timeout = TIMEOUT) {
-      write(PLANNED_SIZE, AuthoredColors.MID_GREEN)
+      write(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb)
       val plan = planned(composition())
 
-      write(CHANGED_SIZE, AuthoredColors.MID_GREY)
+      write(CHANGED_SIZE, AuthoredColors.MID_GREY.argb)
 
       val success = statusesOf(plan).last().shouldBeInstanceOf<ExportStatus.Success>()
       val size =
@@ -81,14 +81,14 @@ class AppleOverlayPictureAtExportHardwareTest {
       val rect = badge.placedOn(size, CHANGED_SIZE).rectOn(size)
       val drawn = frameOf(output, FRAME).average((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f)
       withClue("read $drawn") {
-        (distance(drawn, AuthoredColors.MID_GREY) < distance(drawn, AuthoredColors.MID_GREEN)) shouldBe true
+        (distance(drawn, AuthoredColors.MID_GREY.argb) < distance(drawn, AuthoredColors.MID_GREEN.argb)) shouldBe true
       }
     }
 
   @Test
   fun `a picture deleted after planning is refused by name`() =
     runTest(timeout = TIMEOUT) {
-      write(PLANNED_SIZE, AuthoredColors.MID_GREEN)
+      write(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb)
       val plan = planned(composition())
 
       NSFileManager.defaultManager.removeItemAtPath(picture, error = null)
@@ -100,8 +100,8 @@ class AppleOverlayPictureAtExportHardwareTest {
   @Test
   fun `every effect naming a picture draws the one read its lowering made`() =
     runTest(timeout = TIMEOUT) {
-      write(PLANNED_SIZE, AuthoredColors.MID_GREEN)
-      val second = ImageOverlay(ImageSource.of(picture), Corner.BottomEnd)
+      write(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb)
+      val second = ImageOverlay(ImageSource.ofPath(picture), Corner.BottomEnd)
       val composition = Composition(emptyList(), listOf(badge, second))
       val resolver = BuiltInEffectResolver()
 
@@ -118,7 +118,7 @@ class AppleOverlayPictureAtExportHardwareTest {
   @Test
   fun `an animated GIF plays its first frame and then holds its last`() =
     runTest(timeout = TIMEOUT) {
-      val gif = OverlayPixels.twoFrameGifOf(PLANNED_SIZE, AuthoredColors.MID_GREEN, AuthoredColors.MID_GREY)
+      val gif = OverlayPixels.twoFrameGifOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb, AuthoredColors.MID_GREY.argb)
       gif.usePinned { NSData.create(bytes = it.addressOf(0), length = gif.size.toULong()) }.writeToFile(picture, true)
       val plan = planned(composition())
 
@@ -134,14 +134,14 @@ class AppleOverlayPictureAtExportHardwareTest {
       )) {
         val drawn = frameOf(output, at).average((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f)
         withClue("read $drawn at $at") {
-          (distance(drawn, shown) < distance(drawn, other)) shouldBe true
+          (distance(drawn, shown.argb) < distance(drawn, other.argb)) shouldBe true
         }
       }
     }
 
   private fun composition(): Composition =
     compositionOf {
-      clip(MediaSource.of(fixture("apple_export_a.mp4"))) { trim(0.seconds, 1.seconds) }
+      clip(MediaSource.ofPath(fixture("apple_export_a.mp4"))) { trim(0.seconds, 1.seconds) }
       effects { add(badge) }
     }
 
@@ -153,7 +153,7 @@ class AppleOverlayPictureAtExportHardwareTest {
     }
 
   private suspend fun statusesOf(plan: ExportPlan): List<ExportStatus> =
-    withContext(Dispatchers.Default) { filmstrip.export(plan, MediaSink.of(output)).toList() }
+    withContext(Dispatchers.Default) { filmstrip.export(plan, MediaSink.ofPath(output)).toList() }
 
   private fun write(
     size: Size,

@@ -83,7 +83,7 @@ class AppleCopyGridMediaTest {
 
   private suspend fun copiedWindow(end: Duration): CopiedWindow {
     val source = fixture(LONG)
-    val composition = compositionOf { clip(MediaSource.of(source)) { trim(TimeRange.of(Duration.ZERO, end)) } }
+    val composition = compositionOf { clip(MediaSource.ofPath(source)) { trim(TimeRange.of(Duration.ZERO, end)) } }
     val negotiated = resolved(composition)
     withClue("an untouched window from the source's start is meant to copy") {
       negotiated.path shouldBe ExportPath.Copy
@@ -92,7 +92,7 @@ class AppleCopyGridMediaTest {
     val output = TestScratch.directory + "filmstrip-apple-copy-grid.mp4"
     val finished =
       withContext(Dispatchers.Default) {
-        filmstrip.export(composition, ExportSpec(), MediaSink.of(output)).toList().last()
+        filmstrip.export(composition, ExportSpec(), MediaSink.ofPath(output)).toList().last()
       }
     if (finished is ExportStatus.Failure) error(finished.error.message)
     finished.shouldBeInstanceOf<ExportStatus.Success>()

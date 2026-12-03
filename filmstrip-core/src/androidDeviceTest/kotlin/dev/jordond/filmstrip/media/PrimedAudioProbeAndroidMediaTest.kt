@@ -33,7 +33,7 @@ class PrimedAudioProbeAndroidMediaTest {
   @Test
   fun aPathReportsTheLengthTheEditListPresents() =
     runTest {
-      durationOf(MediaSource.of(file.path)) shouldBe PrimedAudio.presentedLength
+      durationOf(MediaSource.ofPath(file.path)) shouldBe PrimedAudio.presentedLength
     }
 
   @Test
@@ -80,7 +80,7 @@ class PrimedAudioProbeAndroidMediaTest {
   @Test
   fun aFragmentedPathReportsTheLengthItsFragmentsPresent() =
     runTest {
-      durationOf(MediaSource.of(fragmented.path)) shouldBe sharedLengthOf(PrimedAudio.fragmentedMp4())
+      durationOf(MediaSource.ofPath(fragmented.path)) shouldBe sharedLengthOf(PrimedAudio.fragmentedMp4())
     }
 
   @Test

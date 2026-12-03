@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.film.Film
 import dev.jordond.filmstrip.effects.filters.film.FilmParams
 import dev.jordond.filmstrip.effects.filters.film.FilmSignal
@@ -284,8 +286,8 @@ class FfmpegFilmMediaTest {
 
     val RAMP_READS = 0.55..0.9
     const val RAMP_COLUMNS = 20
-    const val BLACK = 0xFF000000.toInt()
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val BLACK = ArgbColor(0xFF000000)
+    val SLATE = ArgbColor(0xFF2F4F6F)
     val SLATE_CODES = listOf(0x2F.toDouble(), 0x4F.toDouble(), 0x6F.toDouble())
   }
 }

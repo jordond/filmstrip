@@ -62,7 +62,7 @@ class AppleTapeAudioMediaTest {
       .addAudioEffectResolver(TONES)
       .addAudioEffectResolver(FilterAudioEffectResolver())
       .build()
-  private val source = MediaSource.of(fixture(LONG))
+  private val source = MediaSource.ofPath(fixture(LONG))
 
   @Test
   fun aSteadyTapeNarrowsTheBandToItsCornersAndLaysItsHissUnderTheSound() =
@@ -181,7 +181,7 @@ class AppleTapeAudioMediaTest {
   private suspend fun exported(edit: Composition): AudioProbe =
     withContext(Dispatchers.Default) {
       val output = TestScratch.directory + "filmstrip-apple-tape-audio-" + NSUUID().UUIDString + ".mp4"
-      val finished = filmstrip.export(edit, ExportSpec(), MediaSink.of(output)).toList().last()
+      val finished = filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(output)).toList().last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       audioOf(output).also { NSFileManager.defaultManager.removeItemAtPath(output, error = null) }
     }

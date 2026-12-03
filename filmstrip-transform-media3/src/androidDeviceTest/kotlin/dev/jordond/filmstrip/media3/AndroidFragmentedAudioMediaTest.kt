@@ -59,7 +59,7 @@ class AndroidFragmentedAudioMediaTest {
     val source = File(probe.context.cacheDir, "fragmented-aac-${System.nanoTime()}.mp4").apply { writeBytes(bytes) }
     written += source
     val bed =
-      Track(listOf(Clip(MediaSource.of(source.path), TimeRange.of(trimStart, whole))), content = TrackContent.Audio)
+      Track(listOf(Clip(MediaSource.ofPath(source.path), TimeRange.of(trimStart, whole))), content = TrackContent.Audio)
     val composition = Composition(listOf(Track(listOf(Clip(probe.fixture()))), bed)).withAudio(AudioSpec.AudioOnly)
 
     val plan = probe.plan(composition, ExportSpec())

@@ -81,7 +81,7 @@ class FfmpegExportMediaTest {
       if (!fixture.available()) return@runTest
 
       val output = File.createTempFile("filmstrip-hevc", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.landscape.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
       val spec = ExportSpec(heightPx = 240, videoCodec = VideoCodec.Hevc)
 
       val capabilities =
@@ -91,7 +91,7 @@ class FfmpegExportMediaTest {
           .capabilities
       val expected = capabilities.encoderFor(VideoCodec.Hevc).shouldNotBeNull().encoderName
 
-      val statuses = fixture.filmstrip.export(composition, spec, MediaSink.of(output.absolutePath)).toList()
+      val statuses = fixture.filmstrip.export(composition, spec, MediaSink.ofPath(output.absolutePath)).toList()
       val finished = statuses.last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -113,7 +113,7 @@ class FfmpegExportMediaTest {
       val result =
         fixture.filmstrip
           .probe(
-            MediaSource.of(fixture.landscape.absolutePath),
+            MediaSource.ofPath(fixture.landscape.absolutePath),
           ).shouldBeInstanceOf<ProbeResult.Success>()
       val video = result.info.video.shouldNotBeNull()
       video.displaySize shouldBe Size(640, 360)
@@ -145,7 +145,7 @@ class FfmpegExportMediaTest {
       val failure =
         absent
           .probe(
-            MediaSource.of(fixture.landscape.absolutePath),
+            MediaSource.ofPath(fixture.landscape.absolutePath),
           ).shouldBeInstanceOf<ProbeResult.Failure>()
       failure.error.shouldBeInstanceOf<FilmstripError.ToolchainMissing>()
     }
@@ -161,7 +161,7 @@ class FfmpegExportMediaTest {
           .shouldBeInstanceOf<CapabilitiesResult.Success>()
           .capabilities
       val output = File.createTempFile("filmstrip-vp9", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.landscape.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
       val spec = ExportSpec(heightPx = 180, videoCodec = VideoCodec.Vp9)
 
       val verdict = fixture.filmstrip.plan(composition, spec)
@@ -180,7 +180,7 @@ class FfmpegExportMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -202,7 +202,7 @@ class FfmpegExportMediaTest {
           .shouldBeInstanceOf<CapabilitiesResult.Success>()
           .capabilities
       val output = File.createTempFile("filmstrip-alac", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.landscape.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
       val spec = ExportSpec(heightPx = 180, audioCodec = AudioCodec.Alac)
 
       val verdict = fixture.filmstrip.plan(composition, spec)
@@ -221,7 +221,7 @@ class FfmpegExportMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -240,7 +240,7 @@ class FfmpegExportMediaTest {
       val output = File.createTempFile("filmstrip-bitrate", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.long.absolutePath)) {
+          clip(MediaSource.ofPath(fixture.long.absolutePath)) {
             trim(TimeRange.of(0.milliseconds, 6_000.milliseconds))
             effects { scale(1080) }
           }
@@ -267,7 +267,7 @@ class FfmpegExportMediaTest {
 
       for (asked in listOf(Bitrate.kbps(96), Bitrate.kbps(256))) {
         val output = File.createTempFile("filmstrip-audio-bitrate", ".mp4").also { it.delete() }
-        val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+        val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
         val plan = fixture.plannedRun(composition, ExportSpec(audioCodec = AudioCodec.Aac, audioBitrate = asked))
         val format = plan.output.audioFormat.shouldNotBeNull()
         val planned = plan.output.audioBitrate.shouldNotBeNull()
@@ -290,10 +290,10 @@ class FfmpegExportMediaTest {
       if (!fixture.long.isFile) return@runTest
 
       val output = File.createTempFile("filmstrip-progress", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.long.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.long.absolutePath)) }
       val statuses =
         fixture.filmstrip
-          .export(composition, ExportSpec(videoCodec = VideoCodec.H264), MediaSink.of(output.absolutePath))
+          .export(composition, ExportSpec(videoCodec = VideoCodec.H264), MediaSink.ofPath(output.absolutePath))
           .toList()
 
       val progress = statuses.filterIsInstance<ExportStatus.Progress>()
@@ -313,14 +313,14 @@ class FfmpegExportMediaTest {
       if (!fixture.long.isFile) return@runTest
 
       val output = File.createTempFile("filmstrip-cancel", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.long.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.long.absolutePath)) }
 
       withContext(Dispatchers.Default) {
         val flow =
           fixture.filmstrip.export(
             composition,
             ExportSpec(videoCodec = VideoCodec.H264),
-            MediaSink.of(output.absolutePath),
+            MediaSink.ofPath(output.absolutePath),
           )
         val encoding = CompletableDeferred<Unit>()
         val collector =
@@ -349,7 +349,7 @@ class FfmpegExportMediaTest {
       val output = File.createTempFile("filmstrip-export", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath)) {
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath)) {
             trim(TimeRange.of(0.milliseconds, 500.milliseconds))
           }
           effects { textOverlay("caption") }
@@ -361,7 +361,7 @@ class FfmpegExportMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.reasons.joinToString { it.message })

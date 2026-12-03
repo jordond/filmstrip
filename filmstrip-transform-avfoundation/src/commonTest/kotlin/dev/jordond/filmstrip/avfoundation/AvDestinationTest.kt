@@ -27,7 +27,7 @@ class AvDestinationTest {
   @Test
   fun `takes a path whose parent directory exists`() {
     val path = TestScratch.directory + "filmstrip-destination.mp4"
-    val ready = resolveDestination(MediaSink.of(path), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
+    val ready = resolveDestination(MediaSink.ofPath(path), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
 
     ready.destination.path shouldBe path
     ready.destination.output shouldBe MediaOutput.File(path)
@@ -37,7 +37,7 @@ class AvDestinationTest {
   fun `refuses a path whose parent directory does not exist`() {
     val failed =
       resolveDestination(
-        MediaSink.of(TestScratch.directory + "filmstrip-absent/out.mp4"),
+        MediaSink.ofPath(TestScratch.directory + "filmstrip-absent/out.mp4"),
         "mp4",
       ).shouldBeInstanceOf<DestinationResult.Failed>()
 
@@ -54,7 +54,7 @@ class AvDestinationTest {
     try {
       val failed =
         resolveDestination(
-          MediaSink.of("$taken/out.mp4"),
+          MediaSink.ofPath("$taken/out.mp4"),
           "mp4",
         ).shouldBeInstanceOf<DestinationResult.Failed>()
 
@@ -70,7 +70,7 @@ class AvDestinationTest {
   fun `takes a bare name as a file in the working directory`() {
     val ready =
       resolveDestination(
-        MediaSink.of("filmstrip-bare.mp4"),
+        MediaSink.ofPath("filmstrip-bare.mp4"),
         "mp4",
       ).shouldBeInstanceOf<DestinationResult.Ready>()
 
@@ -110,7 +110,7 @@ class AvDestinationTest {
       .writeToFile(path, atomically = true, encoding = NSUTF8StringEncoding, error = null)
     NSFileManager.defaultManager.fileExistsAtPath(path) shouldBe true
 
-    val ready = resolveDestination(MediaSink.of(path), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
+    val ready = resolveDestination(MediaSink.ofPath(path), "mp4").shouldBeInstanceOf<DestinationResult.Ready>()
     ready.destination.discard()
 
     NSFileManager.defaultManager.fileExistsAtPath(path) shouldBe false

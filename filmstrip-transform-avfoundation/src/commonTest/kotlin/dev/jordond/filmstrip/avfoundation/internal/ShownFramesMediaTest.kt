@@ -209,7 +209,7 @@ class ShownFramesMediaTest {
     speed: Double,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of(path),
+      source = MediaSource.ofPath(path),
       info =
         MediaInfo(
           duration = 2.seconds,

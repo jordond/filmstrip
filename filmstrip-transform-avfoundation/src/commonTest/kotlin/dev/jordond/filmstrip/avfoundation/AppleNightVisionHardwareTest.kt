@@ -83,7 +83,7 @@ class AppleNightVisionHardwareTest {
     withContext(
       Dispatchers.Default,
     ) { writeTaggedBars(path, FRAMES, primaries, matrix, listOf(Triple(GREY, GREY, GREY))) }
-    return MediaSource.of(path)
+    return MediaSource.ofPath(path)
   }
 
   private suspend fun export(
@@ -93,7 +93,7 @@ class AppleNightVisionHardwareTest {
     val path = TestScratch.directory + "filmstrip-nightvision-$name.mp4"
     remove(path)
     val status =
-      withContext(Dispatchers.Default) { filmstrip.export(edit, ExportSpec(), MediaSink.of(path)).toList().last() }
+      withContext(Dispatchers.Default) { filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(path)).toList().last() }
     status.shouldBeInstanceOf<ExportStatus.Success>()
     return path
   }

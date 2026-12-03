@@ -64,7 +64,7 @@ class AppleSdRouteHardwareTest {
       val p3 = tagged("handler-p3", AVVideoColorPrimaries_P3_D65, AVVideoYCbCrMatrix_ITU_R_709_2)
       val hd = temporaryPath("handler-hd")
       withContext(Dispatchers.Default) { writeUntaggedBars(hd, FRAMES, width = 1280, height = 720) }
-      val photo = ImageSource.of(photoFixture("filmstrip-sd-route-still", Size(640, 360), Triple(170, 120, 90)))
+      val photo = ImageSource.ofPath(photoFixture("filmstrip-sd-route-still", Size(640, 360), Triple(170, 120, 90)))
 
       val still = compositionOf { image(photo, CLIP) }
       listOf(alone(bt709), alone(p3), alone(hd), inOrder(bt709, p3), still).forEach { plan ->
@@ -142,7 +142,7 @@ class AppleSdRouteHardwareTest {
     runTest(timeout = TIMEOUT) {
       val sd = tagged("buffer-sd", AVVideoColorPrimaries_SMPTE_C, AVVideoYCbCrMatrix_ITU_R_601_4)
       val honest = codeFramesOf(sd, 1).first()
-      val buffer = MediaSource.Bytes(readBytes(sd))
+      val buffer = MediaSource.ofBytes(readBytes(sd))
       val graph = graphOf(compositionOf { clip(buffer) { trim(Duration.ZERO, CLIP) } })
 
       graph.drawsThroughCompositor() shouldBe true
@@ -174,15 +174,15 @@ class AppleSdRouteHardwareTest {
   }
 
   private fun alone(path: String): Composition =
-    compositionOf { clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) } }
+    compositionOf { clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) } }
 
   private fun inOrder(
     first: String,
     second: String,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(first)) { trim(Duration.ZERO, CLIP) }
-      clip(MediaSource.of(second)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(first)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(second)) { trim(Duration.ZERO, CLIP) }
     }
 
   private suspend fun resolved(

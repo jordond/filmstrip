@@ -57,7 +57,7 @@ class DiagnosticsReportTest {
 
   @Test
   fun `never repeats the path of a picked file`() {
-    state.onPicked(MediaSource.of("/Users/someone/Movies/holiday in crete.mp4"), "holiday in crete.mp4")
+    state.onPicked(MediaSource.ofPath("/Users/someone/Movies/holiday in crete.mp4"), "holiday in crete.mp4")
 
     val report = state.diagnosticsReport()
 
@@ -70,7 +70,7 @@ class DiagnosticsReportTest {
   @Test
   fun `names the sample clip a session started from`() {
     val preset = samplePresets.first()
-    state.onPicked(MediaSource.of("/tmp/${preset.fileName}"), preset.name, preset)
+    state.onPicked(MediaSource.ofPath("/tmp/${preset.fileName}"), preset.name, preset)
 
     val report = state.diagnosticsReport()
 

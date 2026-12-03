@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.pictureLight
@@ -69,7 +70,7 @@ abstract class AppleOverlayIccCase {
     ): ImageOverlay {
       if (!fromFile) return ImageOverlay(ImageSource.ofBytes(bytes), corner, scale = scale)
       bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }.writeToFile(path, true)
-      return ImageOverlay(ImageSource.of(path), corner, scale = scale)
+      return ImageOverlay(ImageSource.ofPath(path), corner, scale = scale)
     }
 
     fun removeFile() {
@@ -86,7 +87,11 @@ abstract class AppleOverlayIccCase {
       }
 
     fun hdrCodes(transfer: HdrTransfer): List<List<Int>> {
-      if (color == null && texel != null) return listOf(HdrOverlayCells.Cell(texel, BAR, 1f).codes(transfer).toList())
+      if (color == null &&
+        texel != null
+      ) {
+        return listOf(HdrOverlayCells.Cell(ArgbColor(texel), BAR, 1f).codes(transfer).toList())
+      }
       return samples.map { texel ->
         val light = pictureLight(color, texel)
         val nits = OverlayPixels.hdrSourceOver(authoredHdrNits(BAR), light.copyOf(3), light[3])
@@ -117,7 +122,7 @@ abstract class AppleOverlayIccCase {
     const val EIGHT_BIT_STEP = 257f
     const val ALPHA_SHIFT = 24
 
-    const val BAR = AuthoredColors.MID_GREY
+    val BAR = AuthoredColors.MID_GREY
     const val RED = 0xFFFF0000.toInt()
     const val P3_RED_NAME = "Display P3 red"
 
@@ -213,7 +218,11 @@ abstract class AppleOverlayIccCase {
 
     val PICTURES: List<Picture> by lazy {
       listOf(
-        painted("untagged", AuthoredColors.MID_GREEN, OverlayPixels.pngOf(RASTER, AuthoredColors.MID_GREEN, null)),
+        painted(
+          "untagged",
+          AuthoredColors.MID_GREEN.argb,
+          OverlayPixels.pngOf(RASTER, AuthoredColors.MID_GREEN.argb, null),
+        ),
       ) +
         ICC_TAGGED + DESCRIBED + LANDED
     }

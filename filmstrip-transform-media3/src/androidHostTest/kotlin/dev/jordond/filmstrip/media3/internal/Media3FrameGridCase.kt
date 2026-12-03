@@ -180,7 +180,7 @@ abstract class Media3FrameGridCase {
     speed: Double = 1.0,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of(source),
+      source = MediaSource.ofPath(source),
       info =
         MediaInfo(
           duration = SOURCE_LENGTH,

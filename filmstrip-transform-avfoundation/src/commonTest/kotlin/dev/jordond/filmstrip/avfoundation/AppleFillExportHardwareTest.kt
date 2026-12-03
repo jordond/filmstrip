@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.color.brightness
 import dev.jordond.filmstrip.effects.color.contrast
@@ -30,7 +31,7 @@ class AppleFillExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(portrait)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(portrait)) { trim(0.seconds, 1.seconds) }
           effects { scale(240, Fit.Contain) }
         }
 
@@ -50,8 +51,8 @@ class AppleFillExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
-          fill(Fill.Solid(teal.toArgb()))
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
+          fill(Fill.Solid(ArgbColor(teal.toArgb())))
           effects { crop(AspectRatio.Square, Fit.Contain) }
         }
 
@@ -76,8 +77,8 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       ): String {
         val composition =
           compositionOf {
-            clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
-            fill(Fill.Solid(teal.toArgb()))
+            clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
+            fill(Fill.Solid(ArgbColor(teal.toArgb())))
             effects {
               crop(AspectRatio.Square, Fit.Contain)
               if (factor != null) brightness(factor)
@@ -116,8 +117,8 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       ): String {
         val composition =
           compositionOf {
-            image(ImageSource.of(photoFile()), PHOTO)
-            fill(Fill.Solid(teal.toArgb()))
+            image(ImageSource.ofPath(photoFile()), PHOTO)
+            fill(Fill.Solid(ArgbColor(teal.toArgb())))
             effects {
               crop(AspectRatio.Square, Fit.Contain)
               if (factor != null) contrast(factor)
@@ -152,7 +153,7 @@ class AppleFillExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
           effects { crop(AspectRatio.Square, Fit.Contain) }
         }
 
@@ -172,7 +173,7 @@ class AppleFillExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
           fill(Fill.Blur)
           effects { crop(AspectRatio.Square, Fit.Contain) }
         }
@@ -199,7 +200,7 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       suspend fun exportedWith(fill: Fill): String {
         val composition =
           compositionOf {
-            clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+            clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
             fill(fill)
             effects { crop(AspectRatio.Square, Fit.Contain) }
           }
@@ -230,7 +231,7 @@ class AppleFillExportHardwareTest : AppleExportCase() {
       ): String {
         val composition =
           compositionOf {
-            clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+            clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
             fill(fill)
             effects { crop(AspectRatio.Square, Fit.Contain) }
           }
@@ -262,8 +263,8 @@ class AppleFillExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
-          fill(Fill.Solid(magenta.toArgb()))
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
+          fill(Fill.Solid(ArgbColor(magenta.toArgb())))
           effects { crop(AspectRatio.Square, Fit.Crop) }
         }
 

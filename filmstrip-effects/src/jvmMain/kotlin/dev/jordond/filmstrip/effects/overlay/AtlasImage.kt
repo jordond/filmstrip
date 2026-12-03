@@ -26,7 +26,7 @@ internal fun sdrAtlasImage(picture: StoredPicture): SdrOverlayImage.Drawn {
     } else {
       argbPng(samples.srgbCodes(picture.color), picture.size)
     }
-  return SdrOverlayImage.Drawn(ImageSource.ofBytes(png), picture.size)
+  return SdrOverlayImage.Drawn(ImageSource.ofOwnedBytes(png), picture.size)
 }
 
 private fun StoredSamples.Rgba16.landsAsStored(color: PictureColor?): Boolean =

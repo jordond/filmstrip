@@ -126,7 +126,7 @@ class OrientedPictureRasterMediaTest {
     picture: ByteArray,
   ): DecodedPicture =
     withClue("$name did not decode") {
-      ImageSource.Bytes(picture).decode(context = null).shouldNotBeNull()
+      ImageSource.ofBytes(picture).decode(context = null).shouldNotBeNull()
     }
 
   private fun Bitmap.argb(): IntArray = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }

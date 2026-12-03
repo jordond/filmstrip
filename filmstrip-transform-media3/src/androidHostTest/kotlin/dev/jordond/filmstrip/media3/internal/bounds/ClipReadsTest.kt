@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class ClipReadsTest {
-  private val source = MediaSource.of("a.mp4")
+  private val source = MediaSource.ofPath("a.mp4")
 
   private val head = clip(110.milliseconds, 585.milliseconds, at = Duration.ZERO)
   private val playsOn = clip(585.milliseconds, 1_100.milliseconds, at = 475.milliseconds, runStart = 110.milliseconds)

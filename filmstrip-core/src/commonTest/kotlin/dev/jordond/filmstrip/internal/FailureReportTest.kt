@@ -275,13 +275,13 @@ class FailureReportTest {
 
     val COMPOSITION: Composition =
       compositionOf {
-        clip(MediaSource.of(PATH))
+        clip(MediaSource.ofPath(PATH))
         clip(MediaSource.ofUri(URI))
       }
 
     val SPEC = ExportSpec(heightPx = 720)
 
-    val SINK: MediaSink = MediaSink.of(SINK_PATH)
+    val SINK: MediaSink = MediaSink.ofPath(SINK_PATH)
 
     fun planOf(composition: Composition): ExportPlan =
       ExportPlan(

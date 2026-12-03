@@ -55,7 +55,7 @@ private fun ImageSource.key(): Any =
   when (val arm = this) {
     is ImageSource.Path -> "path:${arm.path}"
     is ImageSource.Uri -> "uri:${arm.uri}"
-    is ImageSource.Bytes -> arm.bytes
+    is ImageSource.Bytes -> arm.unsafeBytes()
   }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -72,7 +72,7 @@ private fun MediaSource.open(
     }
     is MediaSource.Solid -> {
       CIImage(
-        color = fillCIColor(arm.color, transfer, alpha = (arm.color ushr ALPHA_SHIFT) / OPAQUE),
+        color = fillCIColor(arm.color, transfer, alpha = arm.color.alpha / OPAQUE),
       ).imageByCroppingToRect(
         CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
       )
@@ -92,15 +92,17 @@ private fun ImageSource.open(): CIImage? =
       NSURL.URLWithString(arm.uri)?.let { CIImage.imageWithContentsOfURL(it) }
     }
     is ImageSource.Bytes -> {
-      if (arm.bytes.isEmpty()) {
+      if (arm.unsafeBytes().isEmpty()) {
         null
       } else {
-        arm.bytes.usePinned { pinned ->
+        arm.unsafeBytes().usePinned { pinned ->
           CIImage.imageWithData(
             NSData.create(
               bytes = pinned.addressOf(0),
               length =
-                arm.bytes.size
+                arm
+                  .unsafeBytes()
+                  .size
                   .toULong(),
             ),
           )
@@ -113,6 +115,5 @@ private fun unreadable(source: ImageSource): String =
   "${source.describe()} is held on the timeline as a still, and Core Image could not open it. It " +
     "is either missing or in a format this platform does not decode."
 
-private const val ALPHA_SHIFT = 24
 private const val OPAQUE = 255.0
 private const val NOT_HELD = "Only a still or a solid is held for a span."

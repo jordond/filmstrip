@@ -47,8 +47,8 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
 class CanvasChromaGridTest {
-  private val landscape = MediaSource.of("/clips/landscape.mp4")
-  private val odd = MediaSource.of("/clips/odd.mkv")
+  private val landscape = MediaSource.ofPath("/clips/landscape.mp4")
+  private val odd = MediaSource.ofPath("/clips/odd.mkv")
 
   private val infos = mapOf(landscape to info(Size(1920, 1080)), odd to info(ODD_SOURCE))
 

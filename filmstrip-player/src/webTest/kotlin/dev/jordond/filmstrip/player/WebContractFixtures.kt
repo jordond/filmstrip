@@ -27,7 +27,7 @@ internal fun webFixtureComposition(
   audio: AudioSpec = AudioSpec.Remove,
 ): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(FIXTURE_CLIP), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(FIXTURE_CLIP), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
     effects = effects,
     audio = audio,
   )

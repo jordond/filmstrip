@@ -62,7 +62,7 @@ class GplBuildSmokeTest {
   fun `a PQ clip exports to ten bit HEVC that is still PQ`() =
     runTest(timeout = TIMEOUT) {
       val filmstrip = Filmstrip()
-      val source = MediaSource.of(pqClip().absolutePath)
+      val source = MediaSource.ofPath(pqClip().absolutePath)
       val composition = Composition(tracks = listOf(Track(listOf(Clip(source, TimeRange.of(Duration.ZERO, LENGTH))))))
       val plan =
         when (val verdict = filmstrip.plan(composition, ExportSpec(videoCodec = VideoCodec.Hevc))) {
@@ -71,7 +71,7 @@ class GplBuildSmokeTest {
           is Verdict.Incapable -> fail("the edit cannot run: ${verdict.reasons.map { it.message }}")
         }
 
-      val finished = filmstrip.export(plan, MediaSink.of(File(scratch, "out.mp4").absolutePath)).toList().last()
+      val finished = filmstrip.export(plan, MediaSink.ofPath(File(scratch, "out.mp4").absolutePath)).toList().last()
 
       if (finished is ExportStatus.Failure) fail(finished.error.message)
       val video =

@@ -30,11 +30,11 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 abstract class PlannerCase {
-  internal val landscape = MediaSource.of("/clips/landscape.mp4")
-  internal val portrait = MediaSource.of("/clips/portrait.mp4")
-  internal val music = MediaSource.of("/clips/music.m4a")
+  internal val landscape = MediaSource.ofPath("/clips/landscape.mp4")
+  internal val portrait = MediaSource.ofPath("/clips/portrait.mp4")
+  internal val music = MediaSource.ofPath("/clips/music.m4a")
 
-  internal val graded = MediaSource.of("/clips/graded.mov")
+  internal val graded = MediaSource.ofPath("/clips/graded.mov")
 
   internal val infos =
     mapOf(

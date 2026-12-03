@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -197,7 +198,7 @@ class FillLoweringTest {
   }
 
   private fun trackOf(alpha: Int): ResolvedTrack {
-    val solid = MediaSource.Solid((alpha shl 24) or (MID_GREEN and 0xFFFFFF), 1.seconds)
+    val solid = MediaSource.Solid(ArgbColor((alpha shl 24) or (MID_GREEN.argb and 0xFFFFFF)), 1.seconds)
     val clip =
       ResolvedClip(
         source = solid,
@@ -247,9 +248,9 @@ class FillLoweringTest {
   }
 
   private companion object {
-    val MID_GREEN = 0xFF308020.toInt()
-    val BLACK = 0xFF000000.toInt()
+    val MID_GREEN = ArgbColor(0xFF308020)
+    val BLACK = ArgbColor(0xFF000000)
 
-    val HALF_GREEN = 0x80308020.toInt()
+    val HALF_GREEN = ArgbColor(0x80308020)
   }
 }

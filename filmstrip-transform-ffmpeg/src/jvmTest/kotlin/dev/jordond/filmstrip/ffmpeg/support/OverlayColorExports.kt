@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.support
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -109,14 +110,14 @@ private fun probeOf(
 private suspend fun FfmpegExportFixture.exportedOverFill(
   source: File,
   overlays: List<ImageOverlay>,
-  fill: Int,
+  fill: ArgbColor,
   spec: ExportSpec,
   name: String,
 ): ExportedOverlay {
   val output = File.createTempFile(name, ".mp4").also { it.delete() }
   val composition =
     compositionOf {
-      track { clip(MediaSource.of(source.absolutePath)) }
+      track { clip(MediaSource.ofPath(source.absolutePath)) }
       effects {
         crop(AspectRatio.Portrait, fit = Fit.Contain)
         overlays.forEach { add(it) }
@@ -131,7 +132,7 @@ private suspend fun FfmpegExportFixture.exportedOverFill(
     }
   val finished =
     filmstrip
-      .export(plan, MediaSink.of(output.absolutePath))
+      .export(plan, MediaSink.ofPath(output.absolutePath))
       .toList()
       .last()
   if (finished is ExportStatus.Failure) error(finished.error.message)

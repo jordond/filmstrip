@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.color
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -11,22 +12,23 @@ import dev.jordond.filmstrip.effect.EffectStage
  * Turn every color into its negative.
  *
  * Each channel is reflected about mid grey, so black and white trade places and every hue becomes
- * the one opposite it. A partial [amount] moves each channel that fraction of the way towards its
+ * the one opposite it. A partial [intensity] moves each channel that fraction of the way towards its
  * reflection, which is what `filter: invert()` in a browser does.
  *
  * On an export that keeps an HDR grade the reflection is anchored at SDR white, so anything
  * brighter than reference white inverts to black.
  *
- * @property amount How far to invert, where `0f` leaves the frame unchanged and `1f` is the full
+ * @property intensity How far to invert, where `0f` leaves the frame unchanged and `1f` is the full
  * negative. Values outside that range are clamped to it.
- * @throws IllegalArgumentException when [amount] is not a finite number.
+ * @throws IllegalArgumentException when [intensity] is not a finite number.
  */
+@Immutable
 @Poko
 public class Invert(
-  public val amount: Float = 1f,
+  public val intensity: Float = 1f,
 ) : EffectSpec {
   init {
-    require(amount.isFinite()) { "An invert amount has to be a finite number, not $amount." }
+    require(intensity.isFinite()) { "An invert intensity has to be a finite number, not $intensity." }
   }
 
   override val id: EffectId get() = EffectIds.INVERT
@@ -35,11 +37,11 @@ public class Invert(
 }
 
 /**
- * Invert every color by [amount], where `1f` is the full negative.
+ * Invert every color by [intensity], where `1f` is the full negative.
  */
-public fun EffectsBuilder.invert(amount: Float = 1f): EffectsBuilder = add(Invert(amount))
+public fun EffectsBuilder.invert(intensity: Float = 1f): EffectsBuilder = add(Invert(intensity))
 
-internal val Invert.mix: Float get() = amount.coerceIn(0f, 1f)
+internal val Invert.mix: Float get() = intensity.coerceIn(0f, 1f)
 
 internal val Invert.matrix: ColorMatrix
   get() {

@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.toByteArray
 import dev.jordond.filmstrip.style.TextAlignment
@@ -40,7 +41,7 @@ class WebColorGlyphTest {
   fun aTranslucentTextColorModulatesTheColorGlyph() =
     runTest {
       loadColorFont()
-      val drawn = drawnColor(withAlpha(INK, HALF), plate = null)
+      val drawn = drawnColor(ArgbColor(withAlpha(INK.argb, HALF)), plate = null)
 
       val inside = drawn.texels.filter { drawn.canvasAlpha(it) == HALF }
       withClue("no texel drew at the text's half alpha") { inside.isNotEmpty() shouldBe true }
@@ -61,11 +62,11 @@ class WebColorGlyphTest {
   fun aColorGlyphSitsOverItsPlate() =
     runTest {
       loadColorFont()
-      for (text in listOf(INK, withAlpha(INK, HALF))) {
+      for (text in listOf(INK, ArgbColor(withAlpha(INK.argb, HALF)))) {
         val drawn = drawnColor(text, PLATE)
 
-        val glyphs = drawn.texels.count { drawn.canvasColor(it) != PLATE }
-        withClue("the ${text.hex()} glyphs drew $glyphs texels over the plate") {
+        val glyphs = drawn.texels.count { drawn.canvasColor(it) != PLATE.argb }
+        withClue("the $text glyphs drew $glyphs texels over the plate") {
           (glyphs > drawn.texels.size / 4) shouldBe true
         }
         withClue("the plate let light through") {
@@ -114,8 +115,8 @@ class WebColorGlyphTest {
   }
 
   private fun drawnColor(
-    text: Int,
-    plate: Int?,
+    text: ArgbColor,
+    plate: ArgbColor?,
   ): DrawnColor {
     val style =
       TextStyle(
@@ -132,13 +133,13 @@ class WebColorGlyphTest {
     val canvas = OffscreenCanvas(size.width, size.height)
     val context = checkNotNull(canvas.getContext(CONTEXT_2D))
     if (plate != null) {
-      context.fillStyle = cssOf(plate)
+      context.fillStyle = cssOf(plate.argb)
       context.fillRect(0.0, 0.0, size.width.toDouble(), size.height.toDouble())
     }
     context.font = raster.font
     context.textBaseline = ALPHABETIC
     val ascent = context.measureText(CAP_PROBE).fontBoundingBoxAscent
-    context.fillStyle = cssOf(text)
+    context.fillStyle = cssOf(text.argb)
     context.fillText(GLYPHS, padding, padding + ascent)
     val read =
       context
@@ -148,7 +149,7 @@ class WebColorGlyphTest {
     return DrawnColor(raster.samples, read)
   }
 
-  private fun inkSample(channel: Int): Int = sampleOfCode((INK ushr SHIFTS[channel]) and BYTE)
+  private fun inkSample(channel: Int): Int = sampleOfCode((INK.argb ushr SHIFTS[channel]) and BYTE)
 
   private fun straightBound(alpha: Int): Int = sampleOfCode(TOP_CODE / alpha + 1)
 
@@ -165,8 +166,8 @@ class WebColorGlyphTest {
   private fun Int.hex(): String = toUInt().toString(HEX)
 
   private companion object {
-    const val INK = 0xFF808080.toInt()
-    const val PLATE = 0xFF204060.toInt()
+    val INK = ArgbColor(0xFF808080)
+    val PLATE = ArgbColor(0xFF204060)
     const val HALF = 0x80
 
     const val GLYPHS = "AB"

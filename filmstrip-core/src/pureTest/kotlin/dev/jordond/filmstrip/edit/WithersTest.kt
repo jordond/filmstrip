@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.seconds
 class WithersTest {
   private val clip =
     Clip(
-      source = MediaSource.of("/fixtures/clip.mp4"),
+      source = MediaSource.ofPath("/fixtures/clip.mp4"),
       trim = TimeRange.of(1.seconds, 3.seconds),
       audio = AudioLevel.Volume(0.5f),
       snapWithin = 200.milliseconds,
@@ -75,10 +75,6 @@ class WithersTest {
     edit.withAudio(AudioSpec.Mute).frame shouldBe frame
     edit.withFill(Fill.White).frame shouldBe frame
     edit.withAudioEffects(emptyList()).frame shouldBe frame
-    CompositionBuilder()
-      .addTrack(track)
-      .frame(frame)
-      .build()
-      .frame shouldBe frame
+    compositionOf { track(track).frame(frame) }.frame shouldBe frame
   }
 }

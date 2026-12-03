@@ -89,7 +89,7 @@ class MediaBytesFileAndroidMediaTest {
 
   @Test
   fun aSourceLandsUnderTheAppsCache() {
-    val source = MediaSource.Bytes(BYTES)
+    val source = MediaSource.ofOwnedBytes(BYTES)
 
     val file = AndroidScratch.fileFor(context, source)
 

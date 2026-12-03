@@ -6,6 +6,7 @@ import androidx.media3.effect.RgbMatrix
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
@@ -274,7 +275,7 @@ class Media3PreviewMediaTest {
     size: Size = FRAME,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of(source),
+      source = MediaSource.ofPath(source),
       info =
         MediaInfo(
           duration = length,
@@ -314,8 +315,8 @@ class Media3PreviewMediaTest {
     const val DIM = 0.4f
     const val BRIGHT = 1.4f
     const val TOLERANCE = 0.0001f
-    val RED = 0xFFFF0000.toInt()
-    val BLUE = 0xFF0000FF.toInt()
+    val RED = ArgbColor(0xFFFF0000)
+    val BLUE = ArgbColor(0xFF0000FF)
   }
 }
 

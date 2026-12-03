@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -32,16 +33,20 @@ class AppleHdrFillHardwareTest {
   fun `a mid-range fill on a kept grade carries its own signal on both transfers`() =
     runTest(timeout = TIMEOUT) {
       HdrTransfer.entries.forEach { transfer ->
-        val frame = filmstrip.exportedFrame(transfer, MID_BLUE)
-        assertCarriesSignal(frame, transfer, MID_BLUE)
-        if (transfer == HdrTransfer.Pq) assertCarriesLight(frame, transfer, MID_BLUE, -NITS_DRIFT..NITS_DRIFT)
+        val frame = filmstrip.exportedFrame(transfer, ArgbColor(MID_BLUE))
+        assertCarriesSignal(frame, transfer, ArgbColor(MID_BLUE))
+        if (transfer ==
+          HdrTransfer.Pq
+        ) {
+          assertCarriesLight(frame, transfer, ArgbColor(MID_BLUE), -NITS_DRIFT..NITS_DRIFT)
+        }
       }
     }
 
   private fun assertCarriesSignal(
     frame: HdrFrameProbe,
     transfer: HdrTransfer,
-    color: Int,
+    color: ArgbColor,
   ) {
     val expected = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color))).toList()
     val read = frame.codesAt(FILL_CENTRE, FILL_BAR)
@@ -54,7 +59,7 @@ class AppleHdrFillHardwareTest {
   private fun assertCarriesLight(
     frame: HdrFrameProbe,
     transfer: HdrTransfer,
-    color: Int,
+    color: ArgbColor,
     drift: ClosedFloatingPointRange<Float>,
   ) {
     val off = frame.lightOff(color)

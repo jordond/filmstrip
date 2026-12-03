@@ -33,9 +33,9 @@ class BrowserFillBlurMediaTest {
   @Test
   fun aBlurredFillLandsOnTheSharedPlanMidFrameAndAtTheCoverCropEdge() =
     runTest {
-      val wide = MediaSource.Bytes(makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _, _ -> MID })
+      val wide = MediaSource.ofBytes(makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _, _ -> MID })
       val tall =
-        MediaSource.Bytes(
+        MediaSource.ofBytes(
           makePixelClip(WIDTH, TALL_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y -> tallAt(x, y) },
         )
       val fill = Fill.Blurred(radius = RADIUS, dim = 0f)

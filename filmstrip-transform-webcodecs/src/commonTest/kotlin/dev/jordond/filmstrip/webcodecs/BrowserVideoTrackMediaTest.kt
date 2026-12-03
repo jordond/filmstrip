@@ -14,7 +14,7 @@ class BrowserVideoTrackMediaTest {
   @Test
   fun theProbeReadsTheFirstVideoTrackEvenWhenALaterOneIsTheDefault() =
     runTest {
-      val source = MediaSource.Bytes(makeClipWithVideoTracks(listOf(FIRST, SECOND), defaultIndex = 1))
+      val source = MediaSource.ofBytes(makeClipWithVideoTracks(listOf(FIRST, SECOND), defaultIndex = 1))
 
       val info = BrowserProber().probe(source).shouldBeInstanceOf<ProbeResult.Success>().info
 

@@ -4,12 +4,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
-import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.OutputFrame
-import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.color.ColorMatrix
 import dev.jordond.filmstrip.effects.color.brightness
@@ -50,7 +49,7 @@ import dev.jordond.filmstrip.effects.overlay.SpriteSheet
 import dev.jordond.filmstrip.effects.overlay.imageOverlay
 import dev.jordond.filmstrip.effects.overlay.nearestCornerInset
 import dev.jordond.filmstrip.effects.overlay.textOverlay
-import dev.jordond.filmstrip.effects.spatial.blur
+import dev.jordond.filmstrip.effects.spatial.gaussianBlur
 import dev.jordond.filmstrip.effects.spatial.vignette
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.AspectRatio
@@ -145,8 +144,8 @@ public class EditState {
   var text: String by mutableStateOf("")
   var textSize: Float by mutableStateOf(0.06f)
   var textWeight: FontWeight by mutableStateOf(FontWeight.Bold)
-  var textColor: Int by mutableStateOf(WHITE)
-  var textPlate: Int? by mutableStateOf(null)
+  var textColor: ArgbColor by mutableStateOf(WHITE)
+  var textPlate: ArgbColor? by mutableStateOf(null)
   var textAlignment: TextAlignment by mutableStateOf(TextAlignment.Center)
   var textMaxWidth: Float by mutableStateOf(0.9f)
   var textAnchorX: Float by mutableStateOf(0.5f)
@@ -176,7 +175,7 @@ public class EditState {
   var audioGain: Float by mutableStateOf(1f)
 
   var fillMode: FillMode by mutableStateOf(FillMode.Solid)
-  var fillColor: Int by mutableStateOf(BLACK)
+  var fillColor: ArgbColor by mutableStateOf(BLACK)
   var blurRadius: Float by mutableStateOf(0.04f)
   var blurDim: Float by mutableStateOf(0f)
 
@@ -376,8 +375,8 @@ public class EditState {
   }
 
   public companion object {
-    public const val WHITE: Int = 0xFFFFFFFF.toInt()
-    public const val BLACK: Int = 0xFF000000.toInt()
+    public val WHITE: ArgbColor = ArgbColor.White
+    public val BLACK: ArgbColor = ArgbColor.Black
 
     public const val VIGNETTE_RADIUS: Float = 0.75f
 

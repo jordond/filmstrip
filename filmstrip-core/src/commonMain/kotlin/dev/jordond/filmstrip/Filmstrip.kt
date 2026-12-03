@@ -78,7 +78,8 @@ public interface Filmstrip :
    * Resolves every effect and validates the pipeline against this device, without decoding,
    * encoding or writing anything.
    *
-   * Cheap, side-effect-free, and it never throws.
+   * Cheap, side-effect-free, and it never throws. `filmstrip-effects` adds a form that also takes the overlays a stage
+   * draws.
    *
    * @param composition The edit to resolve.
    * @param spec The output being asked for.
@@ -112,7 +113,8 @@ public interface Filmstrip :
    *
    * Adjustments arrive as [ExportStatus.Adjusted] before any progress, and an incapable device
    * fails before any work starts, with every reason [plan] would have given on
-   * [ExportStatus.Failure.reasons]. Use [plan] instead to ask the user before committing.
+   * [ExportStatus.Failure.reasons]. Use [plan] instead to ask the user before committing. `filmstrip-effects` adds a
+   * form that also takes the overlays a stage draws.
    *
    * @param composition The edit to export.
    * @param spec The output being asked for.

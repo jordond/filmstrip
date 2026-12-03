@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effects.assertRasterReads
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
@@ -160,7 +161,7 @@ class TextRasterRefusalTest {
 
   private companion object {
     val FRAME = Size(1280, 720)
-    const val GREY = 0xFF808080.toInt()
+    val GREY = ArgbColor(0xFF808080)
 
     const val HUGE_FONT = 1e7f
 

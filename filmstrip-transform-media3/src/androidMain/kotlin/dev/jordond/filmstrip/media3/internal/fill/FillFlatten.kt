@@ -3,12 +3,13 @@ package dev.jordond.filmstrip.media3.internal.fill
 import android.content.Context
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effects.media3BlendLightGlsl
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media3.internal.FullFramePass
 
 internal class FillFlatten(
-  private val color: Int,
+  private val color: ArgbColor,
   private val transfer: HdrTransfer? = null,
 ) : GlEffect {
   override fun toGlShaderProgram(
@@ -23,7 +24,7 @@ internal class FillFlatten(
   override fun equals(other: Any?): Boolean =
     this === other || (other is FillFlatten && color == other.color && transfer == other.transfer)
 
-  override fun hashCode(): Int = HASH * color + transfer.hashCode()
+  override fun hashCode(): Int = HASH * color.argb + transfer.hashCode()
 
   private companion object {
     const val HASH = 31

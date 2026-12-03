@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.hdr
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.nitsFromPqSignal
 import dev.jordond.filmstrip.color.pqSignalFromNits
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -149,7 +150,7 @@ class FfmpegHdrGradeAlphaMediaTest {
     val CONTAINED = AspectRatio(8, 9)
     const val CONTAINED_WIDTH = 192
     const val BAR_ROWS = 54
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
 
     const val OVERLAY_SCALE = 1f / 3
     const val OVERLAY_SIDE = 64

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -30,7 +31,7 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
   @Test
   fun aFrameIsTheOneTheExportWritesAtTheSameTime() =
     runTest {
-      val source = MediaSource.Bytes(rampClip())
+      val source = MediaSource.ofBytes(rampClip())
       val composition = compositionOf(source, Brightness(BRIGHT))
       val preview = previewOf(composition)
 
@@ -76,7 +77,7 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
   @Test
   fun aParameterSwapChangesThePixelsAndKeepsTheDecodedFrames() =
     runTest {
-      val source = MediaSource.Bytes(rampClip())
+      val source = MediaSource.ofBytes(rampClip())
       val dim = compositionOf(source, Brightness(DIM))
       val bright = compositionOf(source, Brightness(BRIGHT))
       val preview = previewOf(dim)
@@ -187,8 +188,8 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
             listOf(
               Track(
                 listOf(
-                  Clip(MediaSource.Bytes(first), trim = TimeRange(Duration.ZERO, OFF_GRID_SEAM)),
-                  Clip(MediaSource.Bytes(rampClip())),
+                  Clip(MediaSource.ofBytes(first), trim = TimeRange(Duration.ZERO, OFF_GRID_SEAM)),
+                  Clip(MediaSource.ofBytes(rampClip())),
                 ),
               ),
             ),
@@ -278,7 +279,7 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
     clips: List<ByteArray>? = null,
   ): Composition =
     Composition(
-      tracks = listOf(Track((clips ?: listOf(rampClip())).map { Clip(MediaSource.Bytes(it)) }, start = start)),
+      tracks = listOf(Track((clips ?: listOf(rampClip())).map { Clip(MediaSource.ofBytes(it)) }, start = start)),
       audio = AudioSpec.Remove,
       fill = fill,
     )
@@ -287,7 +288,7 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
   fun aSeekMidClipAtASpeedDrawsTheSourceFrameTheSharedFunctionsName() =
     runTest {
       SPEEDS.forEach { speed ->
-        val source = MediaSource.Bytes(rampClip())
+        val source = MediaSource.ofBytes(rampClip())
         val composition =
           Composition(tracks = listOf(Track(listOf(Clip(source, speed = speed)))), audio = AudioSpec.Remove)
         val preview = previewOf(composition)
@@ -317,7 +318,7 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
   fun aReadAtSpeedOneDrawsTheNearerFrameTheWayTheExportDoes() =
     runTest {
       val source =
-        MediaSource.Bytes(
+        MediaSource.ofBytes(
           makeClip(
             width = WIDTH,
             height = HEIGHT,
@@ -348,7 +349,7 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
 
     const val SHORT_FRAMES = 12
 
-    const val PURPLE_ARGB = 0xFFA060C8.toInt()
+    val PURPLE_ARGB = ArgbColor(0xFFA060C8)
     val PURPLE_RGB = Rgb(0xA0, 0x60, 0xC8)
   }
 }

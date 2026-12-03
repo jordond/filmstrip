@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Build
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.color.sdSourceDisplayed
 import dev.jordond.filmstrip.edit.Clip
@@ -142,9 +143,9 @@ class AndroidVhsMediaTest {
         abs(shown[0] - stored[0]) * MAX_CODE shouldBeGreaterThan SD_CODES
       }
       val vhs = Vhs(intensity = 0.5f)
-      val clip = Clip(MediaSource.of(source.path))
+      val clip = Clip(MediaSource.ofPath(source.path))
       mapOf(
-        "clip" to Composition(listOf(Track(listOf(Clip(MediaSource.of(source.path), effects = listOf(vhs)))))),
+        "clip" to Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source.path), effects = listOf(vhs)))))),
         "composition" to Composition(listOf(Track(listOf(clip))), listOf(vhs)),
       ).forEach { (scope, edit) ->
         val plan = probe.plan(edit, ExportSpec())
@@ -258,7 +259,7 @@ class AndroidVhsMediaTest {
       bitmap.eraseColor(SWATCH_COLOR)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE)
   }
 
   private fun decodesTenBitHevc(): Boolean {
@@ -268,7 +269,7 @@ class AndroidVhsMediaTest {
   }
 
   private companion object {
-    const val BLACK = 0xFF000000.toInt()
+    val BLACK = ArgbColor(0xFF000000)
     const val SWATCH_COLOR = 0xFF202020.toInt()
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f
@@ -277,7 +278,7 @@ class AndroidVhsMediaTest {
     const val BAR_MIDDLE = 0.1f
     const val HEVC_MAIN_10 = 2
     val WIDE_CANVAS = AspectRatio(3, 1)
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
     const val MIN_SHIFT = 0.01f
     val SOURCE = Size(640, 360)
 

@@ -63,7 +63,7 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
 
       val verdict = engine.plan(composition, ExportSpec())
       val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
-      val finished = engine.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+      val finished = engine.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
       if (finished is ExportStatus.Failure) fail("the export refused the fixture: ${finished.error.message}")
 
       val opened = engine.openPreview(composition, ExportSpec()).shouldBeInstanceOf<PreviewStreamResult.Opened>()
@@ -128,7 +128,11 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
         channelsOf(OVERLAY_COLOR),
         "the overlay's half on the clip",
       )
-      assertNear(marked.readAt(size, picture, rect.left / 2, middle), channelsOf(BAR_FILL), "the bar beside the clip")
+      assertNear(
+        marked.readAt(size, picture, rect.left / 2, middle),
+        channelsOf(BAR_FILL.argb),
+        "the bar beside the clip",
+      )
       listOf(
         (rect.right + 1f) / 2 to middle,
         rect.right / 2 to (rect.bottom + 1f) / 2,
@@ -193,7 +197,10 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
   private fun copied(end: Duration): Composition {
     withClue("the fixture ${landscape.absolutePath} was not downloaded") { landscape.isFile.shouldBeTrue() }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.of(landscape.absolutePath), TimeRange.of(Duration.ZERO, end))))),
+      tracks =
+        listOf(
+          Track(listOf(Clip(MediaSource.ofPath(landscape.absolutePath), TimeRange.of(Duration.ZERO, end)))),
+        ),
     )
   }
 
@@ -204,8 +211,8 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
         listOf(
           Track(
             listOf(
-              Clip(MediaSource.of(landscape.absolutePath), TimeRange.of(Duration.ZERO, 1.seconds)),
-              Clip(MediaSource.of(portrait.absolutePath), TimeRange.of(Duration.ZERO, 1.seconds)),
+              Clip(MediaSource.ofPath(landscape.absolutePath), TimeRange.of(Duration.ZERO, 1.seconds)),
+              Clip(MediaSource.ofPath(portrait.absolutePath), TimeRange.of(Duration.ZERO, 1.seconds)),
             ),
           ),
         ),
@@ -228,7 +235,7 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
   private fun letterboxed(clipOverlay: ImageOverlay? = null): Composition {
     withClue("the fixture ${portrait.absolutePath} was not downloaded") { portrait.isFile.shouldBeTrue() }
     return compositionOf {
-      clip(MediaSource.of(portrait.absolutePath)) {
+      clip(MediaSource.ofPath(portrait.absolutePath)) {
         clipOverlay?.let { mark -> effects { add(mark) } }
       }
       effects { crop(AspectRatio.Landscape, fit = Fit.Contain) }

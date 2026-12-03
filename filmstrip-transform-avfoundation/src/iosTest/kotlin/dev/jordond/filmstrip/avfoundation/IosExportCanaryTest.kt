@@ -35,7 +35,7 @@ class IosExportCanaryTest {
     runTest(timeout = TIMEOUT) {
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture("apple_export_long.mp4"))) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(fixture("apple_export_long.mp4"))) { trim(0.seconds, 1.seconds) }
           effects { brightness(DIMMED) }
         }
       withClue("the effect was drawn by the compositor, not the filtering handler") {

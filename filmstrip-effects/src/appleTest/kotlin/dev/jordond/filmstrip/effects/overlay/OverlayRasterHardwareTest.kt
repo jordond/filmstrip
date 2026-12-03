@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.effects.assertRasterReads
@@ -61,7 +62,7 @@ class OverlayRasterHardwareTest {
     val context = renderingContext()
 
     for (authored in listOf(RED, BLUE)) {
-      val raster = drawnText("H", TextStyle(fontSize = 0.5f, color = authored), FRAME)
+      val raster = drawnText("H", TextStyle(fontSize = 0.5f, color = ArgbColor(authored)), FRAME)
       val drawn =
         raster.enteringFrame(transfer = null, ColorSpace.Bt709).opaqueInk(raster.size, context, inCodes = true)
 
@@ -83,17 +84,17 @@ class OverlayRasterHardwareTest {
     val entered = sdr.opaqueInk(raster.size, context, inCodes = true)
     val managed =
       raster.codes.matchedFrom(CGColorSpaceCreateDeviceRGB()).opaqueInk(raster.size, context, inCodes = true)
-    val gap = distance(managed, GREY)
+    val gap = distance(managed, GREY.argb)
 
     withClue("the managed plate drew ${managed.hex()}, the same as its own codes") { (gap > 0) shouldBe true }
-    withClue("asked for ${GREY.hex()} and drew ${entered.hex()}") { (distance(entered, GREY) * 2 < gap) shouldBe true }
+    withClue("asked for $GREY and drew ${entered.hex()}") { (distance(entered, GREY.argb) * 2 < gap) shouldBe true }
   }
 
   @Test
   fun `a plate enters an hdr frame at the shared fill signal`() {
     val context = renderingContext(floatFormat = true)
     val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = GREY), FRAME)
-    val code = greyCode(GREY)
+    val code = greyCode(GREY.argb)
 
     HdrTransfer.entries.forEach { transfer ->
       val expected = transfer.signalFromNits(authoredHdrNits(GREY))
@@ -114,12 +115,12 @@ class OverlayRasterHardwareTest {
     val context = renderingContext(floatFormat = true)
 
     for (plate in TRANSLUCENT_PLATES) {
-      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = plate), FRAME)
+      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = ArgbColor(plate)), FRAME)
       val code = greyCode(plate)
       val authoredAlpha = plate ushr ALPHA_SHIFT
 
       HdrTransfer.entries.forEach { transfer ->
-        val expected = transfer.signalFromNits(authoredHdrNits(plate))
+        val expected = transfer.signalFromNits(authoredHdrNits(ArgbColor(plate)))
         val corner = raster.enteringFrame(transfer, ColorSpace.Bt2020).signalAt(0, 0, raster.size, context, transfer)
         val alpha = corner[ALPHA]
         val bound = straightSignalTolerance(authoredAlpha, code, transfer)
@@ -160,7 +161,7 @@ class OverlayRasterHardwareTest {
     assertRasterReads()
 
     for (plate in TRANSLUCENT_PLATES) {
-      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = plate), FRAME)
+      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = ArgbColor(plate)), FRAME)
       val samples = raster.stored.shouldNotBeNull()
       val alpha = plate ushr ALPHA_SHIFT
 
@@ -208,11 +209,11 @@ class OverlayRasterHardwareTest {
         .matchedFrom(CGColorSpaceCreateWithName(kCGColorSpaceSRGB))
         .opaqueInk(PNG_SIZE, context, inCodes = true)
     val entered = pixels.enteringFrame(transfer = null, ColorSpace.Bt709).opaqueInk(PNG_SIZE, context, inCodes = true)
-    val gap = distance(managed, GREY)
+    val gap = distance(managed, GREY.argb)
 
     withClue("the managed image drew ${managed.hex()}, the same as its own codes") { (gap > 0) shouldBe true }
-    withClue("the PNG holds ${GREY.hex()} and drew ${entered.hex()}") {
-      (distance(entered, GREY) * 2 < gap) shouldBe true
+    withClue("the PNG holds $GREY and drew ${entered.hex()}") {
+      (distance(entered, GREY.argb) * 2 < gap) shouldBe true
     }
   }
 
@@ -356,7 +357,7 @@ class OverlayRasterHardwareTest {
     const val ALPHA = 3
     const val RED = 0xFFFF0000.toInt()
     const val BLUE = 0xFF0000FF.toInt()
-    const val GREY = 0xFF808080.toInt()
+    val GREY = ArgbColor(0xFF808080)
     const val ALPHA_SHIFT = 24
     const val OPAQUE = 0xFF
     const val FULL = 255f

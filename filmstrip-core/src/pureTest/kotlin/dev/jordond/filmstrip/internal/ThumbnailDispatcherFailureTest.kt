@@ -130,7 +130,7 @@ class ThumbnailDispatcherFailureTest {
     }
 
   private companion object {
-    val COMPOSITION: Composition = compositionOf { clip(MediaSource.of("/fixtures/strip.mp4")) }
+    val COMPOSITION: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/strip.mp4")) }
 
     val POSITIONS = listOf(0.milliseconds, 400.milliseconds, 800.milliseconds)
 

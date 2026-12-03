@@ -124,7 +124,10 @@ class AppleShuttleMediaTest {
           listOf(
             Track(
               listOf(
-                Clip(MediaSource.of(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, LONG_LENGTH)),
+                Clip(
+                  MediaSource.ofPath(appleFixture("apple_export_long.mp4")),
+                  TimeRange.of(Duration.ZERO, LONG_LENGTH),
+                ),
               ),
             ),
           ),

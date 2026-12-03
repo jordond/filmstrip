@@ -31,7 +31,7 @@ public actual fun PlatformFile.toMediaSource(): MediaSource = MediaSource.ofUri(
  */
 public actual fun PlatformFile.toImageSource(): ImageSource = ImageSource.ofUri(objectUrl())
 
-public actual fun PlatformFile.toMediaSink(): MediaSink = MediaSink.of(name)
+public actual fun PlatformFile.toMediaSink(): MediaSink = MediaSink.ofPath(name)
 
 /**
  * Revokes the object URL [toMediaSource] minted, which is what lets the browser drop the file

@@ -8,6 +8,7 @@ import android.view.Display
 import androidx.media3.common.util.GlUtil
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -205,7 +206,7 @@ class AndroidHdrPreviewMediaTest {
       realTime {
         contractFilmstrip { media3Backend() }.assumeEncodesHdr()
 
-        val mark = ImageOverlay(ImageSource.Bytes(pngOf(Size(MARK_PX, MARK_PX), WHITE)), Corner.BottomEnd)
+        val mark = ImageOverlay(ImageSource.ofBytes(pngOf(Size(MARK_PX, MARK_PX), WHITE.argb)), Corner.BottomEnd)
         val composition = Composition(listOf(Track(listOf(Clip(hdrClip())))), listOf(mark))
 
         val planned =
@@ -388,7 +389,7 @@ class AndroidHdrPreviewMediaTest {
       val stream = loader.getResourceAsStream(HDR_CLIP) ?: fail("$HDR_CLIP was not packaged into the test APK")
       stream.use { input -> file.writeAtomically { input.copyTo(it) } }
     }
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private fun hdrComposition(): Composition = Composition(listOf(Track(listOf(Clip(hdrClip())))))
@@ -402,7 +403,7 @@ class AndroidHdrPreviewMediaTest {
 
     const val HDR_CLIP = "android_export_hdr.mp4"
     const val YUV_TARGET_EXTENSION = "GL_EXT_YUV_target"
-    const val WHITE = 0xFFFFFFFF.toInt()
+    val WHITE = ArgbColor(0xFFFFFFFF)
     const val MARK_PX = 16
     const val PACKAGE = "dev.jordond.filmstrip.player"
     const val LAYER_CONTEXT = 12

@@ -70,7 +70,7 @@ class OverlayPlainSamplerTest {
 
   private fun overlay(window: TimeRange?): ImageOverlay =
     ImageOverlay(
-      image = ImageSource.of("/logo.png"),
+      image = ImageSource.ofPath("/logo.png"),
       corner = Corner.BottomEnd,
       opacity = OPACITY,
       visibleDuring = window,

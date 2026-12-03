@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectIds
@@ -49,7 +50,7 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
       Corner.entries.forEach { corner ->
         val composition =
           compositionOf {
-            clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+            clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
             effects { imageOverlay(ImageSource.ofBytes(RED_PNG), corner, margin = 0.04f, scale = 0.2f) }
           }
 
@@ -67,8 +68,8 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
-          effects { textOverlay("filmstrip", TextStyle(fontSize = 0.12f, backgroundColor = BLACK)) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
+          effects { textOverlay("filmstrip", TextStyle(fontSize = 0.12f, backgroundColor = ArgbColor(BLACK))) }
         }
 
       val output = temporaryPath("text")
@@ -85,7 +86,7 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
           effects { brightness(0.5f) }
         }
 
@@ -101,7 +102,7 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape))
+          clip(MediaSource.ofPath(landscape))
           effects {
             imageOverlay(
               ImageSource.ofBytes(RED_PNG),
@@ -155,8 +156,8 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape))
-          effects { imageOverlay(ImageSource.of("/nonexistent/badge.png"), Corner.TopStart) }
+          clip(MediaSource.ofPath(landscape))
+          effects { imageOverlay(ImageSource.ofPath("/nonexistent/badge.png"), Corner.TopStart) }
         }
 
       val verdict = withContext(Dispatchers.Default) { filmstrip.plan(composition, ExportSpec(heightPx = 180)) }
@@ -200,7 +201,7 @@ class AppleOverlayExportHardwareTest : AppleOverlayExportCase() {
   ): String {
     val composition =
       compositionOf {
-        clip(MediaSource.of(landscape)) { trim(0.seconds, CLIP) }
+        clip(MediaSource.ofPath(landscape)) { trim(0.seconds, CLIP) }
         if (overlay != null) effects { add(overlay) }
       }
     val output = temporaryPath(name)

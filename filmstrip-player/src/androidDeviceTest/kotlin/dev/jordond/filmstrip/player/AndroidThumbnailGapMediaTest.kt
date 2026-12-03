@@ -68,7 +68,7 @@ class AndroidThumbnailGapMediaTest {
   @Test
   fun aThumbnailInsideALeadingGapDrawsTheCompositionOverlayOverTheFill() =
     contractTest { scope ->
-      val mark = ImageOverlay(ImageSource.of(badgeFile().path), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
+      val mark = ImageOverlay(ImageSource.ofPath(badgeFile().path), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
       val thumbnail = source(scope).awaitThumbnail(request(lateComposition(listOf(mark)), IN_GAP, REVISION + 1))
 
       try {
@@ -105,7 +105,7 @@ class AndroidThumbnailGapMediaTest {
     texel: Int,
     revision: Long,
   ) {
-    val mark = ImageOverlay(ImageSource.Bytes(png), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
+    val mark = ImageOverlay(ImageSource.ofBytes(png), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
     val thumbnail = source(scope).awaitThumbnail(request(lateComposition(listOf(mark)), IN_GAP, revision))
 
     try {
@@ -193,7 +193,7 @@ class AndroidThumbnailGapMediaTest {
     val file = File(contractContext().cacheDir, BADGE_NAME)
     if (file.exists()) return file
     val bitmap = Bitmap.createBitmap(BADGE.width, BADGE.height, Bitmap.Config.ARGB_8888)
-    bitmap.eraseColor(BADGE_ARGB)
+    bitmap.eraseColor(BADGE_ARGB.argb)
     file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
     bitmap.recycle()
     return file
@@ -205,9 +205,9 @@ class AndroidThumbnailGapMediaTest {
     val GAP_LENGTH = 1.seconds
     val IN_GAP = 400.milliseconds
 
-    const val FILL_ARGB = AuthoredColors.MID_GREY
+    val FILL_ARGB = AuthoredColors.MID_GREY
     val FILL_RGB = AuthoredColors.channelsOf(FILL_ARGB)
-    const val BADGE_ARGB = AuthoredColors.MID_GREEN
+    val BADGE_ARGB = AuthoredColors.MID_GREEN
     val BADGE_RGB = AuthoredColors.channelsOf(BADGE_ARGB)
 
     const val BADGE_NAME = "filmstrip-player-badge.png"

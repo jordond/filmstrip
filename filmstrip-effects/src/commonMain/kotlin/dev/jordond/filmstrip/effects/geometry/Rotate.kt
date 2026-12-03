@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.geometry
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.EffectsBuilder
@@ -24,6 +25,7 @@ import kotlin.math.sin
  * picture about its centre and grows the frame to the bounding box [turnedFrame] answers, with black in the corners
  * the picture leaves, and the browser refuses one.
  */
+@Immutable
 @Poko
 public class Rotate(
   public val degrees: Int,

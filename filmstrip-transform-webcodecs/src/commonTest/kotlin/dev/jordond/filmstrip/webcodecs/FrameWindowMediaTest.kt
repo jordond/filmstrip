@@ -127,7 +127,7 @@ class FrameWindowMediaTest {
   private suspend fun stream(): FrameStream {
     val reader =
       withClue("the generated clip did not open") {
-        SourceReader.of(MediaSource.Bytes(clip())).shouldNotBeNull()
+        SourceReader.of(MediaSource.ofBytes(clip())).shouldNotBeNull()
       }
     return withClue("the generated clip has no video") {
       reader.frames(0.0, Double.POSITIVE_INFINITY).shouldNotBeNull()

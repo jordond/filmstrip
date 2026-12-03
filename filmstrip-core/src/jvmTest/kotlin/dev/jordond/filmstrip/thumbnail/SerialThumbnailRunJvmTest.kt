@@ -52,6 +52,6 @@ class SerialThumbnailRunJvmTest {
     ThumbnailRequest(COMPOSITION, millis.milliseconds, 90, 0L, precise = false)
 
   private companion object {
-    val COMPOSITION = compositionOf { clip(MediaSource.of("/fixtures/strip.mp4")) }
+    val COMPOSITION = compositionOf { clip(MediaSource.ofPath("/fixtures/strip.mp4")) }
   }
 }

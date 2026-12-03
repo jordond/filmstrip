@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.MediaCodecList
 import android.media.MediaFormat
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -333,7 +334,7 @@ class AndroidFilmMediaTest {
     return file
   }
 
-  private fun File.asMedia(): MediaSource = MediaSource.of(path)
+  private fun File.asMedia(): MediaSource = MediaSource.ofPath(path)
 
   private suspend fun redOfSwatch(edit: Composition): Double =
     probe
@@ -349,7 +350,7 @@ class AndroidFilmMediaTest {
       bitmap.eraseColor(SWATCH_COLOR)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE)
   }
 
   private fun decodesTenBitHevc(): Boolean {
@@ -368,8 +369,8 @@ class AndroidFilmMediaTest {
     val SOURCE = Size(640, 360)
     val WIDE_CANVAS = AspectRatio(3, 1)
     const val MAX_CODE = 255.0
-    const val BLACK = 0xFF000000.toInt()
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BLACK = ArgbColor(0xFF000000)
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
     const val SMALL_HEIGHT = 240
     const val HEVC_MAIN_10 = 2
 

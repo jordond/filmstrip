@@ -105,7 +105,7 @@ class ImageProbeWebTest {
   @Test
   fun aFilesystemPathNamesNothingABrowserCanReach() =
     runTest {
-      val source = MediaSource.Image(ImageSource.of("/photos/beach.bmp"), IMAGE_PROBE_DURATION)
+      val source = MediaSource.Image(ImageSource.ofPath("/photos/beach.bmp"), IMAGE_PROBE_DURATION)
 
       PlatformProber().probe(source).shouldBeInstanceOf<ProbeResult.Failure>()
     }
@@ -115,7 +115,7 @@ class ImageProbeWebTest {
     runTest {
       val sources =
         listOf(
-          MediaSource.of("/clips/a.mp4"),
+          MediaSource.ofPath("/clips/a.mp4"),
           MediaSource.ofUri("https://example.test/clip.mp4"),
           MediaSource.ofBytes(byteArrayOf(1, 2, 3, 4)),
         )

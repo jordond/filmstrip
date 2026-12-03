@@ -56,7 +56,7 @@ class FfmpegOverlayOneReadMediaTest {
   fun `a tagged picture swapped during its decode keeps the codes and size of its first read`() {
     val first = IccPictures.LINEAR_SRGB
     val picture = File(root, "tagged.png").apply { writeBytes(first.pngOf(FIRST_SIZE)) }
-    val spec = ImageOverlay(ImageSource.of(picture.path), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(picture.path), Corner.TopStart)
     val swapping = SwappingDecoder(decoder) { picture.writeBytes(pngOf(SWAPPED_COLOR, SWAPPED_SIZE)) }
 
     val fragment = fragmentOf(spec, swapping)
@@ -68,7 +68,7 @@ class FfmpegOverlayOneReadMediaTest {
         .single()
         .image
         .shouldBeInstanceOf<ImageSource.Bytes>()
-    pixelsOf(drawn.bytes).let { (size, centre) ->
+    pixelsOf(drawn.toByteArray()).let { (size, centre) ->
       size shouldBe FIRST_SIZE
       centre shouldBe expected
     }
@@ -89,20 +89,20 @@ class FfmpegOverlayOneReadMediaTest {
   fun `an HDR grade decodes the bytes of its first read`() {
     val first = IccPictures.LINEAR_SRGB
     val picture = File(root, "tagged-hdr.png").apply { writeBytes(first.pngOf(FIRST_SIZE)) }
-    val spec = ImageOverlay(ImageSource.of(picture.path), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(picture.path), Corner.TopStart)
     val swapping = SwappingDecoder(decoder) { picture.writeBytes(pngOf(SWAPPED_COLOR, SWAPPED_SIZE)) }
     val read = mutableListOf<ImageSource>()
 
     resolution(spec, RecordingDecoder(swapping, read), HdrTransfer.Pq)
       .shouldBeInstanceOf<EffectResolution.Resolved>()
 
-    read.single().shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe first.pngOf(FIRST_SIZE)
+    read.single().shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe first.pngOf(FIRST_SIZE)
   }
 
   @Test
   fun `a format ffmpeg finds by extension alone decodes under a copy named for it`() {
     val tga = File(root, "badge.tga").apply { writeBytes(tgaOf(TGA_TEXEL, FIRST_SIZE)) }
-    val spec = ImageOverlay(ImageSource.of(tga.path), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(tga.path), Corner.TopStart)
     val swapping = SwappingDecoder(decoder) { tga.writeBytes(tgaOf(SWAPPED_COLOR, SWAPPED_SIZE)) }
 
     val drawn =
@@ -113,13 +113,13 @@ class FfmpegOverlayOneReadMediaTest {
         .shouldBeInstanceOf<ImageSource.Bytes>()
 
     swapping.swaps shouldBe 1
-    pixelsOf(drawn.bytes) shouldBe (FIRST_SIZE to TGA_TEXEL)
+    pixelsOf(drawn.toByteArray()) shouldBe (FIRST_SIZE to TGA_TEXEL)
   }
 
   @Test
   fun `a format outside the content probes draws the pixels ffmpeg reads by name`() {
     val tga = File(root, "gradient.tga").apply { writeBytes(tgaGradient(FIRST_SIZE)) }
-    val spec = ImageOverlay(ImageSource.of(tga.path), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(tga.path), Corner.TopStart)
 
     val drawn =
       fragmentOf(spec, decoder)
@@ -127,7 +127,7 @@ class FfmpegOverlayOneReadMediaTest {
         .single()
         .image
         .shouldBeInstanceOf<ImageSource.Bytes>()
-    val asPng = File(root, "drawn.png").apply { writeBytes(drawn.bytes) }
+    val asPng = File(root, "drawn.png").apply { writeBytes(drawn.toByteArray()) }
 
     rgbaOf(asPng) shouldBe rgbaOf(tga)
   }
@@ -136,12 +136,12 @@ class FfmpegOverlayOneReadMediaTest {
   fun `a format ffmpeg content probes reaches the graph as its own bytes`() {
     val ppm = ppmOf(FIRST_SIZE)
     val file = File(root, "badge.ppm").apply { writeBytes(ppm) }
-    val spec = ImageOverlay(ImageSource.of(file.path), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart)
     val recording = mutableListOf<ImageSource>()
 
     val drawn = fragmentOf(spec, RecordingDecoder(decoder, recording)).auxInputs.single().image
 
-    drawn.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe ppm
+    drawn.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe ppm
     withClue("nothing but a measure spawned") { recording.size shouldBe 0 }
   }
 
@@ -151,7 +151,7 @@ class FfmpegOverlayOneReadMediaTest {
     val first = AnimatedWebps.bytes(canvas, AnimatedPictures.counterOps(), loops = 0)
     val swapped = AnimatedWebps.bytes(canvas, AnimatedPictures.counterOps(COUNTER_SWAPPED_FRAMES), loops = 0)
     val picture = File(root, "counters.webp").apply { writeBytes(first) }
-    val spec = ImageOverlay(ImageSource.of(picture.path), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(picture.path), Corner.TopStart)
     val swapping = SwappingDecoder(decoder) { picture.writeBytes(swapped) }
     val grid = atlasGrid(AnimatedPictures.COUNTER_FRAMES, canvas, null).shouldNotBeNull()
 
@@ -163,7 +163,7 @@ class FfmpegOverlayOneReadMediaTest {
         .shouldBeInstanceOf<ImageSource.Bytes>()
 
     swapping.swaps shouldBe 1
-    pixelsOf(drawn.bytes).first shouldBe grid.size
+    pixelsOf(drawn.toByteArray()).first shouldBe grid.size
   }
 
   @Test
@@ -172,7 +172,7 @@ class FfmpegOverlayOneReadMediaTest {
     val at = String(bytes, Charsets.ISO_8859_1).indexOf("IDAT") + 4
     for (index in at until bytes.size - TAIL) bytes[index] = CORRUPT
     val file = File(root, "corrupt.png").apply { writeBytes(bytes) }
-    val spec = ImageOverlay(ImageSource.of(file.path), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart)
 
     val refused = resolution(spec, decoder, null).shouldBeInstanceOf<EffectResolution.Unsupported>()
 

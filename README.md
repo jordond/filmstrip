@@ -47,7 +47,7 @@ needs.
 val filmstrip = Filmstrip()
 
 val composition = compositionOf {
-  clip(MediaSource.of(path))
+  clip(MediaSource.ofPath(path))
 }
 
 val plan = when (val verdict = filmstrip.plan(composition, ExportSpec.Upload)) {

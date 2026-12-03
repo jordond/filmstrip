@@ -106,7 +106,9 @@ class AppleFailureEventHardwareTest {
   private fun failures(): List<DiagnosticEvent> = events.load().filter { it.name == DiagnosticEvent.FAILURE }
 
   private fun compositionOf(path: String): Composition =
-    Composition(tracks = listOf(Track(listOf(Clip(MediaSource.of(path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))))
+    Composition(
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    )
 
   private fun copyOfFixture(name: String): String {
     val copy = "${TestScratch.directory}failure-$name.mp4"

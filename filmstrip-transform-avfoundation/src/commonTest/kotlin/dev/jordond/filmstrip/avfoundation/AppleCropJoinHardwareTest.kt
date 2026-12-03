@@ -100,7 +100,7 @@ class AppleCropJoinHardwareTest {
         }
       val planned = plan.output.size
       val alignment = alignmentOf(filmstrip, plan)
-      when (val finished = filmstrip.export(plan, MediaSink.of(output)).toList().last()) {
+      when (val finished = filmstrip.export(plan, MediaSink.ofPath(output)).toList().last()) {
         is ExportStatus.Success -> {
           val written = finished.info.video?.displaySize
           listOfNotNull(
@@ -133,7 +133,7 @@ class AppleCropJoinHardwareTest {
   ): Composition =
     compositionOf {
       order.forEach { name ->
-        clip(MediaSource.of(fixture(name))) { if (clipScope) effects { add(cut) } }
+        clip(MediaSource.ofPath(fixture(name))) { if (clipScope) effects { add(cut) } }
       }
       effects {
         listOfNotNull<EffectSpec>(cut.takeUnless { clipScope }, CONTAIN, height?.let { Scale(it) }).forEach { add(it) }

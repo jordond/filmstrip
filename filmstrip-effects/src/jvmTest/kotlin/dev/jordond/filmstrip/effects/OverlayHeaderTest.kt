@@ -59,7 +59,7 @@ class OverlayHeaderTest {
   fun `sizes an animated overlay named by a plain path`() {
     val file = writePng("plain.png")
 
-    resolve(ImageSource.of(file.path)).shouldBeInstanceOf<EffectResolution.Resolved>()
+    resolve(ImageSource.ofPath(file.path)).shouldBeInstanceOf<EffectResolution.Resolved>()
   }
 
   @Test
@@ -83,7 +83,7 @@ class OverlayHeaderTest {
     for ((name, format) in listOf("still.png" to "png", "still.jpg" to "jpg")) {
       val decoder = FakeDecoder(size = SQUARE)
       val file = writePicture(name, format, MID)
-      val spec = ImageOverlay(ImageSource.of(file.path), Corner.TopStart)
+      val spec = ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart)
 
       val resolution = BuiltInEffectResolver(decoder).resolve(spec, capabilities(), attributes())
       withClue(name) { scaleOf(resolution) shouldBe scaleFor(spec, SQUARE) }
@@ -95,7 +95,7 @@ class OverlayHeaderTest {
   @Test
   fun `a missing file is refused without asking the decoder`() {
     val missing = File(directory, "gone.png")
-    for (image in listOf(ImageSource.of(missing.path), ImageSource.ofUri(missing.toURI().toString()))) {
+    for (image in listOf(ImageSource.ofPath(missing.path), ImageSource.ofUri(missing.toURI().toString()))) {
       val decoder = FakeDecoder(size = SQUARE)
       val spec = ImageOverlay(image, Corner.TopStart)
 

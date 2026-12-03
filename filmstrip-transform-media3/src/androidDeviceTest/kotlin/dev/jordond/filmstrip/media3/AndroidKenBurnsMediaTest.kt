@@ -120,7 +120,7 @@ class AndroidKenBurnsMediaTest {
 
   private fun composition(vararg clips: Clip) = Composition(listOf(Track(clips.toList())))
 
-  private fun stillSource() = MediaSource.Image(ImageSource.of(splitPhotoFile().path), PHOTO)
+  private fun stillSource() = MediaSource.Image(ImageSource.ofPath(splitPhotoFile().path), PHOTO)
 
   private fun splitPhotoFile(): File {
     val file = File(probe.context.cacheDir, "ken-burns-split.png")

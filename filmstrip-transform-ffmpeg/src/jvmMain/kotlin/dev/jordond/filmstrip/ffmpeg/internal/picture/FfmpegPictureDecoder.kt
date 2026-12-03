@@ -289,7 +289,7 @@ private fun pathOf(image: ImageSource): String? =
   }
 
 private fun encodedBytes(image: ImageSource): ByteArray? =
-  if (image is ImageSource.Bytes) image.bytes else pathOf(image)?.let { readable(File(it)) }
+  if (image is ImageSource.Bytes) image.unsafeBytes() else pathOf(image)?.let { readable(File(it)) }
 
 private fun wholeStream(stream: InputStream): ByteArray? = stream.readAllBytes().takeIf { it.isNotEmpty() }
 

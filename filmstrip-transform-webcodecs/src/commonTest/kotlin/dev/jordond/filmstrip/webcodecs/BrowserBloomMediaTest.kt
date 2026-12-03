@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -183,7 +184,10 @@ class BrowserBloomMediaTest {
   fun aClipBloomLeavesACanvasBarClearOverTheFill() =
     runTest {
       val bloom = Bloom(1f, MID, 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
+      val square =
+        MediaSource.ofOwnedBytes(
+          makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT },
+        )
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, bloom)), fill = Fill.Solid(SLATE_ARGB)))
@@ -259,12 +263,12 @@ class BrowserBloomMediaTest {
     width: Int = WIDTH,
     height: Int = HEIGHT,
   ): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
     )
 
   private suspend fun brightClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
 
   private fun worstCodes(
     frame: PreviewFrame,
@@ -318,8 +322,8 @@ private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
 private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
-private const val BLACK_ARGB = 0xFF000000.toInt()
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val BAR_BLACK_CODES = 32
 private const val SWATCH_CODE = 0x20
 private const val SWATCH_ARGB = 0xFF202020.toInt()

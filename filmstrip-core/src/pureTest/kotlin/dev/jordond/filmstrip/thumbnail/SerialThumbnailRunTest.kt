@@ -100,7 +100,7 @@ class SerialThumbnailRunTest {
   private companion object {
     const val LONG_RUN = 20_000
 
-    val COMPOSITION: Composition = compositionOf { clip(MediaSource.of("/fixtures/strip.mp4")) }
+    val COMPOSITION: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/strip.mp4")) }
   }
 }
 

@@ -57,7 +57,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 abstract class GraphLoweringCase {
-  internal val source = MediaSource.of("/clips/source.mp4")
+  internal val source = MediaSource.ofPath("/clips/source.mp4")
 
   internal fun gridTrack(
     lengths: List<Duration>,
@@ -240,7 +240,7 @@ abstract class GraphLoweringCase {
       effect =
         PlatformEffect(
           FilterFragment(
-            auxInputs = listOf(AuxInput(ImageSource.of("/logo.png"))),
+            auxInputs = listOf(AuxInput(ImageSource.ofPath("/logo.png"))),
             merge = FilterNode("overlay", "x" to "0", "y" to "0"),
           ),
         ),

@@ -152,6 +152,6 @@ class AvAudioMixTest {
   )
 
   private companion object {
-    val SOURCE = MediaSource.of("/clips/sound.m4a")
+    val SOURCE = MediaSource.ofPath("/clips/sound.m4a")
   }
 }

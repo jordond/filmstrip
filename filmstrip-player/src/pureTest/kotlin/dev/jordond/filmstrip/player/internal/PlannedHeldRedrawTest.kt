@@ -111,7 +111,7 @@ class PlannedHeldRedrawTest {
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of("held.mp4"), TimeRange.of(Duration.ZERO, 2.seconds), effects = clip)),
+            listOf(Clip(MediaSource.ofPath("held.mp4"), TimeRange.of(Duration.ZERO, 2.seconds), effects = clip)),
             effects = track,
           ),
         ),

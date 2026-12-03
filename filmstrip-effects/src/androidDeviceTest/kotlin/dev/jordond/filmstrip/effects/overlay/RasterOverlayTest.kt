@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.effects.overlay
 
 import android.graphics.Bitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
@@ -162,7 +163,7 @@ class RasterOverlayTest {
   ) = ImageOverlay(SOURCE, Corner.BottomEnd, 0f, 0.2f, opacity, visibleDuring, animation)
 
   private companion object {
-    val SOURCE = ImageSource.of("/no/test/here/reads/it.png")
+    val SOURCE = ImageSource.ofPath("/no/test/here/reads/it.png")
     val RASTER = Size(64, 64)
     val PLACEMENT = OverlayPlacement(Size(32, 32), Anchor.Center, Anchor.Center)
     val RAMP = 2.seconds
@@ -176,7 +177,7 @@ class RasterOverlayTest {
     const val WORD = "Filmstrip"
     const val FONT_SIZE = 0.06f
     const val MAX_WIDTH = 0.55f
-    const val PLATE = 0x80000000.toInt()
+    val PLATE = ArgbColor(0x80000000)
 
     const val ANY_SIDE = Int.MAX_VALUE
   }

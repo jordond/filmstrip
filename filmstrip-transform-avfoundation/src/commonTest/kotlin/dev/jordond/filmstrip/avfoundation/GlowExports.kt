@@ -129,7 +129,7 @@ internal class GlowExports(
     withContext(
       Dispatchers.Default,
     ) { writeTaggedBars(path, FRAMES, primaries, matrix, listOf(Triple(code, code, code))) }
-    return MediaSource.of(path)
+    return MediaSource.ofPath(path)
   }
 
   suspend fun export(
@@ -139,7 +139,7 @@ internal class GlowExports(
     val path = TestScratch.directory + "filmstrip-$tag-$name.mp4"
     remove(path)
     val status =
-      withContext(Dispatchers.Default) { filmstrip.export(edit, ExportSpec(), MediaSink.of(path)).toList().last() }
+      withContext(Dispatchers.Default) { filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(path)).toList().last() }
     status.shouldBeInstanceOf<ExportStatus.Success>()
     return path
   }

@@ -125,6 +125,6 @@ class MissingEnginePlayerTest {
 
     const val PLAYER_ARTIFACT = "dev.jordond.filmstrip:filmstrip-player"
 
-    val COMPOSITION: Composition = compositionOf { clip(MediaSource.of("/fixtures/clip.mp4")) }
+    val COMPOSITION: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/clip.mp4")) }
   }
 }

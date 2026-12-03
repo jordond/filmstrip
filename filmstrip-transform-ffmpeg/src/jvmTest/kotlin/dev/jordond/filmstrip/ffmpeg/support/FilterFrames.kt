@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg.support
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.diagnostics.DiagnosticListener
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -140,7 +141,7 @@ internal class FilterFrames(
     output: File,
   ): List<ExportStatus> {
     val plan = engine.plan(composition, ExportSpec()).shouldBeInstanceOf<Verdict.Capable>().plan
-    return engine.export(plan, MediaSink.of(output.absolutePath)).toList()
+    return engine.export(plan, MediaSink.ofPath(output.absolutePath)).toList()
   }
 
   suspend fun graphOf(
@@ -228,7 +229,7 @@ internal class FilterFrames(
     val output = File.createTempFile("filter-export", ".mp4").apply { deleteOnExit() }
     output.delete()
     val plan = planOf(composition, spec)
-    val finished = filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+    val finished = filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
     finished.shouldBeInstanceOf<ExportStatus.Success>()
     val size = plan.output.size
     return slots.map { rgbaOf(output, opensOn(it, plan), size.width * size.height * RGBA) }
@@ -288,7 +289,7 @@ internal class FilterFrames(
         video.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return Clip(MediaSource.of(video.path), effects = effects)
+    return Clip(MediaSource.ofPath(video.path), effects = effects)
   }
 
   fun clipOfPlanes(
@@ -349,7 +350,7 @@ internal class FilterFrames(
         video.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return Clip(MediaSource.of(video.path), effects = effects)
+    return Clip(MediaSource.ofPath(video.path), effects = effects)
   }
 
   private suspend fun planOf(
@@ -408,7 +409,7 @@ private val MOV_COLOUR_TAGS =
 internal const val RGBA = 4
 internal const val BYTE = 0xFF
 internal const val FULL = 255.0
-internal const val OPAQUE_BLACK = 0xFF000000.toInt()
+internal val OPAQUE_BLACK = ArgbColor(0xFF000000)
 
 internal fun ByteArray.channelAt(
   width: Int,

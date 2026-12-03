@@ -139,8 +139,8 @@ class AvCompositorRouteMediaTest {
       val gapped =
         compositionOf {
           track {
-            clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
-            startAt(GAP)
+            clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+            start(GAP)
           }
         }
 
@@ -161,9 +161,9 @@ class AvCompositorRouteMediaTest {
     runTest(timeout = TIMEOUT) {
       val held =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(fixture("tone_bed_880.mp4"))) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
+            clip(MediaSource.ofPath(fixture("tone_bed_880.mp4"))) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
           }
         }
 
@@ -181,9 +181,9 @@ class AvCompositorRouteMediaTest {
     runTest(timeout = TIMEOUT) {
       val mixed =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
-          clip(MediaSource.of(fixture("apple_export_long.mp4"))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+          clip(MediaSource.ofPath(fixture("apple_export_long.mp4"))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
         }
 
       withContext(Dispatchers.Default) { written(mixed, "own-tags") }
@@ -199,7 +199,7 @@ class AvCompositorRouteMediaTest {
       transfers.drop(HALF_SECOND_SLOTS * 2).toSet() shouldBe setOf(AVVideoTransferFunction_ITU_R_709_2)
     }
 
-  private fun wholeClip() = compositionOf { clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) }
+  private fun wholeClip() = compositionOf { clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) }
 
   private fun remove(path: String) {
     NSFileManager.defaultManager.removeItemAtPath(path, error = null)

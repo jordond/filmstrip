@@ -33,7 +33,7 @@ internal object AppleClipParity : ClipParityBackend {
 
   override val filmstrip: Filmstrip = Filmstrip { avFoundationBackend() }
 
-  override val fixtureClip: MediaSource = MediaSource.of(appleFixtureClip())
+  override val fixtureClip: MediaSource = MediaSource.ofPath(appleFixtureClip())
 
   override val frameRate: FrameRate = FrameRate.of(FIXTURE_FRAME_RATE)
 
@@ -45,7 +45,8 @@ internal object AppleClipParity : ClipParityBackend {
       muted = true,
     )
 
-  override suspend fun exportedSource(composition: Composition): MediaSource = MediaSource.of(writtenPath(composition))
+  override suspend fun exportedSource(composition: Composition): MediaSource =
+    MediaSource.ofPath(writtenPath(composition))
 
   suspend fun writtenPath(composition: Composition): String =
     written.getOrPut(composition) { export(composition, ExportSpec()) }
@@ -61,7 +62,7 @@ internal object AppleClipParity : ClipParityBackend {
   ): String =
     withContext(Dispatchers.Default) {
       val path = TestScratch.directory + "filmstrip-apple-speed-parity-" + NSUUID().UUIDString + ".mp4"
-      val statuses = filmstrip.export(composition, spec, MediaSink.of(path)).toList()
+      val statuses = filmstrip.export(composition, spec, MediaSink.ofPath(path)).toList()
       val finished = statuses.last()
       if (finished is ExportStatus.Failure) fail("the export failed: ${finished.error.message}")
       path

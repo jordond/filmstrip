@@ -103,9 +103,9 @@ class AppleRefusedLoadMediaTest {
     awaitContract("the item to be ready") { recorder.lastState.status == PlaybackStatus.Ready }
   }
 
-  private fun unreadable(): Composition = clipOf(MediaSource.of(appleFixtureClip() + ".absent"), CLIP_LENGTH)
+  private fun unreadable(): Composition = clipOf(MediaSource.ofPath(appleFixtureClip() + ".absent"), CLIP_LENGTH)
 
-  private fun shorter(): Composition = clipOf(MediaSource.of(appleFixtureClip()), CLIP_LENGTH / 2)
+  private fun shorter(): Composition = clipOf(MediaSource.ofPath(appleFixtureClip()), CLIP_LENGTH / 2)
 
   private fun clipOf(
     source: MediaSource,

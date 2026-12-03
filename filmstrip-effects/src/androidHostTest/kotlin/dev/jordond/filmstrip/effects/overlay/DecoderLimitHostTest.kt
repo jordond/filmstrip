@@ -25,7 +25,7 @@ class DecoderLimitHostTest {
     for (picture in listOf(avifRecording(0, true), heicRecording(0, true), avifRecording(0, false))) {
       pictureYcbcrCoding(picture).shouldNotBeNull().identityNot444 shouldBe true
 
-      val read = ImageSource.Bytes(picture).read(context = null)
+      val read = ImageSource.ofBytes(picture).read(context = null)
 
       read.shouldBeInstanceOf<RefusedPicture>().reason shouldBe IDENTITY_NOT_444_REASON
     }
@@ -37,7 +37,7 @@ class DecoderLimitHostTest {
       val refusal = pictureYcbcrCoding(picture)?.refusal.shouldNotBeNull()
 
       ImageSource
-        .Bytes(picture)
+        .ofOwnedBytes(picture)
         .read(context = null)
         .shouldBeInstanceOf<RefusedPicture>()
         .reason shouldBe refusal
@@ -53,7 +53,7 @@ class DecoderLimitHostTest {
       val nearest = reading(YCGCO).nearestReadable(readable, full, landedFullRange).shouldNotBeNull()
       nearest.withinBound shouldBe false
 
-      val read = ImageSource.Bytes(heic).read(context = null).shouldBeInstanceOf<RefusedPicture>()
+      val read = ImageSource.ofBytes(heic).read(context = null).shouldBeInstanceOf<RefusedPicture>()
 
       read.reason shouldBe pastBound(avif = false, nearest)
       withClue(read.reason) { read.reason.endsWith("${nearest.figures}.") shouldBe true }

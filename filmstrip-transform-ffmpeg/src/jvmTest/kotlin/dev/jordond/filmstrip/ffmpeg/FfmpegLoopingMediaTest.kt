@@ -53,15 +53,15 @@ class FfmpegLoopingMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val primarySource = MediaSource.of(fixture.long.absolutePath)
-      val bedSource = MediaSource.of(fixture.bed.absolutePath)
+      val primarySource = MediaSource.ofPath(fixture.long.absolutePath)
+      val bedSource = MediaSource.ofPath(fixture.bed.absolutePath)
       val composition =
         compositionOf {
           clip(primarySource)
           track(TrackContent.Audio) {
             clip(bedSource)
             audio(AudioLevel.Volume(BED_GAIN))
-            startAt(BED_START)
+            start(BED_START)
             looping()
           }
         }
@@ -70,7 +70,7 @@ class FfmpegLoopingMediaTest {
       val output = File.createTempFile("filmstrip-bed", ".mp4").also { it.delete() }
       val finished =
         fixture.filmstrip
-          .export(composition, spec, MediaSink.of(output.absolutePath))
+          .export(composition, spec, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -109,14 +109,14 @@ class FfmpegLoopingMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val primarySource = MediaSource.of(fixture.long.absolutePath)
-      val bedSource = MediaSource.of(fixture.bed.absolutePath)
+      val primarySource = MediaSource.ofPath(fixture.long.absolutePath)
+      val bedSource = MediaSource.ofPath(fixture.bed.absolutePath)
       val composition =
         compositionOf {
           clip(primarySource) { trim(TimeRange.of(Duration.ZERO, LoopingCases.PRIMARY_RUN)) }
           track(TrackContent.Audio) {
             clip(bedSource) { trim(LoopingCases.BED_TRIM) }
-            startAt(LoopingCases.BED_START)
+            start(LoopingCases.BED_START)
             fadeIn(LoopingCases.TRACK_FADE)
             looping()
           }
@@ -155,8 +155,8 @@ class FfmpegLoopingMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val primarySource = MediaSource.of(fixture.long.absolutePath)
-      val bedSource = MediaSource.of(fixture.bed.absolutePath)
+      val primarySource = MediaSource.ofPath(fixture.long.absolutePath)
+      val bedSource = MediaSource.ofPath(fixture.bed.absolutePath)
       val composition =
         compositionOf {
           clip(primarySource) { trim(TimeRange.of(Duration.ZERO, LoopingCases.PRIMARY_RUN)) }
@@ -166,7 +166,7 @@ class FfmpegLoopingMediaTest {
               trim(LoopingCases.QUIET_TRIM)
               audio(AudioLevel.Volume(LoopingCases.QUIET_VOLUME))
             }
-            startAt(LoopingCases.PAIR_START)
+            start(LoopingCases.PAIR_START)
             looping()
           }
         }
@@ -204,8 +204,8 @@ class FfmpegLoopingMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val bedSource = MediaSource.of(fixture.bed.absolutePath)
-      val toneSource = MediaSource.of(fixture.long.absolutePath)
+      val bedSource = MediaSource.ofPath(fixture.bed.absolutePath)
+      val toneSource = MediaSource.ofPath(fixture.long.absolutePath)
       val composition =
         compositionOf {
           track {

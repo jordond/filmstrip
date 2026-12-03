@@ -231,7 +231,7 @@ class Media3AudioSpeedTest {
   ): ResolvedClip {
     val length = outputLengthOf(TRIM_END - start, speed)
     return ResolvedClip(
-      source = MediaSource.of("clip.m4a"),
+      source = MediaSource.ofPath("clip.m4a"),
       info =
         MediaInfo(
           duration = SOURCE_LENGTH,

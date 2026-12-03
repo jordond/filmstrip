@@ -4,7 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.color.ColorMatrix
 import dev.jordond.filmstrip.effects.color.brightness
@@ -40,22 +40,21 @@ public class GradeState {
 
   val effects: List<EffectSpec>
     get() =
-      EffectsBuilder()
-        .apply {
-          if (brightness != 1f) brightness(brightness)
-          if (channelRed != 1f || channelGreen != 1f || channelBlue != 1f) {
-            rgbAdjustment(channelRed, channelGreen, channelBlue)
-          }
-          if (contrast != 1f) contrast(contrast)
-          when {
-            saturation == 0f -> grayscale()
-            saturation != 1f -> saturation(saturation)
-          }
-          if (hueDegrees != 0f) hueRotate(hueDegrees)
-          if (sepia != 0f) sepia(sepia)
-          if (invert != 0f) invert(invert)
-          if (customMatrix != ColorMatrix.Identity) colorMatrix(customMatrix)
-        }.build()
+      effectsOf {
+        if (brightness != 1f) brightness(brightness)
+        if (channelRed != 1f || channelGreen != 1f || channelBlue != 1f) {
+          rgbAdjustment(channelRed, channelGreen, channelBlue)
+        }
+        if (contrast != 1f) contrast(contrast)
+        when {
+          saturation == 0f -> grayscale()
+          saturation != 1f -> saturation(saturation)
+        }
+        if (hueDegrees != 0f) hueRotate(hueDegrees)
+        if (sepia != 0f) sepia(sepia)
+        if (invert != 0f) invert(invert)
+        if (customMatrix != ColorMatrix.Identity) colorMatrix(customMatrix)
+      }
 
   val graded: Boolean
     get() = effects.isNotEmpty()
@@ -82,12 +81,11 @@ public class TransformState {
 
   val effects: List<EffectSpec>
     get() =
-      EffectsBuilder()
-        .apply {
-          if (rotationDegrees != 0) rotate(rotationDegrees)
-          if (flipHorizontal) flip(FlipAxis.Horizontal)
-          if (flipVertical) flip(FlipAxis.Vertical)
-        }.build()
+      effectsOf {
+        if (rotationDegrees != 0) rotate(rotationDegrees)
+        if (flipHorizontal) flip(FlipAxis.Horizontal)
+        if (flipVertical) flip(FlipAxis.Vertical)
+      }
 
   val sideways: Boolean
     get() = rotationDegrees == 90 || rotationDegrees == 270

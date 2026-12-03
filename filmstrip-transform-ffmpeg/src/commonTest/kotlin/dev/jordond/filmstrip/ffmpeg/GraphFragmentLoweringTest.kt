@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.AuxInput
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
@@ -29,14 +30,14 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
           PlatformEffect(
             FilterFragment(
               chain = listOf(FilterNode("eq", "brightness" to "0.1")),
-              auxInputs = listOf(AuxInput(ImageSource.of("/logo.png"))),
+              auxInputs = listOf(AuxInput(ImageSource.ofPath("/logo.png"))),
               merge = FilterNode("overlay", "x" to "0", "y" to "0"),
             ),
           ),
         stage = EffectStage.Composite,
       )
 
-    val graph = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(merging))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(merging))
 
     graph shouldContain "eq=brightness=0.1[vfx0pre]"
     graph shouldContain "[vfx0pre][vfx0a0]overlay=x=0:y=0:format=yuv420:alpha=straight[vfx0]"
@@ -52,7 +53,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
             FilterFragment(
               auxInputs =
                 listOf(
-                  AuxInput(ImageSource.of("/logo.png"), listOf(FilterNode("format", "pix_fmts" to "rgba"))),
+                  AuxInput(ImageSource.ofPath("/logo.png"), listOf(FilterNode("format", "pix_fmts" to "rgba"))),
                 ),
               merge = FilterNode("overlay", "x" to "0", "y" to "0"),
             ),
@@ -60,7 +61,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
         stage = EffectStage.Composite,
       )
 
-    val invocation = invocationFor(fill = Fill.Solid(0), compositionEffects = listOf(overlay))
+    val invocation = invocationFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(overlay))
 
     invocation.filterGraph shouldContain "format=pix_fmts=rgba,setpts=expr=PTS-STARTPTS[vfx0a0]"
     invocation.inputs.single { it.source is InputSource.OfImage }.rebased shouldBe true
@@ -75,14 +76,14 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
         effect =
           PlatformEffect(
             FilterFragment(
-              auxInputs = listOf(AuxInput(ImageSource.of("/logo.png"))),
+              auxInputs = listOf(AuxInput(ImageSource.ofPath("/logo.png"))),
               merge = FilterNode("overlay", "x" to "0", "y" to "0"),
             ),
           ),
         stage = EffectStage.Composite,
       )
 
-    val graph = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(overlay))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(overlay))
 
     graph shouldNotContain "vfx0pre"
     graph shouldContain "[vfx0a0]overlay=x=0:y=0:format=yuv420:alpha=straight[vfx0]"
@@ -92,7 +93,12 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
   fun `a fragment with no crop and nothing after its merge lowers as it always has`() {
     val effects = listOf(compositionEffect(), chainedOverlay())
 
-    val graph = invocationFor(fill = Fill.Solid(0), compositionEffects = effects, clipEffects = effects).filterGraph
+    val graph =
+      invocationFor(
+        fill = Fill.Solid(ArgbColor(0)),
+        compositionEffects = effects,
+        clipEffects = effects,
+      ).filterGraph
 
     graph shouldBe
       listOf(
@@ -114,7 +120,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
 
   @Test
   fun `a composition fragment with a crop works on the region and lays it back where it was cut`() {
-    val graph = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(croppedOverlay()))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(croppedOverlay()))
 
     graph.shouldContainInOrder(
       "split=2[vfx0base][vfx0crop]",
@@ -129,7 +135,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
 
   @Test
   fun `a clip fragment with a crop flushes what is waiting onto the pad it splits`() {
-    val graph = invocationFor(fill = Fill.Solid(0), clipEffects = listOf(croppedOverlay())).filterGraph
+    val graph = invocationFor(fill = Fill.Solid(ArgbColor(0)), clipEffects = listOf(croppedOverlay())).filterGraph
 
     graph.shouldContainInOrder(
       "[0:v]trim=start=0.000000:end=2.000000,setpts=expr=PTS-STARTPTS[v0m0in]",
@@ -148,7 +154,8 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
   fun `the region a fragment crops is smaller than the frame`() {
     val output = Size(1920, 1080)
 
-    val graph = graphFor(fill = Fill.Solid(0), output = output, compositionEffects = listOf(croppedOverlay()))
+    val graph =
+      graphFor(fill = Fill.Solid(ArgbColor(0)), output = output, compositionEffects = listOf(croppedOverlay()))
 
     val (width, height) = checkNotNull(Regex("crop=w=(\\d+):h=(\\d+)").find(graph)).destructured
     withClue("crop ${width}x$height") { (width.toInt() < output.width && height.toInt() < output.height) shouldBe true }
@@ -159,7 +166,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     val crop = FilterCrop(width = "64", height = "64")
     val centred = fragmentEffect(FilterFragment(chain = listOf(FilterNode("negate")), crop = crop))
 
-    val graph = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(centred))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(centred))
 
     graph shouldContain
       "[vfx0crop]crop=w=64:h=64:x=2*floor(((in_w-out_w)/2)/2):y=2*floor(((in_h-out_h)/2)/2):exact=1,negate[vfx0fx]"
@@ -169,7 +176,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
 
   @Test
   fun `a crop is made exact so it cuts where the recombine lays the region back`() {
-    val graph = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(croppedOverlay()))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(croppedOverlay()))
 
     graph shouldContain "[vfx0crop]crop=w=400:h=200:x=100:y=50:exact=1,"
     graph shouldContain "[vfx0clear][vfx0lay]overlay=x=100:y=50:format=yuv420:alpha=straight[vfx0]"
@@ -180,7 +187,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     val crop = FilterCrop(width = "64", height = "64", x = "8", y = "4", exact = false)
     val given = fragmentEffect(FilterFragment(chain = listOf(FilterNode("negate")), crop = crop))
 
-    val graph = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(given))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(given))
 
     graph shouldContain "[vfx0crop]crop=w=64:h=64:x=8:y=4:exact=0,negate[vfx0fx]"
     graph shouldNotContain "exact=1"
@@ -193,7 +200,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     val expression = FilterCrop(width = "20", height = "20", x = "7+t", y = "5")
     val computed = fragmentEffect(FilterFragment(chain = listOf(FilterNode("negate")), crop = expression))
 
-    val graph = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(odd, computed))
+    val graph = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(odd, computed))
 
     graph shouldContain "[vfx0crop]crop=w=20:h=20:x=10:y=12:exact=1,negate[vfx0fx]"
     graph shouldContain "[vfx0clear][vfx0lay]overlay=x=10:y=12:format=yuv420:alpha=straight[vfx0]"
@@ -206,7 +213,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     val merging =
       fragmentEffect(
         FilterFragment(
-          auxInputs = listOf(AuxInput(ImageSource.of("/logo.png"))),
+          auxInputs = listOf(AuxInput(ImageSource.ofPath("/logo.png"))),
           merge = FilterNode("overlay", "x" to "0", "y" to "0"),
           post = listOf(FilterNode("format", "pix_fmts" to "yuv420p")),
         ),
@@ -214,8 +221,8 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     val chained =
       fragmentEffect(FilterFragment(chain = listOf(FilterNode("negate")), post = listOf(FilterNode("hflip"))))
 
-    val composition = graphFor(fill = Fill.Solid(0), compositionEffects = listOf(merging, chained))
-    val clip = invocationFor(fill = Fill.Solid(0), clipEffects = listOf(chained, merging)).filterGraph
+    val composition = graphFor(fill = Fill.Solid(ArgbColor(0)), compositionEffects = listOf(merging, chained))
+    val clip = invocationFor(fill = Fill.Solid(ArgbColor(0)), clipEffects = listOf(chained, merging)).filterGraph
 
     composition shouldContain "[vfx0a0]overlay=x=0:y=0:format=yuv420:alpha=straight,format=pix_fmts=yuv420p[vfx0]"
     composition shouldContain "[vfx0]negate,hflip[vfx1]"
@@ -236,7 +243,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
     fragmentEffect(
       FilterFragment(
         chain = listOf(FilterNode("format", "pix_fmts" to "gbrpf32le")),
-        auxInputs = listOf(AuxInput(ImageSource.of("/logo.png"))),
+        auxInputs = listOf(AuxInput(ImageSource.ofPath("/logo.png"))),
         merge = FilterNode("overlay", "x" to "0", "y" to "0"),
         crop = FilterCrop(width = "400", height = "200", x = "100", y = "50"),
         post = listOf(FilterNode("format", "pix_fmts" to "yuv420p")),
@@ -250,7 +257,7 @@ class GraphFragmentLoweringTest : GraphLoweringCase() {
         PlatformEffect(
           FilterFragment(
             chain = listOf(FilterNode("eq", "contrast" to "1.2")),
-            auxInputs = listOf(AuxInput(ImageSource.of("/logo.png"))),
+            auxInputs = listOf(AuxInput(ImageSource.ofPath("/logo.png"))),
             merge = FilterNode("overlay", "x" to "0", "y" to "0"),
           ),
         ),

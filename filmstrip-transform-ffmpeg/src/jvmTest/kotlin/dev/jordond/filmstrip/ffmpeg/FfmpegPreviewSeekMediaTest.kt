@@ -199,7 +199,7 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
   private fun overlaid(overlay: ImageOverlay): Composition {
     withClue("the fixture ${landscape.absolutePath} was not downloaded") { landscape.isFile.shouldBeTrue() }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.of(landscape.absolutePath))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(landscape.absolutePath))))),
       effects = listOf(overlay),
     )
   }

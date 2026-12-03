@@ -50,7 +50,7 @@ class BrowserKeyFrameMediaTest {
   fun aCopyKeepsTheSourcesOwnKeyFrames() =
     runTest {
       val source =
-        MediaSource.Bytes(
+        MediaSource.ofBytes(
           makeClip(frames = FRAMES, keyFrameSeconds = SOURCE_KEY_FRAME_SECONDS) { _, _ -> Rgb.Grey },
         )
       val composition = Composition(listOf(Track(listOf(Clip(source)))))
@@ -65,7 +65,7 @@ class BrowserKeyFrameMediaTest {
     }
 
   private suspend fun assertSpacing(spec: ExportSpec) {
-    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.Bytes(makeClip(frames = FRAMES)))))))
+    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.ofBytes(makeClip(frames = FRAMES)))))))
     val plan = planOf(webCodecsFilmstrip(), composition, spec)
     val spacing = keyFrameIntervalOf(spec, plan.output.frameRate)
     plan.path shouldBe ExportPath.Transcode

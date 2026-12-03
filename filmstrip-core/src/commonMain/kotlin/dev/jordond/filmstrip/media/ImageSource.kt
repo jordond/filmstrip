@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 
@@ -11,12 +12,14 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  * copy and to compare. The backend decodes it when it renders. Construct one through the companion
  * factories, which are also what a Swift caller uses.
  */
+@Immutable
 public sealed interface ImageSource {
   /**
    * An image file on disk.
    *
    * @property path A filesystem path, readable by the calling process.
    */
+  @Immutable
   @Poko
   public class Path(
     public val path: String,
@@ -28,6 +31,7 @@ public sealed interface ImageSource {
    * @property uri An `android.net.Uri` string on Android, or an `NSURL` absolute string on Apple
    *   platforms.
    */
+  @Immutable
   @Poko
   public class Uri(
     public val uri: String,
@@ -36,18 +40,43 @@ public sealed interface ImageSource {
   /**
    * Encoded image bytes, in any format the backend can decode.
    *
-   * @property bytes The encoded image, still to be decoded by the backend.
+   * Built by [ImageSource.ofBytes], which copies the array in, so writing into the caller's array afterwards changes
+   * nothing here.
    */
-  @Poko
-  public class Bytes(
-    @Poko.ReadArrayContent public val bytes: ByteArray,
-  ) : ImageSource
+  @Immutable
+  public class Bytes internal constructor(
+    private val content: ByteArray,
+  ) : ImageSource {
+    /**
+     * How many bytes this source holds.
+     */
+    public val size: Int
+      get() = content.size
+
+    /**
+     * A copy of the bytes this source holds.
+     */
+    public fun toByteArray(): ByteArray = content.copyOf()
+
+    /**
+     * The array this source holds, not a copy, for a backend that only reads it.
+     */
+    @InternalFilmstripApi
+    public fun unsafeBytes(): ByteArray = content
+
+    override fun hashCode(): Int = content.contentHashCode()
+
+    override fun equals(other: Any?): Boolean =
+      this === other || (other is Bytes && content.contentEquals(other.content))
+
+    override fun toString(): String = "Bytes(size=$size)"
+  }
 
   public companion object {
     /**
      * An image read from [path].
      */
-    public fun of(path: String): ImageSource = Path(path)
+    public fun ofPath(path: String): ImageSource = Path(path)
 
     /**
      * An image read from a platform URI or URL string.
@@ -55,9 +84,17 @@ public sealed interface ImageSource {
     public fun ofUri(uri: String): ImageSource = Uri(uri)
 
     /**
-     * An image decoded from encoded [bytes].
+     * An image decoded from a copy of encoded [bytes].
+     *
+     * The array is copied, so it can be reused or written into once this returns.
      */
-    public fun ofBytes(bytes: ByteArray): ImageSource = Bytes(bytes)
+    public fun ofBytes(bytes: ByteArray): ImageSource = Bytes(bytes.copyOf())
+
+    /**
+     * An image holding [bytes] itself, for a caller that keeps no other reference to the array.
+     */
+    @InternalFilmstripApi
+    public fun ofOwnedBytes(bytes: ByteArray): Bytes = Bytes(bytes)
   }
 }
 
@@ -83,7 +120,7 @@ public fun ImageSource.describe(): String =
       }
     }
     is ImageSource.Bytes -> {
-      "bytes[${arm.bytes.size}]"
+      "bytes[${arm.size}]"
     }
   }
 

@@ -18,7 +18,7 @@ internal fun filterGraphText(
     val picture =
       if (transfer == null) {
         GraphPicture.Opened(
-          ImageSource.ofBytes(wideRgbaPng(raster.wideSamples(), raster.size.width, raster.size.height)),
+          ImageSource.ofOwnedBytes(wideRgbaPng(raster.wideSamples(), raster.size.width, raster.size.height)),
         )
       } else {
         GraphPicture.Graded(hdrOverlayRaster(raster, transfer), transfer)

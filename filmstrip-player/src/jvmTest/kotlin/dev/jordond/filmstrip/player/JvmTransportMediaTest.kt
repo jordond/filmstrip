@@ -326,7 +326,7 @@ internal fun jvmVideoComposition(length: Duration): Composition =
     tracks =
       listOf(
         Track(
-          listOf(Clip(MediaSource.of(jvmFixtureClip()), TimeRange.of(Duration.ZERO, length))),
+          listOf(Clip(MediaSource.ofPath(jvmFixtureClip()), TimeRange.of(Duration.ZERO, length))),
           content = TrackContent.Video,
         ),
       ),

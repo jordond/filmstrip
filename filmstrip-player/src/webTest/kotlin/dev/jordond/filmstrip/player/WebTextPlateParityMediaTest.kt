@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.geometry.Anchor
@@ -32,7 +33,7 @@ class WebTextPlateParityMediaTest {
 
       val x = plated.size.width / 2
       val y = plated.size.height - PADDING_ROW
-      val opacity = (PLATE ushr ALPHA_SHIFT) / FULL
+      val opacity = PLATE.alpha / FULL
       val under = bare.codesAt(x, y)
       val expected =
         under.zip(AuthoredColors.channelsOf(PLATE)) { frame, over ->
@@ -73,7 +74,7 @@ class WebTextPlateParityMediaTest {
   private companion object {
     val AT = PROBE_POSITIONS.first()
 
-    const val PLATE = 0x40C8C8C8
+    val PLATE = ArgbColor(0x40C8C8C8)
     val PLATED = TextStyle(fontSize = 0.1f, backgroundColor = PLATE)
     const val WORD = "Plate"
 
@@ -81,7 +82,6 @@ class WebTextPlateParityMediaTest {
 
     const val CHANNELS = 4
     const val BYTE_MASK = 0xFF
-    const val ALPHA_SHIFT = 24
     const val FULL = 255f
   }
 }

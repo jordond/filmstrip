@@ -69,7 +69,7 @@ class FfmpegClipSpeedWindowMediaTest {
     val source = indexedClip(FrameRate.of(RATE), SOURCE_LENGTH, FIRST_BLUE)
     try {
       val length = outputLengthOf(checkNotNull(trim.duration), speed)
-      val media = MediaSource.of(source.absolutePath)
+      val media = MediaSource.ofPath(source.absolutePath)
       val drawn = effects(length)
       val composition = frames.composition(listOf(Clip(media, trim, effects = drawn, speed = speed)))
       val slots = outputSlotOf(length, FrameRate.of(RATE)).toInt()

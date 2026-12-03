@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.hdr
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -107,7 +108,7 @@ class FfmpegHdrFillMediaTest {
         val gap = tenBitCodesAt(exported.file, pointIn(HALF, HALF, size))
         exported.file.delete()
 
-        val name = "$transfer ${color.toUInt().toString(16)}"
+        val name = "$transfer $color"
         listOfNotNull(
           missOf(bar, expected, "$name bar"),
           missOf(gap, expected, "$name gap"),
@@ -153,7 +154,7 @@ class FfmpegHdrFillMediaTest {
 
   private suspend fun exportedWithGap(
     transfer: HdrTransfer,
-    fill: Int,
+    fill: ArgbColor,
     passes: Int = 1,
   ): ExportedOverlay {
     val source = if (transfer == HdrTransfer.Pq) fixture.hdr else fixture.hdrHlg
@@ -161,8 +162,8 @@ class FfmpegHdrFillMediaTest {
     val composition =
       compositionOf {
         track {
-          repeat(passes) { clip(MediaSource.of(source.absolutePath)) }
-          startAt(GAP_LEAD)
+          repeat(passes) { clip(MediaSource.ofPath(source.absolutePath)) }
+          start(GAP_LEAD)
         }
         effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
         fill(Fill.Solid(fill))
@@ -175,7 +176,7 @@ class FfmpegHdrFillMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

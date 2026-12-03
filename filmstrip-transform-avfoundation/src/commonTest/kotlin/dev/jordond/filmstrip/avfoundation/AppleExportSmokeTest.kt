@@ -28,7 +28,7 @@ class AppleExportSmokeTest {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(500.milliseconds, 1_500.milliseconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(500.milliseconds, 1_500.milliseconds) }
         }
 
       val output = TestScratch.directory + "filmstrip-apple-smoke-trimmed.mp4"

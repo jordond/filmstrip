@@ -55,7 +55,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
   @Test
   fun everyWholePassOfALoopingClipDecodesOnce() =
     runTest {
-      val source = MediaSource.Bytes(makeClipWithAudio(frames = CLIP_FRAMES, sampleRate = SOURCE_RATE))
+      val source = MediaSource.ofBytes(makeClipWithAudio(frames = CLIP_FRAMES, sampleRate = SOURCE_RATE))
       val sources = SourceCache()
       val decoded = DecodeCache()
       val run = LOOP_PASS * LOOP_PASSES + LOOP_SLACK
@@ -85,7 +85,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
   @Test
   fun aLoopingBedFollowsItsTrackFadeThroughEveryPass() =
     runTest {
-      val bed = MediaSource.Bytes(makeClipWithAudio(frames = BED_FRAMES, sampleRate = SOURCE_RATE))
+      val bed = MediaSource.ofBytes(makeClipWithAudio(frames = BED_FRAMES, sampleRate = SOURCE_RATE))
       val composition =
         Composition(
           tracks =
@@ -125,7 +125,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
   @Test
   fun eachClipOfALoopingBedKeepsItsOwnLevelInEveryPass() =
     runTest {
-      val bed = MediaSource.Bytes(makeClipWithAudio(frames = BED_FRAMES, sampleRate = SOURCE_RATE))
+      val bed = MediaSource.ofBytes(makeClipWithAudio(frames = BED_FRAMES, sampleRate = SOURCE_RATE))
       val composition =
         Composition(
           tracks =
@@ -220,7 +220,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
   }
 
   private suspend fun silentPrimary(): MediaSource =
-    MediaSource.Bytes(makeClip(frames = PRIMARY_FRAMES, frameRate = FrameRate.of(PRIMARY_RATE)))
+    MediaSource.ofBytes(makeClip(frames = PRIMARY_FRAMES, frameRate = FrameRate.of(PRIMARY_RATE)))
 
   private suspend fun probed(composition: Composition): Map<MediaSource, MediaInfo> {
     val prober = BrowserProber()

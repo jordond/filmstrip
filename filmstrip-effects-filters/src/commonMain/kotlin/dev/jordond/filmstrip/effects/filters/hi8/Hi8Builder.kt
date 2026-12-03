@@ -10,8 +10,8 @@ import dev.jordond.filmstrip.effects.filters.tape.addTapeLook
  *
  * ```
  * hi8 {
- *   intensity = 0.6f
- *   tape = Hi8Speed.LP
+ *   intensity(0.6f)
+ *   tape(Hi8Speed.LP)
  *   camcorder { rec() }
  * }
  * ```
@@ -23,12 +23,15 @@ public fun EffectsBuilder.hi8(block: Hi8Builder.() -> Unit = {}): EffectsBuilder
 
 /**
  * Describes a [Hi8]. Every value starts at the one [Hi8] uses unless it is given one.
- *
- * @property tape The tape speed, which sets how soft the picture is.
  */
 @FilmstripDsl
 public class Hi8Builder internal constructor() : TapeLookBuilder("hi8") {
-  public var tape: Hi8Speed = Hi8Speed.SP
+  private var tape: Hi8Speed = Hi8Speed.SP
+
+  /**
+   * Sets the tape speed, which sets how soft the picture is.
+   */
+  public fun tape(tape: Hi8Speed): Hi8Builder = apply { this.tape = tape }
 
   override fun build(): Hi8 = Hi8(intensity, tape, seed, tracking, clock, settle)
 }

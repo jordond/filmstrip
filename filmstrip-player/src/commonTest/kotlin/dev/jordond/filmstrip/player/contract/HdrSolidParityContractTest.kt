@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.contract
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -82,7 +83,7 @@ internal abstract class HdrSolidParityContractTest(
             val alphas = cells.map { (it.opacity * OPAQUE_ALPHA).roundToInt() }
             val solids =
               cells.zip(alphas).map { (cell, alpha) ->
-                Clip(MediaSource.Solid((alpha shl ALPHA_SHIFT) or (cell.overlay and RGB), SPAN))
+                Clip(MediaSource.Solid(ArgbColor((alpha shl ALPHA_SHIFT) or (cell.overlay.argb and RGB)), SPAN))
               }
             val clip = Clip(hdrFixture(transfer), TimeRange.of(Duration.ZERO, SPAN))
             val edit = edit(solids + clip, Fill.Solid(background)).withFrame(OutputFrame.Fixed(BLEND_FRAME))
@@ -152,7 +153,7 @@ internal abstract class HdrSolidParityContractTest(
   private companion object {
     val SPAN = 200.milliseconds
     val BLEND_FRAME = Size(320, 180)
-    const val SOLID = AuthoredColors.MID_GREEN
+    val SOLID = AuthoredColors.MID_GREEN
     const val CENTRE = 0.5
 
     const val OFF_X = 0.328125

@@ -366,7 +366,7 @@ class ComposedOverlayTimingTest {
       running.await()
     }
 
-  private fun ImageOverlay.png(): ByteArray = image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+  private fun ImageOverlay.png(): ByteArray = image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
 
   private fun PixelMap.at(point: Offset): Color = this[point.x.roundToInt(), point.y.roundToInt()]
 

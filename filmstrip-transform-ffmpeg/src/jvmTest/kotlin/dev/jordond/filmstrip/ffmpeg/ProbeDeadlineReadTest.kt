@@ -49,7 +49,7 @@ class ProbeDeadlineReadTest {
   @Test
   fun `a source read past its deadline is refused as timed out`() =
     runTest(timeout = TEST_TIMEOUT) {
-      val result = FfmpegProber(runtime).probe(MediaSource.of(source.path))
+      val result = FfmpegProber(runtime).probe(MediaSource.ofPath(source.path))
 
       result.shouldBeInstanceOf<ProbeResult.Failure>().error shouldBe
         FilmstripError.TimedOut(ProbeOperation.SOURCE_PROBE, DEADLINE, expired)

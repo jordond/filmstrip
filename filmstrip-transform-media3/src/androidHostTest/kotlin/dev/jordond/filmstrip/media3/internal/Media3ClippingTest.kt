@@ -188,7 +188,7 @@ class Media3ClippingTest {
     startsAtKeyFrame: Boolean,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of("clip.mp4"),
+      source = MediaSource.ofPath("clip.mp4"),
       info =
         MediaInfo(
           duration = SOURCE_LENGTH,

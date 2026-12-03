@@ -42,7 +42,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       val composition =
         Composition(
           tracks =
-            listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),
+            listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),
           audio = AudioSpec.Keep,
         )
       val spec = autoAudioSpec()
@@ -68,8 +68,8 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
         Composition(
           tracks =
             listOf(
-              Track(listOf(Clip(MediaSource.Bytes(video)))),
-              Track(listOf(Clip(MediaSource.Bytes(bed))), content = TrackContent.Audio),
+              Track(listOf(Clip(MediaSource.ofBytes(video)))),
+              Track(listOf(Clip(MediaSource.ofBytes(bed))), content = TrackContent.Audio),
             ),
           audio = AudioSpec.Keep,
         )
@@ -92,7 +92,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30))
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes)).withAudio(AudioLevel.Mute)))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes)).withAudio(AudioLevel.Mute)))),
           audio = AudioSpec.Keep,
         )
       val spec = autoAudioSpec()
@@ -155,7 +155,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30))
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
           audio = AudioSpec.Keep,
         )
       val success = exportOf(composition, MediaSink.Uri(""), autoAudioSpec())
@@ -177,7 +177,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
         Composition(
           tracks =
             listOf(
-              Track(listOf(Clip(MediaSource.Bytes(bytes), TimeRange(500.milliseconds, 1500.milliseconds)))),
+              Track(listOf(Clip(MediaSource.ofBytes(bytes), TimeRange(500.milliseconds, 1500.milliseconds)))),
             ),
           audio = AudioSpec.Keep,
         )
@@ -215,7 +215,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       val composition =
         Composition(
           tracks =
-            listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),
+            listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),
           audio = AudioSpec.Keep,
         )
 
@@ -266,7 +266,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       val engine = opusOnlyEngine()
       val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30), sampleRate = 44_100)
       val composition =
-        Composition(tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))), audio = AudioSpec.Keep)
+        Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))), audio = AudioSpec.Keep)
       val plan = engine.plan(composition, autoAudioSpec()).shouldBeInstanceOf<Verdict.Capable>().plan
 
       val success =
@@ -285,7 +285,7 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
   private suspend fun audioOnlyComposition(): Composition {
     val bytes = makeClipWithAudio(frames = 30, frameRate = FrameRate.of(30))
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
       audio = AudioSpec.AudioOnly,
     )
   }

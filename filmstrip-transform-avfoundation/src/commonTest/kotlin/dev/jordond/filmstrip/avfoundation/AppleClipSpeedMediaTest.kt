@@ -88,7 +88,7 @@ class AppleClipSpeedMediaTest {
       ) { writeOffGridClip(written, FrameRate.of(RATE), FRAMES, 1.seconds * FRAMES / RATE) }
 
       listOf(0.7, 1.5).forEach { speed ->
-        val composition = compositionOf { clip(MediaSource.of(written)) { speed(speed) } }
+        val composition = compositionOf { clip(MediaSource.ofPath(written)) { speed(speed) } }
         val output = TestScratch.directory + "filmstrip-apple-speed-frames-$speed.mp4"
         exported(composition, output)
 
@@ -112,11 +112,11 @@ class AppleClipSpeedMediaTest {
       val composition =
         compositionOf {
           track {
-            clip(MediaSource.of(offGrid)) { speed(LOOP_SPEED) }
+            clip(MediaSource.ofPath(offGrid)) { speed(LOOP_SPEED) }
             looping()
           }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(fixture(LONG))) { trim(TimeRange.of(Duration.ZERO, LOOP_RUN)) }
+            clip(MediaSource.ofPath(fixture(LONG))) { trim(TimeRange.of(Duration.ZERO, LOOP_RUN)) }
           }
         }
       val pass = outputLengthOf(LOOP_END, LOOP_SPEED)
@@ -164,7 +164,7 @@ class AppleClipSpeedMediaTest {
         writeOffGridClip(offGrid, FrameRate.of(FAST_SOURCE_RATE), LOOP_FRAMES, FAST_PICTURE)
       }
       val speed = CLIP_SPEED_RANGE.endInclusive
-      val composition = compositionOf { clip(MediaSource.of(offGrid)) { speed(speed) } }
+      val composition = compositionOf { clip(MediaSource.ofPath(offGrid)) { speed(speed) } }
       val length = outputLengthOf(FAST_PICTURE, speed)
       val lowered =
         withContext(Dispatchers.Default) { resolved(composition, FrameRate.of(LOOP_RATE)).toAvComposition() }
@@ -225,11 +225,11 @@ class AppleClipSpeedMediaTest {
       val composition =
         compositionOf {
           track(TrackContent.AudioAndVideo) {
-            clip(MediaSource.of(fixture(SHORT))) {
+            clip(MediaSource.ofPath(fixture(SHORT))) {
               trim(TimeRange.of(Duration.ZERO, first))
               speed(FIRST_SPEED)
             }
-            clip(MediaSource.of(fixture(BED))) {
+            clip(MediaSource.ofPath(fixture(BED))) {
               trim(TimeRange.of(Duration.ZERO, second))
               speed(SECOND_SPEED)
             }
@@ -273,8 +273,8 @@ class AppleClipSpeedMediaTest {
       listOf(1.0, 1.5).forEach { speed ->
         val statuses =
           withContext(Dispatchers.Default) {
-            val composition = compositionOf { clip(MediaSource.of(fixture(SHORT))) { speed(speed) } }
-            val sink = MediaSink.of(TestScratch.directory + "filmstrip-apple-speed-started-$speed.mp4")
+            val composition = compositionOf { clip(MediaSource.ofPath(fixture(SHORT))) { speed(speed) } }
+            val sink = MediaSink.ofPath(TestScratch.directory + "filmstrip-apple-speed-started-$speed.mp4")
             filmstrip.export(composition, ExportSpec(frameRate = FrameRate.of(RATE)), sink).toList()
           }
         withClue("at speed $speed") {
@@ -306,7 +306,7 @@ class AppleClipSpeedMediaTest {
   ) {
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) {
+        clip(MediaSource.ofPath(source)) {
           trim(TimeRange.of(Duration.ZERO, sourceLength))
           speed(speed)
         }
@@ -350,7 +350,7 @@ class AppleClipSpeedMediaTest {
     output: String,
     rate: FrameRate = FrameRate.of(RATE),
   ) = withContext(Dispatchers.Default) {
-    val statuses = filmstrip.export(composition, ExportSpec(frameRate = rate), MediaSink.of(output)).toList()
+    val statuses = filmstrip.export(composition, ExportSpec(frameRate = rate), MediaSink.ofPath(output)).toList()
     when (val finished = statuses.last()) {
       is ExportStatus.Failure -> error(finished.error.message)
       else -> finished.shouldBeInstanceOf<ExportStatus.Success>()

@@ -79,8 +79,8 @@ class AppleExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(first)) { trim(0.seconds, 1.seconds) }
-          clip(MediaSource.of(second)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(first)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(second)) { trim(0.seconds, 1.seconds) }
         }
 
       val output = temporaryPath("concat")
@@ -101,7 +101,7 @@ class AppleExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
           effects { crop(AspectRatio.Portrait, Fit.Crop) }
         }
 
@@ -122,7 +122,7 @@ class AppleExportHardwareTest : AppleExportCase() {
       withClue("the fixture's own format description could not be read") { source.shouldNotBeNull() }
 
       val output = temporaryPath("copy")
-      val composition = compositionOf { clip(MediaSource.of(landscape)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(landscape)) }
       val plan = filmstrip.plan(composition, ExportSpec()).shouldBeInstanceOf<Verdict.Capable>().plan
       plan.path shouldBe ExportPath.Copy
       filmstrip.exportOrFail(composition, ExportSpec(), output)
@@ -131,7 +131,7 @@ class AppleExportHardwareTest : AppleExportCase() {
       val reEncoded = temporaryPath("transcode")
       val trimmed =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(500.milliseconds, 1.seconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(500.milliseconds, 1.seconds) }
         }
       val control = filmstrip.plan(trimmed, ExportSpec()).shouldBeInstanceOf<Verdict.Capable>().plan
       control.path shouldBe ExportPath.Transcode
@@ -151,7 +151,7 @@ class AppleExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) {
+          clip(MediaSource.ofPath(landscape)) {
             trim(0.seconds, 1.seconds)
             audio(AudioLevel.Mute)
           }
@@ -172,7 +172,7 @@ class AppleExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
           audio(AudioSpec.AudioOnly)
         }
 
@@ -201,19 +201,19 @@ class AppleExportHardwareTest : AppleExportCase() {
           AVVideoYCbCrMatrix_ITU_R_601_4.orEmpty(),
         )
       }
-      val long = compositionOf { repeat(SD_LONG_RUN_CLIPS) { clip(MediaSource.of(sd)) } }
+      val long = compositionOf { repeat(SD_LONG_RUN_CLIPS) { clip(MediaSource.ofPath(sd)) } }
       val spec = ExportSpec(frameRate = FrameRate.of(SD_RATE))
       withContext(Dispatchers.Default) { resolved(long, spec).toAvComposition() }.drawnByCompositor.shouldBeTrue()
 
       val output = temporaryPath("sd-cancelled")
       withContext(Dispatchers.Default) {
-        filmstrip.export(long, spec, MediaSink.of(output)).first { it is ExportStatus.Progress }
+        filmstrip.export(long, spec, MediaSink.ofPath(output)).first { it is ExportStatus.Progress }
       }
       withClue("a cancelled export left a file behind") {
         NSFileManager.defaultManager.fileExistsAtPath(output) shouldBe false
       }
 
-      val next = compositionOf { clip(MediaSource.of(sd)) }
+      val next = compositionOf { clip(MediaSource.ofPath(sd)) }
       filmstrip.exportOrFail(next, spec, output)
       sampleTimesOf(output).size.toLong() shouldBe resolved(next, spec).videoSlots
 
@@ -226,11 +226,11 @@ class AppleExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val long = fixture("apple_export_long.mp4")
 
-      val composition = compositionOf { clip(MediaSource.of(long)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(long)) }
       val output = temporaryPath("progress")
       val statuses =
         withContext(Dispatchers.Default) {
-          filmstrip.export(composition, ExportSpec(heightPx = 360), MediaSink.of(output)).toList()
+          filmstrip.export(composition, ExportSpec(heightPx = 360), MediaSink.ofPath(output)).toList()
         }
 
       statuses.first().shouldBeInstanceOf<ExportStatus.Started>()
@@ -251,7 +251,7 @@ class AppleExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, 1.seconds) }
         }
 
       val success =
@@ -273,11 +273,11 @@ class AppleExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val landscape = fixture("apple_export_a.mp4")
 
-      val composition = compositionOf { clip(MediaSource.of(landscape)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(landscape)) }
       val statuses =
         withContext(Dispatchers.Default) {
           filmstrip
-            .export(composition, ExportSpec(heightPx = 240), MediaSink.of("/nonexistent/dir/out.mp4"))
+            .export(composition, ExportSpec(heightPx = 240), MediaSink.ofPath("/nonexistent/dir/out.mp4"))
             .toList()
         }
 
@@ -294,9 +294,9 @@ class AppleExportHardwareTest : AppleExportCase() {
       val landscape = fixture("apple_export_a.mp4")
       val output = temporaryPath("leftover")
 
-      val composition = compositionOf { clip(MediaSource.of(landscape)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(landscape)) }
       withContext(Dispatchers.Default) {
-        filmstrip.export(composition, ExportSpec(heightPx = 240), MediaSink.of(output)).toList()
+        filmstrip.export(composition, ExportSpec(heightPx = 240), MediaSink.ofPath(output)).toList()
       }
       remove(output)
 

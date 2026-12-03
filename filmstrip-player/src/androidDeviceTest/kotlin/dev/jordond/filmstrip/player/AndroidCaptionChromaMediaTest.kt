@@ -49,7 +49,7 @@ class AndroidCaptionChromaMediaTest {
   @Test
   fun aFileKeepsEachChromaBlockWithinThePreviewAroundItOnAFadeAndAPlateauAtEverySpeed() =
     contractTest(timeout = BODY_TIMEOUT) { scope ->
-      val moving = MediaSource.of(movingFile().path)
+      val moving = MediaSource.ofPath(movingFile().path)
       for ((speed, trim) in SPEEDS) {
         withClue("at $speed") { assertChromaBound(scope, moving, speed, trim) }
       }
@@ -58,7 +58,7 @@ class AndroidCaptionChromaMediaTest {
   @Test
   fun aFileKeepsItsOpeningFramesWithinTheOpeningBoundAtEverySpeed() =
     contractTest(timeout = BODY_TIMEOUT) { scope ->
-      val moving = MediaSource.of(movingFile().path)
+      val moving = MediaSource.ofPath(movingFile().path)
       for ((speed, trim) in OPENING_SPEEDS) {
         withClue("at $speed over $trim") { assertOpeningFrames(scope, moving, speed, trim) }
       }

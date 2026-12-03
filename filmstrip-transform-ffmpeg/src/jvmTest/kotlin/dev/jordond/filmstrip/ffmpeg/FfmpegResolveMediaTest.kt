@@ -46,7 +46,7 @@ class FfmpegResolveMediaTest {
   private val composition
     get() =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.of(landscape.absolutePath))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(landscape.absolutePath))))),
         effects = listOf(Brightness(BRIGHTNESS)),
         audio = AudioSpec.Remove,
       )
@@ -144,7 +144,7 @@ class FfmpegResolveMediaTest {
             Track(
               listOf(
                 Clip(
-                  source = MediaSource.of(landscape.absolutePath),
+                  source = MediaSource.ofPath(landscape.absolutePath),
                   trim = TimeRange.of(TRIM_START, TRIM_END),
                   snapWithin = SNAP_WITHIN,
                 ),

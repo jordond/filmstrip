@@ -47,7 +47,7 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
       listOf(FrameRate.ntsc(30), FrameRate.ntsc(24)).forEach { rate ->
         assertNearestOnEverySlot(
           "one clip at ${rate.numerator}/${rate.denominator}",
-          compositionOf { clip(MediaSource.of(source.absolutePath)) },
+          compositionOf { clip(MediaSource.ofPath(source.absolutePath)) },
           mapOf(FIRST_BLUE to source),
           rate,
         )
@@ -64,8 +64,8 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
       val second = indexedClip(FrameRate.of(SEAM_RATE), 2.seconds, blue = SECOND_BLUE)
       val composition =
         compositionOf {
-          clip(MediaSource.of(first.absolutePath)) { trim(TimeRange.of(Duration.ZERO, BETWEEN_SLOTS)) }
-          clip(MediaSource.of(second.absolutePath)) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
+          clip(MediaSource.ofPath(first.absolutePath)) { trim(TimeRange.of(Duration.ZERO, BETWEEN_SLOTS)) }
+          clip(MediaSource.ofPath(second.absolutePath)) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
         }
       assertNearestOnEverySlot(
         "a cut at $BETWEEN_SLOTS",
@@ -83,7 +83,7 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
       if (!fixture.available()) return@runTest
 
       val source = indexedClip(FrameRate.of(SEAM_RATE), 4.seconds, blue = FIRST_BLUE)
-      val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) { speed(2.0) } }
+      val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) { speed(2.0) } }
       assertNearestOnEverySlot("a clip at 2x", composition, mapOf(FIRST_BLUE to source), FrameRate.ntsc(24))
       source.delete()
     }
@@ -94,7 +94,7 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
       if (!fixture.available()) return@runTest
 
       val source = File(fixture.fixtures, NtscClip.FILE_NAME)
-      val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
       val plan = fixture.plannedRun(composition, ExportSpec(heightPx = HALF_HEIGHT))
       plan.path shouldBe ExportPath.Transcode
       plan.output.frameRate shouldBe NtscClip.RATE
@@ -116,7 +116,7 @@ class FfmpegFractionalRateMediaTest : FfmpegPreviewCase() {
     rate: FrameRate,
   ) {
     val spec = ExportSpec(frameRate = rate)
-    val blueOf = sources.entries.associate { (blue, file) -> MediaSource.of(file.absolutePath) to blue }
+    val blueOf = sources.entries.associate { (blue, file) -> MediaSource.ofPath(file.absolutePath) to blue }
     val timesOf = sources.mapValues { (_, file) -> writtenFrames(file.absolutePath).map { it.time } }
     val laid = fixture.plannedTracks(composition, spec, blueOf.keys.toList()).single().clips
     val expected =

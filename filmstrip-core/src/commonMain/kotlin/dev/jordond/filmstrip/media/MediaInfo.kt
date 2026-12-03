@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.DeviceCapabilities
@@ -23,6 +24,7 @@ import kotlin.time.Duration
  * @property isExportable False for DRM-protected assets and anything else the platform refuses to
  *   export. Such a source can neither be exported nor previewed, so check it first.
  */
+@Immutable
 @Poko
 public class MediaInfo(
   public val duration: Duration,
@@ -58,6 +60,7 @@ public class MediaInfo(
  *   it keeps, so a codec whose alpha the target drops reads false. Apple reads it from the track's format, whether or
  *   not the device has a decoder for it.
  */
+@Immutable
 @Poko
 public class VideoTrackInfo(
   public val codedSize: Size,
@@ -89,6 +92,7 @@ public class VideoTrackInfo(
  * carries no flag of its own, so what ffmpeg and media3 report there is their demuxer's pick, and Apple and the
  * browser flag none.
  */
+@Immutable
 @Poko
 public class AudioTrackInfo(
   public val id: AudioTrackId,
@@ -111,6 +115,7 @@ public class AudioTrackInfo(
  * name it.
  * @property kind What filmstrip made of [name], or [CodecKind.Other] for anything it does not recognize.
  */
+@Immutable
 @Poko
 public class TrackCodec(
   public val name: String,

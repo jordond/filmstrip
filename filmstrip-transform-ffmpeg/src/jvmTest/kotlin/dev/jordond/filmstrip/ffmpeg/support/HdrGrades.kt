@@ -27,7 +27,7 @@ internal suspend fun FfmpegExportFixture.authoredSignal(source: File = hdr): Flo
 }
 
 internal suspend fun FfmpegExportFixture.sourceSize(source: File): Size {
-  val info = filmstrip.probe(MediaSource.of(source.absolutePath)).shouldBeInstanceOf<ProbeResult.Success>().info
+  val info = filmstrip.probe(MediaSource.ofPath(source.absolutePath)).shouldBeInstanceOf<ProbeResult.Success>().info
   return withClue("$source carries no video") { info.video.shouldNotBeNull() }.displaySize
 }
 

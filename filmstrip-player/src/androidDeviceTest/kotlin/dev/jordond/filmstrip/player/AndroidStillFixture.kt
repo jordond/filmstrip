@@ -27,7 +27,7 @@ internal fun androidPhotoComposition(effects: List<EffectSpec> = emptyList()): C
         Track(
           listOf(
             Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
-            Clip(MediaSource.Image(ImageSource.of(androidPhotoFile().path), PHOTO_LENGTH)),
+            Clip(MediaSource.Image(ImageSource.ofPath(androidPhotoFile().path), PHOTO_LENGTH)),
           ),
         ),
       ),
@@ -41,7 +41,7 @@ internal fun androidSandwichComposition(): Composition =
         Track(
           listOf(
             Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
-            Clip(MediaSource.Image(ImageSource.of(androidPhotoFile().path), PHOTO_LENGTH)),
+            Clip(MediaSource.Image(ImageSource.ofPath(androidPhotoFile().path), PHOTO_LENGTH)),
             Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
           ),
         ),
@@ -56,7 +56,7 @@ internal fun androidPannedPhotoComposition(): Composition =
           listOf(
             Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
             Clip(
-              MediaSource.Image(ImageSource.of(androidSplitPhotoFile().path), PHOTO_LENGTH),
+              MediaSource.Image(ImageSource.ofPath(androidSplitPhotoFile().path), PHOTO_LENGTH),
               effects = listOf(FIXTURE_PAN),
             ),
           ),
@@ -85,7 +85,7 @@ internal const val PHOTO_BOUNDARY: Float = 0.5f
 
 internal fun androidPhotoOnlyComposition(effects: List<EffectSpec> = emptyList()): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.Image(ImageSource.of(androidPhotoFile().path), PHOTO_LENGTH))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.Image(ImageSource.ofPath(androidPhotoFile().path), PHOTO_LENGTH))))),
     effects = effects,
   )
 

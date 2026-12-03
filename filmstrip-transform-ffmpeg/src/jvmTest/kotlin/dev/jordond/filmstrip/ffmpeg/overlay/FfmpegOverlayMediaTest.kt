@@ -105,15 +105,15 @@ class FfmpegOverlayMediaTest {
       if (!fixture.available()) return@runTest
 
       AuthoredColors.COLORS.forEach { color ->
-        val overlay = ImageOverlay(ImageSource.ofBytes(pngOf(color, OVERLAY_SIZE)), Corner.TopStart)
+        val overlay = ImageOverlay(ImageSource.ofBytes(pngOf(color.argb, OVERLAY_SIZE)), Corner.TopStart)
         val marked = fixture.exportedOverFill("filmstrip-authored-overlay", overlay)
         val size = marked.plan.output.size
         val probe = centreOf(overlay.placedOn(size, OVERLAY_SIZE).rectOn(size), size)
 
         assertReads(
           writtenFrames(marked.file.absolutePath, probe = probe),
-          channelsOf(color),
-          "the overlay in ${channelsOf(color)}",
+          channelsOf(color.argb),
+          "the overlay in ${channelsOf(color.argb)}",
           drift = AuthoredColors.TOLERANCE.toInt(),
         )
 
@@ -129,7 +129,7 @@ class FfmpegOverlayMediaTest {
       val probed =
         fixture.filmstrip
           .probe(
-            MediaSource.of(fixture.portrait.absolutePath),
+            MediaSource.ofPath(fixture.portrait.absolutePath),
           ).shouldBeInstanceOf<ProbeResult.Success>()
       val source =
         probed.info.video
@@ -160,7 +160,7 @@ class FfmpegOverlayMediaTest {
       )
       assertReads(
         writtenFrames(path, probe = probeOn(picture, rect.left / 2, middle, size)),
-        channelsOf(BAR_FILL),
+        channelsOf(BAR_FILL.argb),
         "the bar beside the clip",
       )
       listOf(
@@ -210,7 +210,7 @@ class FfmpegOverlayMediaTest {
     val output = File.createTempFile(name, ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        clip(MediaSource.of(fixture.portrait.absolutePath)) {
+        clip(MediaSource.ofPath(fixture.portrait.absolutePath)) {
           clipOverlay?.let { mark -> effects { add(mark) } }
         }
         effects { crop(AspectRatio.Landscape, fit = Fit.Contain) }
@@ -225,7 +225,7 @@ class FfmpegOverlayMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

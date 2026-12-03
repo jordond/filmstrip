@@ -41,7 +41,7 @@ class OverlayPictureLimitsTest {
     private val limits: List<Degradation> = emptyList(),
   ) : OverlayPictureDecoder {
     override fun decode(image: ImageSource): OverlayPictureDecode<DecodedPicture> {
-      val png = checkNotNull(decodedPng((image as ImageSource.Bytes).bytes))
+      val png = checkNotNull(decodedPng((image as ImageSource.Bytes).toByteArray()))
       return OverlayPictureRead.Read(DecodedPicture(png.size, png.samples, png.color, limits))
     }
 

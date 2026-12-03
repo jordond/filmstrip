@@ -1,3 +1,8 @@
+public final class dev/jordond/filmstrip/compose/ComposeColorKt {
+	public static final fun toArgbColor-8_81llA (J)I
+	public static final fun toColor-zE8lG5w (I)J
+}
+
 public final class dev/jordond/filmstrip/compose/FilmstripFrameKt {
 	public static final fun rememberFilmstripFrame-KVH2U2I (Ldev/jordond/filmstrip/still/FrameRenderer;Ldev/jordond/filmstrip/edit/Composition;JLjava/lang/Integer;Ldev/jordond/filmstrip/export/ExportSpec;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/graphics/ImageBitmap;
 }

@@ -49,7 +49,7 @@ class FfmpegMinFrameMediaTest {
   fun `an export asked for under the floor is written at the size the planner lifts it to`() =
     runTest(timeout = TIMEOUT) {
       withClue("the fixtures are absent") { fixture.available().shouldBeTrue() }
-      val source = MediaSource.of(fixture.landscape.absolutePath)
+      val source = MediaSource.ofPath(fixture.landscape.absolutePath)
       val frame = fixture.filmstrip.probe(source).shouldBeInstanceOf<ProbeResult.Success>()
       val shape =
         frame.info.video

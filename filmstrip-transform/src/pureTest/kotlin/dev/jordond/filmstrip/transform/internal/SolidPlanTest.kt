@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.transform.internal
 
 import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.geometry.Scale
@@ -233,6 +234,6 @@ class SolidPlanTest {
   }
 }
 
-private const val RED = 0xFFFF0000.toInt()
+private val RED = ArgbColor(0xFFFF0000)
 
 private const val SOLID_LIMIT = "This device cannot lay a solid on an HDR grade."

@@ -117,7 +117,7 @@ class FfmpegLookLastSlotMediaTest {
         video.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return Clip(MediaSource.of(video.path), effects = listOf(Film(halation = 0f)))
+    return Clip(MediaSource.ofPath(video.path), effects = listOf(Film(halation = 0f)))
   }
 
   private fun ByteArray.lastLumaMean(count: Int): Double {

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -231,7 +232,7 @@ class AndroidClipPlacementMediaTest {
 
     const val NEAR_EDGE = 0.05f
 
-    const val SLATE_ARGB = 0xFF204060.toInt()
+    val SLATE_ARGB = ArgbColor(0xFF204060)
     val SLATE = Triple(0x20, 0x40, 0x60)
     const val COLOR_TOLERANCE = 30
   }

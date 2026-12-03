@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.picture.picturePeakBytes
 import dev.jordond.filmstrip.style.FontWeight
@@ -23,7 +24,7 @@ class JvmTextRasterTest {
   fun `a translucent plate keeps its straight color in every texel the glyphs leave uncovered`() {
     for ((code, alpha) in listOf(0x80 to 0x80, 0xC8 to 0x40)) {
       val plate = (alpha shl ALPHA_SHIFT) or (code * GREY)
-      val picture = drawn("Plate", TextStyle(backgroundColor = plate))
+      val picture = drawn("Plate", TextStyle(backgroundColor = ArgbColor(plate)))
       val samples = picture.samples.shouldBeInstanceOf<StoredSamples.Rgba16>().rgba
 
       val corner = (0 until RGBA).map { samples[it].toInt() and SAMPLE_MASK }
@@ -149,7 +150,7 @@ class JvmTextRasterTest {
 
     const val UNCOVERED = 0xF0000
     val UNCOVERED_TEXT = String(Character.toChars(UNCOVERED))
-    const val OPAQUE_PLATE = 0xFF202020.toInt()
+    val OPAQUE_PLATE = ArgbColor(0xFF202020)
 
     const val CAP_TOLERANCE = 1.5f
     const val GREY = 0x010101

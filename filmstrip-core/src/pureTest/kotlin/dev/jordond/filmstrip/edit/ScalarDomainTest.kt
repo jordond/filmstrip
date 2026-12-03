@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.edit
 
 import dev.jordond.filmstrip.codec.Bitrate
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
@@ -18,7 +19,7 @@ import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
 class ScalarDomainTest {
-  private val source = MediaSource.of("/fixtures/clip.mp4")
+  private val source = MediaSource.ofPath("/fixtures/clip.mp4")
 
   @Test
   fun `a clip's speed is held to the range when built`() {
@@ -81,11 +82,11 @@ class ScalarDomainTest {
 
   @Test
   fun `a solid is held for longer than zero`() {
-    MediaSource.Solid(0, 1.nanoseconds).duration shouldBe 1.nanoseconds
-    MediaSource.Solid(0, 2.seconds).duration shouldBe 2.seconds
+    MediaSource.Solid(ArgbColor(0), 1.nanoseconds).duration shouldBe 1.nanoseconds
+    MediaSource.Solid(ArgbColor(0), 2.seconds).duration shouldBe 2.seconds
 
-    assertFailsWith<IllegalArgumentException> { MediaSource.Solid(0, Duration.ZERO) }
-    assertFailsWith<IllegalArgumentException> { MediaSource.Solid(0, (-1).seconds) }
+    assertFailsWith<IllegalArgumentException> { MediaSource.Solid(ArgbColor(0), Duration.ZERO) }
+    assertFailsWith<IllegalArgumentException> { MediaSource.Solid(ArgbColor(0), (-1).seconds) }
   }
 
   @Test

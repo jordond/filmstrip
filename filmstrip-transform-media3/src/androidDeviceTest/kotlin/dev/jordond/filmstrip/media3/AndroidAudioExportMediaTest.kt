@@ -74,9 +74,9 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       val edit =
         Composition(
           listOf(
-            Track(listOf(Clip(MediaSource.of(primaryFile.path)))),
+            Track(listOf(Clip(MediaSource.ofPath(primaryFile.path)))),
             Track(
-              clips = listOf(Clip(MediaSource.of(bedFile.path), trim = TimeRange.of(Duration.ZERO, BED_PASS))),
+              clips = listOf(Clip(MediaSource.ofPath(bedFile.path), trim = TimeRange.of(Duration.ZERO, BED_PASS))),
               content = TrackContent.Audio,
               audio = AudioLevel.Volume(BED_VOLUME),
               start = BED_START,
@@ -122,11 +122,11 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       val spec = ExportSpec(heightPx = 240)
       val edit =
         compositionOf {
-          clip(MediaSource.of(primaryFile.path))
+          clip(MediaSource.ofPath(primaryFile.path))
           track(TrackContent.Audio) {
-            clip(MediaSource.of(bedFile.path)) { trim(Duration.ZERO, FADE_PASS) }
+            clip(MediaSource.ofPath(bedFile.path)) { trim(Duration.ZERO, FADE_PASS) }
             fadeIn(FADE_LENGTH)
-            startAt(BED_START)
+            start(BED_START)
             looping()
           }
         }
@@ -162,11 +162,11 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       val spec = ExportSpec(heightPx = 240)
       val edit =
         compositionOf {
-          clip(MediaSource.of(primaryFile.path)) { trim(Duration.ZERO, LoopingCases.PRIMARY_RUN) }
+          clip(MediaSource.ofPath(primaryFile.path)) { trim(Duration.ZERO, LoopingCases.PRIMARY_RUN) }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(bedFile.path)) { trim(LoopingCases.BED_TRIM) }
+            clip(MediaSource.ofPath(bedFile.path)) { trim(LoopingCases.BED_TRIM) }
             fadeIn(LoopingCases.TRACK_FADE)
-            startAt(LoopingCases.BED_START)
+            start(LoopingCases.BED_START)
             looping()
           }
         }
@@ -194,7 +194,7 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
 
       LoopingCases.BED_READINGS.forEach { written.readBed(laid, it, tones, primaryClip) }
 
-      assertRunsFor(probe.infoOf(MediaSource.of(file.path)), written, tones, plan)
+      assertRunsFor(probe.infoOf(MediaSource.ofPath(file.path)), written, tones, plan)
     }
 
   @Test
@@ -205,17 +205,17 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
       val spec = ExportSpec(heightPx = 240)
       val edit =
         compositionOf {
-          clip(MediaSource.of(primaryFile.path)) { trim(Duration.ZERO, LoopingCases.PRIMARY_RUN) }
+          clip(MediaSource.ofPath(primaryFile.path)) { trim(Duration.ZERO, LoopingCases.PRIMARY_RUN) }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(bedFile.path)) {
+            clip(MediaSource.ofPath(bedFile.path)) {
               trim(LoopingCases.LOUD_TRIM)
               audio(AudioLevel.Inherit)
             }
-            clip(MediaSource.of(bedFile.path)) {
+            clip(MediaSource.ofPath(bedFile.path)) {
               trim(LoopingCases.QUIET_TRIM)
               audio(AudioLevel.Volume(LoopingCases.QUIET_VOLUME))
             }
-            startAt(LoopingCases.PAIR_START)
+            start(LoopingCases.PAIR_START)
             looping()
           }
         }
@@ -240,7 +240,7 @@ class AndroidAudioExportMediaTest : AndroidExportCase() {
         (quiet < loud - MEASURED_GAIN_TOLERANCE) shouldBe true
       }
 
-      assertRunsFor(probe.infoOf(MediaSource.of(file.path)), written, tones, plan)
+      assertRunsFor(probe.infoOf(MediaSource.ofPath(file.path)), written, tones, plan)
     }
 
   private fun List<ResolvedClip>.passCovering(at: Duration): Int {

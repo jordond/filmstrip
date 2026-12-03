@@ -32,7 +32,7 @@ class AndroidOverlayPointMediaTest {
 
   private suspend fun assertLandsWherePlaced(frame: Size) {
     val overlay =
-      ImageOverlay(ImageSource.of(badgeFile(probe.context).path), OverlayPosition.At(POINT), scale = SCALE)
+      ImageOverlay(ImageSource.ofPath(badgeFile(probe.context).path), OverlayPosition.Centered(POINT), scale = SCALE)
     val edit =
       compositionOf {
         solid(AuthoredColors.MID_GREY, 1.seconds)
@@ -63,8 +63,8 @@ class AndroidOverlayPointMediaTest {
         "above the top edge" to (middleX to rect.top - edgeY),
         "below the bottom edge" to (middleX to rect.bottom + edgeY),
       )
-    inside.forEach { (what, point) -> assertReads(written, point, BADGE_COLOR, "$what on $frame") }
-    outside.forEach { (what, point) -> assertReads(written, point, AuthoredColors.MID_GREY, "$what on $frame") }
+    inside.forEach { (what, point) -> assertReads(written, point, BADGE_COLOR.argb, "$what on $frame") }
+    outside.forEach { (what, point) -> assertReads(written, point, AuthoredColors.MID_GREY.argb, "$what on $frame") }
   }
 
   private fun assertReads(

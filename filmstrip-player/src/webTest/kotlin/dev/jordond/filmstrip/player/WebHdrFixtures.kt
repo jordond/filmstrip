@@ -5,7 +5,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import kotlin.io.encoding.Base64
 
 internal fun webHdrFixture(transfer: HdrTransfer): MediaSource =
-  MediaSource.Bytes(
+  MediaSource.ofBytes(
     when (transfer) {
       HdrTransfer.Pq -> PQ_CLIP
       HdrTransfer.Hlg -> HLG_CLIP

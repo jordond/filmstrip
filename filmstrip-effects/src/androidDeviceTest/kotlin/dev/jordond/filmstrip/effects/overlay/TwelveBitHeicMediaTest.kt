@@ -20,7 +20,7 @@ class TwelveBitHeicMediaTest {
 
     for (matrix in listOf(BT709, BT601, BT2020)) {
       for (full in listOf(true, false)) {
-        val picture = ImageSource.Bytes(twelveBit(matrix, full)).read(context = null)
+        val picture = ImageSource.ofBytes(twelveBit(matrix, full)).read(context = null)
 
         val reason = withClue("matrix $matrix full $full") { picture.shouldBeInstanceOf<RefusedPicture>() }.reason
         withClue("matrix $matrix full $full") { reason shouldBe DecoderRefusal.HeicTwelveBitNoFrame.message }

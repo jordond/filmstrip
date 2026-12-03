@@ -34,7 +34,10 @@ kotlin {
     val composeUiTest =
       create("composeUiTest") {
         dependsOn(commonTest.get())
-        dependencies { implementation(libs.compose.ui.test) }
+        dependencies {
+          implementation(libs.compose.ui.test)
+          implementation(projects.filmstripTesting)
+        }
       }
     jvmTest.get().dependsOn(composeUiTest)
     iosTest.get().dependsOn(composeUiTest)
@@ -58,6 +61,7 @@ kotlin {
         implementation(kotlin("test"))
         implementation(libs.kotest.assertions)
         implementation(projects.filmstripTestFixtures)
+        implementation(projects.filmstripTesting)
         implementation(libs.androidx.test.runner)
         implementation(libs.androidx.activity.compose)
         implementation(libs.compose.ui.test)

@@ -187,7 +187,7 @@ class BrowserOverlayIccMediaTest {
     runTest {
       val misses =
         batches().flatMap { cells -> previewReadingsOf(null, cells) }.mapNotNull { reading ->
-          val expected = reading.cell.sdrCodes(FILL)
+          val expected = reading.cell.sdrCodes(FILL.argb)
           val miss = (0 until 3).maxOf { abs(reading.read[it] - expected[it]) }
           if (miss <= AuthoredColors.TOLERANCE) null else "$reading for ${expected.toList()}"
         }
@@ -268,7 +268,7 @@ class BrowserOverlayIccMediaTest {
     val gap = gapOf(decodeFrames(exported(composition, SDR_SPEC)).map { it.timestampUs to it })
     return cells.zip(rectsOf(null, composition)).mapNotNull { (cell, rect) ->
       val read = gap.at(rect.middleX, rect.middleY)
-      val expected = cell.sdrCodes(FILL)
+      val expected = cell.sdrCodes(FILL.argb)
       val tolerance = if (cell.translucent) OverlayPixels.ENCODED_TOLERANCE else AuthoredColors.TOLERANCE
       val miss = maxOf(abs(read.red - expected[0]), abs(read.green - expected[1]), abs(read.blue - expected[2]))
       if (miss <= tolerance) null else "$cell read $read for ${expected.toList()}"
@@ -371,7 +371,7 @@ class BrowserOverlayIccMediaTest {
         }
       }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))), start = LATE_START)),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))), start = LATE_START)),
       effects = overlays,
       audio = AudioSpec.Remove,
       fill = Fill.Solid(FILL),

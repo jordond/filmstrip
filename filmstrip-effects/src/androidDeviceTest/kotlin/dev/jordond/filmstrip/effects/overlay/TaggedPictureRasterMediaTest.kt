@@ -76,7 +76,7 @@ class TaggedPictureRasterMediaTest {
   private fun decode(
     name: String,
     png: ByteArray,
-  ): DecodedPicture = withClue(name) { ImageSource.Bytes(png).decode(context = null).shouldNotBeNull() }
+  ): DecodedPicture = withClue(name) { ImageSource.ofBytes(png).decode(context = null).shouldNotBeNull() }
 
   private fun Bitmap.firstSamples(): ShortArray {
     if (config != Bitmap.Config.RGBA_F16) {

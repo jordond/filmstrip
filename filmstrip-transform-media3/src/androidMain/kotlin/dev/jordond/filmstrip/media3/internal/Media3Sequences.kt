@@ -262,7 +262,7 @@ internal class Lowering(
         HeldPicture(source.image.toAndroidUri(stillFormat), stillFormat?.let { "$IMAGE_MIME_PREFIX$it" })
       }
       is MediaSource.Solid -> {
-        HeldPicture(solidPngUri(source.color, checkNotNull(info.video).displaySize), PNG_MIME)
+        HeldPicture(solidPngUri(source.color.argb, checkNotNull(info.video).displaySize), PNG_MIME)
       }
       is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
         null

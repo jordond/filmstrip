@@ -175,11 +175,11 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       fixture.exported(
         fixture.plannedRun(
           compositionOf {
-            clip(MediaSource.of(source.absolutePath)) {
+            clip(MediaSource.ofPath(source.absolutePath)) {
               trim(Duration.ZERO, CLIP)
-              addEffects(listOf(Invert()))
+              effects(listOf(Invert()))
             }
-            clip(MediaSource.of(bt709.absolutePath)) { trim(Duration.ZERO, CLIP) }
+            clip(MediaSource.ofPath(bt709.absolutePath)) { trim(Duration.ZERO, CLIP) }
           },
           ExportSpec(),
         ),
@@ -213,7 +213,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
   fun `a preview of a copied SD clip moves its primaries too`() =
     runTest(timeout = TIMEOUT) {
       val source = clip("preview-copy.mp4", TAGS_170M)
-      val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
       assertPreviewDisplayed(composition, source, SMPTE_C_PRIMARIES, "a copy")
     }
 
@@ -221,7 +221,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
   fun `a preview of an SD clip reads the same under every hdr mode`() =
     runTest(timeout = TIMEOUT) {
       val source = clip("preview-modes.mp4", TAGS_170M)
-      val copied = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+      val copied = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
       for (mode in HdrMode.entries) {
         val spec = ExportSpec(hdr = mode)
         assertPreviewDisplayed(twoInverts(source), source, SMPTE_C_PRIMARIES, "$mode drawn", spec)
@@ -242,12 +242,12 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
     runTest(timeout = TIMEOUT) {
       val sd = clip("buffer-sd.mp4", TAGS_170M)
       val bt709 = clip("buffer-709.mp4", TAGS_709, matrix = "bt709")
-      val buffer = MediaSource.Bytes(sd.readBytes())
+      val buffer = MediaSource.ofBytes(sd.readBytes())
       val output = File(folder, "buffer-out.mp4")
       val composition =
         compositionOf {
           clip(buffer) { trim(Duration.ZERO, CLIP) }
-          clip(MediaSource.of(bt709.absolutePath)) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(bt709.absolutePath)) { trim(Duration.ZERO, CLIP) }
         }
 
       fixture.exported(fixture.plannedRun(composition, ExportSpec()), output)
@@ -273,7 +273,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
         )
 
       engine
-        .resolve(compositionOf { clip(MediaSource.Bytes(sd.readBytes())) }, ExportSpec())
+        .resolve(compositionOf { clip(MediaSource.ofBytes(sd.readBytes())) }, ExportSpec())
         .shouldBeInstanceOf<ResolveResult.Resolved>()
 
       runtime.probeSpawns shouldBe 1
@@ -309,7 +309,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
         )
       assertWithin(readOf(output, 0.5, at = SECOND_CLIP), displayed, "the odd clip")
 
-      previewFrame(compositionOf { clip(MediaSource.of(source.absolutePath)) })
+      previewFrame(compositionOf { clip(MediaSource.ofPath(source.absolutePath)) })
     }
 
   @Test
@@ -340,8 +340,8 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
     second: File,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(first.absolutePath)) { trim(Duration.ZERO, CLIP) }
-      clip(MediaSource.of(second.absolutePath)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(first.absolutePath)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(second.absolutePath)) { trim(Duration.ZERO, CLIP) }
     }
 
   private fun assertDisplayedAt(
@@ -398,21 +398,21 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
   }
 
   private fun plainClip(source: File): Composition =
-    compositionOf { clip(MediaSource.of(source.absolutePath)) { trim(Duration.ZERO, CLIP) } }
+    compositionOf { clip(MediaSource.ofPath(source.absolutePath)) { trim(Duration.ZERO, CLIP) } }
 
   private fun inverted(source: File): Composition =
     compositionOf {
-      clip(MediaSource.of(source.absolutePath)) {
+      clip(MediaSource.ofPath(source.absolutePath)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert()))
+        effects(listOf(Invert()))
       }
     }
 
   private fun twoInverts(source: File): Composition =
     compositionOf {
-      clip(MediaSource.of(source.absolutePath)) {
+      clip(MediaSource.ofPath(source.absolutePath)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert(), Invert()))
+        effects(listOf(Invert(), Invert()))
       }
     }
 }

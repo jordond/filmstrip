@@ -39,9 +39,9 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement {
   val header: ByteArray
   val stored: Size?
   if (image is ImageSource.Bytes) {
-    orientation = exifOrientationOf(image.bytes)
-    stored = pictureExtentOf(image.bytes)
-    header = image.bytes.copyOf(minOf(image.bytes.size, ALPHA_HEADER_BYTES))
+    orientation = exifOrientationOf(image.unsafeBytes())
+    stored = pictureExtentOf(image.unsafeBytes())
+    header = image.unsafeBytes().copyOf(minOf(image.unsafeBytes().size, ALPHA_HEADER_BYTES))
   } else {
     val read: ByteRangeRead = { start, count -> blob.readRange(start, count) }
     orientation = exifOrientationOf(blob.size.toLong(), read)
@@ -68,7 +68,7 @@ private suspend fun Blob.readRange(
 private suspend fun ImageSource.asBlob(): Blob? =
   when (val arm = this) {
     is ImageSource.Bytes -> {
-      blobOf(arm.bytes, imageMediaTypeOf(arm.bytes))
+      blobOf(arm.unsafeBytes(), imageMediaTypeOf(arm.unsafeBytes()))
     }
     is ImageSource.Path -> {
       null

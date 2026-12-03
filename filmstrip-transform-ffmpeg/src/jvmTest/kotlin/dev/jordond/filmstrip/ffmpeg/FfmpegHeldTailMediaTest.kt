@@ -77,7 +77,7 @@ class FfmpegHeldTailMediaTest {
             SHORT_PICTURE + SOUND_OVERHANG,
         )
       val next = indexedClip(FrameRate.of(GRID_RATE), 2.seconds, blue = SECOND_BLUE)
-      val sources = listOf(short, next).map { MediaSource.of(it.absolutePath) }
+      val sources = listOf(short, next).map { MediaSource.ofPath(it.absolutePath) }
       val composition =
         compositionOf {
           clip(sources[0])
@@ -122,7 +122,7 @@ class FfmpegHeldTailMediaTest {
       if (!fixture.available()) return@runTest
 
       val picture = indexedClip(FrameRate.of(GRID_RATE), TAIL_PICTURE, blue = FIRST_BLUE)
-      val sources = listOf(MediaSource.of(picture.absolutePath), MediaSource.of(fixture.long.absolutePath))
+      val sources = listOf(MediaSource.ofPath(picture.absolutePath), MediaSource.ofPath(fixture.long.absolutePath))
       val composition = underBed(sources[0], sources[1])
       val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
       val negotiated =
@@ -221,7 +221,7 @@ class FfmpegHeldTailMediaTest {
   ) {
     val blues = listOf(FIRST_BLUE, SECOND_BLUE)
     val pictures = blues.map { indexedClip(FrameRate.of(GRID_RATE), TAIL_PICTURE, blue = it) }
-    val sources = pictures.map { MediaSource.of(it.absolutePath) }
+    val sources = pictures.map { MediaSource.ofPath(it.absolutePath) }
     val composition = composed(sources[0], sources[1])
     val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
     val lowering = fixture.plannedLowering(composition, spec, sources)
@@ -263,7 +263,7 @@ class FfmpegHeldTailMediaTest {
       if (!fixture.available()) return@runTest
 
       val picture = indexedClip(FrameRate.of(GRID_RATE), TAIL_PICTURE, blue = FIRST_BLUE)
-      val sources = listOf(MediaSource.of(picture.absolutePath), MediaSource.of(fixture.long.absolutePath))
+      val sources = listOf(MediaSource.ofPath(picture.absolutePath), MediaSource.ofPath(fixture.long.absolutePath))
       val composition = underBed(sources[0], sources[1], bedStart = LATE_BED_START, bedLength = LATE_BED)
       val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
       val negotiated =
@@ -293,7 +293,7 @@ class FfmpegHeldTailMediaTest {
     window: TimeRange? = CLOSES_WITH_PICTURE,
   ) {
     val picture = indexedClip(FrameRate.of(GRID_RATE), TAIL_PICTURE, blue = FIRST_BLUE)
-    val sources = listOf(MediaSource.of(picture.absolutePath), MediaSource.of(fixture.long.absolutePath))
+    val sources = listOf(MediaSource.ofPath(picture.absolutePath), MediaSource.ofPath(fixture.long.absolutePath))
     val overlay = fixture.watermark().let { mark -> ImageOverlay(mark.image, mark.position, visibleDuring = window) }
     val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
     val composition = underBed(sources[0], sources[1], overlay = overlay, onClip = onClip)
@@ -346,7 +346,7 @@ class FfmpegHeldTailMediaTest {
       clip(picture) { if (onClip) overlay?.let { mark -> effects { add(mark) } } }
       track(TrackContent.Audio) {
         clip(tone) { trim(TimeRange.of(Duration.ZERO, bedLength)) }
-        startAt(bedStart)
+        start(bedStart)
       }
       if (!onClip) overlay?.let { mark -> effects { add(mark) } }
     }

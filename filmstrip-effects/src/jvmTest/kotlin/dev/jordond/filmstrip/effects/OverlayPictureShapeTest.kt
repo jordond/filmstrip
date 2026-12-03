@@ -70,7 +70,7 @@ class OverlayPictureShapeTest {
     }
 
     val drawn = auxImage(overlayOf(tagged), null).shouldBeInstanceOf<ImageSource.Bytes>()
-    argbOf(drawn.bytes) shouldBe pictureSrgbCodes(color, stored)
+    argbOf(drawn.toByteArray()) shouldBe pictureSrgbCodes(color, stored)
     val middle = BLOCK / 2
     for (transfer in HdrTransfer.entries) {
       val raster = mappedRaster(tagged, transfer)
@@ -173,7 +173,7 @@ class OverlayPictureShapeTest {
     val color: PictureColor = withClue("the PNG does not describe its color") { pictureColor(png).shouldNotBeNull() }
     val drawn = auxImage(overlayOf(png), null).shouldBeInstanceOf<ImageSource.Bytes>()
     val expected = pictureSrgbCodes(color, texels)
-    argbOf(drawn.bytes) shouldBe expected
+    argbOf(drawn.toByteArray()) shouldBe expected
     withClue("the profile moves no texel, so this cannot tell a stored read from any other") {
       texels.indices.any { channelGap(texels[it], expected[it]) > MID_TONE_MOVE } shouldBe true
     }

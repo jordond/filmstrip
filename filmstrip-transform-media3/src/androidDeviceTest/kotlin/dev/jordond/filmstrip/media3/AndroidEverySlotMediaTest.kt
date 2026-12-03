@@ -131,7 +131,7 @@ class AndroidEverySlotMediaTest {
   fun aSampleHeldForSecondsWritesEverySlotOfItsHold() =
     runTest(timeout = TIMEOUT) {
       val slow = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "one_a_second.mp4"), 1.seconds)
-      val clip = Clip(MediaSource.of(slow.path), TimeRange.of(Duration.ZERO, 2.seconds), speed = 0.1)
+      val clip = Clip(MediaSource.ofPath(slow.path), TimeRange.of(Duration.ZERO, 2.seconds), speed = 0.1)
 
       assertEverySlot(listOf(clip), gridSpec(FrameRate.of(30)))
     }
@@ -141,7 +141,7 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       val fast = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "sixty.mp4"), 1.seconds / 60)
 
-      assertEverySlot(listOf(Clip(MediaSource.of(fast.path))), gridSpec(FrameRate.of(30)))
+      assertEverySlot(listOf(Clip(MediaSource.ofPath(fast.path))), gridSpec(FrameRate.of(30)))
     }
 
   @Test
@@ -149,7 +149,7 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       val fast = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "sixty.mp4"), 1.seconds / 60)
 
-      assertEverySlot(listOf(Clip(MediaSource.of(fast.path), speed = 1.5)), gridSpec(FrameRate.of(30)))
+      assertEverySlot(listOf(Clip(MediaSource.ofPath(fast.path), speed = 1.5)), gridSpec(FrameRate.of(30)))
     }
 
   @Test
@@ -165,7 +165,7 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       val fast = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "sixty.mp4"), 1.seconds / 60)
 
-      assertEverySlot(listOf(Clip(MediaSource.of(fast.path))), gridSpec(FrameRate.ntsc(30)))
+      assertEverySlot(listOf(Clip(MediaSource.ofPath(fast.path))), gridSpec(FrameRate.ntsc(30)))
     }
 
   @Test
@@ -195,7 +195,7 @@ class AndroidEverySlotMediaTest {
       plan.output.frameRate shouldBe NtscClip.RATE
 
       val file = probe.export(plan)
-      val written = probe.infoOf(MediaSource.of(file.path)).video.shouldNotBeNull()
+      val written = probe.infoOf(MediaSource.ofPath(file.path)).video.shouldNotBeNull()
 
       written.frameRate shouldBe NtscClip.RATE
       val slots = outputSlotsOf(TimeRange.of(Duration.ZERO, NtscClip.DURATION), NtscClip.RATE).toList()

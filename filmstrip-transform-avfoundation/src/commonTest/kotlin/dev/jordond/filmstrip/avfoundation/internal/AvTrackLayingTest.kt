@@ -45,7 +45,7 @@ class AvTrackLayingTest {
   @Test
   fun `an audio track lays each clip over exactly its planned span`() =
     runTest {
-      val source = MediaSource.of(fixture(CLIP))
+      val source = MediaSource.ofPath(fixture(CLIP))
       val track = laidTrack(TrackContent.Audio, OFF_GRID, source to 700.milliseconds, source to 450.milliseconds)
       val media = mediaTrack(AVMediaTypeAudio)
 
@@ -66,7 +66,7 @@ class AvTrackLayingTest {
   @Test
   fun `a video track on the grid opens and closes each clip on its slots`() =
     runTest {
-      val source = MediaSource.of(fixture(CLIP))
+      val source = MediaSource.ofPath(fixture(CLIP))
       val track =
         laidTrack(TrackContent.AudioAndVideo, OFF_GRID, source to 700.milliseconds, source to 450.milliseconds)
 
@@ -88,7 +88,7 @@ class AvTrackLayingTest {
   @Test
   fun `a clip covering no slot on the grid takes no placement`() =
     runTest {
-      val source = MediaSource.of(fixture(CLIP))
+      val source = MediaSource.ofPath(fixture(CLIP))
       val track =
         laidTrack(
           TrackContent.AudioAndVideo,
@@ -113,7 +113,7 @@ class AvTrackLayingTest {
   @Test
   fun `the last clip on the grid runs over the held tail and holds its own last slot`() =
     runTest {
-      val source = MediaSource.of(fixture(CLIP))
+      val source = MediaSource.ofPath(fixture(CLIP))
       val primary = laidTrack(TrackContent.AudioAndVideo, Duration.ZERO, source to 1.seconds)
       val bed = laidTrack(TrackContent.Audio, Duration.ZERO, source to 1_500.milliseconds)
       val plan = laidPlan(listOf(primary, bed), 1_500.milliseconds)
@@ -151,7 +151,7 @@ class AvTrackLayingTest {
 
   @Test
   fun `spans tile the timeline from each placement to the next and the last reaches the composition's end`() {
-    val source = MediaSource.of(fixture(CLIP))
+    val source = MediaSource.ofPath(fixture(CLIP))
     val clip = laidClip(source, Duration.ZERO, 1.seconds)
     val gapped = listOf(Placement(clip, Duration.ZERO, 900.milliseconds), Placement(clip, 1.seconds, 2.seconds))
 
@@ -162,7 +162,7 @@ class AvTrackLayingTest {
 
   @Test
   fun `the last span runs to its own end when that is past the composition's`() {
-    val clip = laidClip(MediaSource.of(fixture(CLIP)), Duration.ZERO, 1.seconds)
+    val clip = laidClip(MediaSource.ofPath(fixture(CLIP)), Duration.ZERO, 1.seconds)
 
     val spans = listOf(Placement(clip, Duration.ZERO, 1_200.milliseconds)).toSpans(1.seconds, OUTPUT, OUTPUT, null)
 
@@ -171,7 +171,7 @@ class AvTrackLayingTest {
 
   @Test
   fun `only the primary laid on the grid holds a tail`() {
-    val source = MediaSource.of(fixture(CLIP))
+    val source = MediaSource.ofPath(fixture(CLIP))
     val primary = laidTrack(TrackContent.AudioAndVideo, Duration.ZERO, source to 1.seconds)
     val bed = laidTrack(TrackContent.Audio, Duration.ZERO, source to 1_500.milliseconds)
     val plan = laidPlan(listOf(primary, bed), 1_500.milliseconds)
@@ -186,20 +186,20 @@ class AvTrackLayingTest {
   @Test
   fun `a source is opened once however many clips read it`() {
     val assets = AssetCache()
-    val first = MediaSource.of(fixture(CLIP))
-    val second = MediaSource.of(fixture(OTHER_CLIP))
+    val first = MediaSource.ofPath(fixture(CLIP))
+    val second = MediaSource.ofPath(fixture(OTHER_CLIP))
 
-    assets.of(MediaSource.of(fixture(CLIP))) shouldBeSameInstanceAs assets.of(first)
+    assets.of(MediaSource.ofPath(fixture(CLIP))) shouldBeSameInstanceAs assets.of(first)
     assets.of(second) shouldNotBeSameInstanceAs assets.of(first)
   }
 
   @Test
   fun `a path a uri and bytes open as urls and a still is refused`() {
-    MediaSource.of("/clips/a.mp4").toNSURL().path shouldBe "/clips/a.mp4"
+    MediaSource.ofPath("/clips/a.mp4").toNSURL().path shouldBe "/clips/a.mp4"
     MediaSource.Uri("file:///clips/b.mp4").toNSURL().absoluteString shouldBe "file:///clips/b.mp4"
 
     val bytes = ByteArray(1)
-    val written = MediaSource.Bytes(bytes).toNSURL()
+    val written = MediaSource.ofBytes(bytes).toNSURL()
     written.fileURL shouldBe true
     written.pathExtension shouldBe containerExtensionOf(bytes)
 
@@ -210,7 +210,7 @@ class AvTrackLayingTest {
     checkNotNull(AVMutableComposition().addMutableTrackWithMediaType(mediaType, kCMPersistentTrackID_Invalid))
 
   private fun stillClip(length: Duration): ResolvedClip {
-    val source = MediaSource.Image(ImageSource.of("/stills/photo.png"), length)
+    val source = MediaSource.Image(ImageSource.ofPath("/stills/photo.png"), length)
     val info = imageMediaInfoOf(Size(640, 360), EXIF_ORIENTATION_NORMAL, "png", length)
     return ResolvedClip(
       source = source,

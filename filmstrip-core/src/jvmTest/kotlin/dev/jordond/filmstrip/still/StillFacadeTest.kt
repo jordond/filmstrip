@@ -140,7 +140,7 @@ class StillFacadeTest {
 
     val COMPOSITION: Composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.of("still.mp4"), TimeRange.of(Duration.ZERO, 4.seconds))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("still.mp4"), TimeRange.of(Duration.ZERO, 4.seconds))))),
       )
   }
 }

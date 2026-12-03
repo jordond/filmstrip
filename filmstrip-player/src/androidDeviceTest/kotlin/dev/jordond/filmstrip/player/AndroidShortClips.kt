@@ -7,6 +7,7 @@ import android.media.MediaMuxer
 import android.net.Uri
 import androidx.media3.inspector.MediaExtractorCompat
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
@@ -105,7 +106,7 @@ internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by Andro
       muxer.release()
       extractor.release()
     }
-    return MediaSource.of(target.path)
+    return MediaSource.ofPath(target.path)
   }
 
   private fun MediaExtractorCompat.trackOf(mimePrefix: String): Int? =

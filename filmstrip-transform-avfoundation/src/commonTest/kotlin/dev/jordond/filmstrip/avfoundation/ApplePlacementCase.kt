@@ -40,7 +40,7 @@ abstract class ApplePlacementCase {
           is Verdict.Degraded -> verdict.plan
           is Verdict.Incapable -> error(verdict.reasons.joinToString { it.message })
         }
-      val finished = filmstrip.export(plan, MediaSink.of(output)).toList().last()
+      val finished = filmstrip.export(plan, MediaSink.ofPath(output)).toList().last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       finished.shouldBeInstanceOf<ExportStatus.Success>()
       output to plan

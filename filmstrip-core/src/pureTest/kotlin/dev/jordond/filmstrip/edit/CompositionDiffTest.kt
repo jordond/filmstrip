@@ -259,7 +259,7 @@ class CompositionDiffTest {
     trim: TimeRange? = null,
     effects: List<EffectSpec> = emptyList(),
     audio: AudioLevel = AudioLevel.Inherit,
-  ): Clip = Clip(MediaSource.of(path), trim, effects, audio)
+  ): Clip = Clip(MediaSource.ofPath(path), trim, effects, audio)
 
   private fun fakeEffect(
     specId: EffectId,

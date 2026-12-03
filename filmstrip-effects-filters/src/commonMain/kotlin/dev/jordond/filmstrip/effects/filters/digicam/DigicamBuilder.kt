@@ -13,8 +13,8 @@ import dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt
  *
  * ```
  * digicam {
- *   sharpness = 0.8f
- *   noise = 0.4f
+ *   sharpness(0.8f)
+ *   noise(0.4f)
  *   stamp(RecordedAt(2003, 8, 21))
  * }
  * ```
@@ -30,18 +30,34 @@ public fun EffectsBuilder.digicam(block: DigicamBuilder.() -> Unit = {}): Effect
 
 /**
  * Describes a [Digicam]. Every value starts at the one [Digicam] uses unless it is given one.
- *
- * @property sharpness How strong the halo around edges is, from `0f` to `1f`.
- * @property noise How strong the coloured noise in the shadows is, from `0f` to `1f`.
- * @property clip How far highlights are pushed into clipping, from `0f` to `1f`.
- * @property seed Picks the noise pattern.
  */
 @FilmstripDsl
 public class DigicamBuilder internal constructor() {
-  public var sharpness: Float = DEFAULT.sharpness
-  public var noise: Float = DEFAULT.noise
-  public var clip: Float = DEFAULT.clip
-  public var seed: Int = DEFAULT.seed
+  private var sharpness: Float = DEFAULT.sharpness
+  private var noise: Float = DEFAULT.noise
+  private var clip: Float = DEFAULT.clip
+  private var seed: Int = DEFAULT.seed
+
+  /**
+   * Sets how strong the halo around edges is, from `0f` to `1f`.
+   */
+  public fun sharpness(sharpness: Float): DigicamBuilder = apply { this.sharpness = sharpness }
+
+  /**
+   * Sets how strong the coloured noise in the shadows is, from `0f` to `1f`.
+   */
+  public fun noise(noise: Float): DigicamBuilder = apply { this.noise = noise }
+
+  /**
+   * Sets how far highlights are pushed into clipping, from `0f` to `1f`.
+   */
+  public fun clip(clip: Float): DigicamBuilder = apply { this.clip = clip }
+
+  /**
+   * Sets the seed, which picks the noise pattern.
+   */
+  public fun seed(seed: Int): DigicamBuilder = apply { this.seed = seed }
+
   internal var stamp: Camcorder? = null
     private set
 
@@ -53,9 +69,8 @@ public class DigicamBuilder internal constructor() {
   public fun stamp(
     recordedAt: RecordedAt = Camcorder.DEFAULT_RECORDED_AT,
     corner: OsdCorner = OsdCorner.BottomRight,
-  ) {
-    stamp = Camcorder(listOf(OsdElement.Stamp(corner)), recordedAt, OsdParams.STAMP_TEXT_SIZE)
-  }
+  ): DigicamBuilder =
+    apply { stamp = Camcorder(listOf(OsdElement.Stamp(corner)), recordedAt, OsdParams.STAMP_TEXT_SIZE) }
 
   internal fun build(): Digicam = Digicam(sharpness, noise, clip, seed)
 

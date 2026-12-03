@@ -190,14 +190,14 @@ class HeicDecoderMatrixMediaTest {
   }
 
   private fun decoded(file: ByteArray): Bitmap =
-    checkNotNull(ImageSource.Bytes(file).decode(context = null)) { "the overlay decode handed back nothing" }.bitmap
+    checkNotNull(ImageSource.ofBytes(file).decode(context = null)) { "the overlay decode handed back nothing" }.bitmap
 
   private fun arrival(
     what: String,
     file: ByteArray,
     picture: HeicPicture,
   ): String? {
-    val decoded = checkNotNull(ImageSource.Bytes(file).decode(context = null)) { "$what handed back nothing" }
+    val decoded = checkNotNull(ImageSource.ofBytes(file).decode(context = null)) { "$what handed back nothing" }
     val nclx = picture.nclx
     val conversion =
       if (nclx == null) {
@@ -217,7 +217,7 @@ class HeicDecoderMatrixMediaTest {
     val file = recording(coding)
     if (conversion.refused) return file.refusalMiss("HEIC nclx $coding", conversion)
     checkNotNull(conversion)
-    val picture = checkNotNull(ImageSource.Bytes(file).decode(context = null)) { "HEIC nclx $coding" }
+    val picture = checkNotNull(ImageSource.ofBytes(file).decode(context = null)) { "HEIC nclx $coding" }
     if (picture.limits !=
       conversion.limits
     ) {

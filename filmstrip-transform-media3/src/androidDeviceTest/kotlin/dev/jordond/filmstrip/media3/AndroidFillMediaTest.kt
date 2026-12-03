@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.edit.Clip
@@ -191,7 +192,7 @@ class AndroidFillMediaTest {
       }
     }
 
-  private fun signalSumOf(color: Int): Float = HdrTransfer.Pq.signalFromNits(authoredHdrNits(color)).sum()
+  private fun signalSumOf(color: ArgbColor): Float = HdrTransfer.Pq.signalFromNits(authoredHdrNits(color)).sum()
 
   private fun squareCrop(): EffectSpec = Crop(AspectRatio.Square, fit = Fit.Contain)
 
@@ -268,8 +269,8 @@ class AndroidFillMediaTest {
 
     const val COLOR_BAR_X = 0.19f
 
-    const val MAGENTA_ARGB = 0xFFFF00FF.toInt()
-    const val GREY_ARGB = 0xFF808080.toInt()
+    val MAGENTA_ARGB = ArgbColor(0xFFFF00FF)
+    val GREY_ARGB = ArgbColor(0xFF808080)
     val MAGENTA = Rgb(255, 0, 255)
 
     const val BLACK_CEILING = 12
@@ -278,7 +279,7 @@ class AndroidFillMediaTest {
     const val FLAT_TOLERANCE = 20
     val DIM_RATIO_RANGE = 0.35f..0.65f
 
-    const val WHITE_ARGB = 0xFFFFFFFF.toInt()
+    val WHITE_ARGB = ArgbColor(0xFFFFFFFF)
 
     const val HDR_GREY_RATIO_TOLERANCE = 0.03f
   }

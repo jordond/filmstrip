@@ -38,7 +38,7 @@ class FfmpegSpriteSheetHdrMediaTest {
     val spec = SheetReads.overlayOf(sheet)
     val composition =
       compositionOf {
-        clip(MediaSource.of(source.absolutePath)) { trim(Duration.ZERO..LENGTH) }
+        clip(MediaSource.ofPath(source.absolutePath)) { trim(Duration.ZERO..<LENGTH) }
         effects { add(spec) }
       }
     val exportSpec = ExportSpec(frameRate = FrameRate.of(RATE), hdr = HdrMode.KeepHdr)

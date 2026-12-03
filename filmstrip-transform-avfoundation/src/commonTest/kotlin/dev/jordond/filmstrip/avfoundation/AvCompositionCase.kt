@@ -260,7 +260,7 @@ abstract class AvCompositionCase {
     canvasEffectIndices: List<Int> = emptyList(),
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of(path),
+      source = MediaSource.ofPath(path),
       info =
         MediaInfo(
           duration = mediaDuration,
@@ -299,7 +299,7 @@ abstract class AvCompositionCase {
     val OUTPUT = Size(320, 180)
     val PHOTO = 2.seconds
 
-    val PHOTO_IMAGE = ImageSource.of("/filmstrip/does-not-exist.png")
+    val PHOTO_IMAGE = ImageSource.ofPath("/filmstrip/does-not-exist.png")
     val PROBE_STEP = 37.milliseconds
     val PAN_FROM = NormalizedRect(0f, 0f, 0.5f, 0.5f)
 

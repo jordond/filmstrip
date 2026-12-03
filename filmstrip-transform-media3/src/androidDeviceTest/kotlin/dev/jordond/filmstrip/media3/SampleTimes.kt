@@ -10,6 +10,7 @@ import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Mp4Muxer
 import androidx.media3.muxer.SeekableMuxerOutput
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe

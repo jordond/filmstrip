@@ -58,8 +58,8 @@ class HeicRewriteColorTest {
         ColorPictures.TEXEL,
         0xFFFF0000.toInt(),
         0xFF00FF00.toInt(),
-        AuthoredColors.MID_GREY,
-        AuthoredColors.MID_GREEN,
+        AuthoredColors.MID_GREY.argb,
+        AuthoredColors.MID_GREEN.argb,
         0xFF101820.toInt(),
       )
   }

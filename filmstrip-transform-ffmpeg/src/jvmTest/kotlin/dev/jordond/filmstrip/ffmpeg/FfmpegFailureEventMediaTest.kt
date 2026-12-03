@@ -41,8 +41,8 @@ class FfmpegFailureEventMediaTest {
       val locked = Files.createTempDirectory("filmstrip-locked").toFile()
       withClue("the directory could not be made read only") { locked.setWritable(false, false) shouldBe true }
       try {
-        val composition = compositionOf { clip(MediaSource.of(landscape.absolutePath)) }
-        val sink = MediaSink.of(File(locked, "out.mp4").absolutePath)
+        val composition = compositionOf { clip(MediaSource.ofPath(landscape.absolutePath)) }
+        val sink = MediaSink.ofPath(File(locked, "out.mp4").absolutePath)
 
         filmstrip
           .export(composition, ExportSpec(heightPx = 240), sink)

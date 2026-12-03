@@ -103,13 +103,13 @@ private class GatedProber : MediaProber {
   private fun gateFor(source: MediaSource): CompletableDeferred<Unit> = gates.getOrPut(source) { CompletableDeferred() }
 }
 
-private val SOURCE = MediaSource.of("/fixtures/gated.mp4")
+private val SOURCE = MediaSource.ofPath("/fixtures/gated.mp4")
 
-private val OTHER = MediaSource.of("/fixtures/other.mp4")
+private val OTHER = MediaSource.ofPath("/fixtures/other.mp4")
 
-private val SHORT_STILL = MediaSource.Image(ImageSource.of("/fixtures/still.jpg"), 2.seconds)
+private val SHORT_STILL = MediaSource.Image(ImageSource.ofPath("/fixtures/still.jpg"), 2.seconds)
 
-private val LONG_STILL = MediaSource.Image(ImageSource.of("/fixtures/still.jpg"), 5.seconds)
+private val LONG_STILL = MediaSource.Image(ImageSource.ofPath("/fixtures/still.jpg"), 5.seconds)
 
 private val INFO =
   MediaInfo(

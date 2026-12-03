@@ -31,7 +31,7 @@ class FfmpegContainerMediaTest {
       val source = noiseClip()
       val composition =
         compositionOf {
-          clip(MediaSource.of(source.absolutePath)) {
+          clip(MediaSource.ofPath(source.absolutePath)) {
             trim(TimeRange.of(0.milliseconds, 1_000.milliseconds))
           }
         }
@@ -67,7 +67,7 @@ class FfmpegContainerMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val source = noiseClip()
-      val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
 
       val verdict =
         fixture.filmstrip.plan(composition, ExportSpec(videoCodec = VideoCodec.H264, container = Container.WebM))

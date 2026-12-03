@@ -64,7 +64,7 @@ class AndroidColorGradeHdrMediaTest {
       probe.filmstrip.assumeEncodesHdr()
 
       val written = export(source, listOf(Contrast(HIGH)))
-      val probed = probe.infoOf(MediaSource.of(written.path))
+      val probed = probe.infoOf(MediaSource.ofPath(written.path))
       val video = withClue("the written file has no video track") { probed.video.shouldNotBeNull() }
 
       withClue("a color matrix on a kept grade wrote an SDR file") { (video.hdrTransfer != null) shouldBe true }

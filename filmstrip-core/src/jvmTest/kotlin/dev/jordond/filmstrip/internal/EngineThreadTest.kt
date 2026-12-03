@@ -104,7 +104,7 @@ class EngineThreadTest {
     const val CALLERS = 4
     const val PAIRS = 1000
 
-    val FIRST = compositionOf { clip(MediaSource.of("/fixtures/first.mp4")) }
-    val SECOND = compositionOf { clip(MediaSource.of("/fixtures/second.mp4")) }
+    val FIRST = compositionOf { clip(MediaSource.ofPath("/fixtures/first.mp4")) }
+    val SECOND = compositionOf { clip(MediaSource.ofPath("/fixtures/second.mp4")) }
   }
 }

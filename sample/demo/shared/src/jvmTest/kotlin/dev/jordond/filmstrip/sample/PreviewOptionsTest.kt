@@ -65,7 +65,7 @@ class PreviewOptionsTest {
 
   @Test
   fun `a frame that cannot be rendered says why and is logged`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
 
     state.saveFrame()
 
@@ -77,7 +77,7 @@ class PreviewOptionsTest {
 
   @Test
   fun `closing the project forgets the last frame save`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
     state.saveFrame()
 
     state.closeProject()

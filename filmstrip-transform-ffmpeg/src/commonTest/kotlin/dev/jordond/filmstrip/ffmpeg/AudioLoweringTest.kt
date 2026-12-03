@@ -323,7 +323,7 @@ class AudioLoweringTest {
   ): ResolvedClip =
     ResolvedClip(
       audioEffects = effects.asAudioEffects(),
-      source = MediaSource.of("/clips/sound.m4a"),
+      source = MediaSource.ofPath("/clips/sound.m4a"),
       info =
         MediaInfo(
           duration = 10.seconds,

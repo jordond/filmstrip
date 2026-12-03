@@ -46,6 +46,6 @@ class StoryCompositionTest {
   }
 
   private companion object {
-    val SOURCE = MediaSource.of("/tmp/story.mp4")
+    val SOURCE = MediaSource.ofPath("/tmp/story.mp4")
   }
 }

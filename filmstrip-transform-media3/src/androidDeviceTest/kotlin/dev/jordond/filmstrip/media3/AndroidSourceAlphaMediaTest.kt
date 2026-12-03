@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -135,7 +136,7 @@ class AndroidSourceAlphaMediaTest {
       val bitmap = Bitmap.createBitmap(pixels, SOURCE.width, SOURCE.height, Bitmap.Config.ARGB_8888)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
     }
-    return MediaSource.Image(ImageSource.of(file.path), LENGTH)
+    return MediaSource.Image(ImageSource.ofPath(file.path), LENGTH)
   }
 
   private fun clearHalfPicture(): MediaSource {
@@ -148,7 +149,7 @@ class AndroidSourceAlphaMediaTest {
       val bitmap = Bitmap.createBitmap(pixels, SOURCE.width, SOURCE.height, Bitmap.Config.ARGB_8888)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
     }
-    return MediaSource.Image(ImageSource.of(file.path), LENGTH)
+    return MediaSource.Image(ImageSource.ofPath(file.path), LENGTH)
   }
 
   private companion object {
@@ -157,7 +158,7 @@ class AndroidSourceAlphaMediaTest {
 
     const val WARM = 0xE61E1E
     const val COOL = 0x1E1EE6
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     const val OPAQUE_ALPHA = 255
     const val HALF_ALPHA = 128
     const val ALPHA_SHIFT = 24

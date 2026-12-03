@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.contract
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -12,7 +13,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class ShortClipCellsTest {
-  private val source = MediaSource.Solid(0, 1.seconds)
+  private val source = MediaSource.Solid(ArgbColor(0), 1.seconds)
 
   private fun cellOf(vararg cuts: Cut) = Cell(editOf(source, runOf(*cuts)), emptyList())
 

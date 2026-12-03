@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -396,12 +397,12 @@ class InertPlanTest {
     opacity: Float = 1f,
     window: TimeRange? = null,
   ): ImageOverlay =
-    ImageOverlay(ImageSource.of("/logo.png"), Corner.TopStart, opacity = opacity, visibleDuring = window)
+    ImageOverlay(ImageSource.ofPath("/logo.png"), Corner.TopStart, opacity = opacity, visibleDuring = window)
 
   private companion object {
     val BLUR = Fill.Blurred(radius = 0.1f)
     val HALF = Brightness(0.5f)
-    const val PLATE = 0xFF000000.toInt()
+    val PLATE = ArgbColor(0xFF000000)
     val REFUSES_TEXT = listOf(FakeResolver(refuse = setOf(EffectIds.TEXT_OVERLAY)))
   }
 }

@@ -196,7 +196,9 @@ class AvSeekCoordinatorMediaTest {
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, 5.seconds))),
+            listOf(
+              Clip(MediaSource.ofPath(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, 5.seconds)),
+            ),
           ),
         ),
     )

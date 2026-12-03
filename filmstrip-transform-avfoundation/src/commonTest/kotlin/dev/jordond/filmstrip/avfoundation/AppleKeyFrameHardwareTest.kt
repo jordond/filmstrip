@@ -91,7 +91,7 @@ class AppleKeyFrameHardwareTest {
   fun `a copy keeps the source's own key frames`() =
     runTest(timeout = TIMEOUT) {
       val source = fixture(LONG_CLIP)
-      val composition = compositionOf { clip(MediaSource.of(source)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(source)) }
       val output = TestScratch.directory + "filmstrip-apple-key-frames-copy.mp4"
 
       val written =
@@ -110,7 +110,7 @@ class AppleKeyFrameHardwareTest {
   private suspend fun assertSpacing(spec: ExportSpec) {
     val composition =
       compositionOf {
-        clip(MediaSource.of(fixture(LONG_CLIP))) { trim(0.seconds, 3.seconds) }
+        clip(MediaSource.ofPath(fixture(LONG_CLIP))) { trim(0.seconds, 3.seconds) }
       }
     val output = TestScratch.directory + "filmstrip-apple-key-frames.mp4"
 
@@ -148,7 +148,7 @@ class AppleKeyFrameHardwareTest {
     plan: ExportPlan,
     output: String,
   ) {
-    val finished = filmstrip.export(plan, MediaSink.of(output)).toList().last()
+    val finished = filmstrip.export(plan, MediaSink.ofPath(output)).toList().last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
     finished.shouldBeInstanceOf<ExportStatus.Success>()
   }

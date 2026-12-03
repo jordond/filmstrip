@@ -74,7 +74,7 @@ internal fun ImageSource.encoded(
       fileRead(arm.path, ceiling)
     }
     is ImageSource.Bytes -> {
-      EncodedPicture.Read(arm.bytes)
+      EncodedPicture.Read(arm.unsafeBytes())
     }
     is ImageSource.Uri -> {
       val parsed = runCatching { arm.uri.toUri() }.getOrNull()

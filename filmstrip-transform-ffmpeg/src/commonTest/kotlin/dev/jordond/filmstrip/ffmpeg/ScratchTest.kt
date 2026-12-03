@@ -78,7 +78,7 @@ class ScratchTest {
 
   @Test
   fun `materialises a path as it came in`() {
-    scratch.materialise(ImageSource.of("/overlays/my logo.png")) shouldBe "/overlays/my logo.png"
+    scratch.materialise(ImageSource.ofPath("/overlays/my logo.png")) shouldBe "/overlays/my logo.png"
     scratch.materialise(ImageSource.ofUri("/overlays/my logo.png")) shouldBe "/overlays/my logo.png"
   }
 
@@ -105,13 +105,13 @@ class ScratchTest {
   fun `reports a path sink as a file and a uri sink as the uri asked for`() {
     val uri = "file:///exports/my%20holiday.mp4"
 
-    readyOf(MediaSink.of("/exports/one.mp4")).output shouldBe MediaOutput.File("/exports/one.mp4")
+    readyOf(MediaSink.ofPath("/exports/one.mp4")).output shouldBe MediaOutput.File("/exports/one.mp4")
     readyOf(MediaSink.ofUri(uri)).output shouldBe MediaOutput.Uri(uri)
   }
 
   @Test
   fun `resolves a sink path as it came in`() {
-    sinkPathOf(MediaSink.of("/exports/my holiday.mp4")) shouldBe "/exports/my holiday.mp4"
+    sinkPathOf(MediaSink.ofPath("/exports/my holiday.mp4")) shouldBe "/exports/my holiday.mp4"
     sinkPathOf(MediaSink.ofUri("/exports/my holiday.mp4")) shouldBe "/exports/my holiday.mp4"
   }
 

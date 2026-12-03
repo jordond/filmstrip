@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.vhs
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -10,10 +11,12 @@ import kotlin.time.Duration.Companion.seconds
  * Inside the band rows slide sideways, streaky noise rises, colour fades and the picture mixes toward black and white
  * snow. [Vhs.intensity] scales the slide, the noise and the snow, and at `0f` no band runs at all.
  */
+@Immutable
 public sealed interface Tracking {
   /**
    * No tracking band, the tape is tracked perfectly.
    */
+  @Immutable
   public data object Off : Tracking
 
   /**
@@ -26,6 +29,7 @@ public sealed interface Tracking {
    * @property snow How far the middle of the band mixes toward snow, from `0f` which keeps the picture to `1f`.
    * @throws IllegalArgumentException when a value is outside its range.
    */
+  @Immutable
   @Poko
   public class Events(
     public val chance: Float = DEFAULT_CHANCE,
@@ -57,6 +61,7 @@ public sealed interface Tracking {
    * @throws IllegalArgumentException when [period] is not positive and finite, [at] is negative or not
    * finite, or a value is outside its range.
    */
+  @Immutable
   @Poko
   public class Rolling(
     public val period: Duration = DEFAULT_PERIOD,

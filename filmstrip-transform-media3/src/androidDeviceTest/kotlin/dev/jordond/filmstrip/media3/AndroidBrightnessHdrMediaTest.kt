@@ -96,7 +96,7 @@ class AndroidBrightnessHdrMediaTest {
       val source = probe.fixture(HDR_CLIP)
       probe.filmstrip.assumeEncodesHdr()
 
-      val written = probe.infoOf(MediaSource.of(export(source, HALF).path))
+      val written = probe.infoOf(MediaSource.ofPath(export(source, HALF).path))
       val video = withClue("the written file has no video track") { written.video.shouldNotBeNull() }
 
       withClue("a brightness on a kept grade wrote an SDR file") { (video.hdrTransfer != null) shouldBe true }

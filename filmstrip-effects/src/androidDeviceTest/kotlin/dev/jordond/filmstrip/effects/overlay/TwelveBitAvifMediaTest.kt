@@ -24,7 +24,7 @@ class TwelveBitAvifMediaTest {
     assumeTrue("Android's AVIF decoder draws a twelve-bit AVIF on API 36", Build.VERSION.SDK_INT != TWELVE_BIT_API)
 
     for (matrix in MATRICES) {
-      val picture = ImageSource.Bytes(twelveBit(matrix, true)).read(context = null)
+      val picture = ImageSource.ofBytes(twelveBit(matrix, true)).read(context = null)
 
       withClue("matrix $matrix") {
         picture.shouldBeInstanceOf<RefusedPicture>().reason shouldBe DecoderRefusal.AvifTwelveBit.message
@@ -95,7 +95,7 @@ class TwelveBitAvifMediaTest {
   ): String? {
     if (conversion.refused) return file.refusalMiss(what, conversion)
     checkNotNull(conversion)
-    val picture = ImageSource.Bytes(file).read(context = null)
+    val picture = ImageSource.ofBytes(file).read(context = null)
     if (picture !is DecodedPicture) return "$what came to $picture"
     val limits = conversion.limits + DecoderLimit.AvifTwelveBitCut
     if (picture.limits != limits) return "$what reported ${picture.limits} where it should report $limits"

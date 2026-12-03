@@ -136,8 +136,8 @@ class HdrOverlayGraphTest {
 
       val (picture, mask) = fragment.auxInputs
       val raster = hdrOverlayRaster(storedRead(spec), transfer)
-      withClue("$transfer") { picture.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe raster.png }
-      withClue("$transfer") { mask.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe raster.png }
+      withClue("$transfer") { picture.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe raster.png }
+      withClue("$transfer") { mask.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe raster.png }
       withClue("the picture's color took the opacity") {
         picture.chain.none {
           it.arguments.any { arg ->

@@ -46,8 +46,8 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
       listOf(1_010.milliseconds, 1_020.milliseconds).forEach { length ->
         val composition =
           compositionOf {
-            clip(MediaSource.of(first)) { trim(Duration.ZERO, length) }
-            clip(MediaSource.of(second)) { trim(Duration.ZERO, 1.seconds) }
+            clip(MediaSource.ofPath(first)) { trim(Duration.ZERO, length) }
+            clip(MediaSource.ofPath(second)) { trim(Duration.ZERO, 1.seconds) }
           }
 
         val output = temporaryPath("off-grid-seam")
@@ -81,8 +81,8 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
         val composition =
           compositionOf {
             track {
-              clip(MediaSource.of(landscape)) { trim(Duration.ZERO, 2.seconds) }
-              startAt(start)
+              clip(MediaSource.ofPath(landscape)) { trim(Duration.ZERO, 2.seconds) }
+              start(start)
             }
           }
 
@@ -116,7 +116,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
     runTest(timeout = TIMEOUT) {
       val landscape = fixture("apple_export_a.mp4")
 
-      val composition = compositionOf { clip(MediaSource.of(landscape)) { trim(Duration.ZERO, COPY_TRIM_END) } }
+      val composition = compositionOf { clip(MediaSource.ofPath(landscape)) { trim(Duration.ZERO, COPY_TRIM_END) } }
       filmstrip
         .plan(composition, ExportSpec())
         .shouldBeInstanceOf<Verdict.Capable>()
@@ -162,7 +162,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
         )
       }
 
-      val composition = compositionOf { clip(MediaSource.of(offGrid)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(offGrid)) }
       filmstrip
         .plan(composition, ExportSpec())
         .shouldBeInstanceOf<Verdict.Capable>()
@@ -190,7 +190,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
         )
       }
 
-      val composition = compositionOf { clip(MediaSource.of(source)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(source)) }
       filmstrip
         .plan(composition, ExportSpec())
         .shouldBeInstanceOf<Verdict.Capable>()
@@ -226,7 +226,7 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
   @Test
   fun `exports an NTSC source on its own grid when no rate is asked for`() =
     runTest(timeout = TIMEOUT) {
-      val composition = compositionOf { clip(MediaSource.of(fixture(NtscClip.FILE_NAME))) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture(NtscClip.FILE_NAME))) }
       val spec = ExportSpec(heightPx = NTSC_HALF_HEIGHT)
       val plan = filmstrip.plan(composition, spec).shouldBeInstanceOf<Verdict.Capable>().plan
       plan.path shouldBe ExportPath.Transcode
@@ -268,8 +268,8 @@ class AppleFrameGridExportHardwareTest : AppleExportCase() {
 
     val composition =
       compositionOf {
-        clip(MediaSource.of(written))
-        image(ImageSource.of(photoFile()), still)
+        clip(MediaSource.ofPath(written))
+        image(ImageSource.ofPath(photoFile()), still)
       }
     val spec = ExportSpec(frameRate = frameRate)
     val resolved = resolved(composition, spec)

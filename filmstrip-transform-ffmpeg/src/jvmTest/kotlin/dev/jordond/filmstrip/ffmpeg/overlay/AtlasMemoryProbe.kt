@@ -51,7 +51,7 @@ internal object AtlasMemoryProbe {
         previewClock = null,
         storedSize = frame,
       )
-    val spec = ImageOverlay(ImageSource.of(args.first()), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(args.first()), Corner.TopStart)
     val resolution = BuiltInEffectResolver(FfmpegPictureDecoder("ffmpeg")).resolve(spec, CAPABILITIES, attributes)
     if (resolution is EffectResolution.Resolved) {
       println("resolved")

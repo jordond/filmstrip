@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.effects.overlay
 
 import android.graphics.Bitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -36,7 +37,7 @@ class TextPlateRasterMediaTest {
   @Test
   fun aTranslucentPlateStoresItsAuthoredStraightColor() {
     for (plate in PLAN_PLATES) {
-      val corner = texel(drawnText(TextStyle(color = TEXT, backgroundColor = plate)).samples, 0)
+      val corner = texel(drawnText(TextStyle(color = TEXT, backgroundColor = ArgbColor(plate))).samples, 0)
       val alpha = codeOf(plate, ALPHA_SHIFT)
 
       val authored = channelsOf(plate)
@@ -58,12 +59,20 @@ class TextPlateRasterMediaTest {
 
     for (textAlpha in TEXT_ALPHAS) {
       for (plate in listOf(PLATE, null)) {
-        val style = TextStyle(fontSize = BIG, color = withAlpha(TEXT, textAlpha), backgroundColor = plate)
+        val style =
+          TextStyle(
+            fontSize = BIG,
+            color = ArgbColor(withAlpha(TEXT.argb, textAlpha)),
+            backgroundColor =
+              plate?.let {
+                ArgbColor(it)
+              },
+          )
         val padding = style.platePaddingOn(FRAME)
         val drawn = drawnText(style)
         withClue("the plate moved the glyphs") { drawn.size.width shouldBe solid.size.width + 2 * padding }
 
-        val expected = platedSamples(glyphBytes(solid, TEXT, padding), withAlpha(TEXT, textAlpha), plate)
+        val expected = platedSamples(glyphBytes(solid, TEXT.argb, padding), withAlpha(TEXT.argb, textAlpha), plate)
         withClue("${textAlpha.toString(16)} text over ${plate?.hex()}") { drawn.samples shouldBe expected }
       }
     }
@@ -74,10 +83,10 @@ class TextPlateRasterMediaTest {
     val white = alphasOf(drawnText(TextStyle(fontSize = SMALL, color = WHITE), WORDS))
 
     for (ink in INKS) {
-      val solid = drawnText(TextStyle(fontSize = SMALL, color = ink), WORDS)
+      val solid = drawnText(TextStyle(fontSize = SMALL, color = ArgbColor(ink)), WORDS)
       assumeTrue("${ink.hex()} text is covered apart from white text", white != alphasOf(solid))
 
-      val half = drawnText(TextStyle(fontSize = SMALL, color = withAlpha(ink, HALF)), WORDS)
+      val half = drawnText(TextStyle(fontSize = SMALL, color = ArgbColor(withAlpha(ink, HALF))), WORDS)
       val expected = platedSamples(glyphBytes(solid, ink), withAlpha(ink, HALF), plate = null)
       withClue("${ink.hex()} text at half alpha") { half.samples shouldBe expected }
     }
@@ -88,7 +97,7 @@ class TextPlateRasterMediaTest {
     for (plate in PLAN_PLATES) {
       val code = codeOf(plate, RED_SHIFT)
       val alpha = codeOf(plate, ALPHA_SHIFT)
-      val stored = texel(drawnText(TextStyle(color = TEXT, backgroundColor = plate)).samples, 0)[0].toFloat()
+      val stored = texel(drawnText(TextStyle(color = TEXT, backgroundColor = ArgbColor(plate))).samples, 0)[0].toFloat()
 
       HdrTransfer.entries.forEach { transfer ->
         val authored = greySignal(sampleOfCode(code).toFloat(), transfer)
@@ -106,7 +115,7 @@ class TextPlateRasterMediaTest {
   @Test
   fun aTranslucentPlateReachesMedia3AtItsAuthoredColorsHdrCodes() {
     for (plate in PLAN_PLATES) {
-      val plated = drawnText(TextStyle(color = TEXT, backgroundColor = plate))
+      val plated = drawnText(TextStyle(color = TEXT, backgroundColor = ArgbColor(plate)))
       HdrTransfer.entries.forEach { transfer ->
         val expected = media3HdrTexels(intArrayOf(plate), transfer)
         val drawn = plated.rasterFor(transfer).shouldBeInstanceOf<TextRaster.Drawn<Raster>>().pixels
@@ -120,7 +129,7 @@ class TextPlateRasterMediaTest {
 
   @Test
   fun aRasterPastTheCeilingIsRefusedBeforeItsBitmapIsMade() {
-    val style = TextStyle(color = TEXT, backgroundColor = PLATE)
+    val style = TextStyle(color = TEXT, backgroundColor = ArgbColor(PLATE))
     val size = drawnText(style).size
     val texels = size.width.toLong() * size.height
     val band = textBandBytes(size.width.toLong(), size.height.toLong())
@@ -170,7 +179,7 @@ class TextPlateRasterMediaTest {
 
   @Test
   fun aBitmapAndroidCannotAllocateRefusesTheTextByName() {
-    val style = TextStyle(color = TEXT, backgroundColor = PLATE)
+    val style = TextStyle(color = TEXT, backgroundColor = ArgbColor(PLATE))
     val size = drawnText(style).size
     var asked = false
     val exhausted = { _: Int, _: Int ->
@@ -217,7 +226,13 @@ class TextPlateRasterMediaTest {
     }
 
     assertFailsWith<IllegalStateException> {
-      rasterizeText("H", TextStyle(color = TEXT, backgroundColor = PLATE), FRAME, ANY_SIDE, bitmapOf = immutable)
+      rasterizeText(
+        "H",
+        TextStyle(color = TEXT, backgroundColor = ArgbColor(PLATE)),
+        FRAME,
+        ANY_SIDE,
+        bitmapOf = immutable,
+      )
     }
 
     withClue("the bitmap outlived the failed draw") {
@@ -227,7 +242,7 @@ class TextPlateRasterMediaTest {
 
   @Test
   fun textPastTheCeilingResolvesUnsupportedByName() {
-    val style = TextStyle(backgroundColor = PLATE)
+    val style = TextStyle(backgroundColor = ArgbColor(PLATE))
     val size = measured(TALL_TEXT, style)
 
     val resolved = BuiltInEffectResolver().resolve(TextOverlay(TALL_TEXT, style), CAPABILITIES, PREVIEW)
@@ -240,7 +255,7 @@ class TextPlateRasterMediaTest {
   @Test
   fun aPreviewDrawsATranslucentPlateAtItsAuthoredCodes() {
     for (plate in PLAN_PLATES) {
-      val style = TextStyle(color = TEXT, backgroundColor = plate)
+      val style = TextStyle(color = TEXT, backgroundColor = plate?.let { ArgbColor(it) })
 
       val resolved = BuiltInEffectResolver().resolve(TextOverlay("H", style), CAPABILITIES, PREVIEW)
 
@@ -369,9 +384,9 @@ class TextPlateRasterMediaTest {
 
     val INKS = listOf(0xFF000000.toInt(), 0xFF3060C0.toInt())
 
-    const val WHITE = 0xFFFFFFFF.toInt()
+    val WHITE = ArgbColor(0xFFFFFFFF)
     const val HALF = 0x80
-    const val TEXT = 0xFFC8C8C8.toInt()
+    val TEXT = ArgbColor(0xFFC8C8C8)
     const val BIG = 0.3f
 
     const val SMALL = 0.04f

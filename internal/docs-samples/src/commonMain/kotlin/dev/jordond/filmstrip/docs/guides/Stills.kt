@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.docs.guides
 
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
@@ -25,8 +26,8 @@ internal fun photoOnTimeline(): Composition {
   // region timeline
   val composition =
     compositionOf {
-      image(ImageSource.of("/path/to/title.jpg"), duration = 3.seconds)
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      image(ImageSource.ofPath("/path/to/title.jpg"), duration = 3.seconds)
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
     }
   // endregion
   return composition
@@ -36,9 +37,9 @@ internal fun solidOnTimeline(): Composition {
   // region solid
   val composition =
     compositionOf {
-      solid(0xFF000000.toInt(), duration = 1.seconds)
-      clip(MediaSource.of("/path/to/clip.mp4"))
-      solid(0xFF1E3A5F.toInt(), duration = 2.seconds)
+      solid(ArgbColor(0xFF000000), duration = 1.seconds)
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
+      solid(ArgbColor(0xFF1E3A5F), duration = 2.seconds)
     }
   // endregion
   return composition
@@ -48,7 +49,7 @@ internal fun solidsAlone(): Composition {
   // region solids-alone
   val composition =
     compositionOf {
-      solid(0xFF1E3A5F.toInt(), duration = 3.seconds)
+      solid(ArgbColor(0xFF1E3A5F), duration = 3.seconds)
       frame(OutputFrame.Fixed(Size(1920, 1080)))
     }
   // endregion
@@ -71,7 +72,7 @@ internal suspend fun writeStill(
     filmstrip.still(
       composition = composition,
       at = 3.seconds,
-      to = MediaSink.of("/path/to/poster.jpg"),
+      to = MediaSink.ofPath("/path/to/poster.jpg"),
       spec = StillSpec(format = StillFormat.Jpeg, quality = 85, heightPx = 720),
     )
 
@@ -84,7 +85,7 @@ internal suspend fun writeStill(
 
 internal suspend fun stillOfASource(filmstrip: Filmstrip) {
   // region still-source
-  filmstrip.still(MediaSource.of("/path/to/clip.mp4"), at = 1.seconds, to = MediaSink.Temporary)
+  filmstrip.still(MediaSource.ofPath("/path/to/clip.mp4"), at = 1.seconds, to = MediaSink.Temporary)
   // endregion
 }
 

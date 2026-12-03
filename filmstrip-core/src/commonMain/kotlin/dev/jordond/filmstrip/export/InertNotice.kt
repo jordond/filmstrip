@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.export
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 
@@ -17,6 +18,7 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  * @property reason Why it renders nothing.
  * @property message A human-readable description naming where in the edit it sits.
  */
+@Immutable
 @Poko
 public class InertNotice
   @InternalFilmstripApi

@@ -35,7 +35,7 @@ class FilterSettingsTest {
   @Test
   fun `only changed settings reach the code`() {
     val code = codeText(filtersCode(FilterSettings().withIntensity(0.6f).copy(tape = TapeSpeed.LP)))
-    code shouldContain "  vhs {\n    intensity = 0.6f\n    tape = TapeSpeed.LP\n  }"
+    code shouldContain "  vhs {\n    intensity(0.6f)\n    tape(TapeSpeed.LP)\n  }"
     code shouldNotContain "tracking"
   }
 
@@ -50,12 +50,12 @@ class FilterSettingsTest {
 
   @Test
   fun `tracking and snow reach the code only off their defaults`() {
-    codeText(filtersCode(FilterSettings(snow = 0.35f))) shouldContain "    tracking = events { snow = 0.35f }"
-    codeText(filtersCode(FilterSettings(tracking = TrackingMode.Rolling))) shouldContain "    tracking = rolling()"
+    codeText(filtersCode(FilterSettings(snow = 0.35f))) shouldContain "    events { snow(0.35f) }"
+    codeText(filtersCode(FilterSettings(tracking = TrackingMode.Rolling))) shouldContain "    rolling()"
     codeText(filtersCode(FilterSettings(tracking = TrackingMode.Rolling, snow = 0.35f))) shouldContain
-      "    tracking = rolling { snow = 0.35f }"
+      "    rolling { snow(0.35f) }"
     codeText(filtersCode(FilterSettings(tracking = TrackingMode.Off, snow = 0.35f))) shouldContain
-      "    tracking = Tracking.Off\n  }"
+      "    tracking(Tracking.Off)\n  }"
   }
 
   @Test
@@ -110,9 +110,9 @@ class FilterSettingsTest {
     val hi8 = filtersEffects(settings).single().shouldBeInstanceOf<Hi8>()
     hi8.tape shouldBe Hi8Speed.LP
     hi8.tracking shouldBe Tracking.Off
-    codeText(filtersCode(settings)) shouldContain "  hi8 {\n    tape = Hi8Speed.LP\n    tracking = Tracking.Off\n  }"
+    codeText(filtersCode(settings)) shouldContain "  hi8 {\n    tape(Hi8Speed.LP)\n    tracking(Tracking.Off)\n  }"
     codeText(filtersCode(FilterSettings(format = TapeFormat.Hi8, hi8 = Hi8Speed.LP))) shouldContain
-      "  hi8 {\n    tape = Hi8Speed.LP\n  }"
+      "  hi8 {\n    tape(Hi8Speed.LP)\n  }"
     codeText(filtersCode(FilterSettings(format = TapeFormat.Hi8))) shouldContain "  hi8()\n"
     filterSummary(settings) shouldBe "HI8 · LP · OFF"
   }
@@ -122,7 +122,7 @@ class FilterSettingsTest {
     val settings = FilterSettings(format = TapeFormat.Betamax, tape = TapeSpeed.SP, beta = BetaSpeed.I)
 
     filtersEffects(settings).single().shouldBeInstanceOf<Betamax>().tape shouldBe BetaSpeed.I
-    codeText(filtersCode(settings)) shouldContain "  betamax {\n    tape = BetaSpeed.I\n  }"
+    codeText(filtersCode(settings)) shouldContain "  betamax {\n    tape(BetaSpeed.I)\n  }"
     codeText(filtersCode(settings.copy(beta = BetaSpeed.II))) shouldContain "  betamax()\n"
     filterSummary(settings) shouldBe "BETAMAX · I"
     filtersEffects(settings.copy(format = TapeFormat.Vhs)).single().shouldBeInstanceOf<Vhs>().tape shouldBe
@@ -277,7 +277,7 @@ class FilterSettingsTest {
 
     codeText(filtersCode(stamped)) shouldContain "  digicam {\n    stamp()\n  }"
     codeText(filtersCode(ccd)) shouldContain
-      "  digicam {\n    sharpness = 0.8f\n    noise = 0.7f\n    clip = 0.7f\n    stamp()\n  }"
+      "  digicam {\n    sharpness(0.8f)\n    noise(0.7f)\n    clip(0.7f)\n    stamp()\n  }"
     filtersEffects(stamped) shouldBe listOf(Digicam(), stamp)
     filtersEffects(ccd) shouldBe listOf(Digicam.Ccd, stamp)
     filterSummary(stamped) shouldBe "DIGICAM · STAMP"

@@ -91,7 +91,7 @@ private fun FilterFrames.alphaClip(
       video.path,
     ).inheritIO().start()
   encode.waitFor() shouldBe 0
-  return Clip(MediaSource.of(video.path), effects = effects)
+  return Clip(MediaSource.ofPath(video.path), effects = effects)
 }
 
 internal suspend fun FilterFrames.alphaAt(

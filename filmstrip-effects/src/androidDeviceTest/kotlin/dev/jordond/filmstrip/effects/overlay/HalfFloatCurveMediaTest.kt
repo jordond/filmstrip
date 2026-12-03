@@ -41,7 +41,7 @@ class HalfFloatCurveMediaTest {
   fun aSixteenBitPictureDecodesIntoExtendedSrgbAndRastersOntoItsSamples() {
     val bitmap =
       ImageSource
-        .Bytes(PICTURE)
+        .ofOwnedBytes(PICTURE)
         .decode(context = null)
         .shouldNotBeNull()
         .bitmap
@@ -64,7 +64,7 @@ class HalfFloatCurveMediaTest {
     refusal.message.shouldNotBeNull() shouldContain "ICC parametric transfer function"
     val bitmap =
       ImageSource
-        .Bytes(PICTURE)
+        .ofOwnedBytes(PICTURE)
         .decode(context = null)
         .shouldNotBeNull()
         .bitmap
@@ -74,7 +74,7 @@ class HalfFloatCurveMediaTest {
   @Test
   fun aSixteenBitPictureDecodedIntoHalfFloatsKeepsItsDepth() {
     ImageSource
-      .Bytes(PICTURE)
+      .ofOwnedBytes(PICTURE)
       .decode(context = null)
       .shouldNotBeNull()
       .limits shouldBe emptyList()
@@ -84,7 +84,7 @@ class HalfFloatCurveMediaTest {
   fun aTenBitAvifDecodesIntoHalfFloatsThatHoldItsTenBits() {
     assumeTenBitAvifDecodes()
 
-    val picture = ImageSource.Bytes(TEN_BIT_AVIF).decode(context = null).shouldNotBeNull()
+    val picture = ImageSource.ofBytes(TEN_BIT_AVIF).decode(context = null).shouldNotBeNull()
     picture.bitmap.halfFloatCurve() shouldBe curveDecodedHere()
     picture.limits shouldBe emptyList()
     val codes = picture.bitmap.centreCodes()
@@ -140,9 +140,9 @@ class HalfFloatCurveMediaTest {
       BitmapFactory.decodeByteArray(TEN_BIT_AVIF, 0, TEN_BIT_AVIF.size).shouldBeNull()
     }
 
-    val picture = ImageSource.Bytes(TEN_BIT_AVIF).read(context = null).shouldBeInstanceOf<RefusedPicture>()
+    val picture = ImageSource.ofBytes(TEN_BIT_AVIF).read(context = null).shouldBeInstanceOf<RefusedPicture>()
     picture.reason shouldBe DecoderRefusal.AvifTenBitNoFrame.message
-    val overlay = ImageOverlay(ImageSource.Bytes(TEN_BIT_AVIF), Corner.TopStart, 0f, OVERLAY_SCALE)
+    val overlay = ImageOverlay(ImageSource.ofBytes(TEN_BIT_AVIF), Corner.TopStart, 0f, OVERLAY_SCALE)
     val resolution = with(BuiltInEffectResolver()) { overlay.toOverlay(picture, ATTRIBUTES, ANY_SIDE) }
     resolution.shouldBeInstanceOf<EffectResolution.Unsupported>().message shouldBe
       DecoderRefusal.AvifTenBitNoFrame.message
@@ -153,7 +153,7 @@ class HalfFloatCurveMediaTest {
     val displayP3 = ColorSpace.get(ColorSpace.Named.DISPLAY_P3)
     val p3 = Bitmap.createBitmap(SIDE.width, SIDE.height, Bitmap.Config.RGBA_F16, true, displayP3)
     assumeTrue("This Android makes a half float bitmap in ${p3.colorSpace}", p3.colorSpace == displayP3)
-    val overlay = ImageOverlay(ImageSource.Bytes(PICTURE), Corner.TopStart, 0f, OVERLAY_SCALE)
+    val overlay = ImageOverlay(ImageSource.ofBytes(PICTURE), Corner.TopStart, 0f, OVERLAY_SCALE)
     val picture = DecodedPicture(p3, color = null)
 
     val resolution = with(BuiltInEffectResolver()) { overlay.toOverlay(picture, ATTRIBUTES, ANY_SIDE) }
@@ -176,7 +176,7 @@ class HalfFloatCurveMediaTest {
     assertSdrCodes(linear)
     val extended =
       ImageSource
-        .Bytes(PICTURE)
+        .ofOwnedBytes(PICTURE)
         .decode(context = null)
         .shouldNotBeNull()
         .bitmap
@@ -222,7 +222,7 @@ class HalfFloatCurveMediaTest {
   ): String? {
     if (conversion.refused) return file.refusalMiss(what, conversion)
     checkNotNull(conversion)
-    val picture = ImageSource.Bytes(file).read(context = null)
+    val picture = ImageSource.ofBytes(file).read(context = null)
     if (picture !is DecodedPicture) return "$what came to $picture"
     if (picture.limits != conversion.limits) return "$what reported ${picture.limits}, not ${conversion.limits}"
     val codes = picture.bitmap.centreCodes()

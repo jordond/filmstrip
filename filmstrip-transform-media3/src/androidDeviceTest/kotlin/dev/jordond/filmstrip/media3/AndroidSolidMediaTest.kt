@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3
 
 import android.os.Build
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -50,7 +51,7 @@ class AndroidSolidMediaTest {
       val plan = probe.plan(edit, ExportSpec())
       plan.output.size shouldBe FIXED
       plan.path shouldBe ExportPath.Transcode
-      assertSolid(probe.written(edit, ExportSpec()), AuthoredColors.MID_GREEN, "the solid")
+      assertSolid(probe.written(edit, ExportSpec()), AuthoredColors.MID_GREEN.argb, "the solid")
     }
 
   @Test
@@ -62,7 +63,7 @@ class AndroidSolidMediaTest {
           clip(probe.fixture()) { trim(0.seconds, 1.seconds) }
         }
 
-      assertSolid(probe.written(edit, ExportSpec()), AuthoredColors.MID_GREY, "the leading solid")
+      assertSolid(probe.written(edit, ExportSpec()), AuthoredColors.MID_GREY.argb, "the leading solid")
     }
 
   @Test
@@ -130,7 +131,12 @@ class AndroidSolidMediaTest {
     val alphas = cells.map { (it.opacity * OPAQUE_ALPHA).roundToInt() }
     val edit =
       compositionOf {
-        cells.zip(alphas).forEach { (cell, alpha) -> solid((alpha shl ALPHA_SHIFT) or (cell.overlay and RGB), SLOT) }
+        cells.zip(alphas).forEach { (cell, alpha) ->
+          solid(
+            ArgbColor((alpha shl ALPHA_SHIFT) or (cell.overlay.argb and RGB)),
+            SLOT,
+          )
+        }
         clip(probe.fixture(if (transfer == HdrTransfer.Pq) HDR_CLIP else HLG_CLIP))
         fill(fill)
       }
@@ -196,8 +202,8 @@ class AndroidSolidMediaTest {
     val FIXED = Size(320, 240)
     const val CORNER = 0.02f
     val TOLERANCE = AuthoredColors.TOLERANCE.toInt()
-    val HALF_GREY = 0x80808080.toInt()
-    val BLACK = 0xFF000000.toInt()
+    val HALF_GREY = ArgbColor(0x80808080)
+    val BLACK = ArgbColor(0xFF000000)
     val QUARTER_GREY = 0xFF404040.toInt()
     val SLOT = 1.seconds
     const val OPAQUE_ALPHA = 255

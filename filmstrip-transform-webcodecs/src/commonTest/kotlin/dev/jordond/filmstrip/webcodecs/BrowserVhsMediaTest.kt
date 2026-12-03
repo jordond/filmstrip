@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -166,7 +167,7 @@ class BrowserVhsMediaTest : BrowserTapePictureFrames() {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
       val vhs = Vhs(intensity = MID)
       val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
-      val source = MediaSource.Bytes(clip)
+      val source = MediaSource.ofOwnedBytes(clip)
       val toneMap = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
       val frame = drawn(edit(Clip(source, effects = listOf(vhs))), toneMap)
@@ -239,7 +240,7 @@ class BrowserVhsMediaTest : BrowserTapePictureFrames() {
   fun aClipVhsDisplacesPictureIntoABarAndLeavesTheFillElsewhere() =
     runTest {
       val vhs = Vhs(intensity = MID)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
+      val square = MediaSource.ofOwnedBytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
       val frame = drawn(edit(Clip(square, effects = listOf(wide, vhs)), fill = Fill.Solid(SLATE_ARGB)))
       val picture = drawn(edit(Clip(square, effects = listOf(wide)), fill = Fill.Solid(SLATE_ARGB)))
@@ -276,7 +277,7 @@ class BrowserVhsMediaTest : BrowserTapePictureFrames() {
   fun aClipVhsLeavesABlurredFillsCanvasBarsBlackAndMovesPictureOverThem() =
     runTest {
       val vhs = Vhs(intensity = MID)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
+      val square = MediaSource.ofOwnedBytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
       val frame = drawn(edit(Clip(square, effects = listOf(wide, vhs)), fill = Fill.Blurred()))
       val picture = drawn(edit(Clip(square, effects = listOf(wide)), fill = Fill.Blurred()))
@@ -313,7 +314,7 @@ class BrowserVhsMediaTest : BrowserTapePictureFrames() {
   fun aClipFramePastThePagesTextureSideIsRefusedByName() =
     runTest {
       val wide =
-        MediaSource.Bytes(
+        MediaSource.ofOwnedBytes(
           makeClip(WIDE_CROP_WIDTH, WIDE_CROP_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY },
         )
       val fitted =
@@ -348,7 +349,7 @@ class BrowserVhsMediaTest : BrowserTapePictureFrames() {
     }
 
   private suspend fun greyClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -376,7 +377,7 @@ private const val HDR_HEIGHT = 96
 
 private val SNOWY = Vhs(tracking = Tracking.Rolling(BrowserTapePictureFrames.READ_TIME * 2, height = 0.3f, snow = MID))
 
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val BAR_ROW_OF_HEIGHT = 0.05
 private const val SWATCH_CODE = 0x20
 private const val SWATCH_ARGB = 0xFF202020.toInt()

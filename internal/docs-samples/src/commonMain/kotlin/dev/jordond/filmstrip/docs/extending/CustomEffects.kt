@@ -29,7 +29,7 @@ internal fun softFocusEdit(): Composition {
   // region use
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         effects { softFocus(radius = 0.01f) }
       }
     }

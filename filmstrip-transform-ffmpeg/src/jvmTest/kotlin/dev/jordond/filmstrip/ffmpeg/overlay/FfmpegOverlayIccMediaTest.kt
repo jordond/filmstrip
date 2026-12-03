@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg.overlay
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.SIXTEEN_BIT_MAX
 import dev.jordond.filmstrip.color.authoredHdrNits
@@ -110,7 +111,7 @@ class FfmpegOverlayIccMediaTest {
   fun `Display P3 orange on PQ lands outside the BT709 gamut by more than the bound`() {
     val picture = IccPictures.DISPLAY_P3
     val light = pictureLight(colorOf(picture), intArrayOf(picture.texel))
-    val bt709 = authoredHdrNits(pictureSrgbCodes(colorOf(picture), intArrayOf(picture.texel)).single())
+    val bt709 = authoredHdrNits(ArgbColor(pictureSrgbCodes(colorOf(picture), intArrayOf(picture.texel)).single()))
     val wide = hdrCodes(HdrTransfer.Pq, light.copyOf(3))
     val clipped = hdrCodes(HdrTransfer.Pq, bt709)
 
@@ -213,7 +214,7 @@ class FfmpegOverlayIccMediaTest {
       val overlay = ImageOverlay(ImageSource.ofBytes(picture.pngOf(OVERLAY_SIZE)), Corner.TopStart)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.of(fixture.landscape.absolutePath))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(fixture.landscape.absolutePath))))),
           effects = listOf(overlay),
         )
       val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()
@@ -263,12 +264,12 @@ class FfmpegOverlayIccMediaTest {
       withClue("the $what reached the SDR graph untouched") {
         auxImage(spec, null, reader).shouldBeInstanceOf<ImageSource.Bytes>()
       }
-    withClue("the $what reached the SDR graph still tagged") { pictureColor(drawn.bytes).shouldBeNull() }
-    val read = channelsOf(ImageIO.read(ByteArrayInputStream(drawn.bytes)).centre())
+    withClue("the $what reached the SDR graph still tagged") { pictureColor(drawn.toByteArray()).shouldBeNull() }
+    val read = channelsOf(ImageIO.read(ByteArrayInputStream(drawn.toByteArray())).centre())
     withClue("the $what on an SDR grade read $read, not $srgb") { read.isNear(srgb, tolerance).shouldBeTrue() }
 
     for (transfer in transfers) {
-      val mapped = auxImage(spec, transfer, reader).shouldBeInstanceOf<ImageSource.Bytes>().bytes
+      val mapped = auxImage(spec, transfer, reader).shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
       val graded = ImageIO.read(ByteArrayInputStream(mapped))
       val signal = transfer.signalFromNits(pictureLight(color, intArrayOf(stored)).copyOf(3))
       val expected = signal.map { (it.coerceIn(0f, 1f) * SIXTEEN_BIT_MAX).roundToInt() }

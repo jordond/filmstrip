@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.overlay
 
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.Attributes
@@ -42,6 +43,7 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(InternalFilmstripApi::class)
 class FfmpegAnimatedPictureSeamsMediaTest {
   private val root: File = createTempDirectory("filmstrip-animated-seams").toFile()
   private val counted = mutableMapOf<File, List<Long>>()
@@ -107,7 +109,7 @@ class FfmpegAnimatedPictureSeamsMediaTest {
       kotlinx.coroutines.runBlocking {
         resolver.prepare(
           compositionOf {
-            clip(MediaSource.of("clip.mp4"))
+            clip(MediaSource.ofPath("clip.mp4"))
             effects {
               add(a)
               add(b)
@@ -228,7 +230,7 @@ class FfmpegAnimatedPictureSeamsMediaTest {
     resolution
       .shouldBeInstanceOf<EffectResolution.Resolved>()
       .effect.fragment.auxInputs
-      .mapNotNull { (it.image as? ImageSource.Bytes)?.bytes }
+      .mapNotNull { (it.image as? ImageSource.Bytes)?.unsafeBytes() }
       .maxBy { it.size }
 
   private fun atlasOf(resolution: EffectResolution) = ImageIO.read(ByteArrayInputStream(opened(resolution)))

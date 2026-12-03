@@ -77,7 +77,7 @@ class AppleBitrateHardwareTest {
     runTest(timeout = TIMEOUT) {
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture("apple_export_long.mp4"))) {
+          clip(MediaSource.ofPath(fixture("apple_export_long.mp4"))) {
             trim(0.seconds, 6.seconds)
             effects { scale(1080) }
           }
@@ -98,7 +98,7 @@ class AppleBitrateHardwareTest {
           planned shouldBe
             resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, plan.output.size, plan.output.frameRate)
 
-          val finished = filmstrip.export(plan, MediaSink.of(output)).toList().last()
+          val finished = filmstrip.export(plan, MediaSink.ofPath(output)).toList().last()
           if (finished is ExportStatus.Failure) error(finished.error.message)
           finished.shouldBeInstanceOf<ExportStatus.Success>()
           planned.bitsPerSecond to videoDataRate(output)
@@ -116,7 +116,7 @@ class AppleBitrateHardwareTest {
     runTest(timeout = TIMEOUT) {
       for (asked in listOf(Bitrate.kbps(96), Bitrate.kbps(256))) {
         val composition =
-          compositionOf { clip(MediaSource.of(fixture("apple_export_long.mp4"))) { trim(0.seconds, 6.seconds) } }
+          compositionOf { clip(MediaSource.ofPath(fixture("apple_export_long.mp4"))) { trim(0.seconds, 6.seconds) } }
         val spec = ExportSpec(audioCodec = AudioCodec.Aac, audioBitrate = asked)
         val output = TestScratch.directory + "filmstrip-apple-audio-bitrate.mp4"
 
@@ -127,7 +127,7 @@ class AppleBitrateHardwareTest {
             val planned = plan.output.audioBitrate.shouldNotBeNull()
             planned shouldBe resolveAudioBitrate(spec, AudioCodec.Aac, format, null)
 
-            val finished = filmstrip.export(plan, MediaSink.of(output)).toList().last()
+            val finished = filmstrip.export(plan, MediaSink.ofPath(output)).toList().last()
             if (finished is ExportStatus.Failure) error(finished.error.message)
             planned.bitsPerSecond to dataRate(output, AVMediaTypeAudio)
           }

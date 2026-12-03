@@ -21,7 +21,7 @@ class OverlayPixelsTest {
 
   @Test
   fun writesAPngOfTheSizeAsked() {
-    val png = OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREEN)
+    val png = OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREEN.argb)
 
     png.copyOfRange(0, SIGNATURE.size) shouldBe SIGNATURE
     png.int32At(WIDTH_OFFSET) shouldBe SIZE.width
@@ -30,7 +30,7 @@ class OverlayPixelsTest {
 
   @Test
   fun storesTheAuthoredColorAsTheFirstPixel() {
-    val png = OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREEN)
+    val png = OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREEN.argb)
     val pixel = png.copyOfRange(FIRST_PIXEL_OFFSET, FIRST_PIXEL_OFFSET + 4).map { it.toInt() and 0xFF }
 
     pixel shouldBe AuthoredColors.channelsOf(AuthoredColors.MID_GREEN) + 0xFF
@@ -38,14 +38,14 @@ class OverlayPixelsTest {
 
   @Test
   fun closesOnTheStandardEndChunk() {
-    val png = OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREY)
+    val png = OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREY.argb)
 
     png.copyOfRange(png.size - IEND.size, png.size) shouldBe IEND
   }
 
   @Test
   fun splitsRowsOverOneStoredBlockAcrossSeveral() {
-    val png = OverlayPixels.pngOf(LARGE, AuthoredColors.MID_GREEN)
+    val png = OverlayPixels.pngOf(LARGE, AuthoredColors.MID_GREEN.argb)
     val rowBytes = (LARGE.width * 4 + 1) * LARGE.height
     val idatEnd = IDAT_DATA_OFFSET + png.int32At(IDAT_LENGTH_OFFSET)
     png.copyOfRange(IDAT_LENGTH_OFFSET + 4, IDAT_DATA_OFFSET) shouldBe "IDAT".encodeToByteArray()
@@ -70,7 +70,7 @@ class OverlayPixelsTest {
 
   @Test
   fun refusesAProfileShorterThanAnIccHeader() {
-    assertFailsWith<IllegalArgumentException> { OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREY, ByteArray(20)) }
+    assertFailsWith<IllegalArgumentException> { OverlayPixels.pngOf(SIZE, AuthoredColors.MID_GREY.argb, ByteArray(20)) }
   }
 
   private fun ByteArray.int16LittleEndianAt(offset: Int): Int =

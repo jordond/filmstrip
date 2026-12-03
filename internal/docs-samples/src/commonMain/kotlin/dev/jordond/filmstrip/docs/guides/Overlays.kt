@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.docs.guides
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
@@ -25,10 +26,10 @@ internal fun imageWatermark(): Composition {
   // region image
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
         imageOverlay(
-          image = ImageSource.of("/path/to/logo.png"),
+          image = ImageSource.ofPath("/path/to/logo.png"),
           corner = Corner.BottomEnd,
           scale = 0.15f,
           opacity = 0.8f,
@@ -43,11 +44,11 @@ internal fun placedSticker(): Composition {
   // region at
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
         imageOverlay(
-          image = ImageSource.of("/path/to/sticker.png"),
-          at = Anchor(0.3f, 0.7f),
+          image = ImageSource.ofPath("/path/to/sticker.png"),
+          center = Anchor(0.3f, 0.7f),
           scale = 0.25f,
         )
       }
@@ -60,16 +61,16 @@ internal fun caption(): Composition {
   // region text
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
         textOverlay(
           text = "Day one",
-          at = 2.seconds..6.seconds,
+          visibleDuring = 2.seconds..<6.seconds,
           style =
             TextStyle(
               fontSize = 0.05f,
               weight = FontWeight.Bold,
-              backgroundColor = 0x80000000.toInt(),
+              backgroundColor = ArgbColor(0x80000000),
             ),
           anchor = Anchor.TopCenter,
         )
@@ -83,11 +84,11 @@ internal fun fadedOverlay(): Composition {
   // region fade
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
         textOverlay(
           text = "Day one",
-          at = 2.seconds..6.seconds,
+          visibleDuring = 2.seconds..<6.seconds,
           animation = fade(inDuration = 500.milliseconds, outDuration = 1.seconds),
         )
       }
@@ -103,10 +104,10 @@ internal fun slidingOverlay(): Composition {
 
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
         imageOverlay(
-          image = ImageSource.of("/path/to/logo.png"),
+          image = ImageSource.ofPath("/path/to/logo.png"),
           corner = Corner.TopStart,
           animation = arrive,
         )
@@ -131,10 +132,10 @@ internal fun spinner(): Composition {
   // region sheet
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
         imageOverlay(
-          image = ImageSource.of("/path/to/spinner.png"),
+          image = ImageSource.ofPath("/path/to/spinner.png"),
           corner = Corner.TopEnd,
           scale = 0.1f,
           sheet = SpriteSheet(columns = 4, rows = 3, frameDuration = 80.milliseconds),
@@ -149,12 +150,12 @@ internal fun burst(): Composition {
   // region sheetOnce
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
         imageOverlay(
-          image = ImageSource.of("/path/to/burst.png"),
+          image = ImageSource.ofPath("/path/to/burst.png"),
           corner = Corner.BottomStart,
-          at = 2.seconds..5.seconds,
+          visibleDuring = 2.seconds..<5.seconds,
           sheet =
             SpriteSheet(
               columns = 4,
@@ -182,9 +183,9 @@ internal fun timedSheet(): Composition {
 
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
-        imageOverlay(image = ImageSource.of("/path/to/blink.png"), corner = Corner.TopStart, sheet = sheet)
+        imageOverlay(image = ImageSource.ofPath("/path/to/blink.png"), corner = Corner.TopStart, sheet = sheet)
       }
     }
   // endregion
@@ -195,13 +196,13 @@ internal fun sticker(): Composition {
   // region sticker
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       effects {
         imageOverlay(
-          image = ImageSource.of("/path/to/sticker.gif"),
+          image = ImageSource.ofPath("/path/to/sticker.gif"),
           corner = Corner.BottomEnd,
           scale = 0.25f,
-          at = 2.seconds..6.seconds,
+          visibleDuring = 2.seconds..<6.seconds,
         )
       }
     }

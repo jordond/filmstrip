@@ -384,8 +384,8 @@ class EngineVideoPlayerTest {
   }
 
   private companion object {
-    val FIRST: Composition = compositionOf { clip(MediaSource.of("/fixtures/first.mp4")) }
+    val FIRST: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/first.mp4")) }
 
-    val SECOND: Composition = compositionOf { clip(MediaSource.of("/fixtures/second.mp4")) }
+    val SECOND: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/second.mp4")) }
   }
 }

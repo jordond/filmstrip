@@ -39,8 +39,8 @@ internal fun rasterizeText(
   val size = Size(wide.toInt(), tall.toInt())
 
   return try {
-    val glyphs = textCoverage(size, style.color) { draw -> block.drawOn(draw, padding.toFloat(), style.alignment) }
-    val samples = platedSamples(glyphs, style.color, style.backgroundColor)
+    val glyphs = textCoverage(size, style.color.argb) { draw -> block.drawOn(draw, padding.toFloat(), style.alignment) }
+    val samples = platedSamples(glyphs, style.color.argb, style.backgroundColor?.argb)
     TextRaster.Drawn(StoredPicture(StoredSamples.Rgba16(samples), size, color = null))
   } catch (_: OutOfMemoryError) {
     TextRaster.Refused(textAllocationFailed(size.width, size.height))

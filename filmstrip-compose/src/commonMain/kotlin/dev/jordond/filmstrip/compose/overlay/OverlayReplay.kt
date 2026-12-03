@@ -54,8 +54,8 @@ internal suspend fun Captured.toImageOverlay(
 ): ImageOverlay {
   val png = withContext(Dispatchers.Default) { bitmap.encodePng() }
   return ImageOverlay(
-    image = ImageSource.ofBytes(png),
-    position = OverlayPosition.At(bounds.center),
+    image = ImageSource.ofOwnedBytes(png),
+    position = OverlayPosition.Centered(bounds.center),
     scale = bounds.raster.width.toFloat() / output.width,
     opacity = opacity,
     visibleDuring = visibleDuring,

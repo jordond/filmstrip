@@ -40,7 +40,7 @@ class KotlinxIoTest {
 
     val source = buffer.readMediaSource(FormatHint.Mp4).shouldBeInstanceOf<MediaSource.Bytes>()
 
-    source.bytes shouldBe BYTES
+    source.toByteArray() shouldBe BYTES
     source.hint shouldBe FormatHint.Mp4
     buffer.exhausted() shouldBe true
   }
@@ -58,7 +58,7 @@ class KotlinxIoTest {
   fun aSourceIsDrainedAsAnImage() {
     val buffer = Buffer().apply { writeString(TEXT) }
 
-    buffer.readImageSource().shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe TEXT.encodeToByteArray()
+    buffer.readImageSource().shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe TEXT.encodeToByteArray()
     buffer.exhausted() shouldBe true
   }
 

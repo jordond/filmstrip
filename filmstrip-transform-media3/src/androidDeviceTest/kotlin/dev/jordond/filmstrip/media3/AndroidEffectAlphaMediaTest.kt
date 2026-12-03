@@ -5,6 +5,7 @@ import android.opengl.GLES20
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -162,7 +163,7 @@ class AndroidEffectAlphaMediaTest {
   private suspend fun flatClip(): MediaSource {
     val file = File(probe.context.cacheDir, "alpha-flat.mp4")
     if (!file.exists()) probe.writeBarsClip(file, SOURCE.width, SOURCE.height, listOf(floatArrayOf(0.7f, 0.5f, 0.3f)))
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private suspend fun halvesClip(): MediaSource {
@@ -177,14 +178,14 @@ class AndroidEffectAlphaMediaTest {
         listOf(floatArrayOf(light, light, light), floatArrayOf(dark, dark, dark)),
       )
     }
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private companion object {
     val SOURCE = Size(640, 360)
 
     val SQUARE = AspectRatio(1, 1)
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     const val FULL = 255f
     const val HALF = 0.5
     const val QUARTER = 0.25

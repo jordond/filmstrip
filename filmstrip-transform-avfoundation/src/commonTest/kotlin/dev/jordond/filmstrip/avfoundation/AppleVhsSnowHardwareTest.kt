@@ -63,7 +63,7 @@ class AppleVhsSnowHardwareTest {
     val matrix = AVVideoYCbCrMatrix_ITU_R_709_2.orEmpty()
     withContext(Dispatchers.Default) { writeTaggedBars(source, SNOW_FRAMES, primaries, matrix, SD_FLAT) }
     val picture = codeFramesOf(source, 1).single().at(CENTRE, CENTRE)
-    val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(source))))), listOf(SNOWY))
+    val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source))))), listOf(SNOWY))
     val frame = withContext(Dispatchers.Default) { renderedFrameOf(graphOf(edit, spec), SNOW_READ_FRAME) }
     val tick = TapePictureSignal.tickAt(SNOW_READ_FRAME / FRAME_RATE)
     val row = TapePictureSignal.virtualRow(frame.height / 2, frame.height)

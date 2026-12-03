@@ -106,7 +106,7 @@ class ToneMapKernelHardwareTest {
   @Test
   fun `a device without kernels refuses the tone map by name and keeps the grade`() =
     runTest {
-      val clip = compositionOf { clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) }
+      val clip = compositionOf { clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) }
       val components = ComponentRegistry.Builder().build()
       val prober = chainedProber(components)
       val engine =

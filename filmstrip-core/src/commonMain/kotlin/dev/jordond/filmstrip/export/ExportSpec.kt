@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.export
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
@@ -44,6 +45,7 @@ import kotlin.time.Duration
  * neither applies to one nor blocks it. Positive when set.
  * @throws IllegalArgumentException when [heightPx], [audioBitrate] or [keyFrameInterval] is set to zero or less.
  */
+@Immutable
 @Poko
 public class ExportSpec(
   public val heightPx: Int? = null,

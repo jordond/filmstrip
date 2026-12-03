@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -171,7 +172,7 @@ class AppleCrtHardwareTest {
     withContext(
       Dispatchers.Default,
     ) { writeTaggedBars(path, FRAMES, primaries, matrix, listOf(Triple(BRIGHT, BRIGHT, BRIGHT))) }
-    return MediaSource.of(path)
+    return MediaSource.ofPath(path)
   }
 
   private suspend fun export(
@@ -181,7 +182,7 @@ class AppleCrtHardwareTest {
     val path = TestScratch.directory + "filmstrip-crt-$name.mp4"
     remove(path)
     val status =
-      withContext(Dispatchers.Default) { filmstrip.export(edit, ExportSpec(), MediaSink.of(path)).toList().last() }
+      withContext(Dispatchers.Default) { filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(path)).toList().last() }
     status.shouldBeInstanceOf<ExportStatus.Success>()
     return path
   }
@@ -198,7 +199,7 @@ class AppleCrtHardwareTest {
     const val CENTRE = 0.5f
     const val READ_FY = 0.15f
     const val BAR_FX = 0.1f
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
     const val BRIGHT = 180
 
     const val SOURCE_WIDTH = 640

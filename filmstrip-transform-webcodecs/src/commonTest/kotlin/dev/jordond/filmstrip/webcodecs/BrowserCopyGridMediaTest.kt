@@ -95,7 +95,7 @@ class BrowserCopyGridMediaTest {
   @Test
   fun aPacketReadPastItsCapIsRefused() =
     runTest {
-      val reader = SourceReader.of(MediaSource.Bytes(reorderedClip())) ?: error("the reordered clip did not open")
+      val reader = SourceReader.of(MediaSource.ofBytes(reorderedClip())) ?: error("the reordered clip did not open")
       try {
         val track = reader.videoTrack() ?: error("the reordered clip has no video track")
 
@@ -111,7 +111,7 @@ class BrowserCopyGridMediaTest {
     }
 
   private suspend fun copiedWindow(end: Duration): CopiedWindow {
-    val source = MediaSource.Bytes(reorderedClip())
+    val source = MediaSource.ofBytes(reorderedClip())
     val composition = compositionOf { clip(source) { trim(TimeRange.of(Duration.ZERO, end)) } }
     val negotiated = engine.resolve(composition, ExportSpec()).shouldBeInstanceOf<ResolveResult.Resolved>().composition
     val plan =
@@ -155,7 +155,7 @@ class BrowserCopyGridMediaTest {
 
   private suspend fun reorderedClip(): ByteArray {
     val plain = makeClip(frames = DECODE_ORDER.size, frameRate = FrameRate.of(FRAME_RATE))
-    val reader = SourceReader.of(MediaSource.Bytes(plain)) ?: error("the plain clip did not open")
+    val reader = SourceReader.of(MediaSource.ofBytes(plain)) ?: error("the plain clip did not open")
     try {
       val track = reader.videoTrack() ?: error("the plain clip has no video track")
       val target = BufferTarget()

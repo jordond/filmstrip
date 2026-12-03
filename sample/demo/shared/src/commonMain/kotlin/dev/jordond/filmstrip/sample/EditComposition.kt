@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
-import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.compositionOf
@@ -51,7 +50,7 @@ import dev.jordond.filmstrip.effects.overlay.SpriteSheet
 import dev.jordond.filmstrip.effects.overlay.imageOverlay
 import dev.jordond.filmstrip.effects.overlay.nearestCornerInset
 import dev.jordond.filmstrip.effects.overlay.textOverlay
-import dev.jordond.filmstrip.effects.spatial.blur
+import dev.jordond.filmstrip.effects.spatial.gaussianBlur
 import dev.jordond.filmstrip.effects.spatial.vignette
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.AspectRatio
@@ -116,20 +115,20 @@ private fun EditState.composition(
   tracks: List<Track> = emptyList(),
 ): Composition =
   compositionOf {
-    clips.forEach { addClip(it) }
-    tracks.forEach { addTrack(it) }
+    clips.forEach { clip(it) }
+    tracks.forEach { track(it) }
     if (cropped) frame(outputFrame)
 
     if (tapeAudioEnabled) {
       audioEffects {
         tapeAudio {
-          tape = tapeAudioStock
-          intensity = tapeAudioIntensity
-          hiss = tapeAudioHiss
-          bandLimit = tapeAudioBandLimit
-          wow = Wobble(tapeAudioWow)
-          flutter = Wobble(tapeAudioFlutter)
-          mono = tapeAudioMono
+          tape(tapeAudioStock)
+          intensity(tapeAudioIntensity)
+          hiss(tapeAudioHiss)
+          bandLimit(tapeAudioBandLimit)
+          wow(Wobble(tapeAudioWow))
+          flutter(Wobble(tapeAudioFlutter))
+          mono(tapeAudioMono)
         }
       }
     }
@@ -145,26 +144,26 @@ private fun EditState.composition(
 
       if (scaleEnabled) scale(scaleHeight, scaleFit)
       addAll(grade.effects)
-      if (blur != 0f) blur(blur)
+      if (blur != 0f) gaussianBlur(blur)
       if (vignette != 0f) vignette(vignette, vignetteRadius, vignetteSoftness)
       val burned = camcorderDisplay.shown && camcorderDisplay.burned
       if (tapeEnabled) {
         when (val stock = tapeStock) {
           is TapeSpeed -> {
             vhs {
-              tape = stock
+              tape(stock)
               tapeLook(this@composition, burned)
             }
           }
           is BetaSpeed -> {
             betamax {
-              tape = stock
+              tape(stock)
               tapeLook(this@composition, burned)
             }
           }
           is Hi8Speed -> {
             hi8 {
-              tape = stock
+              tape(stock)
               tapeLook(this@composition, burned)
             }
           }
@@ -229,15 +228,14 @@ private fun TapeLookBuilder.tapeLook(
   burned: Boolean,
 ) = with(edit) {
   if (burned) camcorder(camcorderDisplay.elements(tapeStock))
-  intensity = tapeIntensity
-  clock = tapeClock
+  intensity(tapeIntensity)
+  clock(tapeClock)
   if (tapeSettleEnabled) settle(tapeSettleFrom, tapeSettleSeconds.asSeconds())
-  tracking =
-    when (tapeTracking) {
-      TapeTrackingMode.Events -> events { snow = tapeSnow }
-      TapeTrackingMode.Rolling -> rolling { snow = tapeSnow }
-      TapeTrackingMode.Off -> Tracking.Off
-    }
+  when (tapeTracking) {
+    TapeTrackingMode.Events -> events { snow(tapeSnow) }
+    TapeTrackingMode.Rolling -> rolling { snow(tapeSnow) }
+    TapeTrackingMode.Off -> tracking(Tracking.Off)
+  }
 }
 
 private val SAMPLE_LUT: CubeLut by lazy { CubeLut.parse(TEAL_AND_ORANGE_CUBE) }

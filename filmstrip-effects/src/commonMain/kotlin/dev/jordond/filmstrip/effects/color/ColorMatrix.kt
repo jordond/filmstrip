@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.color
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.color.hlgSignalFromSdrSignal
@@ -51,6 +52,7 @@ import kotlin.math.abs
  * @property bBias What is added to output blue.
  * @throws IllegalArgumentException when any entry is not a finite number.
  */
+@Immutable
 @Poko
 public class ColorMatrix(
   public val rr: Float = 1f,

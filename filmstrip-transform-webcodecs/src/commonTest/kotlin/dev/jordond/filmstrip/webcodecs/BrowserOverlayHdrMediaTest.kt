@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.sdrSignalFromNits
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -127,13 +128,13 @@ class BrowserOverlayHdrMediaTest {
     }
   }
 
-  private suspend fun assertPreviewsTheRule(grids: Map<Int, List<Placed>>) {
+  private suspend fun assertPreviewsTheRule(grids: Map<ArgbColor, List<Placed>>) {
     HdrTransfer.entries.forEach { transfer ->
       grids.forEach { (background, overlays) -> assertPreviewed(transfer, background, overlays) }
     }
   }
 
-  private suspend fun assertLandsOnTheRule(grids: Map<Int, List<Placed>>) {
+  private suspend fun assertLandsOnTheRule(grids: Map<ArgbColor, List<Placed>>) {
     val misses =
       HdrTransfer.entries.flatMap { transfer ->
         grids.flatMap { (background, overlays) -> missesOf(transfer, background, overlays).map { "$transfer $it" } }
@@ -144,7 +145,7 @@ class BrowserOverlayHdrMediaTest {
 
   private suspend fun missesOf(
     transfer: HdrTransfer,
-    background: Int,
+    background: ArgbColor,
     overlays: List<Placed>,
   ): List<String> {
     val composition = compositionOf(transfer, background, overlays.map { it.spec })
@@ -165,7 +166,7 @@ class BrowserOverlayHdrMediaTest {
 
   private suspend fun assertPreviewed(
     transfer: HdrTransfer,
-    background: Int,
+    background: ArgbColor,
     overlays: List<Placed>,
   ) {
     val composition = compositionOf(transfer, background, overlays.map { it.spec })
@@ -222,7 +223,7 @@ class BrowserOverlayHdrMediaTest {
 
   private suspend fun compositionOf(
     transfer: HdrTransfer,
-    background: Int,
+    background: ArgbColor,
     overlays: List<EffectSpec>,
   ): Composition {
     val clip =
@@ -236,7 +237,7 @@ class BrowserOverlayHdrMediaTest {
         PICTURE
       }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))), start = LATE_START)),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))), start = LATE_START)),
       effects = overlays,
       audio = AudioSpec.Remove,
       fill = Fill.Solid(background),
@@ -283,15 +284,16 @@ class BrowserOverlayHdrMediaTest {
 
   private fun IntArray.missFrom(other: IntArray): Int = indices.maxOf { abs(this[it] - other[it]) }
 
-  private fun nameOf(cell: HdrOverlayCells.Cell): String =
-    "${cell.overlay.toUInt().toString(HEX)} at ${cell.opacity} over ${cell.background.toUInt().toString(HEX)}"
+  private fun nameOf(cell: HdrOverlayCells.Cell): String = "${cell.overlay} at ${cell.opacity} over ${cell.background}"
 
   private class Placed(
     val spec: EffectSpec,
     val cell: HdrOverlayCells.Cell,
   )
 
-  private fun grids(at: (color: Int, opacity: Float, column: Int, row: Int) -> EffectSpec): Map<Int, List<Placed>> =
+  private fun grids(
+    at: (color: ArgbColor, opacity: Float, column: Int, row: Int) -> EffectSpec,
+  ): Map<ArgbColor, List<Placed>> =
     HdrOverlayCells.CELLS.groupBy { it.background }.mapValues { (_, cells) ->
       val colors = cells.map { it.overlay }.distinct()
       val opacities = cells.map { it.opacity }.distinct()
@@ -305,14 +307,14 @@ class BrowserOverlayHdrMediaTest {
     }
 
   private fun imageAt(
-    color: Int,
+    color: ArgbColor,
     opacity: Float,
     column: Int,
     row: Int,
   ): EffectSpec {
     val offset = OverlayFrame(offset = OverlayOffset(column * CELL_WIDTH, row * CELL_HEIGHT))
     return ImageOverlay(
-      ImageSource.ofBytes(OverlayPixels.pngOf(PNG, color)),
+      ImageSource.ofBytes(OverlayPixels.pngOf(PNG, color.argb)),
       Corner.TopStart,
       margin = CELL_MARGIN,
       scale = IMAGE_SCALE,
@@ -322,12 +324,12 @@ class BrowserOverlayHdrMediaTest {
   }
 
   private fun animatedAt(
-    color: Int,
+    color: ArgbColor,
     opacity: Float,
     column: Int,
     row: Int,
   ): EffectSpec {
-    val tile = AnimatedPictures.Tiles.solid(PNG.width, PNG.height, color)
+    val tile = AnimatedPictures.Tiles.solid(PNG.width, PNG.height, color.argb)
     val bytes = AnimatedApngs.bytes(PNG, listOf(Op(0, 0, tile), Op(0, 0, tile)))
     val offset = OverlayFrame(offset = OverlayOffset(column * CELL_WIDTH, row * CELL_HEIGHT))
     return ImageOverlay(
@@ -341,7 +343,7 @@ class BrowserOverlayHdrMediaTest {
   }
 
   private fun textAt(
-    color: Int,
+    color: ArgbColor,
     opacity: Float,
     column: Int,
     row: Int,
@@ -389,7 +391,6 @@ class BrowserOverlayHdrMediaTest {
 
     const val PREVIEW_TOLERANCE = 0
 
-    const val HEX = 16
     const val MAX_CODE = 255f
     const val RGBA_CHANNELS = 4
     const val BYTE_MASK = 0xFF

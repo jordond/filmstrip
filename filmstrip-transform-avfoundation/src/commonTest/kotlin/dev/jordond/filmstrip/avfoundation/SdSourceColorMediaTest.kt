@@ -109,10 +109,10 @@ class SdSourceColorMediaTest {
       withContext(Dispatchers.Default) {
         writeTaggedBars(path, FRAMES, AVVideoColorPrimaries_SMPTE_C.orEmpty(), AVVideoYCbCrMatrix_ITU_R_601_4.orEmpty())
       }
-      val still = ImageSource.of(photoFixture("filmstrip-sd-source-still", Size(640, 360), Triple(170, 120, 90)))
+      val still = ImageSource.ofPath(photoFixture("filmstrip-sd-source-still", Size(640, 360), Triple(170, 120, 90)))
       val composition =
         compositionOf {
-          clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
           image(still, CLIP)
         }
       val chain = graphOf(composition).chain.shouldNotBeNull()
@@ -146,9 +146,9 @@ class SdSourceColorMediaTest {
   private suspend fun assertReadsOnce(path: String): SdSourceColor? {
     val composition =
       compositionOf {
-        clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
-        clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
-        clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
       }
     var reads = 0
     val assets =

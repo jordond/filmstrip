@@ -57,7 +57,7 @@ internal fun downloadSink(
   defaultExtension: String?,
 ): MediaSink =
   if (defaultExtension.isNullOrBlank()) {
-    MediaSink.of(suggestedName)
+    MediaSink.ofPath(suggestedName)
   } else {
-    MediaSink.of("$suggestedName.$defaultExtension")
+    MediaSink.ofPath("$suggestedName.$defaultExtension")
   }

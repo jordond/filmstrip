@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.contract
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.FrameRate

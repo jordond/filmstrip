@@ -32,7 +32,7 @@ class FfmpegUntimedCopyMediaTest {
 
       val avi = untimedSource()
       val output = File.createTempFile("filmstrip-untimed-copy", ".mp4").also { it.delete() }
-      val source = MediaSource.of(avi.absolutePath)
+      val source = MediaSource.ofPath(avi.absolutePath)
       val composition = compositionOf { clip(source) { trim(TimeRange.of(Duration.ZERO, END)) } }
 
       val negotiated =

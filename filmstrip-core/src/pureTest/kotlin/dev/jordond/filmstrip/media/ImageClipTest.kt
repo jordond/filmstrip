@@ -12,8 +12,8 @@ import kotlin.time.Duration.Companion.seconds
 class ImageClipTest {
   @Test
   fun anImageSourceHoldingTheSameStillAndTheSameLengthIsEqual() {
-    val a = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 5.seconds)
-    val b = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 5.seconds)
+    val a = MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 5.seconds)
+    val b = MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 5.seconds)
 
     b shouldBe a
     b.hashCode() shouldBe a.hashCode()
@@ -21,15 +21,15 @@ class ImageClipTest {
 
   @Test
   fun twoLengthsOfTheSameStillAreTwoSources() {
-    val short = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 2.seconds)
-    val long = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 5.seconds)
+    val short = MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 2.seconds)
+    val long = MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 5.seconds)
 
     setOf<MediaSource>(short, long).size shouldBe 2
   }
 
   @Test
   fun anUntrimmedImageClipIsAsLongAsItsSourceSaysWithoutProbing() {
-    val clip = Clip(MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 5.seconds))
+    val clip = Clip(MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 5.seconds))
 
     clip.duration shouldBe 5.seconds
   }
@@ -38,7 +38,7 @@ class ImageClipTest {
   fun aTrimOnAnImageClipWins() {
     val clip =
       Clip(
-        source = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 5.seconds),
+        source = MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 5.seconds),
         trim = TimeRange(1.seconds, 3.seconds),
       )
 
@@ -49,7 +49,7 @@ class ImageClipTest {
   fun anOpenEndedTrimOnAnImageClipRunsToTheEndOfWhatItHolds() {
     val clip =
       Clip(
-        source = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 5.seconds),
+        source = MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 5.seconds),
         trim = TimeRange.from(1.seconds),
       )
 
@@ -60,7 +60,7 @@ class ImageClipTest {
   fun aTrimReachingPastAnImageClipStopsWhereTheStillDoes() {
     val clip =
       Clip(
-        source = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 5.seconds),
+        source = MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 5.seconds),
         trim = TimeRange(1.seconds, 9.seconds),
       )
 
@@ -69,7 +69,7 @@ class ImageClipTest {
 
   @Test
   fun anUntrimmedVideoClipStillNeedsAProbe() {
-    val clip = Clip(MediaSource.of("/clips/a.mp4"))
+    val clip = Clip(MediaSource.ofPath("/clips/a.mp4"))
 
     clip.duration.shouldBeNull()
   }
@@ -78,8 +78,8 @@ class ImageClipTest {
   fun anAllImageCompositionKnowsHowLongItRunsBeforeAnythingIsProbed() {
     val edit =
       compositionOf {
-        image(ImageSource.of("/photos/one.jpg"), 3.seconds)
-        image(ImageSource.of("/photos/two.jpg"), 4.seconds)
+        image(ImageSource.ofPath("/photos/one.jpg"), 3.seconds)
+        image(ImageSource.ofPath("/photos/two.jpg"), 4.seconds)
       }
 
     edit.duration shouldBe 7.seconds
@@ -87,17 +87,17 @@ class ImageClipTest {
 
   @Test
   fun theCompositionBuilderWritesAnImageSourceOntoThePrimaryTrack() {
-    val edit = compositionOf { image(ImageSource.of("/photos/one.jpg"), 3.seconds) }
+    val edit = compositionOf { image(ImageSource.ofPath("/photos/one.jpg"), 3.seconds) }
 
     val source = edit.clips.single().source
-    source shouldBe MediaSource.Image(ImageSource.of("/photos/one.jpg"), 3.seconds)
+    source shouldBe MediaSource.Image(ImageSource.ofPath("/photos/one.jpg"), 3.seconds)
   }
 
   @Test
   fun theImageBuilderTakesTheSameClipBlockEveryOtherClipTakes() {
     val edit =
       compositionOf {
-        image(ImageSource.of("/photos/one.jpg"), 5.seconds) { trim(1.seconds, 3.seconds) }
+        image(ImageSource.ofPath("/photos/one.jpg"), 5.seconds) { trim(1.seconds, 3.seconds) }
       }
 
     val clip = edit.clips.single()
@@ -109,8 +109,8 @@ class ImageClipTest {
   fun theTrackBuilderWritesAnImageSourceOntoItsOwnTrack() {
     val edit =
       compositionOf {
-        clip(MediaSource.of("/clips/a.mp4"))
-        track(TrackContent.Video) { image(ImageSource.of("/photos/logo.png"), 2.seconds) }
+        clip(MediaSource.ofPath("/clips/a.mp4"))
+        track(TrackContent.Video) { image(ImageSource.ofPath("/photos/logo.png"), 2.seconds) }
       }
 
     val overlay =
@@ -118,13 +118,13 @@ class ImageClipTest {
         .last()
         .clips
         .single()
-    overlay.source shouldBe MediaSource.Image(ImageSource.of("/photos/logo.png"), 2.seconds)
+    overlay.source shouldBe MediaSource.Image(ImageSource.ofPath("/photos/logo.png"), 2.seconds)
     overlay.duration shouldBe 2.seconds
   }
 
   @Test
   fun anImageSourceDescribesItselfByTheStillItNames() {
-    val path = MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 5.seconds)
+    val path = MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 5.seconds)
     val bytes = MediaSource.Image(ImageSource.ofBytes(byteArrayOf(1, 2, 3)), 5.seconds)
 
     path.describe() shouldBe "/photos/beach.jpg"

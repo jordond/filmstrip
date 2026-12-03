@@ -24,7 +24,7 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
   @Test
   fun aRelaxedSeekLandsOnASyncSampleThatSitsOnAWholeSecond() =
     runTest {
-      val preview = previewOf(compositionOf(MediaSource.Bytes(secondKeyFrameClip())))
+      val preview = previewOf(compositionOf(MediaSource.ofBytes(secondKeyFrameClip())))
 
       try {
         val opening = frameTime(FRAME_RATE)
@@ -39,7 +39,7 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
   @Test
   fun aRelaxedSeekLandsOnTheSlotTheGridPutsItsSyncSampleOn() =
     runTest {
-      val trimmed = Clip(MediaSource.Bytes(secondKeyFrameClip()), trim = TimeRange.from(OFF_FRAME_TRIM))
+      val trimmed = Clip(MediaSource.ofBytes(secondKeyFrameClip()), trim = TimeRange.from(OFF_FRAME_TRIM))
       val preview = previewOf(Composition(tracks = listOf(Track(listOf(trimmed))), audio = AudioSpec.Remove))
 
       try {
@@ -62,10 +62,10 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
   @Test
   fun aRelaxedSeekIntoAClipTrimmedPastItsSyncSampleStaysInThatClip() =
     runTest {
-      val trimmed = Clip(MediaSource.Bytes(secondKeyFrameClip()), trim = TimeRange.from(frameTime(MID_GOP_FRAME)))
+      val trimmed = Clip(MediaSource.ofBytes(secondKeyFrameClip()), trim = TimeRange.from(frameTime(MID_GOP_FRAME)))
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(rampClip())), trimmed))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(rampClip())), trimmed))),
           audio = AudioSpec.Remove,
         )
       val preview = previewOf(composition)
@@ -166,7 +166,7 @@ class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
   @Test
   fun aRelaxedSeekAtASpeedLandsWhereTheSyncSamplePlays() =
     runTest {
-      val source = MediaSource.Bytes(secondKeyFrameClip())
+      val source = MediaSource.ofBytes(secondKeyFrameClip())
       val speed = 1.2
       val composition =
         Composition(tracks = listOf(Track(listOf(Clip(source, speed = speed)))), audio = AudioSpec.Remove)

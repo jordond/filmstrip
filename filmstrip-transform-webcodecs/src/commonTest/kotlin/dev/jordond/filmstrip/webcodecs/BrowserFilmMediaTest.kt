@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -206,7 +207,7 @@ class BrowserFilmMediaTest {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
       val film = Film(grain = MID, halation = 0f)
       val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
-      val source = MediaSource.Bytes(clip)
+      val source = MediaSource.ofOwnedBytes(clip)
       val toneMap = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
       val frame = drawn(edit(Clip(source, effects = listOf(film))), toneMap)
@@ -261,7 +262,10 @@ class BrowserFilmMediaTest {
   fun aClipFilmLeavesACanvasBarClearOverTheFill() =
     runTest {
       val film = Film(grain = 1f, halation = 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
+      val square =
+        MediaSource.ofOwnedBytes(
+          makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT },
+        )
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, film)), fill = Fill.Solid(SLATE_ARGB)))
@@ -282,7 +286,10 @@ class BrowserFilmMediaTest {
   fun aClipFilmLeavesABlurredFillsCanvasBarsBlack() =
     runTest {
       val film = Film(grain = 1f, halation = 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
+      val square =
+        MediaSource.ofOwnedBytes(
+          makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT },
+        )
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, film)), fill = Fill.Blurred()))
@@ -377,15 +384,15 @@ class BrowserFilmMediaTest {
     width: Int = WIDTH,
     height: Int = HEIGHT,
   ): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
     )
 
   private suspend fun greyClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
   private suspend fun brightClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -457,8 +464,8 @@ private val TICK: Int = FilmSignal.grainTickAt(READ_TIME.toDouble(DurationUnit.S
 private const val COLUMN_READS = 9
 private const val EDGE_READS = 8
 private const val EDGE_READ_STEP = 2
-private const val BLACK_ARGB = 0xFF000000.toInt()
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val BAR_ROW_OF_HEIGHT = 0.05
 private const val SWATCH_CODE = 0x20
 private const val SWATCH_ARGB = 0xFF202020.toInt()

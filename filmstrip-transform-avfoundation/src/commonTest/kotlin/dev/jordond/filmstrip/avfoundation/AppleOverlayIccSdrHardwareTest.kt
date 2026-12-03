@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.pictureSrgbCodes
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.crop
@@ -43,14 +44,14 @@ class AppleOverlayIccSdrHardwareTest : AppleOverlayIccCase() {
         val output = TestScratch.directory + "filmstrip-apple-icc-$index.mp4"
         val composition =
           compositionOf {
-            clip(MediaSource.of(portrait)) { trim(Duration.ZERO, CLIP) }
+            clip(MediaSource.ofPath(portrait)) { trim(Duration.ZERO, CLIP) }
             fill(Fill.Solid(AuthoredColors.MID_GREY))
             effects {
               crop(AspectRatio.Landscape, Fit.Contain)
               badges.forEach { add(it) }
             }
           }
-        val statuses = withContext(Dispatchers.Default) { filmstrip.export(composition, SDR, MediaSink.of(output)) }
+        val statuses = withContext(Dispatchers.Default) { filmstrip.export(composition, SDR, MediaSink.ofPath(output)) }
         val finished = statuses.toList().last()
         pictures.forEach { it.removeFile() }
         if (finished is ExportStatus.Failure) error("the sdr export failed: ${finished.error.message}")
@@ -109,7 +110,7 @@ class AppleOverlayIccSdrHardwareTest : AppleOverlayIccCase() {
     }
 
     val p3Red = PICTURES.single { it.name == P3_RED_NAME }.hdrCodes(HdrTransfer.Pq).single()
-    val srgbRed = HdrOverlayCells.Cell(RED, BAR, 1f).codes(HdrTransfer.Pq)
+    val srgbRed = HdrOverlayCells.Cell(ArgbColor(RED), BAR, 1f).codes(HdrTransfer.Pq)
     withClue("Display P3 red asks for $p3Red on PQ, too close to sRGB red's ${srgbRed.toList()}") {
       p3Red.indices.any { abs(p3Red[it] - srgbRed[it]) > 2 * FILL_CODE_TOLERANCE }.shouldBeTrue()
     }

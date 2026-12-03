@@ -29,7 +29,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
 class AvLadderTest {
-  private val source = MediaSource.of("/fixtures/ladder-clip.mov")
+  private val source = MediaSource.ofPath("/fixtures/ladder-clip.mov")
 
   @Test
   fun `auto walks this backend's own ladder to the encoder the device actually has`() {

@@ -3,6 +3,7 @@
 package dev.jordond.filmstrip.sample
 
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.EnvelopeAnchor
@@ -456,11 +457,11 @@ class SequenceTest {
   }
 
   private companion object {
-    val FIRST = MediaSource.of("/tmp/first.mp4")
-    val SECOND = MediaSource.of("/tmp/second.mp4")
-    val THIRD = MediaSource.of("/tmp/third.mp4")
-    val PICTURE = ImageSource.of("/tmp/picture.png")
+    val FIRST = MediaSource.ofPath("/tmp/first.mp4")
+    val SECOND = MediaSource.ofPath("/tmp/second.mp4")
+    val THIRD = MediaSource.ofPath("/tmp/third.mp4")
+    val PICTURE = ImageSource.ofPath("/tmp/picture.png")
     val CENTRE_HALF = NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f)
-    const val CARD = 0xFF1A1A21.toInt()
+    val CARD = ArgbColor(0xFF1A1A21)
   }
 }

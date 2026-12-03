@@ -27,10 +27,10 @@ internal fun effectScopes(): Composition {
   // region scopes
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/intro.mp4")) {
+      clip(MediaSource.ofPath("/path/to/intro.mp4")) {
         effects { brightness(1.2f) }
       }
-      clip(MediaSource.of("/path/to/main.mp4")) {
+      clip(MediaSource.ofPath("/path/to/main.mp4")) {
         effects { grayscale() }
       }
       effects { crop(AspectRatio.Square) }
@@ -43,7 +43,7 @@ internal fun geometryEffects(): Composition {
   // region geometry
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         effects {
           rotate(90)
           flip(FlipAxis.Horizontal)
@@ -60,7 +60,7 @@ internal fun cropRect(): Composition {
   // region crop-rect
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         effects { crop(NormalizedRect(left = 0.1f, top = 0.1f, right = 0.9f, bottom = 0.9f)) }
       }
     }
@@ -72,8 +72,8 @@ internal fun fixedFrame(): Composition {
   // region output-frame
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/portrait.mp4"))
-      clip(MediaSource.of("/path/to/landscape.mp4"))
+      clip(MediaSource.ofPath("/path/to/portrait.mp4"))
+      clip(MediaSource.ofPath("/path/to/landscape.mp4"))
       frame(OutputFrame.Fixed(Size(1920, 1080)))
       fill(Fill.Blur)
     }
@@ -85,8 +85,8 @@ internal fun mixedFit(): Composition {
   // region fit
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/landscape.mp4"))
-      clip(MediaSource.of("/path/to/portrait.mp4")) {
+      clip(MediaSource.ofPath("/path/to/landscape.mp4"))
+      clip(MediaSource.ofPath("/path/to/portrait.mp4")) {
         effects { scale(1080, Fit.Crop) }
       }
       fill(Fill.Blur)
@@ -99,7 +99,7 @@ internal fun colorEffects(): Composition {
   // region color
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         effects {
           contrast(1.1f)
           saturation(0.8f)
@@ -116,7 +116,7 @@ internal fun panAndZoom(): Composition {
   // region ken-burns
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         effects {
           kenBurns(
             from = NormalizedRect.Full,

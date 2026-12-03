@@ -64,7 +64,7 @@ internal fun androidFixture(name: String): MediaSource {
     val stream = loader.getResourceAsStream(name) ?: fail("$name was not packaged into the test APK")
     stream.use { input -> file.writeAtomically { input.copyTo(it) } }
   }
-  return MediaSource.of(file.path)
+  return MediaSource.ofPath(file.path)
 }
 
 internal fun androidSdTaggedClip(): MediaSource {
@@ -111,7 +111,7 @@ internal fun androidSdTaggedClip(): MediaSource {
   } finally {
     written.release()
   }
-  return MediaSource.of(tagged.path)
+  return MediaSource.ofPath(tagged.path)
 }
 
 private const val SAMPLE_BUFFER_BYTES = 1 shl 20
@@ -130,7 +130,7 @@ internal fun androidFixtureBytesComposition(): Composition {
   val named = androidFixtureClip().shouldBeInstanceOf<MediaSource.Path>()
   val bytes = File(named.path).readBytes()
   return Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
   )
 }
 
@@ -259,4 +259,4 @@ private val exports = mutableMapOf<Composition, File>()
 private object AndroidContractFixtures
 
 internal fun androidFixtureBrokenComposition(): Composition =
-  Composition(tracks = listOf(Track(listOf(Clip(MediaSource.of("/does/not/exist/filmstrip.mp4"))))))
+  Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("/does/not/exist/filmstrip.mp4"))))))

@@ -110,7 +110,7 @@ internal fun ImageSource.named(): String =
   when (val arm = this) {
     is ImageSource.Path -> "the image at ${arm.path}"
     is ImageSource.Uri -> "the image at ${describe()}"
-    is ImageSource.Bytes -> "the ${arm.bytes.size}-byte image"
+    is ImageSource.Bytes -> "the ${arm.size}-byte image"
   }
 
 private suspend fun decode(
@@ -122,7 +122,7 @@ private suspend fun decode(
     when (val arm = source) {
       is ImageSource.Path -> OverlayDecode.Undecodable
       is ImageSource.Uri -> fetchedPicture(arm, ceiling, patience)
-      is ImageSource.Bytes -> pictureOf(arm.bytes, ceiling)
+      is ImageSource.Bytes -> pictureOf(arm.unsafeBytes(), ceiling)
     }
   }.getOrDefault(OverlayDecode.Undecodable)
 

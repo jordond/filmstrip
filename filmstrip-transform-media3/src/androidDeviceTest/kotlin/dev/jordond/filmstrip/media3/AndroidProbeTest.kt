@@ -167,7 +167,7 @@ class AndroidProbeTest {
   @Test
   fun readsAVp9WebmWithAlphaAsOpaque() =
     runTest(timeout = TIMEOUT) {
-      val info = probe.infoOf(MediaSource.Bytes(Base64.decode(ALPHA_WEBM)))
+      val info = probe.infoOf(MediaSource.ofBytes(Base64.decode(ALPHA_WEBM)))
 
       withClue("the fixture is a VP9 track") {
         info.video

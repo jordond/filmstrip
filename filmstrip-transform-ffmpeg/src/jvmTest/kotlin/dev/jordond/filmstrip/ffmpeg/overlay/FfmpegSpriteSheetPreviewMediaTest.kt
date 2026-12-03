@@ -35,7 +35,7 @@ class FfmpegSpriteSheetPreviewMediaTest {
       val source = SheetReads.backdrop(FrameRate.of(RATE), CLIP_LENGTH)
       val composition: Composition =
         compositionOf {
-          clip(MediaSource.of(source.absolutePath))
+          clip(MediaSource.ofPath(source.absolutePath))
           effects { add(spec) }
         }
       for (rate in listOf(30, 60)) {

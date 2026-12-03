@@ -21,12 +21,12 @@ class FakeEngineContractTest : PlayerEngineContractTest() {
 
   override val fixture: Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.of("contract.mp4"), TimeRange.of(Duration.ZERO, 8.seconds))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("contract.mp4"), TimeRange.of(Duration.ZERO, 8.seconds))))),
     )
 
   override val bytesFixture: Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(ByteArray(1)), TimeRange.of(Duration.ZERO, 8.seconds))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(ByteArray(1)), TimeRange.of(Duration.ZERO, 8.seconds))))),
     )
 
   override val unreadableFixture: Composition = FAKE_UNREADABLE

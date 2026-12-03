@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
@@ -44,7 +45,7 @@ class BrowserSourceAlphaMediaTest {
   @Test
   fun `a vp9 clip with alpha is reported and drawn over the fill on the shared blend`() =
     runTest {
-      val half = MediaSource.Bytes(alphaWebm(alpha = HALF_ALPHA))
+      val half = MediaSource.ofBytes(alphaWebm(alpha = HALF_ALPHA))
       val probed = BrowserProber().probe(half).shouldBeInstanceOf<ProbeResult.Success>()
       probed.info.video
         .shouldNotBeNull()
@@ -121,7 +122,7 @@ class BrowserSourceAlphaMediaTest {
   ): OutputFrame {
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))))),
         audio = AudioSpec.Remove,
         fill = fill,
       )
@@ -210,6 +211,6 @@ class BrowserSourceAlphaMediaTest {
     const val RED = 230
     const val GREEN = 30
     const val BLUE = 30
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
   }
 }

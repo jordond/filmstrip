@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -26,6 +27,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property textSize The height of a line of text, as a fraction of the frame height from `0.01f` to `0.2f`.
  * @throws IllegalArgumentException when [textSize] is outside its range.
  */
+@Immutable
 @Poko
 public class Camcorder(
   public val elements: List<OsdElement>,

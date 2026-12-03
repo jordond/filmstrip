@@ -16,7 +16,7 @@ class BrowserPreviewLookAheadMediaTest : BrowserPreviewCase() {
   @Test
   fun aReadBackFrameLeavesTheLookAheadWhereItWas() =
     runTest {
-      val preview = previewOf(compositionOf(MediaSource.Bytes(rampClip())))
+      val preview = previewOf(compositionOf(MediaSource.ofBytes(rampClip())))
 
       try {
         preview.fillAhead(Duration.ZERO)
@@ -34,7 +34,7 @@ class BrowserPreviewLookAheadMediaTest : BrowserPreviewCase() {
   @Test
   fun theLookAheadIsBoundedByFrameCount() =
     runTest {
-      val preview = previewOf(compositionOf(MediaSource.Bytes(rampClip())))
+      val preview = previewOf(compositionOf(MediaSource.ofBytes(rampClip())))
 
       try {
         preview.fillAhead(Duration.ZERO)
@@ -49,7 +49,7 @@ class BrowserPreviewLookAheadMediaTest : BrowserPreviewCase() {
   @Test
   fun everyDecodedFrameIsClosedOnAFlush() =
     runTest {
-      val preview = previewOf(compositionOf(MediaSource.Bytes(rampClip())))
+      val preview = previewOf(compositionOf(MediaSource.ofBytes(rampClip())))
 
       try {
         preview.fillAhead(Duration.ZERO)
@@ -67,7 +67,7 @@ class BrowserPreviewLookAheadMediaTest : BrowserPreviewCase() {
   @Test
   fun everyDecodedFrameIsClosedOnRelease() =
     runTest {
-      val preview = previewOf(compositionOf(MediaSource.Bytes(rampClip())))
+      val preview = previewOf(compositionOf(MediaSource.ofBytes(rampClip())))
 
       preview.fillAhead(Duration.ZERO)
       preview.fillAhead(frameTime(PROBE_FRAMES.last()))
@@ -83,7 +83,7 @@ class BrowserPreviewLookAheadMediaTest : BrowserPreviewCase() {
   @Test
   fun aReleaseStagedDuringAFillClosesEveryFrame() =
     runTest {
-      val preview = previewOf(compositionOf(MediaSource.Bytes(rampClip())))
+      val preview = previewOf(compositionOf(MediaSource.ofBytes(rampClip())))
 
       val filling = launch { preview.fillAhead(Duration.ZERO) }
       yield()
@@ -99,7 +99,7 @@ class BrowserPreviewLookAheadMediaTest : BrowserPreviewCase() {
   @Test
   fun aFlushStagedDuringAFillClosesEveryFrame() =
     runTest {
-      val preview = previewOf(compositionOf(MediaSource.Bytes(rampClip())))
+      val preview = previewOf(compositionOf(MediaSource.ofBytes(rampClip())))
 
       try {
         val filling = launch { preview.fillAhead(Duration.ZERO) }

@@ -47,7 +47,7 @@ class FfmpegAudioEffectMediaTest {
       ffmpegBackend()
       addAudioEffectResolver(FILTERS)
     }
-  private val source = MediaSource.of(fixture.landscape.absolutePath)
+  private val source = MediaSource.ofPath(fixture.landscape.absolutePath)
 
   @Test
   fun `a clip's effect reads composition time and runs ahead of the clip's level`() =
@@ -55,7 +55,7 @@ class FfmpegAudioEffectMediaTest {
       if (!fixture.available()) return@runTest
       val composition =
         compositionOf {
-          clip(source) { trim(Duration.ZERO..FIRST_CLIP) }
+          clip(source) { trim(Duration.ZERO..<FIRST_CLIP) }
           clip(source) {
             audio(AudioLevel.Volume(CLIP_GAIN))
             audioEffects { add(FilterBursts(AMPLITUDE)) }
@@ -89,14 +89,14 @@ class FfmpegAudioEffectMediaTest {
 
       val refused = filmstrip.plan(composition, SPEC).shouldBeInstanceOf<Verdict.Incapable>()
       val without = refused.withoutUnsupported.shouldNotBeNull()
-      val samples = decoded { output -> filmstrip.export(without.plan, MediaSink.of(output)).toList().last() }
+      val samples = decoded { output -> filmstrip.export(without.plan, MediaSink.ofPath(output)).toList().last() }
 
       without.adjustments.map { it.kind } shouldContain AdjustmentKind.EffectDropped
       samples.toneOver(BURST_EDGE, READ, PRIMARY_HZ) shouldBeGreaterThan AUDIBLE
     }
 
   private suspend fun export(composition: Composition): FloatArray =
-    decoded { output -> filmstrip.export(composition, SPEC, MediaSink.of(output)).toList().last() }
+    decoded { output -> filmstrip.export(composition, SPEC, MediaSink.ofPath(output)).toList().last() }
 
   private suspend fun decoded(run: suspend (String) -> ExportStatus): FloatArray {
     val output = File.createTempFile("filmstrip-audio-effect", ".mp4").also { it.delete() }

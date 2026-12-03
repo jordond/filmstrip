@@ -300,7 +300,7 @@ class BrowserAnimatedPictureMediaTest {
         color = Rgb.Blue,
       )
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))))),
       effects = listOf(overlay),
       audio = AudioSpec.Remove,
     )

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip
 
 import dev.jordond.filmstrip.audio.AudioEffectSpec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
@@ -29,8 +30,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class ValueCopiesTest {
-  private val source = MediaSource.of("/fixtures/a.mp4")
-  private val otherSource = MediaSource.of("/fixtures/b.mp4")
+  private val source = MediaSource.ofPath("/fixtures/a.mp4")
+  private val otherSource = MediaSource.ofPath("/fixtures/b.mp4")
   private val effects = listOf<EffectSpec>(Effect("test.a"))
   private val otherEffects = listOf<EffectSpec>(Effect("test.b"))
   private val audioEffects = listOf<AudioEffectSpec>(AudioEffect("test.a"))
@@ -74,7 +75,7 @@ class ValueCopiesTest {
     )
 
   private val textStyle =
-    TextStyle(0.1f, "Serif", FontWeight.Bold, 0xFF00FF00.toInt(), 0x80000000.toInt(), TextAlignment.Start, 0.5f)
+    TextStyle(0.1f, "Serif", FontWeight.Bold, ArgbColor(0xFF00FF00), ArgbColor(0x80000000), TextAlignment.Start, 0.5f)
 
   private val stillSpec = StillSpec(StillFormat.Png, 50, 480)
 
@@ -276,8 +277,8 @@ class ValueCopiesTest {
           s.alignment,
           s.maxWidth,
         ),
-      s.withColor(0) to
-        TextStyle(s.fontSize, s.resolvedFontFamily, s.weight, 0, s.backgroundColor, s.alignment, s.maxWidth),
+      s.withColor(ArgbColor(0)) to
+        TextStyle(s.fontSize, s.resolvedFontFamily, s.weight, ArgbColor(0), s.backgroundColor, s.alignment, s.maxWidth),
       s.withBackgroundColor(null) to
         TextStyle(s.fontSize, s.resolvedFontFamily, s.weight, s.color, null, s.alignment, s.maxWidth),
       s.withAlignment(TextAlignment.End) to

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.effects.filters.tape.TapeStock
 import kotlin.time.Duration
@@ -10,6 +11,7 @@ import kotlin.time.Duration
  * Each element sits in its [corner]. Elements sharing a corner stack in the order they are declared, the first one on
  * top.
  */
+@Immutable
 public sealed interface OsdElement {
   /**
    * The corner of the frame this element sits in.
@@ -19,6 +21,7 @@ public sealed interface OsdElement {
   /**
    * A red record dot blinking once a second, followed by `REC`.
    */
+  @Immutable
   @Poko
   public class Rec(
     override val corner: OsdCorner = OsdCorner.TopLeft,
@@ -27,6 +30,7 @@ public sealed interface OsdElement {
   /**
    * The tape transport's [mode] as an icon and its label, like `PLAY` or `PAUSE`.
    */
+  @Immutable
   @Poko
   public class Transport(
     public val mode: TransportMode,
@@ -36,6 +40,7 @@ public sealed interface OsdElement {
   /**
    * The date in [style], reading [Camcorder.recordedAt] plus the composition time.
    */
+  @Immutable
   @Poko
   public class Date(
     public val style: DateStyle = DateStyle.MonthDayYear,
@@ -45,6 +50,7 @@ public sealed interface OsdElement {
   /**
    * The time of day in [style], reading [Camcorder.recordedAt] plus the composition time.
    */
+  @Immutable
   @Poko
   public class Clock(
     public val style: ClockStyle = ClockStyle.TwelveHour,
@@ -58,6 +64,7 @@ public sealed interface OsdElement {
    * @property withFrames Whether a frame count follows the seconds, as `0:00:00:00`, counted at the output frame rate.
    * @throws IllegalArgumentException when [start] is negative or infinite.
    */
+  @Immutable
   @Poko
   public class Counter(
     public val start: Duration = Duration.ZERO,
@@ -76,6 +83,7 @@ public sealed interface OsdElement {
    * @property blinkWhenLow Whether the icon blinks once a second while it shows one bar or none.
    * @throws IllegalArgumentException when [level] is outside `0f..1f`.
    */
+  @Immutable
   @Poko
   public class Battery(
     public val level: Float,
@@ -91,6 +99,7 @@ public sealed interface OsdElement {
    * The tape [speed] as its label, like `SP` for a VHS tape at standard play or `B2` for a Betamax tape at its second
    * speed.
    */
+  @Immutable
   @Poko
   public class Tape(
     public val speed: TapeStock,
@@ -103,6 +112,7 @@ public sealed interface OsdElement {
    * @property text The text, drawn from `A` to `Z`, `0` to `9`, space and `: . / - ' +`.
    * @throws IllegalArgumentException when [text] holds a character outside that set, naming it.
    */
+  @Immutable
   @Poko
   public class Label(
     public val text: String,
@@ -119,6 +129,7 @@ public sealed interface OsdElement {
    * It shows the last two digits of the year behind an apostrophe, then the month and the day with no padding. Unlike
    * every other element it draws in orange and has no black edge.
    */
+  @Immutable
   @Poko
   public class Stamp(
     override val corner: OsdCorner = OsdCorner.BottomRight,

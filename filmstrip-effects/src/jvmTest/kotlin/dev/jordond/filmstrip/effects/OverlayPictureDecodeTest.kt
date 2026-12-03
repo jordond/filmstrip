@@ -52,8 +52,8 @@ class OverlayPictureDecodeTest {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(TEXELS), LINEAR_COLOR))
 
     val drawn = auxImage(overlayOf(HEIF), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
-    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.bytes).shouldBeNull() }
-    argbOf(drawn.bytes) shouldBe TEXELS
+    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.toByteArray()).shouldBeNull() }
+    argbOf(drawn.toByteArray()) shouldBe TEXELS
     withClue("the AVIF or HEIC was not decoded once") { decoder.decodes.size shouldBe 1 }
   }
 
@@ -73,8 +73,8 @@ class OverlayPictureDecodeTest {
     val spec = ImageOverlay(UNREACHABLE, Corner.TopStart)
 
     val drawn = auxImage(spec, decoder).shouldBeInstanceOf<ImageSource.Bytes>()
-    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.bytes).shouldBeNull() }
-    argbOf(drawn.bytes) shouldBe TEXELS
+    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.toByteArray()).shouldBeNull() }
+    argbOf(drawn.toByteArray()) shouldBe TEXELS
     for (transfer in HdrTransfer.entries) {
       val raster = mappedRaster(spec, transfer, decoder)
       TEXELS.indices.forEach { x ->
@@ -160,7 +160,7 @@ class OverlayPictureDecodeTest {
 
     val drawn = auxImage(overlayOf(bytes), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
 
-    argbOf(drawn.bytes) shouldBe TEXELS
+    argbOf(drawn.toByteArray()) shouldBe TEXELS
     withClue("the lossy WebP was decoded once and not measured") {
       decoder.decodes.size shouldBe 1
       decoder.measured shouldBe emptyList()
@@ -174,7 +174,7 @@ class OverlayPictureDecodeTest {
 
     val drawn = auxImage(overlayOf(bytes), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
 
-    drawn.bytes shouldBe bytes
+    drawn.toByteArray() shouldBe bytes
     decoder.decodes shouldBe emptyList()
   }
 
@@ -188,7 +188,7 @@ class OverlayPictureDecodeTest {
 
     withClue("one batch of every frame") { decoder.batches shouldBe listOf(AnimatedPictures.COUNTER_FRAMES) }
     withClue("no frame is decoded or measured alone") { decoder.alone shouldBe 0 }
-    val atlas = ImageIO.read(ByteArrayInputStream(drawn.bytes))
+    val atlas = ImageIO.read(ByteArrayInputStream(drawn.toByteArray()))
     Size(atlas.width, atlas.height) shouldBe grid.size
   }
 

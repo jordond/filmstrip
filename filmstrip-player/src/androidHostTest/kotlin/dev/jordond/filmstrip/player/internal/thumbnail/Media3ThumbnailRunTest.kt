@@ -122,7 +122,7 @@ class Media3ThumbnailRunTest {
 
   @Test
   fun `failing a group fails every entry at its offset in the batch`() {
-    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.of("/clips/strip.mp4"))))))
+    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath("/clips/strip.mp4"))))))
     val group = List(3) { ThumbnailRequest(composition, it.seconds, 90, 0L, precise = false) }
 
     run.failAll(group, offset = 4, error = FAILURE)

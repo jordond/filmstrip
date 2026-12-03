@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Size
@@ -43,7 +44,7 @@ class WebOverlayTextTest : WebOverlayCase() {
 
   @Test
   fun aPlateWidensTheRasterByItsPaddingOnEverySide() {
-    val plated = TextStyle(backgroundColor = BLACK)
+    val plated = TextStyle(backgroundColor = ArgbColor(BLACK))
 
     val without = drawnText(HELLO_WORLD, TextStyle(), FRAME).size
     val with = drawnText(HELLO_WORLD, plated, FRAME).size

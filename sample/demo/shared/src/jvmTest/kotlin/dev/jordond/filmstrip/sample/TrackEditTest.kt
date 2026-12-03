@@ -43,7 +43,7 @@ class TrackEditTest {
         clip(FIRST)
         track(TrackContent.Audio) {
           clip(MUSIC)
-          startAt(1500.milliseconds)
+          start(1500.milliseconds)
           looping()
           audio(AudioLevel.Volume(0.5f))
           fadeIn(500.milliseconds)
@@ -65,7 +65,7 @@ class TrackEditTest {
         clip(FIRST) { trim(0.seconds, 10.seconds) }
         track(TrackContent.Audio) {
           clip(MUSIC) { trim(0.seconds, 8.seconds) }
-          startAt(4500.milliseconds)
+          start(4500.milliseconds)
         }
       }.duration
     sequence.duration shouldBe 12500.milliseconds
@@ -131,8 +131,8 @@ class TrackEditTest {
   }
 
   private companion object {
-    val FIRST = MediaSource.of("/tmp/first.mp4")
-    val MUSIC = MediaSource.of("/tmp/music.m4a")
+    val FIRST = MediaSource.ofPath("/tmp/first.mp4")
+    val MUSIC = MediaSource.ofPath("/tmp/music.m4a")
     val UNREADABLE = FilmstripError.SourceUnreadable("music.m4a", "no")
 
     fun audio(duration: Duration): MediaInfo = MediaInfo(duration, null, emptyList(), true)

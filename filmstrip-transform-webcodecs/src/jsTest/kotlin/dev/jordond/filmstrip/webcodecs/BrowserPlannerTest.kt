@@ -142,7 +142,7 @@ class BrowserPlannerTest : BrowserPlannerCase() {
 
   @Test
   fun stillIsRefusedAtPlanTime() {
-    val still = MediaSource.Image(ImageSource.of("/photos/one.png"), 3_000.milliseconds)
+    val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
     val verdict = lower(compositionOf(listOf(Clip(still)))).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
@@ -152,7 +152,7 @@ class BrowserPlannerTest : BrowserPlannerCase() {
 
   @Test
   fun stillOnASecondaryTrackIsRefusedAtPlanTime() {
-    val still = MediaSource.Image(ImageSource.of("/photos/one.png"), 3_000.milliseconds)
+    val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
     val composition =
       Composition(
         tracks =

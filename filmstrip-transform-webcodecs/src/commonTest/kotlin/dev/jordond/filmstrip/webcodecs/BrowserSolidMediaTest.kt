@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -33,7 +34,7 @@ class BrowserSolidMediaTest {
       frames.isNotEmpty() shouldBe true
       frames.first().width shouldBe FIXED.width
       frames.first().height shouldBe FIXED.height
-      frames.forEach { assertSolid(it, rgbOf(AuthoredColors.MID_GREEN)) }
+      frames.forEach { assertSolid(it, rgbOf(AuthoredColors.MID_GREEN.argb)) }
     }
 
   @Test
@@ -88,10 +89,10 @@ class BrowserSolidMediaTest {
     val solids =
       cells.zip(alphas).map { (cell, alpha) ->
         Clip(
-          MediaSource.Solid((alpha shl ALPHA_SHIFT) or (cell.overlay and RGB), SLOT),
+          MediaSource.Solid(ArgbColor((alpha shl ALPHA_SHIFT) or (cell.overlay.argb and RGB)), SLOT),
         )
       }
-    val clip = Clip(MediaSource.Bytes(makeHdrClip(transfer) { CLIP_LIGHT }))
+    val clip = Clip(MediaSource.ofBytes(makeHdrClip(transfer) { CLIP_LIGHT }))
     val composition = Composition(tracks = listOf(Track(solids + clip)), audio = AudioSpec.Remove, fill = fill)
     val frames = decodeTenBitFrames(outputOf(hdrExportOf(composition, transfer)), transfer)
     return cells.zip(alphas).mapIndexedNotNull { index, (cell, alpha) ->
@@ -109,7 +110,7 @@ class BrowserSolidMediaTest {
 
   private suspend fun assertHdrSolid(
     transfer: HdrTransfer,
-    color: Int,
+    color: ArgbColor,
     fill: Fill,
     expected: List<Int>,
     what: String,
@@ -117,7 +118,10 @@ class BrowserSolidMediaTest {
     val clip = makeHdrClip(transfer) { CLIP_LIGHT }
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Solid(color, 300.milliseconds)), Clip(MediaSource.Bytes(clip))))),
+        tracks =
+          listOf(
+            Track(listOf(Clip(MediaSource.Solid(color, 300.milliseconds)), Clip(MediaSource.ofBytes(clip)))),
+          ),
         audio = AudioSpec.Remove,
         fill = fill,
       )
@@ -141,7 +145,7 @@ class BrowserSolidMediaTest {
   }
 
   private fun edit(
-    color: Int,
+    color: ArgbColor,
     fill: Fill = Fill.Solid(BLACK),
   ): Composition =
     Composition(
@@ -154,8 +158,8 @@ class BrowserSolidMediaTest {
   private companion object {
     val FIXED = Size(64, 48)
     const val CORNER = 0.03
-    const val HALF_WHITE = 0x80FFFFFF.toInt()
-    const val BLACK = 0xFF000000.toInt()
+    val HALF_WHITE = ArgbColor(0x80FFFFFF)
+    val BLACK = ArgbColor(0xFF000000)
     val SLOT = 300.milliseconds
     const val OPAQUE_ALPHA = 255
     const val ALPHA_SHIFT = 24

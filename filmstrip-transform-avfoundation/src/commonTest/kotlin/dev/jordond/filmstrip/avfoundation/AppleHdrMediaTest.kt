@@ -93,7 +93,7 @@ class AppleHdrMediaTest {
     val approximated: Boolean,
   )
 
-  private fun composition(source: String) = compositionOf { clip(MediaSource.of(source)) }
+  private fun composition(source: String) = compositionOf { clip(MediaSource.ofPath(source)) }
 
   private fun spec(hdr: HdrMode) = ExportSpec(heightPx = 720, hdr = hdr)
 
@@ -127,7 +127,7 @@ class AppleHdrMediaTest {
   }
 
   private suspend fun probe(path: String): MediaInfo =
-    filmstrip.probe(MediaSource.of(path)).shouldBeInstanceOf<ProbeResult.Success>().info
+    filmstrip.probe(MediaSource.ofPath(path)).shouldBeInstanceOf<ProbeResult.Success>().info
 
   private companion object {
     val TIMEOUT = 5.minutes

@@ -119,7 +119,7 @@ class ApplePreviewAudioEffectMediaTest {
     level: AudioLevel = AudioLevel.Inherit,
     effect: AudioEffectSpec? = null,
   ): Composition {
-    val clip = Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH), audio = level)
+    val clip = Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH), audio = level)
     return Composition(listOf(Track(listOf(clip)))).withAudioEffects(listOfNotNull(effect))
   }
 

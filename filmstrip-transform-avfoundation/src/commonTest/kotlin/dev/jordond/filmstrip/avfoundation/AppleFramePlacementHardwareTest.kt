@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.Scale
@@ -40,7 +41,7 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(fixture(LANDSCAPE))) {
+            clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
               trim(0.seconds, 1.seconds)
               effects { add(crop) }
             }
@@ -66,14 +67,14 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
           val (path, plan) =
             exported(
               compositionOf {
-                order.forEach { name -> clip(MediaSource.of(fixture(name))) { trim(0.seconds, 1.seconds) } }
+                order.forEach { name -> clip(MediaSource.ofPath(fixture(name))) { trim(0.seconds, 1.seconds) } }
                 effects { stages.forEach { add(it) } }
-                fill(Fill.Solid(SLATE.toArgb()))
+                fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
               },
               temporaryPath("canvas-frame"),
               ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
             )
-          val first = (filmstrip.probe(MediaSource.of(fixture(order.first()))) as ProbeResult.Success).info.video!!
+          val first = (filmstrip.probe(MediaSource.ofPath(fixture(order.first()))) as ProbeResult.Success).info.video!!
           val content = placementOf(first.displaySize, listOf(emptyList(), stages), plan.output.size).drawnRect
 
           val written = frameOf(path)

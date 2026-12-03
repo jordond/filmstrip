@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.chain
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.color.linearDimGain
@@ -384,7 +385,7 @@ class ChainFrameHardwareTest {
     val BLUE = listOf(0f, 0f, 1f, 1f)
     val WHITE = listOf(1f, 1f, 1f, 1f)
     val BLACK = listOf(0f, 0f, 0f, 1f)
-    const val RED_ARGB = 0xFFFF0000.toInt()
+    val RED_ARGB = ArgbColor(0xFFFF0000)
 
     const val MID_RADIUS = 0.12f
     const val STRIP_FROM = 14.0

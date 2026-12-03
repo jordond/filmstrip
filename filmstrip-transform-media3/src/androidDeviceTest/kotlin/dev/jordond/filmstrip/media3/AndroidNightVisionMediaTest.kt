@@ -44,7 +44,7 @@ class AndroidNightVisionMediaTest {
     val file = File(probe.context.cacheDir, "nightvision-grey.mp4")
     val grey = GREY.toFloat()
     if (!file.exists()) probe.writeBarsClip(file, WIDTH, HEIGHT, listOf(floatArrayOf(grey, grey, grey)))
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private suspend fun greenOfSwatch(edit: Composition): Double =
@@ -61,7 +61,7 @@ class AndroidNightVisionMediaTest {
       bitmap.eraseColor(SWATCH_COLOR)
       file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE)
   }
 
   private companion object {

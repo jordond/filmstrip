@@ -134,7 +134,7 @@ class FfmpegOverlayOrientationMediaTest {
             .effect.fragment.auxInputs[0]
             .image
             .shouldBeInstanceOf<ImageSource.Bytes>()
-        val graded = ImageIO.read(ByteArrayInputStream(bytes.bytes))
+        val graded = ImageIO.read(ByteArrayInputStream(bytes.toByteArray()))
         val shown = orientation.orientedSize(BIG)
         withClue("$orientation through ${reader ?: "the JDK"}") { Size(graded.width, graded.height) shouldBe shown }
         val expected = orientedSamples(orientation, stored, BIG)
@@ -163,7 +163,7 @@ class FfmpegOverlayOrientationMediaTest {
           val output = File.createTempFile("filmstrip-orientation", ".mp4").also { it.delete() }
           val composition =
             Composition(
-              tracks = listOf(Track(listOf(Clip(MediaSource.of(fixture.landscape.absolutePath))))),
+              tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(fixture.landscape.absolutePath))))),
               effects = overlays,
             )
           val plan = fixture.plannedRun(composition, ExportSpec())
@@ -191,7 +191,7 @@ class FfmpegOverlayOrientationMediaTest {
         val overlays = batch.zip(CORNERS) { it, corner -> cornerOverlay(pictureOf(Format.Png, it), corner) }
         val composition =
           Composition(
-            tracks = listOf(Track(listOf(Clip(MediaSource.of(fixture.landscape.absolutePath))))),
+            tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(fixture.landscape.absolutePath))))),
             effects = overlays,
           )
         val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()

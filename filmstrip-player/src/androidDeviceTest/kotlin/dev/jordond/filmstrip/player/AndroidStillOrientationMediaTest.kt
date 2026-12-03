@@ -86,7 +86,10 @@ class AndroidStillOrientationMediaTest {
 
   private fun quarteredComposition(): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Image(ImageSource.of(quarteredPhotoFile().path), PHOTO_LENGTH))))),
+      tracks =
+        listOf(
+          Track(listOf(Clip(MediaSource.Image(ImageSource.ofPath(quarteredPhotoFile().path), PHOTO_LENGTH)))),
+        ),
     )
 
   private fun quarteredPhotoFile(): File {

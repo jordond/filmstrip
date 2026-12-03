@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.export
 
+import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.InternalFilmstripApi
 
 /**
@@ -8,20 +9,24 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  * Each backend writes some of these and refuses the rest when the export is planned, as does a container that cannot
  * carry a codec the spec names.
  */
+@Immutable
 public sealed interface Container {
   /**
    * An MPEG-4 file, which every backend writes.
    */
+  @Immutable
   public data object Mp4 : Container
 
   /**
    * A QuickTime file.
    */
+  @Immutable
   public data object Mov : Container
 
   /**
    * A WebM file, which carries VP8, VP9 or AV1 video and Opus or Vorbis audio only.
    */
+  @Immutable
   public data object WebM : Container
 }
 

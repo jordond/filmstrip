@@ -80,7 +80,7 @@ class AndroidSdColorMediaTest {
   ) {
     val source = clip("$name.mp4", MediaFormat.COLOR_STANDARD_BT601_NTSC)
     val plays = sampledFirstFrame(source)
-    val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(source.path))))))
+    val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source.path))))))
     val engine =
       media3ExportEngine(ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build())
     val resolved =
@@ -150,7 +150,7 @@ class AndroidSdColorMediaTest {
     source: File,
     shown: (Float) -> DoubleArray,
   ) {
-    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.of(source.path))))))
+    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source.path))))))
     val finished = probe.finish(probe.plan(composition, ExportSpec(heightPx = SMALLER_HEIGHT)))
     val written = probe.writtenBy(finished)
     val retagged = finished.adjustments.any { it.kind == AdjustmentKind.ColorSpaceChanged }

@@ -48,7 +48,7 @@ class AppleUnlikeRateMediaTest {
       writeOffGridClip(source, frameRate = FrameRate.of(sourceRate), frames = FRAMES, endsAt = length)
     }
     val output = TestScratch.directory + "filmstrip-apple-unlike-$name.mp4"
-    val composition = compositionOf { clip(MediaSource.of(source)) { trim(TimeRange.of(Duration.ZERO, length)) } }
+    val composition = compositionOf { clip(MediaSource.ofPath(source)) { trim(TimeRange.of(Duration.ZERO, length)) } }
 
     withContext(Dispatchers.Default) {
       val statuses =
@@ -56,7 +56,7 @@ class AppleUnlikeRateMediaTest {
           .export(
             composition,
             ExportSpec(frameRate = FrameRate.of(RATE)),
-            MediaSink.of(output),
+            MediaSink.ofPath(output),
           ).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)

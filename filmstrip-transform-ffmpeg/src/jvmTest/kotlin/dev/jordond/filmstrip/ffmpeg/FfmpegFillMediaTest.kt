@@ -57,7 +57,7 @@ class FfmpegFillMediaTest {
       val output = File.createTempFile("filmstrip-fill-solid", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath))
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath))
           effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
           fill(Fill.Solid(RED))
         }
@@ -72,7 +72,7 @@ class FfmpegFillMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -117,8 +117,8 @@ class FfmpegFillMediaTest {
       val composition =
         compositionOf {
           track {
-            repeat(2) { clip(MediaSource.of(fixture.landscape.absolutePath)) }
-            startAt(GAP_LEAD)
+            repeat(2) { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
+            start(GAP_LEAD)
           }
           effects {
             crop(AspectRatio.Portrait, fit = Fit.Contain)
@@ -134,7 +134,7 @@ class FfmpegFillMediaTest {
         }
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -155,8 +155,8 @@ class FfmpegFillMediaTest {
       val composition =
         compositionOf {
           track {
-            repeat(2) { clip(MediaSource.of(fixture.landscape.absolutePath)) }
-            startAt(GAP_LEAD)
+            repeat(2) { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
+            start(GAP_LEAD)
           }
           effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
           fill(Fill.Solid(RED))
@@ -192,7 +192,7 @@ class FfmpegFillMediaTest {
     val output = File.createTempFile("filmstrip-fill-solid-brightness-$factor", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        clip(MediaSource.of(fixture.landscape.absolutePath))
+        clip(MediaSource.ofPath(fixture.landscape.absolutePath))
         effects {
           crop(AspectRatio.Portrait, fit = Fit.Contain)
           if (factor != 1f) brightness(factor)
@@ -210,7 +210,7 @@ class FfmpegFillMediaTest {
 
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -239,7 +239,7 @@ class FfmpegFillMediaTest {
       val output = File.createTempFile("filmstrip-fill-blur", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath))
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath))
           effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
           fill(Fill.Blur)
         }
@@ -250,7 +250,7 @@ class FfmpegFillMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -278,7 +278,7 @@ class FfmpegFillMediaTest {
       val bar = lowerBarOf(size)
       listOf(probe, lowerEdge, bar).forEach { point ->
         val frames = writtenFrames(bare.file.absolutePath, probe = point)
-        assertReads(frames, channelsOf(BAR_FILL), "the bare bar at $point")
+        assertReads(frames, channelsOf(BAR_FILL.argb), "the bare bar at $point")
       }
 
       listOf(false, true).forEach { underFill ->
@@ -287,7 +287,7 @@ class FfmpegFillMediaTest {
         val path = marked.file.absolutePath
         withClue(if (underFill) "under a brightness" else "alone") {
           assertReads(writtenFrames(path, probe = probe), channelsOf(OVERLAY_COLOR), "the overlay in the bar")
-          assertReads(writtenFrames(path, probe = bar), channelsOf(BAR_FILL), "the bar outside the overlay")
+          assertReads(writtenFrames(path, probe = bar), channelsOf(BAR_FILL.argb), "the bar outside the overlay")
         }
         marked.file.delete()
       }
@@ -304,7 +304,7 @@ class FfmpegFillMediaTest {
       val marked = fixture.exportedOverFill("filmstrip-overlay-bar-half", half)
       val size = marked.plan.output.size
       val probe = centreOf(half.placedOn(size, OVERLAY_SIZE).rectOn(size), size)
-      val fill = channelsOf(BAR_FILL).toList()
+      val fill = channelsOf(BAR_FILL.argb).toList()
       val over = channelsOf(OVERLAY_COLOR).toList()
       val (red, green, blue) =
         fill.indices.map { channel -> fill[channel] + half.opacity * (over[channel] - fill[channel]) }
@@ -328,7 +328,11 @@ class FfmpegFillMediaTest {
       val path = marked.file.absolutePath
 
       assertReads(writtenFrames(path, probe = probe).take(gap), channelsOf(OVERLAY_COLOR), "the overlay over the gap")
-      assertReads(writtenFrames(path, probe = pointIn(HALF, HALF, size)).take(gap), channelsOf(BAR_FILL), "the gap")
+      assertReads(
+        writtenFrames(path, probe = pointIn(HALF, HALF, size)).take(gap),
+        channelsOf(BAR_FILL.argb),
+        "the gap",
+      )
 
       marked.file.delete()
     }
@@ -344,8 +348,8 @@ class FfmpegFillMediaTest {
 
         assertReads(
           writtenFrames(filled.file.absolutePath, probe = bar),
-          channelsOf(color),
-          "the bar filled with ${channelsOf(color)}",
+          channelsOf(color.argb),
+          "the bar filled with ${channelsOf(color.argb)}",
           drift = AuthoredColors.TOLERANCE.toInt(),
         )
 

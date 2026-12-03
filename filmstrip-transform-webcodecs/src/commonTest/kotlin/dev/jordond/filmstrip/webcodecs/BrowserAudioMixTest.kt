@@ -4,6 +4,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
@@ -157,7 +158,7 @@ class BrowserAudioMixTest {
     start: Duration = Duration.ZERO,
     repeating: Boolean = false,
   ): ResolvedTrack {
-    val source = MediaSource.Bytes(ByteArray(1))
+    val source = MediaSource.ofBytes(ByteArray(1))
     var offset = start
     return ResolvedTrack(
       content = TrackContent.AudioAndVideo,

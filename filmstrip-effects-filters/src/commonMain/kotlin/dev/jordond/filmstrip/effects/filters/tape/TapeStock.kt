@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
+import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
@@ -14,6 +15,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
  *
  * @property label The short name a camcorder display shows for this stock.
  */
+@Immutable
 public interface TapeStock {
   public val label: String
 

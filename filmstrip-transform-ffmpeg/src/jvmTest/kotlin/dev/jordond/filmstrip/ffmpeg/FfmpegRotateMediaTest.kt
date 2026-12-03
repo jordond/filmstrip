@@ -150,7 +150,7 @@ class FfmpegRotateMediaTest {
     val output = File.createTempFile("filmstrip-$name", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        clip(MediaSource.of(fixture.landscape.absolutePath))
+        clip(MediaSource.ofPath(fixture.landscape.absolutePath))
         effects { effects.forEach { add(it) } }
       }
     val plan =
@@ -161,7 +161,7 @@ class FfmpegRotateMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

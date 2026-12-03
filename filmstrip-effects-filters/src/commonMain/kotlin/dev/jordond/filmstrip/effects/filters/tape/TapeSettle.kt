@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.motion.Easing
 import kotlin.time.Duration
@@ -30,6 +31,7 @@ import kotlin.time.Duration
  * @property easing How the ease is paced between its two ends.
  * @throws IllegalArgumentException when [from] is outside `0f..1f`, or [over] is not positive and finite.
  */
+@Immutable
 @Poko
 public class TapeSettle(
   public val from: Float,

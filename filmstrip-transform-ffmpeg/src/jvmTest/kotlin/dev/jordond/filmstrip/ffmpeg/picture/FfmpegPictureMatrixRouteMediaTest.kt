@@ -146,7 +146,7 @@ class FfmpegPictureMatrixRouteMediaTest {
         }
       val aux = resolved.effect.fragment.auxInputs
       val drawn = aux.first().image.shouldBeInstanceOf<ImageSource.Bytes>()
-      val image = ImageIO.read(ByteArrayInputStream(drawn.bytes))
+      val image = ImageIO.read(ByteArrayInputStream(drawn.toByteArray()))
       val expected = pictureSrgbCodes(pictureColor(bytes), intArrayOf(stored)).single()
       withClue("YCgCo full range $fullRange") { image.getRGB(0, image.height / 2) shouldBe expected }
     }

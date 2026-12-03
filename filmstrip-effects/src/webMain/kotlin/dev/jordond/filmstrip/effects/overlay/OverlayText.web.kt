@@ -41,7 +41,7 @@ internal fun rasterizeText(
   val coverage =
     when (
       val drawn =
-        textCoverage(wide, tall, style.color, maxSide, ceiling, tileSide) { context, tile ->
+        textCoverage(wide, tall, style.color.argb, maxSide, ceiling, tileSide) { context, tile ->
           context.font = font
           context.textBaseline = ALPHABETIC
           for (index in linesInTile(tile.top, tile.bottom, firstBaseline, advance, reachUp, reachDown, lines.size)) {
@@ -60,7 +60,7 @@ internal fun rasterizeText(
   val samples =
     allocatedOrNull { ShortArray(coverage.size) }
       ?: return TextRaster.Refused(textAllocationFailed(size.width, size.height))
-  platedSamples(coverage, style.color, style.backgroundColor, samples)
+  platedSamples(coverage, style.color.argb, style.backgroundColor?.argb, samples)
   return TextRaster.Drawn(LaidOutText(size, samples, lines, metrics.actualBoundingBoxAscent.toFloat(), font))
 }
 

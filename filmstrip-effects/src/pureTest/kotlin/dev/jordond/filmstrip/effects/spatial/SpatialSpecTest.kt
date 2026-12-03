@@ -26,16 +26,16 @@ class SpatialSpecTest {
   @Test
   fun `a vignette runs at the spatial stage and is inert at zero strength alone`() {
     Vignette().stage shouldBe EffectStage.Spatial
-    Vignette(strength = 0f).isInert.shouldBeTrue()
-    Vignette(strength = 0.5f, radius = 0f, softness = 0f).isInert.shouldBeFalse()
+    Vignette(intensity = 0f).isInert.shouldBeTrue()
+    Vignette(intensity = 0.5f, radius = 0f, softness = 0f).isInert.shouldBeFalse()
   }
 
   @Test
   fun `a vignette holds each value to its range`() {
-    Vignette(strength = 1f, radius = 1.5f, softness = 1f).radius shouldBe 1.5f
-    shouldThrow<IllegalArgumentException> { Vignette(strength = 1.01f) }
+    Vignette(intensity = 1f, radius = 1.5f, softness = 1f).radius shouldBe 1.5f
+    shouldThrow<IllegalArgumentException> { Vignette(intensity = 1.01f) }
     shouldThrow<IllegalArgumentException> { Vignette(radius = 1.51f) }
     shouldThrow<IllegalArgumentException> { Vignette(softness = -0.01f) }
-    shouldThrow<IllegalArgumentException> { Vignette(strength = Float.NaN) }
+    shouldThrow<IllegalArgumentException> { Vignette(intensity = Float.NaN) }
   }
 }

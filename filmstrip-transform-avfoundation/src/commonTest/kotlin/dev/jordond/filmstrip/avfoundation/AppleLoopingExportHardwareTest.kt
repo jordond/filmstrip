@@ -35,11 +35,11 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape))
+          clip(MediaSource.ofPath(landscape))
           track(TrackContent.Audio) {
-            clip(MediaSource.of(bed)) { trim(Duration.ZERO, BED_PASS) }
+            clip(MediaSource.ofPath(bed)) { trim(Duration.ZERO, BED_PASS) }
             audio(AudioLevel.Volume(BED_VOLUME))
-            startAt(BED_START)
+            start(BED_START)
             looping()
           }
         }
@@ -95,10 +95,10 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(long)) { trim(TimeRange.of(Duration.ZERO, LoopingCases.PRIMARY_RUN)) }
+          clip(MediaSource.ofPath(long)) { trim(TimeRange.of(Duration.ZERO, LoopingCases.PRIMARY_RUN)) }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(bed)) { trim(LoopingCases.BED_TRIM) }
-            startAt(LoopingCases.BED_START)
+            clip(MediaSource.ofPath(bed)) { trim(LoopingCases.BED_TRIM) }
+            start(LoopingCases.BED_START)
             fadeIn(LoopingCases.TRACK_FADE)
             looping()
           }
@@ -143,14 +143,14 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(long)) { trim(TimeRange.of(Duration.ZERO, LoopingCases.PRIMARY_RUN)) }
+          clip(MediaSource.ofPath(long)) { trim(TimeRange.of(Duration.ZERO, LoopingCases.PRIMARY_RUN)) }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(bed)) { trim(LoopingCases.LOUD_TRIM) }
-            clip(MediaSource.of(bed)) {
+            clip(MediaSource.ofPath(bed)) { trim(LoopingCases.LOUD_TRIM) }
+            clip(MediaSource.ofPath(bed)) {
               trim(LoopingCases.QUIET_TRIM)
               audio(AudioLevel.Volume(LoopingCases.QUIET_VOLUME))
             }
-            startAt(LoopingCases.PAIR_START)
+            start(LoopingCases.PAIR_START)
             looping()
           }
         }
@@ -195,11 +195,11 @@ class AppleLoopingExportHardwareTest : AppleExportCase() {
       val composition =
         compositionOf {
           track {
-            clip(MediaSource.of(bed)) { trim(LoopingCases.VIDEO_TRIM) }
+            clip(MediaSource.ofPath(bed)) { trim(LoopingCases.VIDEO_TRIM) }
             looping()
           }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(long)) { trim(TimeRange.of(Duration.ZERO, LoopingCases.UNDERLAY_RUN)) }
+            clip(MediaSource.ofPath(long)) { trim(TimeRange.of(Duration.ZERO, LoopingCases.UNDERLAY_RUN)) }
           }
         }
       val spec = ExportSpec(heightPx = 240)

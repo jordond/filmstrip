@@ -34,10 +34,10 @@ class FfmpegExportSmokeTest {
       val output = File.createTempFile("filmstrip-export", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath)) {
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath)) {
             trim(TimeRange.of(0.milliseconds, 1_000.milliseconds))
           }
-          clip(MediaSource.of(fixture.portrait.absolutePath)) {
+          clip(MediaSource.ofPath(fixture.portrait.absolutePath)) {
             trim(TimeRange.of(0.milliseconds, 1_000.milliseconds))
             effects { rotate(180) }
           }
@@ -56,7 +56,7 @@ class FfmpegExportSmokeTest {
       plan.output.size.height shouldBe 240
       plan.output.size.width shouldBe 134
 
-      val statuses = fixture.filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList()
+      val statuses = fixture.filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList()
       val finished = statuses.last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
 

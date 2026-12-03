@@ -133,7 +133,7 @@ class AndroidExportMediaTest : AndroidExportCase() {
         val started = CompletableDeferred<Unit>()
         val job =
           launch {
-            probe.filmstrip.export(plan, MediaSink.of(output.path)).collect {
+            probe.filmstrip.export(plan, MediaSink.ofPath(output.path)).collect {
               if (it is ExportStatus.Started) started.complete(Unit)
             }
           }
@@ -155,7 +155,7 @@ class AndroidExportMediaTest : AndroidExportCase() {
 
       val info = export(probe.plan(composition(source), ExportSpec()))
 
-      info.duration shouldBeCloseTo probe.infoOf(MediaSource.of(file.path)).duration
+      info.duration shouldBeCloseTo probe.infoOf(MediaSource.ofPath(file.path)).duration
     }
 
   @Test

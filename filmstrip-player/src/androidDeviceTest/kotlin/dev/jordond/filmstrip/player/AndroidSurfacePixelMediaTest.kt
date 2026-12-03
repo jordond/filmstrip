@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -274,8 +275,8 @@ class AndroidSurfacePixelMediaTest {
     const val THREE_QUARTERS = 270
     const val DIM = 0.4f
     const val BRIGHT = 1.4f
-    val RED = 0xFFFF0000.toInt()
-    val BLUE = 0xFF0000FF.toInt()
+    val RED = ArgbColor(0xFFFF0000)
+    val BLUE = ArgbColor(0xFF0000FF)
 
     val LANDSCAPE = Size(960, 540)
     val PORTRAIT = Size(540, 960)

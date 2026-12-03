@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.effects.filters.vhs.TapeClock
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
@@ -85,11 +85,11 @@ class TapePictureClockTest {
   fun `the clock is part of what a tape is and the builder starts on composition time`() {
     wall shouldNotBe composition
     built { }.clock shouldBe TapeClock.Composition
-    built { clock = TapeClock.Wall } shouldBe wall
+    built { clock(TapeClock.Wall) } shouldBe wall
   }
 
   private fun built(block: VhsBuilder.() -> Unit): Vhs {
-    val effects = EffectsBuilder().vhs(block).build()
+    val effects = effectsOf { vhs(block) }
     effects shouldHaveSize 1
     return effects.single().shouldBeInstanceOf<Vhs>()
   }

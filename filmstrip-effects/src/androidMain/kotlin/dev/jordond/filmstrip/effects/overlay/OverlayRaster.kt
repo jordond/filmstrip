@@ -6,6 +6,7 @@ import android.util.Half
 import androidx.core.graphics.createBitmap
 import androidx.media3.common.OverlaySettings
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.linearToSrgb
@@ -197,7 +198,7 @@ private fun media3HdrTexels(
 
 internal fun Bitmap.size(): Size = Size(width, height)
 
-private const val WHITE = 0xFFFFFFFF.toInt()
+private val WHITE = ArgbColor(0xFFFFFFFF)
 private const val ALPHA_SHIFT = 24
 private const val RGB = 3
 private const val RGBA = 4

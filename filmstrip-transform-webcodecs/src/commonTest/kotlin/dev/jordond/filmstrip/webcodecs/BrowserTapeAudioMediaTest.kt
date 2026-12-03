@@ -146,7 +146,7 @@ class BrowserTapeAudioMediaTest {
   }
 
   private suspend fun toneSource(): MediaSource =
-    MediaSource.Bytes(makeClipWithAudio(frames = frames(WHOLE, FIXTURE_RATE), frameRate = FrameRate.of(FIXTURE_RATE)))
+    MediaSource.ofBytes(makeClipWithAudio(frames = frames(WHOLE, FIXTURE_RATE), frameRate = FrameRate.of(FIXTURE_RATE)))
 
   private fun clipOf(
     source: MediaSource,

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -150,7 +151,7 @@ class AndroidFillBlurMediaTest {
       val bitmap = Bitmap.createBitmap(pixels, SOURCE.width, SOURCE.height, Bitmap.Config.ARGB_8888)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
     }
-    return MediaSource.Image(ImageSource.of(file.path), LENGTH)
+    return MediaSource.Image(ImageSource.ofPath(file.path), LENGTH)
   }
 
   private companion object {
@@ -165,7 +166,7 @@ class AndroidFillBlurMediaTest {
     const val LIGHT = 0.8
     const val MID = 0.5
     const val DARK = 0.2
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     const val HALF = 0.5
     const val MAX_CODE = 255.0
     const val OPAQUE = 0xFF shl 24

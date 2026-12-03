@@ -139,7 +139,7 @@ class ShownFramesTest {
     speed: Double = SPEED,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of("clip.mp4"),
+      source = MediaSource.ofPath("clip.mp4"),
       info =
         MediaInfo(
           duration = length + 1.seconds,

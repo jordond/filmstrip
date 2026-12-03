@@ -17,10 +17,10 @@ internal fun levels(): Composition {
   // region levels
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/interview.mp4")) {
+      clip(MediaSource.ofPath("/path/to/interview.mp4")) {
         audio(AudioLevel.Volume(1.5f))
       }
-      clip(MediaSource.of("/path/to/broll.mp4")) {
+      clip(MediaSource.ofPath("/path/to/broll.mp4")) {
         audio(AudioLevel.Mute)
       }
       audio(AudioSpec.Volume(0.8f))
@@ -33,7 +33,7 @@ internal fun fades(): Composition {
   // region fades
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         trim(start = 5.seconds, endExclusive = 25.seconds)
         audio(AudioLevel.Volume(0.5f))
         fadeIn(1.seconds)
@@ -48,7 +48,7 @@ internal fun envelope(): Composition {
   // region envelope
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         audio(
           AudioLevel.Envelope(
             listOf(
@@ -69,13 +69,13 @@ internal fun bed(): Composition {
   // region bed
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       track(TrackContent.Audio) {
-        clip(MediaSource.of("/path/to/voice-over.m4a"))
-        startAt(3.seconds)
+        clip(MediaSource.ofPath("/path/to/voice-over.m4a"))
+        start(3.seconds)
       }
       track(TrackContent.Audio) {
-        clip(MediaSource.of("/path/to/music.m4a"))
+        clip(MediaSource.ofPath("/path/to/music.m4a"))
         audio(AudioLevel.Volume(0.3f))
         looping()
         fadeOut(2.seconds)
@@ -87,7 +87,7 @@ internal fun bed(): Composition {
 
 internal suspend fun chooseTrack(filmstrip: Filmstrip): Composition? {
   // region track
-  val source = MediaSource.of("/path/to/film.mp4")
+  val source = MediaSource.ofPath("/path/to/film.mp4")
   val info = (filmstrip.probe(source) as? ProbeResult.Success)?.info ?: return null
   val french = info.audioTracks.firstOrNull { it.language == "fra" } ?: return null
   val composition =

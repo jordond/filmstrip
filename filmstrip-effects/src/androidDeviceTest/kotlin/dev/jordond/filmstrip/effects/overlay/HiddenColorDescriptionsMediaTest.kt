@@ -27,7 +27,7 @@ import kotlin.test.fail
 class HiddenColorDescriptionsMediaTest {
   @Test
   fun aDecodeKeepsAHalfCoveredTexelStraight() {
-    val picture = ImageSource.Bytes(OverlayPixels.pngOf(SIDE, SOFT_TEXEL)).decode(context = null).shouldNotBeNull()
+    val picture = ImageSource.ofBytes(OverlayPixels.pngOf(SIDE, SOFT_TEXEL)).decode(context = null).shouldNotBeNull()
 
     picture.bitmap.getPixel(1, 1).toUInt() shouldBe SOFT_TEXEL.toUInt()
   }
@@ -36,7 +36,7 @@ class HiddenColorDescriptionsMediaTest {
   fun everyIccTaggedPngDecodesToItsStoredCodesAndItsColor() {
     for (tagged in IccPictures.ALL) {
       val png = tagged.pngOf(SIDE)
-      val picture = withClue("$tagged") { ImageSource.Bytes(png).decode(context = null).shouldNotBeNull() }
+      val picture = withClue("$tagged") { ImageSource.ofBytes(png).decode(context = null).shouldNotBeNull() }
 
       assertSameLight(png, picture, "$tagged")
       withClue("$tagged was converted") { picture.bitmap.getPixel(1, 1).toUInt() shouldBe tagged.texel.toUInt() }
@@ -47,7 +47,7 @@ class HiddenColorDescriptionsMediaTest {
   fun everyColorPngDecodesToItsStoredCodesAndItsColor() {
     for (tagged in ColorPictures.PNGS) {
       val png = tagged.pngOf(SIDE)
-      val picture = withClue("$tagged") { ImageSource.Bytes(png).decode(context = null).shouldNotBeNull() }
+      val picture = withClue("$tagged") { ImageSource.ofBytes(png).decode(context = null).shouldNotBeNull() }
 
       assertSameLight(png, picture, "$tagged")
       withClue("$tagged was converted") { picture.bitmap.getPixel(1, 1).toUInt() shouldBe tagged.texel.toUInt() }
@@ -80,7 +80,7 @@ class HiddenColorDescriptionsMediaTest {
       ColorPictures.HDR_PNGS.mapNotNull { tagged ->
         val picture =
           withClue("$tagged") {
-            ImageSource.Bytes(tagged.pngOf(SIDE)).decode(context = null).shouldNotBeNull()
+            ImageSource.ofBytes(tagged.pngOf(SIDE)).decode(context = null).shouldNotBeNull()
           }
 
         withClue("$tagged") { picture.bitmap.config shouldBe Bitmap.Config.RGBA_F16 }
@@ -135,7 +135,7 @@ class HiddenColorDescriptionsMediaTest {
 
     val picture =
       withClue("the $what picture did not decode") {
-        ImageSource.Bytes(file).decode(context = null).shouldNotBeNull()
+        ImageSource.ofBytes(file).decode(context = null).shouldNotBeNull()
       }
     withClue("the $what picture was converted") { picture.bitmap.centre().toUInt() shouldBe stored.toUInt() }
   }
@@ -160,7 +160,8 @@ class HiddenColorDescriptionsMediaTest {
         is UnturnedHeif.Refused -> fail("$what was refused, ${restated.message}")
       }
     val stored = decodeCentre(described)
-    val picture = withClue("$what did not decode") { ImageSource.Bytes(file).decode(context = null).shouldNotBeNull() }
+    val picture =
+      withClue("$what did not decode") { ImageSource.ofBytes(file).decode(context = null).shouldNotBeNull() }
 
     assertSameLight(file, picture, what)
     withClue("$what was converted") { picture.bitmap.centre().toUInt() shouldBe stored.toUInt() }

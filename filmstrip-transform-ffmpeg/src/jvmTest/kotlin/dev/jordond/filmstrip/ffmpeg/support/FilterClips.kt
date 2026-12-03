@@ -46,7 +46,7 @@ internal fun FilterFrames.clipOfPicture(
       video.path,
     ).inheritIO().start()
   encode.waitFor() shouldBe 0
-  return Clip(MediaSource.of(video.path), effects = effects)
+  return Clip(MediaSource.ofPath(video.path), effects = effects)
 }
 
 internal fun FilterFrames.pqClipOfLuma(
@@ -124,7 +124,7 @@ internal fun FilterFrames.pqClipOfPicture(
       video.path,
     ).inheritIO().start()
   encode.waitFor() shouldBe 0
-  return Clip(MediaSource.of(video.path), effects = effects)
+  return Clip(MediaSource.ofPath(video.path), effects = effects)
 }
 
 internal fun ((Double) -> DoubleArray).texelsOver(width: Int): (Int) -> DoubleArray =
@@ -174,5 +174,5 @@ internal fun FilterFrames.lumaClipOf(
       video.path,
     ).inheritIO().start()
   encode.waitFor() shouldBe 0
-  return Clip(MediaSource.of(video.path), effects = effects)
+  return Clip(MediaSource.ofPath(video.path), effects = effects)
 }

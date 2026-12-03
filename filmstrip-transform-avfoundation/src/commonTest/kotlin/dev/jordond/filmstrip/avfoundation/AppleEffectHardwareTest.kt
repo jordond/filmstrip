@@ -201,7 +201,7 @@ class AppleEffectHardwareTest {
   ): Triple<Int, Int, Int> {
     val composition =
       compositionOf {
-        image(ImageSource.of(photoFile()), PHOTO)
+        image(ImageSource.ofPath(photoFile()), PHOTO)
         effects(onComposition)
       }
 
@@ -220,7 +220,7 @@ class AppleEffectHardwareTest {
   ): Frame {
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) {
+        clip(MediaSource.ofPath(source)) {
           trim(0.seconds, 1.seconds)
           if (marked) {
             effects { imageOverlay(ImageSource.ofBytes(ORANGE_PNG), Corner.TopStart, MARGIN, BADGE_SCALE) }
@@ -239,7 +239,7 @@ class AppleEffectHardwareTest {
     output: String,
   ) {
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, SPEC, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, SPEC, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()

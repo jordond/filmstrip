@@ -1,8 +1,10 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.crt.Crt
 import dev.jordond.filmstrip.effects.filters.crt.CrtParams
@@ -223,7 +225,7 @@ class FfmpegCrtMediaTest {
           still.path,
         ).inheritIO().start()
       encode.waitFor() shouldBe 0
-      val clip = Clip(MediaSource.of(still.path), effects = listOf(crt))
+      val clip = Clip(MediaSource.ofPath(still.path), effects = listOf(crt))
 
       val frame = draw.planesAt(draw.composition(listOf(clip)), 0)
 
@@ -432,7 +434,7 @@ class FfmpegCrtMediaTest {
     val WHITE = doubleArrayOf(1.0, 1.0, 1.0)
     val BRIGHT = doubleArrayOf(0.745, 0.725, 0.706)
     val GREY = doubleArrayOf(0.47, 0.47, 0.47)
-    const val SLATE = 0xFF204060.toInt()
+    val SLATE = ArgbColor(0xFF204060)
     val SLATE_CODES = listOf(0x20.toDouble(), 0x40.toDouble(), 0x60.toDouble())
     const val BAR_CODES = 2.0
     const val BAR_READ = 8

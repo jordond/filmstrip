@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.avfoundation.avFoundationExportEngine
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -71,7 +72,10 @@ internal fun appleFixture(name: String): String {
 
 internal fun appleFixtureComposition(effects: List<EffectSpec> = emptyList()): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks =
+      listOf(
+        Track(listOf(Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)))),
+      ),
     effects = effects,
   )
 
@@ -83,7 +87,7 @@ internal fun appleFixtureBytesComposition(): Composition {
   val bytes = ByteArray(data.length.toInt())
   bytes.usePinned { pinned -> memcpy(pinned.addressOf(0), source, data.length) }
   return Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
   )
 }
 
@@ -191,7 +195,7 @@ internal val CAP_HEIGHT: Int = (FIXTURE_FRAME.height * CAP_FRACTION).roundToInt(
 internal const val CAPTION: String = "The quick brown fox jumps over the lazy dog while everyone watches"
 
 internal val CAPTION_STYLE: TextStyle =
-  TextStyle(fontSize = 0.06f, backgroundColor = 0xFFFF00FF.toInt(), maxWidth = 0.5f)
+  TextStyle(fontSize = 0.06f, backgroundColor = ArgbColor(0xFFFF00FF), maxWidth = 0.5f)
 
 internal fun TestFrame.scaledTo(target: Size): TestFrame {
   if (target == size) return this

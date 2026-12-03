@@ -26,7 +26,7 @@ class BrowserFillExportMediaTest : BrowserExportCase() {
 
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(filler)), Clip(MediaSource.Bytes(wide))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(filler)), Clip(MediaSource.ofBytes(wide))))),
           audio = AudioSpec.Remove,
         )
       val success = exportOf(composition, MediaSink.Uri(""))
@@ -139,7 +139,7 @@ class BrowserFillExportMediaTest : BrowserExportCase() {
     val filler = makeClip(color = Rgb.Green)
     val wide = makeClip(width = 64, height = 32) { _, y -> if (y < WIDE_RED_ROWS) Rgb.Red else Rgb.Blue }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(filler)), Clip(MediaSource.Bytes(wide))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(filler)), Clip(MediaSource.ofBytes(wide))))),
       effects = effects,
       audio = AudioSpec.Remove,
       fill = fill,

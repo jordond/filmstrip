@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.crt
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -24,6 +25,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property intensity How strong the look is, from `0f` which changes nothing to `1f`.
  * @throws IllegalArgumentException when [intensity] is outside `0f..1f`.
  */
+@Immutable
 @Poko
 public class Crt(
   public val intensity: Float = 1f,

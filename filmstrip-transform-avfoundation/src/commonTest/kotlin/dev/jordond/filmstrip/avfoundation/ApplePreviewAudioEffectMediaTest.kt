@@ -51,7 +51,7 @@ class ApplePreviewAudioEffectMediaTest {
       avFoundationBackend()
       addAudioEffectResolver(testAudioEffects)
     }
-  private val source = MediaSource.of(fixture(TONE))
+  private val source = MediaSource.ofPath(fixture(TONE))
 
   @Test
   fun aClipEffectRunsAheadOfTheClipsLevelAndACompositionEffectAfterIt() =
@@ -115,7 +115,7 @@ class ApplePreviewAudioEffectMediaTest {
   @Test
   fun aCompositionEffectIsHeardPastTheEndOfTheLastAudioTrack() =
     runTest(timeout = TIMEOUT) {
-      val picture = Track(listOf(Clip(MediaSource.of(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
+      val picture = Track(listOf(Clip(MediaSource.ofPath(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
       val bed = Track(listOf(Clip(source, TimeRange.of(200.milliseconds, 500.milliseconds))), TrackContent.Audio)
 
       val preview = previewed(Composition(listOf(picture, bed)).withAudioEffects(listOf(TimelineBursts(LOUD))))
@@ -126,7 +126,7 @@ class ApplePreviewAudioEffectMediaTest {
   @Test
   fun aCompositionEffectIsHeardOverAnEditWithNoAudioTrackAtAll() =
     runTest(timeout = TIMEOUT) {
-      val picture = Track(listOf(Clip(MediaSource.of(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
+      val picture = Track(listOf(Clip(MediaSource.ofPath(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
 
       val preview = previewed(Composition(listOf(picture)).withAudioEffects(listOf(TimelineBursts(LOUD))))
 
@@ -204,7 +204,7 @@ class ApplePreviewAudioEffectMediaTest {
   private suspend fun exported(edit: Composition): AudioProbe =
     withContext(Dispatchers.Default) {
       val output = TestScratch.directory + "filmstrip-apple-preview-audio-effect-" + NSUUID().UUIDString + ".mp4"
-      val finished = filmstrip.export(edit, ExportSpec(), MediaSink.of(output)).toList().last()
+      val finished = filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(output)).toList().last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       audioOf(output).also { NSFileManager.defaultManager.removeItemAtPath(output, error = null) }
     }

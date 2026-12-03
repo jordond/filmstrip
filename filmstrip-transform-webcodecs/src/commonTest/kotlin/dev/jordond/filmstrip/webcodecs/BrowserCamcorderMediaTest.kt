@@ -233,7 +233,7 @@ class BrowserCamcorderMediaTest {
   ) = Composition(tracks = listOf(Track(listOf(Clip(clip)))), effects = effects, audio = AudioSpec.Remove)
 
   private suspend fun rampClip(): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
         val step = x * RAMP_CODES / WIDTH
         Rgb(RAMP_FLOOR + step, RAMP_MIDDLE, RAMP_FLOOR + RAMP_CODES - step)

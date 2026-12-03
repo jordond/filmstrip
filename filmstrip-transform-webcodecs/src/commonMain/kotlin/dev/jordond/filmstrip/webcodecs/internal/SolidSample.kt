@@ -9,7 +9,7 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.toUint8Array
 import kotlin.js.ExperimentalWasmJsInterop
 
 internal fun solidSample(solid: MediaSource.Solid): VideoSample {
-  val argb = solid.color
+  val argb = solid.color.argb
   val pixel =
     byteArrayOf(
       (argb shr RED_SHIFT).toByte(),
@@ -29,7 +29,7 @@ internal fun solidSample(solid: MediaSource.Solid): VideoSample {
 }
 
 internal val MediaSource.Solid.opacity: Float
-  get() = (color ushr ALPHA_SHIFT) / OPAQUE_ALPHA
+  get() = color.alpha / OPAQUE_ALPHA
 
 private const val OPAQUE_ALPHA = 255f
 private const val RED_SHIFT = 16

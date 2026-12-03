@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -78,7 +79,7 @@ class PlannerColorTest : PlannerCase() {
 
   @Test
   fun `keeps hdr and writes the encoder's own pixel format when the device can encode it`() {
-    val source = MediaSource.of("/clips/graded-mpeg2.mov")
+    val source = MediaSource.ofPath("/clips/graded-mpeg2.mov")
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val device = device(listOf(VideoCodec.H264, VideoCodec.Hevc), supportsHdrEncoding = true)
     val sourceInfos =
@@ -97,7 +98,7 @@ class PlannerColorTest : PlannerCase() {
 
   @Test
   fun `carries HLG rather than assuming PQ`() {
-    val hlg = MediaSource.of("/clips/hlg.mov")
+    val hlg = MediaSource.ofPath("/clips/hlg.mov")
     val composition = Composition(listOf(Track(listOf(Clip(hlg)))))
     val device = device(listOf(VideoCodec.H264, VideoCodec.Hevc), supportsHdrEncoding = true)
     val hlgInfos = infos + (hlg to info(Size(1920, 1080), 4_000.milliseconds, hdr = HdrTransfer.Hlg))
@@ -211,15 +212,15 @@ class PlannerColorTest : PlannerCase() {
           ).graph,
       )
 
-    val moved = lowered(Fill.Solid(0xFFC84632.toInt()))
+    val moved = lowered(Fill.Solid(ArgbColor(0xFFC84632)))
     moved.filterGraph shouldContain bt709Tags().render()
     moved.previewColor shouldBe emptyList()
     moved.filterGraph shouldContain "colorspace=ispace=smpte170m:iprimaries=smpte170m"
 
     listOf(
-      lowered(Fill.Solid(0xFF808080.toInt())),
+      lowered(Fill.Solid(ArgbColor(0xFF808080))),
       lowered(Fill.Black),
-      lowered(Fill.Solid(0xFFC84632.toInt()), OutputFrame.Auto),
+      lowered(Fill.Solid(ArgbColor(0xFFC84632)), OutputFrame.Auto),
     ).forEach { kept ->
       kept.filterGraph shouldNotContain bt709Tags().render()
       kept.filterGraph shouldNotContain SD_COLOR_FILTER

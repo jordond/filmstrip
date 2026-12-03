@@ -70,7 +70,7 @@ class FfmpegOverlayHdrGraphMediaTest {
           val source = "format=$FLOAT_RGBA,geq=r=${light[0]}:g=${light[1]}:b=${light[2]}:a=1"
           val read = flatCodes(rendered(source, post, GRADE_YUVA).withoutAlpha(GRADE_YUVA), SIDE)
           val expected = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
-          miss(read, expected, "$transfer ${hex(color)}")
+          miss(read, expected, "$transfer ${hex(color.argb)}")
         }
       }
 
@@ -144,7 +144,7 @@ class FfmpegOverlayHdrGraphMediaTest {
         val ramp = rendered(source, graph, GRADE_YUVA, COLORS.size * CELL, CELL_HEIGHT).withoutAlpha(GRADE_YUVA)
         val read = rampCodes(ramp, COLORS.size)
         COLORS.indices.mapNotNull { cell ->
-          read[cell].firstNotNullOfOrNull { miss(it, codes[cell], "$transfer ${hex(COLORS[cell])}") }
+          read[cell].firstNotNullOfOrNull { miss(it, codes[cell], "$transfer ${hex(COLORS[cell].argb)}") }
         }
       }
 
@@ -160,7 +160,7 @@ class FfmpegOverlayHdrGraphMediaTest {
           val codes = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
           val source = "format=yuv444p10le,geq=lum=${codes[0]}:cb=${codes[1]}:cr=${codes[2]},format=$GRADE_YUV"
           val light = flatLight(rendered(source, chain, FLOAT_RGBA).withoutAlpha(FLOAT_RGBA), SIDE)
-          decodeMiss(transfer, light, codes, hex(color))
+          decodeMiss(transfer, light, codes, hex(color.argb))
         }
       }
 
@@ -306,7 +306,7 @@ class FfmpegOverlayHdrGraphMediaTest {
       values.last() + ")".repeat(values.size - 1)
 
   private fun fragmentOn(transfer: HdrTransfer): FilterFragment {
-    val overlay = ImageOverlay(ImageSource.ofBytes(pngOf(WHITE, OVERLAY_SIZE)), Corner.TopStart)
+    val overlay = ImageOverlay(ImageSource.ofBytes(pngOf(WHITE.argb, OVERLAY_SIZE)), Corner.TopStart)
     val resolution = BuiltInEffectResolver().resolve(overlay, CAPABILITIES, attributes(transfer, 1.seconds))
     val resolved =
       withClue("$transfer: an opaque overlay resolves") {

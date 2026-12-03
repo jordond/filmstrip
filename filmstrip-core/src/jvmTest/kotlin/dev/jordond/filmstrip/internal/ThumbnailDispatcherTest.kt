@@ -173,7 +173,7 @@ class ThumbnailDispatcherTest {
 
     val COMPOSITION: Composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.of("strip.mp4"), TimeRange.of(Duration.ZERO, 4.seconds))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("strip.mp4"), TimeRange.of(Duration.ZERO, 4.seconds))))),
       )
   }
 }

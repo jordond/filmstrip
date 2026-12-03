@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.contract
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -127,6 +128,6 @@ abstract class LaterClipOverlayParityContractTest(
 
     const val CAPTION = "Later"
 
-    val PLATED = TextStyle(fontSize = 0.2f, backgroundColor = 0xFF000000.toInt())
+    val PLATED = TextStyle(fontSize = 0.2f, backgroundColor = ArgbColor(0xFF000000))
   }
 }

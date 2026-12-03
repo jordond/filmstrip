@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
@@ -66,7 +67,7 @@ class AppleOverlayHdrHardwareTest {
         GRIDS.forEach { cells ->
           val badges =
             cells.mapIndexed { index, cell ->
-              val png = OverlayPixels.pngOf(RASTER, cell.overlay)
+              val png = OverlayPixels.pngOf(RASTER, cell.overlay.argb)
               ImageOverlay(ImageSource.ofBytes(png), CORNERS[index], opacity = cell.opacity)
             }
           exported(transfer, "image", cells.first().background, badges) { path, size ->
@@ -125,7 +126,7 @@ class AppleOverlayHdrHardwareTest {
       val misses = mutableListOf<String>()
       val transfer = HdrTransfer.Pq
       val white = HdrOverlayCells.WHITE
-      val badge = ImageOverlay(ImageSource.ofBytes(OverlayPixels.pngOf(RASTER, white)), Corner.TopStart)
+      val badge = ImageOverlay(ImageSource.ofBytes(OverlayPixels.pngOf(RASTER, white.argb)), Corner.TopStart)
       val faded = ImageOverlay(badge.image, badge.position, animation = fade(inDuration = RAMP))
 
       exported(transfer, "fade", BAR, listOf(faded)) { path, size ->
@@ -176,8 +177,8 @@ class AppleOverlayHdrHardwareTest {
         ""
       }
     return listOf(
-      "$transfer $what ${cell.overlay.toUInt().toString(HEX)} at ${cell.opacity} over " +
-        "${cell.background.toUInt().toString(HEX)} carried codes $read and ${frame.nitsAt(x, y)} nits, where the " +
+      "$transfer $what ${cell.overlay} at ${cell.opacity} over " +
+        "${cell.background} carried codes $read and ${frame.nitsAt(x, y)} nits, where the " +
         "shared blend asks for $expected and ${light.toList()} nits$wrong",
     )
   }
@@ -185,14 +186,14 @@ class AppleOverlayHdrHardwareTest {
   private suspend fun exported(
     transfer: HdrTransfer,
     name: String,
-    background: Int,
+    background: ArgbColor,
     overlays: List<OverlayEffect>,
     read: (String, Size) -> Unit,
   ) {
     val source = hdrFixture(transfer)
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, CLIP) }
         fill(Fill.Solid(background))
         effects {
           crop(AspectRatio.Square, Fit.Contain)
@@ -219,7 +220,7 @@ class AppleOverlayHdrHardwareTest {
     try {
       val written =
         filmstrip
-          .probe(MediaSource.of(path))
+          .probe(MediaSource.ofPath(path))
           .shouldBeInstanceOf<ProbeResult.Success>()
           .info.video
       written?.hdrTransfer shouldBe transfer
@@ -238,7 +239,7 @@ class AppleOverlayHdrHardwareTest {
     val RAMP = 800.milliseconds
     val RAMP_POINTS = listOf(RAMP / 4, RAMP * 3 / 4)
 
-    const val BAR = AuthoredColors.MID_GREY
+    val BAR = AuthoredColors.MID_GREY
 
     const val BLEND_TOLERANCE = FILL_CODE_TOLERANCE
 
@@ -250,7 +251,5 @@ class AppleOverlayHdrHardwareTest {
     val ANCHORS = listOf(Anchor.TopStart, Anchor.TopEnd, Anchor.BottomStart)
     const val CAPTION = "filmstrip"
     const val FONT_SIZE = 0.06f
-
-    const val HEX = 16
   }
 }

@@ -10,19 +10,19 @@ import java.io.File
 
 public actual fun PlatformFile.toMediaSource(): MediaSource =
   when (val file = androidFile) {
-    is AndroidFile.FileWrapper -> MediaSource.of(file.file.absolutePath)
+    is AndroidFile.FileWrapper -> MediaSource.ofPath(file.file.absolutePath)
     is AndroidFile.UriWrapper -> MediaSource.ofUri(file.uri.toString())
   }
 
 public actual fun PlatformFile.toImageSource(): ImageSource =
   when (val file = androidFile) {
-    is AndroidFile.FileWrapper -> ImageSource.of(file.file.absolutePath)
+    is AndroidFile.FileWrapper -> ImageSource.ofPath(file.file.absolutePath)
     is AndroidFile.UriWrapper -> ImageSource.ofUri(file.uri.toString())
   }
 
 public actual fun PlatformFile.toMediaSink(): MediaSink =
   when (val file = androidFile) {
-    is AndroidFile.FileWrapper -> MediaSink.of(file.file.absolutePath)
+    is AndroidFile.FileWrapper -> MediaSink.ofPath(file.file.absolutePath)
     is AndroidFile.UriWrapper -> MediaSink.ofUri(file.uri.toString())
   }
 

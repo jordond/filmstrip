@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.color
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property blue The blue multiplier, read the same way.
  * @throws IllegalArgumentException when any of the three is not a finite number.
  */
+@Immutable
 @Poko
 public class RgbAdjustment(
   public val red: Float = 1f,

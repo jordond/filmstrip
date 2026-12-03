@@ -65,7 +65,7 @@ internal object BrowserPlanSupport {
     return BrowserPlanner(listOf(resolver)).lower(composition, Ask(spec, device, infos))
   }
 
-  fun stripOf(size: Size): ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(size, AuthoredColors.MID_GREEN))
+  fun stripOf(size: Size): ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(size, AuthoredColors.MID_GREEN.argb))
 
   fun compositionOf(
     clipEffects: List<EffectSpec> = emptyList(),
@@ -104,10 +104,10 @@ internal object BrowserPlanSupport {
       isExportable = true,
     )
 
-  val SOURCE: MediaSource = MediaSource.Bytes("a".encodeToByteArray())
-  val FILLER: MediaSource = MediaSource.Bytes("filler".encodeToByteArray())
+  val SOURCE: MediaSource = MediaSource.ofBytes("a".encodeToByteArray())
+  val FILLER: MediaSource = MediaSource.ofBytes("filler".encodeToByteArray())
   val PNG = Size(8, 4)
-  val IMAGE: ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(PNG, AuthoredColors.MID_GREEN))
+  val IMAGE: ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(PNG, AuthoredColors.MID_GREEN.argb))
   val OUTPUT_FRAME = Size(1280, 720)
   val CLIP_FRAME = Size(640, 720)
   val CLIP_LENGTH = 4.seconds

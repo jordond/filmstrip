@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.vhs
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.motion.Easing
 import kotlin.time.Duration
@@ -18,6 +19,7 @@ import kotlin.time.Duration
  * @property easing How the fall is paced between its two ends.
  * @throws IllegalArgumentException when [over] is not positive and finite.
  */
+@Immutable
 @Poko
 public class TrackingSettle(
   public val over: Duration,

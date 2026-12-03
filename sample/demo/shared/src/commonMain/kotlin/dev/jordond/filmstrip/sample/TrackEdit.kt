@@ -8,8 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Track
-import dev.jordond.filmstrip.edit.TrackBuilder
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.trackOf
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration
 
@@ -47,15 +47,14 @@ public class TrackEdit internal constructor(
   fun track(open: Boolean = true): Track? {
     val playing = playable
     if (playing.isEmpty()) return null
-    return TrackBuilder(TrackContent.Audio)
-      .apply {
-        playing.forEach { addClip(it.clip(open = open)) }
-        startAt(startSeconds.asSeconds())
-        looping(looping)
-        fadeIn(fadeInSeconds.asSeconds())
-        fadeOut(fadeOutSeconds.asSeconds())
-        audio(level)
-      }.build()
+    return trackOf(TrackContent.Audio) {
+      playing.forEach { clip(it.clip(open = open)) }
+      start(startSeconds.asSeconds())
+      looping(looping)
+      fadeIn(fadeInSeconds.asSeconds())
+      fadeOut(fadeOutSeconds.asSeconds())
+      audio(level)
+    }
   }
 
   fun reset() {

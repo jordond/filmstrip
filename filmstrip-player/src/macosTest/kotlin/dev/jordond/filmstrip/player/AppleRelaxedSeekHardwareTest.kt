@@ -100,7 +100,7 @@ class AppleRelaxedSeekHardwareTest {
   private fun longEdit(): Composition =
     Composition(
       tracks =
-        listOf(Track(listOf(Clip(MediaSource.of(appleFixture(LONG)), TimeRange.of(Duration.ZERO, LONG_LENGTH))))),
+        listOf(Track(listOf(Clip(MediaSource.ofPath(appleFixture(LONG)), TimeRange.of(Duration.ZERO, LONG_LENGTH))))),
     )
 
   private companion object {

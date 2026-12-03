@@ -53,7 +53,9 @@ internal fun rasterizeText(
         canvas.translate(padding.toFloat(), padding.toFloat())
         block.draw(canvas)
       }
-    TextRaster.Drawn(TextSamples(Size(width, height), platedSamples(glyphs, style.color, style.backgroundColor)))
+    TextRaster.Drawn(
+      TextSamples(Size(width, height), platedSamples(glyphs, style.color.argb, style.backgroundColor?.argb)),
+    )
   } catch (_: OutOfMemoryError) {
     TextRaster.Refused(textAllocationFailed(width, height))
   }
@@ -108,7 +110,7 @@ private fun textPaint(
 ): TextPaint =
   TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
     typeface = typefaceFor(style.resolvedFontFamily, style.weight)
-    color = style.color or OPAQUE_ALPHA
+    color = style.color.argb or OPAQUE_ALPHA
     textSize = capHeightTextSize(style.capHeightOn(frame))
   }
 

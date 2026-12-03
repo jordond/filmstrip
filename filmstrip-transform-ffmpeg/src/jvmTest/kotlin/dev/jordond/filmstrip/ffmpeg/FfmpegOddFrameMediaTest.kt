@@ -59,7 +59,7 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
             val sources = order.map { flatClip(it) }
             val composition =
               compositionOf {
-                sources.forEach { clip(MediaSource.of(it.absolutePath)) }
+                sources.forEach { clip(MediaSource.ofPath(it.absolutePath)) }
                 effects {
                   add(Crop(aspect, Fit.Contain))
                   add(Scale(height))
@@ -108,7 +108,7 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
           val sources = sizes.map { flatClip(it) }
           val composition =
             compositionOf {
-              sources.forEach { clip(MediaSource.of(it.absolutePath)) }
+              sources.forEach { clip(MediaSource.ofPath(it.absolutePath)) }
               effects {
                 add(Crop(aspect))
                 add(Crop(aspect, Fit.Contain))
@@ -155,7 +155,7 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
               val sources = order.map { writeClip(it, "", color) }
               val composition =
                 compositionOf {
-                  sources.forEach { clip(MediaSource.of(it.absolutePath)) }
+                  sources.forEach { clip(MediaSource.ofPath(it.absolutePath)) }
                   effects {
                     add(Crop(aspect, fit))
                     add(Scale(height))
@@ -186,7 +186,13 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
         val composition =
           compositionOf {
             sources.forEachIndexed { index, source ->
-              clip(MediaSource.of(source.absolutePath)) { if (order[index] == PORTRAIT) effects { add(FOUR_THREE) } }
+              clip(MediaSource.ofPath(source.absolutePath)) {
+                if (order[index] ==
+                  PORTRAIT
+                ) {
+                  effects { add(FOUR_THREE) }
+                }
+              }
             }
             effects {
               add(Crop(AspectRatio(4, 3), Fit.Contain))
@@ -209,7 +215,7 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
         val sources = order.map { writeClip(it, "", WHITE_CLIP) }
         val composition =
           compositionOf {
-            sources.forEach { clip(MediaSource.of(it.absolutePath)) }
+            sources.forEach { clip(MediaSource.ofPath(it.absolutePath)) }
             effects { add(Scale(order.first().height, Fit.Crop)) }
           }
         val (written, plan) = exported(composition)
@@ -244,8 +250,8 @@ class FfmpegOddFrameMediaTest : OddCropMediaCase() {
       val second = writeClip(Size(640, 430), ",$markers", GRAY_CLIP)
       val composition =
         compositionOf {
-          clip(MediaSource.of(first.absolutePath))
-          clip(MediaSource.of(second.absolutePath))
+          clip(MediaSource.ofPath(first.absolutePath))
+          clip(MediaSource.ofPath(second.absolutePath))
           effects { add(Scale(360, Fit.Crop)) }
         }
       val (written, plan) = exported(composition, at = SECOND_CLIP_AT)

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.PlaneLanes
 import dev.jordond.filmstrip.geometry.Fill
@@ -15,12 +16,12 @@ internal fun FilterNode.render(): String {
 
 internal fun List<FilterNode>.render(): String = joinToString(",") { it.render() }
 
-internal fun fillColor(fill: Fill): String = renderColor(fillArgb(fill))
+internal fun fillColor(fill: Fill): String = renderColor(fillArgb(fill).argb)
 
-internal fun fillArgb(fill: Fill): Int =
+internal fun fillArgb(fill: Fill): ArgbColor =
   when (val arm = fill) {
     is Fill.Solid -> arm.color
-    is Fill.Blurred -> BLACK
+    is Fill.Blurred -> ArgbColor.Black
   }
 
 private fun renderColor(argb: Int): String = "0x" + (argb and 0xFFFFFF).toString(16).padStart(HEX_DIGITS, '0')
@@ -33,7 +34,6 @@ internal fun transparentColor(): String = "black@0"
 private const val HEX_DIGITS = 6
 private const val ALPHA_DIGITS = 2
 private const val ALPHA_SHIFT = 24
-private const val BLACK = 0xFF000000.toInt()
 
 internal class FilterGraphBuilder {
   private val chains = mutableListOf<String>()

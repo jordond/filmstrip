@@ -13,8 +13,8 @@ internal fun clipSpeed(): Composition {
   // region clip-speed
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/wave.mp4")) {
-        trim(2.seconds..8.seconds)
+      clip(MediaSource.ofPath("/path/to/wave.mp4")) {
+        trim(2.seconds..<8.seconds)
         speed(0.5)
         fadeIn(1.seconds)
       }
@@ -27,7 +27,7 @@ internal fun singleClip(): Composition {
   // region single-clip
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
     }
   // endregion
   return composition
@@ -37,11 +37,11 @@ internal fun trimmedClips(): Composition {
   // region trimmed-clips
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/intro.mp4")) {
+      clip(MediaSource.ofPath("/path/to/intro.mp4")) {
         trim(start = 2.seconds, endExclusive = 6.seconds)
       }
-      clip(MediaSource.of("/path/to/main.mp4")) {
-        trim(10.seconds..40.seconds)
+      clip(MediaSource.ofPath("/path/to/main.mp4")) {
+        trim(10.seconds..<40.seconds)
         fadeOut(1.seconds)
       }
     }
@@ -53,7 +53,7 @@ internal fun snappedTrim(): Composition {
   // region snap-within
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         trim(start = 12.seconds, endExclusive = 30.seconds)
         snapWithin(500.milliseconds)
       }
@@ -66,11 +66,11 @@ internal fun musicBed(): Composition {
   // region music-bed
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4")) {
+      clip(MediaSource.ofPath("/path/to/clip.mp4")) {
         audio(AudioLevel.Volume(0.5f))
       }
       track(TrackContent.Audio) {
-        clip(MediaSource.of("/path/to/music.m4a"))
+        clip(MediaSource.ofPath("/path/to/music.m4a"))
         audio(AudioLevel.Volume(0.3f))
         looping()
         fadeOut(2.seconds)
@@ -84,7 +84,7 @@ internal fun removeAudio(): Composition {
   // region remove-audio
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
       audio(AudioSpec.Remove)
     }
   // endregion

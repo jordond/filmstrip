@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.glitch.Glitch
@@ -320,7 +322,7 @@ class FfmpegGlitchMediaTest {
         still.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return MediaSource.of(still.path)
+    return MediaSource.ofPath(still.path)
   }
 
   private suspend fun frameOf(composition: Composition): ByteArray = draw.frames(composition, READ_TIME, 1).single()
@@ -372,7 +374,7 @@ class FfmpegGlitchMediaTest {
     const val TOOTH_HIGH = 0.9
     const val SEED_SEARCH = 100_000
     val GREY = doubleArrayOf(0.4, 0.4, 0.4)
-    const val SLATE_ARGB = 0xFF204060.toInt()
+    val SLATE_ARGB = ArgbColor(0xFF204060)
     val SLATE_CODES = listOf(0x20.toDouble(), 0x40.toDouble(), 0x60.toDouble())
     val BRIGHT = doubleArrayOf(0.745, 0.725, 0.706)
     const val BOUNDARY_READS = 6

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.BlurPlan
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.color.nitsFromPqSignal
@@ -159,7 +160,7 @@ class FfmpegSpatialPqMediaTest {
     val CONTAINED = AspectRatio(8, 9)
     const val CONTAINED_WIDTH = 192
     const val BAR_ROWS = 54
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
 
     const val LIGHT_NITS = 150.0
     const val DIM_NITS = 8.0

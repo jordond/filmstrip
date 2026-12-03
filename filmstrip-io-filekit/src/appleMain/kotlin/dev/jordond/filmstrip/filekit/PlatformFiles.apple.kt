@@ -14,13 +14,13 @@ import platform.Foundation.NSURL
  * picker is a copy in the app's temporary directory and needs no scope.
  */
 public actual fun PlatformFile.toMediaSource(): MediaSource =
-  nsUrl.filePath()?.let(MediaSource::of) ?: MediaSource.ofUri(nsUrl.absoluteString.orEmpty())
+  nsUrl.filePath()?.let(MediaSource::ofPath) ?: MediaSource.ofUri(nsUrl.absoluteString.orEmpty())
 
 public actual fun PlatformFile.toImageSource(): ImageSource =
-  nsUrl.filePath()?.let(ImageSource::of) ?: ImageSource.ofUri(nsUrl.absoluteString.orEmpty())
+  nsUrl.filePath()?.let(ImageSource::ofPath) ?: ImageSource.ofUri(nsUrl.absoluteString.orEmpty())
 
 public actual fun PlatformFile.toMediaSink(): MediaSink =
-  nsUrl.filePath()?.let(MediaSink::of) ?: MediaSink.ofUri(nsUrl.absoluteString.orEmpty())
+  nsUrl.filePath()?.let(MediaSink::ofPath) ?: MediaSink.ofUri(nsUrl.absoluteString.orEmpty())
 
 internal actual fun platformFileAt(path: String): PlatformFile = PlatformFile(NSURL.fileURLWithPath(path))
 

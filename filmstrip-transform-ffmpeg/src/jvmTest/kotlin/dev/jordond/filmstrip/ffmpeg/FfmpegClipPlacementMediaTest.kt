@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.color.brightness
@@ -63,7 +64,7 @@ class FfmpegClipPlacementMediaTest {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(fixture.landscape.absolutePath)) {
+            clip(MediaSource.ofPath(fixture.landscape.absolutePath)) {
               effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
             }
             fill(Fill.Solid(RED))
@@ -83,7 +84,7 @@ class FfmpegClipPlacementMediaTest {
       val crop = Crop(AspectRatio.Portrait, Fit.Contain)
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath)) { effects { add(crop) } }
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath)) { effects { add(crop) } }
           fill(Fill.Solid(SLATE))
         }
       val (exportPath, exportPlan) = exported(composition, ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)))
@@ -117,7 +118,7 @@ class FfmpegClipPlacementMediaTest {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(fixture.landscape.absolutePath)) {
+            clip(MediaSource.ofPath(fixture.landscape.absolutePath)) {
               effects { crop(AspectRatio.Portrait, fit = Fit.Stretch) }
             }
             fill(Fill.Solid(RED))
@@ -137,7 +138,7 @@ class FfmpegClipPlacementMediaTest {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(fixture.landscape.absolutePath)) {
+            clip(MediaSource.ofPath(fixture.landscape.absolutePath)) {
               effects { crop(AspectRatio.Square, fit = Fit.Contain) }
             }
             effects { crop(NormalizedRect(0f, 0f, 0.5f, 1f)) }
@@ -174,7 +175,7 @@ class FfmpegClipPlacementMediaTest {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(source.absolutePath)) {
+            clip(MediaSource.ofPath(source.absolutePath)) {
               effects {
                 add(PORTRAIT_CANVAS)
                 add(EDGE_BAND)
@@ -221,7 +222,7 @@ class FfmpegClipPlacementMediaTest {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(fixture.landscape.absolutePath)) {
+            clip(MediaSource.ofPath(fixture.landscape.absolutePath)) {
               effects {
                 add(SQUARE_CANVAS)
                 add(overlay)
@@ -248,7 +249,7 @@ class FfmpegClipPlacementMediaTest {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(fixture.landscape.absolutePath)) { effects { add(SQUARE_CANVAS) } }
+            clip(MediaSource.ofPath(fixture.landscape.absolutePath)) { effects { add(SQUARE_CANVAS) } }
             effects {
               rotate(QUARTER_TURN)
               crop(AspectRatio(9, 16), fit = Fit.Contain)
@@ -290,7 +291,7 @@ class FfmpegClipPlacementMediaTest {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(fixture.landscape.absolutePath)) {
+            clip(MediaSource.ofPath(fixture.landscape.absolutePath)) {
               effects {
                 add(SQUARE_CANVAS)
                 brightness(HALF)
@@ -325,7 +326,7 @@ class FfmpegClipPlacementMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -378,14 +379,14 @@ class FfmpegClipPlacementMediaTest {
 
   private suspend fun landscapeSize(): Size =
     fixture.filmstrip
-      .probe(MediaSource.of(fixture.landscape.absolutePath))
+      .probe(MediaSource.ofPath(fixture.landscape.absolutePath))
       .shouldBeInstanceOf<ProbeResult.Success>()
       .info.video
       .shouldNotBeNull()
       .displaySize
 
   private companion object {
-    const val SLATE = 0xFF204060.toInt()
+    val SLATE = ArgbColor(0xFF204060)
     const val DRIFT = 24
     const val QUARTER_TURN = 90
     const val HALF = 0.5f

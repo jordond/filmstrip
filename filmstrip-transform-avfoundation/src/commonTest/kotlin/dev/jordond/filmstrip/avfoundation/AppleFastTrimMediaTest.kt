@@ -136,7 +136,7 @@ class AppleFastTrimMediaTest {
 
       val throughDriver =
         withContext(Dispatchers.Default) {
-          driver().syncSampleAtOrBefore(MediaSource.of(long), TRIM_START)
+          driver().syncSampleAtOrBefore(MediaSource.ofPath(long), TRIM_START)
         }.shouldBeInstanceOf<OpeningRead.At>().opening
 
       throughDriver shouldBe track.syncSampleAtOrBefore(TRIM_START)
@@ -154,7 +154,7 @@ class AppleFastTrimMediaTest {
           .shouldBeInstanceOf<ResolveResult.Refused>()
 
       val error = refused.error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
-      error.source shouldBe MediaSource.of(fixture(LONG)).describe()
+      error.source shouldBe MediaSource.ofPath(fixture(LONG)).describe()
       error.message shouldBe pastCap(1)
     }
 
@@ -202,7 +202,7 @@ class AppleFastTrimMediaTest {
       val long = fixture(LONG)
       val graded =
         compositionOf {
-          clip(MediaSource.of(long)) {
+          clip(MediaSource.ofPath(long)) {
             trim(TRIM_START, TRIM_END)
             snapWithin(SNAP_WITHIN)
           }
@@ -220,7 +220,7 @@ class AppleFastTrimMediaTest {
   fun `leaves the cut where it was asked when nothing lets it move`() =
     runTest(timeout = TIMEOUT) {
       val long = fixture(LONG)
-      val asked = compositionOf { clip(MediaSource.of(long)) { trim(TRIM_START, TRIM_END) } }
+      val asked = compositionOf { clip(MediaSource.ofPath(long)) { trim(TRIM_START, TRIM_END) } }
 
       val plan = plan(asked)
       plan.path shouldBe ExportPath.Transcode
@@ -254,7 +254,7 @@ class AppleFastTrimMediaTest {
       val written =
         withContext(Dispatchers.Default) {
           filmstrip
-            .export(snapping(long), ExportSpec(), MediaSink.of(output))
+            .export(snapping(long), ExportSpec(), MediaSink.ofPath(output))
             .toList()
             .last()
         }
@@ -280,7 +280,7 @@ class AppleFastTrimMediaTest {
       val packets = readerPacketsOf(sourceTrack(long, AVMediaTypeVideo))
 
       SHORT_ENDS.forEach { end ->
-        val composition = compositionOf { clip(MediaSource.of(long)) { trim(Duration.ZERO, end) } }
+        val composition = compositionOf { clip(MediaSource.ofPath(long)) { trim(Duration.ZERO, end) } }
         withClue("an untouched window from the source's start is meant to copy") {
           plan(composition).path shouldBe ExportPath.Copy
         }
@@ -291,7 +291,7 @@ class AppleFastTrimMediaTest {
 
         val written =
           withContext(Dispatchers.Default) {
-            filmstrip.export(composition, ExportSpec(), MediaSink.of(output)).toList().last()
+            filmstrip.export(composition, ExportSpec(), MediaSink.ofPath(output)).toList().last()
           }
 
         val length = written.shouldBeInstanceOf<ExportStatus.Success>().info.duration
@@ -304,7 +304,7 @@ class AppleFastTrimMediaTest {
 
   private fun snapping(source: String): Composition =
     compositionOf {
-      clip(MediaSource.of(source)) {
+      clip(MediaSource.ofPath(source)) {
         trim(TRIM_START, TRIM_END)
         snapWithin(SNAP_WITHIN)
       }

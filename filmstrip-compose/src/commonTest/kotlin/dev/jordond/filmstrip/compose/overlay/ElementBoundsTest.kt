@@ -112,8 +112,8 @@ class ElementBoundsTest {
 
       val overlay =
         ImageOverlay(
-          ImageSource.of("/element.png"),
-          OverlayPosition.At(bounds.center),
+          ImageSource.ofPath("/element.png"),
+          OverlayPosition.Centered(bounds.center),
           scale = bounds.raster.width.toFloat() / output.width,
         )
       val placement = overlay.placedOn(output, raster)

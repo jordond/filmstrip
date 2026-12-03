@@ -120,10 +120,10 @@ An effect that changes nothing, like a brightness of one, is left out of the pla
 
 ## Blur and vignette
 
-| Call       | What it does                                                                          |
-| ---------- | ------------------------------------------------------------------------------------- |
-| `blur`     | A Gaussian blur. `sigma` is a fraction of the frame width, from `0f` to `0.1f`        |
-| `vignette` | Darkens toward the edges by `strength`, with the falloff half way at `radius`         |
+| Call           | What it does                                                                   |
+| -------------- | ------------------------------------------------------------------------------ |
+| `gaussianBlur` | A Gaussian blur. `sigma` is a fraction of the frame width, from `0f` to `0.1f` |
+| `vignette`     | Darkens toward the edges by `intensity`, with the falloff half way at `radius` |
 
 Both measure from the frame they run on, the clip's own on a clip and the composed frame on the composition, so they
 look the same at any export size and in a preview. They run after the color effects and under every overlay at the same

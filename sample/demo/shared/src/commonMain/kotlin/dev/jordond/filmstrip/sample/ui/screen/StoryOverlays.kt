@@ -52,7 +52,7 @@ internal fun StoryElementContent(element: StoryElement) {
       val plate = content.plate
       Text(
         text = content.text,
-        color = Color(content.color),
+        color = Color(content.color.argb),
         fontSize = CAPTION_SIZE.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = content.font.family(),
@@ -61,7 +61,11 @@ internal fun StoryElementContent(element: StoryElement) {
           if (plate == null) {
             Modifier.padding(horizontal = 8.dp)
           } else {
-            Modifier.background(Color(plate), RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp)
+            Modifier
+              .background(
+                Color(plate.argb),
+                RoundedCornerShape(8.dp),
+              ).padding(horizontal = 12.dp, vertical = 6.dp)
           },
       )
     }

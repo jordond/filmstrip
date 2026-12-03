@@ -25,7 +25,7 @@ class Media3AnchorHoldTest {
   }
 
   private fun placementAt(point: Anchor): OverlayPlacement =
-    ImageOverlay(ImageSource.ofBytes(ByteArray(0)), OverlayPosition.At(point))
+    ImageOverlay(ImageSource.ofBytes(ByteArray(0)), OverlayPosition.Centered(point))
       .placedOn(FRAME, PICTURE)
 
   private companion object {

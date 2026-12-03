@@ -325,7 +325,7 @@ class FfmpegHdrColorGraphMediaTest {
   }
 
   private fun overlayOn(transfer: HdrTransfer): FilterFragment =
-    fragmentOf(ImageOverlay(ImageSource.ofBytes(pngOf(WHITE, OVERLAY_SIZE)), Corner.TopStart), transfer)
+    fragmentOf(ImageOverlay(ImageSource.ofBytes(pngOf(WHITE.argb, OVERLAY_SIZE)), Corner.TopStart), transfer)
 
   private companion object {
     val EFFECTS: List<EffectSpec> =

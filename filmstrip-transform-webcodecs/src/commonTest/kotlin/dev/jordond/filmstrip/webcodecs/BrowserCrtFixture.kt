@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -86,7 +87,7 @@ abstract class BrowserCrtFixture {
     width: Int,
     height: Int,
   ): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(60 + 120 * x / width, 170 - 80 * y / height, 90 + 50 * x / width)
       },
@@ -96,7 +97,8 @@ abstract class BrowserCrtFixture {
     width: Int,
     height: Int,
     colour: Rgb,
-  ): MediaSource.Bytes = MediaSource.Bytes(makeClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> colour })
+  ): MediaSource.Bytes =
+    MediaSource.ofOwnedBytes(makeClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> colour })
 
   internal fun swatch(argb: Int = SWATCH_ARGB): ImageOverlay =
     ImageOverlay(
@@ -163,7 +165,7 @@ private const val READ_SLOT = 6L
 internal val DRAWN_READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private const val SPREAD_READS = 9
 private const val MIDDLE_READS = 6
-private const val BLACK_ARGB = 0xFF000000.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
 private const val SWATCH_ARGB = 0xFF202020.toInt()
 private const val SWATCH_PX = 64
 private const val SWATCH_SCALE = 0.3f

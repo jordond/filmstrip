@@ -12,6 +12,7 @@ import androidx.media3.effect.GlShaderProgram
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.EditedMediaItem
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.Media3Handle
 import dev.jordond.filmstrip.effects.overlay.MAX_OVERLAYS_PER_EFFECT
 import dev.jordond.filmstrip.geometry.Fill
@@ -127,4 +128,4 @@ private class OverlayPass(
 private const val CHANNEL_COUNT = 2
 private val INPUT_CHANNEL_COUNTS = listOf(1, 2)
 
-private const val BLACK_BARS = 0xFF000000.toInt()
+private val BLACK_BARS = ArgbColor(0xFF000000)

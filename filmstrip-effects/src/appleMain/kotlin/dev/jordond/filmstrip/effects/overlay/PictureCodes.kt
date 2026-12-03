@@ -44,7 +44,7 @@ internal fun ImageSource.encodedRead(ceiling: Long = PICTURE_PEAK_CEILING): Held
     when (val arm = this) {
       is ImageSource.Path -> NSURL.fileURLWithPath(arm.path)
       is ImageSource.Uri -> NSURL.URLWithString(arm.uri)
-      is ImageSource.Bytes -> return HeldBytes(arm.bytes)
+      is ImageSource.Bytes -> return HeldBytes(arm.unsafeBytes())
     } ?: return HeldBytes(null)
   val tooLarge = HeldBytes(null, pictureTooLargeToRead(this, ceiling))
   if ((url.fileLength() ?: 0L) > ceiling) return tooLarge

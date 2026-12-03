@@ -13,9 +13,10 @@ values, built through their companion factories.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesAndSinks.kt" region="sources" />
 
-- `of` reads a file path the process can read.
+- `ofPath` reads a file path the process can read.
 - `ofUri` reads a platform reference, an `android.net.Uri` string on Android or an `NSURL` string on Apple.
-- `ofBytes` reads media already in memory. On Android, Apple and ffmpeg the buffer is written to a temporary file, so
+- `ofBytes` reads media already in memory. The buffer is copied in, so writing into your array afterwards changes
+  nothing, and it is held twice until you drop yours. On Android, Apple and ffmpeg the buffer is written to a temporary file, so
   it costs its size on disk as well as in memory. The file stays until a later process first uses a buffer, so a
   process reading many distinct buffers grows disk use with no bound. ffmpeg moves its file when another user holds its
   directory. In a browser it stays in memory. The hint names the container, and without one it is read off the bytes.

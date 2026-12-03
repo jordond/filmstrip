@@ -345,6 +345,6 @@ private const val UNLISTED = "the packets could not be listed"
 private const val PACKET_READ = "copy packet read"
 private const val EXPIRED = "the packet read was stopped"
 
-private val SINK = MediaSink.of("/out/driver.mp4")
+private val SINK = MediaSink.ofPath("/out/driver.mp4")
 
 private val KNOWN_ID = EffectId("dev.jordond.filmstrip.known")

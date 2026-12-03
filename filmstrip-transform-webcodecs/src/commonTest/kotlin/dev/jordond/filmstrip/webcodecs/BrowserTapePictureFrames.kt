@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -75,7 +76,7 @@ abstract class BrowserTapePictureFrames {
   )
 
   internal suspend fun rampClip(): MediaSource.Bytes =
-    MediaSource.Bytes(
+    MediaSource.ofOwnedBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
         val step = x * RAMP_CODES / WIDTH
         Rgb(RAMP_FLOOR + step, RAMP_MIDDLE, RAMP_FLOOR + RAMP_CODES - step)
@@ -136,7 +137,7 @@ abstract class BrowserTapePictureFrames {
     const val RAMP_FLOOR = 64
     const val RAMP_CODES = 128
     const val RAMP_MIDDLE = 128
-    const val BLACK_ARGB = 0xFF000000.toInt()
+    val BLACK_ARGB = ArgbColor(0xFF000000)
 
     const val SIGNAL_CODES = 1.0
   }

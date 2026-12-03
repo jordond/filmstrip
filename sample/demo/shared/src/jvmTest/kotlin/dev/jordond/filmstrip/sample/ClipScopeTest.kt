@@ -119,8 +119,8 @@ class ClipScopeTest {
   }
 
   private companion object {
-    val FIRST = MediaSource.of("/tmp/first.mp4")
-    val SECOND = MediaSource.of("/tmp/second.mp4")
-    val PICTURE = ImageSource.of("/tmp/picture.png")
+    val FIRST = MediaSource.ofPath("/tmp/first.mp4")
+    val SECOND = MediaSource.ofPath("/tmp/second.mp4")
+    val PICTURE = ImageSource.ofPath("/tmp/picture.png")
   }
 }

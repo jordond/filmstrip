@@ -73,7 +73,7 @@ class FfmpegClipSpeedMediaTest {
         val trimmed = 1.seconds
         val composition =
           compositionOf {
-            clip(MediaSource.of(source.absolutePath)) {
+            clip(MediaSource.ofPath(source.absolutePath)) {
               trim(TimeRange.of(trimStart, trimStart + trimmed))
               speed(speed)
             }
@@ -102,7 +102,7 @@ class FfmpegClipSpeedMediaTest {
     val output = File.createTempFile("filmstrip-speed", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        clip(MediaSource.of(source.absolutePath)) {
+        clip(MediaSource.ofPath(source.absolutePath)) {
           trim(TimeRange.of(Duration.ZERO, sourceLength))
           speed(speed)
         }

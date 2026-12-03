@@ -114,7 +114,7 @@ class AppleBlurredFillOverlayHardwareTest {
   ): Letterbox {
     val composition =
       compositionOf {
-        clip(MediaSource.of(portrait)) {
+        clip(MediaSource.ofPath(portrait)) {
           trim(Duration.ZERO, CLIP)
           if (clipOverlay != null) effects { add(clipOverlay) }
         }
@@ -151,7 +151,7 @@ class AppleBlurredFillOverlayHardwareTest {
     output: String,
   ): ExportStatus.Success =
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, SPEC, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, SPEC, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()

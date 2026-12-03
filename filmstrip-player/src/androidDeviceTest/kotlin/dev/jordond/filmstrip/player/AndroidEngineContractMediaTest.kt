@@ -54,7 +54,7 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
     File(clip.path).copyTo(source, overwrite = true)
     val failing =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.of(source.path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(source.path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
       )
     return FailingItem(
       subject = AndroidEngineUnderTest(scope, VanishingSourcePlanner(source)),

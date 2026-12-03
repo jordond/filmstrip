@@ -104,7 +104,7 @@ class BrowserFailureEventTest {
         }
       val clip = garbleSecondHalfOfMdat(makeClip(frames = 60, keyFrameSeconds = 4.0) { _, _ -> Rgb(200, 40, 40) })
       val composition =
-        Composition(tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))))), audio = AudioSpec.Remove)
+        Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))))), audio = AudioSpec.Remove)
 
       val last = filmstrip.export(composition, ExportSpec(), MediaSink.Uri("")).toList().last()
 

@@ -63,7 +63,7 @@ internal object JvmClipParity : ClipParityBackend {
 
   override val filmstrip: Filmstrip = Filmstrip { ffmpegBackend() }
 
-  override val fixtureClip: MediaSource = MediaSource.of(jvmFixtureClip())
+  override val fixtureClip: MediaSource = MediaSource.ofPath(jvmFixtureClip())
 
   override val frameRate: FrameRate = FIXTURE_RATE
 
@@ -83,7 +83,7 @@ internal object JvmClipParity : ClipParityBackend {
   fun movingSourceAt(rate: FrameRate): MediaSource = moving.getOrPut(rate) { drawMovingSource(rate) }
 
   override suspend fun exportedSource(composition: Composition): MediaSource =
-    MediaSource.of(jvmExportedFile(composition))
+    MediaSource.ofPath(jvmExportedFile(composition))
 
   override suspend fun exportFrame(
     composition: Composition,
@@ -119,6 +119,6 @@ internal object JvmClipParity : ClipParityBackend {
       ).redirectErrorStream(true).start()
     val log = process.inputStream.readAllBytes().decodeToString()
     if (process.waitFor() != 0) fail("writing the moving source failed: $log")
-    return MediaSource.of(file.absolutePath)
+    return MediaSource.ofPath(file.absolutePath)
   }
 }

@@ -1,7 +1,7 @@
 package dev.jordond.filmstrip.effects.filters.nightvision
 
 import dev.jordond.filmstrip.color.VIGNETTE_GAIN_GLSL
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effects.filters.film.FilmSignal
 import dev.jordond.filmstrip.effects.filters.internal.glslFloat
@@ -36,11 +36,7 @@ class NightVisionTest {
 
   @Test
   fun theBuilderAddsTheLookItWasGiven() {
-    val builder = EffectsBuilder()
-
-    builder.nightVision(intensity = 0.5f, seed = 7)
-
-    builder.build() shouldContainExactly listOf(NightVision(0.5f, 7))
+    effectsOf { nightVision(intensity = 0.5f, seed = 7) } shouldContainExactly listOf(NightVision(0.5f, 7))
   }
 
   @Test

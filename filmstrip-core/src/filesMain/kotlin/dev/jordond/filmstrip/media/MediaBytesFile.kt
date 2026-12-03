@@ -38,8 +38,9 @@ public object MediaBytesFile {
     root: String,
     source: MediaSource.Bytes,
   ): String {
-    val digest = source.memoizedDigest ?: digestOf(source.bytes).also { source.memoizedDigest = it }
-    return write(root, source.bytes, digest, containerExtensionOf(source.bytes, source.hint))
+    val bytes = source.unsafeBytes()
+    val digest = source.memoizedDigest ?: digestOf(bytes).also { source.memoizedDigest = it }
+    return write(root, bytes, digest, containerExtensionOf(bytes, source.hint))
   }
 
   /**
@@ -67,7 +68,7 @@ public object MediaBytesFile {
       }
       file.toString()
     } catch (failure: Exception) {
-      throw MediaBytesFileFailure(MediaSource.Bytes(bytes).describe(), failure.message, failure)
+      throw MediaBytesFileFailure(MediaSource.ofOwnedBytes(bytes).describe(), failure.message, failure)
     }
 
   private fun writeWhole(

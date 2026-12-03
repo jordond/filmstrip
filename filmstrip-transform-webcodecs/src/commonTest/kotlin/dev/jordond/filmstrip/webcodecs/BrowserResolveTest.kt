@@ -31,7 +31,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
 class BrowserResolveTest {
-  private val source = MediaSource.Bytes("clip".encodeToByteArray())
+  private val source = MediaSource.ofBytes("clip".encodeToByteArray())
   private val composition =
     Composition(
       tracks = listOf(Track(listOf(Clip(source)))),

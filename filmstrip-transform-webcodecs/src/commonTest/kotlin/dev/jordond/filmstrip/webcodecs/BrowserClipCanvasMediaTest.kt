@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -118,7 +119,7 @@ class BrowserClipCanvasMediaTest {
     runTest {
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(quadrantClip()), effects = listOf(CROP))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(quadrantClip()), effects = listOf(CROP))))),
           effects = listOf(Rotate(QUARTER_TURN)),
           audio = AudioSpec.Remove,
           fill = Fill.Solid(SLATE_ARGB),
@@ -158,7 +159,7 @@ class BrowserClipCanvasMediaTest {
     runTest {
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(quadrantClip()), effects = listOf(SQUARE))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(quadrantClip()), effects = listOf(SQUARE))))),
           effects = listOf(Rotate(QUARTER_TURN), TALL),
           audio = AudioSpec.Remove,
           fill = Fill.Solid(SLATE_ARGB),
@@ -190,7 +191,7 @@ class BrowserClipCanvasMediaTest {
           val bytes = makeHdrClip(transfer, SOURCE.width, SOURCE.height, frames = FRAMES) { CONTENT_NITS }
           val composition =
             Composition(
-              tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(CROP, PAN))))),
+              tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = listOf(CROP, PAN))))),
               audio = AudioSpec.Remove,
               fill = Fill.Solid(SLATE_ARGB),
             )
@@ -271,7 +272,7 @@ class BrowserClipCanvasMediaTest {
     fill: Fill,
   ): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(quadrantClip()), effects = effects)))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(quadrantClip()), effects = effects)))),
       audio = AudioSpec.Remove,
       fill = fill,
     )
@@ -339,7 +340,7 @@ private val MARK =
 private val SLATE = Rgb(0x20, 0x40, 0x60)
 private val CONTENT_NITS = floatArrayOf(120f, 180f, 75f)
 
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val QUARTER_TURN = 90
 private const val FRAMES = 6
 private const val FULL_CODE = 255

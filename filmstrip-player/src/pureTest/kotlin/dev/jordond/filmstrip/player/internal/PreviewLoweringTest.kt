@@ -410,7 +410,7 @@ class PreviewLoweringTest {
 
     val EDIT =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.of("a.mp4"), TimeRange.of(Duration.ZERO, 2.seconds))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("a.mp4"), TimeRange.of(Duration.ZERO, 2.seconds))))),
       )
 
     fun resolvedAt(

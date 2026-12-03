@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
@@ -140,7 +141,7 @@ class AppleSourceAlphaHardwareTest {
   ): FrameProbe {
     val composition: Composition =
       compositionOf {
-        clip(MediaSource.Bytes(Base64.decode(clip)))
+        clip(MediaSource.ofBytes(Base64.decode(clip)))
         fill(fill)
       }
     val output = TestScratch.directory + "filmstrip-apple-source-alpha-${clip.hashCode()}-${fill.hashCode()}.mp4"
@@ -152,7 +153,7 @@ class AppleSourceAlphaHardwareTest {
             .export(
               composition,
               ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
-              MediaSink.of(output),
+              MediaSink.ofPath(output),
             ).toList()
             .last()
       ) {
@@ -165,7 +166,7 @@ class AppleSourceAlphaHardwareTest {
 
   private companion object {
     val TIMEOUT = 2.seconds * 60
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     const val HALF_ALPHA = 128
     const val RADIUS = 0.5f
     const val LEFT_AT = 0.25f

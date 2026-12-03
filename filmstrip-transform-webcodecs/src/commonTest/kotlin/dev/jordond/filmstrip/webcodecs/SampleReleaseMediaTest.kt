@@ -200,7 +200,7 @@ class SampleReleaseMediaTest {
   @Test
   fun aCancelledNextOnAnAudioStreamClosesThatSampleOnce() =
     runTest {
-      val reader = SourceReader.of(MediaSource.Bytes(makeClipWithAudio())).shouldNotBeNull()
+      val reader = SourceReader.of(MediaSource.ofBytes(makeClipWithAudio())).shouldNotBeNull()
       val timestamps = audioTimestamps(reader)
       (timestamps.size > MIDDLE + 1) shouldBe true
       val stream = reader.samples(0.0, Double.POSITIVE_INFINITY).shouldNotBeNull()
@@ -309,7 +309,7 @@ class SampleReleaseMediaTest {
     }
   }
 
-  private suspend fun opened(): SourceReader = SourceReader.of(MediaSource.Bytes(clip())).shouldNotBeNull()
+  private suspend fun opened(): SourceReader = SourceReader.of(MediaSource.ofBytes(clip())).shouldNotBeNull()
 
   private suspend fun sink(reader: SourceReader): VideoSampleSink =
     VideoSampleSink(reader.videoTrack().shouldNotBeNull())

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.BT2020_CHROMA_SHIFT
 import dev.jordond.filmstrip.color.SIXTEEN_BIT_MAX
 import dev.jordond.filmstrip.color.TEN_BIT_LUMA_RANGE
@@ -108,7 +109,7 @@ class HdrGradeTablesTest {
       for (matrix in MATRICES) {
         val tables = HdrGradeTables(matrix, transfer)
         for (color in COLORS) {
-          val codes = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
+          val codes = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(ArgbColor(color))))
           val read = walked(tables, codes)
           val expected = sharedGrade(matrix, transfer, codes)
 

@@ -80,7 +80,7 @@ class FfmpegToneCurveMediaTest {
     writePatches(source, transfer, codes)
 
     val output = File.createTempFile("filmstrip-tone-curve", ".mp4").also { it.delete() }
-    val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+    val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
     val verdict =
       fixture.filmstrip.plan(
         composition,

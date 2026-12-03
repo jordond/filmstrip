@@ -26,7 +26,7 @@ internal class Scratch private constructor(
     when (val arm = image) {
       is ImageSource.Path -> arm.path
       is ImageSource.Uri -> filePathOf(arm.uri) ?: arm.uri
-      is ImageSource.Bytes -> write(arm.bytes, "png")
+      is ImageSource.Bytes -> write(arm.unsafeBytes(), "png")
     }
 
   fun write(

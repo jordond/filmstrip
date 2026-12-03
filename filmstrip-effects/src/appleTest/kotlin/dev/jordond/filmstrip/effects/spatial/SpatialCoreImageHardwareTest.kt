@@ -212,7 +212,7 @@ class SpatialCoreImageHardwareTest {
           (column + 0.5) / size.width,
           (row + 0.5) / size.height,
           size.width.toDouble() / size.height,
-          vignette.strength.toDouble(),
+          vignette.intensity.toDouble(),
           vignette.radius.toDouble(),
           vignette.softness.toDouble(),
         )

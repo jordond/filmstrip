@@ -308,7 +308,7 @@ class Media3ImageItemTest {
     format: String = "jpeg",
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.Image(ImageSource.of("/fixtures/still.$format"), declared),
+      source = MediaSource.Image(ImageSource.ofPath("/fixtures/still.$format"), declared),
       info = imageMediaInfoOf(Size(640, 360), EXIF_ORIENTATION_NORMAL, format, declared),
       start = Duration.ZERO,
       end = span,
@@ -324,7 +324,7 @@ class Media3ImageItemTest {
     hdrTransfer: HdrTransfer? = null,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of("clip.mp4"),
+      source = MediaSource.ofPath("clip.mp4"),
       info =
         MediaInfo(
           duration = 1.seconds,

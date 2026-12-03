@@ -36,7 +36,7 @@ internal fun pixelLook(): Composition {
   // region pixel
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/arcade.mp4"))
+      clip(MediaSource.ofPath("/path/to/arcade.mp4"))
       effects {
         pixel(cells = 96, dither = 0.5f, palette = PixelPalette.GameBoy)
       }
@@ -49,7 +49,7 @@ internal fun filmLook(): Composition {
   // region film
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/holiday.mp4"))
+      clip(MediaSource.ofPath("/path/to/holiday.mp4"))
       effects {
         film(grain = 0.6f, halation = 0.4f)
       }
@@ -62,7 +62,7 @@ internal fun fadedPrint(): Composition {
   // region fadedPrint
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/holiday.mp4"))
+      clip(MediaSource.ofPath("/path/to/holiday.mp4"))
       effects {
         film(breath = 0.5f, fade = 0.6f)
       }
@@ -75,14 +75,14 @@ internal fun super8Looks(): List<Composition> {
   // region super8
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/holiday.mp4"))
+      clip(MediaSource.ofPath("/path/to/holiday.mp4"))
       effects {
         add(Film.Super8)
       }
     }
   val wornReel =
     compositionOf {
-      clip(MediaSource.of("/path/to/holiday.mp4"))
+      clip(MediaSource.ofPath("/path/to/holiday.mp4"))
       effects {
         film(grain = 0.9f, weave = 0.8f, flicker = 0.6f, dust = 0.7f, gate = 0.5f, leak = 0.6f, seed = 8)
       }
@@ -95,7 +95,7 @@ internal fun crtLook(): Composition {
   // region crt
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/arcade.mp4"))
+      clip(MediaSource.ofPath("/path/to/arcade.mp4"))
       effects {
         crt(intensity = 0.75f)
       }
@@ -108,7 +108,7 @@ internal fun filmLeakLook(): Composition {
   // region film-leak
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/holiday.mp4"))
+      clip(MediaSource.ofPath("/path/to/holiday.mp4"))
       effects {
         film(leak = 0.5f, seed = 3)
       }
@@ -121,14 +121,14 @@ internal fun bloomLook(): Composition {
   // region bloom
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/city-at-night.mp4"))
+      clip(MediaSource.ofPath("/path/to/city-at-night.mp4"))
       effects {
         bloom(intensity = 0.6f, threshold = 0.6f, spread = 0.8f)
       }
     }
   val dreamy =
     compositionOf {
-      clip(MediaSource.of("/path/to/city-at-night.mp4"))
+      clip(MediaSource.ofPath("/path/to/city-at-night.mp4"))
       effects {
         add(Bloom.Dreamy)
       }
@@ -141,18 +141,18 @@ internal fun digicamLook(): Composition {
   // region digicam
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/birthday.mp4"))
+      clip(MediaSource.ofPath("/path/to/birthday.mp4"))
       effects {
         digicam {
-          sharpness = 0.8f
-          noise = 0.4f
+          sharpness(0.8f)
+          noise(0.4f)
           stamp(RecordedAt(2003, 8, 21))
         }
       }
     }
   val ccd =
     compositionOf {
-      clip(MediaSource.of("/path/to/birthday.mp4"))
+      clip(MediaSource.ofPath("/path/to/birthday.mp4"))
       effects {
         add(Digicam.Ccd)
       }
@@ -165,7 +165,7 @@ internal fun glitchLook(): Composition {
   // region glitch
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/teaser.mp4"))
+      clip(MediaSource.ofPath("/path/to/teaser.mp4"))
       effects {
         glitch(intensity = 0.6f, blocks = 0.5f, seed = 7)
       }
@@ -178,12 +178,12 @@ internal fun vhsLook(): Composition {
   // region vhs
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/home-movie.mp4"))
+      clip(MediaSource.ofPath("/path/to/home-movie.mp4"))
       effects {
         vhs {
-          intensity = 0.6f
-          tape = TapeSpeed.LP
-          tracking = rolling(period = 6.seconds) { snow = 0.5f }
+          intensity(0.6f)
+          tape(TapeSpeed.LP)
+          rolling(period = 6.seconds) { snow(0.5f) }
         }
       }
     }
@@ -195,15 +195,15 @@ internal fun settlingVhsLook(): Composition {
   // region vhs-settle
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/intro.mp4"))
-      clip(MediaSource.of("/path/to/home-movie.mp4")) {
+      clip(MediaSource.ofPath("/path/to/intro.mp4"))
+      clip(MediaSource.ofPath("/path/to/home-movie.mp4")) {
         effects {
           vhs {
-            intensity = 0.5f
+            intensity(0.5f)
             // Starts at full strength on the clip's first frame and eases to the intensity over four seconds.
             settle(from = 1f, over = 4.seconds)
             // A band that rolls down once from the clip's first frame and is gone after six seconds.
-            tracking = rolling(period = 6.seconds, settle = TrackingSettle(over = 6.seconds))
+            rolling(period = 6.seconds, settle = TrackingSettle(over = 6.seconds))
           }
         }
       }
@@ -216,11 +216,11 @@ internal fun betamaxLook(): Composition {
   // region betamax
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/home-movie.mp4"))
+      clip(MediaSource.ofPath("/path/to/home-movie.mp4"))
       effects {
         betamax {
-          intensity = 0.8f
-          tape = BetaSpeed.I
+          intensity(0.8f)
+          tape(BetaSpeed.I)
         }
       }
     }
@@ -232,17 +232,17 @@ internal fun hi8Look(): Composition {
   // region hi8
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/holiday.mp4"))
+      clip(MediaSource.ofPath("/path/to/holiday.mp4"))
       effects {
         hi8 {
-          tape = Hi8Speed.LP
+          tape(Hi8Speed.LP)
           camcorder {
             rec()
             tape(Hi8Speed.LP)
           }
         }
       }
-      audioEffects { tapeAudio { tape = Hi8Speed.LP } }
+      audioEffects { tapeAudio { tape(Hi8Speed.LP) } }
     }
   // endregion
   return composition
@@ -252,13 +252,13 @@ internal fun tapeSound(): Composition {
   // region tape-audio
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/home-movie.mp4"))
-      effects { vhs { tape = TapeSpeed.LP } }
+      clip(MediaSource.ofPath("/path/to/home-movie.mp4"))
+      effects { vhs { tape(TapeSpeed.LP) } }
       audioEffects {
         tapeAudio {
-          tape = TapeSpeed.LP
-          hiss = 0.5f
-          wow = Wobble(depth = 0.8f, rateHz = 0.5f)
+          tape(TapeSpeed.LP)
+          hiss(0.5f)
+          wow(Wobble(depth = 0.8f, rateHz = 0.5f))
         }
       }
     }
@@ -271,7 +271,7 @@ internal fun lutLook(cubeFileText: String): Composition {
   val table = CubeLut.parse(cubeFileText)
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/holiday.mp4"))
+      clip(MediaSource.ofPath("/path/to/holiday.mp4"))
       effects {
         lut(table, intensity = 0.75f)
       }
@@ -284,7 +284,7 @@ internal fun camcorderLook(): Composition {
   // region camcorder
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/birthday.mp4"))
+      clip(MediaSource.ofPath("/path/to/birthday.mp4"))
       effects {
         camcorder {
           rec()
@@ -303,7 +303,7 @@ internal fun camcorderOrder(): Composition {
   // region camcorder-order
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/home-movie.mp4"))
+      clip(MediaSource.ofPath("/path/to/home-movie.mp4"))
       effects {
         // Recorded on the tape, degraded with the picture.
         vhs {
@@ -324,7 +324,7 @@ internal fun nightVisionLook(): Composition {
   // region night-vision
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/backyard.mp4"))
+      clip(MediaSource.ofPath("/path/to/backyard.mp4"))
       effects {
         nightVision(intensity = 0.8f)
       }

@@ -44,7 +44,7 @@ class FfmpegKeyFrameMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.long.isFile) return@runTest
       val output = File.createTempFile("filmstrip-key-frames-copy", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.long.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.long.absolutePath)) }
 
       val plan = fixture.plannedRun(composition, ExportSpec(keyFrameInterval = 100.milliseconds))
       plan.path shouldBe ExportPath.Copy
@@ -61,7 +61,7 @@ class FfmpegKeyFrameMediaTest {
     val output = File.createTempFile("filmstrip-key-frames", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        clip(MediaSource.of(fixture.long.absolutePath)) { trim(TimeRange.of(0.milliseconds, 3_000.milliseconds)) }
+        clip(MediaSource.ofPath(fixture.long.absolutePath)) { trim(TimeRange.of(0.milliseconds, 3_000.milliseconds)) }
       }
 
     val plan = fixture.plannedRun(composition, spec)

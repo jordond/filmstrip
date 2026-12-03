@@ -108,9 +108,9 @@ class AppleToneMapLadderHardwareTest {
       withContext(Dispatchers.Default) {
         filmstrip
           .export(
-            compositionOf { clip(MediaSource.of(source)) },
+            compositionOf { clip(MediaSource.ofPath(source)) },
             ExportSpec(hdr = HdrMode.ToneMapToSdr),
-            MediaSink.of(output),
+            MediaSink.ofPath(output),
           ).toList()
           .last()
       }

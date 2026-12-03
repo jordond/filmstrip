@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.OverlaySource
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
@@ -23,7 +24,7 @@ import kotlin.test.Test
 class WebTextPlateTest {
   @Test
   fun aTranslucentPlateStoresItsAuthoredStraightColor() {
-    for (plate in PLAN_PLATES) assertStoredStraight(plate)
+    for (plate in PLAN_PLATES) assertStoredStraight(ArgbColor(plate))
   }
 
   @Test
@@ -31,13 +32,13 @@ class WebTextPlateTest {
     val alphas = SWEEP_STEP..BYTE step SWEEP_STEP
     val plates = (0..BYTE step SWEEP_STEP).flatMap { code -> alphas.map { greyAt(code, it) } }
 
-    for (plate in plates + PLAN_PLATES) assertStoredStraight(plate)
+    for (plate in plates + PLAN_PLATES) assertStoredStraight(ArgbColor(plate))
   }
 
   @Test
   fun aTranslucentPlateKeepsItsColorsSignalOnAnHdrFrame() {
     for (plate in PLAN_PLATES) {
-      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = plate), FRAME)
+      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = ArgbColor(plate)), FRAME)
       val code = codeOf(plate, RED_SHIFT)
       val alpha = codeOf(plate, ALPHA_SHIFT)
       val stored = (raster.samples[0].toInt() and SAMPLE_MASK).toFloat()
@@ -60,7 +61,7 @@ class WebTextPlateTest {
       val authored = sampleOfCode(codeOf(plate, RED_SHIFT))
       val bound = straightSampleTolerance(codeOf(plate, ALPHA_SHIFT))
 
-      withClue("the ${plate.hex()} plate read $read on eight bits, inside $bound") {
+      withClue("the $plate plate read $read on eight bits, inside $bound") {
         (abs(read - authored) > bound) shouldBe true
       }
     }
@@ -85,7 +86,7 @@ class WebTextPlateTest {
 
   @Test
   fun translucentTextIsDrawnAtItsAlphaWhereItsGlyphsCoverWholly() {
-    val raster = drawnText("H", TextStyle(fontSize = BIG, color = withAlpha(GREY, HALF)), FRAME)
+    val raster = drawnText("H", TextStyle(fontSize = BIG, color = ArgbColor(withAlpha(GREY.argb, HALF))), FRAME)
 
     val alphas = (raster.samples.indices step CHANNELS).map { raster.samples[it + ALPHA].toInt() and SAMPLE_MASK }
     withClue("the most covered texel of half alpha text") { alphas.max() shouldBe sampleOfCode(HALF) }
@@ -93,7 +94,7 @@ class WebTextPlateTest {
 
   @Test
   fun theResolvedOverlayCarriesTheRastersSamplesAndNoImage() {
-    val style = TextStyle(color = GREY, backgroundColor = PLAN_PLATES.last())
+    val style = TextStyle(color = GREY, backgroundColor = ArgbColor(PLAN_PLATES.last()))
     val raster = drawnText("H", style, FRAME)
 
     val resolved = BuiltInEffectResolver().resolve(TextOverlay("H", style), TEXT_CAPABILITIES, TEXT_ATTRIBUTES)
@@ -103,17 +104,17 @@ class WebTextPlateTest {
     overlay.source.shouldBeInstanceOf<OverlaySource.Samples>().samples shouldBe raster.samples
   }
 
-  private fun assertStoredStraight(plate: Int) {
+  private fun assertStoredStraight(plate: ArgbColor) {
     val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = plate), FRAME)
-    val alpha = codeOf(plate, ALPHA_SHIFT)
+    val alpha = codeOf(plate.argb, ALPHA_SHIFT)
 
     val corner = texel(raster.samples, 0)
-    val authored = channelsOf(plate)
+    val authored = channelsOf(plate.argb)
     val tolerances =
       authored.indices.map { channel ->
         straightSampleTolerance(if (channel == ALPHA) OPAQUE else alpha)
       }
-    withClue("the ${plate.hex()} plate's corner stored $corner and was authored as $authored, within $tolerances") {
+    withClue("the $plate plate's corner stored $corner and was authored as $authored, within $tolerances") {
       corner.indices.all { abs(corner[it] - authored[it]) <= tolerances[it] } shouldBe true
     }
   }
@@ -168,7 +169,7 @@ class WebTextPlateTest {
   private companion object {
     val FRAME = Size(1280, 720)
 
-    const val GREY = 0xFF808080.toInt()
+    val GREY = ArgbColor(0xFF808080)
 
     val PLAN_PLATES = listOf(0x80808080.toInt(), 0x40C8C8C8)
 

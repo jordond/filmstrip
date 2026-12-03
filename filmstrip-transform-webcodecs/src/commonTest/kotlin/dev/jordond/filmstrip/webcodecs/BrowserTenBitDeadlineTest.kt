@@ -60,7 +60,7 @@ class BrowserTenBitDeadlineTest {
   @Test
   fun anHdrSourceWhoseTenBitCheckNeverSettlesRefusesThePlanAndTheGradeAsTimedOut() =
     runTest {
-      val source = MediaSource.Bytes(makeHdrClip(HdrTransfer.Pq) { BRIGHT })
+      val source = MediaSource.ofBytes(makeHdrClip(HdrTransfer.Pq) { BRIGHT })
       val sources = SourceCache { SourceReader.of(it, SHORT) { awaitCancellation() } }
       val engine =
         BrowserExportEngine(

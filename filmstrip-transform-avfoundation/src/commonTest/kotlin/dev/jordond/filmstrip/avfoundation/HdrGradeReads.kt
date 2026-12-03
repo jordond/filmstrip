@@ -53,7 +53,7 @@ internal suspend fun Filmstrip.exportedGradeLight(
 ): List<Float> {
   val composition =
     compositionOf {
-      clip(MediaSource.of(source))
+      clip(MediaSource.ofPath(source))
       effects(grade)
     }
   val spec = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))

@@ -142,7 +142,7 @@ class FfmpegHdrEffectMediaTest {
   fun `a vignette on a kept HLG grade takes its gain on the SDR signal`() =
     runTest(timeout = TIMEOUT) {
       val lit = fixture.authoredSignal(fixture.hdrHlg)
-      val vignette = Vignette(strength = HALF, radius = 0f, softness = 0f)
+      val vignette = Vignette(intensity = HALF, radius = 0f, softness = 0f)
       val darkened = exportedHdrGrade(vignette, fixture.hdrHlg)
 
       val gain = vignetteGain(CENTRE, CENTRE, 1.0, HALF.toDouble(), 0.0, 0.0).toFloat()
@@ -171,7 +171,7 @@ class FfmpegHdrEffectMediaTest {
     val output = File.createTempFile("filmstrip-hdr-${spec.id}", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        clip(MediaSource.of(source.absolutePath))
+        clip(MediaSource.ofPath(source.absolutePath))
         effects { add(spec) }
       }
 
@@ -185,7 +185,7 @@ class FfmpegHdrEffectMediaTest {
     plan.path shouldBe ExportPath.Transcode
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

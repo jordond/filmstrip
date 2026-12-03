@@ -186,10 +186,10 @@ class BrowserLookAlphaMediaTest {
   private fun halfAlphaOf(column: Int): Double = if (column < WIDTH / 2) HALF else 1.0
 
   private suspend fun flat(color: Rgb): MediaSource =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, _ -> color })
+    MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, _ -> color })
 
   private suspend fun verticalEdge(): MediaSource =
-    MediaSource.Bytes(
+    MediaSource.ofBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, x, _ ->
         if (x <
           WIDTH / 2

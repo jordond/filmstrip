@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.export
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.codec.Bitrate
@@ -7,11 +8,13 @@ import dev.jordond.filmstrip.codec.Bitrate
 /**
  * How an export picks its video bitrate, which [OutputFormat.bitrate] reports once the plan resolves it.
  */
+@Immutable
 public sealed interface VideoRate {
   /**
    * Leaves the rate to filmstrip. A transcode runs at [VideoQuality.High], and a stream copy keeps the source's own
    * rate, so this is the only choice that leaves a copy open.
    */
+  @Immutable
   public data object Auto : VideoRate
 
   /**
@@ -19,6 +22,7 @@ public sealed interface VideoRate {
    *
    * @property tier The quality tier to resolve a bitrate from.
    */
+  @Immutable
   @Poko
   public class Quality(
     public val tier: VideoQuality,
@@ -30,6 +34,7 @@ public sealed interface VideoRate {
    * @property bitrate The video bitrate to aim for.
    * @throws IllegalArgumentException when [bitrate] is zero or less.
    */
+  @Immutable
   @Poko
   public class Fixed(
     public val bitrate: Bitrate,

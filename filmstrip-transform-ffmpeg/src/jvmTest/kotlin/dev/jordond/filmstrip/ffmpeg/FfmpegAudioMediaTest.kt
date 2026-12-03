@@ -50,13 +50,13 @@ class FfmpegAudioMediaTest {
       val output = File.createTempFile("filmstrip-audio-only", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath))
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath))
           audio(AudioSpec.AudioOnly)
         }
 
       val finished =
         fixture.filmstrip
-          .export(composition, ExportSpec(), MediaSink.of(output.absolutePath))
+          .export(composition, ExportSpec(), MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -93,7 +93,7 @@ class FfmpegAudioMediaTest {
     }
 
   private suspend fun assertRamps(level: AudioLevel) {
-    val source = MediaSource.of(fixture.landscape.absolutePath)
+    val source = MediaSource.ofPath(fixture.landscape.absolutePath)
     val length =
       fixture.filmstrip
         .probe(source)
@@ -104,7 +104,7 @@ class FfmpegAudioMediaTest {
 
     val finished =
       fixture.filmstrip
-        .export(composition, ExportSpec(), MediaSink.of(output.absolutePath))
+        .export(composition, ExportSpec(), MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -130,15 +130,15 @@ class FfmpegAudioMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val primarySource = MediaSource.of(fixture.long.absolutePath)
-      val bedSource = MediaSource.of(fixture.bed.absolutePath)
+      val primarySource = MediaSource.ofPath(fixture.long.absolutePath)
+      val bedSource = MediaSource.ofPath(fixture.bed.absolutePath)
       val composition =
         compositionOf {
           clip(primarySource)
           track(TrackContent.Audio) {
             clip(bedSource)
             audio(AudioLevel.Volume(BED_GAIN))
-            startAt(BED_START)
+            start(BED_START)
             fadeIn(BED_FADE_IN)
             fadeOut(BED_FADE_OUT)
           }
@@ -148,7 +148,7 @@ class FfmpegAudioMediaTest {
       val output = File.createTempFile("filmstrip-fade", ".mp4").also { it.delete() }
       val finished =
         fixture.filmstrip
-          .export(composition, spec, MediaSink.of(output.absolutePath))
+          .export(composition, spec, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)

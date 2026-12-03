@@ -33,7 +33,7 @@ class PreviewStartTest {
 
   @Test
   fun `a probe still in flight never opens a player the next restart immediately replaces`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
     onRestart()
     playersOpened shouldBe 0
 
@@ -46,7 +46,7 @@ class PreviewStartTest {
 
   @Test
   fun `a clip that cannot load says why opens no player and leaves play off`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mkv"), "clip.mkv")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mkv"), "clip.mkv")
     resolved.complete(ProbeResult.Failure(FilmstripError.SourceUnreadable("/tmp/clip.mkv", "No readable track.")))
     onRestart()
 

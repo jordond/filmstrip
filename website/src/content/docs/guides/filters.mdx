@@ -25,12 +25,14 @@ same picture. The look is tuned on home camcorder tapes, so it is soft and a lit
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="vhs" />
 
+Each setting in the block is a function named for it, `tape(TapeSpeed.SP)` or `seed(7)`, and each returns the builder.
+
 | Setting     | What it does                                                                                 |
 | ----------- | -------------------------------------------------------------------------------------------- |
 | `intensity` | How strong the look is. `0f` is an inert notice, unless a `settle` starts above it          |
 | `tape`      | `TapeSpeed.SP`, `LP` or `EP`, from sharpest to softest. Defaults to `EP`                     |
 | `seed`      | Picks the pattern of noise and events. Equal seeds draw the same tape                        |
-| `tracking`  | The band of mistracked tape, `events()`, `rolling()` or `Tracking.Off`. Defaults to `events()` |
+| `tracking`  | The band of mistracked tape. `events()` and `rolling()` set it, `tracking(Tracking.Off)` drops it. Defaults to `events()` |
 | `clock`     | `TapeClock.Composition` or `TapeClock.Wall`, what the pattern moves with in a preview         |
 | `settle`    | `settle(from, over, easing)`, starts the look at another strength and eases it to `intensity`  |
 
@@ -73,7 +75,7 @@ that settles over one `period` rolls once and is gone. A `TapeClock.Wall` previe
 `intensity` scales the slide, the noise and the snow, and the chance of an event band by its square.
 
 The pattern follows the frame's composition time, so a paused preview holds still and a seek shows the tape an export
-draws there. Set `clock = TapeClock.Wall` and a preview draws the pattern from its own clock instead. The noise,
+draws there. Call `clock(TapeClock.Wall)` and a preview draws the pattern from its own clock instead. The noise,
 dropouts and tracking band keep moving while the preview is paused, the way a paused tape does, and the preview stops
 matching the export frame for frame. An export always draws from composition time, whichever clock is set, so two
 exports of one edit match. So do thumbnails and frames read out of the edit. The JVM desktop preview has no such

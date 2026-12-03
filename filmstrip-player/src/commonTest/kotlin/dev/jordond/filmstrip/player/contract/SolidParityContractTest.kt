@@ -42,8 +42,8 @@ abstract class SolidParityContractTest(
 
         val first = engine.readback.awaitFrame(inFirst)
         val last = engine.readback.awaitFrame(inLast)
-        assertSolid(first.asTestFrame(), FIRST, "the leading solid at $inFirst")
-        assertSolid(last.asTestFrame(), LAST, "the trailing solid at $inLast")
+        assertSolid(first.asTestFrame(), FIRST.argb, "the leading solid at $inFirst")
+        assertSolid(last.asTestFrame(), LAST.argb, "the trailing solid at $inLast")
 
         listOf(
           first,
@@ -105,8 +105,8 @@ abstract class SolidParityContractTest(
 
   private companion object {
     val SPAN = 400.milliseconds
-    const val FIRST = AuthoredColors.MID_GREY
-    const val LAST = AuthoredColors.MID_GREEN
+    val FIRST = AuthoredColors.MID_GREY
+    val LAST = AuthoredColors.MID_GREEN
 
     const val CORNER = 2
     const val BYTES_PER_PIXEL = 4

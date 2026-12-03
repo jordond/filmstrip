@@ -276,7 +276,7 @@ internal class ContractFakeEngine(
 internal const val FAKE_FRAME_RATE: Int = 30
 
 internal val FAKE_UNREADABLE: Composition =
-  Composition(tracks = listOf(Track(listOf(Clip(MediaSource.of("unreadable.mp4"))))))
+  Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("unreadable.mp4"))))))
 
 internal class FakeEngineUnderTest(
   scope: CoroutineScope,

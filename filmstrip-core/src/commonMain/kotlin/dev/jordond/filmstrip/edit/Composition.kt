@@ -137,6 +137,7 @@ public class Composition(
  * in the order given.
  * @throws IllegalArgumentException when [start], [fadeIn] or [fadeOut] is negative.
  */
+@Immutable
 @Poko
 public class Track(
   public val clips: List<Clip>,
@@ -279,6 +280,7 @@ public enum class TrackContent {
  * the order given.
  * @throws IllegalArgumentException when [speed] is outside [CLIP_SPEED_RANGE], or [fadeIn] or [fadeOut] is negative.
  */
+@Immutable
 @Poko
 public class Clip(
   public val source: MediaSource,

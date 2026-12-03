@@ -57,11 +57,11 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       val composition =
         compositionOf {
           track {
-            clip(MediaSource.of(offGrid))
+            clip(MediaSource.ofPath(offGrid))
             looping()
           }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(long)) { trim(TimeRange.of(Duration.ZERO, OFF_GRID_RUN)) }
+            clip(MediaSource.ofPath(long)) { trim(TimeRange.of(Duration.ZERO, OFF_GRID_RUN)) }
           }
         }
       val spec = ExportSpec(frameRate = FrameRate.of(OFF_GRID_RATE))
@@ -97,9 +97,9 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       val composition =
         compositionOf {
           track {
-            clip(MediaSource.of(offGrid))
-            clip(MediaSource.of(offGrid))
-            startAt(SHORT_START)
+            clip(MediaSource.ofPath(offGrid))
+            clip(MediaSource.ofPath(offGrid))
+            start(SHORT_START)
           }
         }
       val spec = ExportSpec(frameRate = FrameRate.of(OFF_GRID_RATE))
@@ -161,7 +161,7 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       }
       val badge =
         ImageOverlay(
-          ImageSource.of(photoFile()),
+          ImageSource.ofPath(photoFile()),
           Corner.TopStart,
           scale = BADGE_SCALE,
           animation = fade(inDuration = BADGE_FADE),
@@ -170,9 +170,9 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       listOf(HELD_RUN, HELD_RUN_PAST_SLOT).forEach { run ->
         val composition =
           compositionOf {
-            clip(MediaSource.of(offGrid)) { addEffects(listOf(badge)) }
+            clip(MediaSource.ofPath(offGrid)) { effects(listOf(badge)) }
             track(TrackContent.Audio) {
-              clip(MediaSource.of(long)) { trim(TimeRange.of(Duration.ZERO, run)) }
+              clip(MediaSource.ofPath(long)) { trim(TimeRange.of(Duration.ZERO, run)) }
             }
           }
         val spec = ExportSpec(frameRate = FrameRate.of(OFF_GRID_RATE))
@@ -235,9 +235,9 @@ class AppleHeldFrameExportHardwareTest : AppleExportCase() {
       }
       val composition =
         compositionOf {
-          clip(MediaSource.of(sd))
+          clip(MediaSource.ofPath(sd))
           track(TrackContent.Audio) {
-            clip(MediaSource.of(fixture("apple_export_long.mp4"))) { trim(TimeRange.of(Duration.ZERO, SD_BED_RUN)) }
+            clip(MediaSource.ofPath(fixture("apple_export_long.mp4"))) { trim(TimeRange.of(Duration.ZERO, SD_BED_RUN)) }
           }
         }
       val spec = ExportSpec(frameRate = FrameRate.of(SD_RATE))

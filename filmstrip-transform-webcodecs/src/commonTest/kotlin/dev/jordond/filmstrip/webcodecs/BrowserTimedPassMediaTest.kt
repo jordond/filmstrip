@@ -74,7 +74,7 @@ class BrowserTimedPassMediaTest {
       }
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = effects)))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = effects)))),
         audio = AudioSpec.Remove,
       )
     val filmstrip =

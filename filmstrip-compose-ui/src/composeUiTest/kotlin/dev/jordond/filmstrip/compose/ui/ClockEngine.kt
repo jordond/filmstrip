@@ -112,6 +112,8 @@ internal fun rememberClockPlayer(engine: ClockEngine): VideoPlayer =
     previews = remember(engine) { Filmstrip { autoRegister(false).addPlayerEngineFactory { _, _ -> engine } } },
     composition =
       remember {
-        Composition(listOf(Track(listOf(Clip(MediaSource.of("clock.mp4"), TimeRange.of(Duration.ZERO, CLOCK_LENGTH))))))
+        Composition(
+          listOf(Track(listOf(Clip(MediaSource.ofPath("clock.mp4"), TimeRange.of(Duration.ZERO, CLOCK_LENGTH))))),
+        )
       },
   )

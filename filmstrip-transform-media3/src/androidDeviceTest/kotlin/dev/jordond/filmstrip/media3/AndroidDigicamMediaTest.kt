@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -215,7 +216,7 @@ class AndroidDigicamMediaTest {
     return file
   }
 
-  private fun File.asMedia(): MediaSource = MediaSource.of(path)
+  private fun File.asMedia(): MediaSource = MediaSource.ofPath(path)
 
   private suspend fun redOfSwatch(edit: Composition): Double =
     probe
@@ -231,7 +232,7 @@ class AndroidDigicamMediaTest {
       bitmap.eraseColor(SWATCH_COLOR)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE)
   }
 
   private companion object {
@@ -240,7 +241,7 @@ class AndroidDigicamMediaTest {
     val SOURCE = Size(640, 360)
     val WIDE_CANVAS = AspectRatio(3, 1)
     const val MAX_CODE = 255.0
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
     const val SMALL_HEIGHT = 240
     const val READ_STEP = 3
     const val BAR_PIXELS = 2f

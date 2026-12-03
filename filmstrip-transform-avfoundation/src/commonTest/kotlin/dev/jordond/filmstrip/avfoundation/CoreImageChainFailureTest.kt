@@ -170,7 +170,7 @@ class CoreImageChainFailureTest {
     val OUTPUT = Size(640, 360)
     val CLIP = 1.seconds
     val PAST_THE_CLIP = 5.seconds
-    val PHOTO = ImageSource.of("/filmstrip/does-not-exist.png")
+    val PHOTO = ImageSource.ofPath("/filmstrip/does-not-exist.png")
     val SOURCE: CIImage =
       CIImage(color = CIColor.blackColor).imageByCroppingToRect(CGRectMake(0.0, 0.0, 640.0, 360.0))
   }

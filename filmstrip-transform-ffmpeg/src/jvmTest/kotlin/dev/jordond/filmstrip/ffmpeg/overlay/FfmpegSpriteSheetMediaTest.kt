@@ -111,7 +111,7 @@ class FfmpegSpriteSheetMediaTest {
           source = SheetReads.backdrop(FrameRate.of(30), CLIP_LENGTH * 2),
         ) { source ->
           compositionOf {
-            clip(MediaSource.of(source.absolutePath)) { speed(2.0) }
+            clip(MediaSource.ofPath(source.absolutePath)) { speed(2.0) }
             effects { add(spec) }
           }
         }
@@ -259,7 +259,7 @@ class FfmpegSpriteSheetMediaTest {
     spec: ImageOverlay,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(source.absolutePath)) { effects { add(spec) } }
+      clip(MediaSource.ofPath(source.absolutePath)) { effects { add(spec) } }
     }
 
   private fun compositionOf(
@@ -267,7 +267,7 @@ class FfmpegSpriteSheetMediaTest {
     spec: ImageOverlay,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(source.absolutePath))
+      clip(MediaSource.ofPath(source.absolutePath))
       effects { add(spec) }
     }
 

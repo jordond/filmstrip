@@ -52,7 +52,7 @@ class FfmpegOverlayPictureAtExportMediaTest {
   private val fixture = FfmpegExportFixture()
   private val root: File = createTempDirectory("filmstrip-picture-at-export").toFile()
   private val picture = File(root, "logo.png")
-  private val overlay = ImageOverlay(ImageSource.of(picture.absolutePath), Corner.TopStart)
+  private val overlay = ImageOverlay(ImageSource.ofPath(picture.absolutePath), Corner.TopStart)
 
   @AfterTest
   fun cleanUp() {
@@ -109,7 +109,7 @@ class FfmpegOverlayPictureAtExportMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val tga = File(root, "logo.tga").apply { writeBytes(tgaOf(OVERLAY_COLOR, OVERLAY_SIZE)) }
-      val badge = ImageOverlay(ImageSource.of(tga.absolutePath), Corner.TopStart)
+      val badge = ImageOverlay(ImageSource.ofPath(tga.absolutePath), Corner.TopStart)
       val engine = engineWith { tga.delete() }
       val plan = plannedOn(engine, badge)
 
@@ -130,7 +130,7 @@ class FfmpegOverlayPictureAtExportMediaTest {
 
       picture.delete()
 
-      val failure = engine.export(plan, MediaSink.of(File(root, "out.mp4").path)).toList().last()
+      val failure = engine.export(plan, MediaSink.ofPath(File(root, "out.mp4").path)).toList().last()
       failure.shouldBeInstanceOf<ExportStatus.Failure>().error.message shouldContain picture.name
     }
 
@@ -214,7 +214,7 @@ class FfmpegOverlayPictureAtExportMediaTest {
       val exr = checkNotNull(encodedAs(png, "exr")) { "this ffmpeg writes no exr" }
 
       val drawn = firstFrameOf(ImageSource.ofBytes(exr.readBytes()))
-      val expected = firstFrameOf(ImageSource.of(png.path))
+      val expected = firstFrameOf(ImageSource.ofPath(png.path))
       withClue("exr read $drawn, the PNG reads $expected") { drawn.isNear(expected, SAME_PATH_TOLERANCE) shouldBe true }
     }
 
@@ -312,7 +312,8 @@ class FfmpegOverlayPictureAtExportMediaTest {
     return header.toByteArray()
   }
 
-  private suspend fun firstFrameOf(picture: File): Triple<Int, Int, Int> = firstFrameOf(ImageSource.of(picture.path))
+  private suspend fun firstFrameOf(picture: File): Triple<Int, Int, Int> =
+    firstFrameOf(ImageSource.ofPath(picture.path))
 
   private suspend fun firstFrameOf(source: ImageSource): Triple<Int, Int, Int> {
     val badge = ImageOverlay(source, Corner.TopStart)
@@ -342,7 +343,7 @@ class FfmpegOverlayPictureAtExportMediaTest {
         File(root, "animated.gif").apply {
           writeBytes(OverlayPixels.twoFrameGifOf(OVERLAY_SIZE, OVERLAY_COLOR, SWAPPED_COLOR))
         }
-      val badge = ImageOverlay(ImageSource.of(gif.path), Corner.TopStart)
+      val badge = ImageOverlay(ImageSource.ofPath(gif.path), Corner.TopStart)
       val engine = engineWith {}
       val plan = plannedOn(engine, badge)
 
@@ -422,7 +423,7 @@ class FfmpegOverlayPictureAtExportMediaTest {
   ): ExportPlan {
     val composition =
       compositionOf {
-        clip(MediaSource.of(fixture.landscape.absolutePath))
+        clip(MediaSource.ofPath(fixture.landscape.absolutePath))
         effects { add(badge) }
       }
     return when (val verdict = engine.plan(composition, ExportSpec())) {
@@ -437,7 +438,7 @@ class FfmpegOverlayPictureAtExportMediaTest {
     plan: ExportPlan,
   ): File {
     val output = File(root, "out.mp4")
-    val statuses = engine.export(plan, MediaSink.of(output.path)).toList()
+    val statuses = engine.export(plan, MediaSink.ofPath(output.path)).toList()
     statuses.last().shouldBeInstanceOf<ExportStatus.Success>()
     return output
   }

@@ -1,10 +1,12 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureRamp
@@ -157,7 +159,7 @@ class FfmpegVhsSettleCasesMediaTest {
         Composition(
           listOf(
             Track(listOf(Clip(pass, effects = effects)), looping = true),
-            Track(listOf(Clip(MediaSource.of(bed.path))), content = TrackContent.Audio),
+            Track(listOf(Clip(MediaSource.ofPath(bed.path))), content = TrackContent.Audio),
           ),
         )
       }
@@ -307,7 +309,7 @@ class FfmpegVhsSettleCasesMediaTest {
   private companion object {
     val SETTLE = 1.seconds
     const val BAR_SIDE = 360
-    const val BAR_FILL = 0xFF20C040.toInt()
+    val BAR_FILL = ArgbColor(0xFF20C040)
     val OPENS = 2.seconds
     const val OPENS_SLOT = 2 * FILTER_RATE
     const val LAST_SLOT = 4 * FILTER_RATE - 1

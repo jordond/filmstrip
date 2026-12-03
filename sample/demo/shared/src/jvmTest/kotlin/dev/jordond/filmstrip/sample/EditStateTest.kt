@@ -154,6 +154,6 @@ class EditStateTest {
   }
 
   private companion object {
-    val SOURCE = MediaSource.of("/tmp/clip.mp4")
+    val SOURCE = MediaSource.ofPath("/tmp/clip.mp4")
   }
 }

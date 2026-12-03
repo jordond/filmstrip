@@ -70,7 +70,7 @@ private fun ImageSource.openImageSource(): CGImageSourceRef? =
   when (val arm = this) {
     is ImageSource.Path -> NSURL.fileURLWithPath(arm.path).openImageSource()
     is ImageSource.Uri -> NSURL.URLWithString(arm.uri)?.openImageSource()
-    is ImageSource.Bytes -> arm.bytes.openImageSource()
+    is ImageSource.Bytes -> arm.unsafeBytes().openImageSource()
   }
 
 @OptIn(ExperimentalForeignApi::class)

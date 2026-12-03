@@ -119,7 +119,7 @@ class AppleImageExportHardwareTest {
       val output = temporaryPath("image-trimmed")
       val edit =
         compositionOf {
-          image(ImageSource.of(photoFile()), 4.seconds) { trim(1.seconds, 3.seconds) }
+          image(ImageSource.ofPath(photoFile()), 4.seconds) { trim(1.seconds, 3.seconds) }
         }
 
       val success = exported(edit, ExportSpec(), output)
@@ -152,7 +152,7 @@ class AppleImageExportHardwareTest {
     runTest(timeout = TIMEOUT) {
       val clip = fixture("apple_export_a.mp4")
 
-      val alone = plan(compositionOf { clip(MediaSource.of(clip)) })
+      val alone = plan(compositionOf { clip(MediaSource.ofPath(clip)) })
       alone.path shouldBe ExportPath.Copy
 
       plan(composition(videoClip(clip), photoClip(PHOTO))).path shouldBe ExportPath.Transcode
@@ -175,7 +175,7 @@ class AppleImageExportHardwareTest {
     withContext(Dispatchers.Default) {
       plan(composition, spec)
 
-      val statuses = filmstrip.export(composition, spec, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, spec, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -192,9 +192,9 @@ class AppleImageExportHardwareTest {
       }
     }
 
-  private fun videoClip(path: String): MediaSource = MediaSource.of(path)
+  private fun videoClip(path: String): MediaSource = MediaSource.ofPath(path)
 
-  private fun photoClip(duration: Duration): MediaSource = MediaSource.Image(ImageSource.of(photoFile()), duration)
+  private fun photoClip(duration: Duration): MediaSource = MediaSource.Image(ImageSource.ofPath(photoFile()), duration)
 
   private fun photoFile(): String = photoFixture("filmstrip-apple-photo", PHOTO_SIZE, PHOTO_COLOR)
 

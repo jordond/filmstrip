@@ -90,8 +90,8 @@ class PlatformFilesWebTest {
   @Test
   fun releasingAPathDoesNothing() =
     runTest {
-      releasePicked(MediaSource.of("/clips/beach.mp4"))
-      releasePicked(ImageSource.of("/stills/beach.png"))
+      releasePicked(MediaSource.ofPath("/clips/beach.mp4"))
+      releasePicked(ImageSource.ofPath("/stills/beach.png"))
     }
 
   @Test

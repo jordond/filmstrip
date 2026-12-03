@@ -50,8 +50,8 @@ class FfmpegFrameGridMediaTest {
       listOf(1_010.milliseconds, 1_020.milliseconds).forEach { length ->
         val composition =
           compositionOf {
-            clip(MediaSource.of(first.absolutePath)) { trim(TimeRange.of(Duration.ZERO, length)) }
-            clip(MediaSource.of(second.absolutePath)) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
+            clip(MediaSource.ofPath(first.absolutePath)) { trim(TimeRange.of(Duration.ZERO, length)) }
+            clip(MediaSource.ofPath(second.absolutePath)) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
           }
         val output = File.createTempFile("filmstrip-grid-seam", ".mp4").also { it.delete() }
         fixture.exported(fixture.plannedRun(composition, ExportSpec(frameRate = FrameRate.of(SEAM_RATE))), output)
@@ -83,11 +83,15 @@ class FfmpegFrameGridMediaTest {
       val sources = blues.map { indexedClip(FrameRate.of(GRID_RATE), 2.seconds, blue = it) }
       val composition =
         compositionOf {
-          sources.forEach { clip(MediaSource.of(it.absolutePath)) { trim(TimeRange.of(Duration.ZERO, OFF_GRID_TRIM)) } }
+          sources.forEach {
+            clip(
+              MediaSource.ofPath(it.absolutePath),
+            ) { trim(TimeRange.of(Duration.ZERO, OFF_GRID_TRIM)) }
+          }
         }
       val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
       val laid =
-        fixture.plannedTracks(composition, spec, sources.map { MediaSource.of(it.absolutePath) }).single().clips
+        fixture.plannedTracks(composition, spec, sources.map { MediaSource.ofPath(it.absolutePath) }).single().clips
 
       val output = File.createTempFile("filmstrip-grid-three", ".mp4").also { it.delete() }
       fixture.exported(fixture.plannedRun(composition, spec), output)
@@ -115,8 +119,8 @@ class FfmpegFrameGridMediaTest {
       if (!fixture.available()) return@runTest
 
       val picture = indexedClip(FrameRate.of(GRID_RATE), 2.seconds, blue = FIRST_BLUE)
-      val pictureSource = MediaSource.of(picture.absolutePath)
-      val toneSource = MediaSource.of(fixture.long.absolutePath)
+      val pictureSource = MediaSource.ofPath(picture.absolutePath)
+      val toneSource = MediaSource.ofPath(fixture.long.absolutePath)
       val composition =
         compositionOf {
           track {
@@ -163,8 +167,8 @@ class FfmpegFrameGridMediaTest {
       val composition =
         compositionOf {
           track {
-            clip(MediaSource.of(picture.absolutePath))
-            startAt(HALF_SLOT_START)
+            clip(MediaSource.ofPath(picture.absolutePath))
+            start(HALF_SLOT_START)
           }
         }
 
@@ -196,12 +200,12 @@ class FfmpegFrameGridMediaTest {
       val after = indexedClip(FrameRate.of(GRID_RATE), 2.seconds, blue = THIRD_BLUE)
       val composition =
         compositionOf {
-          clip(MediaSource.of(before.absolutePath)) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
-          clip(MediaSource.of(between.absolutePath)) { trim(TimeRange.of(Duration.ZERO, UNDER_HALF_SLOT)) }
-          clip(MediaSource.of(after.absolutePath)) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
+          clip(MediaSource.ofPath(before.absolutePath)) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
+          clip(MediaSource.ofPath(between.absolutePath)) { trim(TimeRange.of(Duration.ZERO, UNDER_HALF_SLOT)) }
+          clip(MediaSource.ofPath(after.absolutePath)) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
         }
       val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
-      val sources = listOf(before, between, after).map { MediaSource.of(it.absolutePath) }
+      val sources = listOf(before, between, after).map { MediaSource.ofPath(it.absolutePath) }
       val laid = fixture.plannedTracks(composition, spec, sources).single().clips
       withClue("the middle clip covers a slot") {
         outputSlotsOf(laid[1].span, FrameRate.of(GRID_RATE)).isEmpty().shouldBeTrue()

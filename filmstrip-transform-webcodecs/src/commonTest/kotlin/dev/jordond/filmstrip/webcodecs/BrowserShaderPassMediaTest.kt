@@ -304,7 +304,7 @@ class BrowserShaderPassMediaTest {
     }
 
   private suspend fun source(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> FLAT })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> FLAT })
 
   private suspend fun plain(source: MediaSource): List<Double> {
     val read = drawn(listOf(Clip(source))).at(MIDDLE, MIDDLE)

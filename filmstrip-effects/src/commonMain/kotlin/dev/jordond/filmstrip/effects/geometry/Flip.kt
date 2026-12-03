@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.geometry
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -13,6 +14,7 @@ import dev.jordond.filmstrip.geometry.FlipAxis
  *
  * @property axis The axis to mirror across.
  */
+@Immutable
 @Poko
 public class Flip(
   public val axis: FlipAxis,

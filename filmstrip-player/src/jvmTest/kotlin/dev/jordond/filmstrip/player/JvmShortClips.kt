@@ -50,7 +50,7 @@ internal object JvmShortClips : ShortClipBackend, ClipParityBackend by JvmClipPa
   override suspend fun sourceAt(rate: FrameRate): MediaSource =
     copies.getOrPut(rate) {
       val moving = JvmClipParity.movingSourceAt(rate).shouldBeInstanceOf<MediaSource.Path>()
-      MediaSource.of(
+      MediaSource.ofPath(
         File(moving.path)
           .copyTo(
             File.createTempFile("filmstrip-jvm-copy", ".mp4").also {

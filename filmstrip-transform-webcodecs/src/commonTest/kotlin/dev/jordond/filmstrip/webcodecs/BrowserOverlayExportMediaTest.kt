@@ -217,7 +217,7 @@ class BrowserOverlayExportMediaTest {
   @Test
   fun aBlurredFillsBarMovesTowardALargeClipOverlay() =
     runTest {
-      val tall = ImageSource.ofBytes(OverlayPixels.pngOf(TALL_PNG, AuthoredColors.MID_GREEN))
+      val tall = ImageSource.ofBytes(OverlayPixels.pngOf(TALL_PNG, AuthoredColors.MID_GREEN.argb))
       val cover = ImageOverlay(tall, Corner.TopStart, 0f, 1f)
       val rect = cover.placedOn(PORTRAIT, TALL_PNG).rectOn(PORTRAIT)
       withClue("the overlay at $rect does not cover the clip's width") {
@@ -253,8 +253,8 @@ class BrowserOverlayExportMediaTest {
         Composition(
           tracks =
             listOf(
-              Track(listOf(Clip(MediaSource.Bytes(primary)))),
-              Track(listOf(Clip(MediaSource.Bytes(bed))), content = TrackContent.Audio),
+              Track(listOf(Clip(MediaSource.ofBytes(primary)))),
+              Track(listOf(Clip(MediaSource.ofBytes(bed))), content = TrackContent.Audio),
             ),
           effects = listOf(badge),
           audio = AudioSpec.Remove,
@@ -320,7 +320,7 @@ class BrowserOverlayExportMediaTest {
     val clip =
       makeClip(width = WIDTH, height = HEIGHT, frames = frames, frameRate = FrameRate.of(FRAME_RATE), color = Rgb.Blue)
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip), effects = clipEffects)), start = start)),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip), effects = clipEffects)), start = start)),
       effects = effects,
       audio = AudioSpec.Remove,
       fill = fill,
@@ -351,7 +351,9 @@ class BrowserOverlayExportMediaTest {
     return Composition(
       tracks =
         listOf(
-          Track(listOf(Clip(MediaSource.Bytes(landscape)), Clip(MediaSource.Bytes(portrait), effects = clipEffects))),
+          Track(
+            listOf(Clip(MediaSource.ofBytes(landscape)), Clip(MediaSource.ofBytes(portrait), effects = clipEffects)),
+          ),
         ),
       effects = effects,
       audio = AudioSpec.Remove,
@@ -388,9 +390,9 @@ class BrowserOverlayExportMediaTest {
   private companion object {
     val PNG = Size(8, 4)
     val TALL_PNG = Size(8, 16)
-    val IMAGE: ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(PNG, AuthoredColors.MID_GREEN))
-    val OVERLAY = rgbOf(AuthoredColors.MID_GREEN)
-    val FILL = rgbOf(AuthoredColors.MID_GREY)
+    val IMAGE: ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(PNG, AuthoredColors.MID_GREEN.argb))
+    val OVERLAY = rgbOf(AuthoredColors.MID_GREEN.argb)
+    val FILL = rgbOf(AuthoredColors.MID_GREY.argb)
 
     const val WIDTH = 256
     const val HEIGHT = 128

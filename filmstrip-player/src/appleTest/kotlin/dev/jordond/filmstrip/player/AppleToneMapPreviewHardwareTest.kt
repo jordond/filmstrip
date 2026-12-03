@@ -180,7 +180,7 @@ class AppleToneMapPreviewHardwareTest {
   fun `a thumbnail of a lone hdr clip under a tone map spec reads the curve`() =
     contractTest(timeout = TIMEOUT) {
       val edit =
-        Composition(listOf(Track(listOf(Clip(MediaSource.of(hdrClip()), TimeRange.of(Duration.ZERO, CLIP))))))
+        Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(hdrClip()), TimeRange.of(Duration.ZERO, CLIP))))))
       val request =
         ThumbnailRequest(
           edit,
@@ -204,7 +204,7 @@ class AppleToneMapPreviewHardwareTest {
   fun `a spec that asks for the tone map brings a live preview onto the curve`() =
     contractTest(timeout = TIMEOUT) { scope ->
       val edit =
-        Composition(listOf(Track(listOf(Clip(MediaSource.of(hdrClip()), TimeRange.of(Duration.ZERO, CLIP))))))
+        Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(hdrClip()), TimeRange.of(Duration.ZERO, CLIP))))))
       val planner = AvPreviewPlanner(CONTRACT_COMPONENTS)
       val autoKeeps =
         planner
@@ -280,8 +280,8 @@ class AppleToneMapPreviewHardwareTest {
         listOf(
           Track(
             listOf(
-              Clip(MediaSource.of(hdrClip()), TimeRange.of(Duration.ZERO, CLIP)),
-              Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP)),
+              Clip(MediaSource.ofPath(hdrClip()), TimeRange.of(Duration.ZERO, CLIP)),
+              Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP)),
             ),
           ),
         ),

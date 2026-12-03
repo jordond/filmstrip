@@ -44,7 +44,10 @@ internal fun jvmFixture(name: String): String {
 
 internal fun jvmFixtureComposition(effects: List<EffectSpec> = emptyList()): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of(jvmFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks =
+      listOf(
+        Track(listOf(Clip(MediaSource.ofPath(jvmFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)))),
+      ),
     effects = effects,
   )
 
@@ -53,13 +56,15 @@ internal fun jvmFixtureBytesComposition(): Composition =
     tracks =
       listOf(
         Track(
-          listOf(Clip(MediaSource.Bytes(File(jvmFixtureClip()).readBytes()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+          listOf(
+            Clip(MediaSource.ofBytes(File(jvmFixtureClip()).readBytes()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
+          ),
         ),
       ),
   )
 
 internal fun jvmTwoClipComposition(length: Duration = CLIP_LENGTH): Composition {
-  val source = MediaSource.of(jvmFixtureClip())
+  val source = MediaSource.ofPath(jvmFixtureClip())
   val half = length / 2
   return Composition(
     tracks =
@@ -71,7 +76,7 @@ internal fun jvmTwoClipComposition(length: Duration = CLIP_LENGTH): Composition 
 
 internal fun jvmTrimmedComposition(length: Duration): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of(jvmFixtureClip()), TimeRange.of(Duration.ZERO, length))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(jvmFixtureClip()), TimeRange.of(Duration.ZERO, length))))),
   )
 
 internal suspend fun jvmExportFrame(
@@ -105,7 +110,7 @@ private suspend fun exportOf(composition: Composition): ExportedFile {
     }
 
   val output = File.createTempFile("filmstrip-jvm-export", ".mp4").also { it.deleteOnExit() }
-  val finished = engine.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+  val finished = engine.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
   if (finished is ExportStatus.Failure) fail("the export failed: ${finished.error.message}")
   return ExportedFile(output.absolutePath, plan.output.size)
 }

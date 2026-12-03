@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.compose.toColor
 
 @Composable
 public fun ControlGroup(
@@ -296,9 +298,9 @@ private fun AnchorCell(
 
 @Composable
 public fun SwatchRow(
-  colors: List<Int>,
-  selected: Int?,
-  onSelect: (Int?) -> Unit,
+  colors: List<ArgbColor>,
+  selected: ArgbColor?,
+  onSelect: (ArgbColor?) -> Unit,
   modifier: Modifier = Modifier,
   includeNone: Boolean = false,
 ) {
@@ -310,8 +312,8 @@ public fun SwatchRow(
     if (includeNone) {
       Swatch(color = null, selected = selected == null, onClick = { onSelect(null) })
     }
-    colors.forEach { argb ->
-      Swatch(color = Color(argb), selected = selected == argb, onClick = { onSelect(argb) })
+    colors.forEach { swatch ->
+      Swatch(color = swatch.toColor(), selected = selected == swatch, onClick = { onSelect(swatch) })
     }
   }
 }

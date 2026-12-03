@@ -250,7 +250,7 @@ class AppleSdColorPreviewHardwareTest {
   }
 
   private fun editOf(path: String): Composition =
-    Composition(tracks = listOf(Track(listOf(Clip(MediaSource.of(path), TimeRange.of(Duration.ZERO, CLIP))))))
+    Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(path), TimeRange.of(Duration.ZERO, CLIP))))))
 
   private fun writeClip(path: String) {
     NSFileManager.defaultManager.removeItemAtPath(path, error = null)

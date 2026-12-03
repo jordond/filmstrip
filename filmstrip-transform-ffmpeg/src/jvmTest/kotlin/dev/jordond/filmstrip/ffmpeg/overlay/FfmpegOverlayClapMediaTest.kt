@@ -120,7 +120,7 @@ class FfmpegOverlayClapMediaTest {
         .single()
         .image
         .shouldBeInstanceOf<ImageSource.Bytes>()
-    val image = ImageIO.read(ByteArrayInputStream(png.bytes))
+    val image = ImageIO.read(ByteArrayInputStream(png.toByteArray()))
     val size = Size(image.width, image.height)
     return size to image.getRGB(0, 0, size.width, size.height, null, 0, size.width)
   }

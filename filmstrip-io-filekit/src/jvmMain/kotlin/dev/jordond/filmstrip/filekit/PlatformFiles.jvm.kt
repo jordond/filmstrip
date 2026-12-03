@@ -7,11 +7,11 @@ import dev.jordond.filmstrip.media.filePathOf
 import io.github.vinceglb.filekit.PlatformFile
 import java.io.File
 
-public actual fun PlatformFile.toMediaSource(): MediaSource = MediaSource.of(file.absolutePath)
+public actual fun PlatformFile.toMediaSource(): MediaSource = MediaSource.ofPath(file.absolutePath)
 
-public actual fun PlatformFile.toImageSource(): ImageSource = ImageSource.of(file.absolutePath)
+public actual fun PlatformFile.toImageSource(): ImageSource = ImageSource.ofPath(file.absolutePath)
 
-public actual fun PlatformFile.toMediaSink(): MediaSink = MediaSink.of(file.absolutePath)
+public actual fun PlatformFile.toMediaSink(): MediaSink = MediaSink.ofPath(file.absolutePath)
 
 internal actual fun platformFileAt(path: String): PlatformFile = PlatformFile(File(path))
 

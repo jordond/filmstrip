@@ -41,7 +41,7 @@ class ImageMeasureAndroidMediaTest {
       val file = File(context.cacheDir, "measure-mirrored.jpg")
       file.writeBytes(rotatedImageProbeBytes(MIRRORED_IMAGE_PROBE_ORIENTATION, bigEndian = false))
 
-      val measured = measureImage(ImageSource.of(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val measured = measureImage(ImageSource.ofPath(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
 
       measured.size shouldBe IMAGE_PROBE_SIZE
       measured.exifOrientation shouldBe MIRRORED_IMAGE_PROBE_ORIENTATION
@@ -52,9 +52,9 @@ class ImageMeasureAndroidMediaTest {
   fun aMissingFileOrADirectoryIsUnreadable() =
     runTest {
       measureImage(
-        ImageSource.of(File(context.cacheDir, "measure-absent.jpg").path),
+        ImageSource.ofPath(File(context.cacheDir, "measure-absent.jpg").path),
       ).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
-      measureImage(ImageSource.of(context.cacheDir.path)).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
+      measureImage(ImageSource.ofPath(context.cacheDir.path)).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 
   @Test

@@ -57,8 +57,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
 class HeldTailLoweringTest {
-  private val picture = MediaSource.of("/clips/picture.mp4")
-  private val bed = MediaSource.of("/clips/bed.m4a")
+  private val picture = MediaSource.ofPath("/clips/picture.mp4")
+  private val bed = MediaSource.ofPath("/clips/bed.m4a")
 
   private val infos =
     mapOf(

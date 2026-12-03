@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -162,13 +163,13 @@ class JvmThumbnailGapMediaTest {
 
   private fun lateComposition(
     effects: List<EffectSpec> = emptyList(),
-    fill: Int = FILL_ARGB,
+    fill: ArgbColor = FILL_ARGB,
   ): Composition =
     Composition(
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(jvmFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+            listOf(Clip(MediaSource.ofPath(jvmFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
             start = GAP_LENGTH,
           ),
         ),
@@ -209,8 +210,8 @@ class JvmThumbnailGapMediaTest {
     val GAP_LENGTH = 1.seconds
     val IN_GAP = 400.milliseconds
 
-    const val FILL_ARGB = AuthoredColors.MID_GREEN
-    const val BADGE_ARGB = AuthoredColors.MID_GREY
+    val FILL_ARGB = AuthoredColors.MID_GREEN
+    val BADGE_ARGB = AuthoredColors.MID_GREY
 
     val BADGE = Size(64, 64)
     const val BADGE_MARGIN = 0.04f
@@ -222,7 +223,7 @@ class JvmThumbnailGapMediaTest {
     val badgePng: ByteArray by lazy {
       val image = BufferedImage(BADGE.width, BADGE.height, BufferedImage.TYPE_INT_ARGB)
       val graphics = image.createGraphics()
-      graphics.color = Color(BADGE_ARGB, true)
+      graphics.color = Color(BADGE_ARGB.argb, true)
       graphics.fillRect(0, 0, BADGE.width, BADGE.height)
       graphics.dispose()
       ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()

@@ -116,7 +116,7 @@ private fun FrameBackground(
 ) {
   when (edit.fillMode) {
     FillMode.Solid -> {
-      Box(Modifier.fillMaxSize().background(Color(edit.fillColor)))
+      Box(Modifier.fillMaxSize().background(Color(edit.fillColor.argb)))
     }
     FillMode.Blurred -> {
       Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -309,7 +309,7 @@ private fun CaptionOverlay(
   Box(Modifier.fillMaxSize().padding(frameHeight * 0.03f)) {
     Text(
       text = edit.text,
-      color = Color(edit.textColor),
+      color = Color(edit.textColor.argb),
       fontSize = fontSize,
       lineHeight = fontSize * 1.15f,
       fontWeight =
@@ -328,7 +328,7 @@ private fun CaptionOverlay(
         Modifier
           .align(BiasAlignment(edit.textAnchorX * 2f - 1f, edit.textAnchorY * 2f - 1f))
           .widthIn(max = frameWidth * edit.textMaxWidth)
-          .then(if (plate != null) Modifier.background(Color(plate)) else Modifier)
+          .then(if (plate != null) Modifier.background(Color(plate.argb)) else Modifier)
           .padding(horizontal = if (plate != null) 6.dp else 0.dp, vertical = if (plate != null) 2.dp else 0.dp),
     )
   }

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -268,8 +269,8 @@ class AndroidGeometrySwapMediaTest {
 
     const val DIM = 0.4f
     const val BRIGHT = 1.4f
-    val RED = 0xFFFF0000.toInt()
-    val BLUE = 0xFF0000FF.toInt()
+    val RED = ArgbColor(0xFFFF0000)
+    val BLUE = ArgbColor(0xFF0000FF)
 
     const val MIN_PSNR_DB = 45.0
 

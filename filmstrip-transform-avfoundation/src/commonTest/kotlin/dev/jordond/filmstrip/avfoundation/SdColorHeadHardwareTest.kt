@@ -90,7 +90,7 @@ class SdColorHeadHardwareTest {
       val output = temporaryPath("export-out")
       withContext(Dispatchers.Default) {
         filmstrip
-          .export(invertedTwice(path), SPEC, MediaSink.of(output))
+          .export(invertedTwice(path), SPEC, MediaSink.ofPath(output))
           .toList()
           .last()
           .shouldBeInstanceOf<ExportStatus.Success>()
@@ -203,7 +203,7 @@ class SdColorHeadHardwareTest {
   fun `a plan keeping a grade reads no sd colour and needs no kernel`() =
     runTest(timeout = TIMEOUT) {
       val path = smpteC("kept")
-      val track = laidTrack(TrackContent.Video, Duration.ZERO, MediaSource.of(path) to CLIP)
+      val track = laidTrack(TrackContent.Video, Duration.ZERO, MediaSource.ofPath(path) to CLIP)
       val graph =
         withContext(Dispatchers.Default) {
           laidPlan(listOf(track), CLIP, hdrTransfer = HdrTransfer.Hlg)
@@ -245,8 +245,8 @@ class SdColorHeadHardwareTest {
     second: String,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(first)) { trim(Duration.ZERO, CLIP) }
-      clip(MediaSource.of(second)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(first)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(second)) { trim(Duration.ZERO, CLIP) }
     }
 
   private fun flatCodes(colour: DoubleArray): CIImage {
@@ -296,21 +296,21 @@ class SdColorHeadHardwareTest {
     }
 
   private fun alone(path: String): Composition =
-    compositionOf { clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) } }
+    compositionOf { clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) } }
 
   private fun inverted(path: String): Composition =
     compositionOf {
-      clip(MediaSource.of(path)) {
+      clip(MediaSource.ofPath(path)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert()))
+        effects(listOf(Invert()))
       }
     }
 
   private fun invertedTwice(path: String): Composition =
     compositionOf {
-      clip(MediaSource.of(path)) {
+      clip(MediaSource.ofPath(path)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert(), Invert()))
+        effects(listOf(Invert(), Invert()))
       }
     }
 

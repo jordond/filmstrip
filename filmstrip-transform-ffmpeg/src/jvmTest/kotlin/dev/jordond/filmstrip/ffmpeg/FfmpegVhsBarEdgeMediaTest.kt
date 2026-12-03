@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
@@ -40,7 +42,7 @@ class FfmpegVhsBarEdgeMediaTest {
         )
       val pictureLeft = (RAMP_WIDTH - RAMP_HEIGHT) / 2
       val pictureRight = pictureLeft + RAMP_HEIGHT
-      val fill = listOf(BAR_FILL shr 16 and BYTE, BAR_FILL shr 8 and BYTE, BAR_FILL and BYTE).map { it / FULL }
+      val fill = listOf(BAR_FILL.red, BAR_FILL.green, BAR_FILL.blue).map { it / FULL }
       val laid = { colour: DoubleArray, alpha: Double ->
         lumaCode(DoubleArray(3) { colour[it] * alpha + fill[it] * (1.0 - alpha) })
       }
@@ -69,7 +71,7 @@ class FfmpegVhsBarEdgeMediaTest {
     const val RAMP_WIDTH = 640
     const val RAMP_HEIGHT = 360
     const val LUMA_CODES = 4.0
-    const val BAR_FILL = 0xFF20C040.toInt()
+    val BAR_FILL = ArgbColor(0xFF20C040)
     const val INTENSITY = 0.5f
     const val MIN_SLIDE = 0.1
     const val BOUNDARY_READS = 6

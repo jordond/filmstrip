@@ -181,7 +181,7 @@ class AndroidEffectMediaTest {
   ): File {
     val marker =
       if (marked) {
-        listOf(ImageOverlay(ImageSource.of(badgeFile(probe.context).path), Corner.TopStart, MARGIN, BADGE_SCALE))
+        listOf(ImageOverlay(ImageSource.ofPath(badgeFile(probe.context).path), Corner.TopStart, MARGIN, BADGE_SCALE))
       } else {
         emptyList()
       }

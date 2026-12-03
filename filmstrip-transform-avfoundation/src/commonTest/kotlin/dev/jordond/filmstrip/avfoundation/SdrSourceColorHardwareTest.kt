@@ -66,10 +66,10 @@ class SdrSourceColorHardwareTest {
   @Test
   fun `a still draws beside hdr`() =
     runTest(timeout = TIMEOUT) {
-      val photo = ImageSource.of(photoFixture("filmstrip-sdr-limit-still", Size(640, 360), STILL_COLOR))
+      val photo = ImageSource.ofPath(photoFixture("filmstrip-sdr-limit-still", Size(640, 360), STILL_COLOR))
       val withStill =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
           image(photo, CLIP)
         }
       engine().resolve(withStill, SPEC).shouldBeInstanceOf<ResolveResult.Resolved>()
@@ -106,8 +106,8 @@ class SdrSourceColorHardwareTest {
 
   private fun beside(sdr: String): Composition =
     compositionOf {
-      clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
-      clip(MediaSource.of(sdr)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(sdr)) { trim(Duration.ZERO, CLIP) }
     }
 
   private companion object {

@@ -55,7 +55,7 @@ class FfmpegUnreadableSourceMediaTest {
       val path = File.createTempFile("filmstrip-unreadable-${case.name}", ".mp4").also { it.delete() }.absolutePath
       val bytes = case.bytesFrom(File(System.getProperty("filmstrip.fixtures"), FIXTURE).readBytes())
       bytes?.let(File(path)::writeBytes)
-      val source = MediaSource.of(path)
+      val source = MediaSource.ofPath(path)
       val refusal = case.refusalAt(source, bytes)
       val composition = Composition(listOf(Track(listOf(Clip(source)))))
       val started = TimeSource.Monotonic.markNow()
@@ -76,7 +76,7 @@ class FfmpegUnreadableSourceMediaTest {
         }
       withClue("${case.name} planned") { refusal.shouldBeNull() }
       val planned = started.elapsedNow()
-      val sink = MediaSink.of(File.createTempFile("filmstrip-unreadable-out", ".mp4").absolutePath)
+      val sink = MediaSink.ofPath(File.createTempFile("filmstrip-unreadable-out", ".mp4").absolutePath)
       val last = filmstrip.export(plan, sink).toList().last()
       val ended = started.elapsedNow() - planned
       val outcome =

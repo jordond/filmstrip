@@ -65,8 +65,8 @@ class AppleToneMapSdrClipHardwareTest {
       val sdr = fixture(HD_SDR_FIXTURE)
       val mixed =
         compositionOf {
-          clip(MediaSource.of(sdr)) { trim(Duration.ZERO, CLIP) }
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(sdr)) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
         }
       val graph = graphOf(mixed)
       val alone = renderedFrameOf(graphOf(sdrAlone(sdr)), 0)
@@ -81,8 +81,8 @@ class AppleToneMapSdrClipHardwareTest {
   @Test
   fun `a still beside an hdr clip reads what it reads on its own`() =
     runTest(timeout = TIMEOUT) {
-      val photo = ImageSource.of(photoFixture("filmstrip-tone-map-still", Size(640, 360), STILL_COLOR))
-      val hlg = MediaSource.of(hdrFixture(HdrTransfer.Hlg))
+      val photo = ImageSource.ofPath(photoFixture("filmstrip-tone-map-still", Size(640, 360), STILL_COLOR))
+      val hlg = MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))
       val alone = renderedFrameOf(graphOf(compositionOf { image(photo, CLIP) }), 0).at(CENTRE, CENTRE)
       val stillFirst =
         compositionOf {
@@ -149,8 +149,8 @@ class AppleToneMapSdrClipHardwareTest {
       listOf(smpteC to SMPTE_C_PRIMARIES, ebu to EBU_PRIMARIES, m601 to BT709_PRIMARIES).forEach { (path, primaries) ->
         val beside =
           compositionOf {
-            clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
-            clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
+            clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+            clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
           }
         val drawn = renderedFrameOf(graphOf(beside), CLIP_FRAMES)
         val honest = codeFramesOf(path, 1).first()
@@ -185,8 +185,8 @@ class AppleToneMapSdrClipHardwareTest {
   ) {
     val mixed =
       compositionOf {
-        clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
-        clip(MediaSource.of(source)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, CLIP) }
       }
     val beside = renderedFrameOf(graphOf(mixed), CLIP_FRAMES)
     val alone = renderedFrameOf(graphOf(sdrOnly(source)), CLIP_FRAMES)
@@ -211,18 +211,18 @@ class AppleToneMapSdrClipHardwareTest {
 
   private fun sdrOnly(path: String): Composition =
     compositionOf {
-      clip(MediaSource.of(fixture(HD_SDR_FIXTURE))) { trim(Duration.ZERO, CLIP) }
-      clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(fixture(HD_SDR_FIXTURE))) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
     }
 
   private fun sdrAlone(path: String): Composition =
-    compositionOf { clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) } }
+    compositionOf { clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) } }
 
   private fun reencoded(path: String): Composition =
     compositionOf {
-      clip(MediaSource.of(path)) {
+      clip(MediaSource.ofPath(path)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert()))
+        effects(listOf(Invert()))
       }
     }
 
@@ -233,7 +233,7 @@ class AppleToneMapSdrClipHardwareTest {
     val output = temporaryPath(name)
     withContext(Dispatchers.Default) {
       filmstrip
-        .export(composition, SPEC, MediaSink.of(output))
+        .export(composition, SPEC, MediaSink.ofPath(output))
         .toList()
         .last()
         .shouldBeInstanceOf<ExportStatus.Success>()

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.color
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -11,18 +12,19 @@ import dev.jordond.filmstrip.effect.EffectStage
  * Tone the frame towards the warm brown of an old photograph.
  *
  * The tone is the one `filter: sepia()` in a browser applies, blended with the untouched frame by
- * [amount].
+ * [intensity].
  *
- * @property amount How much of the tone to apply, where `0f` leaves the frame unchanged and `1f`
+ * @property intensity How much of the tone to apply, where `0f` leaves the frame unchanged and `1f`
  * is fully toned. Values outside that range are clamped to it.
- * @throws IllegalArgumentException when [amount] is not a finite number.
+ * @throws IllegalArgumentException when [intensity] is not a finite number.
  */
+@Immutable
 @Poko
 public class Sepia(
-  public val amount: Float = 1f,
+  public val intensity: Float = 1f,
 ) : EffectSpec {
   init {
-    require(amount.isFinite()) { "A sepia amount has to be a finite number, not $amount." }
+    require(intensity.isFinite()) { "A sepia intensity has to be a finite number, not $intensity." }
   }
 
   override val id: EffectId get() = EffectIds.SEPIA
@@ -31,11 +33,11 @@ public class Sepia(
 }
 
 /**
- * Tone the frame sepia by [amount], where `1f` is fully toned.
+ * Tone the frame sepia by [intensity], where `1f` is fully toned.
  */
-public fun EffectsBuilder.sepia(amount: Float = 1f): EffectsBuilder = add(Sepia(amount))
+public fun EffectsBuilder.sepia(intensity: Float = 1f): EffectsBuilder = add(Sepia(intensity))
 
-internal val Sepia.mix: Float get() = amount.coerceIn(0f, 1f)
+internal val Sepia.mix: Float get() = intensity.coerceIn(0f, 1f)
 
 internal val Sepia.matrix: ColorMatrix
   get() {

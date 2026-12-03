@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.compositorClass
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.color.sdSourceDisplayed
 import dev.jordond.filmstrip.edit.Clip
@@ -87,7 +88,7 @@ class AppleVhsHardwareTest {
     runTest(timeout = TIMEOUT) {
       HdrTransfer.entries.forEach { transfer ->
         val vhs = Vhs()
-        val clip = Clip(MediaSource.of(hdrFixture(transfer)))
+        val clip = Clip(MediaSource.ofPath(hdrFixture(transfer)))
         val plainPath = exported(Composition(listOf(Track(listOf(clip)))), HDR_SPEC, "plain-$transfer")
         val vhsPath = exported(Composition(listOf(Track(listOf(clip))), listOf(vhs)), HDR_SPEC, "signal-$transfer")
         val plain = codeFramesOf(plainPath, 1).single().at(CENTRE, CENTRE)
@@ -128,8 +129,8 @@ class AppleVhsHardwareTest {
       val vhs = Vhs(intensity = 0.5f)
       mapOf(
         "clip" to
-          Composition(listOf(Track(listOf(Clip(MediaSource.of(source), effects = listOf(vhs)))))),
-        "composition" to Composition(listOf(Track(listOf(Clip(MediaSource.of(source))))), listOf(vhs)),
+          Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source), effects = listOf(vhs)))))),
+        "composition" to Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source))))), listOf(vhs)),
       ).forEach { (scope, edit) ->
         val graph = graphOf(edit)
         withClue("$scope scope draws through the compositor") { graph.drawsThroughCompositor() shouldBe true }
@@ -160,7 +161,7 @@ class AppleVhsHardwareTest {
   @Test
   fun `an hdr source is tone mapped and reported under a vhs`() =
     runTest(timeout = TIMEOUT) {
-      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(hdrFixture(HdrTransfer.Pq)))))), listOf(Vhs()))
+      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq)))))), listOf(Vhs()))
 
       val verdict = filmstrip.plan(edit, ExportSpec(heightPx = HDR_HEIGHT)).shouldBeInstanceOf<Verdict.Degraded>()
 
@@ -170,7 +171,7 @@ class AppleVhsHardwareTest {
   @Test
   fun `keep hdr is refused by name`() =
     runTest(timeout = TIMEOUT) {
-      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(hdrFixture(HdrTransfer.Pq)))))), listOf(Vhs()))
+      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq)))))), listOf(Vhs()))
 
       val refused =
         filmstrip
@@ -183,7 +184,7 @@ class AppleVhsHardwareTest {
   @Test
   fun `no filters on the builder refuses by name`() =
     runTest(timeout = TIMEOUT) {
-      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)))))), listOf(Vhs()))
+      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)))))), listOf(Vhs()))
 
       val refused =
         Filmstrip {
@@ -200,8 +201,8 @@ class AppleVhsHardwareTest {
     runTest(timeout = TIMEOUT) {
       val vhs = Vhs()
       val crop = Crop(AspectRatio.Square, fit = Fit.Contain)
-      val taped = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop, vhs)), "composition-bars")
-      val plain = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop)), "plain-bars")
+      val taped = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop, vhs)), "composition-bars")
+      val plain = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop)), "plain-bars")
 
       taped - plain shouldBeGreaterThan halfLift(vhs)
     }
@@ -210,11 +211,11 @@ class AppleVhsHardwareTest {
   fun `a composition betamax and hi8 reach the bars`() =
     runTest(timeout = TIMEOUT) {
       val crop = Crop(AspectRatio.Square, fit = Fit.Contain)
-      val plain = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop)), "plain-bars")
+      val plain = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop)), "plain-bars")
 
       listOf(Betamax(), Hi8()).forEach { look ->
         val name = "${look.id.value}-bars"
-        val taped = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop, look)), name)
+        val taped = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop, look)), name)
 
         withClue(look.id) { taped - plain shouldBeGreaterThan halfLift(look) }
       }
@@ -226,8 +227,8 @@ class AppleVhsHardwareTest {
       val vhs = Vhs()
       val crop = Crop(AspectRatio.Square, fit = Fit.Contain)
       val taped =
-        meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP)), effects = listOf(vhs)), listOf(crop)), "clip-bars")
-      val plain = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop)), "plain-bars")
+        meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP)), effects = listOf(vhs)), listOf(crop)), "clip-bars")
+      val plain = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop)), "plain-bars")
 
       abs(taped - plain) shouldBeLessThan halfLift(vhs)
     }
@@ -249,7 +250,7 @@ class AppleVhsHardwareTest {
     runTest(timeout = TIMEOUT) {
       val vhs = Vhs()
       val edit =
-        Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)))))), listOf(swatch(), vhs))
+        Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)))))), listOf(swatch(), vhs))
 
       abs(meanOfSwatch(edit, "overlay-clean") - cleanSwatch()) shouldBeLessThan halfLift(vhs)
     }
@@ -260,7 +261,7 @@ class AppleVhsHardwareTest {
       val vhs = Vhs()
       val edit =
         Composition(
-          listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)), effects = listOf(swatch()))))),
+          listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)), effects = listOf(swatch()))))),
           listOf(vhs),
         )
 
@@ -279,7 +280,7 @@ class AppleVhsHardwareTest {
     val vhs = Vhs(intensity = 0.5f)
     val crop = Crop(WIDE_CANVAS, fit = Fit.Contain)
     val edit = { effects: List<EffectSpec>, over: Fill ->
-      Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)), effects = effects)))), fill = over)
+      Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)), effects = effects)))), fill = over)
     }
     val taped = drawnFrameOf(edit(listOf(crop, vhs), fill))
     val plain = drawnFrameOf(edit(listOf(crop), plainFill))
@@ -356,7 +357,7 @@ class AppleVhsHardwareTest {
 
   private suspend fun cleanSwatch(): Double =
     meanOfSwatch(
-      Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)))))), listOf(swatch())),
+      Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)))))), listOf(swatch())),
       "overlay",
     )
 
@@ -389,7 +390,8 @@ class AppleVhsHardwareTest {
     name: String,
   ): String {
     val path = TestScratch.directory + "filmstrip-vhs-$name.mp4"
-    val status = withContext(Dispatchers.Default) { filmstrip.export(edit, spec, MediaSink.of(path)).toList().last() }
+    val status =
+      withContext(Dispatchers.Default) { filmstrip.export(edit, spec, MediaSink.ofPath(path)).toList().last() }
     status
       .shouldBeInstanceOf<ExportStatus.Success>()
       .info.video
@@ -431,10 +433,10 @@ class AppleVhsHardwareTest {
     const val KB = 0.0722
     const val PATCH_HALF = 8
     const val PATCH_STEP = 4
-    const val BLACK = 0xFF000000.toInt()
+    val BLACK = ArgbColor(0xFF000000)
     const val BAR_MIDDLE = 0.1f
     val WIDE_CANVAS = AspectRatio(3, 1)
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
 
     const val PICTURE_APART = 16
     const val MIN_SHIFT = 0.01f

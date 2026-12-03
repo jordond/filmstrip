@@ -4,6 +4,7 @@ import androidx.media3.common.Effect
 import androidx.media3.effect.AlphaScale
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.EBU_PRIMARIES
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.color.sdPrimariesToBt709
@@ -211,7 +212,7 @@ class ClipPlacementLoweringTest {
     hasAlpha: Boolean = false,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of("clip.mp4"),
+      source = MediaSource.ofPath("clip.mp4"),
       info =
         MediaInfo(
           duration = 1.seconds,
@@ -254,8 +255,8 @@ class ClipPlacementLoweringTest {
     val PAN = KenBurns(NormalizedRect(0f, 0f, 0.5f, 0.5f), NormalizedRect.Full)
     val LANDSCAPE = Size(640, 360)
     const val QUARTER_TURN = 90
-    const val BLACK = 0xFF000000.toInt()
-    const val HALF_WHITE = 0x80FFFFFF.toInt()
+    val BLACK = ArgbColor(0xFF000000)
+    val HALF_WHITE = ArgbColor(0x80FFFFFF)
     const val BLURRED_CHAIN = 4
 
     const val ASPECT_SLACK = 0.02f

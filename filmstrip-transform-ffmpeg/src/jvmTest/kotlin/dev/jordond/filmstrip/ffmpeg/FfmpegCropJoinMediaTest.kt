@@ -82,7 +82,7 @@ class FfmpegCropJoinMediaTest : OddCropMediaCase() {
   ): Composition =
     compositionOf {
       clips.forEach { source ->
-        clip(MediaSource.of(source.absolutePath)) { if (clipScope) effects { add(cut) } }
+        clip(MediaSource.ofPath(source.absolutePath)) { if (clipScope) effects { add(cut) } }
       }
       effects {
         val chain = listOfNotNull<EffectSpec>(cut.takeUnless { clipScope }, CONTAIN, height?.let { Scale(it) })

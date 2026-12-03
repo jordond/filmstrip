@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.bloom
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -27,6 +28,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property spread How far the glow reaches, from `0f` which keeps it tight to `1f`.
  * @throws IllegalArgumentException when a control is outside `0f..1f`.
  */
+@Immutable
 @Poko
 public class Bloom(
   public val intensity: Float = 0.5f,

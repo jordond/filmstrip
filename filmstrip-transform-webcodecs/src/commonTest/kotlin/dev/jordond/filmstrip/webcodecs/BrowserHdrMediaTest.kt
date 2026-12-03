@@ -3,6 +3,7 @@
 package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.color.hlgNitsFromScene
@@ -123,7 +124,7 @@ class BrowserHdrMediaTest {
         val bytes = makeHdrClip(transfer) { BRIGHT }
         val composition =
           Composition(
-            tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))), start = LATE_START)),
+            tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))), start = LATE_START)),
             audio = AudioSpec.Remove,
             fill = Fill.Solid(PURPLE_ARGB),
           )
@@ -164,8 +165,8 @@ class BrowserHdrMediaTest {
   @Test
   fun aTenBitSourceReadsItsPlanesAndAnEightBitOneDoesNot() =
     runTest {
-      val graded = MediaSource.Bytes(makeHdrClip(HdrTransfer.Pq) { BRIGHT })
-      val plain = MediaSource.Bytes(makeClip())
+      val graded = MediaSource.ofBytes(makeHdrClip(HdrTransfer.Pq) { BRIGHT })
+      val plain = MediaSource.ofBytes(makeClip())
 
       withClue("a VP9 Profile 2 fixture decoded to something other than $TEN_BIT") { readsTenBit(graded) shouldBe true }
       withClue("an eight-bit H.264 fixture claimed to hand out ten-bit planes") { !readsTenBit(plain) shouldBe true }
@@ -181,7 +182,7 @@ class BrowserHdrMediaTest {
     val bytes = makeHdrClip(transfer) { COLORED }
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(spec))))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = listOf(spec))))),
         audio = AudioSpec.Remove,
       )
     val success = hdrExportOf(composition, transfer)
@@ -217,7 +218,7 @@ class BrowserHdrMediaTest {
           Track(
             listOf(
               Clip(
-                MediaSource.Bytes(bytes),
+                MediaSource.ofBytes(bytes),
                 effects = listOf(CropRect(NormalizedRect(0f, 0f, 1f, 0.5f))),
               ),
             ),
@@ -233,7 +234,7 @@ class BrowserHdrMediaTest {
     val filler = makeHdrClip(transfer) { BRIGHT }
     val wide = makeHdrClip(transfer, height = HALF, frames = SHORT) { COLORED }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(filler)), Clip(MediaSource.Bytes(wide))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(filler)), Clip(MediaSource.ofBytes(wide))))),
       audio = AudioSpec.Remove,
       fill = fill,
     )
@@ -292,7 +293,7 @@ class BrowserHdrMediaTest {
     const val STRETCHED = 1.5f
     const val MUTED = 0.4f
     const val HALF_DIM = 0.5f
-    const val PURPLE_ARGB = 0xFFA060C8.toInt()
+    val PURPLE_ARGB = ArgbColor(0xFFA060C8)
 
     val LATE_START = 200.milliseconds
 

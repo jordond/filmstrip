@@ -49,7 +49,7 @@ class FfmpegOverlayPointMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val picture = File(directory, "square.png").apply { writeBytes(pngOf(OVERLAY_COLOR, OVERLAY_SIZE)) }
-      val overlay = ImageOverlay(ImageSource.of(picture.path), OverlayPosition.At(POINT), scale = SCALE)
+      val overlay = ImageOverlay(ImageSource.ofPath(picture.path), OverlayPosition.Centered(POINT), scale = SCALE)
       val composition =
         compositionOf {
           solid(AuthoredColors.MID_GREY, 1.seconds)
@@ -90,7 +90,7 @@ class FfmpegOverlayPointMediaTest {
       outside.forEach { (what, point) ->
         assertReads(
           writtenFrames(output.path, probe = blockAt(point)),
-          channelsOf(AuthoredColors.MID_GREY),
+          channelsOf(AuthoredColors.MID_GREY.argb),
           "$what on $frame",
           CHANNEL_DRIFT,
         )

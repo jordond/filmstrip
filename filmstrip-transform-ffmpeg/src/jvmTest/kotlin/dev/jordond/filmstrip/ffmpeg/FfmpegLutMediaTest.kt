@@ -1,8 +1,10 @@
 package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.lut.CubeLut
 import dev.jordond.filmstrip.effects.filters.lut.Lut
@@ -268,7 +270,7 @@ class FfmpegLutMediaTest {
     runBlocking<Unit> {
       val short = indexedClip(FrameRate.of(GRID_RATE), 1.seconds, blue = 200, sound = 1.seconds + 30.milliseconds)
       val next = indexedClip(FrameRate.of(GRID_RATE), 2.seconds, blue = 60)
-      val sources = listOf(short, next).map { MediaSource.of(it.absolutePath) }
+      val sources = listOf(short, next).map { MediaSource.ofPath(it.absolutePath) }
       val nextClip = Clip(sources[1], trim = TimeRange.of(Duration.ZERO, 1.seconds))
       val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
 
@@ -376,7 +378,7 @@ class FfmpegLutMediaTest {
     const val READ_SLOT = 6
     const val FRAME_RATE = 30
     const val FULL = 255.0
-    const val SLATE = 0xFF405060.toInt()
+    val SLATE = ArgbColor(0xFF405060)
     const val BAR_CODES = 2
     const val EXPORT_CODES = 8
 

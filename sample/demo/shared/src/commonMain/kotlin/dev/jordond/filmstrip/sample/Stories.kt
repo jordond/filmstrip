@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 
@@ -11,8 +12,8 @@ internal sealed interface StoryContent {
   data class Caption(
     val text: String,
     val font: StoryFont = StoryFont.Type,
-    val color: Int = EditState.WHITE,
-    val plate: Int? = null,
+    val color: ArgbColor = EditState.WHITE,
+    val plate: ArgbColor? = null,
   ) : StoryContent
 
   data class Sticker(

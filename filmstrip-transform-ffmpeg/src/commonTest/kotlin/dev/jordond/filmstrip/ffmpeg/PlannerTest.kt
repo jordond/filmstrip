@@ -279,7 +279,7 @@ class PlannerTest : PlannerCase() {
 
   @Test
   fun `refuses a still by kind`() {
-    val still = MediaSource.Image(ImageSource.of("/photos/one.png"), 3_000.milliseconds)
+    val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
     val composition = Composition(listOf(Track(listOf(Clip(still)))))
 
     val verdict = planner().lower(composition, Ask(ExportSpec(), device(), emptyMap())).verdict
@@ -290,7 +290,7 @@ class PlannerTest : PlannerCase() {
 
   @Test
   fun `refuses a still on a secondary track`() {
-    val still = MediaSource.Image(ImageSource.of("/photos/one.png"), 3_000.milliseconds)
+    val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
     val composition =
       Composition(
         listOf(
@@ -312,7 +312,7 @@ class PlannerTest : PlannerCase() {
 
   @Test
   fun `leaves a path alone`() {
-    readablePath(MediaSource.of("/clips/my holiday.mp4")) shouldBe "/clips/my holiday.mp4"
+    readablePath(MediaSource.ofPath("/clips/my holiday.mp4")) shouldBe "/clips/my holiday.mp4"
     readablePath(MediaSource.ofUri("/clips/my holiday.mp4")) shouldBe "/clips/my holiday.mp4"
   }
 

@@ -47,7 +47,7 @@ class FfmpegOverlayDeterminismMediaTest {
     val overlay = fixture.watermark(animation = JUMPY)
     val composition =
       compositionOf {
-        clip(MediaSource.of(source.absolutePath))
+        clip(MediaSource.ofPath(source.absolutePath))
         effects { add(overlay) }
       }
 

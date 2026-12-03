@@ -1,8 +1,10 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.film.Film
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
@@ -102,7 +104,7 @@ class FfmpegFilmPlanesMediaTest {
       val plan =
         draw.composition(
           listOf(draw.clipOf(640, 360, ::ramp, listOf(contain, film))),
-          fill = Fill.Solid(0xFF2F4F6F.toInt()),
+          fill = Fill.Solid(ArgbColor(0xFF2F4F6F)),
         )
       draw.assertFormsAgree(plan, frames = 8)
     }
@@ -150,7 +152,7 @@ class FfmpegFilmPlanesMediaTest {
       val plan =
         draw.composition(
           listOf(draw.clipOf(640, 360, ::ramp, listOf(contain, film))),
-          fill = Fill.Solid(0xFF2F4F6F.toInt()),
+          fill = Fill.Solid(ArgbColor(0xFF2F4F6F)),
         )
       draw.assertFormsAgree(plan, frames = 8)
     }

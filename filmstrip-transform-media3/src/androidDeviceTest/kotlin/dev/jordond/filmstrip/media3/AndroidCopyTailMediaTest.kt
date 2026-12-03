@@ -26,7 +26,7 @@ class AndroidCopyTailMediaTest {
     runTest(timeout = TIMEOUT) {
       val short = File(probe.context.cacheDir, SHORT_COPY_SOURCE)
       writePictureEndingInsideItsLastFrame(probe.fixtureFile(CLIP), short, LAST_FRAME_LASTS)
-      val source = MediaSource.of(short.path)
+      val source = MediaSource.ofPath(short.path)
       val plan = probe.plan(Composition(listOf(Track(listOf(Clip(source))))), ExportSpec())
       withClue("an untouched source is meant to copy, blocked by ${plan.copyBlockedBy}") {
         plan.path shouldBe ExportPath.Copy
@@ -49,7 +49,7 @@ class AndroidCopyTailMediaTest {
       val lastFrame = writePictureEndingInsideItsLastFrame(probe.fixtureFile(CLIP), short, LAST_FRAME_LASTS)
       val clip =
         Clip(
-          MediaSource.of(short.path),
+          MediaSource.ofPath(short.path),
           trim = TimeRange.of(lastFrame, lastFrame + LAST_FRAME_LASTS),
           snapWithin = 1.seconds,
         )
@@ -70,7 +70,7 @@ class AndroidCopyTailMediaTest {
       val lastFrame = writePictureEndingInsideItsLastFrame(probe.fixtureFile(CLIP), short, LAST_FRAME_LASTS)
       val clip =
         Clip(
-          MediaSource.of(short.path),
+          MediaSource.ofPath(short.path),
           trim = TimeRange.of(lastFrame + INSIDE_LAST_FRAME, lastFrame + LAST_FRAME_LASTS),
           snapWithin = 1.seconds,
         )
@@ -92,7 +92,7 @@ class AndroidCopyTailMediaTest {
       writePictureEndingInsideItsLastFrame(probe.fixtureFile(CLIP), short, LAST_FRAME_LASTS)
       short.copyTo(declaring, overwrite = true)
       declareTrackLength(declaring, DECLARED_MS)
-      val plan = probe.plan(Composition(listOf(Track(listOf(Clip(MediaSource.of(declaring.path)))))), ExportSpec())
+      val plan = probe.plan(Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(declaring.path)))))), ExportSpec())
       withClue("an untouched source is meant to copy, blocked by ${plan.copyBlockedBy}") {
         plan.path shouldBe ExportPath.Copy
       }

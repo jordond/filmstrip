@@ -54,7 +54,7 @@ class FfmpegHdrSolidMediaTest {
     val misses =
       listOf(MID_GREY to FIRST_AT, MID_GREEN to SECOND_AT).mapNotNull { (color, at) ->
         val expected = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
-        missOf(tenBitCodesAt(exported.file, centre, at), expected, "$transfer ${color.toUInt().toString(16)}")
+        missOf(tenBitCodesAt(exported.file, centre, at), expected, "$transfer $color")
       }
     exported.file.delete()
 
@@ -78,7 +78,7 @@ class FfmpegHdrSolidMediaTest {
     val composition =
       compositionOf {
         solids()
-        clip(MediaSource.of(source.absolutePath)) { trim(Duration.ZERO, SLOT) }
+        clip(MediaSource.ofPath(source.absolutePath)) { trim(Duration.ZERO, SLOT) }
         frame(OutputFrame.Fixed(FRAME))
       }
     val plan =
@@ -89,7 +89,7 @@ class FfmpegHdrSolidMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
