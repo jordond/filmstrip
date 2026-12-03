@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.motion.Easing
+import dev.jordond.filmstrip.motion.pacedPrecisely
 import kotlin.math.roundToLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
@@ -221,7 +222,7 @@ private class RampPiece(
     if (startFactor == endFactor) {
       startFactor
     } else {
-      startFactor + (endFactor - startFactor) * easing.pacedExactly((seconds - from) / (to - from))
+      startFactor + (endFactor - startFactor) * easing.pacedPrecisely((seconds - from) / (to - from))
     }
 
   fun outputSeconds(
@@ -302,16 +303,6 @@ private inline fun bisect(
     if (isBefore(middle)) below = middle else above = middle
   }
   return (below + above) / 2
-}
-
-private fun Easing.pacedExactly(progress: Double): Double {
-  val t = progress.coerceIn(0.0, 1.0)
-  return when (this) {
-    Easing.Linear -> t
-    Easing.EaseIn -> t * t
-    Easing.EaseOut -> t * (2.0 - t)
-    Easing.EaseInOut -> if (t < 0.5) 2.0 * t * t else (4.0 - 2.0 * t) * t - 1.0
-  }
 }
 
 private fun Duration.seconds(): Double = toDouble(DurationUnit.SECONDS)

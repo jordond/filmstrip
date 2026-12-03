@@ -38,16 +38,18 @@ public enum class Easing {
    * @param progress How far through the travel, clamped to `0f..1f`.
    * @return The eased fraction of the travel, in `0f..1f`.
    */
-  public fun paced(progress: Float): Float {
-    val t = progress.coerceIn(0f, 1f)
-    return when (this) {
-      Linear -> t
-      EaseIn -> t * t
-      EaseOut -> t * (2f - t)
-      EaseInOut -> if (t < HALF) 2f * t * t else (FOUR - 2f * t) * t - 1f
-    }
+  public fun paced(progress: Float): Float = pacedPrecisely(progress.toDouble()).toFloat()
+}
+
+internal fun Easing.pacedPrecisely(progress: Double): Double {
+  val t = progress.coerceIn(0.0, 1.0)
+  return when (this) {
+    Easing.Linear -> t
+    Easing.EaseIn -> t * t
+    Easing.EaseOut -> t * (2.0 - t)
+    Easing.EaseInOut -> if (t < HALF) 2.0 * t * t else (FOUR - 2.0 * t) * t - 1.0
   }
 }
 
-private const val HALF = 0.5f
-private const val FOUR = 4f
+private const val HALF = 0.5
+private const val FOUR = 4.0

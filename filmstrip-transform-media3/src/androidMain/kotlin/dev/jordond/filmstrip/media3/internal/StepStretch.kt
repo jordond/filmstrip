@@ -124,6 +124,7 @@ private class SonicStretch(
 
 private class Passthrough : Stretch {
   private var pending: ByteBuffer = EMPTY_BUFFER
+  private var store: ByteBuffer = EMPTY_BUFFER
   private var ended = false
 
   override val output: ByteBuffer
@@ -133,11 +134,13 @@ private class Passthrough : Stretch {
 
   override fun queueInput(input: ByteBuffer) {
     if (pending.hasRemaining()) return
-    pending =
-      ByteBuffer.allocateDirect(input.remaining()).order(ByteOrder.nativeOrder()).apply {
-        put(input)
-        flip()
-      }
+    if (store.capacity() < input.remaining()) {
+      store = ByteBuffer.allocateDirect(input.remaining()).order(ByteOrder.nativeOrder())
+    }
+    store.clear()
+    store.put(input)
+    store.flip()
+    pending = store
   }
 
   override fun queueEndOfStream() {

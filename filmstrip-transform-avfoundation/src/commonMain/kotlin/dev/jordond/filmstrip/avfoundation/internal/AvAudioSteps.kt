@@ -41,9 +41,10 @@ internal suspend fun renderSteps(
     val before = fades[index] / 2
     val after = fades[index + 1] - fades[index + 1] / 2
     val frames = (closes[index] - opens[index] + before + after).toInt()
-    val chunk = renderStep(render, step, before, after, frames, format, source)
-    out.join(chunk, fades[index], fades[index + 1])
+    out.open(frames, fades[index], fades[index + 1])
+    renderStep(render, step, before, after, frames, format, source, out)
   }
+  out.finish()
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -55,7 +56,8 @@ private suspend fun renderStep(
   frames: Int,
   format: AVAudioFormat,
   source: String,
-): Array<FloatArray> {
+  out: Output,
+) {
   val rate = render.sampleRate
   val sourceLength = render.clip.sourceDuration
   val lead = framesToDuration(audioFramesOf(STEP_PREROLL, rate) + before, rate)
@@ -63,7 +65,7 @@ private suspend fun renderStep(
   val readFrom = (step.sourceFrom - lead * step.factor).coerceAtLeast(Duration.ZERO)
   val readTo = minOf(sourceLength, step.sourceTo + trail * step.factor)
   val skip = (audioFramesOf(outputLengthOf(step.sourceFrom - readFrom, step.factor), rate) - before).coerceAtLeast(0)
-  val chunk = Array(render.channels) { FloatArray(frames) }
+  val scratch = Array(render.channels) { FloatArray(RENDER_BLOCK_FRAMES.toInt()) }
   val block = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = RENDER_BLOCK_FRAMES)
   reading(render, render.clip.start + readFrom, readTo - readFrom, format, source) { feed, reader ->
     val engine = AVAudioEngine()
@@ -75,11 +77,14 @@ private suspend fun renderStep(
         ensureActive()
         engine.renderBlock(minOf(RENDER_BLOCK_FRAMES.toLong(), total - read).toUInt(), block, source)
         val planes = block.floatChannelData
+        var kept = 0
         for (frame in 0 until block.frameLength.toInt()) {
           val at = read + frame - skip
           if (at < 0 || at >= frames) continue
-          for (channel in 0 until render.channels) chunk[channel][at.toInt()] = planes?.get(channel)?.get(frame) ?: 0f
+          for (channel in 0 until render.channels) scratch[channel][kept] = planes?.get(channel)?.get(frame) ?: 0f
+          kept++
         }
+        out.put(scratch, kept)
         read += block.frameLength.toLong()
         feed.failedStatus?.let { throw AudioStretchFailure(refused(source, it)) }
         if (reader.status == AVAssetReaderStatusFailed) unreadable(source)
@@ -88,7 +93,6 @@ private suspend fun renderStep(
       engine.stop()
     }
   }
-  return chunk
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -98,40 +102,55 @@ private class Output(
   private val emit: (AVAudioPCMBuffer) -> Unit,
 ) {
   private var held = Array(channels) { FloatArray(0) }
+  private var next = held
+  private var fadeIn = 0
+  private var keep = 0
+  private var at = 0
+  private var filled = 0
 
-  fun join(
-    chunk: Array<FloatArray>,
+  fun open(
+    frames: Int,
     fadeIn: Int,
     fadeOut: Int,
   ) {
-    for (channel in 0 until channels) {
-      val tail = held[channel]
-      for (frame in 0 until fadeIn) {
-        val weight = (frame + 0.5f) / fadeIn
-        chunk[channel][frame] = tail[frame] * (1 - weight) + chunk[channel][frame] * weight
-      }
-    }
-    val kept = chunk[0].size - fadeOut
-    write(chunk, kept)
-    held = Array(channels) { chunk[it].copyOfRange(kept, chunk[it].size) }
+    held = next
+    next = Array(channels) { FloatArray(fadeOut) }
+    this.fadeIn = fadeIn
+    keep = frames - fadeOut
+    at = 0
   }
 
-  private fun write(
-    chunk: Array<FloatArray>,
-    frames: Int,
+  fun put(
+    samples: Array<FloatArray>,
+    count: Int,
   ) {
-    var from = 0
-    while (from < frames) {
-      val count = minOf(RENDER_BLOCK_FRAMES.toInt(), frames - from)
-      val planes = block.floatChannelData
-      for (channel in 0 until channels) {
-        val plane = planes?.get(channel) ?: continue
-        for (frame in 0 until count) plane[frame] = chunk[channel][from + frame]
+    val planes = block.floatChannelData
+    for (index in 0 until count) {
+      val position = at + index
+      if (position >= keep) {
+        for (channel in 0 until channels) next[channel][position - keep] = samples[channel][index]
+        continue
       }
-      block.frameLength = count.toUInt()
-      emit(block)
-      from += count
+      val weight = if (position < fadeIn) (position + 0.5f) / fadeIn else 1f
+      for (channel in 0 until channels) {
+        val sample = samples[channel][index]
+        val mixed = if (position < fadeIn) held[channel][position] * (1 - weight) + sample * weight else sample
+        planes?.get(channel)?.set(filled, mixed)
+      }
+      filled++
+      if (filled == RENDER_BLOCK_FRAMES.toInt()) flush()
     }
+    at += count
+  }
+
+  fun finish() {
+    if (filled > 0) flush()
+  }
+
+  private fun flush() {
+    block.frameLength = filled.toUInt()
+    emit(block)
+    filled = 0
   }
 }
 
