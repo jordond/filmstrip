@@ -200,7 +200,7 @@ internal fun <R : Any, T> assembled(
     try {
       scratchFile(scratch, ".${first.format}", first::writeTo)
     } catch (unwritable: IOException) {
-      return OverlayPictureRead.Refused(unwritable.message.orEmpty())
+      return OverlayPictureRead.Refused(unwritable.toString())
     }
   val graph =
     "[1:v]$reference[ref];[ref][0:v]xstack=inputs=2:layout=0_0|0_0," +

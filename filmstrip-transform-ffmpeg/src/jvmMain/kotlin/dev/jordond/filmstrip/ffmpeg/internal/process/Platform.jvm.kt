@@ -34,7 +34,7 @@ internal actual class ProcessRunner actual constructor(
         try {
           drain(command, timeout, stdout::appendLine, stderr::appendLine)
         } catch (cause: IOException) {
-          return@withContext ProcessOutput(SPAWN_FAILED, "", cause.message.orEmpty())
+          return@withContext ProcessOutput(SPAWN_FAILED, "", cause.toString())
         }
 
       ProcessOutput(code, stdout.toString(), stderr.toString())
@@ -50,7 +50,7 @@ internal actual class ProcessRunner actual constructor(
       try {
         drain(command, timeout, onStdout, onStderr)
       } catch (e: IOException) {
-        onStderr(e.message.orEmpty())
+        onStderr(e.toString())
         SPAWN_FAILED
       }
     }

@@ -323,7 +323,7 @@ internal class FfmpegPictureDecoder(
       try {
         File.createTempFile(SCRATCH_PREFIX, ".png", scratch)
       } catch (unwritable: IOException) {
-        return OverlayPictureRead.Refused(unwritable.message.orEmpty())
+        return OverlayPictureRead.Refused(unwritable.toString())
       }
 
     var whole = false
@@ -331,7 +331,7 @@ internal class FfmpegPictureDecoder(
       write(file, bytes)
       whole = true
     } catch (unwritable: IOException) {
-      return OverlayPictureRead.Refused(unwritable.message.orEmpty())
+      return OverlayPictureRead.Refused(unwritable.toString())
     } finally {
       if (!whole) file.delete()
     }
