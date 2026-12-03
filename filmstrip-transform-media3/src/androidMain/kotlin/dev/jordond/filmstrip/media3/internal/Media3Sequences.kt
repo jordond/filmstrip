@@ -10,7 +10,6 @@ import androidx.media3.transformer.Effects
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.FrameRate
@@ -135,10 +134,10 @@ internal class Lowering(
     startsAt: Duration,
   ): EditedMediaItem {
     val shown = bounds[this]?.let { ShownFrames.of(this, it, rate) }
-    val played = sourceLengthOf(length, steadyFactor)
+    val played = speed.sourceOffsetAt(length)
     val opens = shown?.opens ?: start
     val closes = shown?.closes ?: if (end - start > played) start + played else end
-    val pace = if (shown != null) SlotPace(shown, steadyFactor) else atSpeed(closes - opens, length)
+    val pace = if (shown != null) SlotPace(shown, speed) else atSpeed(closes - opens, length)
 
     return EditedMediaItem
       .Builder(clipped(opens, closes, always = true))
@@ -209,7 +208,7 @@ internal class Lowering(
       .setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
-          clipAudioSpeed(start - opens, steadyFactor, outputDuration, clipAudioProcessors(mixesAudio, liveGain)),
+          clipAudioSpeed(start - opens, speed, outputDuration, clipAudioProcessors(mixesAudio, liveGain)),
           emptyList(),
         ),
       ).build()
@@ -229,7 +228,7 @@ internal class Lowering(
     if (speed.constantFactor == 1.0) {
       null
     } else {
-      ConstantClipSpeed(steadyFactor, decoded.inWholeMicroseconds, length.inWholeMicroseconds)
+      StepPace(speed, decoded.inWholeMicroseconds, length.inWholeMicroseconds)
     }
 
   private fun EditedMediaItem.Builder.sourceDuration(info: MediaInfo) {
@@ -347,6 +346,3 @@ private class HeldPicture(
 )
 
 private const val MICROS_PER_MILLISECOND = 1000L
-
-internal val ResolvedClip.steadyFactor: Double
-  get() = checkNotNull(speed.constantFactor) { "media3 lays one factor a clip." }

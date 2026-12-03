@@ -10,7 +10,6 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.export.Container
@@ -29,6 +28,7 @@ import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.media3.internal.bounds.ClipWindow
 import dev.jordond.filmstrip.media3.internal.bounds.FrameBounds
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -179,6 +179,7 @@ abstract class Media3FrameGridCase {
     at: Duration,
     start: Duration = TRIM_START,
     speed: Double = 1.0,
+    steps: SpeedSteps = steadySpeedSteps(speed, length),
   ): ResolvedClip =
     ResolvedClip(
       source = MediaSource.ofPath(source),
@@ -216,11 +217,11 @@ abstract class Media3FrameGridCase {
       start = start,
       end = start + length,
       effects = emptyList(),
-      gain = ResolvedGain.constant(1f, Duration.ZERO, outputLengthOf(length, speed)),
+      gain = ResolvedGain.constant(1f, Duration.ZERO, steps.outputLength),
       startsAtKeyFrame = false,
-      span = TimeRange.of(at, at + outputLengthOf(length, speed)),
+      span = TimeRange.of(at, at + steps.outputLength),
       sourceIndex = 0,
-      speed = steadySpeedSteps(speed, length),
+      speed = steps,
     )
 
   internal companion object {

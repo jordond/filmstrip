@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -72,6 +73,14 @@ class AndroidEverySlotMediaTest {
   fun aClipSlowedToHalfWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
       assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = ClipSpeed.Constant(0.5))), gridSpec(FrameRate.of(30)))
+    }
+
+  @Test
+  fun aRampedClipWritesEverySlotWithTheFrameItsStepsReach() =
+    runTest(timeout = TIMEOUT) {
+      val ramp =
+        ClipSpeed.Ramp(listOf(SpeedPoint(Duration.ZERO, 1.0), SpeedPoint(1.seconds, 0.25), SpeedPoint(2.seconds, 1.0)))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = ramp)), gridSpec(FrameRate.of(30)))
     }
 
   @Test

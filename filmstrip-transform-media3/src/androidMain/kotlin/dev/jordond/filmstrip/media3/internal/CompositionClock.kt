@@ -8,6 +8,7 @@ import androidx.media3.effect.GlShaderProgram
 import androidx.media3.effect.PassthroughShaderProgram
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import kotlin.math.roundToLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
@@ -15,7 +16,7 @@ import kotlin.time.DurationUnit
 
 internal class CompositionClock(
   private val offset: Duration,
-  private val speed: Double = 1.0,
+  private val speed: SpeedSteps = UNIT_SPEED_STEPS,
   shown: List<Pair<Duration, Duration>> = emptyList(),
 ) : GlEffect {
   private val writtenUs = LongArray(shown.size) { shown[it].first.inWholeMicroseconds }
@@ -24,9 +25,10 @@ internal class CompositionClock(
   val itemClock: GlEffect = GlEffect { _, _ -> RestampShaderProgram(::itemTimeUsOf) }
 
   fun compositionTimeOf(itemTime: Duration): Duration {
-    if (positionsUs.isEmpty()) return offset + outputLengthOf(itemTime, speed)
+    if (positionsUs.isEmpty()) return offset + speed.outputOffsetAt(itemTime)
     val itemUs = itemTime.inWholeMicroseconds
-    return offset + mapped(itemUs, from = positionsUs, to = writtenUs) { outputLengthOf(it, speed) }.microseconds
+    return offset +
+      mapped(itemUs, from = positionsUs, to = writtenUs) { outputLengthOf(it, edgeFactorOf(it)) }.microseconds
   }
 
   override fun toGlShaderProgram(
@@ -37,10 +39,13 @@ internal class CompositionClock(
   private fun itemTimeUsOf(compositionTimeUs: Long): Long {
     val intoClip = compositionTimeUs - offset.inWholeMicroseconds
     if (positionsUs.isEmpty()) {
-      return sourceLengthOf(intoClip.microseconds, speed).toDouble(DurationUnit.MICROSECONDS).roundToLong()
+      return speed.sourceOffsetAt(intoClip.microseconds).toDouble(DurationUnit.MICROSECONDS).roundToLong()
     }
-    return mapped(intoClip, from = writtenUs, to = positionsUs) { sourceLengthOf(it, speed) }
+    return mapped(intoClip, from = writtenUs, to = positionsUs) { sourceLengthOf(it, edgeFactorOf(it)) }
   }
+
+  private fun edgeFactorOf(past: Duration): Double =
+    if (past.isNegative()) speed.steps.first().factor else speed.steps.last().factor
 }
 
 private fun mapped(

@@ -43,7 +43,7 @@ class ShownFramesTest {
       val samples = (0L until (onset + RUN_PAST + 2) * SKIP_EVERY).map { (it * MICROS_PER_SECOND / rate).microseconds }
       val bounds = FrameBounds(samples, samples.last() + (MICROS_PER_SECOND / rate).microseconds)
       val frames = checkNotNull(ShownFrames.of(clip, bounds, FrameRate.of(rate)))
-      val mapper = SpeedProviderMapper(SlotPace(frames, SPEED))
+      val mapper = SpeedProviderMapper(SlotPace(frames, steadySpeedSteps(SPEED, 10.seconds)))
 
       val decoded =
         samples

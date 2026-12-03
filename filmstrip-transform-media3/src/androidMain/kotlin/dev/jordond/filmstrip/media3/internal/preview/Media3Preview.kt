@@ -8,7 +8,6 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.ClipPace
@@ -19,6 +18,7 @@ import dev.jordond.filmstrip.media3.internal.SlotPace
 import dev.jordond.filmstrip.media3.internal.SlotPin
 import dev.jordond.filmstrip.media3.internal.SlotRestamp
 import dev.jordond.filmstrip.media3.internal.SlotSwap
+import dev.jordond.filmstrip.media3.internal.UNIT_SPEED_STEPS
 import dev.jordond.filmstrip.media3.internal.UnwrappedEffects
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
@@ -27,6 +27,7 @@ import dev.jordond.filmstrip.media3.internal.kernelProcessors
 import dev.jordond.filmstrip.media3.internal.liveGainProcessors
 import dev.jordond.filmstrip.media3.internal.liveSlotFor
 import dev.jordond.filmstrip.media3.internal.toMedia3
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import kotlin.time.Duration
@@ -48,7 +49,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * still a gap is laid as.
  * @property shown Each frame the item writes, as how far into the span it is written paired with where it sits in the
  * item, in order. Empty when the item runs its own frames at its speed.
- * @property speed How fast the item plays through this span.
+ * @property speed The speed steps the item plays through this span at, counted from where the item opens.
  */
 @InternalFilmstripApi
 public class Media3Span(
@@ -58,7 +59,7 @@ public class Media3Span(
   public val effects: List<Effect>,
   public val still: Boolean,
   public val shown: List<Pair<Duration, Duration>> = emptyList(),
-  public val speed: Double = 1.0,
+  public val speed: SpeedSteps = UNIT_SPEED_STEPS,
 ) {
   /**
    * Whether this clip is on screen at [time].
@@ -76,7 +77,7 @@ public class Media3Span(
   public fun positionIn(time: Duration): Duration {
     val offset = time - start
     if (shown.isEmpty()) {
-      return sourceLengthOf(offset, speed).coerceIn(Duration.ZERO, sourceLengthOf(end - start, speed))
+      return speed.sourceOffsetAt(offset).coerceIn(Duration.ZERO, speed.sourceOffsetAt(end - start))
     }
     val found = shown.binarySearch { (written, _) -> written.compareTo(offset) }
     return shown[if (found >= 0) found else (-found - 2).coerceAtLeast(0)].second
@@ -386,7 +387,7 @@ private fun Composition.videoSpans(withGaps: Boolean = false): List<Media3Span> 
         effects = item.effects.videoEffects,
         still = local.imageDurationMs != C.TIME_UNSET,
         shown = (item.speedProvider as? SlotPace)?.shown.orEmpty(),
-        speed = (item.speedProvider as? ClipPace)?.clipSpeed ?: 1.0,
+        speed = (item.speedProvider as? ClipPace)?.steps ?: UNIT_SPEED_STEPS,
       )
     }
   }

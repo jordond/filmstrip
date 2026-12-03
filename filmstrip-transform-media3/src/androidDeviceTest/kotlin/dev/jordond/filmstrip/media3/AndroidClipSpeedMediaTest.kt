@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
@@ -40,20 +41,28 @@ class AndroidClipSpeedMediaTest {
   @Test
   fun aClipInTheMiddleOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(0.7, SHORT, 2.seconds)
-      assertSpeed(1.5, SHORT, 2.seconds)
+      assertSpeed(ClipSpeed.Constant(0.7), SHORT, 2.seconds)
+      assertSpeed(ClipSpeed.Constant(1.5), SHORT, 2.seconds)
     }
 
   @Test
   fun aClipAtTheSlowEndOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(CLIP_SPEED_RANGE.start, SHORT, 500.milliseconds)
+      assertSpeed(ClipSpeed.Constant(CLIP_SPEED_RANGE.start), SHORT, 500.milliseconds)
     }
 
   @Test
   fun aClipAtTheFastEndOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(CLIP_SPEED_RANGE.endInclusive, LONG, 12.seconds)
+      assertSpeed(ClipSpeed.Constant(CLIP_SPEED_RANGE.endInclusive), LONG, 12.seconds)
+    }
+
+  @Test
+  fun aRampedClipHoldsTheLengthOfItsStepsAndItsPitch() =
+    runTest(timeout = TIMEOUT) {
+      val ramp =
+        ClipSpeed.Ramp(listOf(SpeedPoint(Duration.ZERO, 1.0), SpeedPoint(1.seconds, 0.25), SpeedPoint(2.seconds, 1.0)))
+      assertSpeed(ramp, SHORT, 2.seconds)
     }
 
   @Test
@@ -195,13 +204,13 @@ class AndroidClipSpeedMediaTest {
   }
 
   private suspend fun assertSpeed(
-    speed: Double,
+    speed: ClipSpeed,
     fixture: String,
     sourceLength: Duration,
   ) {
-    val clip =
-      Clip(probe.fixture(fixture), TimeRange.of(Duration.ZERO, sourceLength), speed = ClipSpeed.Constant(speed))
-    val length = outputLengthOf(sourceLength, speed)
+    val clip = Clip(probe.fixture(fixture), TimeRange.of(Duration.ZERO, sourceLength), speed = speed)
+    val length = outputLengthOf(Duration.ZERO, sourceLength, speed)
+    clip.duration shouldBe length
 
     val file = exported(Composition(listOf(Track(listOf(clip)))))
 
