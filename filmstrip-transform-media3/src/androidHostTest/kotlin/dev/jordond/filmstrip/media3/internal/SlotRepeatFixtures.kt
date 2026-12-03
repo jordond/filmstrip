@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
@@ -68,7 +69,7 @@ internal fun resolvedClip(
     startsAtKeyFrame = false,
     span = TimeRange.of(at, at + outputLengthOf(length, speed)),
     sourceIndex = 0,
-    speed = speed,
+    speed = steadySpeedSteps(speed, length),
   )
 
 internal fun samplesAt(

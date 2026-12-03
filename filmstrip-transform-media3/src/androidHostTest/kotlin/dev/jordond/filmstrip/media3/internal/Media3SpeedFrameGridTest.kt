@@ -9,7 +9,7 @@ import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
@@ -137,7 +137,7 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
       val slot = outputSlotOf(1.seconds + clip.outputDuration / 2, FrameRate.of(30))
       val at = outputSlotTime(slot, FrameRate.of(30))
       val opens = span.item.clippingConfiguration.startPositionUs.microseconds
-      (span.positionIn(at) - sourceOffsetAt(at - span.start, speed)).absoluteValue shouldBeLessThanOrEqualTo
+      (span.positionIn(at) - sourceLengthOf(at - span.start, speed)).absoluteValue shouldBeLessThanOrEqualTo
         1.seconds / 30 / 2
       span.positionIn(at) shouldBe shownAt(clip, slot, FrameRate.of(30)) - opens
     }

@@ -52,6 +52,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -338,7 +339,7 @@ abstract class GraphLoweringCase {
           span = TimeRange.of(opens, opens + length),
           sourceIndex = pass,
           placement = placement,
-          speed = speed,
+          speed = steadySpeedSteps(speed, clipEnd - clipStart),
         )
       }
     val track = ResolvedTrack(content = TrackContent.Video, looping = false, start = trackStart, clips = clips)

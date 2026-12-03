@@ -135,7 +135,7 @@ private data class TimelineTrack(
 private data class TimelineClip(
   val source: MediaSource,
   val trim: TimeRange?,
-  val speed: Double,
+  val speed: ClipSpeed,
 )
 
 private data class Rendering(

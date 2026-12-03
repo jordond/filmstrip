@@ -3,14 +3,16 @@ package dev.jordond.filmstrip.transform.internal.negotiation
 import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.EnvelopePoint
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceLengthOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceTimeAfter
 import dev.jordond.filmstrip.edit.stillHold
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectId
@@ -35,12 +37,14 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import dev.jordond.filmstrip.transform.internal.resolve.fadeEnvelope
 import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
+import dev.jordond.filmstrip.transform.internal.speedStepsOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -229,6 +233,55 @@ class TrackLayingTest {
   }
 
   @Test
+  fun `a ramped clip lays the steps of its ramp over its source window`() {
+    val clip =
+      fixture.clip(duration = 6.seconds, trim = TimeRange.of(1.seconds, 4.seconds)).withSpeed(RAMP)
+    val length = outputLengthOf(1.seconds, 4.seconds, RAMP)
+
+    val laid =
+      layer(listOf(clip))
+        .lay(Track(listOf(clip)), windows(clip), length)
+        .track.clips
+        .single()
+
+    laid.speed shouldBe speedStepsOf(RAMP, 1.seconds, 4.seconds, loweringTarget().frameRate)
+    laid.outputDuration shouldBe length
+    laid.end shouldBe 4.seconds
+  }
+
+  @Test
+  fun `a ramped pass cut short ends where the ramp reaches the end of the run`() {
+    val clip =
+      fixture.clip(duration = 6.seconds, trim = TimeRange.of(1.seconds, 4.seconds)).withSpeed(RAMP)
+    val run = 2.seconds + 170.milliseconds
+
+    val laid =
+      layer(listOf(clip))
+        .lay(Track(listOf(clip)), windows(clip), run)
+        .track.clips
+        .single()
+
+    laid.end shouldBe sourceTimeAfter(1.seconds, run, RAMP)
+    laid.speed shouldBe speedStepsOf(RAMP, 1.seconds, laid.end, loweringTarget().frameRate)
+    laid.span shouldBe TimeRange.of(Duration.ZERO, run)
+  }
+
+  @Test
+  fun `a looping ramped clip lays its ramp again on every pass`() {
+    val clip =
+      fixture.clip(duration = 6.seconds, trim = TimeRange.of(1.seconds, 2.seconds)).withSpeed(RAMP)
+
+    val passes =
+      layer(listOf(clip))
+        .lay(Track(listOf(clip), looping = true), windows(clip), 5.seconds)
+        .track.clips
+
+    passes.size shouldBe ceil(5.seconds / checkNotNull(clip.duration)).toInt()
+    passes.dropLast(1).forEach { it.speed shouldBe passes.first().speed }
+    passes.first().speed shouldBe speedStepsOf(RAMP, 1.seconds, 2.seconds, loweringTarget().frameRate)
+  }
+
+  @Test
   fun `a clip at speed holds its output length and keeps its source window`() {
     listOf(0.7, 1.5).forEach { speed ->
       val clip = fixture.clip(duration = 6.seconds, trim = TimeRange.of(1.seconds, 4.seconds)).withSpeed(speed)
@@ -242,7 +295,7 @@ class TrackLayingTest {
 
       laid.start shouldBe 1.seconds
       laid.end shouldBe 4.seconds
-      laid.speed shouldBe speed
+      laid.speed.constantFactor shouldBe speed
       laid.sourceDuration shouldBe 3.seconds
       laid.outputDuration shouldBe length
       laid.span shouldBe TimeRange.of(Duration.ZERO, length)
@@ -299,7 +352,7 @@ class TrackLayingTest {
     val window = laidWindowOf(still, infoOf(still)).shouldNotBeNull()
 
     window.length shouldBe 5.seconds
-    window.speed shouldBe 1.0
+    window.speed shouldBe ClipSpeed.Normal
   }
 
   @Test
@@ -371,7 +424,7 @@ class TrackLayingTest {
         outputSlotTime(outputSlotOf(laid[1].span.start, FrameRate.of(30)), FrameRate.of(30)) - laid[1].span.start
 
       reads[0] shouldBe 110.milliseconds
-      reads[1] shouldBe minOf(585.milliseconds, 585.milliseconds + sourceOffsetAt(lead, speed))
+      reads[1] shouldBe minOf(585.milliseconds, 585.milliseconds + sourceLengthOf(lead, speed))
       if (lead.isNegative()) (reads[1] < 585.milliseconds) shouldBe true
       laidOver(first, other).map { it.earliestReadTime(FrameRate.of(30)) } shouldBe
         listOf(110.milliseconds, 585.milliseconds)
@@ -404,7 +457,7 @@ class TrackLayingTest {
   }
 
   private fun laidOver(vararg clips: Clip): List<ResolvedClip> {
-    val run = clips.fold(Duration.ZERO) { total, clip -> total + outputLengthOf(clip.window, clip.speed) }
+    val run = clips.fold(Duration.ZERO) { total, clip -> total + checkNotNull(clip.duration) }
     return layer(clips.toList()).lay(Track(clips.toList()), windows(*clips), run).track.clips
   }
 
@@ -458,3 +511,5 @@ class TrackLayingTest {
     }
   }
 }
+
+private val RAMP = ClipSpeed.Ramp(listOf(SpeedPoint(1.5.seconds, 1.0), SpeedPoint(3.seconds, 0.4)))

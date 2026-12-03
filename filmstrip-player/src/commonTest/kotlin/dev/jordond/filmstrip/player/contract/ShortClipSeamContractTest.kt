@@ -2,12 +2,13 @@ package dev.jordond.filmstrip.player.contract
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -163,13 +164,13 @@ abstract class ShortClipSeamContractTest(
       outputSlotsOf(run.first().span, frameRate).last shouldBe seam - 1
     }
     withClue("no read sits on a tie between two frames") {
-      val ties = slots.filter { sitsOnATie(a + sourceOffsetAt(outputSlotTime(it, frameRate), speed), frameRate) }
+      val ties = slots.filter { sitsOnATie(a + sourceLengthOf(outputSlotTime(it, frameRate), speed), frameRate) }
       ties.isEmpty().shouldBeTrue()
     }
     val read = if (speed == 1.0) slots else outputSlotsOf(uncut.span, frameRate).toList()
     val reads = read.map { slot -> readOf(uncut, slot) }
     val seamReads = reads.filter { it.slot == seam - 1 || it.slot == seam }
-    val plain = Composition(listOf(Track(listOf(Clip(source, TimeRange.of(a, c), speed = speed)))))
+    val plain = Composition(listOf(Track(listOf(Clip(source, TimeRange.of(a, c), speed = ClipSpeed.Constant(speed))))))
     Cell(
       editOf(source, run),
       reads,

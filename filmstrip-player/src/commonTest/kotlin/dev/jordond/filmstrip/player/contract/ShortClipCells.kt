@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player.contract
 
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -47,7 +48,7 @@ internal class PlacedClip(
   val span: TimeRange,
   val runStart: Duration = cut.trim.start,
 ) {
-  fun clipOf(source: MediaSource) = Clip(source, cut.trim, speed = cut.speed)
+  fun clipOf(source: MediaSource) = Clip(source, cut.trim, speed = ClipSpeed.Constant(cut.speed))
 }
 
 internal class PlacedCut(

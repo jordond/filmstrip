@@ -2,13 +2,14 @@ package dev.jordond.filmstrip.player.contract
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.geometry.Anchor
@@ -62,7 +63,7 @@ abstract class ClipSpeedParityContractTest(
     val length = outputLengthOf(checkNotNull(BASELINE_TRIM.duration), speed)
     val edit = editOf(source, BASELINE_TRIM, speed)
     edit.duration shouldBe length
-    val bare = Composition(listOf(Track(listOf(Clip(source, BASELINE_TRIM, speed = speed)))))
+    val bare = Composition(listOf(Track(listOf(Clip(source, BASELINE_TRIM, speed = ClipSpeed.Constant(speed))))))
     val plain = Composition(listOf(Track(listOf(Clip(source, BASELINE_TRIM)))))
 
     val before = slotAt(length / 8)
@@ -74,7 +75,7 @@ abstract class ClipSpeedParityContractTest(
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine.awaitComposition(plain).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the plain clip to be presentable") { recorder.lastState.hasComposition }
-      val offset = sourceOffsetAt(middle, speed) / frameRate.period
+      val offset = sourceLengthOf(middle, speed) / frameRate.period
       val reached =
         listOf(floor(offset), ceil(offset)).map { frame ->
           engine.readback
@@ -183,7 +184,7 @@ abstract class ClipSpeedParityContractTest(
   ): Boolean {
     if (previewReadSlack == Duration.ZERO) return false
     val sourceFrame = frameRate.period
-    val frames = (trim.start + sourceOffsetAt(at, speed)) / sourceFrame
+    val frames = (trim.start + sourceLengthOf(at, speed)) / sourceFrame
     return outputLengthOf(sourceFrame * abs(frames - round(frames)), speed) <= previewReadSlack
   }
 
@@ -203,7 +204,7 @@ abstract class ClipSpeedParityContractTest(
         animation = fade(inDuration = length / 8),
       )
     return Composition(
-      tracks = listOf(Track(listOf(Clip(source, trim, speed = speed)), fadeIn = length / 4)),
+      tracks = listOf(Track(listOf(Clip(source, trim, speed = ClipSpeed.Constant(speed))), fadeIn = length / 4)),
       effects = listOf(caption),
     )
   }

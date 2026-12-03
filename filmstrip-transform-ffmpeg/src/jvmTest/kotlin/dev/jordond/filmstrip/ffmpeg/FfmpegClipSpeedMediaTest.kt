@@ -6,7 +6,7 @@ import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.AUDIO_SAMPLE_RATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.FIRST_BLUE
@@ -83,7 +83,7 @@ class FfmpegClipSpeedMediaTest {
         val frames = writtenFrames(output.absolutePath)
         val slot = frames.size / 2
         val shown = frames[slot].shown.shouldNotBeNull().index
-        val reached = trimStart + sourceOffsetAt(outputSlotTime(slot.toLong(), FrameRate.of(RATE)), speed)
+        val reached = trimStart + sourceLengthOf(outputSlotTime(slot.toLong(), FrameRate.of(RATE)), speed)
         val expected = reached.toDouble(DurationUnit.SECONDS) * RATE
         withClue("slot $slot at speed $speed showed source frame $shown, expected near $expected") {
           (abs(shown - expected) <= 1.5).shouldBeTrue()

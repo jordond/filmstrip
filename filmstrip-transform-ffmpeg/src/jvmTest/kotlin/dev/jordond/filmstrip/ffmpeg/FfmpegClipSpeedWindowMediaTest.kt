@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
@@ -71,7 +72,10 @@ class FfmpegClipSpeedWindowMediaTest {
       val length = outputLengthOf(checkNotNull(trim.duration), speed)
       val media = MediaSource.ofPath(source.absolutePath)
       val drawn = effects(length)
-      val composition = frames.composition(listOf(Clip(media, trim, effects = drawn, speed = speed)))
+      val composition =
+        frames.composition(
+          listOf(Clip(media, trim, effects = drawn, speed = ClipSpeed.Constant(speed))),
+        )
       val slots = outputSlotOf(length, FrameRate.of(RATE)).toInt()
       val forward = frames.frames(composition, Duration.ZERO, slots)
 
@@ -84,7 +88,7 @@ class FfmpegClipSpeedWindowMediaTest {
 
       if (drawn.isNotEmpty()) {
         val slot = slots / 2
-        val bare = frames.composition(listOf(Clip(media, trim, speed = speed)))
+        val bare = frames.composition(listOf(Clip(media, trim, speed = ClipSpeed.Constant(speed))))
         val unaffected = frames.frames(bare, outputSlotTime(slot.toLong(), FrameRate.of(RATE)), 1).single()
         withClue("the clip's effects drew nothing in the window at slot $slot at $speed") {
           unaffected.contentEquals(forward[slot]).shouldBeFalse()

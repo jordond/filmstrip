@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
-import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
@@ -62,7 +61,7 @@ private fun Invocation.previewInputArguments(
 ): List<String> =
   buildList {
     val opening = previewSeek(at)
-    val sourceOpening = sourceOffsetAt(opening, seekSpeed)
+    val sourceOpening = seekSpeed?.sourceOffsetAt(opening) ?: opening
     val seek = seekBase?.plus(sourceOpening)?.positiveSeconds()
     val branchOffset = opening.positiveSeconds()
     inputs.forEachIndexed { index, input ->

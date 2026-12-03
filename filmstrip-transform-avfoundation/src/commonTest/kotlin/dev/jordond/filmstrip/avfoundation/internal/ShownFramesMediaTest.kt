@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -165,7 +166,14 @@ class ShownFramesMediaTest {
       val nearest =
         slots.map { slot ->
           val target =
-            sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, 1.0, slot, FrameRate.of(PAIRED_RATE), Duration.ZERO)
+            sourceTimeOfSlot(
+              Duration.ZERO,
+              Duration.ZERO,
+              steadySpeedSteps(1.0, Duration.INFINITE),
+              slot,
+              FrameRate.of(PAIRED_RATE),
+              Duration.ZERO,
+            )
           checkNotNull(nearestSourceFrame(PAIRED_TIMES, target))
         }
       withClue("slot 1's nearest frame is the earlier of the two in one tick") { nearest[1] shouldBe 1 }
@@ -237,7 +245,7 @@ class ShownFramesMediaTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, outputLengthOf(trim, speed)),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, trim),
     )
 
   private companion object {

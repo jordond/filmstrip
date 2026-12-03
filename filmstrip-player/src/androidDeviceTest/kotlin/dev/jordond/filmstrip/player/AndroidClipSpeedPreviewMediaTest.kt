@@ -2,12 +2,13 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
@@ -27,6 +28,7 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -92,7 +94,7 @@ class AndroidClipSpeedPreviewMediaTest {
       val moving = movingSource()
       CASES.forEachIndexed { index, (speed, target) ->
         val revision = REVISION + index * 3
-        val reached = source.frameAt(reference(moving), sourceOffsetAt(target, speed), revision)
+        val reached = source.frameAt(reference(moving), sourceLengthOf(target, speed), revision)
         val unmoved = source.frameAt(reference(moving), target, revision + 1)
         reached.assertUnlike(unmoved, speed)
 
@@ -153,7 +155,14 @@ class AndroidClipSpeedPreviewMediaTest {
         outputSlotTime(it, FrameRate.of(FIXTURE_FRAME_RATE))
       }
     val reached =
-      sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, speed, slot, FrameRate.of(FIXTURE_FRAME_RATE), Duration.ZERO)
+      sourceTimeOfSlot(
+        Duration.ZERO,
+        Duration.ZERO,
+        steadySpeedSteps(speed, Duration.INFINITE),
+        slot,
+        FrameRate.of(FIXTURE_FRAME_RATE),
+        Duration.ZERO,
+      )
     return frames[checkNotNull(nearestSourceFrame(frames, reached))]
   }
 
@@ -166,7 +175,9 @@ class AndroidClipSpeedPreviewMediaTest {
     source: MediaSource,
     speed: Double,
   ): Composition =
-    Composition(listOf(Track(listOf(Clip(source, TimeRange.of(Duration.ZERO, CLIP_LENGTH), speed = speed)))))
+    Composition(
+      listOf(Track(listOf(Clip(source, TimeRange.of(Duration.ZERO, CLIP_LENGTH), speed = ClipSpeed.Constant(speed))))),
+    )
 
   private fun reference(source: MediaSource): Composition =
     Composition(

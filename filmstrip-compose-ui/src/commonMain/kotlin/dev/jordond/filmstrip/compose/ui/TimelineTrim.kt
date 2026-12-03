@@ -22,9 +22,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
-import dev.jordond.filmstrip.edit.sourceLengthOf
+import dev.jordond.filmstrip.edit.sourceTimeAfter
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -69,8 +70,9 @@ import kotlin.time.Duration.Companion.seconds
  * @param colors What the overlay paints with.
  * @param handleWidth How wide a handle is drawn.
  * @param touchSize How wide a handle answers to a finger, which is wider than it is drawn.
- * @param speed The speed the clip plays at. The strip's axis is composition time and [range] is source time, so a
- * handle is drawn at the output length of its source time and a drag writes the source length of where it lands.
+ * @param speed The speed the clip plays at, at one factor or along a ramp. The strip's axis is composition time and
+ * [range] is source time, so a handle is drawn at the output length of its source time and a drag writes the source
+ * time where it lands.
  */
 @OptIn(InternalFilmstripApi::class)
 @Composable
@@ -84,16 +86,16 @@ public fun TimelineTrim(
   colors: TimelineColors = TimelineDefaults.colors(),
   handleWidth: Dp = TimelineDefaults.HandleWidth,
   touchSize: Dp = TimelineDefaults.TouchSize,
-  speed: Double = 1.0,
+  speed: ClipSpeed = ClipSpeed.Normal,
 ) {
-  val duration = sourceLengthOf(scale.duration, speed)
+  val duration = sourceTimeAfter(Duration.ZERO, scale.duration, speed)
   val end = range.endExclusive ?: duration
 
   Box(modifier.fillMaxSize()) {
     Canvas(Modifier.fillMaxSize()) {
       val offset = scrollPx()
-      val startX = (scale.xOf(outputLengthOf(range.start, speed)) - offset).coerceIn(0f, size.width)
-      val endX = (scale.xOf(outputLengthOf(end, speed)) - offset).coerceIn(0f, size.width)
+      val startX = (scale.xOf(outputLengthOf(Duration.ZERO, range.start, speed)) - offset).coerceIn(0f, size.width)
+      val endX = (scale.xOf(outputLengthOf(Duration.ZERO, end, speed)) - offset).coerceIn(0f, size.width)
 
       if (startX > 0f) {
         drawRect(colors.trimScrim, Offset.Zero, Size(startX, size.height))
@@ -104,7 +106,7 @@ public fun TimelineTrim(
     }
 
     TrimHandleBar(
-      time = outputLengthOf(range.start, speed),
+      time = outputLengthOf(Duration.ZERO, range.start, speed),
       handle = TrimHandle.Start,
       scale = scale,
       scrollPx = scrollPx,
@@ -112,14 +114,14 @@ public fun TimelineTrim(
       handleWidth = handleWidth,
       touchSize = touchSize,
       onDragTo = { contentX ->
-        val moved = sourceLengthOf(scale.timeAt(contentX), speed)
+        val moved = sourceTimeAfter(Duration.ZERO, scale.timeAt(contentX), speed)
         val next = constraint.constrain(TimeRange(moved, range.endExclusive), TrimHandle.Start, duration)
         onRangeChange(if (range.endExclusive == null) TimeRange.from(next.start) else next)
       },
     )
 
     TrimHandleBar(
-      time = outputLengthOf(end, speed),
+      time = outputLengthOf(Duration.ZERO, end, speed),
       handle = TrimHandle.End,
       scale = scale,
       scrollPx = scrollPx,
@@ -127,7 +129,7 @@ public fun TimelineTrim(
       handleWidth = handleWidth,
       touchSize = touchSize,
       onDragTo = { contentX ->
-        val moved = sourceLengthOf(scale.timeAt(contentX), speed)
+        val moved = sourceTimeAfter(Duration.ZERO, scale.timeAt(contentX), speed)
         onRangeChange(constraint.constrain(TimeRange(range.start, moved), TrimHandle.End, duration))
       },
     )
@@ -160,8 +162,9 @@ public fun TimelineTrim(
  * @param constraint What the gesture is allowed to produce.
  * @param handleWidth How wide a handle is drawn.
  * @param touchSize How wide a handle answers to a finger, which is wider than it is drawn.
- * @param speed The speed the clip plays at. The strip's axis is composition time and [range] is source time, so a
- * handle is drawn at the output length of its source time and a drag writes the source length of where it lands.
+ * @param speed The speed the clip plays at, at one factor or along a ramp. The strip's axis is composition time and
+ * [range] is source time, so a handle is drawn at the output length of its source time and a drag writes the source
+ * time where it lands.
  */
 @Composable
 public fun TimelineScope.TimelineTrim(
@@ -171,7 +174,7 @@ public fun TimelineScope.TimelineTrim(
   constraint: TrimConstraint = TimelineDefaults.TrimConstraint,
   handleWidth: Dp = TimelineDefaults.HandleWidth,
   touchSize: Dp = TimelineDefaults.TouchSize,
-  speed: Double = 1.0,
+  speed: ClipSpeed = ClipSpeed.Normal,
 ) {
   TimelineTrim(
     range = range,

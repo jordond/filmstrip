@@ -2400,7 +2400,7 @@ final class dev.jordond.filmstrip.edit/AudioEffectsBuilder { // dev.jordond.film
 }
 
 final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip|null[0]
-    constructor <init>(dev.jordond.filmstrip.media/MediaSource, dev.jordond.filmstrip.edit/TimeRange? = ..., kotlin.collections/List<dev.jordond.filmstrip.effect/EffectSpec> = ..., dev.jordond.filmstrip.edit/AudioLevel = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin/Double = ..., dev.jordond.filmstrip.media/AudioTrackId? = ..., kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> = ...) // dev.jordond.filmstrip.edit/Clip.<init>|<init>(dev.jordond.filmstrip.media.MediaSource;dev.jordond.filmstrip.edit.TimeRange?;kotlin.collections.List<dev.jordond.filmstrip.effect.EffectSpec>;dev.jordond.filmstrip.edit.AudioLevel;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration;kotlin.Double;dev.jordond.filmstrip.media.AudioTrackId?;kotlin.collections.List<dev.jordond.filmstrip.audio.AudioEffectSpec>){}[0]
+    constructor <init>(dev.jordond.filmstrip.media/MediaSource, dev.jordond.filmstrip.edit/TimeRange? = ..., kotlin.collections/List<dev.jordond.filmstrip.effect/EffectSpec> = ..., dev.jordond.filmstrip.edit/AudioLevel = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., dev.jordond.filmstrip.edit/ClipSpeed = ..., dev.jordond.filmstrip.media/AudioTrackId? = ..., kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> = ...) // dev.jordond.filmstrip.edit/Clip.<init>|<init>(dev.jordond.filmstrip.media.MediaSource;dev.jordond.filmstrip.edit.TimeRange?;kotlin.collections.List<dev.jordond.filmstrip.effect.EffectSpec>;dev.jordond.filmstrip.edit.AudioLevel;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration;dev.jordond.filmstrip.edit.ClipSpeed;dev.jordond.filmstrip.media.AudioTrackId?;kotlin.collections.List<dev.jordond.filmstrip.audio.AudioEffectSpec>){}[0]
 
     final val audio // dev.jordond.filmstrip.edit/Clip.audio|{}audio[0]
         final fun <get-audio>(): dev.jordond.filmstrip.edit/AudioLevel // dev.jordond.filmstrip.edit/Clip.audio.<get-audio>|<get-audio>(){}[0]
@@ -2421,7 +2421,7 @@ final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip
     final val source // dev.jordond.filmstrip.edit/Clip.source|{}source[0]
         final fun <get-source>(): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.edit/Clip.source.<get-source>|<get-source>(){}[0]
     final val speed // dev.jordond.filmstrip.edit/Clip.speed|{}speed[0]
-        final fun <get-speed>(): kotlin/Double // dev.jordond.filmstrip.edit/Clip.speed.<get-speed>|<get-speed>(){}[0]
+        final fun <get-speed>(): dev.jordond.filmstrip.edit/ClipSpeed // dev.jordond.filmstrip.edit/Clip.speed.<get-speed>|<get-speed>(){}[0]
     final val trim // dev.jordond.filmstrip.edit/Clip.trim|{}trim[0]
         final fun <get-trim>(): dev.jordond.filmstrip.edit/TimeRange? // dev.jordond.filmstrip.edit/Clip.trim.<get-trim>|<get-trim>(){}[0]
 
@@ -2436,6 +2436,7 @@ final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip
     final fun withFadeOut(kotlin.time/Duration): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withFadeOut|withFadeOut(kotlin.time.Duration){}[0]
     final fun withSnapWithin(kotlin.time/Duration): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSnapWithin|withSnapWithin(kotlin.time.Duration){}[0]
     final fun withSource(dev.jordond.filmstrip.media/MediaSource): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSource|withSource(dev.jordond.filmstrip.media.MediaSource){}[0]
+    final fun withSpeed(dev.jordond.filmstrip.edit/ClipSpeed): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSpeed|withSpeed(dev.jordond.filmstrip.edit.ClipSpeed){}[0]
     final fun withSpeed(kotlin/Double): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSpeed|withSpeed(kotlin.Double){}[0]
     final fun withTrim(dev.jordond.filmstrip.edit/TimeRange?): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withTrim|withTrim(dev.jordond.filmstrip.edit.TimeRange?){}[0]
 }
@@ -2450,6 +2451,7 @@ final class dev.jordond.filmstrip.edit/ClipBuilder { // dev.jordond.filmstrip.ed
     final fun fadeIn(kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.fadeIn|fadeIn(kotlin.time.Duration){}[0]
     final fun fadeOut(kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.fadeOut|fadeOut(kotlin.time.Duration){}[0]
     final fun snapWithin(kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.snapWithin|snapWithin(kotlin.time.Duration){}[0]
+    final fun speed(dev.jordond.filmstrip.edit/ClipSpeed): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.speed|speed(dev.jordond.filmstrip.edit.ClipSpeed){}[0]
     final fun speed(kotlin/Double): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.speed|speed(kotlin.Double){}[0]
     final fun trim(dev.jordond.filmstrip.edit/TimeRange): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.trim|trim(dev.jordond.filmstrip.edit.TimeRange){}[0]
     final fun trim(kotlin.ranges/OpenEndRange<kotlin.time/Duration>): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.trim|trim(kotlin.ranges.OpenEndRange<kotlin.time.Duration>){}[0]

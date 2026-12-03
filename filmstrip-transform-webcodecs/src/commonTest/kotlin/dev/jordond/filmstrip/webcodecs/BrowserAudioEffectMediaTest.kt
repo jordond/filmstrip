@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
 import dev.jordond.filmstrip.webcodecs.internal.audio.StretchedAudio
@@ -319,7 +320,7 @@ class BrowserAudioEffectMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(at, at + played),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, length),
       audioEffects = effects,
     )
   }

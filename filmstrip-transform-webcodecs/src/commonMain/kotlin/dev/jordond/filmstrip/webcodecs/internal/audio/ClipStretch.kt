@@ -3,7 +3,6 @@
 package dev.jordond.filmstrip.webcodecs.internal.audio
 
 import dev.jordond.filmstrip.edit.audioFramesOf
-import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.transform.internal.audio.KernelChain
 import dev.jordond.filmstrip.transform.internal.audio.timelineFrameOf
@@ -42,9 +41,9 @@ internal class ClipStretch private constructor(
   private val sourceFrom = clip.sourceTimeAt(opensAt)
   private val sourceFromSeconds = sourceFrom.toDouble(DurationUnit.SECONDS)
   private val sourceToSeconds = clip.end.toDouble(DurationUnit.SECONDS)
-  private val totalFrames = frameOf(outputLengthOf(clip.end - sourceFrom, clip.speed))
+  private val totalFrames = frameOf(clip.speed.outputLength - clip.speed.outputOffsetAt(sourceFrom - clip.start))
   private val keepFrames = if (keep > Duration.ZERO) (frameOf(keep) + KEEP_MARGIN_FRAMES).toInt() else 0
-  private val stretch = TimeStretch(clip.speed, channelCount, sampleRate, frameOf(clip.end - sourceFrom))
+  private val stretch = TimeStretch(clip.steadyFactor, channelCount, sampleRate, frameOf(clip.end - sourceFrom))
 
   private var stream: PulledStream<WrappedAudioBuffer>? = null
   private var pending: WrappedAudioBuffer? = null
@@ -273,3 +272,6 @@ internal class StretchedAudio(
     return buffer
   }
 }
+
+internal val ResolvedClip.steadyFactor: Double
+  get() = checkNotNull(speed.constantFactor) { "The browser lays one factor a clip." }

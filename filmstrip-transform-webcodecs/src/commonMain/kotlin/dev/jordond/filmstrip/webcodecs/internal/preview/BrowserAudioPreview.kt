@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.audioFramesOf
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
@@ -185,7 +186,7 @@ public class BrowserAudioPreview internal constructor(
 
       val audioTrack = sources.open(clip.source)?.audioTrack(clip.audioTrack) ?: return@forEach
       val slice =
-        if (clip.speed == 1.0) {
+        if (clip.speed.constantFactor == 1.0) {
           val into = clip.start + (start - placed.offset)
           val until = clip.start + (end - placed.offset)
           BrowserAudioMix
@@ -334,7 +335,7 @@ public class BrowserAudioPreview internal constructor(
     val start: Duration,
     val end: Duration,
     val opensAt: Duration,
-    val speed: Double,
+    val speed: SpeedSteps,
   ) {
     companion object {
       fun of(clip: ResolvedClip): PlayedPass =

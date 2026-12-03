@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.audioFramesOf
@@ -117,7 +118,13 @@ class AndroidClipAudioStartMediaTest {
     audioTrack: AudioTrackId? = null,
   ): List<Reading> =
     TRIM_STARTS.map { start ->
-      val clip = Clip(source, TimeRange.of(start, start + TRIM_LENGTH), speed = speed, audioTrack = audioTrack)
+      val clip =
+        Clip(
+          source,
+          TimeRange.of(start, start + TRIM_LENGTH),
+          speed = ClipSpeed.Constant(speed),
+          audioTrack = audioTrack,
+        )
       val file = exported(compositionHearing(clip, probe.fixture(CLICK)))
       val audio = decodeAudio(file)
       file.delete()

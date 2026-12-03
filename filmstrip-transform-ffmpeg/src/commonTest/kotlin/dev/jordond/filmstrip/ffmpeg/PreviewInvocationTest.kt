@@ -2,7 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.PassListing
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainInOrder
@@ -172,7 +173,7 @@ class PreviewInvocationTest {
         copied(window = 3.seconds, seekSpeed = speed)
           .previewArguments(TOOLCHAIN, FfmpegConfig(), INPUTS, emptyList(), ROUNDS_UP)
 
-      val reached = sourceOffsetAt(slotOf(ROUNDS_UP), speed)
+      val reached = sourceLengthOf(slotOf(ROUNDS_UP), speed)
       previewed.after("-ss") shouldBe secondsOf(reached)
       previewed.after("-t") shouldBe secondsOf(3.seconds - reached)
     }
@@ -184,7 +185,7 @@ class PreviewInvocationTest {
       overlaid(seekSpeed = 0.7).previewArguments(TOOLCHAIN, FfmpegConfig(), OVERLAY_INPUTS, emptyList(), ROUNDS_UP)
 
     previewed.after("-itsoffset") shouldBe secondsOf(slotOf(ROUNDS_UP))
-    previewed.after("-ss") shouldBe secondsOf(SEEK_BASE + sourceOffsetAt(slotOf(ROUNDS_UP), 0.7))
+    previewed.after("-ss") shouldBe secondsOf(SEEK_BASE + sourceLengthOf(slotOf(ROUNDS_UP), 0.7))
   }
 
   @Test
@@ -363,7 +364,7 @@ class PreviewInvocationTest {
       videoEncoder = "libx264",
       duration = 1.seconds,
       seekBase = SEEK_BASE,
-      seekSpeed = seekSpeed,
+      seekSpeed = steadySpeedSteps(seekSpeed, Duration.INFINITE),
     )
 
   private fun slotOf(at: Duration): Duration = outputSlotTime(outputSlotOf(at, FrameRate.of(RATE)), FrameRate.of(RATE))
@@ -387,7 +388,7 @@ class PreviewInvocationTest {
       duration = 1.seconds,
       copy = true,
       seekBase = Duration.ZERO,
-      seekSpeed = seekSpeed,
+      seekSpeed = steadySpeedSteps(seekSpeed, Duration.INFINITE),
     )
 
   private companion object {

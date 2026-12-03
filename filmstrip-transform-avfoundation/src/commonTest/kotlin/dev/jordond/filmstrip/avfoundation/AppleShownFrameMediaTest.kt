@@ -26,6 +26,7 @@ import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -142,7 +143,14 @@ class AppleShownFrameMediaTest {
       val slots = slotsOf(trim, 1.0, FrameRate.of(TONE_MAP_RATE))
       val targets =
         slots.map {
-          sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, 1.0, it, FrameRate.of(TONE_MAP_RATE), Duration.ZERO)
+          sourceTimeOfSlot(
+            Duration.ZERO,
+            Duration.ZERO,
+            steadySpeedSteps(1.0, Duration.INFINITE),
+            it,
+            FrameRate.of(TONE_MAP_RATE),
+            Duration.ZERO,
+          )
         }
 
       graph.drawnByCompositor.shouldBeTrue()
@@ -248,7 +256,7 @@ class AppleShownFrameMediaTest {
     rate: FrameRate = FrameRate.of(RATE),
   ): List<Duration> =
     slotsOf(trim, speed, rate).map {
-      sourceTimeOfSlot(trim.start, Duration.ZERO, speed, it, rate, trim.start)
+      sourceTimeOfSlot(trim.start, Duration.ZERO, steadySpeedSteps(speed, Duration.INFINITE), it, rate, trim.start)
     }
 
   private fun slotsOf(

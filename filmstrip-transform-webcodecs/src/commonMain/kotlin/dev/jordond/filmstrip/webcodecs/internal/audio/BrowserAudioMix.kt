@@ -3,7 +3,6 @@
 package dev.jordond.filmstrip.webcodecs.internal.audio
 
 import dev.jordond.filmstrip.edit.audioFramesOf
-import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
@@ -110,7 +109,7 @@ internal object BrowserAudioMix {
         )
       }
     val buffer =
-      if (clip.speed == 1.0 && clip.audioEffects.isEmpty()) {
+      if (clip.speed.constantFactor == 1.0 && clip.audioEffects.isEmpty()) {
         decoded.of(slice) { decode(audioTrack, slice.fromSeconds, slice.toSeconds, span.context) }
       } else {
         stretched(placed, audioTrack, span, start, end, slice, whole, decoded, stretches)
@@ -294,7 +293,7 @@ internal object BrowserAudioMix {
     reach: Duration,
   ): Long {
     val audio = clip.audioTrack?.track ?: return 0L
-    val length = minOf(outputLengthOf(clip.sourceDuration, clip.speed), reach)
+    val length = minOf(clip.speed.outputLength, reach)
     return bytesOf(length, audio.sampleRate, audio.channelCount)
   }
 

@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -167,7 +168,7 @@ class ShownFramesTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, outputLengthOf(length, speed)),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, length),
     )
 
   private companion object {

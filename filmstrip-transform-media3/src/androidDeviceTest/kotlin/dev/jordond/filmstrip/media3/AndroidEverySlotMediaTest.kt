@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3
 import android.graphics.Bitmap
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -70,19 +71,24 @@ class AndroidEverySlotMediaTest {
   @Test
   fun aClipSlowedToHalfWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 0.5)), gridSpec(FrameRate.of(30)))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = ClipSpeed.Constant(0.5))), gridSpec(FrameRate.of(30)))
     }
 
   @Test
   fun aClipSlowedInTheMiddleOfTheRangeWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 0.7)), gridSpec(FrameRate.of(30)))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = ClipSpeed.Constant(0.7))), gridSpec(FrameRate.of(30)))
     }
 
   @Test
   fun aTrimmedSlowedClipOpensOnItsTrimStartAndFillsEverySlot() =
     runTest(timeout = TIMEOUT) {
-      val clip = Clip(probe.fixture(CLIP_24FPS), TimeRange.of(500.milliseconds, 1_500.milliseconds), speed = 0.5)
+      val clip =
+        Clip(
+          probe.fixture(CLIP_24FPS),
+          TimeRange.of(500.milliseconds, 1_500.milliseconds),
+          speed = ClipSpeed.Constant(0.5),
+        )
 
       assertEverySlot(listOf(clip), gridSpec(FrameRate.of(30)))
     }
@@ -96,7 +102,7 @@ class AndroidEverySlotMediaTest {
   @Test
   fun aClipSpedUpStillWritesOneFramePerSlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 2.0)), gridSpec(FrameRate.of(30)))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = ClipSpeed.Constant(2.0))), gridSpec(FrameRate.of(30)))
     }
 
   @Test
@@ -104,7 +110,7 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       assumeDecodesTenBitHevc()
       probe.filmstrip.assumeEncodesHdr()
-      val edit = Composition(listOf(Track(listOf(Clip(probe.fixture(HDR_CLIP), speed = 0.5)))))
+      val edit = Composition(listOf(Track(listOf(Clip(probe.fixture(HDR_CLIP), speed = ClipSpeed.Constant(0.5))))))
 
       assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(30)))
     }
@@ -112,7 +118,7 @@ class AndroidEverySlotMediaTest {
   @Test
   fun aBlurredFillOverASlowedClipWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
-      val clip = Clip(probe.fixture(CLIP), speed = 0.5, effects = listOf(Scale(heightPx = 120)))
+      val clip = Clip(probe.fixture(CLIP), speed = ClipSpeed.Constant(0.5), effects = listOf(Scale(heightPx = 120)))
       val edit = Composition(listOf(Track(listOf(clip))), fill = Fill.Blurred(radius = 0.05f, dim = 0f))
 
       assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(30)))
@@ -122,7 +128,11 @@ class AndroidEverySlotMediaTest {
   fun aFadingCaptionOverASlowedClipWritesEverySlot() =
     runTest(timeout = TIMEOUT) {
       val caption = TextOverlay(text = "HELD", anchor = Anchor.Center, animation = fade(inDuration = 1.seconds))
-      val edit = Composition(listOf(Track(listOf(Clip(probe.fixture(CLIP), speed = 0.25)))), effects = listOf(caption))
+      val edit =
+        Composition(
+          listOf(Track(listOf(Clip(probe.fixture(CLIP), speed = ClipSpeed.Constant(0.25))))),
+          effects = listOf(caption),
+        )
 
       assertSampleOnEverySlot(edit, ExportSpec(heightPx = 240, frameRate = FrameRate.of(30)))
     }
@@ -131,7 +141,8 @@ class AndroidEverySlotMediaTest {
   fun aSampleHeldForSecondsWritesEverySlotOfItsHold() =
     runTest(timeout = TIMEOUT) {
       val slow = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "one_a_second.mp4"), 1.seconds)
-      val clip = Clip(MediaSource.ofPath(slow.path), TimeRange.of(Duration.ZERO, 2.seconds), speed = 0.1)
+      val clip =
+        Clip(MediaSource.ofPath(slow.path), TimeRange.of(Duration.ZERO, 2.seconds), speed = ClipSpeed.Constant(0.1))
 
       assertEverySlot(listOf(clip), gridSpec(FrameRate.of(30)))
     }
@@ -149,7 +160,10 @@ class AndroidEverySlotMediaTest {
     runTest(timeout = TIMEOUT) {
       val fast = retimeSamples(probe.fixtureFile(CLIP), File(probe.context.cacheDir, "sixty.mp4"), 1.seconds / 60)
 
-      assertEverySlot(listOf(Clip(MediaSource.ofPath(fast.path), speed = 1.5)), gridSpec(FrameRate.of(30)))
+      assertEverySlot(
+        listOf(Clip(MediaSource.ofPath(fast.path), speed = ClipSpeed.Constant(1.5))),
+        gridSpec(FrameRate.of(30)),
+      )
     }
 
   @Test
@@ -183,7 +197,7 @@ class AndroidEverySlotMediaTest {
   @Test
   fun aClipSpedUpAtAnNtscRateWritesTheNearestFrameOnEverySlot() =
     runTest(timeout = TIMEOUT) {
-      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = 2.0)), gridSpec(FrameRate.ntsc(24)))
+      assertEverySlot(listOf(Clip(probe.fixture(CLIP), speed = ClipSpeed.Constant(2.0))), gridSpec(FrameRate.ntsc(24)))
     }
 
   @Test

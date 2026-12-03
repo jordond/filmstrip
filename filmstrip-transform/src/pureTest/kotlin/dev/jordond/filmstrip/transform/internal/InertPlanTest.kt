@@ -342,7 +342,7 @@ class InertPlanTest {
       .first()
       .clips
       .single()
-      .speed shouldBe 1.0
+      .speed.constantFactor shouldBe 1.0
   }
 
   @Test
@@ -356,7 +356,7 @@ class InertPlanTest {
       .first()
       .clips
       .single()
-      .speed shouldBe 0.7
+      .speed.constantFactor shouldBe 0.7
   }
 
   @Test

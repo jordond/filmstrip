@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.GainSegment
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
 import dev.jordond.filmstrip.webcodecs.internal.audio.DecodeCache
@@ -62,7 +63,7 @@ class BrowserSpeedMixMediaTest {
 
       val mixed = mix(listOf(clip), clip.outputDuration)
 
-      mixed.size shouldBe outputFramesOf(outputLengthOf(clip.sourceDuration, clip.speed))
+      mixed.size shouldBe outputFramesOf(clip.speed.outputLength)
       listOf(0.2.seconds, 0.5.seconds, 0.85.seconds, 1.2.seconds).forEach { at ->
         val expected = if (clip.sourceTimeAt(at) < TONE_STEP) TONE_HZ else STEPPED_HZ
         withClue("at $at, source ${clip.sourceTimeAt(at)}") {
@@ -210,7 +211,7 @@ class BrowserSpeedMixMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(at, at + length),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, to - from),
     )
   }
 

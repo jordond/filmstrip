@@ -135,10 +135,10 @@ internal class Lowering(
     startsAt: Duration,
   ): EditedMediaItem {
     val shown = bounds[this]?.let { ShownFrames.of(this, it, rate) }
-    val played = sourceLengthOf(length, speed)
+    val played = sourceLengthOf(length, steadyFactor)
     val opens = shown?.opens ?: start
     val closes = shown?.closes ?: if (end - start > played) start + played else end
-    val pace = if (shown != null) SlotPace(shown, speed) else atSpeed(closes - opens, length)
+    val pace = if (shown != null) SlotPace(shown, steadyFactor) else atSpeed(closes - opens, length)
 
     return EditedMediaItem
       .Builder(clipped(opens, closes, always = true))
@@ -174,7 +174,7 @@ internal class Lowering(
       return ownedAudioItem(mixesAudio)
     }
     return EditedMediaItem
-      .Builder(clipped(start, copyEnd(removeVideo), always = speed != 1.0))
+      .Builder(clipped(start, copyEnd(removeVideo), always = speed.constantFactor != 1.0))
       .setRemoveAudio(removeAudio)
       .setRemoveVideo(removeVideo)
       .apply {
@@ -186,7 +186,9 @@ internal class Lowering(
           if (removeAudio) {
             emptyList()
           } else {
-            listOfNotNull(AudioLengthPin(outputDuration, reportsLength = false).takeIf { speed != 1.0 }) +
+            listOfNotNull(
+              AudioLengthPin(outputDuration, reportsLength = false).takeIf { speed.constantFactor != 1.0 },
+            ) +
               clipAudioProcessors(mixesAudio, liveGain)
           },
           if (removeVideo) emptyList() else listOfNotNull(drawnSdHead()) + effects.toMedia3Effects().map(wrapper::wrap),
@@ -207,7 +209,7 @@ internal class Lowering(
       .setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
-          clipAudioSpeed(start - opens, speed, outputDuration, clipAudioProcessors(mixesAudio, liveGain)),
+          clipAudioSpeed(start - opens, steadyFactor, outputDuration, clipAudioProcessors(mixesAudio, liveGain)),
           emptyList(),
         ),
       ).build()
@@ -224,10 +226,10 @@ internal class Lowering(
     decoded: Duration,
     length: Duration,
   ): ClipPace? =
-    if (speed == 1.0) {
+    if (speed.constantFactor == 1.0) {
       null
     } else {
-      ConstantClipSpeed(speed, decoded.inWholeMicroseconds, length.inWholeMicroseconds)
+      ConstantClipSpeed(steadyFactor, decoded.inWholeMicroseconds, length.inWholeMicroseconds)
     }
 
   private fun EditedMediaItem.Builder.sourceDuration(info: MediaInfo) {
@@ -345,3 +347,6 @@ private class HeldPicture(
 )
 
 private const val MICROS_PER_MILLISECOND = 1000L
+
+internal val ResolvedClip.steadyFactor: Double
+  get() = checkNotNull(speed.constantFactor) { "media3 lays one factor a clip." }

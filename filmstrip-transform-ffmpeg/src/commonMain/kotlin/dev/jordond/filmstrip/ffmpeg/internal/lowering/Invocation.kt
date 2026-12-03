@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.internal.ratioText
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
@@ -68,8 +69,8 @@ internal class Invocation(
   val hdrTransfer: HdrTransfer? = null,
   val previewColor: List<FilterNode> = emptyList(),
   val seekBase: Duration? = null,
-  val seekSpeed: Double = 1.0,
-  val seekKeepsEarlierFrames: Boolean = seekSpeed != 1.0,
+  val seekSpeed: SpeedSteps? = null,
+  val seekKeepsEarlierFrames: Boolean = seekSpeed != null && seekSpeed.constantFactor != 1.0,
   val videoSlots: Long? = null,
   val copyVideoPackets: Int? = null,
   val copyAudioTrack: Int? = null,

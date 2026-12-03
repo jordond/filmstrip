@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -261,7 +262,7 @@ internal class PlannerFixture {
   ): Clip {
     val source = MediaSource.Solid(color, duration)
     registry[source] = solidMediaInfoOf(source)
-    return Clip(source, trim, speed = speed)
+    return Clip(source, trim, speed = ClipSpeed.Constant(speed))
   }
 
   fun device(

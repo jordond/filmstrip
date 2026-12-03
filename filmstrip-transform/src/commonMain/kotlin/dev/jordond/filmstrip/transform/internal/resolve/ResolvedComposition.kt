@@ -5,7 +5,6 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.PlatformEffect
@@ -19,10 +18,12 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.copy.CopyPrefix
 import dev.jordond.filmstrip.transform.internal.copy.copyPrefixOf
 import dev.jordond.filmstrip.transform.internal.geometry.ClipPlacement
 import dev.jordond.filmstrip.transform.internal.geometry.derivesFromFrame
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import kotlin.time.Duration
 
 /**
@@ -188,8 +189,8 @@ public class ResolvedTrack(
  * @property placement Where this clip's pixels land in the output frame, under its own fit.
  * @property canvasEffectIndices The index in [effects] of the crop that makes each of [ClipPlacement.canvases], in the
  * same order. A backend builds each canvas right after its crop, before the effects after it run.
- * @property speed How fast this clip plays [start] to [end] through [span]. A backend reads [sourceDuration] for what
- * it decodes and [outputDuration] for what it lays.
+ * @property speed The steps of one factor this clip plays [start] to [end] through [span] in. A backend reads
+ * [sourceDuration] for what it decodes and [outputDuration] for what it lays.
  * @property audioTrack The one audio track of the source this clip plays, or null when the source has none. A backend
  * reads this and leaves every other audio track of the source out. Left unset, it is the source's default track.
  * @property audioEffects The clip's audio effects and then its track's, in the order they run on this clip's audio,
@@ -212,7 +213,7 @@ public class ResolvedClip(
   public val sourceIndex: Int,
   public val placement: ClipPlacement = ClipPlacement.Filling,
   public val canvasEffectIndices: List<Int> = emptyList(),
-  public val speed: Double = 1.0,
+  public val speed: SpeedSteps = steadySpeedSteps(1.0, end - start),
   public val audioTrack: ResolvedAudioTrack? = resolvedAudioTrackOf(info.audio, info),
   public val audioEffects: List<ResolvedAudioEffect> = emptyList(),
   public val runStart: Duration = start,
@@ -237,7 +238,7 @@ public class ResolvedClip(
    * The source time this clip shows at [compositionTime], read from where its [span] opens.
    */
   public fun sourceTimeAt(compositionTime: Duration): Duration =
-    start + sourceOffsetAt(compositionTime - span.start, speed)
+    start + speed.sourceOffsetAt(compositionTime - span.start)
 }
 
 /**

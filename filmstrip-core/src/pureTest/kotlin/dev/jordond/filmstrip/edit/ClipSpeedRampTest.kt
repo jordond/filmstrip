@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.edit
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
 import io.kotest.matchers.doubles.shouldBeLessThanOrEqual
 import io.kotest.matchers.longs.shouldBeLessThanOrEqual
@@ -92,7 +93,7 @@ class ClipSpeedRampTest {
   }
 
   @Test
-  fun `a ramp refuses too few points, points out of order and factors out of range`() {
+  fun `a ramp refuses one point and points out of order and a factor out of range`() {
     assertFailsWith<IllegalArgumentException> { ClipSpeed.Ramp(listOf(SpeedPoint(1.seconds, 1.0))) }
     assertFailsWith<IllegalArgumentException> {
       ClipSpeed.Ramp(listOf(SpeedPoint(1.seconds, 1.0), SpeedPoint(1.seconds, 2.0)))
@@ -111,5 +112,18 @@ class ClipSpeedRampTest {
     assertFailsWith<IllegalArgumentException> { ClipSpeed.Constant(32.5) }
     ClipSpeed.Constant(CLIP_SPEED_RANGE.start).factor shouldBe CLIP_SPEED_RANGE.start
     ClipSpeed.Normal shouldBe ClipSpeed.Constant(1.0)
+  }
+
+  @Test
+  fun `a ramped clip runs the ramp's output length over its trim`() {
+    val clip = Clip(MediaSource.ofPath("clip.mp4"), TimeRange.of(1.2.seconds, 3.7.seconds), speed = slowing)
+    clip.duration shouldBe outputLengthOf(1.2.seconds, 3.7.seconds, slowing)
+  }
+
+  @Test
+  fun `a factor reads the same as its constant speed on a clip`() {
+    val clip = Clip(MediaSource.ofPath("clip.mp4"), TimeRange.of(1.seconds, 4.seconds))
+    clip.withSpeed(2.0) shouldBe clip.withSpeed(ClipSpeed.Constant(2.0))
+    clipOf(clip.source) { speed(2.0) } shouldBe clipOf(clip.source) { speed(ClipSpeed.Constant(2.0)) }
   }
 }

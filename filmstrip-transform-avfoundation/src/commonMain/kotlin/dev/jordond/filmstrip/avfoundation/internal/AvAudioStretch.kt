@@ -137,7 +137,7 @@ internal class StretchedAudio(
       .filter { it.content != TrackContent.Video }
       .flatMap { it.clips }
       .filter { it.source.heldFor == null }
-      .filter { it.speed != 1.0 || (bakesEffects && it.audioEffects.isNotEmpty()) }
+      .filter { it.speed.constantFactor != 1.0 || (bakesEffects && it.audioEffects.isNotEmpty()) }
 
   fun discard() {
     rendered.clear()
@@ -242,10 +242,10 @@ internal suspend fun renderClipAudio(render: ClipAudioRender): Unit =
     val format =
       AVAudioFormat(standardFormatWithSampleRate = render.sampleRate.toDouble(), channels = render.channels.convert())
     val feed = DecodedFeed(decode, format)
-    val engine = if (render.clip.speed == 1.0) null else AVAudioEngine()
+    val engine = if (render.clip.speed.constantFactor == 1.0) null else AVAudioEngine()
     var file: StretchFile? = null
     try {
-      engine?.stretches(feed, format, render.clip.speed, source)
+      engine?.stretches(feed, format, render.clip.steadyFactor, source)
       val effects = if (render.effects.isEmpty()) null else BakedEffects(render)
       val block = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = RENDER_BLOCK_FRAMES)
       file = StretchFile(render.path, format, render.channels, render.float, source)

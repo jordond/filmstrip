@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
@@ -114,7 +115,7 @@ class FfmpegPreviewFormatMediaTest {
   fun `a clip at speed shows the frame its export writes against the floors of speed 1`() =
     runTest(timeout = TIMEOUT) {
       for ((speed, trim) in SPEEDS) {
-        val sped = Clip(texture, trim, speed = speed)
+        val sped = Clip(texture, trim, speed = ClipSpeed.Constant(speed))
         withClue("at $speed") {
           assertShownAsWritten(frames.composition(listOf(sped)), SPED_SLOTS)
           assertShownAsWritten(frames.composition(listOf(sped), listOf(GRADE)), SPED_SLOTS)
@@ -148,7 +149,7 @@ class FfmpegPreviewFormatMediaTest {
       for (file in listOf(fixture.hdr, fixture.hdrHlg)) {
         val media = MediaSource.ofPath(file.absolutePath)
         for ((speed, trim) in HDR_SPEEDS) {
-          val sped = Clip(media, trim, speed = speed)
+          val sped = Clip(media, trim, speed = ClipSpeed.Constant(speed))
           val length = outputLengthOf(checkNotNull(trim.duration), speed)
           val slots = HDR_SPED_SLOTS.filter { outputSlotTime(it.toLong(), FrameRate.of(FILTER_RATE)) < length }
           for (effects in listOf(emptyList(), listOf<EffectSpec>(caption))) {

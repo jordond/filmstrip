@@ -29,7 +29,7 @@ internal fun ResolvedClip.readAt(frameRate: FrameRate): List<FilterNode> {
       "end" to formatSeconds(window.end.seconds()),
     )
   if (!retimes(frameRate)) return listOf(trim, RESTART_PTS)
-  return listOf(trim) + retimedNodes(start, speed, frameRate, sourceRateOr(frameRate), spanLead(frameRate))
+  return listOf(trim) + retimedNodes(start, steadyFactor, frameRate, sourceRateOr(frameRate), spanLead(frameRate))
 }
 
 internal class ReadWindow(
@@ -45,7 +45,7 @@ internal fun ResolvedClip.readWindow(frameRate: FrameRate): ReadWindow =
   }
 
 internal fun ResolvedClip.retimes(frameRate: FrameRate): Boolean =
-  speed != 1.0 ||
+  speed.constantFactor != 1.0 ||
     sourceRateOr(frameRate) != frameRate.toDouble() ||
     holdsNoFrame(frameRate) ||
     !restartShowsTheNearestFrames(frameRate)
@@ -72,6 +72,9 @@ internal fun retimedNodes(
 }
 
 private const val TICKS_PER_SLOT = 1_000
+
+internal val ResolvedClip.steadyFactor: Double
+  get() = checkNotNull(speed.constantFactor) { "ffmpeg lays one factor a clip." }
 
 internal fun ResolvedClip.spanLead(frameRate: FrameRate): Duration = span.start - readClockOrigin(frameRate)
 

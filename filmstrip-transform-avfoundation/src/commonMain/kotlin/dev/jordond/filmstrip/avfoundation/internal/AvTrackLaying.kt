@@ -204,7 +204,7 @@ private suspend fun AVMutableCompositionTrack.insertClip(
         insertCopied(source, clip, at, copied)
       }
       else -> {
-        insertScaled(source, clip.start, at, length, clip.speed)
+        insertScaled(source, clip.start, at, length, clip.steadyFactor)
       }
     }
   if (!inserted) insertEmptyTimeRange(CMTimeRangeMake(start = at.toCMTime(), duration = length))
@@ -347,3 +347,6 @@ internal fun ResolvedComposition.tailHeldBy(track: ResolvedTrack): LongRange =
 private const val NO_STILL_SEED =
   "A still needs a segment of its own on the timeline, and AVFoundation would neither write nor " +
     "accept one, so the export would run short by however long the photo was to be held."
+
+internal val ResolvedClip.steadyFactor: Double
+  get() = checkNotNull(speed.constantFactor) { "AVFoundation lays one factor a clip." }

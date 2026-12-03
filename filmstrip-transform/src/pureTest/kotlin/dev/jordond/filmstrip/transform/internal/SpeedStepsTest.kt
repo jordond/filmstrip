@@ -5,7 +5,7 @@ import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.edit.sourceTimeAfter
 import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.longs.shouldBeLessThanOrEqual
@@ -32,7 +32,7 @@ class SpeedStepsTest {
     steps.steps shouldBe listOf(SpeedStep(Duration.ZERO, 3.seconds, Duration.ZERO, 2.seconds, 1.5))
     steps.constantFactor shouldBe 1.5
     listOf(0.7.seconds + 3.nanoseconds, (-10).milliseconds).forEach { offset ->
-      steps.sourceOffsetAt(offset) shouldBe sourceOffsetAt(offset, 1.5)
+      steps.sourceOffsetAt(offset) shouldBe sourceLengthOf(offset, 1.5)
     }
   }
 

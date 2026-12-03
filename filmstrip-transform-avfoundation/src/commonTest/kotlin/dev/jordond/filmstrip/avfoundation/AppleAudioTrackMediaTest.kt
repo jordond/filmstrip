@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.avfoundation
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.color.Brightness
@@ -90,7 +91,11 @@ class AppleAudioTrackMediaTest {
     runTest(timeout = TIMEOUT) {
       val last = ThreeAudio.tracks.last().id
 
-      assertHears(exported(Clip(source, audioTrack = last, speed = HALF), "stretched"), last, "the stretched track")
+      assertHears(
+        exported(Clip(source, audioTrack = last, speed = ClipSpeed.Constant(HALF)), "stretched"),
+        last,
+        "the stretched track",
+      )
     }
 
   @Test

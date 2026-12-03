@@ -4,6 +4,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -30,6 +31,7 @@ import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.test.eightBitFrameCodesCovering
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
@@ -70,7 +72,7 @@ class AndroidCaptionChromaMediaTest {
     speed: Double,
     trim: TimeRange,
   ) {
-    val edit = openingEdit(Clip(moving, trim, speed = speed))
+    val edit = openingEdit(Clip(moving, trim, speed = ClipSpeed.Constant(speed)))
     val later = TimeRange.of(trim.start + FIXTURE_FRAME_STEP, checkNotNull(trim.endExclusive) + FIXTURE_FRAME_STEP)
     val file = androidExportedFile(edit)
     val matrix = limitedRangeMatrixOf(file)
@@ -81,7 +83,7 @@ class AndroidCaptionChromaMediaTest {
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine
-        .awaitComposition(openingEdit(Clip(moving, later, speed = speed)))
+        .awaitComposition(openingEdit(Clip(moving, later, speed = ClipSpeed.Constant(speed))))
         .shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the edit a source frame later to be presentable") { recorder.lastState.hasComposition }
       val wrong =
@@ -138,7 +140,7 @@ class AndroidCaptionChromaMediaTest {
     trim: TimeRange,
   ) {
     val length = outputLengthOf(checkNotNull(trim.duration), speed)
-    val clip = Clip(moving, trim, speed = speed)
+    val clip = Clip(moving, trim, speed = ClipSpeed.Constant(speed))
     val edit = captionedEdit(moving, clip, length)
     val file = androidExportedFile(edit)
     val matrix = limitedRangeMatrixOf(file)
@@ -186,7 +188,14 @@ class AndroidCaptionChromaMediaTest {
     fun frameOf(slot: Long) =
       nearestSourceFrame(
         samples,
-        sourceTimeOfSlot(trimStart, LEAD, speed, slot, FrameRate.of(FIXTURE_FRAME_RATE), trimStart),
+        sourceTimeOfSlot(
+          trimStart,
+          LEAD,
+          steadySpeedSteps(speed, Duration.INFINITE),
+          slot,
+          FrameRate.of(FIXTURE_FRAME_RATE),
+          trimStart,
+        ),
       )
     val from = outputSlotOf(position, FrameRate.of(FIXTURE_FRAME_RATE))
     val held = (from..from + HELD_SEARCH_SLOTS).firstOrNull { frameOf(it) == frameOf(it - 1) } ?: from

@@ -119,7 +119,7 @@ internal class GraphLowering(
       hdrTransfer = negotiated.hdrTransfer,
       previewColor = laidColor.kept?.toBt709Nodes(output.size).orEmpty(),
       seekBase = seekBase,
-      seekSpeed = windowedClip?.speed ?: 1.0,
+      seekSpeed = windowedClip?.speed,
       seekKeepsEarlierFrames = windowedClip?.retimes(frameRate) ?: false,
       videoSlots = videoLabel?.let { negotiated.videoSlots },
       heldTail = if (videoLabel == null) LongRange.EMPTY else negotiated.heldTail,

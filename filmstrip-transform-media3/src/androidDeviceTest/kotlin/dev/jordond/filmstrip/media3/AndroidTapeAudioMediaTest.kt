@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.audio.AudioEffectResolver
 import dev.jordond.filmstrip.audio.PlatformAudioEffect
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -89,7 +90,7 @@ class AndroidTapeAudioMediaTest {
           TimeRange.of(Duration.ZERO, WHOLE / 2),
           audio = AudioLevel.Volume(CLIP_GAIN),
           fadeOut = FADE,
-          speed = HALF_SPEED,
+          speed = ClipSpeed.Constant(HALF_SPEED),
           audioEffects = listOf(TestTones(listOf(CARRIER), TONE, TONES_END), tape),
         )
 

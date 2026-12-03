@@ -36,6 +36,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -219,7 +220,7 @@ abstract class Media3FrameGridCase {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + outputLengthOf(length, speed)),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, length),
     )
 
   internal companion object {

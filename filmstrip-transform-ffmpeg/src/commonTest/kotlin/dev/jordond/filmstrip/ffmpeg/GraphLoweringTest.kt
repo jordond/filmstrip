@@ -39,6 +39,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -261,7 +262,7 @@ class GraphLoweringTest : GraphLoweringCase() {
       startsAtKeyFrame = true,
       span = TimeRange.of(Duration.ZERO, outputLengthOf(end - start, speed)),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, end - start),
     )
 
   private fun reorderedPackets(

@@ -51,7 +51,7 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
   val row =
     ShownRow(
       samples = samples,
-      speed = clip.speed,
+      speed = clip.steadyFactor,
       shown = shown,
       slotTicks = LongArray(count + 1) { outputSlotTime(slots.first + it, grid).ticks() },
       firstSlot = slots.first,

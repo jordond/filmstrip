@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
@@ -178,7 +179,7 @@ class BrowserAudioTrackMediaTest {
   fun aPreviewOfASpedClipHearsTheTrackItNames() =
     runTest {
       val first = ThreeAudio.tracks.first().id
-      val clip = Clip(threeAudio(), audioTrack = first, speed = SPEED)
+      val clip = Clip(threeAudio(), audioTrack = first, speed = ClipSpeed.Constant(SPEED))
       val tracks = resolvedTracksOf(Composition(listOf(Track(listOf(clip)))))
       val sources = SourceCache()
       val slices = mutableListOf<StretchedAudio>()

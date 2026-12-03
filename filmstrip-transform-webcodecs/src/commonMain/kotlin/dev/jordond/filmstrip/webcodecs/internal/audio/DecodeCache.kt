@@ -4,6 +4,7 @@ package dev.jordond.filmstrip.webcodecs.internal.audio
 
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.webcodecs.internal.interop.AudioBuffer
 import kotlin.js.ExperimentalWasmJsInterop
 
@@ -31,6 +32,6 @@ internal class DecodeCache {
     val track: AudioTrackId?,
     val fromSeconds: Double,
     val toSeconds: Double,
-    val speed: Double = 1.0,
+    val speed: SpeedSteps? = null,
   )
 }

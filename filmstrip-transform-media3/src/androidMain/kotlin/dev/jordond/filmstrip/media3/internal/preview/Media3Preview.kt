@@ -9,7 +9,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceLengthOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.ClipPace
@@ -77,10 +76,7 @@ public class Media3Span(
   public fun positionIn(time: Duration): Duration {
     val offset = time - start
     if (shown.isEmpty()) {
-      return sourceOffsetAt(
-        offset,
-        speed,
-      ).coerceIn(Duration.ZERO, sourceLengthOf(end - start, speed))
+      return sourceLengthOf(offset, speed).coerceIn(Duration.ZERO, sourceLengthOf(end - start, speed))
     }
     val found = shown.binarySearch { (written, _) -> written.compareTo(offset) }
     return shown[if (found >= 0) found else (-found - 2).coerceAtLeast(0)].second

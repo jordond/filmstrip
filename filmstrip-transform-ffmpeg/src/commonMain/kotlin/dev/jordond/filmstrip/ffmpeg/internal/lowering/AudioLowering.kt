@@ -154,7 +154,7 @@ internal class AudioLowering(
       }
       add(ASETPTS)
       add(aformat())
-      if (clip.hasAudio && clip.speed != 1.0) addAll(stretchedNodes(clip))
+      if (clip.hasAudio && clip.speed.constantFactor != 1.0) addAll(stretchedNodes(clip))
       addAll(pinned(clip.audioEffects.flatMap { it.effect.newFilters(format) }, clip.span.start, clip.outputDuration))
       val constant = clip.gain.constant
       if (constant != null) {
@@ -167,8 +167,8 @@ internal class AudioLowering(
 
   private fun stretchedNodes(clip: ResolvedClip): List<FilterNode> {
     val samples = audioFramesOf(clip.outputDuration, format.sampleRate).toString()
-    val filler = FilterNode("apad", "pad_dur" to formatSeconds(ATEMPO_FILLER_SECONDS * maxOf(clip.speed, 1.0)))
-    return listOf(filler) + atempoStagesFor(clip.speed).map { FilterNode("atempo", "tempo" to it.toString()) } +
+    val filler = FilterNode("apad", "pad_dur" to formatSeconds(ATEMPO_FILLER_SECONDS * maxOf(clip.steadyFactor, 1.0)))
+    return listOf(filler) + atempoStagesFor(clip.steadyFactor).map { FilterNode("atempo", "tempo" to it.toString()) } +
       listOf(
         FilterNode("apad", "whole_len" to samples),
         FilterNode("atrim", "end_sample" to samples),

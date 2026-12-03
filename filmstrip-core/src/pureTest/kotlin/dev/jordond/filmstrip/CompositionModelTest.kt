@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.EnvelopePoint
 import dev.jordond.filmstrip.edit.TimeRange
@@ -251,7 +252,7 @@ class CompositionModelTest {
   @Test
   fun `a clip's duration is its output length at speed`() {
     listOf(CLIP_SPEED_RANGE.start, 0.7, 1.5, CLIP_SPEED_RANGE.endInclusive).forEach { speed ->
-      val clip = Clip(source("a"), TimeRange.of(1.seconds, 4.seconds), speed = speed)
+      val clip = Clip(source("a"), TimeRange.of(1.seconds, 4.seconds), speed = ClipSpeed.Constant(speed))
 
       clip.duration shouldBe outputLengthOf(3.seconds, speed)
     }
@@ -259,8 +260,8 @@ class CompositionModelTest {
 
   @Test
   fun `a track and a composition add up output lengths at speed`() {
-    val slow = Clip(source("a"), TimeRange.of(1.seconds, 4.seconds), speed = 0.7)
-    val fast = Clip(source("b"), TimeRange.of(Duration.ZERO, 3.seconds), speed = 1.5)
+    val slow = Clip(source("a"), TimeRange.of(1.seconds, 4.seconds), speed = ClipSpeed.Constant(0.7))
+    val fast = Clip(source("b"), TimeRange.of(Duration.ZERO, 3.seconds), speed = ClipSpeed.Constant(1.5))
     val expected = outputLengthOf(3.seconds, 0.7) + outputLengthOf(3.seconds, 1.5)
 
     Track(listOf(slow, fast)).duration shouldBe expected
@@ -269,15 +270,16 @@ class CompositionModelTest {
 
   @Test
   fun `a still's duration does not divide by its speed`() {
-    val still = Clip(MediaSource.Image(ImageSource.ofPath("/fixtures/still.jpg"), 5.seconds), speed = 2.0)
+    val still =
+      Clip(MediaSource.Image(ImageSource.ofPath("/fixtures/still.jpg"), 5.seconds), speed = ClipSpeed.Constant(2.0))
 
     still.duration shouldBe 5.seconds
   }
 
   @Test
   fun `the clip builder carries a speed`() {
-    clipOf(source("a")) { speed(0.7) }.speed shouldBe 0.7
-    clipOf(source("a")).speed shouldBe 1.0
+    clipOf(source("a")) { speed(0.7) }.speed shouldBe ClipSpeed.Constant(0.7)
+    clipOf(source("a")).speed shouldBe ClipSpeed.Normal
   }
 
   @Test

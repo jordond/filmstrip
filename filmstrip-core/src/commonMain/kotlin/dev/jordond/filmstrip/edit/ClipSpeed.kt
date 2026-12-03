@@ -58,17 +58,6 @@ public fun sourceLengthOf(
   }
 
 /**
- * How far into a clip's trimmed source the frame [outputOffset] into its slot on the timeline comes from.
- *
- * Both offsets are counted from the clip's own opening, so the caller adds where the trim starts.
- */
-@InternalFilmstripApi
-public fun sourceOffsetAt(
-  outputOffset: Duration,
-  speed: Double,
-): Duration = sourceLengthOf(outputOffset, speed)
-
-/**
  * How many audio frames at [sampleRate] a stretch of [length] holds, to the nearest frame.
  *
  * Every backend pins a clip's audio at a speed to this count rather than to what its stretcher works out.

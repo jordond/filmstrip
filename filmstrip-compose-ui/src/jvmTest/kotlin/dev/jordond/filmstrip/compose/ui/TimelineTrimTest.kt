@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
@@ -76,7 +77,7 @@ class TimelineTrimTest {
             scale = scale,
             onRangeChange = { range = it },
             constraint = TrimConstraint.MinDuration(1.seconds),
-            speed = speed,
+            speed = ClipSpeed.Constant(speed),
           )
         }
       }

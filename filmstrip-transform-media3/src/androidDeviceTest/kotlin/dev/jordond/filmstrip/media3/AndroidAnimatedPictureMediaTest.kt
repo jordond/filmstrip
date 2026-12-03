@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -195,7 +196,8 @@ class AndroidAnimatedPictureMediaTest {
     spec: ImageOverlay,
     clip: String,
     speed: Double,
-  ): Composition = Composition(listOf(Track(listOf(Clip(probe.fixture(clip), speed = speed)))), listOf(spec))
+  ): Composition =
+    Composition(listOf(Track(listOf(Clip(probe.fixture(clip), speed = ClipSpeed.Constant(speed))))), listOf(spec))
 
   private fun overlayOf(file: ByteArray): ImageOverlay =
     ImageOverlay(

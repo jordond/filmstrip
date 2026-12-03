@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.edit
 
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Size
@@ -24,7 +25,7 @@ class ScalarDomainTest {
   @Test
   fun `a clip's speed is held to the range when built`() {
     val inside = listOf(CLIP_SPEED_RANGE.start, 1.0, 1.7, CLIP_SPEED_RANGE.endInclusive)
-    inside.map { Clip(source, speed = it).speed } shouldBe inside
+    inside.map { Clip(source, speed = ClipSpeed.Constant(it)).speed } shouldBe inside.map { ClipSpeed.Constant(it) }
 
     val outside =
       listOf(
@@ -35,7 +36,9 @@ class ScalarDomainTest {
         Double.NaN,
         Double.POSITIVE_INFINITY,
       )
-    outside.forEach { speed -> assertFailsWith<IllegalArgumentException> { Clip(source, speed = speed) } }
+    outside.forEach { speed ->
+      assertFailsWith<IllegalArgumentException> { Clip(source, speed = ClipSpeed.Constant(speed)) }
+    }
     assertFailsWith<IllegalArgumentException> { Clip(source).withSpeed(64.0) }
   }
 

@@ -84,6 +84,18 @@ public class SpeedSteps(
 }
 
 /**
+ * One step that plays [sourceLength] of source at [factor] throughout.
+ */
+@InternalFilmstripApi
+public fun steadySpeedSteps(
+  factor: Double,
+  sourceLength: Duration,
+): SpeedSteps =
+  SpeedSteps(
+    listOf(SpeedStep(Duration.ZERO, sourceLength, Duration.ZERO, outputLengthOf(sourceLength, factor), factor)),
+  )
+
+/**
  * The steps a clip at [speed] plays from [sourceFrom] to [sourceTo] through, on a timeline of [frameRate].
  *
  * A speed that holds one factor over the whole stretch is one step. Otherwise a join falls every [SPEED_RAMP_STEP],
@@ -100,7 +112,7 @@ public fun speedStepsOf(
   val sourceLength = sourceTo - sourceFrom
   val total = outputLengthOf(sourceFrom, sourceTo, speed)
   val whole = steadyFactorOf(speed, sourceFrom, sourceTo)
-  if (whole != null) return SpeedSteps(listOf(SpeedStep(Duration.ZERO, sourceLength, Duration.ZERO, total, whole)))
+  if (whole != null) return steadySpeedSteps(whole, sourceLength)
   val stride = (SPEED_RAMP_STEP.toDouble(DurationUnit.SECONDS) * frameRate.toDouble()).roundToLong().coerceAtLeast(1)
   val joins =
     buildList {

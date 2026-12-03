@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.sample
 
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -63,7 +64,24 @@ private fun Clip.asJson(): JsonObject =
     put("source", source.redactedName())
     put("trim", trim?.asJson() ?: JsonNull)
     put("snapWithinMs", snapWithin.inWholeMilliseconds)
-    put("speed", speed)
+    when (val pace = speed) {
+      is ClipSpeed.Constant -> {
+        put("speed", pace.factor)
+      }
+      is ClipSpeed.Ramp -> {
+        putJsonArray("speed") {
+          pace.points.forEach { point ->
+            add(
+              buildJsonObject {
+                put("atMs", point.at.inWholeMilliseconds)
+                put("factor", point.factor)
+                put("easing", point.easing.name)
+              },
+            )
+          }
+        }
+      }
+    }
     put("fadeInMs", fadeIn.inWholeMilliseconds)
     put("fadeOutMs", fadeOut.inWholeMilliseconds)
     put("level", audio.asJson())
@@ -113,7 +131,16 @@ private fun Clip.summary(): String =
   listOfNotNull(
     source.redactedName(),
     trim?.summary(),
-    speed.takeIf { it != 1.0 }?.let { "${it.toString().removeSuffix(".0")}x" },
+    when (val pace = speed) {
+      is ClipSpeed.Constant -> {
+        pace.factor.takeIf { it != 1.0 }?.let { "${it.toString().removeSuffix(".0")}x" }
+      }
+      is ClipSpeed.Ramp -> {
+        pace.points.joinToString(" to ", prefix = "ramp ") {
+          "${it.factor.toString().removeSuffix(".0")}x"
+        }
+      }
+    },
     fadeIn.fade("in"),
     fadeOut.fade("out"),
     audio.summary(),
