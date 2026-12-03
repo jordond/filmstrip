@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SetCompositionCallback
@@ -249,7 +250,7 @@ internal abstract class PlannedPlayerEngine<P : PlannedPreview>(
           @Suppress("TooGenericExceptionCaught") broken: Exception,
         ) {
           refuseLoad(
-            PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+            PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.failureDetail()),
           )
         }
         if (wanted != inputs) replan()

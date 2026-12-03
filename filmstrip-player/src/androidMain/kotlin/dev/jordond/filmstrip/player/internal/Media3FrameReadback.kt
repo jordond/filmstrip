@@ -11,6 +11,7 @@ import androidx.media3.inspector.frame.FrameExtractor
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -108,7 +109,7 @@ internal class Media3FrameReadback(
               ReadbackResult.Failure(
                 PlaybackError.Underlying(
                   PlaybackError.Underlying.NO_PLATFORM_CODE,
-                  broken.message ?: broken.toString(),
+                  broken.failureDetail(),
                 ),
               )
             }
@@ -161,7 +162,7 @@ internal class Media3FrameReadback(
       @Suppress("TooGenericExceptionCaught") broken: Exception,
     ) {
       HdrPreviewResult.Failure(
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.failureDetail()),
       )
     }
   }
@@ -254,7 +255,7 @@ internal class Media3FrameReadback(
             ReadbackResult.Failure(
               PlaybackError.Underlying(
                 PlaybackError.Underlying.NO_PLATFORM_CODE,
-                broken.message ?: broken.toString(),
+                broken.failureDetail(),
               ),
             )
           }

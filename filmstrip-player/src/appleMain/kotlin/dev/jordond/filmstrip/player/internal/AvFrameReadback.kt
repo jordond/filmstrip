@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.player.PlaybackError
@@ -122,7 +123,7 @@ internal class AvFrameReadback(
             ReadbackResult.Failure(
               PlaybackError.Underlying(
                 PlaybackError.Underlying.NO_PLATFORM_CODE,
-                broken.message ?: broken.toString(),
+                broken.failureDetail(),
               ),
             )
           }

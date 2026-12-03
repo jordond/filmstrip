@@ -107,7 +107,7 @@ internal class StderrTail(
  * with. Anything else is an [FilmstripError.Underlying] with no platform code, since the file system gave none.
  */
 internal fun scratchFailure(failure: IOException): FilmstripError {
-  val message = failure.message ?: SCRATCH_UNWRITABLE
+  val message = failure.message ?: "$SCRATCH_UNWRITABLE $failure"
   return if (isDiskFull(message)) {
     FilmstripError.InsufficientStorage(requiredBytes = null, message = message)
   } else {

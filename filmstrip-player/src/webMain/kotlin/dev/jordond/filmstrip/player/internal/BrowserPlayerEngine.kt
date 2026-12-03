@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -451,7 +452,7 @@ internal class BrowserPlayerEngine(
     fallback: String,
   ): PlaybackError =
     PlaybackError
-      .Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: fallback)
+      .Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, "$fallback ${broken.failureDetail()}")
       .also { components.attachFailure(it, webCodecsFailure(broken)) }
 
   override fun fail(error: PlaybackError) {

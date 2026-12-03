@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.avfoundation.internal.chain.sdPrimariesMoved
 import dev.jordond.filmstrip.avfoundation.internal.chain.toneMapped
 import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_FORMAT_KEY
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
@@ -146,7 +147,7 @@ internal class AvCompositor
             NSError.errorWithDomain(
               ERROR_DOMAIN,
               code = 0,
-              userInfo = errorDetail(broken.message ?: broken.toString()),
+              userInfo = errorDetail(broken.failureDetail()),
             ),
           )
         }

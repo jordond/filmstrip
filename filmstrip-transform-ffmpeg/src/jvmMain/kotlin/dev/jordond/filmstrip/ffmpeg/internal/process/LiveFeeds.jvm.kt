@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.internal.process
 
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import java.io.IOException
 import java.io.OutputStream
@@ -15,10 +16,10 @@ internal actual fun bindLiveFeeds(requests: List<LiveFeedRequest>): LiveBinding 
     repeat(requests.size) { listeners += ServerSocket(ANY_PORT, ONE_CONNECTION, LOOPBACK) }
   } catch (refused: IOException) {
     listeners.forEach { runCatching { it.close() } }
-    return LiveBinding.Refused(refused.message.orEmpty())
+    return LiveBinding.Refused(refused.toString())
   } catch (refused: SecurityException) {
     listeners.forEach { runCatching { it.close() } }
-    return LiveBinding.Refused(refused.message.orEmpty())
+    return LiveBinding.Refused(refused.toString())
   }
   return LiveBinding.Bound(
     JvmLiveFeeds(requests.mapIndexed { index, request -> JvmLiveFeed(request, listeners[index]) }),
@@ -83,10 +84,10 @@ private class JvmLiveFeed(
       listener.close()
       if (!stopping) writePlanes(request, socket.getOutputStream(), { stopping }, { readerGone(socket) })
     } catch (failed: IOException) {
-      if (!stopping) failure = failed.message ?: failed.toString()
+      if (!stopping) failure = failed.toString()
     } catch (failed: Throwable) {
       // A plane that could not be drawn. The graph sees its stream end, so this is what reports it.
-      failure = failed.message ?: failed.toString()
+      failure = failed.failureDetail()
     } finally {
       runCatching { listener.close() }
       runCatching { connection?.close() }

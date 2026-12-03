@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewFrameReadback
@@ -76,7 +77,7 @@ internal class BrowserFrameReadback(
             ReadbackResult.Failure(
               PlaybackError.Underlying(
                 PlaybackError.Underlying.NO_PLATFORM_CODE,
-                broken.message ?: broken.toString(),
+                broken.failureDetail(),
               ),
             )
           }
@@ -109,7 +110,7 @@ internal class BrowserFrameReadback(
       @Suppress("TooGenericExceptionCaught") broken: Throwable,
     ) {
       HdrPreviewResult.Failure(
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.failureDetail()),
       )
     }
   }

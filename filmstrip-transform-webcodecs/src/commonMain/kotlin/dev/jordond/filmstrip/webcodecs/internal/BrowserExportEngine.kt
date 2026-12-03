@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
@@ -216,7 +217,7 @@ public class BrowserExportEngine internal constructor(
         return
       } catch (error: Throwable) {
         val failure =
-          FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, error.message ?: error.toString())
+          FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, error.failureDetail())
         components.attachFailure(failure, webCodecsFailure(error))
         emit(ExportStatus.Failure(failure))
         return

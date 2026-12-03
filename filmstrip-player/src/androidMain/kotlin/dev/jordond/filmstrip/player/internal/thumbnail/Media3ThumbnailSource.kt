@@ -9,6 +9,7 @@ import androidx.media3.inspector.frame.FrameExtractor
 import com.google.common.util.concurrent.ListenableFuture
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
@@ -231,7 +232,7 @@ internal class Media3ThumbnailSource(
   }
 
   private fun Exception.asFailure(): FilmstripError =
-    FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, message ?: toString())
+    FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, failureDetail())
 
   /**
    * Decodes every frame [group] asks for out of the one clip [readback] draws them from.
