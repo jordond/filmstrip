@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputLengthOf
@@ -21,6 +22,9 @@ import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.test.assertFramesDiffer
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
+import dev.jordond.filmstrip.transform.internal.speedStepsOf
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +57,39 @@ abstract class ClipSpeedParityContractTest(
   fun aClipAtTheFastEndOfTheRangeHoldsItsLengthAndItsPreview() =
     contractTest { scope ->
       assertRangeEnd(scope, movingSource(), CLIP_SPEED_RANGE.endInclusive, FAST_END_TRIM)
+    }
+
+  @Test
+  fun aClipAlongARampPreviewsTheWayItExportsInTheMiddleOfItsSteps() =
+    contractTest { scope ->
+      val source = movingSource()
+      val trim = BASELINE_TRIM
+      val end = checkNotNull(trim.endExclusive)
+      val length = outputLengthOf(trim.start, end, RAMP)
+      val steps = speedStepsOf(RAMP, trim.start, end, frameRate)
+      val edit = Composition(listOf(Track(listOf(Clip(source, trim, speed = RAMP)))))
+      edit.duration shouldBe length
+      val probed =
+        listOf(steps.steps[1], steps.steps.minBy { it.factor }, steps.steps[steps.steps.lastIndex - 1])
+          .map { slotAt((it.outputFrom + it.outputTo) / 2) }
+
+      val engine = createEngine(scope)
+      withEngine(engine) { recorder ->
+        engine.setQualityPolicy(PreviewQualityPolicy.Full)
+        engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the ramp to be presentable") { recorder.lastState.hasComposition }
+        recorder.lastState.duration shouldBe length
+
+        val shown = probed.map { engine.readback.awaitFrame(it) }
+        assertFramesDiffer(
+          shown.first().asTestFrame(),
+          shown.last().asTestFrame(),
+          message = "the ramp showed one picture across its steps",
+        )
+        for (frame in shown) assertMatchesExport(edit, trim, frame, steps)
+      }
+
+      assertWrittenLength(source, edit, length, steps.steps.minOf { it.factor })
     }
 
   private suspend fun assertMiddleSpeed(
@@ -114,13 +151,14 @@ abstract class ClipSpeedParityContractTest(
       )
       assertFramesDiffer(bareMiddle, shownMiddle.asTestFrame(), message = "the caption hid inside its range at $speed")
 
-      for (shown in bareReads) assertMatchesExport(bare, BASELINE_TRIM, shown, speed)
+      val steps = steadySpeedSteps(speed, checkNotNull(BASELINE_TRIM.duration))
+      for (shown in bareReads) assertMatchesExport(bare, BASELINE_TRIM, shown, steps)
       for (shown in listOf(
         shownBefore,
         shownInRamp,
         shownMiddle,
       )) {
-        assertMatchesExport(edit, BASELINE_TRIM, shown, speed)
+        assertMatchesExport(edit, BASELINE_TRIM, shown, steps)
       }
     }
 
@@ -146,7 +184,7 @@ abstract class ClipSpeedParityContractTest(
 
       val lastSlot = outputSlotTime(outputSlotOf(length, frameRate) - 1, frameRate)
       val shown = engine.readback.awaitFrame(minOf(slotAt(length / 2), lastSlot))
-      assertMatchesExport(edit, trim, shown, speed)
+      assertMatchesExport(edit, trim, shown, steadySpeedSteps(speed, checkNotNull(trim.duration)))
     }
 
     assertWrittenLength(source, edit, length, speed)
@@ -156,12 +194,13 @@ abstract class ClipSpeedParityContractTest(
     edit: Composition,
     trim: TimeRange,
     shown: ReadbackFrame,
-    speed: Double,
+    steps: SpeedSteps,
   ) {
     val frame = comparedPart(shown.asTestFrame())
     val sourceFrame = frameRate.period
+    val speed = factorAt(steps, shown.presentationTime)
     val lastSlot = outputSlotTime(outputSlotOf(checkNotNull(edit.duration), frameRate) - 1, frameRate)
-    val halves = if (landsOnAFrame(shown.presentationTime, trim, speed)) 2 else 0
+    val halves = if (landsOnAFrame(shown.presentationTime, trim, steps)) 2 else 0
     val (position, exported) =
       (-halves..halves)
         .map { half -> shown.presentationTime + outputLengthOf(sourceFrame * half.toDouble() / 2, speed) }
@@ -180,13 +219,18 @@ abstract class ClipSpeedParityContractTest(
   private fun landsOnAFrame(
     at: Duration,
     trim: TimeRange,
-    speed: Double,
+    steps: SpeedSteps,
   ): Boolean {
     if (previewReadSlack == Duration.ZERO) return false
     val sourceFrame = frameRate.period
-    val frames = (trim.start + sourceLengthOf(at, speed)) / sourceFrame
-    return outputLengthOf(sourceFrame * abs(frames - round(frames)), speed) <= previewReadSlack
+    val frames = (trim.start + steps.sourceOffsetAt(at)) / sourceFrame
+    return outputLengthOf(sourceFrame * abs(frames - round(frames)), factorAt(steps, at)) <= previewReadSlack
   }
+
+  private fun factorAt(
+    steps: SpeedSteps,
+    at: Duration,
+  ): Double = (steps.steps.lastOrNull { it.outputFrom <= at } ?: steps.steps.first()).factor
 
   private fun slotAt(position: Duration): Duration = outputSlotTime(outputSlotOf(position, frameRate), frameRate)
 
@@ -213,6 +257,15 @@ abstract class ClipSpeedParityContractTest(
     val SLOW_END_TRIM = TimeRange.of(200.milliseconds, 325.milliseconds)
 
     val FAST_END_TRIM = TimeRange.of(1.seconds / 120, 1_500.milliseconds)
+
+    val RAMP =
+      ClipSpeed.Ramp(
+        listOf(
+          SpeedPoint(BASELINE_TRIM.start, 1.0),
+          SpeedPoint(BASELINE_TRIM.start + 550.milliseconds, 0.3),
+          SpeedPoint(checkNotNull(BASELINE_TRIM.endExclusive), 2.0),
+        ),
+      )
 
     const val CAPTION = "Speed"
   }
