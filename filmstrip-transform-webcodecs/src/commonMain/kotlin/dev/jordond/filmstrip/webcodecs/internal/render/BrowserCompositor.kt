@@ -135,6 +135,7 @@ internal class BrowserCompositor(
     compositionUs: Double,
     compositionOverlays: List<WebGlOverlay>,
     compositionPasses: List<WebGlPass>,
+    compositionPassesOverOverlays: List<WebGlPass>,
   ) {
     this.compositionUs = compositionUs
     val clip = checkNotNull(current) { "clip() must run before draw()" }
@@ -156,7 +157,7 @@ internal class BrowserCompositor(
       gl.useProgram(program)
       canvasUniforms.uploadAt(gl, clip.canvases, compositionUs.microseconds)
     }
-    val target = targetFor(compositionPasses)
+    val target = targetFor(compositionPasses, compositionPassesOverOverlays)
 
     if (clip.passesUnderFill.isEmpty()) {
       drawFillUnder(clip, source, target, compositionUs)
@@ -174,7 +175,7 @@ internal class BrowserCompositor(
       gl.clear(GL_COLOR_BUFFER_BIT)
       stage.lay(picture)
     }
-    finishComposition(compositionPasses, compositionOverlays, compositionUs)
+    finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)
   }
 
   // Clears the target to the fill, or draws a blurred fill's background into it, and leaves it bound with the clip's
@@ -229,27 +230,45 @@ internal class BrowserCompositor(
     compositionUs: Double,
     compositionOverlays: List<WebGlOverlay>,
     compositionPasses: List<WebGlPass>,
+    compositionPassesOverOverlays: List<WebGlPass>,
   ) {
     this.compositionUs = compositionUs
-    gl.bindFramebuffer(GL_FRAMEBUFFER, targetFor(compositionPasses))
+    gl.bindFramebuffer(GL_FRAMEBUFFER, targetFor(compositionPasses, compositionPassesOverOverlays))
     gl.clear(GL_COLOR_BUFFER_BIT)
-    finishComposition(compositionPasses, compositionOverlays, compositionUs)
+    finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)
   }
 
   // Where the composite draws: the output, or a frame the composition's passes can read when there are any.
-  private fun targetFor(compositionPasses: List<WebGlPass>): JsAny? =
-    if (compositionPasses.isEmpty()) hdr?.outputFbo else compositionFrames.read(width, height).framebuffer
+  private fun targetFor(
+    compositionPasses: List<WebGlPass>,
+    compositionPassesOverOverlays: List<WebGlPass>,
+  ): JsAny? =
+    if (compositionPasses.isEmpty() && compositionPassesOverOverlays.isEmpty()) {
+      hdr?.outputFbo
+    } else {
+      compositionFrames.read(width, height).framebuffer
+    }
 
   private fun finishComposition(
     compositionPasses: List<WebGlPass>,
     compositionOverlays: List<WebGlOverlay>,
+    compositionPassesOverOverlays: List<WebGlPass>,
     compositionUs: Double,
   ) {
-    if (compositionPasses.isNotEmpty()) {
-      val output = hdr?.outputFbo
-      shaderPass.runOnto(compositionPasses, compositionFrames, output, width, height, compositionUs.microseconds)
+    val time = compositionUs.microseconds
+    val output = hdr?.outputFbo
+    if (compositionPassesOverOverlays.isEmpty()) {
+      if (compositionPasses.isNotEmpty()) {
+        shaderPass.runOnto(compositionPasses, compositionFrames, output, width, height, time)
+      }
+      drawCompositionOverlays(compositionOverlays, compositionUs)
+    } else {
+      shaderPass.run(compositionPasses, compositionFrames, width, height, time)
+      shaderPass.drawPremultiplied(compositionFrames, width, height) {
+        drawCompositionOverlays(compositionOverlays, compositionUs)
+      }
+      shaderPass.runOnto(compositionPassesOverOverlays, compositionFrames, output, width, height, time)
     }
-    drawCompositionOverlays(compositionOverlays, compositionUs)
     gl.useProgram(program)
   }
 
@@ -282,7 +301,13 @@ internal class BrowserCompositor(
     gl.enable(GL_BLEND)
     gl.viewport(0, 0, width, height)
 
-    val result = shaderPass.run(stage.passes, clipFrames, stage.width, stage.height, time)
+    var result = shaderPass.run(stage.passes, clipFrames, stage.width, stage.height, time)
+    if (stage.overlays.isNotEmpty()) {
+      shaderPass.drawPremultiplied(clipFrames, stage.width, stage.height) {
+        overlays().draw(stage.overlays, compositionUs, stage.overlayMatrix.at(time), 1f, 1f, IDENTITY_4)
+      }
+      result = shaderPass.run(stage.passesOverOverlays, clipFrames, stage.width, stage.height, time)
+    }
     uploadClip(clip)
     return result
   }
