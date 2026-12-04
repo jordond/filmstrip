@@ -11,6 +11,10 @@ name: Media
 #   macOS  4   ios 3, macos 1
 #   Linux 20   ffmpeg 8 in 5 and ffmpeg 9 in 3, browser 4, android device 4 on each of two API levels
 #
+# Each matrix saves the Gradle cache from its first leg only, the leg whose CACHE_WRITER is true, and every other leg
+# restores it read-only. A save from every leg filled the repository's cache past GitHub's 10 GB, which evicted the
+# bundles the next run needed and sent every cell to Maven Central. A branch run never saves.
+#
 # A new cell or shard has to come out of this budget. Shard counts follow gradle/test-weights.txt, written from a run
 # of this lane, so a shard's share of a cell's weight is close to its hosted time.
 
@@ -51,6 +55,7 @@ jobs:
     # Each job's matrix values in its own name for its artifacts, which the Name the artifacts step makes safe.
     env:
       CELL: ffmpeg-${{ matrix.major }}-${{ matrix.shard }}
+      CACHE_WRITER: ${{ matrix.major == 8 && matrix.shard == '1/5' }}
     strategy:
       fail-fast: false
       matrix:
@@ -105,6 +110,7 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: ${{ env.CACHE_WRITER != 'true' || github.ref != 'refs/heads/main' }}
 
       - name: Run tests
         run: >-
@@ -169,6 +175,7 @@ jobs:
     timeout-minutes: 45
     env:
       CELL: browser-${{ matrix.target }}-${{ matrix.modules }}-${{ matrix.shard }}
+      CACHE_WRITER: ${{ matrix.target == 'js' && matrix.shard == '1/2' }}
     strategy:
       fail-fast: false
       matrix:
@@ -216,6 +223,7 @@ jobs:
     continue-on-error: true
     env:
       CELL: device-${{ matrix.suite }}-${{ matrix.shard }}-api${{ matrix.api }}
+      CACHE_WRITER: ${{ matrix.api == 36 && matrix.suite == 'media3' && matrix.shard == '1/2' }}
     strategy:
       fail-fast: false
       matrix:
@@ -292,6 +300,7 @@ jobs:
     timeout-minutes: 60
     env:
       CELL: ios-${{ matrix.group }}
+      CACHE_WRITER: ${{ matrix.group == 'compose' }}
     strategy:
       fail-fast: false
       matrix:
@@ -379,6 +388,7 @@ jobs:
     timeout-minutes: 60
     env:
       CELL: macos
+      CACHE_WRITER: true
     steps:
       - *checkout
       - *java
