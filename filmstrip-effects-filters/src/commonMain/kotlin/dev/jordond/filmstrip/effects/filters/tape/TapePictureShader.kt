@@ -77,6 +77,7 @@ public object TapePictureShader {
       "uTrackChromaLoss" to uniformFloat(params.trackingChromaLoss),
       "uDesaturation" to uniformFloat(params.desaturation),
       "uLift" to uniformFloat(params.lift),
+      "uSnow" to uniformFloat(params.snow),
     )
   }
 }
@@ -98,7 +99,7 @@ private fun fragmentSource(): String =
   uniform float uJitter, uWave, uHeadShift, uChromaShift;
   uniform float uLumaNoise, uChromaNoise, uDropoutChance, uDropoutLength;
   uniform float uTrackCentre, uTrackStrength, uTrackHalfHeight, uTrackShift, uTrackNoise, uTrackSnow, uTrackChromaLoss;
-  uniform float uDesaturation, uLift;
+  uniform float uDesaturation, uLift, uSnow;
 
   const float KR = ${glslFloat(KR)};
   const float KB = ${glslFloat(KB)};
@@ -220,7 +221,7 @@ $STRAIGHT_READ_GLSL
 
     float band = tracking(row);
     float drop = dropout(tick, row, x);
-    float snowWeight = uTrackSnow * band;
+    float snowWeight = max(uTrackSnow * band, uSnow);
     float snow = 0.0;
     if (snowWeight > 0.0) {
       snow = clamp(0.5 + ${glslFloat(SNOW_CONTRAST * 0.5)} *

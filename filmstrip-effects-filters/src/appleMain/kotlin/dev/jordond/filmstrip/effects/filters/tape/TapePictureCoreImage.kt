@@ -76,7 +76,7 @@ internal fun tapePictureStep(
           listOf(
             toCodes(image).imageByClampingToExtent(),
             CIVector.vectorWithX(x, Y = y, Z = width, W = height),
-            CIVector.vectorWithX(seed, Y = tick.toDouble(), Z = params.trackingChromaLoss),
+            CIVector.vectorWithX(seed, Y = tick.toDouble(), Z = params.trackingChromaLoss, W = params.snow),
             blur,
             shifts,
             noise,
