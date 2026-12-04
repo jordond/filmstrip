@@ -34,6 +34,30 @@ class CanonicalOrderTest {
   }
 
   @Test
+  fun aCompositeSpecOverTheOverlaysRunsAfterThemWhereverItIsDeclared() {
+    val above = spec(EffectId("test.above"), EffectStage.Composite)
+    val beneath =
+      object : EffectSpec {
+        override val id = EffectId("test.beneath")
+        override val stage = EffectStage.Composite
+        override val beneathOverlays = true
+      }
+
+    val ordered =
+      canonicalOrder(
+        listOf(
+          above,
+          spec(EffectIds.TEXT_OVERLAY, EffectStage.Composite),
+          beneath,
+          spec(EffectIds.IMAGE_OVERLAY, EffectStage.Composite),
+        ),
+      )
+
+    ordered.map { it.id } shouldBe
+      listOf(EffectId("test.beneath"), EffectIds.IMAGE_OVERLAY, EffectIds.TEXT_OVERLAY, EffectId("test.above"))
+  }
+
+  @Test
   fun beneathOverlaysChangesNothingOutsideComposite() {
     val color =
       object : EffectSpec {
