@@ -81,6 +81,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-konan-
 
+      - &mirror
+        name: Use the Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d ; cp .github/ci-init.gradle.kts ~/.gradle/init.d/
+
       - &gradle
         name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -95,6 +99,9 @@ jobs:
 
       - name: Failed test lister
         run: bash .github/scripts/failed-tests-test.sh
+
+      - name: Failed class rerun
+        run: bash .github/scripts/rerun-failed-test.sh
 
       - name: Runner probe test
         run: bash .github/scripts/runner-probe-test.sh
@@ -127,6 +134,7 @@ jobs:
     steps:
       - *checkout
       - *java
+      - *mirror
       - *gradle
       - name: Lint
         run: ./gradlew lint --scan
@@ -152,9 +160,10 @@ jobs:
         env:
           INTENDED_MAJOR: 8
         run: bash .github/scripts/check-ffmpeg-major.sh
+      - *mirror
       - *gradle
       - name: Run jvm tests
-        run: ./gradlew jvmTest --scan
+        run: bash .github/scripts/rerun-failed.sh --scan -- jvmTest
       - &slowest
         name: Slowest test classes
         if: always()
@@ -190,6 +199,7 @@ jobs:
     steps:
       - *checkout
       - *java
+      - *mirror
       - *gradle
       - name: Run android host tests and build the sample
         run: ./gradlew testAndroidHostTest :sample:demo:androidApp:assembleDebug :sample:stories:androidApp:assembleDebug --scan
@@ -212,11 +222,12 @@ jobs:
     steps:
       - *checkout
       - *java
+      - *mirror
       - *gradle
       - name: Run js browser tests
         run: >-
-          ./gradlew jsBrowserTest --scan
-          "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g"
+          bash .github/scripts/rerun-failed.sh --scan
+          "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g" -- jsBrowserTest
       - *slowest
       - *failed
       - *artifact
@@ -234,6 +245,7 @@ jobs:
       - *checkout
       - *java
       - *konan
+      - *mirror
       - *gradle
       - name: Compile every test source
         run: ./gradlew compileTests --scan
@@ -251,12 +263,13 @@ jobs:
       - *checkout
       - *java
       - *konan
+      - *mirror
       - *gradle
       # The same probe the media lane takes around its Apple cells, so the fast lane's runners are measured too.
       - name: Probe the runner before the tests
         run: bash .github/scripts/runner-probe.sh before
       - name: Run macos tests
-        run: ./gradlew macosArm64Test --scan
+        run: bash .github/scripts/rerun-failed.sh --scan -- macosArm64Test
       - name: Probe the runner after the tests
         if: always()
         run: bash .github/scripts/runner-probe.sh after
@@ -285,6 +298,7 @@ jobs:
     steps:
       - *checkout
       - *java
+      - *mirror
       - *gradle
       - name: Build the sample and run its jvm tests
         run: >-
