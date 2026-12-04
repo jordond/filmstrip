@@ -142,7 +142,7 @@ internal fun tapePictureFragment(
       )
     }
   }
-  val snows = params.trackingSnow > 0.0
+  val snows = params.trackingSnow > 0.0 || params.snow > 0.0
   val landed = if (snows) "landed" else "out"
   val snowBranches = { stopsWithFrame: Boolean ->
     if (snows) {

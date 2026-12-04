@@ -29,13 +29,19 @@ public fun EffectsBuilder.vhs(block: VhsBuilder.() -> Unit = {}): EffectsBuilder
 @FilmstripDsl
 public class VhsBuilder internal constructor() : TapeLookBuilder("vhs") {
   private var tape: TapeSpeed = TapeSpeed.EP
+  private var snow: Float = 0f
 
   /**
    * Sets the tape speed, which sets how soft the picture is.
    */
   public fun tape(tape: TapeSpeed): VhsBuilder = apply { this.tape = tape }
 
-  override fun build(): Vhs = Vhs(intensity, tape, seed, tracking, clock, settle)
+  /**
+   * Sets how far the whole frame mixes toward snow at full strength, from `0f` which keeps the picture to `1f`.
+   */
+  public fun snow(snow: Float): VhsBuilder = apply { this.snow = snow }
+
+  override fun build(): Vhs = Vhs(intensity, tape, seed, tracking, clock, settle, snow)
 }
 
 /**

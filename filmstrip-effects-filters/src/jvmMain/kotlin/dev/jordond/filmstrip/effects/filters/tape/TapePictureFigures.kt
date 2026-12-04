@@ -21,6 +21,14 @@ internal class TapePictureFigures(
     read: TapePictureParams.() -> Double,
   ): String = if (moves) "(${unit.read()}*($level*$level))" else params.read().toString()
 
+  fun snowWeight(
+    level: String,
+    band: String,
+  ): String {
+    val inBand = "${linear(level) { trackingSnow }}*$band"
+    return if (noise.snow > 0.0) "max($inBand,${linear(level) { snow }})" else inBand
+  }
+
   fun chromaLoss(level: String): String =
     if (moves) {
       "(${unit.trackingChromaLoss}*min(1,$level/${checkNotNull(ramp).colourReference}))"

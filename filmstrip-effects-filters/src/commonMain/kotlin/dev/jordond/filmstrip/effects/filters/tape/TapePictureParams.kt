@@ -47,6 +47,8 @@ import kotlin.time.DurationUnit
  * with no band never reads. A look that settles scales it with its level, so the colour goes and returns with the rest.
  * @property desaturation How much chroma is lost, from 0 to 1.
  * @property lift How far black is lifted, in code values.
+ * @property snow How far the whole frame mixes toward snow, from 0 to 1. A tracking band snows a row by the larger of
+ * this and its own snow there.
  */
 @InternalFilmstripApi
 public class TapePictureParams private constructor(
@@ -76,6 +78,7 @@ public class TapePictureParams private constructor(
   public val trackingChromaLoss: Double,
   public val desaturation: Double,
   public val lift: Double,
+  public val snow: Double,
 ) {
   /**
    * The sigma the edge ring is measured against, a fraction of the width. It is the luma blur followed by the halo's
@@ -113,6 +116,7 @@ public class TapePictureParams private constructor(
       colourShare: Double = 1.0,
       settleFrom: Double = level,
       settleTo: Double = level,
+      snow: Float = 0f,
     ): TapePictureParams {
       val eventScale = level * level
       val settledAway = scopeStart == null && tracking is Tracking.Rolling && tracking.settle != null
@@ -164,6 +168,7 @@ public class TapePictureParams private constructor(
         trackingChromaLoss = TRACK_CHROMA_LOSS * colourShare,
         desaturation = DESATURATION * level,
         lift = LIFT * level,
+        snow = snow.decimal() * level,
       )
     }
 
@@ -172,6 +177,7 @@ public class TapePictureParams private constructor(
       stock: PictureStock,
       look: TapeLook,
       scopeStart: Duration?,
+      snow: Float = 0f,
     ): TapePictureParams =
       at(
         level,
@@ -181,6 +187,7 @@ public class TapePictureParams private constructor(
         TapePictureRamp.colourShare(level, look.intensity.toDouble(), look.settle?.from?.toDouble()),
         look.settle?.from?.toDouble() ?: level,
         look.settle?.let { look.intensity.toDouble() } ?: level,
+        snow,
       )
 
     /**
