@@ -29,7 +29,7 @@ internal actual fun entryAt(path: Path): MediaBytesEntry? {
       Os.lstat(path.toString())
     } catch (failure: ErrnoException) {
       if (failure.errno == OsConstants.ENOENT) return null
-      throw failure
+      throw failure.rethrowAsIOException()
     }
   val kind =
     when {
@@ -41,7 +41,11 @@ internal actual fun entryAt(path: Path): MediaBytesEntry? {
 }
 
 internal actual fun removeEntry(path: Path) {
-  Os.remove(path.toString())
+  try {
+    Os.remove(path.toString())
+  } catch (failure: ErrnoException) {
+    throw failure.rethrowAsIOException()
+  }
 }
 
 internal actual fun moveOnto(

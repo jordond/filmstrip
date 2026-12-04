@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.webcodecs.internal
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.internal.awaitCatching
 import dev.jordond.filmstrip.internal.sampleTableOverrunOf
+import dev.jordond.filmstrip.isJsForeignFailure
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.audioTrackIdOf
@@ -237,33 +238,32 @@ internal class SourceReader(
       source: MediaSource,
       tenBitDeadline: Duration = PROBE_DEADLINE_BASE,
       firstSampleOf: suspend (VideoSampleSink) -> VideoSample? = ::firstSampleAtStart,
-    ): SourceReader? =
-      try {
+    ): SourceReader? {
+      val headers: () -> HeaderBytes =
         when (val arm = source) {
           is MediaSource.Uri -> {
-            SourceReader(
-              Input(inputOptions(UrlSource(arm.uri))),
-              { headerBytesOf(arm.uri) },
-              tenBitDeadline,
-              firstSampleOf,
-            )
+            { headerBytesOf(arm.uri) }
           }
           is MediaSource.Bytes -> {
-            SourceReader(
-              Input(inputOptions(BufferSource(arm.unsafeBytes().toUint8Array()))),
-              { headerBytesOf(arm.unsafeBytes()) },
-              tenBitDeadline,
-              firstSampleOf,
-            )
+            { headerBytesOf(arm.unsafeBytes()) }
           }
-          is MediaSource.Path -> {
-            null
-          }
-          is MediaSource.Image, is MediaSource.Solid -> {
-            null
+          is MediaSource.Path, is MediaSource.Image, is MediaSource.Solid -> {
+            return null
           }
         }
+      val input = inputOf(source) ?: return null
+      return SourceReader(input, headers, tenBitDeadline, firstSampleOf)
+    }
+
+    private fun inputOf(source: MediaSource): Input? =
+      try {
+        when (val arm = source) {
+          is MediaSource.Uri -> Input(inputOptions(UrlSource(arm.uri)))
+          is MediaSource.Bytes -> Input(inputOptions(BufferSource(arm.unsafeBytes().toUint8Array())))
+          is MediaSource.Path, is MediaSource.Image, is MediaSource.Solid -> null
+        }
       } catch (refused: Throwable) {
+        if (!refused.isJsForeignFailure()) throw refused
         null
       }
 

@@ -8,6 +8,7 @@ import platform.darwin.NSObjectProtocol
 
 internal actual class AvInterruptions actual constructor(
   player: AVPlayer,
+  boundary: AvCallbackBoundary,
   onInterrupted: () -> Unit,
 ) {
   private val center = NSWorkspace.sharedWorkspace.notificationCenter
@@ -18,7 +19,7 @@ internal actual class AvInterruptions actual constructor(
       `object` = null,
       queue = null,
     ) { _: NSNotification? ->
-      insideObjcFrame(onInterrupted)
+      boundary.guard(onInterrupted)
     }
 
   actual fun dispose() {

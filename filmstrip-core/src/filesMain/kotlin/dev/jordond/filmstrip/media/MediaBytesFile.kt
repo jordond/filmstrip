@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -133,7 +134,7 @@ public object MediaBytesFile {
   private inline fun ignoringFailure(block: () -> Unit) {
     try {
       block()
-    } catch (_: Exception) {
+    } catch (_: IOException) {
       return
     }
   }

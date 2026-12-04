@@ -10,7 +10,7 @@ class AvInterruptionsMacosTest {
   @Test
   fun `the system going to sleep interrupts playback`() {
     var interrupted = 0
-    val interruptions = AvInterruptions(AVPlayer()) { interrupted++ }
+    val interruptions = AvInterruptions(AVPlayer(), AvCallbackBoundary { }) { interrupted++ }
 
     stageSleep()
 
@@ -21,7 +21,7 @@ class AvInterruptionsMacosTest {
   @Test
   fun `nothing is heard once disposed and disposing again is harmless`() {
     var interrupted = 0
-    val interruptions = AvInterruptions(AVPlayer()) { interrupted++ }
+    val interruptions = AvInterruptions(AVPlayer(), AvCallbackBoundary { }) { interrupted++ }
 
     interruptions.dispose()
     interruptions.dispose()
@@ -31,11 +31,13 @@ class AvInterruptionsMacosTest {
   }
 
   @Test
-  fun `a handler that throws never reaches the system`() {
-    val interruptions = AvInterruptions(AVPlayer()) { error("the engine's handler failed") }
+  fun `a handler that throws reports it to the boundary instead of the system`() {
+    val broken = mutableListOf<Throwable>()
+    val interruptions = AvInterruptions(AVPlayer(), AvCallbackBoundary { broken += it }) { error(HANDLER_FAILED) }
 
     stageSleep()
 
+    broken.single().message shouldBe HANDLER_FAILED
     interruptions.dispose()
   }
 
@@ -44,5 +46,9 @@ class AvInterruptionsMacosTest {
       aName = NSWorkspaceWillSleepNotification,
       `object` = null,
     )
+  }
+
+  private companion object {
+    const val HANDLER_FAILED = "the engine's handler failed"
   }
 }

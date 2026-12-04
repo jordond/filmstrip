@@ -219,6 +219,7 @@ class AvSeekCoordinatorMediaTest {
         item = { item },
         resolved = { resolved },
         guard = guard,
+        boundary = AvCallbackBoundary { },
         loopWrap = { wrap },
         playhead = { PLAYHEAD },
         onIssued = { issued++ },

@@ -21,6 +21,7 @@ internal interface ClockRest {
 @OptIn(ExperimentalForeignApi::class)
 internal class AvTimebaseRest(
   private val scope: CoroutineScope,
+  private val boundary: AvCallbackBoundary,
   private val timebase: () -> CMTimebaseRef?,
   private val itemTime: () -> Duration,
 ) : ClockRest {
@@ -38,7 +39,7 @@ internal class AvTimebaseRest(
     this.onRest = onRest
     watched = clock
     observer =
-      AvNotificationObserver(RATE_CHANGED, CFBridgingRelease(CFRetain(clock))) {
+      AvNotificationObserver(RATE_CHANGED, CFBridgingRelease(CFRetain(clock)), boundary) {
         scope.launch { check(clock) }
       }
     check(clock)

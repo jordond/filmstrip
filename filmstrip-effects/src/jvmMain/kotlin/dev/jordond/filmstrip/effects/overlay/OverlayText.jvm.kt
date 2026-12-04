@@ -86,6 +86,11 @@ internal fun jvmTextBandBytes(
 internal fun awtFont(
   family: String?,
   weight: FontWeight,
+): Font? = awtFace(family, weight)?.takeIf { it.capHeight() > 0f }
+
+private fun awtFace(
+  family: String?,
+  weight: FontWeight,
 ): Font? =
   try {
     val base = Font(family ?: Font.SANS_SERIF, if (weight == FontWeight.Bold) Font.BOLD else Font.PLAIN, 1)
@@ -95,10 +100,10 @@ internal fun awtFont(
       } else {
         base
       }
-    face.deriveFont(CAP_PROBE_SIZE).takeIf { it.canDisplayUpTo(CAP_PROBE) == -1 && it.capHeight() > 0f }
-  } catch (_: RuntimeException) {
+    face.deriveFont(CAP_PROBE_SIZE).takeIf { it.canDisplayUpTo(CAP_PROBE) == -1 }
+  } catch (_: IllegalArgumentException) {
     null
-  } catch (_: Error) {
+  } catch (awtFontConfigFailure: Error) {
     null
   }
 

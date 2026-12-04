@@ -20,6 +20,7 @@ internal class AvLoopRangeController(
   private val callbackQueue: dispatch_queue_t,
   private val resolved: () -> ResolvedComposition?,
   private val guard: WrapGuard,
+  private val boundary: AvCallbackBoundary,
   private val onBoundary: () -> Unit,
 ) {
   private var token: Any? = null
@@ -45,7 +46,7 @@ internal class AvLoopRangeController(
 
     token =
       player.addBoundaryTimeObserverForTimes(listOf(NSValue.valueWithCMTime(wrap.at.toCMTime())), callbackQueue) {
-        insideObjcFrame {
+        boundary.guard {
           scope.launch { onBoundary() }
         }
       }

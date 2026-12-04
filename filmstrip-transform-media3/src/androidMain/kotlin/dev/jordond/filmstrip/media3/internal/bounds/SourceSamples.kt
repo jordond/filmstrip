@@ -9,14 +9,10 @@ import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.color.EBU_PRIMARIES
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.internal.AndroidScratch
-import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
@@ -25,40 +21,26 @@ internal suspend fun frameBoundsOf(
   start: Duration,
   end: Duration,
 ): FrameBounds? =
-  withContext(Dispatchers.IO) {
-    val extractor = MediaExtractorCompat()
-    try {
-      if (!extractor.open(source)) return@withContext null
-      val track = extractor.videoTrackIndex() ?: return@withContext null
-      val trackEnd = extractor.getTrackFormat(track).durationUs()
-      extractor.selectTrack(track)
+  source.readExtractor {
+    val track = videoTrackIndex() ?: return@readExtractor null
+    val trackEnd = getTrackFormat(track).durationUs()
+    selectTrack(track)
 
-      val cut = end.inWholeMicroseconds
-      extractor.seekTo(start.inWholeMicroseconds, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
-      val read = mutableListOf<Long>()
-      val stoppedOn =
-        extractor.walkUntilSecondSyncFrom(cut) {
-          ensureActive()
-          read += it
-        }
-      val samples = read.distinct().sorted()
-      val last = samples.lastOrNull() ?: return@withContext null
-      val interval = samples.getOrNull(samples.lastIndex - 1)?.let { last - it }
-      val shownUntil =
-        listOfNotNull(stoppedOn, trackEnd, interval?.let { last + it }).firstOrNull { it > last }
-          ?: return@withContext null
-      FrameBounds(samples.map { it.microseconds }, shownUntil.microseconds)
-    } catch (unwritable: MediaBytesFileFailure) {
-      null
-    } catch (unreadable: IOException) {
-      null
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (unopened: RuntimeException) {
-      null
-    } finally {
-      extractor.release()
-    }
+    val cut = end.inWholeMicroseconds
+    seekTo(start.inWholeMicroseconds, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
+    val read = mutableListOf<Long>()
+    val stoppedOn =
+      walkUntilSecondSyncFrom(cut) {
+        currentCoroutineContext().ensureActive()
+        read += it
+      }
+    val samples = read.distinct().sorted()
+    val last = samples.lastOrNull() ?: return@readExtractor null
+    val interval = samples.getOrNull(samples.lastIndex - 1)?.let { last - it }
+    val shownUntil =
+      listOfNotNull(stoppedOn, trackEnd, interval?.let { last + it }).firstOrNull { it > last }
+        ?: return@readExtractor null
+    FrameBounds(samples.map { it.microseconds }, shownUntil.microseconds)
   }
 
 internal suspend fun audioPrerollStartOf(
@@ -66,36 +48,22 @@ internal suspend fun audioPrerollStartOf(
   start: Duration,
   audioOrdinal: Int,
 ): AudioPreroll? =
-  withContext(Dispatchers.IO) {
-    val extractor = MediaExtractorCompat()
-    try {
-      if (!extractor.open(source)) return@withContext null
-      val track = extractor.audioTrackIndex(audioOrdinal) ?: return@withContext null
-      val delay = extractor.getTrackFormat(track).encoderDelay()
-      extractor.selectTrack(track)
-      val target = (start + delay).inWholeMicroseconds
-      extractor.seekTo(target, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
-      if (extractor.sampleTrackIndex != track) return@withContext null
-      extractor.seekTo(maxOf(extractor.sampleTime - 1, 0L), MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
-      val units = ArrayDeque<Long>(2)
-      while (extractor.sampleTrackIndex == track && extractor.sampleTime <= target) {
-        ensureActive()
-        if (units.size == 2) units.removeFirst()
-        units.addLast(extractor.sampleTime)
-        if (!extractor.advance()) break
-      }
-      prerollUnitOf(units, target)?.let { AudioPreroll(maxOf(it, 0L).microseconds, delay) }
-    } catch (unwritable: MediaBytesFileFailure) {
-      null
-    } catch (unreadable: IOException) {
-      null
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (unopened: RuntimeException) {
-      null
-    } finally {
-      extractor.release()
+  source.readExtractor {
+    val track = audioTrackIndex(audioOrdinal) ?: return@readExtractor null
+    val delay = getTrackFormat(track).encoderDelay()
+    selectTrack(track)
+    val target = (start + delay).inWholeMicroseconds
+    seekTo(target, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
+    if (sampleTrackIndex != track) return@readExtractor null
+    seekTo(maxOf(sampleTime - 1, 0L), MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
+    val units = ArrayDeque<Long>(2)
+    while (sampleTrackIndex == track && sampleTime <= target) {
+      currentCoroutineContext().ensureActive()
+      if (units.size == 2) units.removeFirst()
+      units.addLast(sampleTime)
+      if (!advance()) break
     }
+    prerollUnitOf(units, target)?.let { AudioPreroll(maxOf(it, 0L).microseconds, delay) }
   }
 
 internal fun prerollUnitOf(
@@ -107,26 +75,14 @@ internal fun prerollUnitOf(
 }
 
 internal suspend fun sdPrimariesNamedBy(source: MediaSource): Int? =
-  withContext(Dispatchers.IO) {
-    val extractor = MediaExtractor()
-    try {
-      if (!extractor.open(source)) return@withContext null
-      val track = extractor.videoTrackIndex() ?: return@withContext null
-      val format = extractor.getTrackFormat(track)
-      if (!format.containsKey(MediaFormat.KEY_COLOR_STANDARD)) return@withContext null
-      when (format.getInteger(MediaFormat.KEY_COLOR_STANDARD)) {
-        MediaFormat.COLOR_STANDARD_BT601_NTSC -> SMPTE_C_PRIMARIES
-        MediaFormat.COLOR_STANDARD_BT601_PAL -> EBU_PRIMARIES
-        else -> null
-      }
-    } catch (unreadable: IOException) {
-      null
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (unopened: RuntimeException) {
-      null
-    } finally {
-      extractor.release()
+  source.readPlatformExtractor {
+    val track = videoTrackIndex() ?: return@readPlatformExtractor null
+    val format = getTrackFormat(track)
+    if (!format.containsKey(MediaFormat.KEY_COLOR_STANDARD)) return@readPlatformExtractor null
+    when (format.getInteger(MediaFormat.KEY_COLOR_STANDARD)) {
+      MediaFormat.COLOR_STANDARD_BT601_NTSC -> SMPTE_C_PRIMARIES
+      MediaFormat.COLOR_STANDARD_BT601_PAL -> EBU_PRIMARIES
+      else -> null
     }
   }
 

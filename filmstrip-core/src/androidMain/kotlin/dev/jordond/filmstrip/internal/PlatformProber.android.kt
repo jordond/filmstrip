@@ -134,7 +134,7 @@ internal actual class PlatformProber actual constructor() {
   }
 
   private suspend fun MediaSource.movieHeaders(): MovieHeaders =
-    try {
+    headersOrNone {
       when (val arm = this) {
         is MediaSource.Path -> {
           FileInputStream(arm.path).channel.use { it.movieHeaders(start = 0, length = it.size()) }
@@ -152,12 +152,6 @@ internal actual class PlatformProber actual constructor() {
           MovieHeaders.None
         }
       }
-    } catch (unreadable: IOException) {
-      MovieHeaders.None
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (unopened: RuntimeException) {
-      MovieHeaders.None
     }
 
   private suspend fun FileChannel.movieHeaders(
@@ -414,3 +408,12 @@ internal actual class PlatformProber actual constructor() {
       )
   }
 }
+
+internal inline fun headersOrNone(read: () -> MovieHeaders): MovieHeaders =
+  try {
+    read()
+  } catch (unreadable: IOException) {
+    MovieHeaders.None
+  } catch (refused: SecurityException) {
+    MovieHeaders.None
+  }

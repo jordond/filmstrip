@@ -121,6 +121,7 @@ class AvLoopRangeControllerMediaTest {
         callbackQueue = dispatch_get_main_queue(),
         resolved = { resolved },
         guard = guard,
+        boundary = AvCallbackBoundary { },
         onBoundary = { boundaries++ },
       )
   }

@@ -83,27 +83,32 @@ internal class YuvTargetProbe(
 
 private fun probeYuvTarget(): Boolean? {
   var answer: Boolean? = null
+  var failure: Throwable? = null
   val probe =
     thread(name = PROBE_THREAD) {
-      openEightBitContextOnce()
-      answer =
-        PROBE_CONFIGS.firstNotNullOfOrNull { config ->
-          try {
-            val display = GlUtil.getDefaultEglDisplay()
-            val context = GlUtil.createEglContext(EGL14.EGL_NO_CONTEXT, display, OPEN_GL_ES_3, config)
-            try {
-              GlUtil.createFocusedPlaceholderEglSurface(context, display)
-              GLES20.glGetString(GLES20.GL_EXTENSIONS)?.contains(YUV_TARGET_EXTENSION)
-            } finally {
-              GlUtil.destroyEglContext(display, context)
-            }
-          } catch (unavailable: Exception) {
-            null
-          }
-        }
+      failure = runCatching { answer = yuvTargetOnProbeThread() }.exceptionOrNull()
     }
   probe.join()
+  failure?.let { throw it }
   return answer
+}
+
+private fun yuvTargetOnProbeThread(): Boolean? {
+  openEightBitContextOnce()
+  return PROBE_CONFIGS.firstNotNullOfOrNull { config ->
+    try {
+      val display = GlUtil.getDefaultEglDisplay()
+      val context = GlUtil.createEglContext(EGL14.EGL_NO_CONTEXT, display, OPEN_GL_ES_3, config)
+      try {
+        GlUtil.createFocusedPlaceholderEglSurface(context, display)
+        GLES20.glGetString(GLES20.GL_EXTENSIONS)?.contains(YUV_TARGET_EXTENSION)
+      } finally {
+        GlUtil.destroyEglContext(display, context)
+      }
+    } catch (unavailable: GlUtil.GlException) {
+      null
+    }
+  }
 }
 
 private fun openEightBitContextOnce() {
@@ -121,7 +126,8 @@ private fun openEightBitContextOnce() {
     } finally {
       GlUtil.destroyEglContext(display, context)
     }
-  } catch (unavailable: Exception) {
+  } catch (unavailable: GlUtil.GlException) {
+    return
   }
 }
 

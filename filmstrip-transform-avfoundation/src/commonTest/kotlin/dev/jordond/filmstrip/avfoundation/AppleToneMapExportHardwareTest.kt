@@ -45,6 +45,7 @@ import dev.jordond.filmstrip.transform.internal.hdr.Rgb
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
@@ -253,7 +254,7 @@ class AppleToneMapExportHardwareTest {
 
       val error = status.shouldBeInstanceOf<ExportStatus.Failure>().error
       error.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>().specId shouldBe Probe.id
-      error.message shouldBe REASON
+      error.message shouldStartWith IllegalStateException(REASON).toString()
     }
 
   private suspend fun graphOf(composition: Composition): AvComposition =

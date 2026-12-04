@@ -181,6 +181,7 @@ class AvItemObserversMediaTest {
       AvItemObservers(
         scope = scope,
         player = AVPlayer(),
+        boundary = AvCallbackBoundary { },
         onChanged = { },
         onReachedEnd = { log += "end" },
         onFailedToPlayToEnd = { _, reason ->

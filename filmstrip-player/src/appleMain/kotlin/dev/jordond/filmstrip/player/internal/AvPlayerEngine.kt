@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.player.AvLayerTarget
 import dev.jordond.filmstrip.player.PlaybackError
@@ -69,19 +70,31 @@ internal class AvPlayerEngine(
    * The queue AVFoundation calls the engine's time observers on, and the one a test posts to when staging a late one.
    */
   val callbackQueue: dispatch_queue_t = dispatch_queue_create("dev.jordond.filmstrip.player", null)
+  private val boundary =
+    AvCallbackBoundary { broken ->
+      scope.launch {
+        failPlayback(
+          PlaybackError.Underlying(
+            null,
+            "A filmstrip handler failed inside an AVFoundation callback. ${broken.failureDetail()}",
+          ),
+        )
+      }
+    }
   private val observers: AvItemObservers =
     AvItemObservers(
       scope = scope,
       player = player,
+      boundary = boundary,
       onChanged = ::onPlatformChanged,
       onReachedEnd = ::onReachedEnd,
       onFailedToPlayToEnd = { stopped, reason -> failures.stoppedShort(stopped, reason) },
       onStalled = { setStalled(true) },
       onFirstFrame = { emitEvent(PlaybackEvent.FirstFrameRendered) },
     )
-  private val interruptions = AvInterruptions(player) { scope.launch { onInterrupted() } }
+  private val interruptions = AvInterruptions(player, boundary) { scope.launch { onInterrupted() } }
   private val rateChanges =
-    AvNotificationObserver(AVPlayerRateDidChangeNotification, player) { notification ->
+    AvNotificationObserver(AVPlayerRateDidChangeNotification, player, boundary) { notification ->
       val stopped = player.rate == 0f
       val reason = notification.userInfo?.get(AVPlayerRateDidChangeReasonKey) as? String
       val nativePause = stopped && reason == AVPlayerRateDidChangeReasonSetRateCalled && !transport.pausing
@@ -117,6 +130,7 @@ internal class AvPlayerEngine(
       item = { item },
       resolved = { plan?.resolved },
       guard = wrapGuard,
+      boundary = boundary,
       loopWrap = { loop.wrap() },
       playhead = { reportedPosition },
       onIssued = {
@@ -140,6 +154,7 @@ internal class AvPlayerEngine(
       callbackQueue = callbackQueue,
       resolved = { plan?.resolved },
       guard = wrapGuard,
+      boundary = boundary,
       onBoundary = { transport.onPlayhead(itemTime()) },
     )
 
@@ -161,7 +176,7 @@ internal class AvPlayerEngine(
       emitPosition = { emitPosition(it) },
       reportedPlayhead = { reportedPosition },
       settle = ::settlePause,
-      rest = AvTimebaseRest(scope, timebase = { item?.timebase }, itemTime = ::itemTime),
+      rest = AvTimebaseRest(scope, boundary, timebase = { item?.timebase }, itemTime = ::itemTime),
     )
 
   /**

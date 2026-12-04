@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.test.TestScratch
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
@@ -54,7 +55,7 @@ class AppleStepFailureExportMediaTest {
       val failed = statuses.last().shouldBeInstanceOf<ExportStatus.Failure>()
       val error = failed.error.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
       error.specId shouldBe Throwing.id
-      error.message shouldBe REASON
+      error.message shouldStartWith IllegalStateException(REASON).toString()
       val frames = (CLIP.inWholeMilliseconds * FRAME_RATE / 1_000).toInt()
       withClue("the step ran on ${drawn.value} of $frames frames before the run stopped") {
         (drawn.value < frames / 2).shouldBeTrue()

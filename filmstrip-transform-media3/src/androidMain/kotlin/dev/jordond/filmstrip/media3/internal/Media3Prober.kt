@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.media3.internal
 import android.media.MediaFormat
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
-import androidx.media3.inspector.MediaExtractorCompat
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.internal.MediaProberDecorator
 import dev.jordond.filmstrip.internal.SourceProber
@@ -11,7 +10,6 @@ import dev.jordond.filmstrip.internal.SourceRead
 import dev.jordond.filmstrip.internal.platformProber
 import dev.jordond.filmstrip.internal.readSource
 import dev.jordond.filmstrip.media.AudioTrackInfo
-import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSource
@@ -19,12 +17,8 @@ import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.audioLanguageOf
 import dev.jordond.filmstrip.media.audioTrackIdOf
 import dev.jordond.filmstrip.media.trackCodecOf
-import dev.jordond.filmstrip.media3.internal.bounds.open
+import dev.jordond.filmstrip.media3.internal.bounds.readExtractor
 import dev.jordond.filmstrip.media3.internal.bounds.trackIndicesOf
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.IOException
 import java.util.Locale
 import java.util.MissingResourceException
 
@@ -55,25 +49,11 @@ private suspend fun media3AudioTracksOf(
   source: MediaSource,
   core: MediaInfo,
 ): List<AudioTrackInfo>? =
-  withContext(Dispatchers.IO) {
-    val extractor = MediaExtractorCompat()
-    try {
-      if (!extractor.open(source)) return@withContext null
-      val isMovie = extractor.metrics.getString(METRICS_CONTAINER_MIME) in MOVIE_CONTAINERS
-      val formats = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
-      trackIndicesOf(formats, C.TRACK_TYPE_AUDIO).mapIndexed { ordinal, index ->
-        formats[index].audioTrackAt(ordinal, isMovie, core)
-      }
-    } catch (unwritable: MediaBytesFileFailure) {
-      null
-    } catch (unreadable: IOException) {
-      null
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (unopened: RuntimeException) {
-      null
-    } finally {
-      extractor.release()
+  source.readExtractor {
+    val isMovie = metrics.getString(METRICS_CONTAINER_MIME) in MOVIE_CONTAINERS
+    val formats = (0 until trackCount).map { getTrackFormat(it) }
+    trackIndicesOf(formats, C.TRACK_TYPE_AUDIO).mapIndexed { ordinal, index ->
+      formats[index].audioTrackAt(ordinal, isMovie, core)
     }
   }
 

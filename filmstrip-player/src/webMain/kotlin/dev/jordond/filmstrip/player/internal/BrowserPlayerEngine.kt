@@ -93,6 +93,7 @@ internal class BrowserPlayerEngine(
       loopRange = { loopRange },
       isWrapSeek = { isWrapSeek },
       readSyncSample = readSyncSample,
+      onBroken = { broken -> fail(platformError(broken, "The browser could not draw the frame at this position.")) },
     )
 
   /**

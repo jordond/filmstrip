@@ -23,6 +23,7 @@ internal class AvSeekCoordinator(
   private val item: () -> AVPlayerItem?,
   private val resolved: () -> ResolvedComposition?,
   private val guard: WrapGuard,
+  private val boundary: AvCallbackBoundary,
   private val loopWrap: () -> LoopWrap?,
   private val playhead: () -> Duration,
   private val onIssued: () -> Unit,
@@ -133,7 +134,7 @@ internal class AvSeekCoordinator(
       toleranceAfter = tolerance.after.toCMTime(),
     ) { finished ->
       val reported =
-        insideObjcFrame {
+        boundary.guard {
           val landed =
             when {
               !finished -> position

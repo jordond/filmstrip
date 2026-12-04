@@ -20,22 +20,18 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.bounds.gainmapLimit
-import dev.jordond.filmstrip.media3.internal.bounds.open
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
+import dev.jordond.filmstrip.media3.internal.bounds.readExtractor
 import dev.jordond.filmstrip.media3.internal.bounds.videoTrackIndex
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.transform.internal.ExportDriver
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.ProcessProbe
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.withContext
-import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
@@ -73,28 +69,16 @@ internal class Media3Driver(
   ): Duration? {
     if (source.heldFor != null) return null
 
-    return withContext(Dispatchers.IO) {
-      val extractor = MediaExtractorCompat()
-      try {
-        if (!extractor.open(source)) return@withContext null
-        val track = extractor.videoTrackIndex() ?: return@withContext null
-        extractor.selectTrack(track)
-        extractor.seekTo(cut.inWholeMicroseconds, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
+    return source.readExtractor {
+      val track = videoTrackIndex() ?: return@readExtractor null
+      selectTrack(track)
+      seekTo(cut.inWholeMicroseconds, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
 
-        val sampleTime = extractor.sampleTime
-        if (sampleTime < 0) return@withContext null
+      val sampleTime = sampleTime
+      if (sampleTime < 0) return@readExtractor null
 
-        val opening = sampleTime.microseconds
-        opening.takeIf { it <= cut }
-      } catch (unreadable: IOException) {
-        null
-      } catch (cancelled: CancellationException) {
-        throw cancelled
-      } catch (unopened: RuntimeException) {
-        null
-      } finally {
-        extractor.release()
-      }
+      val opening = sampleTime.microseconds
+      opening.takeIf { it <= cut }
     }
   }
 

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.isJsForeignFailure
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
@@ -21,6 +22,7 @@ internal class BrowserSeeks(
   private val loopRange: () -> TimeRange?,
   private val isWrapSeek: () -> Boolean,
   private val readSyncSample: suspend (preview: BrowserPreview, position: Duration) -> Duration,
+  private val onBroken: (Throwable) -> Unit,
 ) {
   private var serial = 0
 
@@ -91,6 +93,7 @@ internal class BrowserSeeks(
           } catch (
             @Suppress("TooGenericExceptionCaught") broken: Throwable,
           ) {
+            if (!broken.isJsForeignFailure()) onBroken(broken)
             null
           }
         if (seek != serial) {

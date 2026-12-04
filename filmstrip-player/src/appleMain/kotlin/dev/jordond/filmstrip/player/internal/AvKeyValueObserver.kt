@@ -22,6 +22,7 @@ import platform.objc.sel_registerName
 
 @OptIn(ExperimentalForeignApi::class)
 internal class AvKeyValueObserver(
+  private val boundary: AvCallbackBoundary,
   private val onChanged: () -> Unit,
 ) : NSObject() {
   private var player: AVPlayer? = null
@@ -76,7 +77,7 @@ internal class AvKeyValueObserver(
   }
 
   internal fun changed() {
-    insideObjcFrame(onChanged)
+    boundary.guard(onChanged)
   }
 }
 

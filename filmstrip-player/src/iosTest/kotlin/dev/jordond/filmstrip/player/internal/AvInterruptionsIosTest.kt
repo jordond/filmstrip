@@ -38,7 +38,7 @@ class AvInterruptionsIosTest {
   fun `nothing is heard once disposed and disposing again is harmless`() {
     val player = AVPlayer()
     var interrupted = 0
-    val interruptions = AvInterruptions(player) { interrupted++ }
+    val interruptions = AvInterruptions(player, AvCallbackBoundary { }) { interrupted++ }
 
     interruptions.dispose()
     interruptions.dispose()
@@ -50,18 +50,20 @@ class AvInterruptionsIosTest {
   }
 
   @Test
-  fun `a handler that throws never reaches the system`() {
-    val interruptions = AvInterruptions(AVPlayer()) { error("the engine's handler failed") }
+  fun `a handler that throws reports it to the boundary instead of the system`() {
+    val broken = mutableListOf<Throwable>()
+    val interruptions = AvInterruptions(AVPlayer(), AvCallbackBoundary { broken += it }) { error(HANDLER_FAILED) }
 
     stageAudioFocusLost()
 
+    broken.single().message shouldBe HANDLER_FAILED
     interruptions.dispose()
   }
 
   private fun heardAfter(post: (AVPlayer) -> Unit): Int {
     val player = AVPlayer()
     var interrupted = 0
-    val interruptions = AvInterruptions(player) { interrupted++ }
+    val interruptions = AvInterruptions(player, AvCallbackBoundary { }) { interrupted++ }
     post(player)
     interruptions.dispose()
     return interrupted
@@ -81,5 +83,9 @@ class AvInterruptionsIosTest {
       key = AVAudioSessionRouteChangeReasonKey,
       code = AVAudioSessionRouteChangeReasonOldDeviceUnavailable,
     )
+  }
+
+  private companion object {
+    const val HANDLER_FAILED = "the engine's handler failed"
   }
 }

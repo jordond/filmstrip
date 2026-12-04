@@ -31,6 +31,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -91,17 +92,18 @@ class FfmpegThumbnailSourceMediaTest {
   @Test
   fun `a lowering that throws is answered as a failure`(): Unit =
     runBlocking {
+      val thrown = IllegalStateException("the resolver broke")
       val throwing =
         CONTRACT_COMPONENTS
           .newBuilder()
-          .addEffectResolver(EffectResolver { _, _, _ -> error("the resolver broke") })
+          .addEffectResolver(EffectResolver { _, _, _ -> throw thrown })
           .build()
       val graded = jvmFixtureComposition().withEffects(listOf(Brightness(0.2f)))
 
       val result = render(request(graded), FfmpegThumbnailPlanner(throwing))
 
       val error = result.shouldBeInstanceOf<FrameResult.Failure>().error
-      error.shouldBeInstanceOf<FilmstripError.Underlying>().message shouldBe "the resolver broke"
+      error.shouldBeInstanceOf<FilmstripError.Underlying>().message shouldStartWith thrown.toString()
     }
 
   @Test

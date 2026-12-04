@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.FrameRate
@@ -302,9 +303,10 @@ class PlannedPlayerEngineTest {
 
   @Test
   fun `a plan that throws is refused rather than left waiting`() {
-    planner.answer = { error(BROKEN) }
+    val thrown = IllegalStateException(BROKEN)
+    planner.answer = { throw thrown }
 
-    val expected = PlaybackError.Underlying(null, BROKEN)
+    val expected = PlaybackError.Underlying(null, thrown.failureDetail())
     load(EDIT) shouldBe listOf(SetCompositionResult.Failure(expected))
 
     engine.failures shouldBe listOf(expected)

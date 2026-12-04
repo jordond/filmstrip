@@ -6,15 +6,11 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
-import dev.jordond.filmstrip.media3.internal.bounds.open
+import dev.jordond.filmstrip.media3.internal.bounds.readExtractor
 import dev.jordond.filmstrip.media3.internal.bounds.videoTrackIndex
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
-import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
@@ -34,29 +30,17 @@ private suspend fun videoTrackEndOf(
 ): Duration? {
   if (source.heldFor != null) return null
 
-  return withContext(Dispatchers.IO) {
-    val extractor = MediaExtractorCompat()
-    try {
-      if (!extractor.open(source)) return@withContext null
-      val track = extractor.videoTrackIndex() ?: return@withContext null
-      val format = extractor.getTrackFormat(track)
-      val declared = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
-      if (declared > copyEnd.inWholeMicroseconds) return@withContext null
-      extractor.selectTrack(track)
+  return source.readExtractor {
+    val track = videoTrackIndex() ?: return@readExtractor null
+    val format = getTrackFormat(track)
+    val declared = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
+    if (declared > copyEnd.inWholeMicroseconds) return@readExtractor null
+    selectTrack(track)
 
-      var times = extractor.sampleTimesFrom(Long.MAX_VALUE)
-      val opensOn = times.minOrNull() ?: return@withContext null
-      if (times.size < 2 && opensOn > 0) times = extractor.sampleTimesFrom(opensOn - 1)
-      trackEndOf(declared, times)?.microseconds
-    } catch (unreadable: IOException) {
-      null
-    } catch (cancelled: CancellationException) {
-      throw cancelled
-    } catch (unopened: RuntimeException) {
-      null
-    } finally {
-      extractor.release()
-    }
+    var times = sampleTimesFrom(Long.MAX_VALUE)
+    val opensOn = times.minOrNull() ?: return@readExtractor null
+    if (times.size < 2 && opensOn > 0) times = sampleTimesFrom(opensOn - 1)
+    trackEndOf(declared, times)?.microseconds
   }
 }
 

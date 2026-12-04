@@ -16,17 +16,18 @@ import platform.Foundation.NSNumber
 
 internal actual class AvInterruptions actual constructor(
   player: AVPlayer,
+  boundary: AvCallbackBoundary,
   onInterrupted: () -> Unit,
 ) {
   private val observers =
     listOf(
-      AvNotificationObserver(AVAudioSessionInterruptionNotification, null) { notification ->
+      AvNotificationObserver(AVAudioSessionInterruptionNotification, null, boundary) { notification ->
         if (notification.interruptionBegan()) onInterrupted()
       },
-      AvNotificationObserver(AVAudioSessionRouteChangeNotification, null) { notification ->
+      AvNotificationObserver(AVAudioSessionRouteChangeNotification, null, boundary) { notification ->
         if (notification.lostItsOutput()) onInterrupted()
       },
-      AvNotificationObserver(AVPlayerRateDidChangeNotification, player) { notification ->
+      AvNotificationObserver(AVPlayerRateDidChangeNotification, player, boundary) { notification ->
         if (isExternalRateChange(notification.rateChangeReason())) onInterrupted()
       },
     )

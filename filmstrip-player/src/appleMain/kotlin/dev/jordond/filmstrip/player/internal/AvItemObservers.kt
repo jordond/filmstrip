@@ -23,13 +23,14 @@ import platform.Foundation.NSUnderlyingErrorKey
 internal class AvItemObservers(
   private val scope: CoroutineScope,
   private val player: AVPlayer,
+  private val boundary: AvCallbackBoundary,
   onChanged: () -> Unit,
   private val onReachedEnd: () -> Unit,
   private val onFailedToPlayToEnd: (AVPlayerItem, NSError?) -> Unit,
   private val onStalled: () -> Unit,
   private val onFirstFrame: () -> Unit,
 ) {
-  private val observer = AvKeyValueObserver { scope.launch { onChanged() } }
+  private val observer = AvKeyValueObserver(boundary) { scope.launch { onChanged() } }
   private var notifications: List<AvNotificationObserver> = emptyList()
   private var layerReady = false
   private var firstFrameEmitted = false
@@ -47,12 +48,20 @@ internal class AvItemObservers(
     observer.observeItem(item)
     notifications =
       listOf(
-        AvNotificationObserver(AVPlayerItemDidPlayToEndTimeNotification, item) { scope.launch { onReachedEnd() } },
-        AvNotificationObserver(AVPlayerItemFailedToPlayToEndTimeNotification, item) { notification ->
+        AvNotificationObserver(
+          AVPlayerItemDidPlayToEndTimeNotification,
+          item,
+          boundary,
+        ) { scope.launch { onReachedEnd() } },
+        AvNotificationObserver(AVPlayerItemFailedToPlayToEndTimeNotification, item, boundary) { notification ->
           val reason = notification.userInfo?.get(AVPlayerItemFailedToPlayToEndTimeErrorKey) as? NSError
           scope.launch { onFailedToPlayToEnd(item, reason) }
         },
-        AvNotificationObserver(AVPlayerItemPlaybackStalledNotification, item) { scope.launch { onStalled() } },
+        AvNotificationObserver(
+          AVPlayerItemPlaybackStalledNotification,
+          item,
+          boundary,
+        ) { scope.launch { onStalled() } },
       )
   }
 

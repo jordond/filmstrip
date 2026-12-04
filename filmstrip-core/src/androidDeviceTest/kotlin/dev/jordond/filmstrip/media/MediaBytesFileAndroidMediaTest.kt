@@ -66,6 +66,25 @@ class MediaBytesFileAndroidMediaTest {
   }
 
   @Test
+  fun oneEntryThatCannotBeRemovedLeavesTheRestOfTheSweepRunning() {
+    val parent = File(root, "filmstrip-media-bytes")
+    val stuck = File(parent, (Int.MAX_VALUE - 1).toString()).also { it.mkdirs() }
+    val held = File(stuck, "left.mp4").also { it.writeBytes(BYTES) }
+    val other = File(parent, (Int.MAX_VALUE - 2).toString()).also { it.mkdirs() }
+    File(other, "left.mp4").writeBytes(BYTES)
+    stuck.setWritable(false, false) shouldBe true
+
+    try {
+      MediaBytesFile.fileFor(root.path, BYTES, "mp4")
+
+      other.exists() shouldBe false
+      held.exists() shouldBe true
+    } finally {
+      stuck.setWritable(true, true)
+    }
+  }
+
+  @Test
   fun aLinkAtTheFilesNameIsReplacedRatherThanReadThrough() {
     val file = File(MediaBytesFile.fileFor(root.path, BYTES, "mp4"))
     val planted = File(root, "planted.mp4").also { it.writeBytes(BYTES.reversedArray()) }
