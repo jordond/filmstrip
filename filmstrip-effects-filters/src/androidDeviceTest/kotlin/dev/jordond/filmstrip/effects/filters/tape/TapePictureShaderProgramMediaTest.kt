@@ -166,6 +166,49 @@ class TapePictureShaderProgramMediaTest {
   }
 
   @Test
+  fun snowOverTheWholeFrameLandsOnTheSignalAtHalfAndAtWhole() {
+    listOf(HALF_SNOW, WHOLE_SNOW).forEach { look ->
+      TapePictureParams.of(look).snow shouldBe look.snow.toDouble()
+      val frame = draw(look, seconds = SECONDS, width = WIDTH, height = HEIGHT)
+      withClue("snow ${look.snow}") {
+        (READ_ROWS + 0).forEach { y -> assertRowMatches(frame, look, y, HEIGHT) }
+      }
+    }
+  }
+
+  @Test
+  fun aBandSnowsHarderThanTheFramesSnowAndTheFrameSnowsPastIt() {
+    val params = TapePictureParams.of(SNOW_UNDER_BAND)
+    val tick = TapePictureSignal.tickAt(SECONDS)
+    val weights =
+      (0 until HEIGHT).map { y ->
+        TapePictureSignal
+          .snowAt(SNOW_UNDER_BAND.seed, tick, TapePictureSignal.virtualRow(y, HEIGHT), 0.5, params)
+          .weight
+      }
+    val frame = draw(SNOW_UNDER_BAND, seconds = SECONDS, width = WIDTH, height = HEIGHT)
+
+    weights.max() shouldBeGreaterThan SNOW_UNDER_BAND.snow * 2.0
+    weights.min() shouldBe params.snow
+    (0 until HEIGHT step HEIGHT / 24).forEach { y -> assertRowMatches(frame, SNOW_UNDER_BAND, y, HEIGHT) }
+  }
+
+  @Test
+  fun snowThatSettlesOutReadsTheSignalAtTheStartTheMiddleAndTheEndOfItsSettle() {
+    val slot = TimeRange(OPENS.seconds, 60.seconds)
+    val snows =
+      SNOW_SETTLE_READS.map { seconds ->
+        val frame = draw(SNOW_SETTLING, seconds = seconds, width = WIDTH, height = HEIGHT, span = slot)
+        READ_ROWS.forEach { y -> assertRowMatches(frame, SNOW_SETTLING, y, HEIGHT, seconds = seconds, span = slot) }
+        TapePictureFrame.of(SNOW_SETTLING, seconds, slot, null).params.snow
+      }
+
+    snows[0] shouldBe 1.0
+    snows[1] shouldBe (0.5 plusOrMinus 0.01)
+    snows[2] shouldBe 0.0
+  }
+
+  @Test
   fun aSmallerFrameDrawsTheSameSnowAtItsOwnVirtualRows() {
     val height = HEIGHT / 3
     val frame = draw(SNOWY, seconds = SECONDS, width = WIDTH, height = height)
@@ -433,5 +476,11 @@ class TapePictureShaderProgramMediaTest {
     const val EXACT_ROW_STEP = 9
     val EDGE_LEFT = floatArrayOf(0.75f, 0.5f, 0.25f)
     val EDGE_RIGHT = floatArrayOf(0.25f, 0.5f, 0.75f)
+    val HALF_SNOW = Vhs(tracking = Tracking.Off, snow = 0.5f)
+    val WHOLE_SNOW = Vhs(tracking = Tracking.Off, snow = 1f)
+    val SNOW_UNDER_BAND = Vhs(tracking = Tracking.Rolling(1.seconds, height = 0.3f, snow = 0.9f), snow = 0.3f)
+    val SNOW_SETTLING =
+      Vhs(intensity = 0f, tracking = Tracking.Off, settle = TapeSettle(1f, 4.seconds, Easing.Linear), snow = 1f)
+    val SNOW_SETTLE_READS = listOf(OPENS, OPENS + 2.0, OPENS + 5.0)
   }
 }

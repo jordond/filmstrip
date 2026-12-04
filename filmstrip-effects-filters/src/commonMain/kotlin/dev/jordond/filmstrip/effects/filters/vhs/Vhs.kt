@@ -25,6 +25,10 @@ import kotlin.time.Duration
  * deck locks onto a recording. The look at any frame is the look at the strength it has then. A settle counts from
  * where a frame sits in its run, so on a track it starts again on every clip, and on a looping track on every lap.
  *
+ * A [snow] fills the whole frame with the streaked noise a tracking band draws, and drops its colour by the same
+ * amount, the way a deck shows before it finds a recording. It follows the look's strength like every other figure, so
+ * a [settle] from `1f` to an intensity of `0f` eases it out.
+ *
  * The effect runs over the fill and under any overlay at the same scope, so a caption added next to it stays clean. A
  * clip overlay under a composition [Vhs] is part of the clip's frame by then, and is burned in with it.
  *
@@ -42,7 +46,9 @@ import kotlin.time.Duration
  * @property clock What the pattern moves with in a preview. An export draws the same tape for either.
  * @property settle How the look eases to its intensity from another strength, or null when it keeps one strength
  * throughout.
- * @throws IllegalArgumentException when [intensity] is outside `0f..1f`.
+ * @property snow How far the whole frame mixes toward snow at full strength, from `0f` which keeps the picture to `1f`.
+ * A tracking band snows by the larger of this and its own [Tracking] snow.
+ * @throws IllegalArgumentException when [intensity] or [snow] is outside `0f..1f`.
  */
 @Poko
 public class Vhs(
@@ -52,9 +58,11 @@ public class Vhs(
   override val tracking: Tracking = Tracking.Events(),
   override val clock: TapeClock = TapeClock.Composition,
   override val settle: TapeSettle? = null,
+  public val snow: Float = 0f,
 ) : TapeLook {
   init {
     require(intensity in 0f..1f) { "A VHS intensity has to be within 0 to 1, not $intensity." }
+    require(snow in 0f..1f) { "A VHS snow has to be within 0 to 1, not $snow." }
   }
 
   override val id: EffectId get() = ID
@@ -73,7 +81,7 @@ public class Vhs(
   override fun pictureParams(
     level: Double,
     scopeStart: Duration?,
-  ): TapePictureParams = TapePictureParams.at(level, tape.pictureStock, this, scopeStart)
+  ): TapePictureParams = TapePictureParams.at(level, tape.pictureStock, this, scopeStart, snow)
 
   public companion object {
     /**

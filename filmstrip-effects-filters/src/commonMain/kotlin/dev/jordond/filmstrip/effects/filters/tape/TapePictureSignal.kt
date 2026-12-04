@@ -248,7 +248,7 @@ public object TapePictureSignal {
    * The snow the tracking band lays over [x] on [row] at [tick].
    *
    * The value is a streak of black and white along the row, and the weight is how far the picture mixes toward it,
-   * [TapePictureParams.trackingSnow] times the band's weight on the row.
+   * which [snowWeight] gives for the band's weight on the row.
    */
   public fun snowAt(
     seed: Int,
@@ -257,6 +257,17 @@ public object TapePictureSignal {
     x: Double,
     params: TapePictureParams,
   ): Snow = snowOver(trackingWeight(seed, tick, row, params), seed, tick, row, x, params)
+
+  /**
+   * How far a row the tracking band covers by [band] mixes toward snow, from 0 to 1.
+   *
+   * It is [TapePictureParams.trackingSnow] times [band], or [TapePictureParams.snow] where that is larger, so a look
+   * that snows the whole frame still lets a band snow harder.
+   */
+  public fun snowWeight(
+    band: Double,
+    params: TapePictureParams,
+  ): Double = max(params.trackingSnow * band, params.snow)
 
   /**
    * The luma of the snow at [x] on [row] at [tick], from 0 for black to 1 for white, whether or not a band covers it.
@@ -428,7 +439,7 @@ public object TapePictureSignal {
     row: Int,
     x: Double,
     params: TapePictureParams,
-  ): Snow = Snow(snowValue(seed, tick, row, x), params.trackingSnow * band)
+  ): Snow = Snow(snowValue(seed, tick, row, x), snowWeight(band, params))
 
   private fun pixelCover(edge: Double): Double = (edge + 0.5).coerceIn(0.0, 1.0)
 
@@ -484,7 +495,7 @@ public class TrackingBand(
 )
 
 /**
- * The snow at one point of a tracking band.
+ * The snow at one point of the frame.
  *
  * @property value The snow's luma, from 0 for black to 1 for white.
  * @property weight How far the picture mixes toward [value], from 0 to 1. Chroma falls by the same amount.

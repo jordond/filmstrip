@@ -121,7 +121,7 @@ internal class TapePictureExpressions(
   fun dropMap(): FilterNode {
     if (figures.moves) return movingDropMap()
     val chromaRow = onEachRow(prelude(), "st(4,${dropEvent()})", "st(7,${band()})")
-    val gain = "(1-${params.trackingChromaLoss}*ld(7))*(1-${params.trackingSnow}*ld(7))*(1-(${dropout()}))"
+    val gain = "(1-${params.trackingChromaLoss}*ld(7))*(1-${figures.snowWeight(ROW_LEVEL, "ld(7)")})*(1-(${dropout()}))"
     return FilterNode(
       "geq",
       "lum" to "${onEachRow(prelude(), "st(4,${dropEvent()})")};0.5+$FULL_SCALE*(${dropout()})",
@@ -141,7 +141,7 @@ internal class TapePictureExpressions(
         prelude(),
         roll,
         "st(7,${band(level = level)})",
-        "st(8,${figures.linear(level) { trackingSnow }}*ld(7))",
+        "st(8,${figures.snowWeight(level, "ld(7)")})",
       )
     val gain = "(1-${figures.chromaLoss(level)}*ld(7))*(1-ld(8))*(1-(${dropout("0")}))"
     return FilterNode(
@@ -158,10 +158,10 @@ internal class TapePictureExpressions(
    */
   fun snowMask(): FilterNode {
     val level = if (figures.moves) figures.levelAt("ld(2)") else ROW_LEVEL
-    val snow = figures.linear(level) { trackingSnow }
+    val weight = figures.snowWeight(level, "ld(5)")
     return FilterNode(
       "geq",
-      "lum" to "${onEachRow(prelude(), "st(5,${band(level = level)})")};0.5+$FULL_SCALE*($snow*ld(5))",
+      "lum" to "${onEachRow(prelude(), "st(5,${band(level = level)})")};0.5+$FULL_SCALE*($weight)",
       "cb" to "$MID_SCALE",
       "cr" to "$MID_SCALE",
     )
@@ -180,7 +180,7 @@ internal class TapePictureExpressions(
     val row =
       onEachRow(
         prelude(),
-        "st(5,${figures.linear(level) { trackingSnow }}*(${band(level = level)}))",
+        "st(5,${figures.snowWeight(level, "(${band(level = level)})")})",
         "st(4,${streakPhase(PASS_SNOW)})",
         stateOf(PASS_SNOW, cell),
         *liftOpening.toTypedArray(),

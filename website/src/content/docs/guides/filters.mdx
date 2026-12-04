@@ -33,6 +33,7 @@ same picture. The look is tuned on home camcorder tapes, so it is soft and a lit
 | `tracking`  | The band of mistracked tape, `events()`, `rolling()` or `Tracking.Off`. Defaults to `events()` |
 | `clock`     | `TapeClock.Composition` or `TapeClock.Wall`, what the pattern moves with in a preview         |
 | `settle`    | `settle(from, over, easing)`, starts the look at another strength and eases it to `intensity`  |
+| `snow`      | How far the whole frame mixes toward snow, from `0f` to `1f`. Defaults to `0f`                |
 
 `events(chance)` runs a band now and then, each one drifting down the frame and fading out over four seconds.
 `rolling(period)` runs one band, rolling from top to bottom every `period` for as long as the look is drawn unless it
@@ -58,6 +59,14 @@ on every clip of the track, and on every lap of a looping track. Put a settle th
 on the composition, that holds the first frame.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="vhs-settle" />
+
+`snow` fills the whole frame with the same streaked black and white noise a tracking band draws, and takes the colour
+away by the same amount, the way a deck shows before it finds a recording. It follows the look's strength like every
+other figure, so `snow = 1f` at an `intensity` of `0f` with `settle(from = 1f, over = …)` starts as full snow and eases
+out to the clean picture. A tracking band still runs under it, and a row the band covers snows by the larger of the
+band's `snow` and the look's.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="vhs-snow" />
 
 A rolling band can ease off too. Pass `settle = TrackingSettle(over, easing)` and the band's slide, noise, colour fade
 and snow fall together from full strength at `at` to nothing after `over`, paced by the easing, while the band keeps

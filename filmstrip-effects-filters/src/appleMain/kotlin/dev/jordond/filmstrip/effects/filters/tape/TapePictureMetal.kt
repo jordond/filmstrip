@@ -62,6 +62,7 @@ internal fun tapePictureMetal(): String =
     float trackSnow;
     float dropoutLength;
     float trackChromaLoss;
+    float snow;
   };
 
 $HASH_MSL
@@ -173,7 +174,7 @@ $HASH_MSL
     [[stitchable]] float4 $TAPE_PICTURE_KERNEL(
       sampler frame,
       float4 rect,
-      float3 clock,
+      float4 clock,
       float4 blur,
       float4 shifts,
       float4 noise,
@@ -189,7 +190,7 @@ $HASH_MSL
         noise.x, noise.y, noise.z, noise.w,
         track.x, track.y, track.z, track.w,
         band.x, band.y, band.z, band.w,
-        clock.z
+        clock.z, clock.w
       };
       float2 at = dest.coord();
       float u = (at.x - tape.originX) / tape.width;
@@ -208,7 +209,7 @@ $HASH_MSL
 
       float weight = tapeTracking(tape, row);
       float drop = tapeDropout(tape, row, x);
-      float snowWeight = tape.trackSnow * weight;
+      float snowWeight = max(tape.trackSnow * weight, tape.snow);
       float snow = 0.0f;
       if (snowWeight > 0.0f) {
         snow = clamp(0.5f + ${metal(SNOW_CONTRAST * 0.5)} *
