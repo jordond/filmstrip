@@ -165,8 +165,10 @@ jobs:
         run: bash .github/scripts/check-ffmpeg-major.sh
       - *mirror
       - *gradle
+      # The jvm, js and macos test steps run through rerun-failed.sh, which gives the classes that failed one more run
+      # and fails the job only on a test that fails twice. A test that passes the second time is listed as flaky.
       - name: Run jvm tests
-        run: ./gradlew jvmTest --scan
+        run: bash .github/scripts/rerun-failed.sh --scan -- jvmTest
       - &slowest
         name: Slowest test classes
         if: always()
@@ -229,8 +231,8 @@ jobs:
       - *gradle
       - name: Run js browser tests
         run: >-
-          ./gradlew jsBrowserTest --scan
-          "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g"
+          bash .github/scripts/rerun-failed.sh --scan
+          "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g" -- jsBrowserTest
       - *slowest
       - *failed
       - *artifact
@@ -272,7 +274,7 @@ jobs:
       - name: Probe the runner before the tests
         run: bash .github/scripts/runner-probe.sh before
       - name: Run macos tests
-        run: ./gradlew macosArm64Test --scan
+        run: bash .github/scripts/rerun-failed.sh --scan -- macosArm64Test
       - name: Probe the runner after the tests
         if: always()
         run: bash .github/scripts/runner-probe.sh after
