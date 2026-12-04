@@ -82,9 +82,6 @@ jobs:
             ${{ runner.os }}-konan-
 
       - &mirror
-        # Puts Google's mirror of Maven Central ahead of the repositories each build resolves dependencies from. A
-        # burst of cells resolving at once from Maven Central draws 429s, and Maven Central stays behind it for anything
-        # the mirror lacks.
         name: Use the Maven Central mirror
         run: mkdir -p ~/.gradle/init.d ; cp .github/ci-init.gradle.kts ~/.gradle/init.d/
 
@@ -165,8 +162,6 @@ jobs:
         run: bash .github/scripts/check-ffmpeg-major.sh
       - *mirror
       - *gradle
-      # The jvm, js and macos test steps run through rerun-failed.sh, which gives the classes that failed one more run
-      # and fails the job only on a test that fails twice. A test that passes the second time is listed as flaky.
       - name: Run jvm tests
         run: bash .github/scripts/rerun-failed.sh --scan -- jvmTest
       - &slowest

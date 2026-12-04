@@ -11,13 +11,8 @@ name: Media
 #   macOS  4   ios 3, macos 1
 #   Linux 20   ffmpeg 8 in 5 and ffmpeg 9 in 3, browser 4, android device 4 on each of two API levels
 #
-# Each matrix saves the Gradle cache from its first leg only, the leg whose CACHE_WRITER is true, and every other leg
-# restores it read-only. A save from every leg filled the repository's cache past GitHub's 10 GB, which evicted the
-# bundles the next run needed and sent every cell to Maven Central. A branch run never saves.
-#
 # A new cell or shard has to come out of this budget. Shard counts follow gradle/test-weights.txt, written from a run
-# of this lane, so a shard's share of a cell's weight is close to its hosted time. Each cell replaces that file with
-# the test-weights artifact of the newest nightly when there is one.
+# of this lane, so a shard's share of a cell's weight is close to its hosted time.
 
 on:
   schedule:
@@ -108,9 +103,6 @@ jobs:
         run: bash .github/scripts/check-ffmpeg-major.sh
 
       - &mirror
-        # Puts Google's mirror of Maven Central ahead of the repositories each build resolves dependencies from. A
-        # burst of cells resolving at once from Maven Central draws 429s, and Maven Central stays behind it for anything
-        # the mirror lacks.
         name: Use the Maven Central mirror
         run: mkdir -p ~/.gradle/init.d ; cp .github/ci-init.gradle.kts ~/.gradle/init.d/
 
@@ -121,8 +113,6 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-read-only: ${{ env.CACHE_WRITER != 'true' || github.ref != 'refs/heads/main' }}
 
-      # Shard by the weights the newest nightly wrote from its own results, so a class that grew since the committed
-      # file was written moves to a lighter shard. Any failure to fetch them keeps the committed file.
       - &weights
         name: Use the last nightly's shard weights
         env:
@@ -138,8 +128,6 @@ jobs:
             echo "No nightly shard weights found, the committed file stands."
           fi
 
-      # Every test step but the device one runs through rerun-failed.sh, which gives the classes that failed one more
-      # run and fails the cell only on a test that fails twice. A test that passes the second time is listed as flaky.
       - name: Run tests
         run: >-
           bash .github/scripts/rerun-failed.sh -Pmedia --scan -PtestShard=${{ matrix.shard }}
@@ -450,8 +438,6 @@ jobs:
       - *results
       - *reports
 
-  # The nightly writes the shard weights from its own results, which every cell of the next run starts from. A cell
-  # that kept no results keeps its classes' lines from the committed file.
   weights:
     name: Shard weights
     needs: [ ffmpeg, browser, device, ios, macos ]
