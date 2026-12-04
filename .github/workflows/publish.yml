@@ -84,6 +84,9 @@ jobs:
           java-version: 17
           distribution: temurin
 
+      - name: Use the Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d ; cp .github/ci-init.gradle.kts ~/.gradle/init.d/
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
