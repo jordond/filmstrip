@@ -18,9 +18,15 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.test.OverlayPixels
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
@@ -157,6 +163,40 @@ class BrowserCamcorderMediaTest {
       lit shouldBeGreaterThan 0
     }
 
+  @Test
+  fun aDisplayAboveTheOverlaysShowsOverAnOverlayCoveringTheClip() =
+    runTest {
+      val clip = rampClip()
+      val above = Camcorder(CAMCORDER.elements, aboveOverlays = true)
+
+      val frame = drawn(clipEdit(clip, listOf(above, cover())))
+      val covered = drawn(clipEdit(clip, listOf(cover())))
+
+      assertOnRaster(frame, covered, OSD.rasterAt(READ_TIME, WIDTH, HEIGHT))
+    }
+
+  @Test
+  fun aDisplayBeneathTheOverlaysIsHiddenByAnOverlayCoveringTheClip() =
+    runTest {
+      val clip = rampClip()
+
+      val frame = drawn(clipEdit(clip, listOf(CAMCORDER, cover())))
+      val covered = drawn(clipEdit(clip, listOf(cover())))
+      val raster = OSD.rasterAt(READ_TIME, WIDTH, HEIGHT)
+      var lit = 0
+
+      for (y in 0 until HEIGHT) {
+        for (x in 0 until WIDTH) {
+          if (raster.argbAt(x, y) == CLEAR) continue
+          lit++
+          val read = frame.codesAt(x, y)
+          val expected = covered.codesAt(x, y)
+          withClue("($x, $y)") { (0 until RGB).maxOf { abs(read[it] - expected[it]) } shouldBeLessThan EXACT_CODES }
+        }
+      }
+      lit shouldBeGreaterThan 0
+    }
+
   private fun assertOnRaster(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -232,6 +272,18 @@ class BrowserCamcorderMediaTest {
     effects: List<EffectSpec> = emptyList(),
   ) = Composition(tracks = listOf(Track(listOf(Clip(clip)))), effects = effects, audio = AudioSpec.Remove)
 
+  private fun clipEdit(
+    clip: MediaSource,
+    effects: List<EffectSpec>,
+  ) = Composition(tracks = listOf(Track(listOf(Clip(clip, effects = effects)))), audio = AudioSpec.Remove)
+
+  private fun cover(): ImageOverlay =
+    ImageOverlay(
+      ImageSource.ofBytes(OverlayPixels.pngOf(Size(WIDTH, HEIGHT), COVER_ARGB)),
+      OverlayPosition.Centered(Anchor.Center),
+      scale = 1f,
+    )
+
   private suspend fun rampClip(): MediaSource.Bytes =
     MediaSource.ofOwnedBytes(
       makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
@@ -262,6 +314,7 @@ private val CAMCORDER =
 private val COUNTING =
   Camcorder(listOf(OsdElement.Rec(), OsdElement.Counter(start = 400.milliseconds, withFrames = true)))
 private const val FRAME_RATE = 30
+private const val COVER_ARGB = 0xFF406080.toInt()
 private val OSD = CamcorderOsd(CAMCORDER, FrameRate.of(FRAME_RATE))
 private val SPEC = ExportSpec(videoCodec = VideoCodec.H264)
 private const val WIDTH = 320

@@ -18,13 +18,15 @@ import dev.jordond.filmstrip.effect.EffectStage
  *
  * The effect runs over the fill and under any overlay at the same scope. Declared ahead of a `Vhs`, which is what
  * `vhs { camcorder { } }` does, the display is recorded on the tape and degraded with it. Declared after one, it stays
- * clean, like a VCR's playback display.
+ * clean, like a VCR's playback display. With [aboveOverlays] it runs after every overlay and every look at the same
+ * scope instead, so a label shows over an image overlay that covers the frame.
  *
  * An HDR source tone maps to SDR first. Register the renderer with `filters()` on the builder.
  *
  * @property elements The lines on screen. With none the effect leaves the frame alone.
  * @property recordedAt The date and time the date and clock show at the start of the composition.
  * @property textSize The height of a line of text, as a fraction of the frame height from `0.01f` to `0.2f`.
+ * @property aboveOverlays Whether the display draws over the overlays at the same scope rather than under them.
  * @throws IllegalArgumentException when [textSize] is outside its range.
  */
 @Immutable
@@ -33,6 +35,7 @@ public class Camcorder(
   public val elements: List<OsdElement>,
   public val recordedAt: RecordedAt = DEFAULT_RECORDED_AT,
   public val textSize: Float = DEFAULT_TEXT_SIZE,
+  public val aboveOverlays: Boolean = false,
 ) : EffectSpec {
   init {
     require(textSize in MIN_TEXT_SIZE..MAX_TEXT_SIZE) {
@@ -44,7 +47,7 @@ public class Camcorder(
 
   override val stage: EffectStage get() = EffectStage.Composite
 
-  override val beneathOverlays: Boolean get() = true
+  override val beneathOverlays: Boolean get() = !aboveOverlays
 
   override val requiresSdr: Boolean get() = true
 

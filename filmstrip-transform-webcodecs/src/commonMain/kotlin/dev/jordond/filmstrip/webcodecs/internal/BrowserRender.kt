@@ -65,6 +65,7 @@ internal class BrowserRender(
   val hdrTransfer: HdrTransfer?,
   val compositionOverlays: List<WebGlOverlay>,
   val compositionPasses: List<WebGlPass> = emptyList(),
+  val compositionPassesOverOverlays: List<WebGlPass> = emptyList(),
   val copyVideoPackets: Int? = null,
   val mixAudioEffects: List<ResolvedAudioEffect> = emptyList(),
 ) {
@@ -155,7 +156,8 @@ internal fun browserRenderOf(
     fill = plan.fill,
     hdrTransfer = plan.hdrTransfer,
     compositionOverlays = plan.effectsOverFill.mapNotNull { it.effect.overlay },
-    compositionPasses = plan.effectsOverFill.shaderPasses(),
+    compositionPasses = plan.effectsOverFill.beneathOverlays().shaderPasses(),
+    compositionPassesOverOverlays = plan.effectsOverFill.overOverlays().shaderPasses(),
     copyVideoPackets = plan.copyPrefix?.count,
   )
 }
@@ -180,6 +182,9 @@ private fun renderedClip(
   val onCanvas = resolved.effects.drop(cuts.last() + 1)
   val chain = onCanvas + compositionChain
   val lastOverlay = resolved.effects.indexOfLast { it.effect.overlay != null }
+  val overOverlays = resolved.effects.overOverlays()
+  val clipOverlays = resolved.effects.mapNotNull { it.effect.overlay }
+  val overlaysInStage = overOverlays.shaderPasses().isNotEmpty()
   val canvases =
     resolved.placement.canvases.mapIndexed { index, canvas ->
       ClipCanvas.of(resolved.effects.subList(cuts[index] + 1, cuts[index + 1] + 1).textureMatrix(), canvas, fill)
@@ -187,6 +192,15 @@ private fun renderedClip(
   val clipGrade = resolved.effects.colorMatrix()
   val identity = ColorMatrix.Identity.toColumnMajor4x4()
   val passes = resolved.stagePasses(fill)
+  val beneath =
+    if (overlaysInStage) {
+      resolved.effects
+        .beneathOverlays()
+        .shaderPasses()
+        .size
+    } else {
+      passes.size
+    }
   val stageFrame = resolved.stageFrameOn(outputSize)
   val passStage =
     if (passes.isEmpty()) {
@@ -198,7 +212,10 @@ private fun renderedClip(
         canvases = canvases.map { it.withClearBars() },
         width = stageFrame.width,
         height = stageFrame.height,
-        passes = passes,
+        passes = passes.take(beneath),
+        overlays = if (overlaysInStage) clipOverlays else emptyList(),
+        overlayMatrix = overOverlays.textureMatrix(),
+        passesOverOverlays = passes.drop(beneath),
       )
     }
   return RenderedClip(
@@ -223,7 +240,7 @@ private fun renderedClip(
     compositionColorMatrix = compositionChain.colorMatrix(),
     frames = slots.size,
     heldFrames = heldFrames,
-    overlays = resolved.effects.mapNotNull { it.effect.overlay },
+    overlays = if (overlaysInStage) emptyList() else clipOverlays,
     toneMapFrom = if (toneMaps) resolved.info.video?.hdrTransfer else null,
     passStage = passStage,
     passesUnderFill = compositionChain.shaderPasses(),
@@ -277,30 +294,30 @@ internal fun ResolvedClip.stageFrameOn(outputSize: Size): Size =
     (drawnRect.height * outputSize.height).roundToInt().coerceAtLeast(1),
   )
 
+private fun List<ResolvedEffect>.beneathOverlays(): List<ResolvedEffect> = take(size - overOverlays().size)
+
+private fun List<ResolvedEffect>.overOverlays(): List<ResolvedEffect> {
+  val last = indexOfLast { it.effect.overlay != null }
+  return if (last < 0) emptyList() else drop(last + 1)
+}
+
 private fun List<ResolvedEffect>.shaderPasses(): List<WebGlPass> =
   map {
     it.effect.pass
   }.filter { it.steps.isNotEmpty() }
 
 private fun List<ResolvedEffect>.requireDrawable() {
-  var overlaySeen = false
   for (resolved in this) {
     val pass = resolved.effect.pass
     when {
       resolved.effect.overlay != null -> {
-        overlaySeen = true
+        Unit
       }
       pass.steps.isNotEmpty() -> {
         if (resolved.stage != EffectStage.Spatial && resolved.stage != EffectStage.Composite) {
           throw BrowserExportFailure(
             "Effect ${resolved.specId} draws through its own shader at the ${resolved.stage} stage, and the browser " +
               "runs a shader pass at the Spatial and Composite stages only.",
-          )
-        }
-        if (overlaySeen) {
-          throw BrowserExportFailure(
-            "Effect ${resolved.specId} draws through its own shader after an overlay, and the browser runs a shader " +
-              "pass beneath the overlays of its scope.",
           )
         }
       }

@@ -333,7 +333,13 @@ public class BrowserPreview internal constructor(
   ): T? {
     val pass = compositor()
     pass.clip(slot.clip)
-    pass.draw(sample, slot.outputUs, render.compositionOverlays, render.compositionPasses)
+    pass.draw(
+      sample,
+      slot.outputUs,
+      render.compositionOverlays,
+      render.compositionPasses,
+      render.compositionPassesOverOverlays,
+    )
     return read(pass, slot.writtenUs)
   }
 
@@ -342,7 +348,7 @@ public class BrowserPreview internal constructor(
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
     val pass = compositor()
-    pass.drawFill(outputUs, render.compositionOverlays, render.compositionPasses)
+    pass.drawFill(outputUs, render.compositionOverlays, render.compositionPasses, render.compositionPassesOverOverlays)
     return read(pass, outputUs)
   }
 

@@ -20,10 +20,11 @@ import dev.jordond.filmstrip.effect.WebGlTable
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.AspectRatio
-import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
@@ -261,14 +262,49 @@ class BrowserShaderPassMediaTest {
     }
 
   @Test
-  fun aShaderPassOverAnOverlayThrows() =
+  fun aClipPassOverTheOverlaysRunsOnTheOverlayAndOneBeneathThemDoesNot() =
     runTest {
-      val failure =
-        assertFailsWith<BrowserExportFailure> {
-          lowered(listOf(Clip(source())), listOf(overlay(), ShaderEffect(INVERT, beneath = false)))
-        }
+      val source = source()
+      val effects = listOf(ShaderEffect(INVERT, beneath = false), cover(), ShaderEffect(HALVE))
+      val frame = drawn(listOf(Clip(source, effects = effects)))
 
-      failure.message.orEmpty() shouldContain "after an overlay"
+      val expected = OVERLAY_RGB.map { FULL - it }
+      withClue("the cover read ${frame.at(MIDDLE, MIDDLE)}, inverted and not halved") {
+        frame.at(MIDDLE, MIDDLE).isNear(expected.toRgb(), DRAWN_CODES) shouldBe true
+      }
+    }
+
+  @Test
+  fun aCompositionPassOverTheOverlaysRunsOnTheOverlay() =
+    runTest {
+      val frame = drawn(listOf(Clip(source())), listOf(cover(), ShaderEffect(HALVE, beneath = false)))
+
+      val expected = OVERLAY_RGB.map { it * HALF_GAIN }
+      withClue("the cover read ${frame.at(MIDDLE, MIDDLE)}, halved") {
+        frame.at(MIDDLE, MIDDLE).isNear(expected.toRgb(), DRAWN_CODES) shouldBe true
+      }
+    }
+
+  @Test
+  fun aCompositionPassBeneathTheOverlaysLeavesTheOverlay() =
+    runTest {
+      val frame = drawn(listOf(Clip(source())), listOf(cover(), ShaderEffect(HALVE)))
+
+      frame.at(MIDDLE, MIDDLE).isNear(OVERLAY_RGB.toRgb(), DRAWN_CODES) shouldBe true
+    }
+
+  @Test
+  fun aClipPassOverTheOverlaysReadsTheClipFrameUnderABlurredFill() =
+    runTest {
+      val source = source()
+      val clip = Clip(source, effects = listOf(cover(), ShaderEffect(INVERT, beneath = false)))
+      val square = Crop(AspectRatio.Square, Fit.Contain)
+      val frame = frameOf(Composition(listOf(Track(listOf(clip))), listOf(square), AudioSpec.Remove, Fill.Blur))
+
+      val expected = OVERLAY_RGB.map { FULL - it }
+      withClue("the cover read ${frame.at(MIDDLE, MIDDLE)}, inverted inside the square's quad") {
+        frame.at(MIDDLE, MIDDLE).isNear(expected.toRgb(), DRAWN_CODES) shouldBe true
+      }
     }
 
   @Test
@@ -363,8 +399,12 @@ class BrowserShaderPassMediaTest {
     return Composition(listOf(Track(listOf(Clip(source)))), listOfNotNull(square, under), AudioSpec.Remove, fill)
   }
 
-  private fun overlay(): ImageOverlay =
-    ImageOverlay(ImageSource.ofBytes(OverlayPixels.pngOf(Size(4, 4), OVERLAY_ARGB)), Corner.TopStart)
+  private fun cover(): ImageOverlay =
+    ImageOverlay(
+      ImageSource.ofBytes(OverlayPixels.pngOf(Size(WIDTH, HEIGHT), OVERLAY_ARGB)),
+      OverlayPosition.Centered(Anchor.Center),
+      scale = 1f,
+    )
 
   private fun sizeCodes(
     width: Int,
@@ -465,6 +505,7 @@ private const val HALF_GAIN = 0.5
 private const val MIDDLE = 0.5
 private const val BAR_ROW = 0.05
 private const val OVERLAY_ARGB = 0xFF102030.toInt()
+private val OVERLAY_RGB = listOf(16.0, 32.0, 48.0)
 private const val WIDTH = 64
 private const val HEIGHT = 48
 private const val SIZE_RANGE = 256
