@@ -116,6 +116,20 @@ final object dev.jordond.filmstrip.test/ToneAnalysis { // dev.jordond.filmstrip.
     final fun toMono(kotlin/FloatArray, kotlin/Int): kotlin/FloatArray // dev.jordond.filmstrip.test/ToneAnalysis.toMono|toMono(kotlin.FloatArray;kotlin.Int){}[0]
 }
 
+final object dev.jordond.filmstrip.test/WavTone { // dev.jordond.filmstrip.test/WavTone|null[0]
+    final const val AMPLITUDE // dev.jordond.filmstrip.test/WavTone.AMPLITUDE|{}AMPLITUDE[0]
+        final fun <get-AMPLITUDE>(): kotlin/Float // dev.jordond.filmstrip.test/WavTone.AMPLITUDE.<get-AMPLITUDE>|<get-AMPLITUDE>(){}[0]
+    final const val FREQUENCY_HZ // dev.jordond.filmstrip.test/WavTone.FREQUENCY_HZ|{}FREQUENCY_HZ[0]
+        final fun <get-FREQUENCY_HZ>(): kotlin/Int // dev.jordond.filmstrip.test/WavTone.FREQUENCY_HZ.<get-FREQUENCY_HZ>|<get-FREQUENCY_HZ>(){}[0]
+    final const val SAMPLE_RATE // dev.jordond.filmstrip.test/WavTone.SAMPLE_RATE|{}SAMPLE_RATE[0]
+        final fun <get-SAMPLE_RATE>(): kotlin/Int // dev.jordond.filmstrip.test/WavTone.SAMPLE_RATE.<get-SAMPLE_RATE>|<get-SAMPLE_RATE>(){}[0]
+
+    final val LENGTH // dev.jordond.filmstrip.test/WavTone.LENGTH|{}LENGTH[0]
+        final fun <get-LENGTH>(): kotlin.time/Duration // dev.jordond.filmstrip.test/WavTone.LENGTH.<get-LENGTH>|<get-LENGTH>(){}[0]
+
+    final fun bytes(kotlin/Int = ..., kotlin.time/Duration = ..., kotlin/Float = ..., kotlin/Int = ...): kotlin/ByteArray // dev.jordond.filmstrip.test/WavTone.bytes|bytes(kotlin.Int;kotlin.time.Duration;kotlin.Float;kotlin.Int){}[0]
+}
+
 final const val dev.jordond.filmstrip.test/DEFAULT_MIN_PSNR_DB // dev.jordond.filmstrip.test/DEFAULT_MIN_PSNR_DB|{}DEFAULT_MIN_PSNR_DB[0]
     final fun <get-DEFAULT_MIN_PSNR_DB>(): kotlin/Double // dev.jordond.filmstrip.test/DEFAULT_MIN_PSNR_DB.<get-DEFAULT_MIN_PSNR_DB>|<get-DEFAULT_MIN_PSNR_DB>(){}[0]
 final const val dev.jordond.filmstrip.test/DEFAULT_MIN_SSIM // dev.jordond.filmstrip.test/DEFAULT_MIN_SSIM|{}DEFAULT_MIN_SSIM[0]

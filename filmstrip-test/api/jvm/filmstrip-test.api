@@ -98,3 +98,13 @@ public final class dev/jordond/filmstrip/test/ToneAnalysis {
 	public final fun toMono ([FI)[F
 }
 
+public final class dev/jordond/filmstrip/test/WavTone {
+	public static final field AMPLITUDE F
+	public static final field FREQUENCY_HZ I
+	public static final field INSTANCE Ldev/jordond/filmstrip/test/WavTone;
+	public static final field SAMPLE_RATE I
+	public final fun bytes-dWUq8MI (IJFI)[B
+	public static synthetic fun bytes-dWUq8MI$default (Ldev/jordond/filmstrip/test/WavTone;IJFIILjava/lang/Object;)[B
+	public final fun getLENGTH-UwyO8pc ()J
+}
+
