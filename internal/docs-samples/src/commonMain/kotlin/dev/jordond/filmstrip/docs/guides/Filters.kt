@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.docs.guides
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
@@ -27,9 +28,11 @@ import dev.jordond.filmstrip.effects.filters.pixel.pixel
 import dev.jordond.filmstrip.effects.filters.tape.Wobble
 import dev.jordond.filmstrip.effects.filters.tape.tapeAudio
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
+import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.TrackingSettle
 import dev.jordond.filmstrip.effects.filters.vhs.vhs
 import dev.jordond.filmstrip.media.MediaSource
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 internal fun pixelLook(): Composition {
@@ -207,6 +210,29 @@ internal fun settlingVhsLook(): Composition {
           }
         }
       }
+    }
+  // endregion
+  return composition
+}
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun snowyVhsLead(): Composition {
+  // region vhs-snow
+  val composition =
+    compositionOf {
+      solid(0xFF1E3A5F.toInt(), duration = 1600.milliseconds)
+      solid(0xFF1E3A5F.toInt(), duration = 400.milliseconds) {
+        effects {
+          vhs {
+            // Snow over the whole frame on the first frame, gone by the clip's last.
+            intensity = 0f
+            snow = 1f
+            tracking = Tracking.Off
+            settle(from = 1f, over = 400.milliseconds)
+          }
+        }
+      }
+      clip(MediaSource.of("/path/to/home-movie.mp4"))
     }
   // endregion
   return composition

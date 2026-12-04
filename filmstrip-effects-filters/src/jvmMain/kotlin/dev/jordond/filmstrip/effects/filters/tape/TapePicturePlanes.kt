@@ -66,7 +66,7 @@ internal class TapePicturePlanes(
       for (y in 0 until chromaHeight) {
         val row = TapePictureSignal.virtualRow(y, chromaHeight)
         val band = TapePictureSignal.trackingWeight(seed, tick, row, params)
-        val kept = (1.0 - params.trackingChromaLoss * band) * (1.0 - params.trackingSnow * band)
+        val kept = (1.0 - params.trackingChromaLoss * band) * (1.0 - TapePictureSignal.snowWeight(band, params))
         for (x in chromaAcross) {
           val gain = kept * (1.0 - TapePictureSignal.dropout(seed, tick, row, x, params))
           frame[at++] = (ROUNDING + FULL_SCALE * gain).toInt().toByte()
@@ -92,7 +92,7 @@ internal class TapePicturePlanes(
     val frame = ByteArray(wide * height + 2 * ((wide + 1) / 2) * chromaHeight)
     for (y in 0 until height) {
       val row = TapePictureSignal.virtualRow(y, height)
-      val weight = params.trackingSnow * TapePictureSignal.trackingWeight(seed, tick, row, params)
+      val weight = TapePictureSignal.snowWeight(TapePictureSignal.trackingWeight(seed, tick, row, params), params)
       val at = y * wide
       if (weight > 0.0) {
         lumaAcross.forEachIndexed { column, x ->

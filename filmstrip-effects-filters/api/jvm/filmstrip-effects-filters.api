@@ -853,8 +853,8 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs : dev/jordond/f
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/vhs/Vhs$Companion;
 	public static final field DEFAULT_SEED I
 	public fun <init> ()V
-	public fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;)V
-	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;F)V
+	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBeneathOverlays ()Z
 	public fun getClock ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;
@@ -865,6 +865,7 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs : dev/jordond/f
 	public fun getScope ()Ldev/jordond/filmstrip/effect/EffectScope;
 	public fun getSeed ()I
 	public fun getSettle ()Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;
+	public final fun getSnow ()F
 	public fun getStage ()Ldev/jordond/filmstrip/effect/EffectStage;
 	public final fun getTape ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;
 	public fun getTracking ()Ldev/jordond/filmstrip/effects/filters/vhs/Tracking;
@@ -879,7 +880,9 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs$Companion {
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/VhsBuilder : dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder {
 	public synthetic fun build$filmstrip_root_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
+	public final fun getSnow ()F
 	public final fun getTape ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;
+	public final fun setSnow (F)V
 	public final fun setTape (Ldev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;)V
 }
 

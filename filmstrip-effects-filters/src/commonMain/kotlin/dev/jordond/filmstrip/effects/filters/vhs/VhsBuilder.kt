@@ -27,12 +27,14 @@ public fun EffectsBuilder.vhs(block: VhsBuilder.() -> Unit = {}): EffectsBuilder
  * Describes a [Vhs]. Every value starts at the one [Vhs] uses unless it is given one.
  *
  * @property tape The tape speed, which sets how soft the picture is.
+ * @property snow How far the whole frame mixes toward snow at full strength, from `0f` which keeps the picture to `1f`.
  */
 @FilmstripDsl
 public class VhsBuilder internal constructor() : TapeLookBuilder("vhs") {
   public var tape: TapeSpeed = TapeSpeed.EP
+  public var snow: Float = 0f
 
-  override fun build(): Vhs = Vhs(intensity, tape, seed, tracking, clock, settle)
+  override fun build(): Vhs = Vhs(intensity, tape, seed, tracking, clock, settle, snow)
 }
 
 /**
