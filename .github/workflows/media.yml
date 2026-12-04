@@ -207,7 +207,8 @@ jobs:
   # These cells report and do not gate. The hosted emulator fails tests that pass on a phone and on the local AVD, and
   # it was the only red in 17 of the 32 red runs between 2026-11-11 and 2026-11-28. A red cell still shows red and
   # keeps its artifacts, and the run and a release go on without it. Android is checked before a release on the local
-  # device lane.
+  # device lane. A hung emulator hits the test step's timeout, which fails the cell. A job timeout would cancel it
+  # instead, and a cancelled cell stops a release.
   device:
     name: "Test android device ${{ matrix.suite }} ${{ matrix.shard }} api${{ matrix.api }}"
     runs-on: ubuntu-latest
@@ -253,6 +254,7 @@ jobs:
           EOF
 
       - name: Run device tests
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api }}
