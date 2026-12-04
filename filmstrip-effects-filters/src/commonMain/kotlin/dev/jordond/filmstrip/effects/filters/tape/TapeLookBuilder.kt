@@ -35,11 +35,17 @@ public abstract class TapeLookBuilder internal constructor(
   /**
    * Records a [Camcorder] display described by [block] on the tape, so the look degrades it with the picture.
    *
-   * @throws IllegalArgumentException when this look already records a camcorder.
+   * @throws IllegalArgumentException when this look already records a camcorder, or [block] draws it above the
+   * overlays.
    */
   public fun camcorder(block: CamcorderBuilder.() -> Unit) {
     require(camcorder == null) { "A $format records one camcorder, and this $format already has one." }
-    camcorder = CamcorderBuilder().apply(block).build()
+    val built = CamcorderBuilder().apply(block).build()
+    require(!built.aboveOverlays) {
+      "A camcorder recorded on a $format runs ahead of it, so it cannot draw above the overlays. Declare it after " +
+        "the $format with aboveOverlays = true instead."
+    }
+    camcorder = built
   }
 
   /**

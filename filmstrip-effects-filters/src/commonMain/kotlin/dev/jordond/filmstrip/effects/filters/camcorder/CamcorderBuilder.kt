@@ -28,11 +28,14 @@ public fun EffectsBuilder.camcorder(block: CamcorderBuilder.() -> Unit): Effects
  *
  * @property recordedAt The date and time the date and clock start at. [date] sets it too.
  * @property textSize The height of a line of text, as a fraction of the frame height.
+ * @property aboveOverlays Whether the display draws over the overlays at the same scope, as [Camcorder.aboveOverlays]
+ * does.
  */
 @FilmstripDsl
 public class CamcorderBuilder internal constructor() {
   public var recordedAt: RecordedAt = Camcorder.DEFAULT_RECORDED_AT
   public var textSize: Float = Camcorder.DEFAULT_TEXT_SIZE
+  public var aboveOverlays: Boolean = false
   private val elements = mutableListOf<OsdElement>()
 
   /**
@@ -137,5 +140,5 @@ public class CamcorderBuilder internal constructor() {
     elements += OsdElement.Stamp(corner)
   }
 
-  internal fun build(): Camcorder = Camcorder(elements.toList(), recordedAt, textSize)
+  internal fun build(): Camcorder = Camcorder(elements.toList(), recordedAt, textSize, aboveOverlays)
 }

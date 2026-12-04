@@ -6,9 +6,14 @@ import dev.jordond.filmstrip.effect.canonicalOrder
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.filters.vhs.vhs
+import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayPosition
+import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.media.ImageSource
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
@@ -24,6 +29,37 @@ class CamcorderTest {
     camcorder.stage shouldBe EffectStage.Composite
     camcorder.beneathOverlays shouldBe true
     camcorder.requiresSdr shouldBe true
+  }
+
+  @Test
+  fun `above overlays it runs after every overlay and look in its scope`() {
+    val above = Camcorder(listOf(OsdElement.Label("CH 03", OsdCorner.TopRight)), aboveOverlays = true)
+    val bars = ImageOverlay(ImageSource.ofBytes(byteArrayOf(1)), OverlayPosition.At(Anchor.Center))
+
+    above.beneathOverlays shouldBe false
+    canonicalOrder(listOf(above, bars, Vhs())) shouldContainExactly listOf(Vhs(), bars, above)
+  }
+
+  @Test
+  fun `by default it runs ahead of the overlays in its scope`() {
+    val camcorder = Camcorder(listOf(OsdElement.Rec()))
+    val bars = ImageOverlay(ImageSource.ofBytes(byteArrayOf(1)), OverlayPosition.At(Anchor.Center))
+
+    canonicalOrder(listOf(bars, camcorder)) shouldContainExactly listOf(camcorder, bars)
+  }
+
+  @Test
+  fun `the builder puts the display above the overlays`() {
+    val effects = effectsOf { camcorder { aboveOverlays = true } }
+
+    effects.single().shouldBeInstanceOf<Camcorder>().aboveOverlays shouldBe true
+  }
+
+  @Test
+  fun `a camcorder recorded on a tape refuses to draw above the overlays`() {
+    val error = shouldThrow<IllegalArgumentException> { effectsOf { vhs { camcorder { aboveOverlays = true } } } }
+
+    error.message.orEmpty() shouldContain "above"
   }
 
   @Test
