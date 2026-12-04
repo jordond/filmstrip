@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="jsBrowserTest.io.filmstrip.web.BrowserSeekMediaTest" tests="1" skipped="0" failures="1" errors="0" timestamp="2026-12-04T10:00:00" hostname="localhost" time="0.0">
+  <testcase name="seeksExactly[js, browser, ChromeHeadless158.0.0.0, Linux0.0.0]" classname="jsBrowserTest.io.filmstrip.web.BrowserSeekMediaTest" time="0.0">
+    <failure message="AssertionError: Seek landed at 0.966" type="AssertionError">AssertionError: Seek landed at 0.966</failure>
+  </testcase>
+</testsuite>
