@@ -181,7 +181,7 @@ class FfmpegPictureDecoderMediaTest {
 
     val refused = decoder.decode(ImageSource.ofBytes(PICTURE)).shouldBeInstanceOf<OverlayPictureRead.Refused>()
 
-    refused.reason shouldBe DISK_FULL
+    refused.reason shouldBe IOException(DISK_FULL).toString()
     withClue("the half written picture was left in ${scratch.list()?.toList()}") {
       scratch
         .list()

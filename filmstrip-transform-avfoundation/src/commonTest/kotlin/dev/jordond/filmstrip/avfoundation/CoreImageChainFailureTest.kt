@@ -29,6 +29,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.test.runTest
@@ -66,7 +67,7 @@ class CoreImageChainFailureTest {
 
       val failure = chain.failure.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
       failure.specId shouldBe SPEC_ID
-      failure.message shouldBe REASON
+      failure.message shouldStartWith IllegalStateException(REASON).toString()
       reported shouldBe listOf(failure)
     }
 

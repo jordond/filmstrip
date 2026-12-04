@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.player.PlaybackError
@@ -297,9 +298,10 @@ class PlannedPlayerEngineTest {
 
   @Test
   fun `a plan that throws is refused rather than left waiting`() {
-    planner.answer = { error(BROKEN) }
+    val thrown = IllegalStateException(BROKEN)
+    planner.answer = { throw thrown }
 
-    val expected = PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, BROKEN)
+    val expected = PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, thrown.failureDetail())
     load(EDIT) shouldBe listOf(SetCompositionResult.Failure(expected))
 
     engine.failures shouldBe listOf(expected)

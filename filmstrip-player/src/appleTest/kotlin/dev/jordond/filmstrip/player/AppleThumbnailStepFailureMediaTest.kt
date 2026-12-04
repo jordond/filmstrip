@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.player.contract.contractTest
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.toList
 import kotlin.test.Test
@@ -45,7 +46,7 @@ class AppleThumbnailStepFailureMediaTest {
         val failure = received.single().shouldBeInstanceOf<FrameResult.Failure>()
         val error = failure.error.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
         error.specId shouldBe Throwing.id
-        error.message shouldBe REASON
+        error.message shouldStartWith IllegalStateException(REASON).toString()
       } finally {
         received.forEach { (it as? FrameResult.Success)?.image?.close() }
       }

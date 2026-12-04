@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player.internal.thumbnail
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.player.internal.PlanResult
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -27,13 +28,15 @@ class ThumbnailLoweringTest {
   @Test
   fun `a throw becomes an underlying refusal carrying its message`() =
     runTest {
-      val result = lowerThumbnail<String> { throw IllegalStateException("the prober fell over") }
+      val thrown = IllegalStateException("the prober fell over")
+
+      val result = lowerThumbnail<String> { throw thrown }
 
       val error =
         (result.shouldBeInstanceOf<PlanResult.Refused<FilmstripError>>().error)
           .shouldBeInstanceOf<FilmstripError.Underlying>()
       error.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
-      error.message shouldBe "the prober fell over"
+      error.message shouldBe thrown.failureDetail()
     }
 
   @Test
@@ -46,7 +49,7 @@ class ThumbnailLoweringTest {
       val error =
         (result.shouldBeInstanceOf<PlanResult.Refused<FilmstripError>>().error)
           .shouldBeInstanceOf<FilmstripError.Underlying>()
-      error.message shouldBe thrown.toString()
+      error.message shouldBe thrown.failureDetail()
     }
 
   @Test
