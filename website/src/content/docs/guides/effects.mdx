@@ -29,7 +29,11 @@ still drawn after it.
 | `Geometry`  | Rotate, flip, crop and scale. This stage decides the frame size |
 | `Color`     | Per-pixel color effects                                         |
 | `Spatial`   | Effects that sample neighbouring pixels                         |
-| `Composite` | Overlays                                                        |
+| `Composite` | Overlays, and the looks drawn under or over them                |
+
+Inside `Composite`, a look like `vhs` or `camcorder` runs under the overlays of its own scope, so a caption added next to
+it stays clean. An effect that draws over them, like `camcorder { aboveOverlays() }`, runs after every overlay of its
+scope instead.
 
 ## Geometry
 

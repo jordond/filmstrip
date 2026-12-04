@@ -380,6 +380,14 @@ the `vhs`, so it is recorded on the tape and smears and wobbles with the picture
 it stays clean, like a VCR's own display over the playback. A `vhs` records one `camcorder`, and a second inside the
 same block throws an `IllegalArgumentException`. `betamax` and `hi8` take a `camcorder` the same way.
 
+### Over the overlays
+
+A `camcorder` runs under any overlay at its own scope, like every look, so a watermark sits on top of the display. Call
+`aboveOverlays()` in the block, or pass `aboveOverlays = true` to `Camcorder`, to draw it over the overlays and looks of
+its scope instead. That is what you want when an overlay is the picture, like a full-frame card of colour bars on a
+leader clip with a channel label in the corner. A display above the overlays can't be recorded on a tape, so
+`aboveOverlays()` inside `vhs { camcorder { } }` throws an `IllegalArgumentException`.
+
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="camcorder-order" />
 
 It runs over the fill and under any overlay at its own scope.
