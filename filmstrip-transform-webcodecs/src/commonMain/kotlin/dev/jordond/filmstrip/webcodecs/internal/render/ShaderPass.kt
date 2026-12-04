@@ -52,6 +52,21 @@ internal class ShaderPass(
     runSteps(passes.last(), frames.read(width, height).texture, target, width, height, compositionTime)
   }
 
+  fun drawPremultiplied(
+    frames: PassFrames,
+    width: Int,
+    height: Int,
+    draw: () -> Unit,
+  ) {
+    require(frames.alpha == FrameAlpha.Straight) { "drawPremultiplied takes straight color frames" }
+    convert(premultiplyProgram(), frames, width, height)
+    gl.bindFramebuffer(GL_FRAMEBUFFER, frames.read(width, height).framebuffer)
+    gl.viewport(0, 0, width, height)
+    draw()
+    gl.viewport(0, 0, outputWidth, outputHeight)
+    convert(straightenProgram(), frames, width, height)
+  }
+
   fun release() {
     programs.values.forEach { gl.deleteProgram(it.program) }
     programs.clear()
