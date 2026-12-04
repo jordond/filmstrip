@@ -50,14 +50,14 @@ class CamcorderTest {
 
   @Test
   fun `the builder puts the display above the overlays`() {
-    val effects = effectsOf { camcorder { aboveOverlays = true } }
+    val effects = EffectsBuilder().camcorder { aboveOverlays = true }.build()
 
     effects.single().shouldBeInstanceOf<Camcorder>().aboveOverlays shouldBe true
   }
 
   @Test
   fun `a camcorder recorded on a tape refuses to draw above the overlays`() {
-    val error = shouldThrow<IllegalArgumentException> { effectsOf { vhs { camcorder { aboveOverlays = true } } } }
+    val error = shouldThrow<IllegalArgumentException> { EffectsBuilder().vhs { camcorder { aboveOverlays = true } } }
 
     error.message.orEmpty() shouldContain "above"
   }

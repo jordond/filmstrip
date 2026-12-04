@@ -14,7 +14,6 @@ import dev.jordond.filmstrip.effects.filters.filters
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.geometry.Anchor
-import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.test.writeAtomically
@@ -83,7 +82,7 @@ class AndroidCamcorderOverOverlayMediaTest {
       bitmap.eraseColor(COVER_COLOR)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    return ImageOverlay(ImageSource.ofPath(file.path), OverlayPosition.Centered(Anchor.Center), scale = COVER_SCALE)
+    return ImageOverlay(ImageSource.of(file.path), OverlayPosition.At(Anchor.Center), scale = COVER_SCALE)
   }
 
   private fun Bitmap.gapAt(
@@ -101,7 +100,7 @@ class AndroidCamcorderOverOverlayMediaTest {
 
   private companion object {
     val LABEL = Camcorder(listOf(OsdElement.Label("CH 03", OsdCorner.TopRight)), textSize = 0.1f)
-    val OSD = CamcorderOsd(LABEL, FrameRate.of(30))
+    val OSD = CamcorderOsd(LABEL, 30f)
     const val COVER_PX = 64
     const val COVER_SCALE = 3f
     const val COVER_COLOR = 0xFF406080.toInt()
