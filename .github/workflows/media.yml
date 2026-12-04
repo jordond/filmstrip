@@ -28,6 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: read
 
 env:
@@ -51,6 +52,7 @@ jobs:
     # Each job's matrix values in its own name for its artifacts, which the Name the artifacts step makes safe.
     env:
       CELL: ffmpeg-${{ matrix.major }}-${{ matrix.shard }}
+      CACHE_WRITER: ${{ matrix.major == 8 && matrix.shard == '1/5' }}
     strategy:
       fail-fast: false
       matrix:
@@ -100,16 +102,36 @@ jobs:
           INTENDED_MAJOR: ${{ matrix.major }}
         run: bash .github/scripts/check-ffmpeg-major.sh
 
+      - &mirror
+        name: Use the Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d ; cp .github/ci-init.gradle.kts ~/.gradle/init.d/
+
       - &gradle
         name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: ${{ env.CACHE_WRITER != 'true' || github.ref != 'refs/heads/main' }}
+
+      - &weights
+        name: Use the last nightly's shard weights
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest='[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main")]'
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=test-weights&per_page=20" \
+            --jq "${newest}[0].workflow_run.id // empty" || true)
+          if [ -n "$run" ] && gh run download "$run" -n test-weights -D "$RUNNER_TEMP/test-weights"; then
+            cp "$RUNNER_TEMP/test-weights/test-weights.txt" gradle/test-weights.txt
+            echo "Shard weights from run $run."
+          else
+            echo "No nightly shard weights found, the committed file stands."
+          fi
 
       - name: Run tests
         run: >-
-          ./gradlew ${{ matrix.tasks }} -Pmedia --scan -PtestShard=${{ matrix.shard }}
-          -PtestWeights=ffmpeg-${{ matrix.major }}
+          bash .github/scripts/rerun-failed.sh -Pmedia --scan -PtestShard=${{ matrix.shard }}
+          -PtestWeights=ffmpeg-${{ matrix.major }} -- ${{ matrix.tasks }}
 
       - &slowest
         name: Slowest test classes
@@ -169,6 +191,7 @@ jobs:
     timeout-minutes: 45
     env:
       CELL: browser-${{ matrix.target }}-${{ matrix.modules }}-${{ matrix.shard }}
+      CACHE_WRITER: ${{ matrix.target == 'js' && matrix.shard == '1/2' }}
     strategy:
       fail-fast: false
       matrix:
@@ -180,7 +203,9 @@ jobs:
     steps:
       - *checkout
       - *java
+      - *mirror
       - *gradle
+      - *weights
       - name: Run browser tests
         env:
           CALLS: ${{ matrix.calls }}
@@ -189,8 +214,17 @@ jobs:
           IFS=';' read -ra calls <<< "$CALLS"
           for call in "${calls[@]}"; do
             read -ra args <<< "$call"
-            ./gradlew "${args[@]}" -Pmedia --scan \
-              "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g" || status=1
+            tasks=()
+            flags=()
+            for arg in "${args[@]}"; do
+              case "$arg" in
+                -P*) flags+=("$arg") ;;
+                *) tasks+=("$arg") ;;
+              esac
+            done
+            bash .github/scripts/rerun-failed.sh "${flags[@]}" -Pmedia --scan \
+              "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g" \
+              -- "${tasks[@]}" || status=1
           done
           exit "$status"
       - *slowest
@@ -216,6 +250,7 @@ jobs:
     continue-on-error: true
     env:
       CELL: device-${{ matrix.suite }}-${{ matrix.shard }}-api${{ matrix.api }}
+      CACHE_WRITER: ${{ matrix.api == 36 && matrix.suite == 'media3' && matrix.shard == '1/2' }}
     strategy:
       fail-fast: false
       matrix:
@@ -239,7 +274,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - *mirror
       - *gradle
+      - *weights
 
       # Builds the test APKs in the background while the emulator runner installs and boots its device. The runner
       # runs each script line in its own shell, so await-apks.sh waits for the build and replays its log before the
@@ -292,6 +329,7 @@ jobs:
     timeout-minutes: 60
     env:
       CELL: ios-${{ matrix.group }}
+      CACHE_WRITER: ${{ matrix.group == 'compose' }}
     strategy:
       fail-fast: false
       matrix:
@@ -313,7 +351,9 @@ jobs:
           key: ${{ runner.os }}-konan-${{ hashFiles('**/gradle/libs.versions.toml') }}
           restore-keys: |
             ${{ runner.os }}-konan-
+      - *mirror
       - *gradle
+      - *weights
 
       # A hosted macOS runner is some runs several times slower than others, on the Mac itself or only inside the
       # simulator. The probe times work that runs no filmstrip code before and after the tests, and every Apple cell
@@ -331,7 +371,7 @@ jobs:
         run: |
           tasks=()
           for module in $MODULES; do tasks+=(":$module:iosSimulatorArm64Test"); done
-          ./gradlew :filmstrip-player:bootIosSimulator "${tasks[@]}" -Pmedia --scan
+          bash .github/scripts/rerun-failed.sh -Pmedia --scan -- :filmstrip-player:bootIosSimulator "${tasks[@]}"
       - &probe-after
         name: Probe the runner after the tests
         if: always()
@@ -379,14 +419,17 @@ jobs:
     timeout-minutes: 60
     env:
       CELL: macos
+      CACHE_WRITER: true
     steps:
       - *checkout
       - *java
       - *konan
+      - *mirror
       - *gradle
+      - *weights
       - *probe-before
       - name: Run macos tests
-        run: ./gradlew macosArm64Test -Pmedia -PpureEverywhere --scan
+        run: bash .github/scripts/rerun-failed.sh -Pmedia -PpureEverywhere --scan -- macosArm64Test
       - *probe-after
       - *slowest
       - *failed
@@ -394,3 +437,28 @@ jobs:
       - *probe-upload
       - *results
       - *reports
+
+  weights:
+    name: Shard weights
+    needs: [ ffmpeg, browser, device, ios, macos ]
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - name: Download the run's test results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: media-results-*
+          path: results
+      - name: Write the shard weights
+        run: >-
+          python3 .github/scripts/slowest-tests.py --weights --keep gradle/test-weights.txt results
+          --scope ffmpeg-8 results/media-results-ffmpeg-8-* --scope ffmpeg-9 results/media-results-ffmpeg-9-*
+          > test-weights.txt
+      - name: Upload the shard weights
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-weights
+          path: test-weights.txt
+          if-no-files-found: error
+          retention-days: 30

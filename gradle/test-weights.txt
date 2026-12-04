@@ -11,13 +11,23 @@
 # An @scope line is read only by a call given -PtestWeights=scope, which packs every class of its scope as one, so
 # the ffmpeg cells balance across all the modules a call runs. Each ffmpeg major times its classes differently, so
 # each has its own scope.
-dev.jordond.filmstrip.AllBackendsTest 2.35
-dev.jordond.filmstrip.CanonicalOrderTest 2.48
-dev.jordond.filmstrip.ComponentsReachFactoriesTest 4.95
-dev.jordond.filmstrip.CompositionModelTest 0.37
-dev.jordond.filmstrip.MediaSourceTest 2.30
-dev.jordond.filmstrip.MissingExportBackendTest 3.77
-dev.jordond.filmstrip.ProberChainTest 4.15
+dev.jordond.filmstrip.AllBackendsTest 2.05
+dev.jordond.filmstrip.AutoRegistrationTest 1.32
+dev.jordond.filmstrip.CanonicalOrderTest 3.45
+dev.jordond.filmstrip.ComponentsReachFactoriesTest 5.13
+dev.jordond.filmstrip.CompositionModelTest 0.76
+dev.jordond.filmstrip.ErrorCodeTest 0.93
+dev.jordond.filmstrip.ExportSpecCopiesTest 2.23
+dev.jordond.filmstrip.FailureDetailFramesTest 0.27
+dev.jordond.filmstrip.FailureDetailTest 1.02
+dev.jordond.filmstrip.FilmstripRegistrarTest 1.76
+dev.jordond.filmstrip.MediaSourceTest 0.23
+dev.jordond.filmstrip.MissingExportBackendTest 1.05
+dev.jordond.filmstrip.ProberChainTest 0.82
+dev.jordond.filmstrip.RegistrarVersionTest 0.51
+dev.jordond.filmstrip.ValueCopiesTest 2.44
+dev.jordond.filmstrip.audio.AudioEffectModelTest 1.37
+dev.jordond.filmstrip.audio.AudioEffectResolverTest 0.23
 dev.jordond.filmstrip.avfoundation.AppleAudioTrackMediaTest 8.34
 dev.jordond.filmstrip.avfoundation.AppleAuthoredColorTest 1.01
 dev.jordond.filmstrip.avfoundation.AppleBitrateHardwareTest 1.00
@@ -31,7 +41,7 @@ dev.jordond.filmstrip.avfoundation.AppleEffectHardwareTest 2.01
 dev.jordond.filmstrip.avfoundation.AppleEffectTest 2.02
 dev.jordond.filmstrip.avfoundation.AppleExportCancelMediaTest 5.27
 dev.jordond.filmstrip.avfoundation.AppleExportHardwareTest 17.05
-dev.jordond.filmstrip.avfoundation.AppleExportSmokeTest 31.64
+dev.jordond.filmstrip.avfoundation.AppleExportSmokeTest 8.15
 dev.jordond.filmstrip.avfoundation.AppleExportTest 16.14
 dev.jordond.filmstrip.avfoundation.AppleFilmHardwareTest 13.05
 dev.jordond.filmstrip.avfoundation.AppleHdrColorGradeCanaryTest 9.70
@@ -52,6 +62,7 @@ dev.jordond.filmstrip.avfoundation.AppleOverlayIccSdrTest 1.00
 dev.jordond.filmstrip.avfoundation.AppleOverlayIccSmallBadgeTest 1.00
 dev.jordond.filmstrip.avfoundation.AppleParameterSwapTest 1.01
 dev.jordond.filmstrip.avfoundation.ApplePrimedAudioMediaTest 2.13
+dev.jordond.filmstrip.avfoundation.AppleProbeTest 1.03
 dev.jordond.filmstrip.avfoundation.AppleRotateHardwareTest 1.00
 dev.jordond.filmstrip.avfoundation.AppleSdRouteHardwareTest 28.10
 dev.jordond.filmstrip.avfoundation.AppleShownFrameMediaTest 12.56
@@ -64,431 +75,605 @@ dev.jordond.filmstrip.avfoundation.AvCompositionTest 2.10
 dev.jordond.filmstrip.avfoundation.AvCompositorRouteMediaTest 2.10
 dev.jordond.filmstrip.avfoundation.AvStillSeedMediaTest 1.07
 dev.jordond.filmstrip.avfoundation.CoreImageChainSpatialTest 7.30
-dev.jordond.filmstrip.avfoundation.IosExportCanaryTest 5.72
 dev.jordond.filmstrip.avfoundation.SdSourceColorMediaTest 21.04
 dev.jordond.filmstrip.avfoundation.internal.interop.SampleCursorTest 1.03
 dev.jordond.filmstrip.avfoundation.internal.interop.SyncSampleTest 1.03
 dev.jordond.filmstrip.avfoundation.internal.writer.WriterSessionMediaTest 3.67
-dev.jordond.filmstrip.color.AuthoredHdrLightTest 0.42
-dev.jordond.filmstrip.color.BlurPlanTest 0.14
-dev.jordond.filmstrip.color.CicpOetfTest 0.11
-dev.jordond.filmstrip.color.HdrSignalDoubleTest 3.07
-dev.jordond.filmstrip.color.NearestMatrixTest 32.35
-dev.jordond.filmstrip.color.PictureCodesForTest 3.46
-dev.jordond.filmstrip.color.PictureColorHdrTest 9.48
-dev.jordond.filmstrip.color.PictureColorTest 0.78
-dev.jordond.filmstrip.color.PictureLightJvmTest 1.28
-dev.jordond.filmstrip.color.PictureLightTest 5.27
+dev.jordond.filmstrip.capability.DeviceCapabilitiesTest 0.27
+dev.jordond.filmstrip.color.AuthoredHdrLightTest 0.12
+dev.jordond.filmstrip.color.CicpOetfTest 0.13
+dev.jordond.filmstrip.color.HdrSignalDoubleTest 2.10
+dev.jordond.filmstrip.color.HdrSignalTest 0.11
+dev.jordond.filmstrip.color.NearestMatrixTest 20.80
+dev.jordond.filmstrip.color.PictureCodesForTest 0.47
+dev.jordond.filmstrip.color.PictureColorHdrTest 5.71
+dev.jordond.filmstrip.color.PictureColorTest 0.44
+dev.jordond.filmstrip.color.PictureLightJvmTest 0.98
+dev.jordond.filmstrip.color.PictureLightTest 2.71
 dev.jordond.filmstrip.color.PlaneBlurTest 1.07
-dev.jordond.filmstrip.color.SrgbTransferTest 0.45
-dev.jordond.filmstrip.color.VignetteShapeTest 0.15
-dev.jordond.filmstrip.color.YcbcrReadingTest 0.31
-dev.jordond.filmstrip.color.YcbcrToRgbTest 1.04
-dev.jordond.filmstrip.color.icc.IccProfileTest 2.74
-dev.jordond.filmstrip.compose.FilmstripFrameTest 5.58
-dev.jordond.filmstrip.compose.FilmstripFramesTest 0.37
-dev.jordond.filmstrip.compose.RememberVideoPlayerConfigTest 0.11
-dev.jordond.filmstrip.compose.PlatformImageBitmapTest 7.52
-dev.jordond.filmstrip.compose.PlaybackEventEffectTest 5.32
-dev.jordond.filmstrip.compose.ReadbackSurfaceTest 4.46
-dev.jordond.filmstrip.compose.StripSpecExportTest 3.83
-dev.jordond.filmstrip.compose.VideoSurfaceAndroidTest 7.44
-dev.jordond.filmstrip.compose.VideoSurfaceIosTest 0.29
-dev.jordond.filmstrip.compose.VideoSurfaceStateTest 2.59
-dev.jordond.filmstrip.compose.VideoSurfaceTest 6.18
-dev.jordond.filmstrip.compose.ui.ClockLabelTest 3.75
-dev.jordond.filmstrip.compose.ui.TimelineUiTest 10.62
-dev.jordond.filmstrip.compose.ui.TimelineParametersUiTest 19.98
-dev.jordond.filmstrip.compose.ui.TimelineScopeUiTest 0.64
-dev.jordond.filmstrip.compose.ui.TimelineStateTest 8.58
-dev.jordond.filmstrip.compose.ui.TimelineViewportFitTest 18.80
-dev.jordond.filmstrip.compose.ui.CornerBracketsTest 0.29
-dev.jordond.filmstrip.compose.ui.CropBoxUiTest 0.57
-dev.jordond.filmstrip.compose.ui.FilmstripImageTest 0.29
-dev.jordond.filmstrip.compose.ui.TimelineStripTest 1.30
-dev.jordond.filmstrip.compose.ui.OverlayHandleTest 0.84
-dev.jordond.filmstrip.compose.ui.TimelineRulerTest 7.41
-dev.jordond.filmstrip.compose.ui.TimelineTrimTest 1.16
-dev.jordond.filmstrip.compose.ui.VideoStageTest 1.15
-dev.jordond.filmstrip.compose.ui.TimelineZoomTest 0.49
-dev.jordond.filmstrip.compose.ui.ArrowIdleSettleTest 0.13
-dev.jordond.filmstrip.compose.ui.PlayheadFollowTest 1.33
-dev.jordond.filmstrip.compose.ui.ScrubGestureTest 0.15
-dev.jordond.filmstrip.compose.ui.ScrubTimelineUiTest 0.54
-dev.jordond.filmstrip.compose.ui.TimelineKeysUiTest 0.84
-dev.jordond.filmstrip.compose.ui.WheelZoomTimelineUiTest 0.63
-dev.jordond.filmstrip.compose.ui.ZoomTimelineUiTest 0.55
-dev.jordond.filmstrip.edit.CompositionDiffTest 0.26
-dev.jordond.filmstrip.effect.FilterFragmentTest 0.21
-dev.jordond.filmstrip.effect.SidecarTest 0.10
+dev.jordond.filmstrip.color.YcbcrReadingTest 0.17
+dev.jordond.filmstrip.color.YcbcrToRgbTest 0.91
+dev.jordond.filmstrip.color.icc.IccProfileTest 0.56
+dev.jordond.filmstrip.compose.ComposeColorTest 5.79
+dev.jordond.filmstrip.compose.FilmstripFrameTest 6.14
+dev.jordond.filmstrip.compose.FilmstripFramesTest 6.52
+dev.jordond.filmstrip.compose.PlaybackEventEffectTest 0.21
+dev.jordond.filmstrip.compose.PlayheadStateTest 9.91
+dev.jordond.filmstrip.compose.ReadbackFrameTest 1.25
+dev.jordond.filmstrip.compose.ReadbackSurfaceTest 6.28
+dev.jordond.filmstrip.compose.RememberVideoPlayerConfigTest 6.85
+dev.jordond.filmstrip.compose.ScrubStateTest 0.73
+dev.jordond.filmstrip.compose.StabilityProbeTest 13.73
+dev.jordond.filmstrip.compose.StripSpecExportTest 0.44
+dev.jordond.filmstrip.compose.VideoRectTest 0.72
+dev.jordond.filmstrip.compose.VideoSurfaceAndroidTest 17.81
+dev.jordond.filmstrip.compose.VideoSurfaceIosTest 0.53
+dev.jordond.filmstrip.compose.VideoSurfaceStateTest 3.15
+dev.jordond.filmstrip.compose.VideoSurfaceTest 2.79
+dev.jordond.filmstrip.compose.overlay.ComposedOverlayStateTest 27.90
+dev.jordond.filmstrip.compose.overlay.ElementBoundsTest 0.99
+dev.jordond.filmstrip.compose.overlay.OverlayCanvasTest 0.18
+dev.jordond.filmstrip.compose.overlay.OverlayCaptureExportMediaTest 6.31
+dev.jordond.filmstrip.compose.overlay.OverlayCaptureTest 10.09
+dev.jordond.filmstrip.compose.overlay.OverlayExportTest 4.41
+dev.jordond.filmstrip.compose.overlay.OverlayPresentationTest 0.19
+dev.jordond.filmstrip.compose.overlay.OverlayRecordTest 6.45
+dev.jordond.filmstrip.compose.ui.ArrowIdleSettleTest 2.79
+dev.jordond.filmstrip.compose.ui.ArrowScrubGestureTest 2.93
+dev.jordond.filmstrip.compose.ui.ClockLabelTest 2.06
+dev.jordond.filmstrip.compose.ui.ComposedOverlayBakeTest 5.47
+dev.jordond.filmstrip.compose.ui.ComposedOverlayGestureTest 8.24
+dev.jordond.filmstrip.compose.ui.ComposedOverlayKeysTest 14.37
+dev.jordond.filmstrip.compose.ui.ComposedOverlayParityTest 6.55
+dev.jordond.filmstrip.compose.ui.ComposedOverlayPhaseTest 0.13
+dev.jordond.filmstrip.compose.ui.ComposedOverlayPointerTest 1.39
+dev.jordond.filmstrip.compose.ui.ComposedOverlayTimingTest 14.37
+dev.jordond.filmstrip.compose.ui.CornerBracketsTest 0.11
+dev.jordond.filmstrip.compose.ui.CropBoxUiTest 0.63
+dev.jordond.filmstrip.compose.ui.CropConstraintTest 1.54
+dev.jordond.filmstrip.compose.ui.FilmstripImageTest 0.56
+dev.jordond.filmstrip.compose.ui.OverlayHandleTest 6.39
+dev.jordond.filmstrip.compose.ui.PlayheadFollowTest 2.16
+dev.jordond.filmstrip.compose.ui.ScrubTimelineUiTest 1.11
+dev.jordond.filmstrip.compose.ui.TimelineKeysUiTest 1.03
+dev.jordond.filmstrip.compose.ui.TimelineParametersUiTest 3.54
+dev.jordond.filmstrip.compose.ui.TimelinePlayheadTest 0.16
+dev.jordond.filmstrip.compose.ui.TimelineRulerTest 1.12
+dev.jordond.filmstrip.compose.ui.TimelineScopeUiTest 1.34
+dev.jordond.filmstrip.compose.ui.TimelineStateTest 1.63
+dev.jordond.filmstrip.compose.ui.TimelineStripTest 0.49
+dev.jordond.filmstrip.compose.ui.TimelineTrimTest 0.65
+dev.jordond.filmstrip.compose.ui.TimelineUiTest 3.33
+dev.jordond.filmstrip.compose.ui.TimelineViewportFitTest 4.67
+dev.jordond.filmstrip.compose.ui.TimelineZoomTest 0.86
+dev.jordond.filmstrip.compose.ui.VideoStageTest 0.71
+dev.jordond.filmstrip.compose.ui.WheelZoomTimelineUiTest 1.25
+dev.jordond.filmstrip.compose.ui.ZoomTimelineUiTest 0.33
+dev.jordond.filmstrip.edit.ClipSpeedRampTest 0.31
+dev.jordond.filmstrip.edit.CompositionDiffTest 0.10
+dev.jordond.filmstrip.edit.FrameGridTest 0.11
+dev.jordond.filmstrip.effect.FilterFragmentTest 0.10
+dev.jordond.filmstrip.effect.SidecarTest 0.14
 dev.jordond.filmstrip.effects.BuiltInEffectSerializersTest 0.55
-dev.jordond.filmstrip.effects.CoreImageTest 1.05
-dev.jordond.filmstrip.effects.GainMapsTest 2.83
-dev.jordond.filmstrip.effects.HdrExpressionsTest 2.66
-dev.jordond.filmstrip.effects.HdrGradeTablesTest 12.98
-dev.jordond.filmstrip.effects.InertPredicateTest 3.59
-dev.jordond.filmstrip.effects.OverlayHeaderTest 1.89
-dev.jordond.filmstrip.effects.OverlayOrientedAnimationTest 1.58
+dev.jordond.filmstrip.effects.CoreImageTest 0.26
+dev.jordond.filmstrip.effects.GainMapsTest 2.04
+dev.jordond.filmstrip.effects.HdrExpressionsTest 3.97
+dev.jordond.filmstrip.effects.HdrGradeTablesTest 5.70
+dev.jordond.filmstrip.effects.HlgGainTablesTest 6.26
+dev.jordond.filmstrip.effects.InertPredicateTest 3.86
+dev.jordond.filmstrip.effects.OverlayHeaderTest 4.72
+dev.jordond.filmstrip.effects.OverlayOrientedAnimationTest 3.45
 dev.jordond.filmstrip.effects.OverlayOrientedCommandsTest 0.62
-dev.jordond.filmstrip.effects.OverlayPictureDecodeTest 7.27
-dev.jordond.filmstrip.effects.OverlayPictureLimitsTest 3.48
-dev.jordond.filmstrip.effects.OverlayPictureReadTest 8.88
-dev.jordond.filmstrip.effects.OverlayPictureShapeTest 3.57
-dev.jordond.filmstrip.effects.color.ColorMatrixTest 0.39
-dev.jordond.filmstrip.effects.filters.camcorder.CamcorderEffectMediaTest 11.19
-dev.jordond.filmstrip.effects.filters.camcorder.CamcorderLoweringMediaTest 26.47
-dev.jordond.filmstrip.effects.filters.camcorder.CamcorderTest 5.50
-dev.jordond.filmstrip.effects.filters.camcorder.OsdChangesTest 5.73
-dev.jordond.filmstrip.effects.filters.camcorder.OsdRasterTest 4.75
-dev.jordond.filmstrip.effects.filters.camcorder.OsdStateTest 0.52
-dev.jordond.filmstrip.effects.filters.camcorder.RecordedAtTest 2.75
+dev.jordond.filmstrip.effects.OverlayPictureDecodeTest 12.62
+dev.jordond.filmstrip.effects.OverlayPictureLimitsTest 2.65
+dev.jordond.filmstrip.effects.OverlayPictureReadTest 3.78
+dev.jordond.filmstrip.effects.OverlayPictureShapeTest 0.81
+dev.jordond.filmstrip.effects.color.ColorFuseTest 0.17
+dev.jordond.filmstrip.effects.color.ColorMatrixTest 0.15
+dev.jordond.filmstrip.effects.filters.ExactCropGuardTest 6.64
+dev.jordond.filmstrip.effects.filters.FilterAudioEffectResolverTest 4.98
+dev.jordond.filmstrip.effects.filters.FiltersRegistrationTest 0.20
+dev.jordond.filmstrip.effects.filters.bloom.BloomShaderProgramMediaTest 21.82
+dev.jordond.filmstrip.effects.filters.bloom.BloomShaderTest 6.02
+dev.jordond.filmstrip.effects.filters.bloom.BloomSignalTest 2.13
+dev.jordond.filmstrip.effects.filters.bloom.BloomTest 3.48
+dev.jordond.filmstrip.effects.filters.camcorder.CamcorderEffectMediaTest 23.38
+dev.jordond.filmstrip.effects.filters.camcorder.CamcorderLoweringMediaTest 23.72
+dev.jordond.filmstrip.effects.filters.camcorder.CamcorderTest 0.40
+dev.jordond.filmstrip.effects.filters.camcorder.OsdChangesTest 2.56
+dev.jordond.filmstrip.effects.filters.camcorder.OsdRasterTest 0.83
+dev.jordond.filmstrip.effects.filters.camcorder.OsdStampTest 7.29
+dev.jordond.filmstrip.effects.filters.camcorder.OsdStateTest 1.48
+dev.jordond.filmstrip.effects.filters.camcorder.RecordedAtTest 0.55
 dev.jordond.filmstrip.effects.filters.crt.CrtCoreImageHardwareTest 3.01
-dev.jordond.filmstrip.effects.filters.crt.CrtLoweringMediaTest 4.51
-dev.jordond.filmstrip.effects.filters.crt.CrtShaderProgramMediaTest 1.47
-dev.jordond.filmstrip.effects.filters.crt.CrtSignalTest 6.18
-dev.jordond.filmstrip.effects.filters.crt.CrtTest 0.18
+dev.jordond.filmstrip.effects.filters.crt.CrtLoweringMediaTest 6.88
+dev.jordond.filmstrip.effects.filters.crt.CrtShaderProgramMediaTest 3.23
+dev.jordond.filmstrip.effects.filters.crt.CrtSignalTest 4.17
+dev.jordond.filmstrip.effects.filters.crt.CrtTest 0.37
+dev.jordond.filmstrip.effects.filters.digicam.DigicamBuilderTest 3.12
+dev.jordond.filmstrip.effects.filters.digicam.DigicamExpressionMediaTest 7.29
+dev.jordond.filmstrip.effects.filters.digicam.DigicamShaderProgramMediaTest 26.96
+dev.jordond.filmstrip.effects.filters.digicam.DigicamSignalTest 0.51
+dev.jordond.filmstrip.effects.filters.digicam.DigicamTest 0.30
 dev.jordond.filmstrip.effects.filters.film.FilmCoreImageHardwareTest 36.13
-dev.jordond.filmstrip.effects.filters.film.FilmExpressionMediaTest 49.57
-dev.jordond.filmstrip.effects.filters.film.FilmGateExpressionMediaTest 23.67
-dev.jordond.filmstrip.effects.filters.film.FilmGateShaderProgramMediaTest 10.21
-dev.jordond.filmstrip.effects.filters.film.FilmGateSignalTest 27.56
-dev.jordond.filmstrip.effects.filters.film.FilmShaderProgramMediaTest 14.73
-dev.jordond.filmstrip.effects.filters.film.FilmSignalTest 1.07
-dev.jordond.filmstrip.effects.filters.film.FilmTest 5.27
-dev.jordond.filmstrip.effects.filters.glitch.GlitchExpressionMediaTest 3.59
-dev.jordond.filmstrip.effects.filters.glitch.GlitchShaderProgramMediaTest 1.43
-dev.jordond.filmstrip.effects.filters.glitch.GlitchSignalTest 1.26
-dev.jordond.filmstrip.effects.filters.glitch.GlitchTest 0.20
-dev.jordond.filmstrip.effects.filters.internal.RgbRoundTripMediaTest 1.61
-dev.jordond.filmstrip.effects.filters.lut.CubeLutTest 1.06
+dev.jordond.filmstrip.effects.filters.film.FilmExpressionMediaTest 22.77
+dev.jordond.filmstrip.effects.filters.film.FilmGateExpressionMediaTest 21.33
+dev.jordond.filmstrip.effects.filters.film.FilmGateShaderProgramMediaTest 33.86
+dev.jordond.filmstrip.effects.filters.film.FilmGateSignalTest 28.72
+dev.jordond.filmstrip.effects.filters.film.FilmLeakPlanesTest 0.47
+dev.jordond.filmstrip.effects.filters.film.FilmLeakShaderProgramMediaTest 12.72
+dev.jordond.filmstrip.effects.filters.film.FilmLeakTest 0.29
+dev.jordond.filmstrip.effects.filters.film.FilmShaderProgramMediaTest 25.57
+dev.jordond.filmstrip.effects.filters.film.FilmSignalTest 1.05
+dev.jordond.filmstrip.effects.filters.film.FilmTest 5.28
+dev.jordond.filmstrip.effects.filters.film.FilmToneShaderProgramMediaTest 5.42
+dev.jordond.filmstrip.effects.filters.glitch.GlitchBlocksTest 2.54
+dev.jordond.filmstrip.effects.filters.glitch.GlitchEffectLimitsTest 0.19
+dev.jordond.filmstrip.effects.filters.glitch.GlitchExpressionMediaTest 2.51
+dev.jordond.filmstrip.effects.filters.glitch.GlitchShaderProgramMediaTest 5.17
+dev.jordond.filmstrip.effects.filters.glitch.GlitchSignalTest 2.55
+dev.jordond.filmstrip.effects.filters.internal.RgbRoundTripMediaTest 2.30
+dev.jordond.filmstrip.effects.filters.lut.CubeLutTest 1.05
 dev.jordond.filmstrip.effects.filters.lut.LutCoreImageHardwareTest 18.06
-dev.jordond.filmstrip.effects.filters.lut.LutShaderProgramMediaTest 0.46
-dev.jordond.filmstrip.effects.filters.lut.LutTest 0.19
-dev.jordond.filmstrip.effects.filters.nightvision.NightVisionLoweringTest 0.56
-dev.jordond.filmstrip.effects.filters.nightvision.NightVisionShaderProgramMediaTest 1.06
-dev.jordond.filmstrip.effects.filters.nightvision.NightVisionTest 0.51
-dev.jordond.filmstrip.effects.filters.pixel.PixelLoweringMediaTest 3.16
-dev.jordond.filmstrip.effects.filters.pixel.PixelShaderProgramMediaTest 1.60
-dev.jordond.filmstrip.effects.filters.pixel.PixelSignalTest 0.14
+dev.jordond.filmstrip.effects.filters.lut.LutLoweringTest 0.10
+dev.jordond.filmstrip.effects.filters.lut.LutShaderProgramMediaTest 1.50
+dev.jordond.filmstrip.effects.filters.lut.LutTest 0.35
+dev.jordond.filmstrip.effects.filters.nightvision.NightVisionLoweringTest 1.05
+dev.jordond.filmstrip.effects.filters.nightvision.NightVisionShaderProgramMediaTest 2.99
+dev.jordond.filmstrip.effects.filters.nightvision.NightVisionTest 0.22
+dev.jordond.filmstrip.effects.filters.pixel.PixelLoweringMediaTest 1.92
+dev.jordond.filmstrip.effects.filters.pixel.PixelShaderProgramMediaTest 3.57
+dev.jordond.filmstrip.effects.filters.pixel.PixelSignalTest 0.11
+dev.jordond.filmstrip.effects.filters.tape.PictureStocksTest 0.30
+dev.jordond.filmstrip.effects.filters.tape.TapeAudioKernelTest 29.05
+dev.jordond.filmstrip.effects.filters.tape.TapeAudioLoweringTest 0.11
+dev.jordond.filmstrip.effects.filters.tape.TapeAudioSignalTest 1.51
+dev.jordond.filmstrip.effects.filters.tape.TapeFormatsTest 0.19
+dev.jordond.filmstrip.effects.filters.tape.TapePictureAnchorTest 0.43
+dev.jordond.filmstrip.effects.filters.tape.TapePictureBandSettleTest 0.12
+dev.jordond.filmstrip.effects.filters.tape.TapePictureCoverageTest 0.22
+dev.jordond.filmstrip.effects.filters.tape.TapePictureEffectLimitsTest 0.47
+dev.jordond.filmstrip.effects.filters.tape.TapePictureEventSettleTest 105.42
+dev.jordond.filmstrip.effects.filters.tape.TapePictureFragmentGoldenTest 0.58
+dev.jordond.filmstrip.effects.filters.tape.TapePictureHashExpressionMediaTest 1.11
+dev.jordond.filmstrip.effects.filters.tape.TapePicturePlanesMediaTest 136.33
+dev.jordond.filmstrip.effects.filters.tape.TapePictureRampExpressionMediaTest 3.54
+dev.jordond.filmstrip.effects.filters.tape.TapePictureScopeTest 0.17
+dev.jordond.filmstrip.effects.filters.tape.TapePictureShaderProgramMediaTest 12.76
+dev.jordond.filmstrip.effects.filters.tape.TapePictureSignalTest 0.73
 dev.jordond.filmstrip.effects.filters.vhs.VhsCoreImageHardwareTest 10.03
-dev.jordond.filmstrip.effects.filters.tape.TapePictureCoverageTest 0.72
-dev.jordond.filmstrip.effects.filters.tape.TapePictureHashExpressionMediaTest 0.47
-dev.jordond.filmstrip.effects.filters.tape.TapePicturePlanesMediaTest 109.61
-dev.jordond.filmstrip.effects.filters.tape.TapePictureShaderProgramMediaTest 2.83
-dev.jordond.filmstrip.effects.filters.tape.TapePictureSignalTest 0.88
+dev.jordond.filmstrip.effects.geometry.KenBurnsGeometryTest 0.20
 dev.jordond.filmstrip.effects.geometry.KenBurnsStepHardwareTest 1.00
-dev.jordond.filmstrip.effects.geometry.KenBurnsTransformationTest 0.29
+dev.jordond.filmstrip.effects.geometry.KenBurnsTransformationTest 0.51
+dev.jordond.filmstrip.effects.overlay.AnimatedFlipbookTest 1.04
+dev.jordond.filmstrip.effects.overlay.AnimatedPictureCellsMediaTest 1.95
+dev.jordond.filmstrip.effects.overlay.AvifDecoderMatrixMediaTest 5.74
 dev.jordond.filmstrip.effects.overlay.CoreImageOverlaysHardwareTest 1.00
 dev.jordond.filmstrip.effects.overlay.CoreImageOverlaysTest 1.01
 dev.jordond.filmstrip.effects.overlay.EncodedPictureProfileHardwareTest 1.00
 dev.jordond.filmstrip.effects.overlay.EncodedPictureProfileTest 2.01
-dev.jordond.filmstrip.effects.overlay.GlyphInkMediaTest 1.21
-dev.jordond.filmstrip.effects.overlay.HdrOverlayGraphTest 0.45
-dev.jordond.filmstrip.effects.overlay.HdrOverlayRasterTest 0.15
-dev.jordond.filmstrip.effects.overlay.HeicDecoderMatrixMediaTest 6.15
-dev.jordond.filmstrip.effects.overlay.HiddenColorDescriptionsMediaTest 0.86
-dev.jordond.filmstrip.effects.overlay.ImageIoRouteTest 7.37
+dev.jordond.filmstrip.effects.overlay.GlyphInkMediaTest 2.01
+dev.jordond.filmstrip.effects.overlay.HalfFloatCurveMediaTest 2.86
+dev.jordond.filmstrip.effects.overlay.HdrOverlayGraphTest 5.15
+dev.jordond.filmstrip.effects.overlay.HeicDecoderMatrixMediaTest 6.65
+dev.jordond.filmstrip.effects.overlay.HiddenColorDescriptionsMediaTest 3.50
+dev.jordond.filmstrip.effects.overlay.ImageIoRouteTest 7.32
 dev.jordond.filmstrip.effects.overlay.ImageSequenceReadHardwareTest 3.02
-dev.jordond.filmstrip.effects.overlay.JvmTextRasterTest 1.89
-dev.jordond.filmstrip.effects.overlay.OrientedPictureRasterMediaTest 0.89
+dev.jordond.filmstrip.effects.overlay.JvmTextRasterTest 2.70
+dev.jordond.filmstrip.effects.overlay.OrientedPictureRasterMediaTest 2.35
 dev.jordond.filmstrip.effects.overlay.OverlayAnimationTest 0.18
 dev.jordond.filmstrip.effects.overlay.OverlayBlendHardwareTest 4.01
 dev.jordond.filmstrip.effects.overlay.OverlayBlendTest 4.03
-dev.jordond.filmstrip.effects.overlay.OverlayDslTest 0.20
-dev.jordond.filmstrip.effects.overlay.OverlayFrameTimeTest 0.62
-dev.jordond.filmstrip.effects.overlay.OverlayGraphTest 0.22
+dev.jordond.filmstrip.effects.overlay.OverlayDslTest 0.24
+dev.jordond.filmstrip.effects.overlay.OverlayFrameTimeTest 0.38
+dev.jordond.filmstrip.effects.overlay.OverlayGeometryTest 0.10
+dev.jordond.filmstrip.effects.overlay.OverlayGraphTest 1.49
 dev.jordond.filmstrip.effects.overlay.OverlayPictureProfileTest 1.01
-dev.jordond.filmstrip.effects.overlay.PlatedSamplesTest 10.30
-dev.jordond.filmstrip.effects.overlay.RasterOverlayTest 0.12
-dev.jordond.filmstrip.effects.overlay.RestatedPictureTest 0.29
-dev.jordond.filmstrip.effects.overlay.StoredOrientationTest 0.39
-dev.jordond.filmstrip.effects.overlay.StoredPictureTest 0.46
-dev.jordond.filmstrip.effects.overlay.TextPlateRasterMediaTest 0.63
-dev.jordond.filmstrip.effects.overlay.TextRasterRefusalTest 2.07
+dev.jordond.filmstrip.effects.overlay.OverlaySideTest 0.85
+dev.jordond.filmstrip.effects.overlay.OverlaySpriteSheetGraphTest 0.56
+dev.jordond.filmstrip.effects.overlay.PlatedSamplesTest 5.25
+dev.jordond.filmstrip.effects.overlay.PngStreamTest 0.48
+dev.jordond.filmstrip.effects.overlay.RasterOverlayTest 1.02
+dev.jordond.filmstrip.effects.overlay.RestatedPictureTest 0.25
+dev.jordond.filmstrip.effects.overlay.SpriteSheetTest 0.34
+dev.jordond.filmstrip.effects.overlay.StoredOrientationTest 0.14
+dev.jordond.filmstrip.effects.overlay.StoredPictureTest 0.67
+dev.jordond.filmstrip.effects.overlay.TaggedPictureRasterMediaTest 0.53
+dev.jordond.filmstrip.effects.overlay.TextPlateRasterMediaTest 4.24
+dev.jordond.filmstrip.effects.overlay.TextRasterRefusalTest 1.06
 dev.jordond.filmstrip.effects.overlay.TimedOverlayHardwareTest 2.01
 dev.jordond.filmstrip.effects.overlay.TimedOverlayTest 2.01
-dev.jordond.filmstrip.effects.overlay.TwelveBitHeicMediaTest 0.45
+dev.jordond.filmstrip.effects.overlay.TwelveBitAvifMediaTest 1.70
+dev.jordond.filmstrip.effects.overlay.TwelveBitHeicMediaTest 0.85
 dev.jordond.filmstrip.effects.overlay.TwelveBitStillHardwareTest 1.00
 dev.jordond.filmstrip.effects.overlay.UnsubsampledStillHardwareTest 4.01
 dev.jordond.filmstrip.effects.overlay.UnsubsampledStillTest 4.03
-dev.jordond.filmstrip.effects.overlay.WebColorGlyphTest 1.15
-dev.jordond.filmstrip.effects.overlay.WebGlyphInkTest 18.96
-dev.jordond.filmstrip.effects.overlay.WebOverlayClapTest 0.17
-dev.jordond.filmstrip.effects.overlay.WebOverlayFetchTimeoutTest 0.18
-dev.jordond.filmstrip.effects.overlay.WebOverlayMatrixTest 7.60
-dev.jordond.filmstrip.effects.overlay.WebOverlayTest 0.20
+dev.jordond.filmstrip.effects.overlay.WebAnimatedAtlasTest 0.35
+dev.jordond.filmstrip.effects.overlay.WebAnimatedSeamsTest 0.58
+dev.jordond.filmstrip.effects.overlay.WebColorGlyphTest 0.94
+dev.jordond.filmstrip.effects.overlay.WebGlyphInkTest 13.62
+dev.jordond.filmstrip.effects.overlay.WebOverlayClapTest 0.37
+dev.jordond.filmstrip.effects.overlay.WebOverlayFetchTimeoutTest 0.14
+dev.jordond.filmstrip.effects.overlay.WebOverlayMatrixTest 9.99
+dev.jordond.filmstrip.effects.overlay.WebOverlayPictureTest 0.45
 dev.jordond.filmstrip.effects.overlay.WebTextCoverageTest 1.23
-dev.jordond.filmstrip.effects.overlay.WebTextCullingTest 1.67
-dev.jordond.filmstrip.effects.overlay.WebTextPlateTest 0.28
-dev.jordond.filmstrip.effects.spatial.SpatialShaderProgramMediaTest 1.37
-dev.jordond.filmstrip.ffmpeg.AudioLoweringTest 3.28
-dev.jordond.filmstrip.ffmpeg.BlurredLetterboxTest 10.22
-dev.jordond.filmstrip.ffmpeg.BytesRootTest 4.26
-dev.jordond.filmstrip.ffmpeg.CanvasChromaGridTest 7.48
-dev.jordond.filmstrip.ffmpeg.CapabilityDeadlineTest 5.34
-dev.jordond.filmstrip.ffmpeg.CopyPacketReadTest 1.87
-dev.jordond.filmstrip.ffmpeg.CopyPacketsTest 1.77
-dev.jordond.filmstrip.ffmpeg.EffectLoweringTest 3.00
-dev.jordond.filmstrip.ffmpeg.ExitCodesTest 2.07
-dev.jordond.filmstrip.ffmpeg.FfmpegAlphaModeGuardMediaTest 44.68
-dev.jordond.filmstrip.ffmpeg.FfmpegAnamorphicMediaTest 52.36
-dev.jordond.filmstrip.ffmpeg.FfmpegAudioMediaTest 5.63
+dev.jordond.filmstrip.effects.overlay.WebTextCullingTest 1.92
+dev.jordond.filmstrip.effects.overlay.WebTextPlateTest 0.26
+dev.jordond.filmstrip.effects.spatial.SpatialShaderProgramMediaTest 5.66
+dev.jordond.filmstrip.ffmpeg.AudioLoweringTest 2.13
+dev.jordond.filmstrip.ffmpeg.BlurredLetterboxTest 10.07
+dev.jordond.filmstrip.ffmpeg.BytesRootTest 2.15
+dev.jordond.filmstrip.ffmpeg.CanvasChromaGridTest 8.50
+dev.jordond.filmstrip.ffmpeg.CapabilityDeadlineTest 5.86
+dev.jordond.filmstrip.ffmpeg.CopyPacketReadTest 1.15
+dev.jordond.filmstrip.ffmpeg.CopyPacketsTest 2.71
+dev.jordond.filmstrip.ffmpeg.EffectAnimatedOverlayLoweringTest 2.33
+dev.jordond.filmstrip.ffmpeg.EffectColorLoweringTest 2.43
+dev.jordond.filmstrip.ffmpeg.EffectLoweringTest 3.73
+dev.jordond.filmstrip.ffmpeg.EffectOverlayLoweringTest 2.31
+dev.jordond.filmstrip.ffmpeg.ExitCodesTest 0.11
+dev.jordond.filmstrip.ffmpeg.FfmpegAlphaModeGuardMediaTest 47.12
+dev.jordond.filmstrip.ffmpeg.FfmpegAnamorphicMediaTest 29.40
+dev.jordond.filmstrip.ffmpeg.FfmpegAudioEffectMediaTest 5.83
+dev.jordond.filmstrip.ffmpeg.FfmpegAudioMediaTest 10.12
 dev.jordond.filmstrip.ffmpeg.FfmpegAudioTest 2.41
-dev.jordond.filmstrip.ffmpeg.FfmpegAudioTrackMediaTest 3.33
-dev.jordond.filmstrip.ffmpeg.FfmpegBytesSourceMediaTest 5.32
-dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderLoopMediaTest 12.94
-dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderMediaTest 29.98
-dev.jordond.filmstrip.ffmpeg.FfmpegCapabilityProbeMediaTest 5.87
+dev.jordond.filmstrip.ffmpeg.FfmpegAudioTrackMediaTest 13.60
+dev.jordond.filmstrip.ffmpeg.FfmpegBloomMediaTest 25.21
+dev.jordond.filmstrip.ffmpeg.FfmpegBytesSourceMediaTest 7.85
+dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderLoopMediaTest 8.01
+dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderMediaTest 10.37
+dev.jordond.filmstrip.ffmpeg.FfmpegCapabilityProbeMediaTest 3.48
 dev.jordond.filmstrip.ffmpeg.FfmpegCapabilityProbeTest 0.73
-dev.jordond.filmstrip.ffmpeg.FfmpegClipPlacementMediaTest 11.50
-dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedMediaTest 14.49
-dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedWindowMediaTest 28.07
-dev.jordond.filmstrip.ffmpeg.FfmpegColorEffectMediaTest 4.34
+dev.jordond.filmstrip.ffmpeg.FfmpegClipPlacementMediaTest 7.09
+dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedMediaTest 10.60
+dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedWindowMediaTest 40.24
+dev.jordond.filmstrip.ffmpeg.FfmpegColorEffectMediaTest 3.17
 dev.jordond.filmstrip.ffmpeg.FfmpegColorEffectTest 1.18
-dev.jordond.filmstrip.ffmpeg.FfmpegCopyMediaTest 8.00
-dev.jordond.filmstrip.ffmpeg.FfmpegCopyPacketsMediaTest 2.61
+dev.jordond.filmstrip.ffmpeg.FfmpegContainerMediaTest 2.09
+dev.jordond.filmstrip.ffmpeg.FfmpegCopyMediaTest 8.20
+dev.jordond.filmstrip.ffmpeg.FfmpegCopyPacketsMediaTest 0.62
 dev.jordond.filmstrip.ffmpeg.FfmpegCopyTest 1.67
-dev.jordond.filmstrip.ffmpeg.FfmpegCrtHoistMediaTest 9.77
-dev.jordond.filmstrip.ffmpeg.FfmpegCrtMediaTest 76.00
-dev.jordond.filmstrip.ffmpeg.FfmpegCrtSourceMediaTest 15.84
-dev.jordond.filmstrip.ffmpeg.FfmpegDestinationMediaTest 18.13
+dev.jordond.filmstrip.ffmpeg.FfmpegCropJoinMediaTest 24.09
+dev.jordond.filmstrip.ffmpeg.FfmpegCrtHoistMediaTest 10.34
+dev.jordond.filmstrip.ffmpeg.FfmpegCrtMediaTest 52.74
+dev.jordond.filmstrip.ffmpeg.FfmpegCrtSourceMediaTest 9.43
+dev.jordond.filmstrip.ffmpeg.FfmpegDestinationMediaTest 7.85
 dev.jordond.filmstrip.ffmpeg.FfmpegDestinationTest 3.67
-dev.jordond.filmstrip.ffmpeg.FfmpegDiagnosticsMediaTest 5.44
+dev.jordond.filmstrip.ffmpeg.FfmpegDiagnosticsMediaTest 4.26
 dev.jordond.filmstrip.ffmpeg.FfmpegDiagnosticsTest 0.74
-dev.jordond.filmstrip.ffmpeg.FfmpegEffectClockMediaTest 3.28
-dev.jordond.filmstrip.ffmpeg.FfmpegExportMediaTest 37.92
-dev.jordond.filmstrip.ffmpeg.FfmpegExportSmokeTest 0.41
+dev.jordond.filmstrip.ffmpeg.FfmpegDigicamMediaTest 362.87
+dev.jordond.filmstrip.ffmpeg.FfmpegEffectClockMediaTest 3.64
+dev.jordond.filmstrip.ffmpeg.FfmpegExportMediaTest 39.87
+dev.jordond.filmstrip.ffmpeg.FfmpegExportSmokeTest 1.68
 dev.jordond.filmstrip.ffmpeg.FfmpegExportTest 3.42
-dev.jordond.filmstrip.ffmpeg.FfmpegFillBlurMediaTest 4.86
-dev.jordond.filmstrip.ffmpeg.FfmpegFillMediaTest 6.04
+dev.jordond.filmstrip.ffmpeg.FfmpegFailureEventMediaTest 0.35
+dev.jordond.filmstrip.ffmpeg.FfmpegFillBlurMediaTest 4.92
+dev.jordond.filmstrip.ffmpeg.FfmpegFillMediaTest 9.65
 dev.jordond.filmstrip.ffmpeg.FfmpegFillTest 2.43
-dev.jordond.filmstrip.ffmpeg.FfmpegFilmGateMediaTest 329.35
-dev.jordond.filmstrip.ffmpeg.FfmpegFilmMediaTest 240.52
-dev.jordond.filmstrip.ffmpeg.FfmpegFilmPlanesMediaTest 387.01
-dev.jordond.filmstrip.ffmpeg.FfmpegFilmSourceMediaTest 69.22
-dev.jordond.filmstrip.ffmpeg.FfmpegFrameGridMediaTest 21.36
+dev.jordond.filmstrip.ffmpeg.FfmpegFilmGateMediaTest 241.93
+dev.jordond.filmstrip.ffmpeg.FfmpegFilmLeakMediaTest 11.73
+dev.jordond.filmstrip.ffmpeg.FfmpegFilmMediaTest 260.32
+dev.jordond.filmstrip.ffmpeg.FfmpegFilmPlanesMediaTest 316.62
+dev.jordond.filmstrip.ffmpeg.FfmpegFilmSourceMediaTest 39.12
+dev.jordond.filmstrip.ffmpeg.FfmpegFilmToneMediaTest 40.46
+dev.jordond.filmstrip.ffmpeg.FfmpegFloorProbeTest 0.35
+dev.jordond.filmstrip.ffmpeg.FfmpegFractionalRateMediaTest 11.65
+dev.jordond.filmstrip.ffmpeg.FfmpegFrameGridMediaTest 10.30
 dev.jordond.filmstrip.ffmpeg.FfmpegFrameGridTest 1.91
-dev.jordond.filmstrip.ffmpeg.FfmpegGlitchMediaTest 65.60
-dev.jordond.filmstrip.ffmpeg.FfmpegHeldTailMediaTest 10.67
+dev.jordond.filmstrip.ffmpeg.FfmpegGlitchBlocksMediaTest 34.61
+dev.jordond.filmstrip.ffmpeg.FfmpegGlitchMediaTest 45.71
+dev.jordond.filmstrip.ffmpeg.FfmpegHeifDropRefusalTest 0.11
+dev.jordond.filmstrip.ffmpeg.FfmpegHeldTailMediaTest 28.28
 dev.jordond.filmstrip.ffmpeg.FfmpegHeldTailTest 4.19
-dev.jordond.filmstrip.ffmpeg.FfmpegLiveInputMediaTest 15.54
-dev.jordond.filmstrip.ffmpeg.FfmpegLookAlphaMediaTest 6.36
-dev.jordond.filmstrip.ffmpeg.FfmpegLookDecoderMediaTest 10.56
-dev.jordond.filmstrip.ffmpeg.FfmpegLookLastSlotMediaTest 7.17
-dev.jordond.filmstrip.ffmpeg.FfmpegLoopingMediaTest 17.44
+dev.jordond.filmstrip.ffmpeg.FfmpegKeyFrameMediaTest 8.92
+dev.jordond.filmstrip.ffmpeg.FfmpegLiveInputMediaTest 21.77
+dev.jordond.filmstrip.ffmpeg.FfmpegLookAlphaMediaTest 10.21
+dev.jordond.filmstrip.ffmpeg.FfmpegLookDecoderMediaTest 8.67
+dev.jordond.filmstrip.ffmpeg.FfmpegLookLastSlotMediaTest 3.24
+dev.jordond.filmstrip.ffmpeg.FfmpegLoopingMediaTest 8.61
+dev.jordond.filmstrip.ffmpeg.FfmpegLoopingReadMediaTest 54.31
 dev.jordond.filmstrip.ffmpeg.FfmpegLoopingTest 1.68
-dev.jordond.filmstrip.ffmpeg.FfmpegLutMediaTest 42.74
-dev.jordond.filmstrip.ffmpeg.FfmpegNightVisionMediaTest 207.07
-dev.jordond.filmstrip.ffmpeg.FfmpegPixelMediaTest 3.55
-dev.jordond.filmstrip.ffmpeg.FfmpegPlaneLanesMediaTest 0.79
+dev.jordond.filmstrip.ffmpeg.FfmpegLutMediaTest 43.05
+dev.jordond.filmstrip.ffmpeg.FfmpegMinFrameMediaTest 2.10
+dev.jordond.filmstrip.ffmpeg.FfmpegNightVisionMediaTest 170.05
+dev.jordond.filmstrip.ffmpeg.FfmpegOddCropMediaTest 117.39
+dev.jordond.filmstrip.ffmpeg.FfmpegOddFrameMediaTest 100.57
+dev.jordond.filmstrip.ffmpeg.FfmpegOutputFrameMediaTest 1.45
+dev.jordond.filmstrip.ffmpeg.FfmpegPassProbeMediaTest 0.79
+dev.jordond.filmstrip.ffmpeg.FfmpegPixelMediaTest 2.57
+dev.jordond.filmstrip.ffmpeg.FfmpegPlaneLanesMediaTest 1.88
 dev.jordond.filmstrip.ffmpeg.FfmpegPlaneLanesTest 0.38
-dev.jordond.filmstrip.ffmpeg.FfmpegPreviewFormatMediaTest 212.90
-dev.jordond.filmstrip.ffmpeg.FfmpegPreviewMediaTest 7.95
-dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSlideMediaTest 0.37
+dev.jordond.filmstrip.ffmpeg.FfmpegPreviewFormatMediaTest 271.33
+dev.jordond.filmstrip.ffmpeg.FfmpegPreviewHeldTailMediaTest 3.23
+dev.jordond.filmstrip.ffmpeg.FfmpegPreviewMediaTest 1.82
+dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSeekMediaTest 5.04
+dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSlideMediaTest 0.55
 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewTest 2.81
-dev.jordond.filmstrip.ffmpeg.FfmpegPreviewWindowMediaTest 0.50
-dev.jordond.filmstrip.ffmpeg.FfmpegProbeDeadlineMediaTest 10.13
-dev.jordond.filmstrip.ffmpeg.FfmpegProberReadMediaTest 1.14
+dev.jordond.filmstrip.ffmpeg.FfmpegPreviewWindowMediaTest 0.20
+dev.jordond.filmstrip.ffmpeg.FfmpegProbeDeadlineMediaTest 6.01
+dev.jordond.filmstrip.ffmpeg.FfmpegProberReadMediaTest 3.55
 dev.jordond.filmstrip.ffmpeg.FfmpegProberReadTest 0.37
-dev.jordond.filmstrip.ffmpeg.FfmpegResolveMediaTest 9.42
+dev.jordond.filmstrip.ffmpeg.FfmpegResolveMediaTest 2.85
 dev.jordond.filmstrip.ffmpeg.FfmpegResolveTest 2.22
-dev.jordond.filmstrip.ffmpeg.FfmpegRotateMediaTest 8.95
-dev.jordond.filmstrip.ffmpeg.FfmpegSdColorMediaTest 51.67
-dev.jordond.filmstrip.ffmpeg.FfmpegSourceAlphaMediaTest 2.01
-dev.jordond.filmstrip.ffmpeg.FfmpegSpatialMediaTest 6.04
-dev.jordond.filmstrip.ffmpeg.FfmpegSpatialPqMediaTest 2.10
-dev.jordond.filmstrip.ffmpeg.FfmpegSuper8PlanesMediaTest 57.19
-dev.jordond.filmstrip.ffmpeg.FfmpegUntimedCopyMediaTest 1.11
-dev.jordond.filmstrip.ffmpeg.FfmpegVhsBarEdgeMediaTest 27.56
-dev.jordond.filmstrip.ffmpeg.FfmpegVhsMediaTest 73.14
-dev.jordond.filmstrip.ffmpeg.FfmpegVhsPlanesMediaTest 88.39
-dev.jordond.filmstrip.ffmpeg.FfmpegVhsSdMediaTest 10.48
-dev.jordond.filmstrip.ffmpeg.FfmpegVhsSignalMediaTest 33.52
-dev.jordond.filmstrip.ffmpeg.FfmpegVhsSnowMediaTest 19.06
-dev.jordond.filmstrip.ffmpeg.FfmpegVhsSourceMediaTest 22.06
-dev.jordond.filmstrip.ffmpeg.FfmpegX265NarrowFrameMediaTest 1.31
-dev.jordond.filmstrip.ffmpeg.FrameStreamExitMediaTest 2.59
+dev.jordond.filmstrip.ffmpeg.FfmpegRotateMediaTest 3.68
+dev.jordond.filmstrip.ffmpeg.FfmpegSdColorMediaTest 26.59
+dev.jordond.filmstrip.ffmpeg.FfmpegSdFillMediaTest 3.63
+dev.jordond.filmstrip.ffmpeg.FfmpegSlowRungMediaTest 24.66
+dev.jordond.filmstrip.ffmpeg.FfmpegSolidMediaTest 1.20
+dev.jordond.filmstrip.ffmpeg.FfmpegSourceAlphaMediaTest 1.50
+dev.jordond.filmstrip.ffmpeg.FfmpegSpatialMediaTest 8.17
+dev.jordond.filmstrip.ffmpeg.FfmpegSpatialPqMediaTest 2.05
+dev.jordond.filmstrip.ffmpeg.FfmpegSuper8PlanesMediaTest 504.28
+dev.jordond.filmstrip.ffmpeg.FfmpegTapeAudioMediaTest 4.67
+dev.jordond.filmstrip.ffmpeg.FfmpegTapeFormatsMediaTest 16.39
+dev.jordond.filmstrip.ffmpeg.FfmpegUnreadableSourceMediaTest 0.77
+dev.jordond.filmstrip.ffmpeg.FfmpegUntimedCopyMediaTest 0.56
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsBandMediaTest 203.36
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsBarEdgeMediaTest 11.80
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsMediaTest 65.36
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsPlanesMediaTest 136.37
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsSdMediaTest 6.96
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsSettleCasesMediaTest 607.81
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsSettleMediaTest 1302.50
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsSignalMediaTest 67.66
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsSnowMediaTest 14.99
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsSourceMediaTest 26.46
+dev.jordond.filmstrip.ffmpeg.FfmpegVhsStackedBarsMediaTest 73.30
+dev.jordond.filmstrip.ffmpeg.FfmpegX265NarrowFrameMediaTest 2.04
+dev.jordond.filmstrip.ffmpeg.FillLoweringTest 0.21
+dev.jordond.filmstrip.ffmpeg.FrameStreamExitMediaTest 4.14
 dev.jordond.filmstrip.ffmpeg.FrameStreamExitTest 1.43
-dev.jordond.filmstrip.ffmpeg.GradedLoweringTest 16.92
-dev.jordond.filmstrip.ffmpeg.GraphLoweringTest 2.48
-dev.jordond.filmstrip.ffmpeg.HeldTailLoweringTest 0.21
-dev.jordond.filmstrip.ffmpeg.LiveFeedsTest 0.23
-dev.jordond.filmstrip.ffmpeg.PlannerTest 2.14
+dev.jordond.filmstrip.ffmpeg.GradedLoweringTest 12.18
+dev.jordond.filmstrip.ffmpeg.GraphFillLoweringTest 0.24
+dev.jordond.filmstrip.ffmpeg.GraphLoweringTest 0.83
+dev.jordond.filmstrip.ffmpeg.GraphRetimeLoweringTest 0.11
+dev.jordond.filmstrip.ffmpeg.GraphSlotLoweringTest 0.22
+dev.jordond.filmstrip.ffmpeg.HeldTailLoweringTest 0.44
+dev.jordond.filmstrip.ffmpeg.LiveFeedsTest 0.32
+dev.jordond.filmstrip.ffmpeg.OpenH264CapabilityTest 0.16
+dev.jordond.filmstrip.ffmpeg.PlannerBuildTest 1.06
+dev.jordond.filmstrip.ffmpeg.PlannerColorTest 1.34
+dev.jordond.filmstrip.ffmpeg.PlannerTest 0.36
 dev.jordond.filmstrip.ffmpeg.ProbeDeadlineReadTest 4.11
-dev.jordond.filmstrip.ffmpeg.ProcessDeadlineTest 2.24
-dev.jordond.filmstrip.ffmpeg.RewrittenSourceTest 0.22
+dev.jordond.filmstrip.ffmpeg.ProcessDeadlineTest 2.27
+dev.jordond.filmstrip.ffmpeg.RewrittenSourceTest 0.19
 dev.jordond.filmstrip.ffmpeg.ToolchainDeadlineTest 1.03
-dev.jordond.filmstrip.ffmpeg.ToolchainGateTest 0.30
-dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrColorGraphMediaTest 67.23
+dev.jordond.filmstrip.ffmpeg.ToolchainFloorTest 0.15
+dev.jordond.filmstrip.ffmpeg.ToolchainGateTest 12.83
+dev.jordond.filmstrip.ffmpeg.ToolchainSourceTest 0.15
+dev.jordond.filmstrip.ffmpeg.bundled.BundledBinariesTest 3.67
+dev.jordond.filmstrip.ffmpeg.bundled.BundledExportSmokeTest 9.98
+dev.jordond.filmstrip.ffmpeg.bundled.BundledFfmpegTest 0.28
+dev.jordond.filmstrip.ffmpeg.bundled.GplBuildSmokeTest 13.45
+dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrColorGraphMediaTest 106.71
 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrColorGraphTest 42.75
-dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrEffectMediaTest 108.25
+dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrEffectMediaTest 105.85
 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrEffectTest 8.95
-dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrFillMediaTest 36.67
+dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrFillMediaTest 39.56
 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrFillTest 5.08
-dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrGradeAlphaMediaTest 4.16
-dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrMediaTest 27.92
+dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrGradeAlphaMediaTest 7.28
+dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrMediaTest 19.87
+dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrSolidMediaTest 10.20
+dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrSourceAlphaMediaTest 58.74
 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrTest 0.46
-dev.jordond.filmstrip.ffmpeg.hdr.FfmpegToneCurveMediaTest 2.86
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayAnimationMediaTest 12.55
+dev.jordond.filmstrip.ffmpeg.hdr.FfmpegToneCurveMediaTest 5.84
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegAnimatedPictureMediaTest 31.95
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegAnimatedPictureSeamsMediaTest 109.38
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayAnimationMediaTest 12.50
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayAnimationTest 2.82
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayClapMediaTest 0.84
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayClapMediaTest 0.57
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayClapTest 0.42
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayColorMediaTest 89.37
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayColorMediaTest 105.77
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayColorTest 20.38
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayDeterminismMediaTest 136.13
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrFormatMediaTest 15.23
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayDeterminismMediaTest 124.96
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrFormatMediaTest 15.26
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrFormatTest 0.97
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrGraphMediaTest 6.79
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrGraphMediaTest 9.39
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrGraphTest 4.66
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrHoldMediaTest 50.95
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrHoldMediaTest 34.02
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrHoldTest 11.06
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrMediaTest 114.66
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrMediaTest 90.46
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrPlanMediaTest 1.55
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrTest 33.20
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayIccMediaTest 33.15
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayIccMediaTest 39.87
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayIccTest 8.53
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayMediaTest 5.92
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOneReadMediaTest 0.33
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOrientationMediaTest 9.69
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayMediaTest 5.24
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOneReadMediaTest 0.46
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOrientationMediaTest 8.38
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOrientationTest 3.95
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureAtExportMediaTest 96.15
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureParityMediaTest 0.49
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureAtExportMediaTest 34.93
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureParityMediaTest 0.73
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureParityTest 0.31
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlaySizeMediaTest 0.36
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPointMediaTest 1.38
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlaySizeMediaTest 0.47
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayTest 2.24
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWebpSlideMediaTest 4.71
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWindowMediaTest 5.91
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWebpSlideMediaTest 3.92
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWindowMediaTest 6.61
 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWindowTest 2.00
-dev.jordond.filmstrip.ffmpeg.overlay.FfmpegTextOverlayMediaTest 4.92
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaFailureMediaTest 3.64
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetHdrMediaTest 20.98
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetMediaTest 19.20
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetPreviewMediaTest 1.23
+dev.jordond.filmstrip.ffmpeg.overlay.FfmpegTextOverlayMediaTest 3.38
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaFailureMediaTest 3.67
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaFailureTest 3.54
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaMediaTest 1.21
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaMediaTest 1.28
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaTest 0.50
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureBoundsMediaTest 0.86
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureDecoderMediaTest 4.86
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureBoundsMediaTest 0.72
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureDecoderMediaTest 4.80
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureDecoderTest 1.93
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureIdentityMediaTest 1.07
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureIdentityMediaTest 0.72
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureIdentityTest 0.43
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixMediaTest 2.12
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixRouteMediaTest 3.95
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixMediaTest 1.42
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixRouteMediaTest 3.93
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixRouteTest 1.66
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixTest 1.20
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayColorMediaTest 0.82
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayMediaTest 2.97
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayColorMediaTest 0.80
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayDeepMediaTest 0.22
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayMediaTest 3.10
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayTest 0.25
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureThumbnailMediaTest 0.62
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPicturePngFormatsMediaTest 0.90
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureThumbnailMediaTest 0.36
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureThumbnailTest 0.29
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureTwelveBitMediaTest 0.56
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureTwelveBitMediaTest 0.57
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureTwelveBitTest 0.27
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureUntaggedMediaTest 0.42
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureUntaggedMediaTest 0.26
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureUntaggedTest 0.18
-dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureYcbcrMediaTest 10.97
+dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureYcbcrMediaTest 11.34
 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureYcbcrTest 4.55
-dev.jordond.filmstrip.ffmpeg.picture.PictureAssemblyTest 2.08
-dev.jordond.filmstrip.ffmpeg.picture.PictureRunsMediaTest 0.32
-dev.jordond.filmstrip.filekit.GalleryJvmTest 1.35
-dev.jordond.filmstrip.filekit.PlatformFilesAndroidTest 0.15
-dev.jordond.filmstrip.filekit.PlatformFilesAppleTest 0.76
-dev.jordond.filmstrip.filekit.PlatformFilesJvmTest 5.37
-dev.jordond.filmstrip.filekit.PlatformFilesWebTest 0.32
-dev.jordond.filmstrip.filekit.compose.DownloadSinkJvmTest 3.09
-dev.jordond.filmstrip.filekit.compose.LaunchersJvmTest 8.23
-dev.jordond.filmstrip.filekit.compose.SaverWebTest 0.15
-dev.jordond.filmstrip.internal.AndroidAudioTracksTest 0.17
+dev.jordond.filmstrip.ffmpeg.picture.PictureAssemblyTest 2.15
+dev.jordond.filmstrip.ffmpeg.picture.PictureRunsMediaTest 0.42
+dev.jordond.filmstrip.filekit.GalleryJvmTest 3.66
+dev.jordond.filmstrip.filekit.PlatformFilesAndroidTest 0.27
+dev.jordond.filmstrip.filekit.PlatformFilesJvmTest 2.17
+dev.jordond.filmstrip.filekit.PlatformFilesWebTest 0.13
+dev.jordond.filmstrip.filekit.compose.DownloadSinkJvmTest 4.82
+dev.jordond.filmstrip.filekit.compose.LaunchersJvmTest 6.23
+dev.jordond.filmstrip.internal.AndroidAudioTracksTest 0.36
 dev.jordond.filmstrip.internal.AndroidScratchTest 1.56
-dev.jordond.filmstrip.internal.DefaultFilmstripTest 1.41
-dev.jordond.filmstrip.internal.EngineVideoPlayerTest 0.54
-dev.jordond.filmstrip.internal.ImageMeasureAndroidMediaTest 0.17
-dev.jordond.filmstrip.internal.ImageMeasureJvmTest 0.40
-dev.jordond.filmstrip.internal.MissingEnginePlayerTest 0.14
-dev.jordond.filmstrip.internal.PlatformProberBytesAppleTest 1.02
-dev.jordond.filmstrip.internal.ThumbnailDispatcherFailureTest 0.18
-dev.jordond.filmstrip.internal.ThumbnailDispatcherTest 1.07
+dev.jordond.filmstrip.internal.DefaultFilmstripTest 0.65
+dev.jordond.filmstrip.internal.EngineDispatchTest 0.10
+dev.jordond.filmstrip.internal.EngineThreadTest 0.62
+dev.jordond.filmstrip.internal.EngineVideoPlayerTest 0.80
+dev.jordond.filmstrip.internal.FailureReportTest 0.24
+dev.jordond.filmstrip.internal.ImageMeasureAndroidMediaTest 0.44
+dev.jordond.filmstrip.internal.ImageMeasureJvmTest 0.34
+dev.jordond.filmstrip.internal.PlatformProberBytesAppleTest 1.05
+dev.jordond.filmstrip.internal.ProbeImageTest 0.77
+dev.jordond.filmstrip.internal.ProberChainTest 0.22
+dev.jordond.filmstrip.internal.SampleTableOverrunTest 0.16
+dev.jordond.filmstrip.internal.ThumbnailDispatcherFailureTest 0.10
+dev.jordond.filmstrip.internal.ThumbnailDispatcherTest 0.22
 dev.jordond.filmstrip.iosharness.AvFilterProbeTest 1.91
-dev.jordond.filmstrip.kotlinxio.KotlinxIoTest 4.84
-dev.jordond.filmstrip.media.ImageProbeAndroidMediaTest 0.14
-dev.jordond.filmstrip.media.ImageProbeWebTest 0.11
-dev.jordond.filmstrip.media.LateTagProbeJvmTest 1.54
-dev.jordond.filmstrip.media.LateTagProbeWebTest 3.21
-dev.jordond.filmstrip.media.MediaBytesFileAndroidMediaTest 0.41
-dev.jordond.filmstrip.media.MediaBytesFileJvmTest 0.57
-dev.jordond.filmstrip.media.MediaBytesFileTest 1.46
-dev.jordond.filmstrip.media.MovieDurationTest 6.76
-dev.jordond.filmstrip.media.PrimedAudioProbeAndroidMediaTest 0.11
-dev.jordond.filmstrip.media.SourceOverloadsTest 0.30
-dev.jordond.filmstrip.media.TrackHeadersTest 1.03
-dev.jordond.filmstrip.media3.AacEncoderFlushMediaTest 8.35
-dev.jordond.filmstrip.media3.AacEncoderPrimingMediaTest 2.94
-dev.jordond.filmstrip.media3.AndroidAudioTrackMediaTest 37.03
-dev.jordond.filmstrip.media3.AndroidAuthoredColorMediaTest 18.92
-dev.jordond.filmstrip.media3.AndroidBitrateMediaTest 88.07
-dev.jordond.filmstrip.media3.AndroidClipAudioStartMediaTest 71.74
-dev.jordond.filmstrip.media3.AndroidClipPlacementMediaTest 29.38
-dev.jordond.filmstrip.media3.AndroidClipSpeedMediaTest 91.46
-dev.jordond.filmstrip.media3.AndroidColorStageMediaTest 7.18
-dev.jordond.filmstrip.media3.AndroidCopyTailMediaTest 0.55
-dev.jordond.filmstrip.media3.AndroidCrtMediaTest 10.22
-dev.jordond.filmstrip.media3.AndroidEffectAlphaMediaTest 3.97
-dev.jordond.filmstrip.media3.AndroidEffectMediaTest 61.76
-dev.jordond.filmstrip.media3.AndroidEncoderColorMediaTest 0.41
-dev.jordond.filmstrip.media3.AndroidExportMediaTest 149.57
-dev.jordond.filmstrip.media3.AndroidFillBlurMediaTest 1.56
-dev.jordond.filmstrip.media3.AndroidFillMediaTest 35.20
-dev.jordond.filmstrip.media3.AndroidFilmMediaTest 47.83
-dev.jordond.filmstrip.media3.AndroidFrameReaderMediaTest 0.53
-dev.jordond.filmstrip.media3.AndroidGeometryMediaTest 9.26
-dev.jordond.filmstrip.media3.AndroidImageExportMediaTest 14.73
-dev.jordond.filmstrip.media3.AndroidKenBurnsMediaTest 17.67
-dev.jordond.filmstrip.media3.AndroidLutMediaTest 11.55
-dev.jordond.filmstrip.media3.AndroidNightVisionMediaTest 2.58
-dev.jordond.filmstrip.media3.AndroidOverlayAnimationMediaTest 27.05
-dev.jordond.filmstrip.media3.AndroidOverlayFillMediaTest 47.49
-dev.jordond.filmstrip.media3.AndroidOverlayIccMediaTest 104.23
-dev.jordond.filmstrip.media3.AndroidOverlayMediaTest 57.05
-dev.jordond.filmstrip.media3.AndroidOverlayOrientationMediaTest 2.95
-dev.jordond.filmstrip.media3.AndroidOverlayPictureAtExportMediaTest 6.09
-dev.jordond.filmstrip.media3.AndroidOverlaySdrMediaTest 17.64
-dev.jordond.filmstrip.media3.AndroidOverlayTimingMediaTest 36.69
-dev.jordond.filmstrip.media3.AndroidProbeTest 0.30
-dev.jordond.filmstrip.media3.AndroidRotateMediaTest 3.75
-dev.jordond.filmstrip.media3.AndroidSdColorMediaTest 4.06
-dev.jordond.filmstrip.media3.AndroidSourceAlphaMediaTest 3.12
-dev.jordond.filmstrip.media3.AndroidSpatialMediaTest 7.03
-dev.jordond.filmstrip.media3.AndroidVhsMediaTest 110.20
-dev.jordond.filmstrip.media3.Media3CopyGridMediaTest 2.18
-dev.jordond.filmstrip.media3.internal.TransformerRunMediaTest 22.31
-dev.jordond.filmstrip.okio.OkioTest 3.15
-dev.jordond.filmstrip.picture.EmbeddedColorCorruptionTest 1.42
-dev.jordond.filmstrip.picture.EmbeddedColorFuzzTest 0.25
-dev.jordond.filmstrip.picture.EmbeddedColorHeifTest 0.29
-dev.jordond.filmstrip.picture.EmbeddedColorTest 1.02
-dev.jordond.filmstrip.picture.EmbeddedProfileHeifTest 3.17
-dev.jordond.filmstrip.picture.EmbeddedProfileTest 1.60
-dev.jordond.filmstrip.picture.ImageHeaderTest 0.20
-dev.jordond.filmstrip.picture.PictureExtentTest 1.14
-dev.jordond.filmstrip.picture.PictureOrientationFetchTest 7.46
-dev.jordond.filmstrip.picture.PictureOrientationReadTest 0.43
-dev.jordond.filmstrip.picture.heif.Av1SequenceHeaderTest 0.40
-dev.jordond.filmstrip.picture.heif.AvifRewriteTest 7.34
-dev.jordond.filmstrip.picture.heif.HeifAuxiliaryDropTest 0.30
-dev.jordond.filmstrip.picture.heif.HeifCleanApertureTest 0.19
-dev.jordond.filmstrip.picture.heif.HeifCodestreamCodingTest 1.03
-dev.jordond.filmstrip.picture.heif.HeifCodestreamUnitsTest 0.17
-dev.jordond.filmstrip.picture.heif.HeifDropBoundsTest 10.46
-dev.jordond.filmstrip.picture.heif.HeifDropListingTest 0.16
-dev.jordond.filmstrip.picture.heif.HeifFirstIprpTest 0.24
-dev.jordond.filmstrip.picture.heif.HeifIdentityRewriteTest 0.39
-dev.jordond.filmstrip.picture.heif.HeifListingTest 1.03
-dev.jordond.filmstrip.picture.heif.HeifMetaTest 4.13
-dev.jordond.filmstrip.picture.heif.HeifOrientationDropTest 0.31
-dev.jordond.filmstrip.picture.heif.HeifRestatedColorTest 1.08
-dev.jordond.filmstrip.picture.heif.HeifRestatedNclxTest 0.11
-dev.jordond.filmstrip.picture.heif.HeifRewriteTest 5.20
-dev.jordond.filmstrip.picture.heif.HeifSampleLayoutTest 1.02
-dev.jordond.filmstrip.picture.heif.HevcSpsTest 2.08
-dev.jordond.filmstrip.picture.png.InflateTest 0.99
-dev.jordond.filmstrip.picture.png.PngSamplesJvmTest 1.45
-dev.jordond.filmstrip.picture.png.PngSamplesMalformedTest 0.38
-dev.jordond.filmstrip.picture.png.PngSamplesTest 0.36
+dev.jordond.filmstrip.kotlinxio.KotlinxIoTest 6.13
+dev.jordond.filmstrip.media.FragmentDurationTest 0.30
+dev.jordond.filmstrip.media.ImageClipTest 0.17
+dev.jordond.filmstrip.media.ImageProbeAndroidMediaTest 0.46
+dev.jordond.filmstrip.media.ImageProbeJvmTest 0.17
+dev.jordond.filmstrip.media.LateTagProbeJvmTest 1.04
+dev.jordond.filmstrip.media.LateTagProbeWebTest 2.12
+dev.jordond.filmstrip.media.MediaBytesFileAndroidMediaTest 1.00
+dev.jordond.filmstrip.media.MediaBytesFileJvmTest 0.55
+dev.jordond.filmstrip.media.MediaBytesFileTest 0.74
+dev.jordond.filmstrip.media.MovieDurationTest 6.34
+dev.jordond.filmstrip.media.PrimedAudioProbeAndroidMediaTest 1.16
+dev.jordond.filmstrip.media.SourceOverloadsTest 0.17
+dev.jordond.filmstrip.media.TrackHeadersTest 0.47
+dev.jordond.filmstrip.media.UnreadableSourceAndroidMediaTest 0.31
+dev.jordond.filmstrip.media3.AacEncoderFlushMediaTest 6.57
+dev.jordond.filmstrip.media3.AacEncoderPrimingMediaTest 1.09
+dev.jordond.filmstrip.media3.AndroidAnimatedPictureMediaTest 41.67
+dev.jordond.filmstrip.media3.AndroidAudioEffectMediaTest 24.00
+dev.jordond.filmstrip.media3.AndroidAudioExportMediaTest 48.22
+dev.jordond.filmstrip.media3.AndroidAudioTailMediaTest 5.65
+dev.jordond.filmstrip.media3.AndroidAudioTrackMediaTest 13.41
+dev.jordond.filmstrip.media3.AndroidAuthoredColorMediaTest 20.93
+dev.jordond.filmstrip.media3.AndroidBitrateMediaTest 129.29
+dev.jordond.filmstrip.media3.AndroidBloomMediaTest 26.26
+dev.jordond.filmstrip.media3.AndroidBrightnessHdrMediaTest 1.08
+dev.jordond.filmstrip.media3.AndroidClipAudioStartMediaTest 84.05
+dev.jordond.filmstrip.media3.AndroidClipPlacementMediaTest 46.50
+dev.jordond.filmstrip.media3.AndroidClipSpeedMediaTest 112.67
+dev.jordond.filmstrip.media3.AndroidColorGradeHdrMediaTest 0.51
+dev.jordond.filmstrip.media3.AndroidColorStageMediaTest 4.80
+dev.jordond.filmstrip.media3.AndroidColrTagMediaTest 2.57
+dev.jordond.filmstrip.media3.AndroidCopyExportMediaTest 8.68
+dev.jordond.filmstrip.media3.AndroidCopyTailMediaTest 3.02
+dev.jordond.filmstrip.media3.AndroidCropJoinMediaTest 328.51
+dev.jordond.filmstrip.media3.AndroidCrtMediaTest 17.79
+dev.jordond.filmstrip.media3.AndroidDigicamMediaTest 17.85
+dev.jordond.filmstrip.media3.AndroidEffectAlphaMediaTest 6.35
+dev.jordond.filmstrip.media3.AndroidEffectMediaTest 49.41
+dev.jordond.filmstrip.media3.AndroidEncoderCacheTest 0.13
+dev.jordond.filmstrip.media3.AndroidEncoderColorMediaTest 2.64
+dev.jordond.filmstrip.media3.AndroidEverySlotMediaTest 359.26
+dev.jordond.filmstrip.media3.AndroidExportMediaTest 19.49
+dev.jordond.filmstrip.media3.AndroidFillBlurMediaTest 2.21
+dev.jordond.filmstrip.media3.AndroidFillMediaTest 33.99
+dev.jordond.filmstrip.media3.AndroidFilmMediaTest 75.14
+dev.jordond.filmstrip.media3.AndroidFragmentedAudioMediaTest 30.18
+dev.jordond.filmstrip.media3.AndroidFrameGridExportMediaTest 23.17
+dev.jordond.filmstrip.media3.AndroidFrameReaderMediaTest 1.04
+dev.jordond.filmstrip.media3.AndroidGeometryMediaTest 7.63
+dev.jordond.filmstrip.media3.AndroidHdrMediaTest 0.66
+dev.jordond.filmstrip.media3.AndroidImageExportMediaTest 19.21
+dev.jordond.filmstrip.media3.AndroidKenBurnsMediaTest 17.98
+dev.jordond.filmstrip.media3.AndroidKeyFrameMediaTest 30.86
+dev.jordond.filmstrip.media3.AndroidLutMediaTest 16.08
+dev.jordond.filmstrip.media3.AndroidMinFrameMediaTest 10.48
+dev.jordond.filmstrip.media3.AndroidNightVisionMediaTest 3.13
+dev.jordond.filmstrip.media3.AndroidOverlayAnimationMediaTest 29.22
+dev.jordond.filmstrip.media3.AndroidOverlayFillMediaTest 49.90
+dev.jordond.filmstrip.media3.AndroidOverlayHdrLevelTest 0.31
+dev.jordond.filmstrip.media3.AndroidOverlayHdrMediaTest 0.80
+dev.jordond.filmstrip.media3.AndroidOverlayIccMediaTest 75.88
+dev.jordond.filmstrip.media3.AndroidOverlayMediaTest 59.27
+dev.jordond.filmstrip.media3.AndroidOverlayOrientationMediaTest 3.25
+dev.jordond.filmstrip.media3.AndroidOverlayPictureAtExportMediaTest 7.08
+dev.jordond.filmstrip.media3.AndroidOverlayPointMediaTest 2.41
+dev.jordond.filmstrip.media3.AndroidOverlaySdrMediaTest 13.93
+dev.jordond.filmstrip.media3.AndroidOverlayTimingMediaTest 37.44
+dev.jordond.filmstrip.media3.AndroidPinnedEncoderFactoryTest 0.13
+dev.jordond.filmstrip.media3.AndroidProbeTest 3.88
+dev.jordond.filmstrip.media3.AndroidRotateMediaTest 4.07
+dev.jordond.filmstrip.media3.AndroidSdColorMediaTest 9.87
+dev.jordond.filmstrip.media3.AndroidSolidMediaTest 4.33
+dev.jordond.filmstrip.media3.AndroidSourceAlphaMediaTest 6.29
+dev.jordond.filmstrip.media3.AndroidSpatialMediaTest 8.67
+dev.jordond.filmstrip.media3.AndroidSpriteSheetMediaTest 35.69
+dev.jordond.filmstrip.media3.AndroidTapeAudioMediaTest 72.65
+dev.jordond.filmstrip.media3.AndroidUnreadableSourceMediaTest 2.12
+dev.jordond.filmstrip.media3.AndroidVhsMediaTest 144.85
+dev.jordond.filmstrip.media3.Media3CopyBlockerMediaTest 0.69
+dev.jordond.filmstrip.media3.Media3CopyGridMediaTest 9.94
+dev.jordond.filmstrip.media3.Media3PreviewMediaTest 2.50
+dev.jordond.filmstrip.media3.Media3TextureSideTest 0.17
+dev.jordond.filmstrip.media3.WrittenRotationTest 0.14
+dev.jordond.filmstrip.media3.internal.FullFramePassMediaTest 0.33
+dev.jordond.filmstrip.media3.internal.Media3DestinationUriTest 0.54
+dev.jordond.filmstrip.media3.internal.SourceUrisTest 0.20
+dev.jordond.filmstrip.media3.internal.SyncSampleContextTest 0.44
+dev.jordond.filmstrip.media3.internal.TransformerRunMediaTest 28.24
+dev.jordond.filmstrip.media3.internal.preview.ChosenTrackSourcesTest 0.41
+dev.jordond.filmstrip.okio.OkioTest 2.19
+dev.jordond.filmstrip.picture.EmbeddedColorCorruptionTest 2.36
+dev.jordond.filmstrip.picture.EmbeddedColorFuzzTest 0.51
+dev.jordond.filmstrip.picture.EmbeddedColorHeifTest 0.20
+dev.jordond.filmstrip.picture.EmbeddedProfileHeifTest 2.14
+dev.jordond.filmstrip.picture.EmbeddedProfileTest 1.16
+dev.jordond.filmstrip.picture.FrameTimelineTest 1.18
+dev.jordond.filmstrip.picture.PictureExtentTest 1.25
+dev.jordond.filmstrip.picture.PictureOrientationFetchTest 6.27
+dev.jordond.filmstrip.picture.PictureOrientationReadTest 0.35
+dev.jordond.filmstrip.picture.animated.AnimatedOrientationTest 1.06
+dev.jordond.filmstrip.picture.animated.AnimatedPeakBytesTest 1.05
+dev.jordond.filmstrip.picture.animated.ApngFramesTest 0.29
+dev.jordond.filmstrip.picture.animated.FrameCanvasTest 12.42
+dev.jordond.filmstrip.picture.animated.GifFramesTest 0.51
+dev.jordond.filmstrip.picture.heif.Av1SequenceHeaderTest 0.20
+dev.jordond.filmstrip.picture.heif.AvifRewriteTest 3.61
+dev.jordond.filmstrip.picture.heif.HeifAuxiliaryDropTest 0.17
+dev.jordond.filmstrip.picture.heif.HeifCodedSizeTest 0.25
+dev.jordond.filmstrip.picture.heif.HeifCodestreamCodingTest 0.15
+dev.jordond.filmstrip.picture.heif.HeifCodestreamUnitsTest 0.24
+dev.jordond.filmstrip.picture.heif.HeifDropBoundsTest 8.22
+dev.jordond.filmstrip.picture.heif.HeifFirstIprpTest 0.27
+dev.jordond.filmstrip.picture.heif.HeifIdentityRewriteTest 0.24
+dev.jordond.filmstrip.picture.heif.HeifListingTest 1.01
+dev.jordond.filmstrip.picture.heif.HeifMetaTest 3.17
+dev.jordond.filmstrip.picture.heif.HeifOrientationDropTest 0.46
+dev.jordond.filmstrip.picture.heif.HeifRestatedColorTest 1.00
+dev.jordond.filmstrip.picture.heif.HeifRestatedNclxTest 0.12
+dev.jordond.filmstrip.picture.heif.HeifRewriteTest 3.75
+dev.jordond.filmstrip.picture.heif.HeifSampleLayoutTest 1.07
+dev.jordond.filmstrip.picture.heif.HeifTilesTest 0.15
+dev.jordond.filmstrip.picture.heif.HeifTransformsTest 0.19
+dev.jordond.filmstrip.picture.heif.HevcSpsTest 4.32
+dev.jordond.filmstrip.picture.png.InflateTest 0.43
+dev.jordond.filmstrip.picture.png.PngDigestTest 4.96
+dev.jordond.filmstrip.picture.png.PngExtentTest 0.11
+dev.jordond.filmstrip.picture.png.PngSamplesJvmTest 2.42
+dev.jordond.filmstrip.picture.png.PngSamplesMalformedTest 0.42
+dev.jordond.filmstrip.picture.png.PngSamplesTest 1.72
 dev.jordond.filmstrip.playback.AndroidEngineContractTest 3.17
 dev.jordond.filmstrip.playback.AndroidGeometrySwapTest 10.78
 dev.jordond.filmstrip.playback.AndroidPixelContractTest 6.13
@@ -499,803 +684,1154 @@ dev.jordond.filmstrip.playback.AndroidThumbnailStripBenchmark 0.22
 dev.jordond.filmstrip.playback.contract.FakeEngineContractTest 2.99
 dev.jordond.filmstrip.playback.internal.Media3PlaybackErrorTest 0.58
 dev.jordond.filmstrip.playback.internal.PreviewShutterTest 0.29
-dev.jordond.filmstrip.player.AndroidCallbackFenceMediaTest 2.07
-dev.jordond.filmstrip.player.AndroidCaptionChromaMediaTest 67.38
-dev.jordond.filmstrip.player.AndroidCaptionReadMediaTest 23.99
-dev.jordond.filmstrip.player.AndroidClipSpeedParityMediaTest 32.24
-dev.jordond.filmstrip.player.AndroidClipSpeedPreviewMediaTest 9.19
-dev.jordond.filmstrip.player.AndroidEngineContractMediaTest 18.14
-dev.jordond.filmstrip.player.AndroidGeometrySwapMediaTest 37.31
-dev.jordond.filmstrip.player.AndroidHdrPreviewMediaTest 0.12
-dev.jordond.filmstrip.player.AndroidLaterClipOverlayParityMediaTest 5.68
-dev.jordond.filmstrip.player.AndroidLoopWrapMediaTest 0.90
-dev.jordond.filmstrip.player.AndroidPixelContractMediaTest 17.04
-dev.jordond.filmstrip.player.AndroidPlayerSwapMediaTest 2.10
-dev.jordond.filmstrip.player.AndroidPreviewAudioStartMediaTest 15.65
-dev.jordond.filmstrip.player.AndroidPreviewAudioTrackMediaTest 9.85
-dev.jordond.filmstrip.player.AndroidPreviewSurfaceMediaTest 5.20
-dev.jordond.filmstrip.player.AndroidShortClipEverySlotMediaTest 152.11
-dev.jordond.filmstrip.player.AndroidShortClipOffGridMediaTest 81.62
-dev.jordond.filmstrip.player.AndroidShortClipSlotMediaTest 42.61
-dev.jordond.filmstrip.player.AndroidShortClipTieMediaTest 68.60
-dev.jordond.filmstrip.player.AndroidSpanStartReadMediaTest 7.70
-dev.jordond.filmstrip.player.AndroidStillOrientationMediaTest 0.28
-dev.jordond.filmstrip.player.AndroidSurfacePixelMediaTest 24.61
-dev.jordond.filmstrip.player.AndroidThumbnailContractMediaTest 12.56
-dev.jordond.filmstrip.player.AndroidThumbnailGapMediaTest 5.60
-dev.jordond.filmstrip.player.AndroidVideoTrackEndMediaTest 2.62
-dev.jordond.filmstrip.player.AppleBytesRootFailureMediaTest 5.25
-dev.jordond.filmstrip.player.AppleCallbackFenceMediaTest 1.05
+dev.jordond.filmstrip.player.AndroidAnimatedPicturePreviewMediaTest 5.22
+dev.jordond.filmstrip.player.AndroidCallbackFenceMediaTest 3.68
+dev.jordond.filmstrip.player.AndroidCaptionChromaMediaTest 133.15
+dev.jordond.filmstrip.player.AndroidCaptionReadMediaTest 28.68
+dev.jordond.filmstrip.player.AndroidClipEndReadMediaTest 58.26
+dev.jordond.filmstrip.player.AndroidClipSpeedParityMediaTest 43.44
+dev.jordond.filmstrip.player.AndroidClipSpeedPreviewMediaTest 11.39
+dev.jordond.filmstrip.player.AndroidCopyPreviewMediaTest 0.48
+dev.jordond.filmstrip.player.AndroidEngineContractMediaTest 73.87
+dev.jordond.filmstrip.player.AndroidFailureEventMediaTest 3.08
+dev.jordond.filmstrip.player.AndroidGeometrySwapMediaTest 39.50
+dev.jordond.filmstrip.player.AndroidHdrPreviewMediaTest 1.48
+dev.jordond.filmstrip.player.AndroidHdrSolidParityMediaTest 0.16
+dev.jordond.filmstrip.player.AndroidHeldRedrawMediaTest 37.46
+dev.jordond.filmstrip.player.AndroidHeldSlotPreviewMediaTest 328.94
+dev.jordond.filmstrip.player.AndroidLaterClipOverlayParityMediaTest 10.17
+dev.jordond.filmstrip.player.AndroidLoopWrapMediaTest 2.89
+dev.jordond.filmstrip.player.AndroidLoweringRefusalTest 0.39
+dev.jordond.filmstrip.player.AndroidPausePositionMediaTest 192.82
+dev.jordond.filmstrip.player.AndroidPausedSurfaceMediaTest 45.50
+dev.jordond.filmstrip.player.AndroidPixelContractMediaTest 35.52
+dev.jordond.filmstrip.player.AndroidPlayerSwapMediaTest 5.58
+dev.jordond.filmstrip.player.AndroidPreviewAudioEffectMediaTest 9.08
+dev.jordond.filmstrip.player.AndroidPreviewAudioStartMediaTest 16.61
+dev.jordond.filmstrip.player.AndroidPreviewAudioTrackMediaTest 11.62
+dev.jordond.filmstrip.player.AndroidPreviewLevelSwapMediaTest 9.20
+dev.jordond.filmstrip.player.AndroidPreviewPlanTest 0.61
+dev.jordond.filmstrip.player.AndroidPreviewSeamSoundMediaTest 9.42
+dev.jordond.filmstrip.player.AndroidPreviewSurfaceMediaTest 14.79
+dev.jordond.filmstrip.player.AndroidPreviewTapeAudioMediaTest 13.75
+dev.jordond.filmstrip.player.AndroidSeamExportRepeatMediaTest 13.42
+dev.jordond.filmstrip.player.AndroidSeamSoundMediaTest 7.53
+dev.jordond.filmstrip.player.AndroidShortClipEverySlotMediaTest 332.58
+dev.jordond.filmstrip.player.AndroidShortClipOffGridMediaTest 176.29
+dev.jordond.filmstrip.player.AndroidShortClipSeamMediaTest 359.00
+dev.jordond.filmstrip.player.AndroidShortClipSlotMediaTest 107.50
+dev.jordond.filmstrip.player.AndroidShortClipTieMediaTest 240.22
+dev.jordond.filmstrip.player.AndroidShuttleMediaTest 20.70
+dev.jordond.filmstrip.player.AndroidSolidParityMediaTest 3.40
+dev.jordond.filmstrip.player.AndroidSpanStartReadMediaTest 9.86
+dev.jordond.filmstrip.player.AndroidSpriteSheetPreviewMediaTest 5.75
+dev.jordond.filmstrip.player.AndroidStillOrientationMediaTest 0.91
+dev.jordond.filmstrip.player.AndroidStillOwnershipTest 0.36
+dev.jordond.filmstrip.player.AndroidStillPastProbedLengthMediaTest 4.06
+dev.jordond.filmstrip.player.AndroidSurfacePixelMediaTest 28.59
+dev.jordond.filmstrip.player.AndroidTextureSurfaceMediaTest 26.48
+dev.jordond.filmstrip.player.AndroidThumbnailContractMediaTest 46.89
+dev.jordond.filmstrip.player.AndroidThumbnailGapMediaTest 9.25
+dev.jordond.filmstrip.player.AndroidVideoTrackEndMediaTest 2.65
+dev.jordond.filmstrip.player.AppleBytesRootFailureMediaTest 2.10
+dev.jordond.filmstrip.player.AppleCallbackFenceMediaTest 1.07
 dev.jordond.filmstrip.player.AppleCallbackFenceTest 1.01
-dev.jordond.filmstrip.player.AppleCopyPreviewMediaTest 7.27
-dev.jordond.filmstrip.player.AppleEngineContractMediaTest 11.55
-dev.jordond.filmstrip.player.AppleItemFailureMediaTest 9.34
-dev.jordond.filmstrip.player.AppleLoopWrapMediaTest 8.42
+dev.jordond.filmstrip.player.AppleCopyPreviewMediaTest 6.34
+dev.jordond.filmstrip.player.AppleEndPositionMediaTest 1.06
+dev.jordond.filmstrip.player.AppleEngineContractMediaTest 29.55
+dev.jordond.filmstrip.player.AppleItemFailureMediaTest 8.43
+dev.jordond.filmstrip.player.AppleLoopWrapMediaTest 9.48
 dev.jordond.filmstrip.player.AppleLoopWrapTest 5.05
+dev.jordond.filmstrip.player.AppleNativePauseMediaTest 2.07
 dev.jordond.filmstrip.player.ApplePixelContractTest 3.02
-dev.jordond.filmstrip.player.ApplePreviewAudioTrackMediaTest 1.10
+dev.jordond.filmstrip.player.ApplePreviewAudioEffectMediaTest 2.13
 dev.jordond.filmstrip.player.AppleRefusedLoadMediaTest 1.01
-dev.jordond.filmstrip.player.AppleStepFailureMediaTest 1.07
+dev.jordond.filmstrip.player.AppleSeekAbandonMediaTest 1.07
+dev.jordond.filmstrip.player.AppleSeekLandingMediaTest 5.04
+dev.jordond.filmstrip.player.AppleShuttleMediaTest 1.02
+dev.jordond.filmstrip.player.AppleStepFailureMediaTest 1.12
 dev.jordond.filmstrip.player.AppleThumbnailContractTest 1.01
 dev.jordond.filmstrip.player.AppleThumbnailGapTest 2.02
-dev.jordond.filmstrip.player.AppleThumbnailRunMediaTest 1.07
+dev.jordond.filmstrip.player.AppleThumbnailRunMediaTest 1.04
 dev.jordond.filmstrip.player.AppleThumbnailRunTest 1.01
-dev.jordond.filmstrip.player.AppleThumbnailStepFailureMediaTest 1.07
-dev.jordond.filmstrip.player.FfmpegExportSpecMediaTest 21.40
-dev.jordond.filmstrip.player.FfmpegLoopWrapTest 14.47
-dev.jordond.filmstrip.player.FfmpegPreviewExitMediaTest 22.51
+dev.jordond.filmstrip.player.FfmpegExportSpecMediaTest 23.48
+dev.jordond.filmstrip.player.FfmpegLoopWrapTest 13.40
+dev.jordond.filmstrip.player.FfmpegPreviewExitMediaTest 10.95
 dev.jordond.filmstrip.player.FfmpegPreviewExitTest 2.05
-dev.jordond.filmstrip.player.FfmpegPreviewFailureTest 1.50
-dev.jordond.filmstrip.player.FfmpegPumpDrainTest 1.70
-dev.jordond.filmstrip.player.IosEngineContractMediaTest 20.00
+dev.jordond.filmstrip.player.FfmpegPreviewFailureTest 2.10
+dev.jordond.filmstrip.player.FfmpegPumpDrainTest 1.73
+dev.jordond.filmstrip.player.IosEngineContractMediaTest 29.24
 dev.jordond.filmstrip.player.IosEngineContractTest 7.08
-dev.jordond.filmstrip.player.IosPreviewLayerMediaTest 0.48
-dev.jordond.filmstrip.player.JvmClipSpeedParityMediaTest 34.50
-dev.jordond.filmstrip.player.JvmEngineContractMediaTest 26.52
+dev.jordond.filmstrip.player.IosPreviewLayerMediaTest 4.38
+dev.jordond.filmstrip.player.JvmClipSpeedParityMediaTest 26.73
+dev.jordond.filmstrip.player.JvmEngineContractMediaTest 62.54
 dev.jordond.filmstrip.player.JvmEngineContractTest 2.78
-dev.jordond.filmstrip.player.JvmLaterClipOverlayParityMediaTest 10.30
-dev.jordond.filmstrip.player.JvmPixelContractMediaTest 7.83
+dev.jordond.filmstrip.player.JvmHdrSolidParityMediaTest 97.97
+dev.jordond.filmstrip.player.JvmLaterClipOverlayParityMediaTest 7.58
+dev.jordond.filmstrip.player.JvmPixelContractMediaTest 8.44
 dev.jordond.filmstrip.player.JvmPixelContractTest 0.69
-dev.jordond.filmstrip.player.JvmProcessHygieneMediaTest 20.96
+dev.jordond.filmstrip.player.JvmProcessHygieneMediaTest 0.92
 dev.jordond.filmstrip.player.JvmProcessHygieneTest 0.17
-dev.jordond.filmstrip.player.JvmPumpFenceMediaTest 2.44
+dev.jordond.filmstrip.player.JvmPumpFenceMediaTest 1.70
 dev.jordond.filmstrip.player.JvmPumpFenceTest 1.09
-dev.jordond.filmstrip.player.JvmRangeEndMediaTest 13.16
+dev.jordond.filmstrip.player.JvmRangeEndMediaTest 20.17
 dev.jordond.filmstrip.player.JvmRangeEndTest 10.81
-dev.jordond.filmstrip.player.JvmSeekWhilePlayingMediaTest 2.00
+dev.jordond.filmstrip.player.JvmSeamSoundMediaTest 3.65
+dev.jordond.filmstrip.player.JvmSeekWhilePlayingMediaTest 1.46
 dev.jordond.filmstrip.player.JvmSeekWhilePlayingTest 0.57
-dev.jordond.filmstrip.player.JvmShortClipEverySlotMediaTest 119.52
-dev.jordond.filmstrip.player.JvmShortClipOffGridMediaTest 124.22
-dev.jordond.filmstrip.player.JvmShortClipSlotMediaTest 106.00
-dev.jordond.filmstrip.player.JvmShortClipTieMediaTest 99.71
-dev.jordond.filmstrip.player.JvmThumbnailContractMediaTest 11.08
+dev.jordond.filmstrip.player.JvmShortClipEverySlotMediaTest 161.40
+dev.jordond.filmstrip.player.JvmShortClipOffGridMediaTest 112.86
+dev.jordond.filmstrip.player.JvmShortClipSeamMediaTest 181.49
+dev.jordond.filmstrip.player.JvmShortClipSlotMediaTest 173.85
+dev.jordond.filmstrip.player.JvmShortClipTieMediaTest 117.76
+dev.jordond.filmstrip.player.JvmSolidParityMediaTest 3.18
+dev.jordond.filmstrip.player.JvmThumbnailContractMediaTest 4.59
 dev.jordond.filmstrip.player.JvmThumbnailContractTest 0.47
-dev.jordond.filmstrip.player.JvmThumbnailGapMediaTest 6.56
+dev.jordond.filmstrip.player.JvmThumbnailGapMediaTest 9.15
 dev.jordond.filmstrip.player.JvmThumbnailGapTest 0.66
-dev.jordond.filmstrip.player.JvmTransportMediaTest 10.63
+dev.jordond.filmstrip.player.JvmTransportMediaTest 13.21
 dev.jordond.filmstrip.player.JvmTransportTest 7.14
-dev.jordond.filmstrip.player.WebClipSpeedParityMediaTest 17.71
-dev.jordond.filmstrip.player.WebEngineContractTest 40.95
-dev.jordond.filmstrip.player.WebFileReadbackMediaTest 0.98
-dev.jordond.filmstrip.player.WebFirstFrameRefusalTest 0.86
-dev.jordond.filmstrip.player.WebLaterClipOverlayParityMediaTest 2.97
-dev.jordond.filmstrip.player.WebLoopWrapTest 2.54
-dev.jordond.filmstrip.player.WebNoDecoderPreviewTest 4.41
-dev.jordond.filmstrip.player.WebNoEncoderPreviewTest 0.98
-dev.jordond.filmstrip.player.WebPixelContractMediaTest 7.99
-dev.jordond.filmstrip.player.WebRebuildTransportTest 6.13
-dev.jordond.filmstrip.player.WebSeekLandingTest 6.82
-dev.jordond.filmstrip.player.WebShortClipEverySlotMediaTest 183.43
-dev.jordond.filmstrip.player.WebShortClipOffGridMediaTest 113.53
-dev.jordond.filmstrip.player.WebShortClipSlotMediaTest 95.42
-dev.jordond.filmstrip.player.WebShortClipTieMediaTest 102.06
-dev.jordond.filmstrip.player.WebTextPlateParityMediaTest 1.85
-dev.jordond.filmstrip.player.WebThumbnailContractMediaTest 7.38
-dev.jordond.filmstrip.player.WebTransportStartTest 8.22
-dev.jordond.filmstrip.player.contract.FakeEngineContractTest 12.05
-dev.jordond.filmstrip.player.internal.AudioClockTest 0.12
-dev.jordond.filmstrip.player.internal.AvDrawFailureMediaTest 1.05
-dev.jordond.filmstrip.player.internal.AvFrameReadbackMediaTest 1.03
+dev.jordond.filmstrip.player.WebAudioEffectFailureTest 4.32
+dev.jordond.filmstrip.player.WebClipSpeedParityMediaTest 27.90
+dev.jordond.filmstrip.player.WebEngineContractTest 77.76
+dev.jordond.filmstrip.player.WebFileReadbackMediaTest 1.28
+dev.jordond.filmstrip.player.WebFirstFrameRefusalTest 1.15
+dev.jordond.filmstrip.player.WebHdrSolidParityMediaTest 37.34
+dev.jordond.filmstrip.player.WebLaterClipOverlayParityMediaTest 3.74
+dev.jordond.filmstrip.player.WebLoopWrapTest 2.90
+dev.jordond.filmstrip.player.WebNoDecoderPreviewTest 5.60
+dev.jordond.filmstrip.player.WebNoEncoderPreviewTest 1.23
+dev.jordond.filmstrip.player.WebPixelContractMediaTest 14.37
+dev.jordond.filmstrip.player.WebRebuildTransportTest 7.95
+dev.jordond.filmstrip.player.WebSeamSoundMediaTest 1.77
+dev.jordond.filmstrip.player.WebSeekLandingTest 7.34
+dev.jordond.filmstrip.player.WebShortClipEverySlotMediaTest 233.84
+dev.jordond.filmstrip.player.WebShortClipOffGridMediaTest 151.41
+dev.jordond.filmstrip.player.WebShortClipSeamMediaTest 415.94
+dev.jordond.filmstrip.player.WebShortClipSlotMediaTest 120.51
+dev.jordond.filmstrip.player.WebShortClipTieMediaTest 136.78
+dev.jordond.filmstrip.player.WebShuttleTest 9.07
+dev.jordond.filmstrip.player.WebSolidParityMediaTest 8.26
+dev.jordond.filmstrip.player.WebTextPlateParityMediaTest 2.49
+dev.jordond.filmstrip.player.WebThumbnailContractMediaTest 9.87
+dev.jordond.filmstrip.player.WebTransportStartTest 11.02
+dev.jordond.filmstrip.player.contract.FakeEngineContractTest 35.91
+dev.jordond.filmstrip.player.contract.SeamSoundTest 0.22
+dev.jordond.filmstrip.player.contract.ShortClipCellsTest 0.60
+dev.jordond.filmstrip.player.internal.AvDrawFailureMediaTest 1.04
+dev.jordond.filmstrip.player.internal.AvFrameReadbackMediaTest 6.26
 dev.jordond.filmstrip.player.internal.AvFrameReadbackTest 1.01
-dev.jordond.filmstrip.player.internal.AvItemObserversMediaTest 1.07
-dev.jordond.filmstrip.player.internal.AvLoopRangeControllerMediaTest 2.06
+dev.jordond.filmstrip.player.internal.AvItemObserversMediaTest 1.02
+dev.jordond.filmstrip.player.internal.AvLoopRangeControllerMediaTest 2.15
 dev.jordond.filmstrip.player.internal.AvLoopRangeControllerTest 1.01
-dev.jordond.filmstrip.player.internal.AvSeekCoordinatorMediaTest 1.07
+dev.jordond.filmstrip.player.internal.AvSeekCoordinatorMediaTest 1.03
 dev.jordond.filmstrip.player.internal.AvSeekCoordinatorTest 1.01
-dev.jordond.filmstrip.player.internal.AvTransportMediaTest 25.99
-dev.jordond.filmstrip.player.internal.BasePlayerEngineTest 0.15
-dev.jordond.filmstrip.player.internal.BrowserFidelityTest 2.84
-dev.jordond.filmstrip.player.internal.BrowserFrameReadbackTest 3.99
-dev.jordond.filmstrip.player.internal.BrowserInertNoticeTest 1.71
+dev.jordond.filmstrip.player.internal.AvTransportMediaTest 9.03
+dev.jordond.filmstrip.player.internal.BasePlayerEngineTest 0.35
+dev.jordond.filmstrip.player.internal.BasePlayerEngineWrapTest 0.22
+dev.jordond.filmstrip.player.internal.BrowserFidelityTest 3.94
+dev.jordond.filmstrip.player.internal.BrowserFrameReadbackTest 3.92
+dev.jordond.filmstrip.player.internal.BrowserHeldRedrawTest 2.91
+dev.jordond.filmstrip.player.internal.BrowserInertNoticeTest 2.26
 dev.jordond.filmstrip.player.internal.BrowserPlaybackLoopsTest 0.10
-dev.jordond.filmstrip.player.internal.FfmpegFrameReadbackTest 0.22
-dev.jordond.filmstrip.player.internal.FfmpegInertNoticeTest 0.10
-dev.jordond.filmstrip.player.internal.FfmpegPumpTest 0.14
-dev.jordond.filmstrip.player.internal.Media3FrameReadbackMediaTest 0.51
-dev.jordond.filmstrip.player.internal.PlannedPlayerEngineTest 0.13
-dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailSourceMediaTest 0.83
+dev.jordond.filmstrip.player.internal.FfmpegFrameReadbackTest 0.19
+dev.jordond.filmstrip.player.internal.FfmpegPumpTest 0.11
+dev.jordond.filmstrip.player.internal.Media3FrameReadbackMediaTest 1.23
+dev.jordond.filmstrip.player.internal.Media3PlayerHostTest 0.41
+dev.jordond.filmstrip.player.internal.PlannedDisposeTest 0.12
+dev.jordond.filmstrip.player.internal.PlannedPlayerEngineTest 0.28
+dev.jordond.filmstrip.player.internal.PreviewLoweringTest 0.18
+dev.jordond.filmstrip.player.internal.ShuttleEngineTest 0.19
+dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailSourceMediaTest 0.73
 dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailSourceTest 0.15
-dev.jordond.filmstrip.sample.DiagnosticsReportTest 0.50
-dev.jordond.filmstrip.sample.EditStateTest 0.34
-dev.jordond.filmstrip.sample.ExportRefusalTest 0.19
-dev.jordond.filmstrip.sample.PreviewStartTest 0.44
-dev.jordond.filmstrip.sample.SampleSessionTest 0.15
-dev.jordond.filmstrip.sample.playground.EffectSettingsTest 0.99
-dev.jordond.filmstrip.sample.playground.FilterSettingsTest 0.97
-dev.jordond.filmstrip.sample.playground.OverlaySettingsTest 0.95
-dev.jordond.filmstrip.sample.tryit.BeachEditTest 0.82
-dev.jordond.filmstrip.sample.tryit.LandingSnippetTest 0.53
-dev.jordond.filmstrip.sample.tryit.TryEngineLoadTest 1.23
-dev.jordond.filmstrip.sample.tryit.TryEngineRefusalTest 0.38
-dev.jordond.filmstrip.sample.tryit.TryEngineResumeTest 1.17
-dev.jordond.filmstrip.sample.tryit.TryEngineTest 0.50
-dev.jordond.filmstrip.sample.tryit.TryEngineTrimTest 0.83
-dev.jordond.filmstrip.sample.tryit.TryEngineWatchTest 0.30
-dev.jordond.filmstrip.sample.ui.FormatTest 0.12
-dev.jordond.filmstrip.sample.ui.PartsTest 3.84
-dev.jordond.filmstrip.sample.ui.ScreenInsetsTest 0.66
-dev.jordond.filmstrip.sample.ui.ThemeRolesTest 0.17
-dev.jordond.filmstrip.sample.ui.TokensMatchSiteTest 0.46
-dev.jordond.filmstrip.sample.ui.screen.TimelineLanesTest 0.33
-dev.jordond.filmstrip.still.StillEncodeJvmTest 0.51
-dev.jordond.filmstrip.still.StillEncodeWebTest 0.15
-dev.jordond.filmstrip.still.StillFacadeTest 0.69
-dev.jordond.filmstrip.test.AppleStillSamplesTest 3.18
-dev.jordond.filmstrip.test.AppleTwelveBitStillsTest 4.18
-dev.jordond.filmstrip.test.AuthoredColorsTest 2.46
-dev.jordond.filmstrip.test.AvifCodestreamRewriteTest 4.80
-dev.jordond.filmstrip.test.CodestreamColorPicturesTest 0.79
-dev.jordond.filmstrip.test.ColorPictureRepresentativesTest 2.66
-dev.jordond.filmstrip.test.ColorPicturesJvmTest 5.67
-dev.jordond.filmstrip.test.ColorPicturesTest 0.36
-dev.jordond.filmstrip.test.FrameComparisonTest 0.25
-dev.jordond.filmstrip.test.HdrSourceOverTest 0.14
-dev.jordond.filmstrip.test.HeicCodestreamRewriteTest 0.96
-dev.jordond.filmstrip.test.HeicRewriteColorTest 0.34
-dev.jordond.filmstrip.test.HeifAlphaTest 1.26
-dev.jordond.filmstrip.test.HeifCodedImagesTest 0.28
-dev.jordond.filmstrip.test.HeifOverlayTest 3.21
-dev.jordond.filmstrip.test.HeifThumbnailTest 5.23
-dev.jordond.filmstrip.test.IccPicturesJvmTest 4.21
-dev.jordond.filmstrip.test.IccPicturesTest 0.28
-dev.jordond.filmstrip.test.OrientedHeifTest 0.24
-dev.jordond.filmstrip.test.OrientedPicturesTest 0.31
-dev.jordond.filmstrip.test.StraightSamplesTest 2.08
-dev.jordond.filmstrip.test.YcbcrSamplesTest 0.10
-dev.jordond.filmstrip.thumbnail.SerialThumbnailRunTest 0.50
-dev.jordond.filmstrip.transform.internal.AudioTrackPlanTest 4.94
-dev.jordond.filmstrip.transform.internal.BitratePlanTest 0.51
-dev.jordond.filmstrip.transform.internal.ClipFitPlanTest 5.41
-dev.jordond.filmstrip.transform.internal.CopyGapTest 1.87
-dev.jordond.filmstrip.transform.internal.CopyPacketPlanTest 0.39
-dev.jordond.filmstrip.transform.internal.CrossEngineLadderTest 2.97
-dev.jordond.filmstrip.transform.internal.EffectNeedsSdrPlanTest 0.11
-dev.jordond.filmstrip.transform.internal.EffectPlanTest 0.47
-dev.jordond.filmstrip.transform.internal.EngineLoweringTest 0.70
-dev.jordond.filmstrip.transform.internal.ExportDriverTest 0.56
-dev.jordond.filmstrip.transform.internal.ExportGradeTest 0.29
+dev.jordond.filmstrip.sample.ClipScopeTest 1.09
+dev.jordond.filmstrip.sample.CompositionReportTest 1.52
+dev.jordond.filmstrip.sample.DiagnosticsReportTest 0.35
+dev.jordond.filmstrip.sample.EditStateResetTest 0.85
+dev.jordond.filmstrip.sample.EditStateTest 0.12
+dev.jordond.filmstrip.sample.ExportOptionsTest 0.60
+dev.jordond.filmstrip.sample.ExportRefusalTest 0.11
+dev.jordond.filmstrip.sample.LooksEditTest 0.27
+dev.jordond.filmstrip.sample.OverlayMotionTest 1.02
+dev.jordond.filmstrip.sample.PreviewOptionsTest 0.18
+dev.jordond.filmstrip.sample.PreviewStartTest 0.33
+dev.jordond.filmstrip.sample.SampleSessionTest 0.19
+dev.jordond.filmstrip.sample.SequenceTest 0.26
+dev.jordond.filmstrip.sample.StoryElementsTest 1.44
+dev.jordond.filmstrip.sample.StoryOverlaysTest 0.42
+dev.jordond.filmstrip.sample.playground.ComposedSettingsTest 1.44
+dev.jordond.filmstrip.sample.playground.EffectSettingsTest 1.36
+dev.jordond.filmstrip.sample.playground.FilterSettingsTest 0.78
+dev.jordond.filmstrip.sample.playground.OverlaySettingsTest 1.02
+dev.jordond.filmstrip.sample.stories.AppTest 2.72
+dev.jordond.filmstrip.sample.stories.StoryCompositionTest 1.11
+dev.jordond.filmstrip.sample.stories.StoryDrawingCaptureTest 1.38
+dev.jordond.filmstrip.sample.stories.StoryExportTest 2.13
+dev.jordond.filmstrip.sample.stories.StoryStateTest 0.11
+dev.jordond.filmstrip.sample.stories.ui.DrawModeTest 4.74
+dev.jordond.filmstrip.sample.stories.ui.PointerEditorTest 3.46
+dev.jordond.filmstrip.sample.stories.ui.StickerTrayTest 5.42
+dev.jordond.filmstrip.sample.stories.ui.StoryStageTest 2.42
+dev.jordond.filmstrip.sample.stories.ui.TextModeTest 4.43
+dev.jordond.filmstrip.sample.stories.ui.TimingAndLooksTest 0.98
+dev.jordond.filmstrip.sample.tryit.BeachEditTest 0.50
+dev.jordond.filmstrip.sample.tryit.TryEngineLoadTest 0.69
+dev.jordond.filmstrip.sample.tryit.TryEngineRefusalTest 1.63
+dev.jordond.filmstrip.sample.tryit.TryEngineResumeTest 1.73
+dev.jordond.filmstrip.sample.tryit.TryEngineTest 0.36
+dev.jordond.filmstrip.sample.tryit.TryEngineTrimTest 0.23
+dev.jordond.filmstrip.sample.tryit.TryEngineWatchTest 0.13
+dev.jordond.filmstrip.sample.ui.PartsTest 2.64
+dev.jordond.filmstrip.sample.ui.ScreenInsetsTest 1.16
+dev.jordond.filmstrip.sample.ui.ThemeRolesTest 0.18
+dev.jordond.filmstrip.sample.ui.TokensMatchSiteTest 0.16
+dev.jordond.filmstrip.still.StillEncodeAppleTest 1.01
+dev.jordond.filmstrip.still.StillEncodeJvmTest 0.70
+dev.jordond.filmstrip.still.StillEncodeWebTest 0.14
+dev.jordond.filmstrip.still.StillFacadeTest 0.52
+dev.jordond.filmstrip.test.AnimatedApngsWriteTest 2.16
+dev.jordond.filmstrip.test.AppleStillSamplesTest 2.13
+dev.jordond.filmstrip.test.AppleTwelveBitStillsTest 2.00
+dev.jordond.filmstrip.test.AuthoredColorsTest 3.37
+dev.jordond.filmstrip.test.AvifCodestreamRewriteTest 7.15
+dev.jordond.filmstrip.test.CodestreamColorPicturesTest 0.93
+dev.jordond.filmstrip.test.ColorPictureRepresentativesTest 2.83
+dev.jordond.filmstrip.test.ColorPicturesJvmTest 0.41
+dev.jordond.filmstrip.test.ColorPicturesTest 0.16
+dev.jordond.filmstrip.test.ColorStillsTest 5.94
+dev.jordond.filmstrip.test.FrameComparisonTest 0.90
+dev.jordond.filmstrip.test.GarbledMdatTest 0.93
+dev.jordond.filmstrip.test.HdrEncodingTest 3.19
+dev.jordond.filmstrip.test.HeicCodestreamRewriteTest 0.87
+dev.jordond.filmstrip.test.HeicRewriteColorTest 0.52
+dev.jordond.filmstrip.test.HeifAlphaTest 0.95
+dev.jordond.filmstrip.test.HeifCodedImagesTest 0.37
+dev.jordond.filmstrip.test.HeifCodedSizeStillsTest 0.28
+dev.jordond.filmstrip.test.HeifOverlayTest 1.68
+dev.jordond.filmstrip.test.IccPicturesJvmTest 3.09
+dev.jordond.filmstrip.test.IccPicturesTest 0.10
+dev.jordond.filmstrip.test.OrientedHeifTest 0.77
+dev.jordond.filmstrip.test.OverlayPixelsTest 0.12
+dev.jordond.filmstrip.test.SpriteSheetsTest 0.27
+dev.jordond.filmstrip.test.StraightSamplesTest 1.07
+dev.jordond.filmstrip.test.ToneAnalysisTest 0.11
+dev.jordond.filmstrip.testing.BuildersTest 6.37
+dev.jordond.filmstrip.testing.FakeFilmstripTest 2.49
+dev.jordond.filmstrip.testing.FakeVideoPlayerShuttleTest 8.23
+dev.jordond.filmstrip.testing.FakeVideoPlayerTest 4.02
+dev.jordond.filmstrip.testing.FrameBuildersTest 3.84
+dev.jordond.filmstrip.thumbnail.SerialThumbnailRunTest 0.18
+dev.jordond.filmstrip.transform.internal.AudioEffectPlanTest 5.19
+dev.jordond.filmstrip.transform.internal.AudioTrackPlanTest 0.19
+dev.jordond.filmstrip.transform.internal.BitratePlanTest 0.32
+dev.jordond.filmstrip.transform.internal.CopyGapTest 3.34
+dev.jordond.filmstrip.transform.internal.CopyPacketPlanTest 0.26
+dev.jordond.filmstrip.transform.internal.CrossEngineLadderTest 4.36
+dev.jordond.filmstrip.transform.internal.EffectNeedsSdrPlanTest 0.34
+dev.jordond.filmstrip.transform.internal.EffectPlanTest 3.31
+dev.jordond.filmstrip.transform.internal.EngineLoweringTest 1.14
+dev.jordond.filmstrip.transform.internal.ExportDriverTest 0.83
+dev.jordond.filmstrip.transform.internal.ExportGradeTest 5.89
+dev.jordond.filmstrip.transform.internal.ExportPlannerTest 0.45
 dev.jordond.filmstrip.transform.internal.FillLimitPlanTest 0.44
-dev.jordond.filmstrip.transform.internal.FillPlanTest 0.45
-dev.jordond.filmstrip.transform.internal.FrameCoverageTest 1.39
-dev.jordond.filmstrip.transform.internal.GainPlanTest 0.12
-dev.jordond.filmstrip.transform.internal.HdrOverlayCellsTest 0.77
-dev.jordond.filmstrip.transform.internal.HdrPlanTest 0.20
-dev.jordond.filmstrip.transform.internal.HeldTailTest 0.18
-dev.jordond.filmstrip.transform.internal.InertPlanTest 0.18
-dev.jordond.filmstrip.transform.internal.NearestFrameTest 0.11
-dev.jordond.filmstrip.transform.internal.OutputFormatTest 0.13
+dev.jordond.filmstrip.transform.internal.FillPlanTest 0.29
+dev.jordond.filmstrip.transform.internal.FrameRuleTest 3.25
+dev.jordond.filmstrip.transform.internal.GainPlanTest 0.25
+dev.jordond.filmstrip.transform.internal.HdrOverlayCellsTest 0.89
+dev.jordond.filmstrip.transform.internal.HdrPlanTest 0.15
+dev.jordond.filmstrip.transform.internal.HeldTailTest 0.12
+dev.jordond.filmstrip.transform.internal.InertPlanTest 0.38
+dev.jordond.filmstrip.transform.internal.NearestFrameTest 0.24
+dev.jordond.filmstrip.transform.internal.PreviewClockLoweringTest 0.10
 dev.jordond.filmstrip.transform.internal.ProbeCacheTest 0.35
-dev.jordond.filmstrip.transform.internal.TrackPlanTest 0.32
-dev.jordond.filmstrip.transform.internal.geometry.LeavesBarsTest 1.95
-dev.jordond.filmstrip.transform.internal.negotiation.NoEncoderNegotiationTest 0.38
-dev.jordond.filmstrip.transform.internal.negotiation.TrackLayingTest 0.22
-dev.jordond.filmstrip.transform.internal.probe.PlanningReadsTest 1.05
-dev.jordond.filmstrip.transform.internal.probe.ProcessProbeTest 0.68
+dev.jordond.filmstrip.transform.internal.SpeedStepsTest 0.68
+dev.jordond.filmstrip.transform.internal.StillPlanTest 0.12
+dev.jordond.filmstrip.transform.internal.TrackPlanTest 0.35
+dev.jordond.filmstrip.transform.internal.TrimFramesTest 0.11
+dev.jordond.filmstrip.transform.internal.audio.KernelChainTest 0.12
+dev.jordond.filmstrip.transform.internal.negotiation.EditRefusalsTest 0.13
+dev.jordond.filmstrip.transform.internal.negotiation.TrackLayingRampTest 0.37
+dev.jordond.filmstrip.transform.internal.negotiation.TrackLayingTest 0.13
+dev.jordond.filmstrip.transform.internal.probe.PlanningReadsTest 0.80
+dev.jordond.filmstrip.transform.internal.probe.ProbeCacheTest 0.56
 dev.jordond.filmstrip.webcodecs.AudioDecodeCloseMediaTest 0.17
-dev.jordond.filmstrip.webcodecs.BrowserAudioPreviewMediaTest 1.40
-dev.jordond.filmstrip.webcodecs.BrowserAudioTrackMediaTest 10.71
-dev.jordond.filmstrip.webcodecs.BrowserCamcorderMediaTest 11.39
-dev.jordond.filmstrip.webcodecs.BrowserCapabilitiesTest 2.73
-dev.jordond.filmstrip.webcodecs.BrowserClipCanvasMediaTest 10.89
-dev.jordond.filmstrip.webcodecs.BrowserClipPlacementMediaTest 4.53
-dev.jordond.filmstrip.webcodecs.BrowserCopyGridMediaTest 3.13
-dev.jordond.filmstrip.webcodecs.BrowserCrtMediaTest 35.67
-dev.jordond.filmstrip.webcodecs.BrowserCrtScopeMediaTest 21.34
-dev.jordond.filmstrip.webcodecs.BrowserEffectAlphaMediaTest 5.98
-dev.jordond.filmstrip.webcodecs.BrowserEncoderMediaTest 4.73
-dev.jordond.filmstrip.webcodecs.BrowserExportMediaTest 67.25
-dev.jordond.filmstrip.webcodecs.BrowserExportSmokeTest 0.88
-dev.jordond.filmstrip.webcodecs.BrowserFillBlurMediaTest 2.22
-dev.jordond.filmstrip.webcodecs.BrowserFillEdgeMediaTest 2.77
-dev.jordond.filmstrip.webcodecs.BrowserFilmGateMediaTest 16.11
-dev.jordond.filmstrip.webcodecs.BrowserFilmMediaTest 39.57
-dev.jordond.filmstrip.webcodecs.BrowserGeometryExportMediaTest 13.79
-dev.jordond.filmstrip.webcodecs.BrowserGlitchMediaTest 12.35
-dev.jordond.filmstrip.webcodecs.BrowserHdrFillBlurMediaTest 9.69
-dev.jordond.filmstrip.webcodecs.BrowserHdrMediaTest 19.13
+dev.jordond.filmstrip.webcodecs.BrowserAnimatedPictureMediaTest 39.27
+dev.jordond.filmstrip.webcodecs.BrowserAudioEffectMediaTest 1.60
+dev.jordond.filmstrip.webcodecs.BrowserAudioExportMediaTest 21.42
+dev.jordond.filmstrip.webcodecs.BrowserAudioPreviewMediaTest 1.29
+dev.jordond.filmstrip.webcodecs.BrowserAudioTrackMediaTest 17.70
+dev.jordond.filmstrip.webcodecs.BrowserBloomMediaTest 26.48
+dev.jordond.filmstrip.webcodecs.BrowserCamcorderMediaTest 14.21
+dev.jordond.filmstrip.webcodecs.BrowserCapabilitiesTest 3.56
+dev.jordond.filmstrip.webcodecs.BrowserClipCanvasMediaTest 11.25
+dev.jordond.filmstrip.webcodecs.BrowserClipPlacementMediaTest 18.84
+dev.jordond.filmstrip.webcodecs.BrowserContainerMediaTest 3.89
+dev.jordond.filmstrip.webcodecs.BrowserCopyExportMediaTest 10.11
+dev.jordond.filmstrip.webcodecs.BrowserCopyGridMediaTest 3.07
+dev.jordond.filmstrip.webcodecs.BrowserCropJoinMediaTest 31.00
+dev.jordond.filmstrip.webcodecs.BrowserCrtMediaTest 38.80
+dev.jordond.filmstrip.webcodecs.BrowserCrtScopeMediaTest 24.07
+dev.jordond.filmstrip.webcodecs.BrowserDigicamMediaTest 29.72
+dev.jordond.filmstrip.webcodecs.BrowserEffectAlphaMediaTest 7.81
+dev.jordond.filmstrip.webcodecs.BrowserEncoderMediaTest 6.88
+dev.jordond.filmstrip.webcodecs.BrowserExportMediaTest 10.44
+dev.jordond.filmstrip.webcodecs.BrowserExportSmokeTest 1.05
+dev.jordond.filmstrip.webcodecs.BrowserFailureEventTest 1.33
+dev.jordond.filmstrip.webcodecs.BrowserFillBlurMediaTest 2.08
+dev.jordond.filmstrip.webcodecs.BrowserFillEdgeMediaTest 3.81
+dev.jordond.filmstrip.webcodecs.BrowserFillExportMediaTest 10.16
+dev.jordond.filmstrip.webcodecs.BrowserFilmGateMediaTest 30.99
+dev.jordond.filmstrip.webcodecs.BrowserFilmLeakMediaTest 25.00
+dev.jordond.filmstrip.webcodecs.BrowserFilmMediaTest 50.06
+dev.jordond.filmstrip.webcodecs.BrowserFilmToneMediaTest 34.92
+dev.jordond.filmstrip.webcodecs.BrowserFlipbookPlanTest 0.28
+dev.jordond.filmstrip.webcodecs.BrowserFractionalRateMediaTest 12.65
+dev.jordond.filmstrip.webcodecs.BrowserFrameGridExportMediaTest 27.82
+dev.jordond.filmstrip.webcodecs.BrowserGeometryExportMediaTest 17.45
+dev.jordond.filmstrip.webcodecs.BrowserGlitchMediaTest 23.74
+dev.jordond.filmstrip.webcodecs.BrowserHdrFillBlurMediaTest 11.89
+dev.jordond.filmstrip.webcodecs.BrowserHdrMediaTest 23.98
 dev.jordond.filmstrip.webcodecs.BrowserHdrShaderMediaTest 0.25
-dev.jordond.filmstrip.webcodecs.BrowserKenBurnsMediaTest 6.22
-dev.jordond.filmstrip.webcodecs.BrowserLookAlphaMediaTest 10.29
-dev.jordond.filmstrip.webcodecs.BrowserLutMediaTest 31.15
-dev.jordond.filmstrip.webcodecs.BrowserMixSeamMediaTest 1.54
-dev.jordond.filmstrip.webcodecs.BrowserNightVisionMediaTest 14.77
-dev.jordond.filmstrip.webcodecs.BrowserOverlayExportMediaTest 16.07
-dev.jordond.filmstrip.webcodecs.BrowserOverlayHdrMediaTest 37.26
-dev.jordond.filmstrip.webcodecs.BrowserOverlayIccMediaTest 70.98
-dev.jordond.filmstrip.webcodecs.BrowserOverlayPictureAtExportMediaTest 7.90
-dev.jordond.filmstrip.webcodecs.BrowserPassStepsMediaTest 7.59
-dev.jordond.filmstrip.webcodecs.BrowserPipelineMediaTest 6.46
-dev.jordond.filmstrip.webcodecs.BrowserPixelMediaTest 22.20
-dev.jordond.filmstrip.webcodecs.BrowserPreviewMediaTest 22.72
-dev.jordond.filmstrip.webcodecs.BrowserResolveTest 1.78
-dev.jordond.filmstrip.webcodecs.BrowserSdColorMediaTest 7.93
-dev.jordond.filmstrip.webcodecs.BrowserShaderPassMediaTest 24.37
-dev.jordond.filmstrip.webcodecs.BrowserSourceAlphaMediaTest 7.34
-dev.jordond.filmstrip.webcodecs.BrowserSpatialMediaTest 31.75
-dev.jordond.filmstrip.webcodecs.BrowserSpeedMixMediaTest 3.54
-dev.jordond.filmstrip.webcodecs.BrowserTimedPassMediaTest 2.03
-dev.jordond.filmstrip.webcodecs.BrowserToneMapMediaTest 15.57
-dev.jordond.filmstrip.webcodecs.BrowserVhsMediaTest 26.78
-dev.jordond.filmstrip.webcodecs.HdrPassTest 0.11
-dev.jordond.filmstrip.webcodecs.TimeStretchTest 1.79
-dev.jordond.filmstrip.webcodecs.WasmExportCanaryMediaTest 3.87
-@ffmpeg-8 dev.jordond.filmstrip.AllBackendsTest 2.35
-@ffmpeg-8 dev.jordond.filmstrip.CanonicalOrderTest 2.48
-@ffmpeg-8 dev.jordond.filmstrip.ComponentsReachFactoriesTest 4.95
-@ffmpeg-8 dev.jordond.filmstrip.CompositionModelTest 0.37
-@ffmpeg-8 dev.jordond.filmstrip.MediaSourceTest 2.30
-@ffmpeg-8 dev.jordond.filmstrip.MissingExportBackendTest 3.77
-@ffmpeg-8 dev.jordond.filmstrip.ProberChainTest 4.15
-@ffmpeg-8 dev.jordond.filmstrip.color.AuthoredHdrLightTest 0.42
-@ffmpeg-8 dev.jordond.filmstrip.color.BlurPlanTest 0.14
-@ffmpeg-8 dev.jordond.filmstrip.color.CicpOetfTest 0.11
-@ffmpeg-8 dev.jordond.filmstrip.color.HdrSignalDoubleTest 2.77
-@ffmpeg-8 dev.jordond.filmstrip.color.NearestMatrixTest 5.05
-@ffmpeg-8 dev.jordond.filmstrip.color.PictureCodesForTest 3.46
-@ffmpeg-8 dev.jordond.filmstrip.color.PictureColorHdrTest 5.06
-@ffmpeg-8 dev.jordond.filmstrip.color.PictureColorTest 0.78
-@ffmpeg-8 dev.jordond.filmstrip.color.PictureLightJvmTest 1.28
-@ffmpeg-8 dev.jordond.filmstrip.color.PictureLightTest 2.66
-@ffmpeg-8 dev.jordond.filmstrip.color.PlaneBlurTest 0.65
-@ffmpeg-8 dev.jordond.filmstrip.color.SrgbTransferTest 0.45
-@ffmpeg-8 dev.jordond.filmstrip.color.VignetteShapeTest 0.15
-@ffmpeg-8 dev.jordond.filmstrip.color.YcbcrReadingTest 0.31
-@ffmpeg-8 dev.jordond.filmstrip.color.YcbcrToRgbTest 0.31
-@ffmpeg-8 dev.jordond.filmstrip.color.icc.IccProfileTest 2.74
-@ffmpeg-8 dev.jordond.filmstrip.compose.FilmstripFrameTest 5.58
-@ffmpeg-8 dev.jordond.filmstrip.compose.FilmstripFramesTest 0.37
-@ffmpeg-8 dev.jordond.filmstrip.compose.RememberVideoPlayerConfigTest 0.11
-@ffmpeg-8 dev.jordond.filmstrip.compose.PlatformImageBitmapTest 7.52
-@ffmpeg-8 dev.jordond.filmstrip.compose.PlaybackEventEffectTest 5.32
-@ffmpeg-8 dev.jordond.filmstrip.compose.ReadbackSurfaceTest 4.46
-@ffmpeg-8 dev.jordond.filmstrip.compose.StripSpecExportTest 3.83
-@ffmpeg-8 dev.jordond.filmstrip.compose.VideoSurfaceStateTest 2.59
-@ffmpeg-8 dev.jordond.filmstrip.compose.VideoSurfaceTest 6.18
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ClockLabelTest 3.75
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineUiTest 10.62
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineParametersUiTest 19.98
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineScopeUiTest 0.64
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineStateTest 8.58
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineViewportFitTest 18.80
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.CornerBracketsTest 0.29
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.CropBoxUiTest 0.57
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.FilmstripImageTest 0.29
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineStripTest 1.30
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.OverlayHandleTest 0.84
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineRulerTest 7.41
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineTrimTest 1.16
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.VideoStageTest 1.15
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineZoomTest 0.49
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ArrowIdleSettleTest 0.13
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.PlayheadFollowTest 1.33
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ScrubGestureTest 0.15
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ScrubTimelineUiTest 0.54
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineKeysUiTest 0.84
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.WheelZoomTimelineUiTest 0.63
-@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ZoomTimelineUiTest 0.55
-@ffmpeg-8 dev.jordond.filmstrip.edit.CompositionDiffTest 0.26
-@ffmpeg-8 dev.jordond.filmstrip.effect.FilterFragmentTest 0.21
-@ffmpeg-8 dev.jordond.filmstrip.effect.SidecarTest 0.10
-@ffmpeg-8 dev.jordond.filmstrip.effects.GainMapsTest 2.83
-@ffmpeg-8 dev.jordond.filmstrip.effects.HdrExpressionsTest 2.66
-@ffmpeg-8 dev.jordond.filmstrip.effects.HdrGradeTablesTest 12.98
-@ffmpeg-8 dev.jordond.filmstrip.effects.InertPredicateTest 3.59
-@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayHeaderTest 1.81
-@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayOrientedAnimationTest 1.58
-@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayPictureDecodeTest 7.27
-@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayPictureLimitsTest 3.48
-@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayPictureReadTest 8.88
-@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayPictureShapeTest 3.57
-@ffmpeg-8 dev.jordond.filmstrip.effects.color.ColorMatrixTest 0.39
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.CamcorderLoweringMediaTest 22.55
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.CamcorderTest 5.50
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.OsdChangesTest 1.24
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.OsdRasterTest 4.75
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.RecordedAtTest 2.75
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.crt.CrtLoweringMediaTest 4.51
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.crt.CrtSignalTest 1.19
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.crt.CrtTest 0.10
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmExpressionMediaTest 49.57
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmGateExpressionMediaTest 23.67
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmGateSignalTest 1.91
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmSignalTest 0.58
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmTest 1.88
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.glitch.GlitchExpressionMediaTest 3.59
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.glitch.GlitchSignalTest 0.21
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.glitch.GlitchTest 0.20
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.internal.RgbRoundTripMediaTest 1.61
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.lut.CubeLutTest 0.75
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.lut.LutTest 0.19
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.nightvision.NightVisionLoweringTest 0.48
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.nightvision.NightVisionTest 0.51
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.pixel.PixelLoweringMediaTest 3.16
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.pixel.PixelSignalTest 0.14
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureCoverageTest 0.34
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureHashExpressionMediaTest 0.47
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePicturePlanesMediaTest 109.61
-@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureSignalTest 0.49
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.HdrOverlayGraphTest 0.45
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.HdrOverlayRasterTest 0.15
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.JvmTextRasterTest 1.89
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayAnimationTest 0.17
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayDslTest 0.20
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayFrameTimeTest 0.25
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayGraphTest 0.18
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.PlatedSamplesTest 2.20
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.RestatedPictureTest 0.29
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.StoredOrientationTest 0.39
-@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.StoredPictureTest 0.46
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.AudioLoweringTest 2.20
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.BlurredLetterboxTest 10.22
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.BytesRootTest 1.95
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.CanvasChromaGridTest 7.48
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.CapabilityDeadlineTest 5.34
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.CopyPacketReadTest 1.87
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.CopyPacketsTest 1.77
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.EffectLoweringTest 1.51
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ExitCodesTest 2.07
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAlphaModeGuardMediaTest 37.49
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAnamorphicMediaTest 52.36
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAudioMediaTest 5.63
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAudioTrackMediaTest 2.77
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegBytesSourceMediaTest 5.32
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderLoopMediaTest 12.94
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderMediaTest 29.98
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCapabilityProbeMediaTest 5.87
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegClipPlacementMediaTest 11.50
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedMediaTest 14.49
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedWindowMediaTest 24.48
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegColorEffectMediaTest 4.22
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCopyMediaTest 8.00
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCopyPacketsMediaTest 2.53
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCrtHoistMediaTest 9.77
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCrtMediaTest 76.00
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCrtSourceMediaTest 15.84
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegDestinationMediaTest 13.80
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegDiagnosticsMediaTest 4.09
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegEffectClockMediaTest 3.28
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegExportMediaTest 26.67
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegExportSmokeTest 0.41
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFillBlurMediaTest 4.17
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFillMediaTest 6.04
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmGateMediaTest 329.35
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmMediaTest 240.52
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmPlanesMediaTest 387.01
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmSourceMediaTest 69.22
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFrameGridMediaTest 21.36
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegGlitchMediaTest 65.60
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegHeldTailMediaTest 10.67
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLiveInputMediaTest 15.54
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLookAlphaMediaTest 2.48
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLookDecoderMediaTest 4.98
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLookLastSlotMediaTest 7.17
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLoopingMediaTest 17.44
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLutMediaTest 42.74
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegNightVisionMediaTest 207.07
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPixelMediaTest 3.55
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPlaneLanesMediaTest 0.79
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewFormatMediaTest 212.90
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewMediaTest 7.58
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSlideMediaTest 0.37
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewWindowMediaTest 0.50
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegProbeDeadlineMediaTest 10.13
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegProberReadMediaTest 1.14
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegResolveMediaTest 9.04
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegRotateMediaTest 2.69
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSdColorMediaTest 24.35
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSourceAlphaMediaTest 2.01
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSpatialMediaTest 6.04
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSpatialPqMediaTest 2.10
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSuper8PlanesMediaTest 57.19
+dev.jordond.filmstrip.webcodecs.BrowserKenBurnsMediaTest 7.96
+dev.jordond.filmstrip.webcodecs.BrowserKeyFrameMediaTest 10.19
+dev.jordond.filmstrip.webcodecs.BrowserLookAlphaMediaTest 13.71
+dev.jordond.filmstrip.webcodecs.BrowserLutMediaTest 36.34
+dev.jordond.filmstrip.webcodecs.BrowserMinFrameMediaTest 18.09
+dev.jordond.filmstrip.webcodecs.BrowserMixLoopMediaTest 0.74
+dev.jordond.filmstrip.webcodecs.BrowserMixSeamMediaTest 0.80
+dev.jordond.filmstrip.webcodecs.BrowserNightVisionMediaTest 13.39
+dev.jordond.filmstrip.webcodecs.BrowserNoDecoderProbeTest 1.29
+dev.jordond.filmstrip.webcodecs.BrowserOverlayExportMediaTest 20.85
+dev.jordond.filmstrip.webcodecs.BrowserOverlayHdrMediaTest 48.99
+dev.jordond.filmstrip.webcodecs.BrowserOverlayIccMediaTest 87.91
+dev.jordond.filmstrip.webcodecs.BrowserOverlayOrientationTest 2.83
+dev.jordond.filmstrip.webcodecs.BrowserOverlayPictureAtExportMediaTest 9.69
+dev.jordond.filmstrip.webcodecs.BrowserOverlayPointMediaTest 3.29
+dev.jordond.filmstrip.webcodecs.BrowserPassStepsMediaTest 9.61
+dev.jordond.filmstrip.webcodecs.BrowserPipelineMediaTest 6.68
+dev.jordond.filmstrip.webcodecs.BrowserPixelMediaTest 21.67
+dev.jordond.filmstrip.webcodecs.BrowserPreviewLookAheadMediaTest 7.12
+dev.jordond.filmstrip.webcodecs.BrowserPreviewMediaTest 14.72
+dev.jordond.filmstrip.webcodecs.BrowserPreviewSeekMediaTest 7.44
+dev.jordond.filmstrip.webcodecs.BrowserProbeDeadlineTest 0.16
+dev.jordond.filmstrip.webcodecs.BrowserResolveTest 1.75
+dev.jordond.filmstrip.webcodecs.BrowserSdColorMediaTest 11.05
+dev.jordond.filmstrip.webcodecs.BrowserShaderPassMediaTest 32.32
+dev.jordond.filmstrip.webcodecs.BrowserSolidMediaTest 16.57
+dev.jordond.filmstrip.webcodecs.BrowserSourceAlphaMediaTest 9.77
+dev.jordond.filmstrip.webcodecs.BrowserSpatialMediaTest 31.59
+dev.jordond.filmstrip.webcodecs.BrowserSpeedMixMediaTest 5.37
+dev.jordond.filmstrip.webcodecs.BrowserSpriteSheetMediaTest 11.35
+dev.jordond.filmstrip.webcodecs.BrowserTapeAudioMediaTest 6.29
+dev.jordond.filmstrip.webcodecs.BrowserTapeFormatsMediaTest 48.59
+dev.jordond.filmstrip.webcodecs.BrowserTenBitDeadlineTest 1.30
+dev.jordond.filmstrip.webcodecs.BrowserTimedPassMediaTest 2.05
+dev.jordond.filmstrip.webcodecs.BrowserToneMapMediaTest 19.44
+dev.jordond.filmstrip.webcodecs.BrowserVhsMediaTest 34.08
+dev.jordond.filmstrip.webcodecs.BrowserVhsSettleMediaTest 41.54
+dev.jordond.filmstrip.webcodecs.HdrPassTest 0.13
+dev.jordond.filmstrip.webcodecs.SampleReleaseMediaTest 0.13
+dev.jordond.filmstrip.webcodecs.TimeStretchTest 2.69
+dev.jordond.filmstrip.webcodecs.WasmExportCanaryMediaTest 3.47
+@ffmpeg-8 dev.jordond.filmstrip.AllBackendsTest 2.05
+@ffmpeg-8 dev.jordond.filmstrip.AutoRegistrationTest 1.32
+@ffmpeg-8 dev.jordond.filmstrip.CanonicalOrderTest 3.45
+@ffmpeg-8 dev.jordond.filmstrip.ComponentsReachFactoriesTest 5.13
+@ffmpeg-8 dev.jordond.filmstrip.CompositionModelTest 0.76
+@ffmpeg-8 dev.jordond.filmstrip.ErrorCodeTest 0.93
+@ffmpeg-8 dev.jordond.filmstrip.ExportSpecCopiesTest 2.23
+@ffmpeg-8 dev.jordond.filmstrip.FailureDetailFramesTest 0.27
+@ffmpeg-8 dev.jordond.filmstrip.FailureDetailTest 0.64
+@ffmpeg-8 dev.jordond.filmstrip.FilmstripRegistrarTest 1.76
+@ffmpeg-8 dev.jordond.filmstrip.MediaSourceTest 0.23
+@ffmpeg-8 dev.jordond.filmstrip.MissingExportBackendTest 1.05
+@ffmpeg-8 dev.jordond.filmstrip.ProberChainTest 0.82
+@ffmpeg-8 dev.jordond.filmstrip.RegistrarVersionTest 0.51
+@ffmpeg-8 dev.jordond.filmstrip.ValueCopiesTest 2.44
+@ffmpeg-8 dev.jordond.filmstrip.audio.AudioEffectModelTest 1.37
+@ffmpeg-8 dev.jordond.filmstrip.audio.AudioEffectResolverTest 0.23
+@ffmpeg-8 dev.jordond.filmstrip.capability.DeviceCapabilitiesTest 0.27
+@ffmpeg-8 dev.jordond.filmstrip.color.AuthoredHdrLightTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.color.CicpOetfTest 0.13
+@ffmpeg-8 dev.jordond.filmstrip.color.HdrSignalDoubleTest 1.55
+@ffmpeg-8 dev.jordond.filmstrip.color.HdrSignalTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.color.NearestMatrixTest 4.26
+@ffmpeg-8 dev.jordond.filmstrip.color.PictureCodesForTest 0.47
+@ffmpeg-8 dev.jordond.filmstrip.color.PictureColorHdrTest 5.71
+@ffmpeg-8 dev.jordond.filmstrip.color.PictureColorTest 0.44
+@ffmpeg-8 dev.jordond.filmstrip.color.PictureLightJvmTest 0.98
+@ffmpeg-8 dev.jordond.filmstrip.color.PictureLightTest 2.71
+@ffmpeg-8 dev.jordond.filmstrip.color.PlaneBlurTest 0.43
+@ffmpeg-8 dev.jordond.filmstrip.color.YcbcrReadingTest 0.17
+@ffmpeg-8 dev.jordond.filmstrip.color.YcbcrToRgbTest 0.91
+@ffmpeg-8 dev.jordond.filmstrip.color.icc.IccProfileTest 0.56
+@ffmpeg-8 dev.jordond.filmstrip.compose.ComposeColorTest 5.79
+@ffmpeg-8 dev.jordond.filmstrip.compose.FilmstripFrameTest 6.14
+@ffmpeg-8 dev.jordond.filmstrip.compose.FilmstripFramesTest 6.52
+@ffmpeg-8 dev.jordond.filmstrip.compose.PlaybackEventEffectTest 0.21
+@ffmpeg-8 dev.jordond.filmstrip.compose.PlayheadStateTest 9.91
+@ffmpeg-8 dev.jordond.filmstrip.compose.ReadbackFrameTest 1.25
+@ffmpeg-8 dev.jordond.filmstrip.compose.ReadbackSurfaceTest 6.28
+@ffmpeg-8 dev.jordond.filmstrip.compose.RememberVideoPlayerConfigTest 6.85
+@ffmpeg-8 dev.jordond.filmstrip.compose.ScrubStateTest 0.73
+@ffmpeg-8 dev.jordond.filmstrip.compose.StabilityProbeTest 4.23
+@ffmpeg-8 dev.jordond.filmstrip.compose.VideoRectTest 0.72
+@ffmpeg-8 dev.jordond.filmstrip.compose.VideoSurfaceStateTest 3.15
+@ffmpeg-8 dev.jordond.filmstrip.compose.VideoSurfaceTest 2.79
+@ffmpeg-8 dev.jordond.filmstrip.compose.overlay.ComposedOverlayStateTest 13.04
+@ffmpeg-8 dev.jordond.filmstrip.compose.overlay.OverlayCaptureExportMediaTest 6.31
+@ffmpeg-8 dev.jordond.filmstrip.compose.overlay.OverlayCaptureTest 1.18
+@ffmpeg-8 dev.jordond.filmstrip.compose.overlay.OverlayExportTest 4.41
+@ffmpeg-8 dev.jordond.filmstrip.compose.overlay.OverlayRecordTest 0.77
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ArrowIdleSettleTest 2.79
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ArrowScrubGestureTest 2.93
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ClockLabelTest 2.06
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ComposedOverlayBakeTest 5.47
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ComposedOverlayGestureTest 8.24
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ComposedOverlayKeysTest 14.37
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ComposedOverlayParityTest 2.60
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ComposedOverlayPhaseTest 0.13
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ComposedOverlayPointerTest 1.39
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ComposedOverlayTimingTest 14.37
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.CornerBracketsTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.CropBoxUiTest 0.63
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.CropConstraintTest 1.54
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.FilmstripImageTest 0.56
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.OverlayHandleTest 6.39
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.PlayheadFollowTest 2.16
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ScrubTimelineUiTest 1.11
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineKeysUiTest 1.03
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineParametersUiTest 3.54
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelinePlayheadTest 0.16
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineRulerTest 1.12
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineScopeUiTest 1.34
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineStateTest 1.63
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineStripTest 0.49
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineTrimTest 0.65
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineUiTest 3.33
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineViewportFitTest 4.67
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.TimelineZoomTest 0.86
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.VideoStageTest 0.71
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.WheelZoomTimelineUiTest 1.25
+@ffmpeg-8 dev.jordond.filmstrip.compose.ui.ZoomTimelineUiTest 0.33
+@ffmpeg-8 dev.jordond.filmstrip.edit.ClipSpeedRampTest 0.31
+@ffmpeg-8 dev.jordond.filmstrip.edit.CompositionDiffTest 0.10
+@ffmpeg-8 dev.jordond.filmstrip.edit.FrameGridTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.effect.FilterFragmentTest 0.10
+@ffmpeg-8 dev.jordond.filmstrip.effect.SidecarTest 0.14
+@ffmpeg-8 dev.jordond.filmstrip.effects.GainMapsTest 1.33
+@ffmpeg-8 dev.jordond.filmstrip.effects.HdrExpressionsTest 3.97
+@ffmpeg-8 dev.jordond.filmstrip.effects.HdrGradeTablesTest 5.70
+@ffmpeg-8 dev.jordond.filmstrip.effects.HlgGainTablesTest 2.81
+@ffmpeg-8 dev.jordond.filmstrip.effects.InertPredicateTest 3.86
+@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayHeaderTest 1.89
+@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayOrientedAnimationTest 3.45
+@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayPictureDecodeTest 12.62
+@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayPictureLimitsTest 2.65
+@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayPictureReadTest 1.17
+@ffmpeg-8 dev.jordond.filmstrip.effects.OverlayPictureShapeTest 0.81
+@ffmpeg-8 dev.jordond.filmstrip.effects.color.ColorFuseTest 0.17
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.ExactCropGuardTest 6.64
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.FilterAudioEffectResolverTest 4.98
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.FiltersRegistrationTest 0.20
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.bloom.BloomShaderTest 6.02
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.bloom.BloomSignalTest 2.07
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.bloom.BloomTest 3.48
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.CamcorderLoweringMediaTest 23.72
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.CamcorderTest 0.40
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.OsdChangesTest 2.56
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.OsdRasterTest 0.23
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.OsdStampTest 7.29
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.OsdStateTest 1.48
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.camcorder.RecordedAtTest 0.55
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.crt.CrtLoweringMediaTest 6.88
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.crt.CrtSignalTest 2.66
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.crt.CrtTest 0.37
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.digicam.DigicamBuilderTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.digicam.DigicamExpressionMediaTest 7.29
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.digicam.DigicamSignalTest 0.51
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmExpressionMediaTest 22.77
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmGateExpressionMediaTest 21.33
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmGateSignalTest 1.41
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmLeakPlanesTest 0.47
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmLeakTest 0.29
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmSignalTest 0.77
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.film.FilmTest 3.03
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.glitch.GlitchBlocksTest 1.43
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.glitch.GlitchExpressionMediaTest 2.44
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.glitch.GlitchSignalTest 0.49
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.internal.RgbRoundTripMediaTest 2.30
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.lut.CubeLutTest 0.60
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.lut.LutLoweringTest 0.10
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.lut.LutTest 0.35
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.nightvision.NightVisionLoweringTest 1.05
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.nightvision.NightVisionTest 0.22
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.pixel.PixelLoweringMediaTest 1.92
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.pixel.PixelSignalTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapeAudioKernelTest 3.41
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapeAudioLoweringTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapeAudioSignalTest 0.33
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapeFormatsTest 0.19
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureAnchorTest 0.43
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureBandSettleTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureCoverageTest 0.22
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureEventSettleTest 12.02
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureFragmentGoldenTest 0.58
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureHashExpressionMediaTest 1.11
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePicturePlanesMediaTest 136.33
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureRampExpressionMediaTest 3.54
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureScopeTest 0.17
+@ffmpeg-8 dev.jordond.filmstrip.effects.filters.tape.TapePictureSignalTest 0.39
+@ffmpeg-8 dev.jordond.filmstrip.effects.geometry.KenBurnsGeometryTest 0.20
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.AnimatedFlipbookTest 0.74
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.HdrOverlayGraphTest 5.15
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.JvmTextRasterTest 2.70
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayAnimationTest 0.18
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayDslTest 0.24
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayFrameTimeTest 0.38
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayGeometryTest 0.10
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlayGraphTest 1.49
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.OverlaySpriteSheetGraphTest 0.50
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.PlatedSamplesTest 3.06
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.PngStreamTest 0.48
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.RestatedPictureTest 0.24
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.SpriteSheetTest 0.34
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.StoredOrientationTest 0.14
+@ffmpeg-8 dev.jordond.filmstrip.effects.overlay.StoredPictureTest 0.67
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.AudioLoweringTest 2.06
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.BlurredLetterboxTest 10.07
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.BytesRootTest 2.15
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.CanvasChromaGridTest 8.50
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.CapabilityDeadlineTest 5.86
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.CopyPacketReadTest 1.15
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.CopyPacketsTest 2.71
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.EffectAnimatedOverlayLoweringTest 2.33
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.EffectColorLoweringTest 0.57
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.EffectLoweringTest 3.73
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.EffectOverlayLoweringTest 2.31
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAlphaModeGuardMediaTest 47.12
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAnamorphicMediaTest 29.40
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAudioEffectMediaTest 5.83
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAudioMediaTest 8.98
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegAudioTrackMediaTest 13.60
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegBloomMediaTest 25.21
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegBytesSourceMediaTest 7.85
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderLoopMediaTest 8.01
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderMediaTest 10.37
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCapabilityProbeMediaTest 3.48
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegClipPlacementMediaTest 7.09
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedMediaTest 6.76
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedWindowMediaTest 28.31
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegColorEffectMediaTest 2.37
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegContainerMediaTest 2.09
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCopyMediaTest 8.20
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCopyPacketsMediaTest 0.62
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCropJoinMediaTest 24.09
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCrtHoistMediaTest 10.34
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCrtMediaTest 52.74
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegCrtSourceMediaTest 9.43
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegDestinationMediaTest 7.85
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegDiagnosticsMediaTest 4.26
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegDigicamMediaTest 362.87
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegEffectClockMediaTest 2.72
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegExportMediaTest 23.03
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegExportSmokeTest 1.68
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFailureEventMediaTest 0.35
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFillBlurMediaTest 4.92
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFillMediaTest 9.65
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmGateMediaTest 192.46
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmLeakMediaTest 11.73
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmMediaTest 260.32
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmPlanesMediaTest 316.62
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmSourceMediaTest 39.12
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFilmToneMediaTest 40.46
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFloorProbeTest 0.35
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFractionalRateMediaTest 3.36
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegFrameGridMediaTest 10.30
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegGlitchBlocksMediaTest 34.61
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegGlitchMediaTest 45.71
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegHeifDropRefusalTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegHeldTailMediaTest 28.28
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegKeyFrameMediaTest 8.92
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLiveInputMediaTest 21.77
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLookAlphaMediaTest 10.21
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLookDecoderMediaTest 8.67
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLookLastSlotMediaTest 3.24
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLoopingMediaTest 8.61
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLoopingReadMediaTest 54.31
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegLutMediaTest 43.05
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegMinFrameMediaTest 2.02
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegNightVisionMediaTest 170.05
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegOddCropMediaTest 117.39
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegOddFrameMediaTest 100.57
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegOutputFrameMediaTest 1.45
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPassProbeMediaTest 0.79
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPixelMediaTest 2.57
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPlaneLanesMediaTest 1.88
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewFormatMediaTest 271.33
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewHeldTailMediaTest 3.23
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewMediaTest 1.82
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSeekMediaTest 5.03
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSlideMediaTest 0.55
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewWindowMediaTest 0.20
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegProbeDeadlineMediaTest 6.01
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegProberReadMediaTest 3.55
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegResolveMediaTest 2.85
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegRotateMediaTest 3.68
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSdColorMediaTest 26.59
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSdFillMediaTest 3.63
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSlowRungMediaTest 24.66
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSolidMediaTest 1.20
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSourceAlphaMediaTest 1.50
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSpatialMediaTest 8.17
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSpatialPqMediaTest 2.05
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegSuper8PlanesMediaTest 504.28
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegTapeAudioMediaTest 4.67
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegTapeFormatsMediaTest 16.39
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegUnreadableSourceMediaTest 0.77
 @ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegUntimedCopyMediaTest 0.56
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsBarEdgeMediaTest 19.99
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsMediaTest 53.44
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsPlanesMediaTest 67.09
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSdMediaTest 10.48
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSignalMediaTest 33.52
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSnowMediaTest 19.06
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSourceMediaTest 22.06
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegX265NarrowFrameMediaTest 1.31
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FrameStreamExitMediaTest 2.59
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.GradedLoweringTest 16.92
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.GraphLoweringTest 0.95
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.HeldTailLoweringTest 0.21
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.LiveFeedsTest 0.22
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.PlannerTest 2.14
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsBandMediaTest 203.36
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsBarEdgeMediaTest 11.29
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsMediaTest 65.36
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsPlanesMediaTest 136.37
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSdMediaTest 6.96
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSettleCasesMediaTest 607.81
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSettleMediaTest 1302.50
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSignalMediaTest 67.66
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSnowMediaTest 12.20
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSourceMediaTest 26.46
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegVhsStackedBarsMediaTest 73.30
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FfmpegX265NarrowFrameMediaTest 2.04
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.FrameStreamExitMediaTest 4.14
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.GradedLoweringTest 12.18
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.GraphLoweringTest 0.83
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.GraphRetimeLoweringTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.HeldTailLoweringTest 0.44
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.LiveFeedsTest 0.32
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.OpenH264CapabilityTest 0.16
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.PlannerBuildTest 1.06
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.PlannerColorTest 1.34
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.PlannerTest 0.36
 @ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ProbeDeadlineReadTest 4.11
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ProcessDeadlineTest 2.23
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.RewrittenSourceTest 0.22
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ProcessDeadlineTest 2.27
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.RewrittenSourceTest 0.19
 @ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ToolchainDeadlineTest 1.03
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ToolchainGateTest 0.30
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrColorGraphMediaTest 45.76
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrEffectMediaTest 66.34
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrFillMediaTest 30.39
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrGradeAlphaMediaTest 3.12
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrMediaTest 18.40
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegToneCurveMediaTest 2.79
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayAnimationMediaTest 12.55
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayClapMediaTest 0.84
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayColorMediaTest 89.37
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayDeterminismMediaTest 90.43
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrFormatMediaTest 14.61
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrGraphMediaTest 5.81
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrHoldMediaTest 50.95
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrMediaTest 81.85
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayIccMediaTest 31.21
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayMediaTest 5.31
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOneReadMediaTest 0.33
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOrientationMediaTest 9.69
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureAtExportMediaTest 96.15
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureParityMediaTest 0.49
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlaySizeMediaTest 0.36
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWebpSlideMediaTest 4.49
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWindowMediaTest 4.86
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegTextOverlayMediaTest 4.92
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaFailureMediaTest 3.64
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaMediaTest 1.21
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureBoundsMediaTest 0.86
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureDecoderMediaTest 4.86
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureIdentityMediaTest 1.07
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixMediaTest 2.12
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixRouteMediaTest 3.95
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayColorMediaTest 0.82
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayMediaTest 2.97
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureThumbnailMediaTest 0.62
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureTwelveBitMediaTest 0.56
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureUntaggedMediaTest 0.42
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureYcbcrMediaTest 10.97
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.PictureAssemblyTest 2.07
-@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.PictureRunsMediaTest 0.32
-@ffmpeg-8 dev.jordond.filmstrip.filekit.GalleryJvmTest 1.35
-@ffmpeg-8 dev.jordond.filmstrip.filekit.PlatformFilesJvmTest 5.37
-@ffmpeg-8 dev.jordond.filmstrip.filekit.compose.DownloadSinkJvmTest 3.09
-@ffmpeg-8 dev.jordond.filmstrip.filekit.compose.LaunchersJvmTest 8.23
-@ffmpeg-8 dev.jordond.filmstrip.internal.DefaultFilmstripTest 1.41
-@ffmpeg-8 dev.jordond.filmstrip.internal.EngineVideoPlayerTest 0.54
-@ffmpeg-8 dev.jordond.filmstrip.internal.ImageMeasureJvmTest 0.40
-@ffmpeg-8 dev.jordond.filmstrip.internal.MissingEnginePlayerTest 0.14
-@ffmpeg-8 dev.jordond.filmstrip.internal.ThumbnailDispatcherFailureTest 0.18
-@ffmpeg-8 dev.jordond.filmstrip.internal.ThumbnailDispatcherTest 1.07
-@ffmpeg-8 dev.jordond.filmstrip.kotlinxio.KotlinxIoTest 4.84
-@ffmpeg-8 dev.jordond.filmstrip.media.LateTagProbeJvmTest 1.54
-@ffmpeg-8 dev.jordond.filmstrip.media.MediaBytesFileJvmTest 0.57
-@ffmpeg-8 dev.jordond.filmstrip.media.MediaBytesFileTest 1.46
-@ffmpeg-8 dev.jordond.filmstrip.media.MovieDurationTest 0.60
-@ffmpeg-8 dev.jordond.filmstrip.media.SourceOverloadsTest 0.30
-@ffmpeg-8 dev.jordond.filmstrip.media.TrackHeadersTest 0.48
-@ffmpeg-8 dev.jordond.filmstrip.okio.OkioTest 3.15
-@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedColorCorruptionTest 1.42
-@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedColorFuzzTest 0.25
-@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedColorHeifTest 0.29
-@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedProfileHeifTest 0.35
-@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedProfileTest 1.09
-@ffmpeg-8 dev.jordond.filmstrip.picture.ImageHeaderTest 0.20
-@ffmpeg-8 dev.jordond.filmstrip.picture.PictureExtentTest 1.14
-@ffmpeg-8 dev.jordond.filmstrip.picture.PictureOrientationFetchTest 1.34
-@ffmpeg-8 dev.jordond.filmstrip.picture.PictureOrientationReadTest 0.43
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.Av1SequenceHeaderTest 0.40
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.AvifRewriteTest 2.10
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifAuxiliaryDropTest 0.30
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifCleanApertureTest 0.19
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifCodestreamCodingTest 0.24
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifCodestreamUnitsTest 0.17
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifDropBoundsTest 2.46
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifDropListingTest 0.16
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifFirstIprpTest 0.24
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifIdentityRewriteTest 0.39
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifListingTest 0.88
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifMetaTest 3.47
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifOrientationDropTest 0.31
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifRestatedColorTest 0.91
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifRestatedNclxTest 0.11
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifRewriteTest 3.33
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifSampleLayoutTest 0.16
-@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HevcSpsTest 1.16
-@ffmpeg-8 dev.jordond.filmstrip.picture.png.InflateTest 0.53
-@ffmpeg-8 dev.jordond.filmstrip.picture.png.PngSamplesJvmTest 1.45
-@ffmpeg-8 dev.jordond.filmstrip.picture.png.PngSamplesMalformedTest 0.38
-@ffmpeg-8 dev.jordond.filmstrip.picture.png.PngSamplesTest 0.36
-@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegExportSpecMediaTest 18.62
-@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegLoopWrapTest 14.47
-@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegPreviewExitMediaTest 22.51
-@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegPreviewFailureTest 1.28
-@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegPumpDrainTest 1.70
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmClipSpeedParityMediaTest 34.50
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmEngineContractMediaTest 26.52
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmLaterClipOverlayParityMediaTest 10.30
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmPixelContractMediaTest 7.83
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmProcessHygieneMediaTest 20.96
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmPumpFenceMediaTest 2.44
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmRangeEndMediaTest 13.16
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmSeekWhilePlayingMediaTest 2.00
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipEverySlotMediaTest 72.95
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipOffGridMediaTest 122.02
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipSlotMediaTest 106.00
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipTieMediaTest 99.71
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmThumbnailContractMediaTest 11.08
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmThumbnailGapMediaTest 3.24
-@ffmpeg-8 dev.jordond.filmstrip.player.JvmTransportMediaTest 8.72
-@ffmpeg-8 dev.jordond.filmstrip.player.contract.FakeEngineContractTest 12.03
-@ffmpeg-8 dev.jordond.filmstrip.player.internal.FfmpegInertNoticeTest 0.10
-@ffmpeg-8 dev.jordond.filmstrip.player.internal.PlannedPlayerEngineTest 0.13
-@ffmpeg-8 dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailSourceMediaTest 0.34
-@ffmpeg-8 dev.jordond.filmstrip.sample.DiagnosticsReportTest 0.50
-@ffmpeg-8 dev.jordond.filmstrip.sample.EditStateTest 0.34
-@ffmpeg-8 dev.jordond.filmstrip.sample.ExportRefusalTest 0.19
-@ffmpeg-8 dev.jordond.filmstrip.sample.PreviewStartTest 0.44
-@ffmpeg-8 dev.jordond.filmstrip.sample.SampleSessionTest 0.15
-@ffmpeg-8 dev.jordond.filmstrip.sample.playground.EffectSettingsTest 0.99
-@ffmpeg-8 dev.jordond.filmstrip.sample.playground.FilterSettingsTest 0.97
-@ffmpeg-8 dev.jordond.filmstrip.sample.playground.OverlaySettingsTest 0.95
-@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.BeachEditTest 0.82
-@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.LandingSnippetTest 0.53
-@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineLoadTest 1.23
-@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineRefusalTest 0.38
-@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineResumeTest 1.17
-@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineTest 0.50
-@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineTrimTest 0.83
-@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineWatchTest 0.30
-@ffmpeg-8 dev.jordond.filmstrip.sample.ui.FormatTest 0.12
-@ffmpeg-8 dev.jordond.filmstrip.sample.ui.PartsTest 3.84
-@ffmpeg-8 dev.jordond.filmstrip.sample.ui.ScreenInsetsTest 0.66
-@ffmpeg-8 dev.jordond.filmstrip.sample.ui.ThemeRolesTest 0.17
-@ffmpeg-8 dev.jordond.filmstrip.sample.ui.TokensMatchSiteTest 0.46
-@ffmpeg-8 dev.jordond.filmstrip.sample.ui.screen.TimelineLanesTest 0.33
-@ffmpeg-8 dev.jordond.filmstrip.still.StillEncodeJvmTest 0.51
-@ffmpeg-8 dev.jordond.filmstrip.still.StillFacadeTest 0.69
-@ffmpeg-8 dev.jordond.filmstrip.test.AuthoredColorsTest 2.46
-@ffmpeg-8 dev.jordond.filmstrip.test.AvifCodestreamRewriteTest 4.80
-@ffmpeg-8 dev.jordond.filmstrip.test.CodestreamColorPicturesTest 0.79
-@ffmpeg-8 dev.jordond.filmstrip.test.ColorPictureRepresentativesTest 2.66
-@ffmpeg-8 dev.jordond.filmstrip.test.ColorPicturesJvmTest 5.67
-@ffmpeg-8 dev.jordond.filmstrip.test.ColorPicturesTest 0.36
-@ffmpeg-8 dev.jordond.filmstrip.test.FrameComparisonTest 0.25
-@ffmpeg-8 dev.jordond.filmstrip.test.HdrSourceOverTest 0.14
-@ffmpeg-8 dev.jordond.filmstrip.test.HeicCodestreamRewriteTest 0.96
-@ffmpeg-8 dev.jordond.filmstrip.test.HeicRewriteColorTest 0.34
-@ffmpeg-8 dev.jordond.filmstrip.test.HeifAlphaTest 1.26
-@ffmpeg-8 dev.jordond.filmstrip.test.HeifCodedImagesTest 0.28
-@ffmpeg-8 dev.jordond.filmstrip.test.HeifOverlayTest 1.10
-@ffmpeg-8 dev.jordond.filmstrip.test.HeifThumbnailTest 5.23
-@ffmpeg-8 dev.jordond.filmstrip.test.IccPicturesJvmTest 4.21
-@ffmpeg-8 dev.jordond.filmstrip.test.IccPicturesTest 0.28
-@ffmpeg-8 dev.jordond.filmstrip.test.OrientedHeifTest 0.20
-@ffmpeg-8 dev.jordond.filmstrip.test.OrientedPicturesTest 0.31
-@ffmpeg-8 dev.jordond.filmstrip.test.StraightSamplesTest 0.98
-@ffmpeg-8 dev.jordond.filmstrip.test.YcbcrSamplesTest 0.10
-@ffmpeg-8 dev.jordond.filmstrip.thumbnail.SerialThumbnailRunTest 0.50
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.AudioTrackPlanTest 4.94
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.BitratePlanTest 0.51
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.ClipFitPlanTest 5.41
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.CopyGapTest 1.87
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.CopyPacketPlanTest 0.39
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.CrossEngineLadderTest 2.97
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.EffectNeedsSdrPlanTest 0.11
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.EffectPlanTest 0.47
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.EngineLoweringTest 0.70
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.ExportDriverTest 0.56
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.ExportGradeTest 0.29
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ToolchainFloorTest 0.15
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ToolchainGateTest 12.83
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.ToolchainSourceTest 0.15
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.bundled.BundledBinariesTest 3.67
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.bundled.BundledExportSmokeTest 9.98
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.bundled.BundledFfmpegTest 0.28
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.bundled.GplBuildSmokeTest 13.45
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrColorGraphMediaTest 92.66
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrEffectMediaTest 76.66
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrFillMediaTest 39.56
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrGradeAlphaMediaTest 7.28
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrMediaTest 19.87
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrSolidMediaTest 10.20
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrSourceAlphaMediaTest 58.74
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegToneCurveMediaTest 5.84
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegAnimatedPictureMediaTest 31.61
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegAnimatedPictureSeamsMediaTest 105.27
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayAnimationMediaTest 12.50
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayClapMediaTest 0.57
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayColorMediaTest 105.77
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayDeterminismMediaTest 96.56
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrFormatMediaTest 12.79
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrGraphMediaTest 9.39
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrHoldMediaTest 34.02
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrMediaTest 90.46
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrPlanMediaTest 1.55
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayIccMediaTest 39.87
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayMediaTest 5.24
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOneReadMediaTest 0.46
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOrientationMediaTest 8.38
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureAtExportMediaTest 34.93
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureParityMediaTest 0.73
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPointMediaTest 1.38
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlaySizeMediaTest 0.33
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWebpSlideMediaTest 3.92
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWindowMediaTest 6.61
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetHdrMediaTest 20.98
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetMediaTest 19.20
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetPreviewMediaTest 1.23
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegTextOverlayMediaTest 3.21
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaFailureMediaTest 3.67
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaMediaTest 1.28
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureBoundsMediaTest 0.72
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureDecoderMediaTest 4.80
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureIdentityMediaTest 0.72
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixMediaTest 1.42
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixRouteMediaTest 3.93
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayColorMediaTest 0.80
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayDeepMediaTest 0.22
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayMediaTest 3.10
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPicturePngFormatsMediaTest 0.90
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureThumbnailMediaTest 0.36
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureTwelveBitMediaTest 0.57
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureUntaggedMediaTest 0.26
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureYcbcrMediaTest 11.34
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.PictureAssemblyTest 2.15
+@ffmpeg-8 dev.jordond.filmstrip.ffmpeg.picture.PictureRunsMediaTest 0.42
+@ffmpeg-8 dev.jordond.filmstrip.filekit.GalleryJvmTest 3.66
+@ffmpeg-8 dev.jordond.filmstrip.filekit.PlatformFilesJvmTest 2.17
+@ffmpeg-8 dev.jordond.filmstrip.filekit.compose.DownloadSinkJvmTest 4.82
+@ffmpeg-8 dev.jordond.filmstrip.filekit.compose.LaunchersJvmTest 6.23
+@ffmpeg-8 dev.jordond.filmstrip.internal.DefaultFilmstripTest 0.65
+@ffmpeg-8 dev.jordond.filmstrip.internal.EngineDispatchTest 0.10
+@ffmpeg-8 dev.jordond.filmstrip.internal.EngineThreadTest 0.62
+@ffmpeg-8 dev.jordond.filmstrip.internal.EngineVideoPlayerTest 0.80
+@ffmpeg-8 dev.jordond.filmstrip.internal.FailureReportTest 0.24
+@ffmpeg-8 dev.jordond.filmstrip.internal.ImageMeasureJvmTest 0.34
+@ffmpeg-8 dev.jordond.filmstrip.internal.ProbeImageTest 0.77
+@ffmpeg-8 dev.jordond.filmstrip.internal.ProberChainTest 0.22
+@ffmpeg-8 dev.jordond.filmstrip.internal.SampleTableOverrunTest 0.16
+@ffmpeg-8 dev.jordond.filmstrip.internal.ThumbnailDispatcherFailureTest 0.10
+@ffmpeg-8 dev.jordond.filmstrip.internal.ThumbnailDispatcherTest 0.22
+@ffmpeg-8 dev.jordond.filmstrip.kotlinxio.KotlinxIoTest 6.13
+@ffmpeg-8 dev.jordond.filmstrip.media.FragmentDurationTest 0.30
+@ffmpeg-8 dev.jordond.filmstrip.media.ImageClipTest 0.17
+@ffmpeg-8 dev.jordond.filmstrip.media.ImageProbeJvmTest 0.17
+@ffmpeg-8 dev.jordond.filmstrip.media.LateTagProbeJvmTest 1.04
+@ffmpeg-8 dev.jordond.filmstrip.media.MediaBytesFileJvmTest 0.55
+@ffmpeg-8 dev.jordond.filmstrip.media.MediaBytesFileTest 0.74
+@ffmpeg-8 dev.jordond.filmstrip.media.MovieDurationTest 1.26
+@ffmpeg-8 dev.jordond.filmstrip.media.SourceOverloadsTest 0.17
+@ffmpeg-8 dev.jordond.filmstrip.media.TrackHeadersTest 0.39
+@ffmpeg-8 dev.jordond.filmstrip.okio.OkioTest 2.19
+@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedColorCorruptionTest 2.36
+@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedColorFuzzTest 0.51
+@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedColorHeifTest 0.20
+@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedProfileHeifTest 0.54
+@ffmpeg-8 dev.jordond.filmstrip.picture.EmbeddedProfileTest 1.16
+@ffmpeg-8 dev.jordond.filmstrip.picture.PictureExtentTest 1.25
+@ffmpeg-8 dev.jordond.filmstrip.picture.PictureOrientationFetchTest 0.86
+@ffmpeg-8 dev.jordond.filmstrip.picture.PictureOrientationReadTest 0.35
+@ffmpeg-8 dev.jordond.filmstrip.picture.animated.AnimatedOrientationTest 0.51
+@ffmpeg-8 dev.jordond.filmstrip.picture.animated.AnimatedPeakBytesTest 0.39
+@ffmpeg-8 dev.jordond.filmstrip.picture.animated.ApngFramesTest 0.29
+@ffmpeg-8 dev.jordond.filmstrip.picture.animated.FrameCanvasTest 4.30
+@ffmpeg-8 dev.jordond.filmstrip.picture.animated.GifFramesTest 0.51
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.Av1SequenceHeaderTest 0.14
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.AvifRewriteTest 2.70
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifAuxiliaryDropTest 0.17
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifCodedSizeTest 0.25
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifCodestreamCodingTest 0.15
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifCodestreamUnitsTest 0.24
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifDropBoundsTest 1.49
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifFirstIprpTest 0.27
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifIdentityRewriteTest 0.24
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifListingTest 0.85
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifMetaTest 2.67
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifOrientationDropTest 0.46
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifRestatedColorTest 0.98
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifRestatedNclxTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifRewriteTest 2.16
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifSampleLayoutTest 0.14
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifTilesTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HeifTransformsTest 0.19
+@ffmpeg-8 dev.jordond.filmstrip.picture.heif.HevcSpsTest 1.37
+@ffmpeg-8 dev.jordond.filmstrip.picture.png.InflateTest 0.43
+@ffmpeg-8 dev.jordond.filmstrip.picture.png.PngDigestTest 4.96
+@ffmpeg-8 dev.jordond.filmstrip.picture.png.PngSamplesJvmTest 2.42
+@ffmpeg-8 dev.jordond.filmstrip.picture.png.PngSamplesMalformedTest 0.42
+@ffmpeg-8 dev.jordond.filmstrip.picture.png.PngSamplesTest 0.55
+@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegExportSpecMediaTest 23.48
+@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegLoopWrapTest 13.40
+@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegPreviewExitMediaTest 10.95
+@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegPreviewFailureTest 2.10
+@ffmpeg-8 dev.jordond.filmstrip.player.FfmpegPumpDrainTest 1.73
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmClipSpeedParityMediaTest 26.73
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmEngineContractMediaTest 62.54
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmHdrSolidParityMediaTest 60.19
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmLaterClipOverlayParityMediaTest 5.64
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmPixelContractMediaTest 7.17
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmProcessHygieneMediaTest 0.92
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmPumpFenceMediaTest 1.34
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmRangeEndMediaTest 20.17
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmSeamSoundMediaTest 3.65
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmSeekWhilePlayingMediaTest 1.46
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipEverySlotMediaTest 161.40
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipOffGridMediaTest 81.06
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipSeamMediaTest 166.38
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipSlotMediaTest 173.85
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmShortClipTieMediaTest 95.89
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmSolidParityMediaTest 3.18
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmThumbnailContractMediaTest 2.27
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmThumbnailGapMediaTest 8.01
+@ffmpeg-8 dev.jordond.filmstrip.player.JvmTransportMediaTest 13.21
+@ffmpeg-8 dev.jordond.filmstrip.player.contract.FakeEngineContractTest 34.91
+@ffmpeg-8 dev.jordond.filmstrip.player.internal.BasePlayerEngineTest 0.35
+@ffmpeg-8 dev.jordond.filmstrip.player.internal.BasePlayerEngineWrapTest 0.22
+@ffmpeg-8 dev.jordond.filmstrip.player.internal.FfmpegFrameReadbackTest 0.19
+@ffmpeg-8 dev.jordond.filmstrip.player.internal.PlannedDisposeTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.player.internal.PlannedPlayerEngineTest 0.28
+@ffmpeg-8 dev.jordond.filmstrip.player.internal.ShuttleEngineTest 0.19
+@ffmpeg-8 dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailSourceMediaTest 0.44
+@ffmpeg-8 dev.jordond.filmstrip.sample.ClipScopeTest 1.09
+@ffmpeg-8 dev.jordond.filmstrip.sample.CompositionReportTest 1.52
+@ffmpeg-8 dev.jordond.filmstrip.sample.DiagnosticsReportTest 0.35
+@ffmpeg-8 dev.jordond.filmstrip.sample.EditStateResetTest 0.85
+@ffmpeg-8 dev.jordond.filmstrip.sample.EditStateTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.sample.ExportOptionsTest 0.60
+@ffmpeg-8 dev.jordond.filmstrip.sample.ExportRefusalTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.sample.LooksEditTest 0.27
+@ffmpeg-8 dev.jordond.filmstrip.sample.OverlayMotionTest 1.02
+@ffmpeg-8 dev.jordond.filmstrip.sample.PreviewOptionsTest 0.18
+@ffmpeg-8 dev.jordond.filmstrip.sample.PreviewStartTest 0.33
+@ffmpeg-8 dev.jordond.filmstrip.sample.SampleSessionTest 0.19
+@ffmpeg-8 dev.jordond.filmstrip.sample.SequenceTest 0.26
+@ffmpeg-8 dev.jordond.filmstrip.sample.StoryElementsTest 1.44
+@ffmpeg-8 dev.jordond.filmstrip.sample.StoryOverlaysTest 0.42
+@ffmpeg-8 dev.jordond.filmstrip.sample.playground.ComposedSettingsTest 1.44
+@ffmpeg-8 dev.jordond.filmstrip.sample.playground.EffectSettingsTest 1.36
+@ffmpeg-8 dev.jordond.filmstrip.sample.playground.FilterSettingsTest 0.78
+@ffmpeg-8 dev.jordond.filmstrip.sample.playground.OverlaySettingsTest 1.02
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.AppTest 2.72
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.StoryCompositionTest 1.11
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.StoryDrawingCaptureTest 1.38
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.StoryExportTest 2.13
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.StoryStateTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.ui.DrawModeTest 4.74
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.ui.PointerEditorTest 3.46
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.ui.StickerTrayTest 5.42
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.ui.StoryStageTest 2.42
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.ui.TextModeTest 4.43
+@ffmpeg-8 dev.jordond.filmstrip.sample.stories.ui.TimingAndLooksTest 0.98
+@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.BeachEditTest 0.50
+@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineLoadTest 0.69
+@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineRefusalTest 1.63
+@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineResumeTest 1.73
+@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineTest 0.36
+@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineTrimTest 0.23
+@ffmpeg-8 dev.jordond.filmstrip.sample.tryit.TryEngineWatchTest 0.13
+@ffmpeg-8 dev.jordond.filmstrip.sample.ui.PartsTest 2.64
+@ffmpeg-8 dev.jordond.filmstrip.sample.ui.ScreenInsetsTest 1.16
+@ffmpeg-8 dev.jordond.filmstrip.sample.ui.ThemeRolesTest 0.18
+@ffmpeg-8 dev.jordond.filmstrip.sample.ui.TokensMatchSiteTest 0.16
+@ffmpeg-8 dev.jordond.filmstrip.still.StillEncodeJvmTest 0.70
+@ffmpeg-8 dev.jordond.filmstrip.still.StillFacadeTest 0.52
+@ffmpeg-8 dev.jordond.filmstrip.test.AnimatedApngsWriteTest 2.16
+@ffmpeg-8 dev.jordond.filmstrip.test.AuthoredColorsTest 3.37
+@ffmpeg-8 dev.jordond.filmstrip.test.AvifCodestreamRewriteTest 7.15
+@ffmpeg-8 dev.jordond.filmstrip.test.CodestreamColorPicturesTest 0.93
+@ffmpeg-8 dev.jordond.filmstrip.test.ColorPictureRepresentativesTest 2.83
+@ffmpeg-8 dev.jordond.filmstrip.test.ColorPicturesJvmTest 0.41
+@ffmpeg-8 dev.jordond.filmstrip.test.ColorPicturesTest 0.16
+@ffmpeg-8 dev.jordond.filmstrip.test.ColorStillsTest 5.94
+@ffmpeg-8 dev.jordond.filmstrip.test.FrameComparisonTest 0.90
+@ffmpeg-8 dev.jordond.filmstrip.test.GarbledMdatTest 0.93
+@ffmpeg-8 dev.jordond.filmstrip.test.HdrEncodingTest 3.19
+@ffmpeg-8 dev.jordond.filmstrip.test.HeicCodestreamRewriteTest 0.87
+@ffmpeg-8 dev.jordond.filmstrip.test.HeicRewriteColorTest 0.52
+@ffmpeg-8 dev.jordond.filmstrip.test.HeifAlphaTest 0.95
+@ffmpeg-8 dev.jordond.filmstrip.test.HeifCodedImagesTest 0.37
+@ffmpeg-8 dev.jordond.filmstrip.test.HeifCodedSizeStillsTest 0.28
+@ffmpeg-8 dev.jordond.filmstrip.test.HeifOverlayTest 0.98
+@ffmpeg-8 dev.jordond.filmstrip.test.IccPicturesJvmTest 3.09
+@ffmpeg-8 dev.jordond.filmstrip.test.IccPicturesTest 0.10
+@ffmpeg-8 dev.jordond.filmstrip.test.OrientedHeifTest 0.77
+@ffmpeg-8 dev.jordond.filmstrip.test.OverlayPixelsTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.test.SpriteSheetsTest 0.27
+@ffmpeg-8 dev.jordond.filmstrip.test.StraightSamplesTest 0.50
+@ffmpeg-8 dev.jordond.filmstrip.test.ToneAnalysisTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.testing.BuildersTest 6.37
+@ffmpeg-8 dev.jordond.filmstrip.testing.FakeFilmstripTest 2.49
+@ffmpeg-8 dev.jordond.filmstrip.testing.FakeVideoPlayerShuttleTest 8.23
+@ffmpeg-8 dev.jordond.filmstrip.testing.FakeVideoPlayerTest 4.02
+@ffmpeg-8 dev.jordond.filmstrip.testing.FrameBuildersTest 3.84
+@ffmpeg-8 dev.jordond.filmstrip.thumbnail.SerialThumbnailRunTest 0.17
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.AudioEffectPlanTest 5.19
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.AudioTrackPlanTest 0.19
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.BitratePlanTest 0.32
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.CopyGapTest 3.34
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.CopyPacketPlanTest 0.26
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.CrossEngineLadderTest 4.36
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.EffectNeedsSdrPlanTest 0.34
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.EffectPlanTest 3.31
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.EngineLoweringTest 1.14
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.ExportDriverTest 0.83
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.ExportGradeTest 5.89
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.ExportPlannerTest 0.45
 @ffmpeg-8 dev.jordond.filmstrip.transform.internal.FillLimitPlanTest 0.44
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.FillPlanTest 0.45
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.FrameCoverageTest 1.39
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.GainPlanTest 0.12
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.HdrOverlayCellsTest 0.77
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.HdrPlanTest 0.20
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.HeldTailTest 0.18
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.InertPlanTest 0.18
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.NearestFrameTest 0.11
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.OutputFormatTest 0.13
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.TrackPlanTest 0.32
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.geometry.LeavesBarsTest 1.95
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.negotiation.NoEncoderNegotiationTest 0.38
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.negotiation.TrackLayingTest 0.22
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.probe.PlanningReadsTest 1.05
-@ffmpeg-8 dev.jordond.filmstrip.transform.internal.probe.ProcessProbeTest 0.68
-@ffmpeg-9 dev.jordond.filmstrip.effects.GainMapsTest 1.74
-@ffmpeg-9 dev.jordond.filmstrip.effects.HdrExpressionsTest 2.08
-@ffmpeg-9 dev.jordond.filmstrip.effects.HdrGradeTablesTest 8.84
-@ffmpeg-9 dev.jordond.filmstrip.effects.InertPredicateTest 3.20
-@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayHeaderTest 1.89
-@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayOrientedAnimationTest 0.49
-@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayPictureDecodeTest 4.46
-@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayPictureReadTest 5.72
-@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayPictureShapeTest 0.79
-@ffmpeg-9 dev.jordond.filmstrip.effects.color.ColorMatrixTest 0.28
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.CamcorderLoweringMediaTest 26.47
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.CamcorderTest 5.36
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.OsdChangesTest 5.73
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.OsdRasterTest 0.64
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.OsdStateTest 0.52
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.crt.CrtLoweringMediaTest 4.27
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.crt.CrtSignalTest 2.48
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.crt.CrtTest 0.18
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmExpressionMediaTest 17.66
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmGateExpressionMediaTest 14.99
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmGateSignalTest 0.46
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.FillPlanTest 0.29
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.FrameRuleTest 3.25
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.GainPlanTest 0.25
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.HdrOverlayCellsTest 0.89
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.HdrPlanTest 0.15
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.HeldTailTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.InertPlanTest 0.38
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.NearestFrameTest 0.24
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.PreviewClockLoweringTest 0.10
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.SpeedStepsTest 0.29
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.StillPlanTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.TrackPlanTest 0.35
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.TrimFramesTest 0.11
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.audio.KernelChainTest 0.12
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.negotiation.EditRefusalsTest 0.13
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.negotiation.TrackLayingRampTest 0.37
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.negotiation.TrackLayingTest 0.13
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.probe.PlanningReadsTest 0.80
+@ffmpeg-8 dev.jordond.filmstrip.transform.internal.probe.ProbeCacheTest 0.56
+@ffmpeg-9 dev.jordond.filmstrip.effects.GainMapsTest 2.04
+@ffmpeg-9 dev.jordond.filmstrip.effects.HdrExpressionsTest 1.87
+@ffmpeg-9 dev.jordond.filmstrip.effects.HdrGradeTablesTest 5.22
+@ffmpeg-9 dev.jordond.filmstrip.effects.HlgGainTablesTest 6.26
+@ffmpeg-9 dev.jordond.filmstrip.effects.InertPredicateTest 0.12
+@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayHeaderTest 4.72
+@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayOrientedAnimationTest 0.75
+@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayPictureDecodeTest 6.04
+@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayPictureLimitsTest 0.18
+@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayPictureReadTest 3.78
+@ffmpeg-9 dev.jordond.filmstrip.effects.OverlayPictureShapeTest 0.41
+@ffmpeg-9 dev.jordond.filmstrip.effects.color.ColorMatrixTest 0.15
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.ExactCropGuardTest 5.19
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.FilterAudioEffectResolverTest 3.78
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.FiltersRegistrationTest 0.20
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.bloom.BloomShaderTest 0.17
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.bloom.BloomSignalTest 1.49
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.bloom.BloomTest 0.10
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.CamcorderLoweringMediaTest 12.82
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.CamcorderTest 0.21
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.OsdChangesTest 1.94
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.OsdRasterTest 0.83
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.OsdStampTest 0.26
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.camcorder.OsdStateTest 0.31
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.crt.CrtLoweringMediaTest 4.35
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.crt.CrtSignalTest 0.68
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.digicam.DigicamBuilderTest 3.12
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.digicam.DigicamExpressionMediaTest 2.96
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.digicam.DigicamSignalTest 0.19
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.digicam.DigicamTest 0.30
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmExpressionMediaTest 7.50
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmGateExpressionMediaTest 4.50
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmGateSignalTest 0.17
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmLeakPlanesTest 0.30
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmLeakTest 0.23
 @ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmSignalTest 0.18
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmTest 2.05
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.glitch.GlitchExpressionMediaTest 1.19
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.glitch.GlitchSignalTest 0.29
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.internal.RgbRoundTripMediaTest 0.50
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.lut.CubeLutTest 0.53
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.nightvision.NightVisionLoweringTest 0.56
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.nightvision.NightVisionTest 0.12
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.pixel.PixelLoweringMediaTest 1.62
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePictureCoverageTest 0.72
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePictureHashExpressionMediaTest 0.34
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePicturePlanesMediaTest 41.84
-@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePictureSignalTest 0.31
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.HdrOverlayGraphTest 0.34
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.JvmTextRasterTest 1.25
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlayAnimationTest 0.18
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlayDslTest 0.12
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlayFrameTimeTest 0.62
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlayGraphTest 0.22
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.PlatedSamplesTest 1.47
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.RestatedPictureTest 0.26
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.StoredOrientationTest 0.20
-@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.StoredPictureTest 0.45
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.AudioLoweringTest 3.28
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.BlurredLetterboxTest 5.54
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.BytesRootTest 4.26
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.CanvasChromaGridTest 7.00
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.CapabilityDeadlineTest 3.89
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.CopyPacketReadTest 0.86
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.CopyPacketsTest 1.52
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.EffectLoweringTest 3.00
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAlphaModeGuardMediaTest 44.68
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAnamorphicMediaTest 27.72
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAudioMediaTest 4.88
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAudioTrackMediaTest 3.33
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegBytesSourceMediaTest 4.89
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderLoopMediaTest 12.71
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderMediaTest 6.12
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCapabilityProbeMediaTest 3.74
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegClipPlacementMediaTest 5.62
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedMediaTest 4.94
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedWindowMediaTest 28.07
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegColorEffectMediaTest 4.34
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCopyMediaTest 6.47
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCopyPacketsMediaTest 2.61
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCrtHoistMediaTest 6.34
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCrtMediaTest 63.65
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCrtSourceMediaTest 9.82
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegDestinationMediaTest 18.13
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegDiagnosticsMediaTest 5.44
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegEffectClockMediaTest 3.13
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegExportMediaTest 37.92
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegExportSmokeTest 0.25
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFillBlurMediaTest 4.86
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFillMediaTest 4.50
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmGateMediaTest 203.56
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmMediaTest 185.72
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmPlanesMediaTest 314.76
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmSourceMediaTest 32.89
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFrameGridMediaTest 5.99
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegGlitchMediaTest 35.13
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegHeldTailMediaTest 6.04
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLiveInputMediaTest 13.08
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLookAlphaMediaTest 6.36
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLookDecoderMediaTest 10.56
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLookLastSlotMediaTest 0.90
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLoopingMediaTest 17.13
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLutMediaTest 16.45
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegNightVisionMediaTest 131.61
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPixelMediaTest 2.47
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPlaneLanesMediaTest 0.70
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewFormatMediaTest 202.28
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewMediaTest 7.95
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSlideMediaTest 0.35
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewWindowMediaTest 0.14
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegProbeDeadlineMediaTest 9.26
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegProberReadMediaTest 0.70
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegResolveMediaTest 9.42
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegRotateMediaTest 8.95
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSdColorMediaTest 51.67
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSourceAlphaMediaTest 1.15
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSpatialMediaTest 4.80
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSpatialPqMediaTest 1.81
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSuper8PlanesMediaTest 57.19
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegUntimedCopyMediaTest 1.11
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsBarEdgeMediaTest 27.56
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsMediaTest 73.14
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsPlanesMediaTest 88.39
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSdMediaTest 7.91
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSignalMediaTest 31.85
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSnowMediaTest 16.16
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSourceMediaTest 16.52
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegX265NarrowFrameMediaTest 0.56
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FrameStreamExitMediaTest 1.56
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.GradedLoweringTest 12.06
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.GraphLoweringTest 2.48
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.LiveFeedsTest 0.23
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.PlannerTest 1.46
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.ProbeDeadlineReadTest 4.09
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.film.FilmTest 1.03
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.glitch.GlitchBlocksTest 1.47
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.glitch.GlitchExpressionMediaTest 2.51
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.glitch.GlitchSignalTest 0.18
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.internal.RgbRoundTripMediaTest 0.62
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.lut.CubeLutTest 0.46
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.lut.LutTest 0.17
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.nightvision.NightVisionLoweringTest 0.53
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.pixel.PixelLoweringMediaTest 0.94
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapeAudioKernelTest 2.52
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapeAudioSignalTest 0.22
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePictureCoverageTest 0.13
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePictureEventSettleTest 4.64
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePictureHashExpressionMediaTest 0.22
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePicturePlanesMediaTest 57.28
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePictureRampExpressionMediaTest 1.36
+@ffmpeg-9 dev.jordond.filmstrip.effects.filters.tape.TapePictureSignalTest 0.14
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.AnimatedFlipbookTest 0.41
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.HdrOverlayGraphTest 0.41
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.JvmTextRasterTest 2.44
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlayAnimationTest 0.16
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlayDslTest 0.13
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlayFrameTimeTest 0.34
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlayGraphTest 0.18
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.OverlaySpriteSheetGraphTest 0.56
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.PlatedSamplesTest 1.56
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.PngStreamTest 0.21
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.RestatedPictureTest 0.25
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.StoredOrientationTest 0.14
+@ffmpeg-9 dev.jordond.filmstrip.effects.overlay.StoredPictureTest 0.28
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.AudioLoweringTest 2.13
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.BlurredLetterboxTest 6.25
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.BytesRootTest 1.57
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.CanvasChromaGridTest 5.53
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.CapabilityDeadlineTest 2.99
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.CopyPacketsTest 1.04
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.EffectAnimatedOverlayLoweringTest 0.90
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.EffectColorLoweringTest 2.43
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.EffectLoweringTest 0.16
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.EffectOverlayLoweringTest 0.75
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.ExitCodesTest 0.11
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAlphaModeGuardMediaTest 30.88
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAnamorphicMediaTest 16.86
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAudioEffectMediaTest 1.82
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAudioMediaTest 10.12
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegAudioTrackMediaTest 3.09
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegBloomMediaTest 21.88
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegBytesSourceMediaTest 6.12
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderLoopMediaTest 2.60
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCamcorderMediaTest 7.62
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCapabilityProbeMediaTest 1.48
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegClipPlacementMediaTest 4.42
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedMediaTest 10.60
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegClipSpeedWindowMediaTest 40.24
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegColorEffectMediaTest 3.17
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegContainerMediaTest 1.61
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCopyMediaTest 7.79
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCopyPacketsMediaTest 0.27
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCropJoinMediaTest 10.00
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCrtHoistMediaTest 5.64
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCrtMediaTest 33.10
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegCrtSourceMediaTest 7.85
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegDestinationMediaTest 1.41
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegDiagnosticsMediaTest 2.49
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegDigicamMediaTest 302.68
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegEffectClockMediaTest 3.64
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegExportMediaTest 39.87
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegExportSmokeTest 0.68
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFillBlurMediaTest 3.56
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFillMediaTest 3.14
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmGateMediaTest 241.93
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmLeakMediaTest 8.32
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmMediaTest 151.60
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmPlanesMediaTest 206.77
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmSourceMediaTest 32.70
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFilmToneMediaTest 37.73
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFractionalRateMediaTest 11.65
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegFrameGridMediaTest 7.33
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegGlitchBlocksMediaTest 7.53
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegGlitchMediaTest 42.38
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegHeldTailMediaTest 5.31
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegKeyFrameMediaTest 7.75
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLiveInputMediaTest 2.04
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLookAlphaMediaTest 2.68
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLookDecoderMediaTest 2.84
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLookLastSlotMediaTest 1.00
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLoopingMediaTest 4.74
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLoopingReadMediaTest 29.65
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegLutMediaTest 11.19
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegMinFrameMediaTest 2.10
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegNightVisionMediaTest 51.08
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegOddCropMediaTest 67.33
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegOddFrameMediaTest 60.24
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegOutputFrameMediaTest 0.92
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPassProbeMediaTest 0.72
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPixelMediaTest 0.93
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPlaneLanesMediaTest 0.78
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewFormatMediaTest 166.69
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewHeldTailMediaTest 1.33
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewMediaTest 1.09
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSeekMediaTest 5.04
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewSlideMediaTest 0.29
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegPreviewWindowMediaTest 0.10
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegProbeDeadlineMediaTest 4.96
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegProberReadMediaTest 1.01
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegResolveMediaTest 2.05
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegRotateMediaTest 3.60
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSdColorMediaTest 13.69
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSdFillMediaTest 1.69
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSlowRungMediaTest 18.58
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSolidMediaTest 0.56
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSourceAlphaMediaTest 1.27
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSpatialMediaTest 5.37
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSpatialPqMediaTest 1.83
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegSuper8PlanesMediaTest 256.12
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegTapeAudioMediaTest 3.66
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegTapeFormatsMediaTest 2.71
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegUnreadableSourceMediaTest 0.26
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegUntimedCopyMediaTest 0.36
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsBandMediaTest 180.26
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsBarEdgeMediaTest 11.80
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsMediaTest 45.03
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsPlanesMediaTest 81.51
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSdMediaTest 5.12
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSettleCasesMediaTest 222.89
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSettleMediaTest 706.80
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSignalMediaTest 39.91
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSnowMediaTest 14.99
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsSourceMediaTest 20.18
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegVhsStackedBarsMediaTest 67.53
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FfmpegX265NarrowFrameMediaTest 0.38
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FillLoweringTest 0.21
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.FrameStreamExitMediaTest 1.34
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.GradedLoweringTest 7.31
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.GraphFillLoweringTest 0.24
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.GraphLoweringTest 0.51
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.GraphSlotLoweringTest 0.22
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.LiveFeedsTest 0.22
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.PlannerBuildTest 0.75
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.PlannerColorTest 0.61
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.PlannerTest 0.14
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.ProbeDeadlineReadTest 4.08
 @ffmpeg-9 dev.jordond.filmstrip.ffmpeg.ProcessDeadlineTest 2.24
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.RewrittenSourceTest 0.17
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.RewrittenSourceTest 0.14
 @ffmpeg-9 dev.jordond.filmstrip.ffmpeg.ToolchainDeadlineTest 1.02
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.ToolchainGateTest 0.13
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrColorGraphMediaTest 67.23
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrEffectMediaTest 108.25
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrFillMediaTest 36.67
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrGradeAlphaMediaTest 4.16
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrMediaTest 27.92
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegToneCurveMediaTest 2.86
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayAnimationMediaTest 9.63
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayClapMediaTest 0.48
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayColorMediaTest 83.01
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayDeterminismMediaTest 136.13
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrFormatMediaTest 15.23
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrGraphMediaTest 6.79
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrHoldMediaTest 46.54
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrMediaTest 114.66
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayIccMediaTest 33.15
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayMediaTest 5.92
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOneReadMediaTest 0.17
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOrientationMediaTest 7.08
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureAtExportMediaTest 84.77
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureParityMediaTest 0.41
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlaySizeMediaTest 0.14
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWebpSlideMediaTest 4.71
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWindowMediaTest 5.91
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegTextOverlayMediaTest 4.02
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.ToolchainGateTest 0.12
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrColorGraphMediaTest 106.71
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrEffectMediaTest 105.85
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrFillMediaTest 22.75
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrGradeAlphaMediaTest 5.75
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrMediaTest 16.05
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrSolidMediaTest 0.89
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegHdrSourceAlphaMediaTest 10.52
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.hdr.FfmpegToneCurveMediaTest 2.36
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegAnimatedPictureMediaTest 31.95
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegAnimatedPictureSeamsMediaTest 109.38
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayAnimationMediaTest 6.44
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayClapMediaTest 0.34
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayColorMediaTest 102.28
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayDeterminismMediaTest 124.96
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrFormatMediaTest 15.26
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrGraphMediaTest 6.69
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrHoldMediaTest 30.07
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrMediaTest 81.63
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayHdrPlanMediaTest 0.24
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayIccMediaTest 24.33
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayMediaTest 4.20
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOneReadMediaTest 0.29
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayOrientationMediaTest 5.80
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureAtExportMediaTest 16.42
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPictureParityMediaTest 0.47
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayPointMediaTest 0.94
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlaySizeMediaTest 0.47
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWebpSlideMediaTest 3.26
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegOverlayWindowMediaTest 4.29
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetHdrMediaTest 14.81
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetMediaTest 11.00
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegSpriteSheetPreviewMediaTest 0.56
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.overlay.FfmpegTextOverlayMediaTest 3.38
 @ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaFailureMediaTest 3.57
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaMediaTest 0.54
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureBoundsMediaTest 0.61
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureDecoderMediaTest 4.70
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureIdentityMediaTest 0.45
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixMediaTest 0.91
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixRouteMediaTest 2.28
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayColorMediaTest 0.28
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayMediaTest 1.08
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureThumbnailMediaTest 0.29
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureTwelveBitMediaTest 0.27
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureUntaggedMediaTest 0.19
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureYcbcrMediaTest 5.09
-@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.PictureAssemblyTest 2.08
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureAlphaMediaTest 0.51
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureBoundsMediaTest 0.64
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureDecoderMediaTest 4.67
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureIdentityMediaTest 0.44
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixMediaTest 0.93
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureMatrixRouteMediaTest 2.50
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayColorMediaTest 0.37
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureOverlayMediaTest 1.17
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPicturePngFormatsMediaTest 0.33
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureThumbnailMediaTest 0.22
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureTwelveBitMediaTest 0.21
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureUntaggedMediaTest 0.17
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.FfmpegPictureYcbcrMediaTest 4.91
+@ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.PictureAssemblyTest 2.07
 @ffmpeg-9 dev.jordond.filmstrip.ffmpeg.picture.PictureRunsMediaTest 0.22
-@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegExportSpecMediaTest 21.40
-@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegLoopWrapTest 13.58
-@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegPreviewExitMediaTest 14.91
-@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegPreviewFailureTest 1.50
-@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegPumpDrainTest 1.23
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmClipSpeedParityMediaTest 10.39
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmEngineContractMediaTest 14.72
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmLaterClipOverlayParityMediaTest 8.74
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmPixelContractMediaTest 5.66
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmProcessHygieneMediaTest 0.53
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmPumpFenceMediaTest 1.95
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmRangeEndMediaTest 12.41
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmSeekWhilePlayingMediaTest 1.53
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipEverySlotMediaTest 119.52
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipOffGridMediaTest 124.22
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipSlotMediaTest 75.01
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipTieMediaTest 71.64
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmThumbnailContractMediaTest 2.50
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmThumbnailGapMediaTest 6.56
-@ffmpeg-9 dev.jordond.filmstrip.player.JvmTransportMediaTest 10.63
-@ffmpeg-9 dev.jordond.filmstrip.player.contract.FakeEngineContractTest 12.05
+@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegExportSpecMediaTest 14.11
+@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegLoopWrapTest 7.39
+@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegPreviewExitMediaTest 8.20
+@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegPreviewFailureTest 1.79
+@ffmpeg-9 dev.jordond.filmstrip.player.FfmpegPumpDrainTest 1.22
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmClipSpeedParityMediaTest 13.51
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmEngineContractMediaTest 25.62
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmHdrSolidParityMediaTest 97.97
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmLaterClipOverlayParityMediaTest 7.58
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmPixelContractMediaTest 8.44
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmProcessHygieneMediaTest 0.84
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmPumpFenceMediaTest 1.70
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmRangeEndMediaTest 13.98
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmSeamSoundMediaTest 2.60
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmSeekWhilePlayingMediaTest 0.96
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipEverySlotMediaTest 100.87
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipOffGridMediaTest 112.86
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipSeamMediaTest 181.49
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipSlotMediaTest 125.76
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmShortClipTieMediaTest 117.76
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmSolidParityMediaTest 3.14
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmThumbnailContractMediaTest 4.59
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmThumbnailGapMediaTest 9.15
+@ffmpeg-9 dev.jordond.filmstrip.player.JvmTransportMediaTest 11.13
+@ffmpeg-9 dev.jordond.filmstrip.player.contract.FakeEngineContractTest 35.91
 @ffmpeg-9 dev.jordond.filmstrip.player.internal.BasePlayerEngineTest 0.15
-@ffmpeg-9 dev.jordond.filmstrip.player.internal.FfmpegFrameReadbackTest 0.22
-@ffmpeg-9 dev.jordond.filmstrip.player.internal.FfmpegPumpTest 0.14
-@ffmpeg-9 dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailSourceMediaTest 0.83
+@ffmpeg-9 dev.jordond.filmstrip.player.internal.FfmpegPumpTest 0.11
+@ffmpeg-9 dev.jordond.filmstrip.player.internal.PlannedDisposeTest 0.12
+@ffmpeg-9 dev.jordond.filmstrip.player.internal.PlannedPlayerEngineTest 0.11
+@ffmpeg-9 dev.jordond.filmstrip.player.internal.PreviewLoweringTest 0.18
+@ffmpeg-9 dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailSourceMediaTest 0.73
