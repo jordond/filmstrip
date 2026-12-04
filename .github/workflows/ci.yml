@@ -103,6 +103,9 @@ jobs:
       - name: Failed test lister
         run: bash .github/scripts/failed-tests-test.sh
 
+      - name: Failed class rerun
+        run: bash .github/scripts/rerun-failed-test.sh
+
       - name: Runner probe test
         run: bash .github/scripts/runner-probe-test.sh
 

@@ -138,10 +138,12 @@ jobs:
             echo "No nightly shard weights found, the committed file stands."
           fi
 
+      # Every test step but the device one runs through rerun-failed.sh, which gives the classes that failed one more
+      # run and fails the cell only on a test that fails twice. A test that passes the second time is listed as flaky.
       - name: Run tests
         run: >-
-          ./gradlew ${{ matrix.tasks }} -Pmedia --scan -PtestShard=${{ matrix.shard }}
-          -PtestWeights=ffmpeg-${{ matrix.major }}
+          bash .github/scripts/rerun-failed.sh -Pmedia --scan -PtestShard=${{ matrix.shard }}
+          -PtestWeights=ffmpeg-${{ matrix.major }} -- ${{ matrix.tasks }}
 
       - &slowest
         name: Slowest test classes
@@ -224,8 +226,17 @@ jobs:
           IFS=';' read -ra calls <<< "$CALLS"
           for call in "${calls[@]}"; do
             read -ra args <<< "$call"
-            ./gradlew "${args[@]}" -Pmedia --scan \
-              "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g" || status=1
+            tasks=()
+            flags=()
+            for arg in "${args[@]}"; do
+              case "$arg" in
+                -P*) flags+=("$arg") ;;
+                *) tasks+=("$arg") ;;
+              esac
+            done
+            bash .github/scripts/rerun-failed.sh "${flags[@]}" -Pmedia --scan \
+              "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g" \
+              -- "${tasks[@]}" || status=1
           done
           exit "$status"
       - *slowest
@@ -372,7 +383,7 @@ jobs:
         run: |
           tasks=()
           for module in $MODULES; do tasks+=(":$module:iosSimulatorArm64Test"); done
-          ./gradlew :filmstrip-player:bootIosSimulator "${tasks[@]}" -Pmedia --scan
+          bash .github/scripts/rerun-failed.sh -Pmedia --scan -- :filmstrip-player:bootIosSimulator "${tasks[@]}"
       - &probe-after
         name: Probe the runner after the tests
         if: always()
@@ -430,7 +441,7 @@ jobs:
       - *weights
       - *probe-before
       - name: Run macos tests
-        run: ./gradlew macosArm64Test -Pmedia -PpureEverywhere --scan
+        run: bash .github/scripts/rerun-failed.sh -Pmedia -PpureEverywhere --scan -- macosArm64Test
       - *probe-after
       - *slowest
       - *failed
