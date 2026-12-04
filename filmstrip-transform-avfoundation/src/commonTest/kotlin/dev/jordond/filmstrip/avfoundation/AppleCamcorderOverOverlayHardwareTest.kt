@@ -16,7 +16,6 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Anchor
-import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -86,7 +85,7 @@ class AppleCamcorderOverOverlayHardwareTest {
     }
 
   private suspend fun drawnFrameOf(effects: List<EffectSpec>): FrameProbe {
-    val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)), effects = effects)))))
+    val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)), effects = effects)))))
     val resolved = avFoundationExportEngine(components).resolve(edit, ExportSpec())
     return withContext(Dispatchers.Default) {
       val graph = resolved.shouldBeInstanceOf<ResolveResult.Resolved>().composition.toAvComposition()
@@ -97,7 +96,7 @@ class AppleCamcorderOverOverlayHardwareTest {
   private fun cover(): ImageOverlay =
     ImageOverlay(
       ImageSource.ofBytes(solidPng(COVER_PX, COVER_PX, Triple(COVER_RED, COVER_GREEN, COVER_BLUE))),
-      OverlayPosition.Centered(Anchor.Center),
+      OverlayPosition.At(Anchor.Center),
       scale = COVER_SCALE,
     )
 
@@ -117,7 +116,7 @@ class AppleCamcorderOverOverlayHardwareTest {
     val TIMEOUT = 3.minutes
     const val CLIP = "apple_export_a.mp4"
     val LABEL = Camcorder(listOf(OsdElement.Label("CH 03", OsdCorner.TopRight)), textSize = 0.1f)
-    val OSD = CamcorderOsd(LABEL, FrameRate.of(30))
+    val OSD = CamcorderOsd(LABEL, 30f)
     const val COVER_PX = 64
     const val COVER_SCALE = 3f
     const val COVER_RED = 0x40

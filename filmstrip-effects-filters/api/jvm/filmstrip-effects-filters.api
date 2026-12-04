@@ -94,9 +94,10 @@ public final class dev/jordond/filmstrip/effects/filters/bloom/BloomKt {
 public final class dev/jordond/filmstrip/effects/filters/camcorder/Camcorder : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/camcorder/Camcorder$Companion;
 	public static final field DEFAULT_TEXT_SIZE F
-	public fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;F)V
-	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;FZ)V
+	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;FZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAboveOverlays ()Z
 	public fun getBeneathOverlays ()Z
 	public final fun getElements ()Ljava/util/List;
 	public fun getId-M7MrD_4 ()Ljava/lang/String;
@@ -125,6 +126,7 @@ public final class dev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuil
 	public static synthetic fun counter-KLykuaI$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;JZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
 	public final fun date (Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/DateStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
 	public static synthetic fun date$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;Ldev/jordond/filmstrip/effects/filters/camcorder/DateStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
+	public final fun getAboveOverlays ()Z
 	public final fun getRecordedAt ()Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;
 	public final fun getTextSize ()F
 	public final fun label (Ljava/lang/String;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
@@ -135,6 +137,7 @@ public final class dev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuil
 	public static synthetic fun play$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
 	public final fun rec (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V
 	public static synthetic fun rec$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)V
+	public final fun setAboveOverlays (Z)V
 	public final fun setRecordedAt (Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;)V
 	public final fun setTextSize (F)V
 	public final fun stamp (Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)V

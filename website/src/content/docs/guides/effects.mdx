@@ -32,8 +32,8 @@ still drawn after it.
 | `Composite` | Overlays, and the looks drawn under or over them                |
 
 Inside `Composite`, a look like `vhs` or `camcorder` runs under the overlays of its own scope, so a caption added next to
-it stays clean. An effect that draws over them, like `camcorder { aboveOverlays() }`, runs after every overlay of its
-scope instead.
+it stays clean. An effect that draws over them, like `camcorder { aboveOverlays = true }`, runs after every overlay of
+its scope instead.
 
 ## Geometry
 
