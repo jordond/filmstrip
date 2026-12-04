@@ -92,9 +92,10 @@ public final class dev/jordond/filmstrip/effects/filters/bloom/BloomKt {
 
 public final class dev/jordond/filmstrip/effects/filters/camcorder/Camcorder : dev/jordond/filmstrip/effect/EffectSpec {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/camcorder/Camcorder$Companion;
-	public fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;F)V
-	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;FZ)V
+	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/effects/filters/camcorder/RecordedAt;FZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAboveOverlays ()Z
 	public fun getBeneathOverlays ()Z
 	public final fun getElements ()Ljava/util/List;
 	public fun getId-M7MrD_4 ()Ljava/lang/String;
@@ -116,6 +117,7 @@ public final class dev/jordond/filmstrip/effects/filters/camcorder/Camcorder$Com
 }
 
 public final class dev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder {
+	public final fun aboveOverlays ()Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
 	public final fun battery (FZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
 	public static synthetic fun battery$default (Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;FZLdev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;
 	public final fun clock (Ldev/jordond/filmstrip/effects/filters/camcorder/ClockStyle;Ldev/jordond/filmstrip/effects/filters/camcorder/OsdCorner;)Ldev/jordond/filmstrip/effects/filters/camcorder/CamcorderBuilder;

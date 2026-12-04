@@ -403,8 +403,10 @@ final class dev.jordond.filmstrip.effects.filters.bloom/Bloom : dev.jordond.film
 }
 
 final class dev.jordond.filmstrip.effects.filters.camcorder/Camcorder : dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder|null[0]
-    constructor <init>(kotlin.collections/List<dev.jordond.filmstrip.effects.filters.camcorder/OsdElement>, dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt = ..., kotlin/Float = ...) // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.<init>|<init>(kotlin.collections.List<dev.jordond.filmstrip.effects.filters.camcorder.OsdElement>;dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt;kotlin.Float){}[0]
+    constructor <init>(kotlin.collections/List<dev.jordond.filmstrip.effects.filters.camcorder/OsdElement>, dev.jordond.filmstrip.effects.filters.camcorder/RecordedAt = ..., kotlin/Float = ..., kotlin/Boolean = ...) // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.<init>|<init>(kotlin.collections.List<dev.jordond.filmstrip.effects.filters.camcorder.OsdElement>;dev.jordond.filmstrip.effects.filters.camcorder.RecordedAt;kotlin.Float;kotlin.Boolean){}[0]
 
+    final val aboveOverlays // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.aboveOverlays|{}aboveOverlays[0]
+        final fun <get-aboveOverlays>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.aboveOverlays.<get-aboveOverlays>|<get-aboveOverlays>(){}[0]
     final val beneathOverlays // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.beneathOverlays|{}beneathOverlays[0]
         final fun <get-beneathOverlays>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.beneathOverlays.<get-beneathOverlays>|<get-beneathOverlays>(){}[0]
     final val elements // dev.jordond.filmstrip.effects.filters.camcorder/Camcorder.elements|{}elements[0]
@@ -437,6 +439,7 @@ final class dev.jordond.filmstrip.effects.filters.camcorder/Camcorder : dev.jord
 }
 
 final class dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder { // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder|null[0]
+    final fun aboveOverlays(): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.aboveOverlays|aboveOverlays(){}[0]
     final fun battery(kotlin/Float, kotlin/Boolean = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.battery|battery(kotlin.Float;kotlin.Boolean;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
     final fun clock(dev.jordond.filmstrip.effects.filters.camcorder/ClockStyle = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.clock|clock(dev.jordond.filmstrip.effects.filters.camcorder.ClockStyle;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]
     final fun counter(kotlin.time/Duration = ..., kotlin/Boolean = ..., dev.jordond.filmstrip.effects.filters.camcorder/OsdCorner = ...): dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder // dev.jordond.filmstrip.effects.filters.camcorder/CamcorderBuilder.counter|counter(kotlin.time.Duration;kotlin.Boolean;dev.jordond.filmstrip.effects.filters.camcorder.OsdCorner){}[0]

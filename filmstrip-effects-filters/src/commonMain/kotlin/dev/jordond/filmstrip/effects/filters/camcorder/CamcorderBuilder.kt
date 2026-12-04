@@ -30,6 +30,7 @@ public fun EffectsBuilder.camcorder(block: CamcorderBuilder.() -> Unit): Effects
 public class CamcorderBuilder internal constructor() {
   private var recordedAt: RecordedAt = Camcorder.DEFAULT_RECORDED_AT
   private var textSize: Float = Camcorder.DEFAULT_TEXT_SIZE
+  private var aboveOverlays: Boolean = false
   private val elements = mutableListOf<OsdElement>()
 
   /**
@@ -41,6 +42,11 @@ public class CamcorderBuilder internal constructor() {
    * Sets the height of a line of text, as a fraction of the frame height.
    */
   public fun textSize(textSize: Float): CamcorderBuilder = apply { this.textSize = textSize }
+
+  /**
+   * Draws the display over the overlays at the same scope, as [Camcorder.aboveOverlays] does.
+   */
+  public fun aboveOverlays(): CamcorderBuilder = apply { aboveOverlays = true }
 
   /**
    * Adds a blinking record dot and `REC`.
@@ -129,5 +135,5 @@ public class CamcorderBuilder internal constructor() {
         OsdElement.Stamp(corner)
     }
 
-  internal fun build(): Camcorder = Camcorder(elements.toList(), recordedAt, textSize)
+  internal fun build(): Camcorder = Camcorder(elements.toList(), recordedAt, textSize, aboveOverlays)
 }
