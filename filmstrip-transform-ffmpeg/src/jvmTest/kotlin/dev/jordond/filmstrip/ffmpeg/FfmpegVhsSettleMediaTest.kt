@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureRamp
@@ -150,19 +151,19 @@ class FfmpegVhsSettleMediaTest {
           draw.composition(listOf(clip), fill = Fill.Solid(BAR_FILL))
         }
         val ramped = draw.formPlanes(make(SETTLING_FROM_START), END_AT + 1, live = false)
-        val first = draw.formPlanes(make(Vhs(intensity = START)), 1, live = false)
-        val last = draw.formPlanes(make(Vhs(intensity = END)), END_AT + 1, live = false)
+        val first = frameAt(make(Vhs(intensity = START)), 0)
+        val last = frameAt(make(Vhs(intensity = END)), END_AT)
 
         val level = RAMP_FROM_START.levelAt(tickOf(MID_AT))
-        val at: suspend (Double) -> ByteArray = { strength ->
-          draw.formPlanes(make(Vhs(intensity = strength.toFloat())), MID_AT + 1, live = false)
-        }
-        val middle = meanGap(ramped, at(level), MID_AT)
-        val away = meanGap(ramped, at(level + AWAY), MID_AT)
+        val at: suspend (
+          Double,
+        ) -> ByteArray = { strength -> frameAt(make(Vhs(intensity = strength.toFloat())), MID_AT) }
+        val middle = meanGap(ramped, MID_AT, at(level))
+        val away = meanGap(ramped, MID_AT, at(level + AWAY))
 
         withClue("${before.size} effects before the look") {
-          assertSameFrame(ramped, first, 0)
-          assertSameFrame(ramped, last, END_AT)
+          assertSameFrame(ramped, first, 0, constantSlot = 0)
+          assertSameFrame(ramped, last, END_AT, constantSlot = 0)
           withClue("middle $middle, a tenth of the level away $away") {
             middle shouldBeLessThan MIDDLE_GAP
             away shouldBeGreaterThan 2 * middle
@@ -190,17 +191,20 @@ class FfmpegVhsSettleMediaTest {
       }
     }
 
-  private fun meanGap(
-    a: ByteArray,
-    b: ByteArray,
+  private suspend fun frameAt(
+    composition: Composition,
     slot: Int,
+  ): ByteArray = draw.formPlanes(composition, 1, live = false, at = (slot.toDouble() / FILTER_RATE).seconds)
+
+  private fun meanGap(
+    frames: ByteArray,
+    slot: Int,
+    frame: ByteArray,
   ): Double {
     val bytes = VHS_WIDTH * VHS_HEIGHT * 3 / 2
     return (0 until bytes)
       .sumOf {
-        abs(
-          (a[bytes * slot + it].toInt() and 0xFF) - (b[bytes * slot + it].toInt() and 0xFF),
-        )
+        abs((frames[bytes * slot + it].toInt() and 0xFF) - (frame[it].toInt() and 0xFF))
       }.toDouble() / bytes
   }
 
@@ -208,10 +212,11 @@ class FfmpegVhsSettleMediaTest {
     ramped: ByteArray,
     constant: ByteArray,
     slot: Int,
+    constantSlot: Int = slot,
   ) {
     val bytes = VHS_WIDTH * VHS_HEIGHT * 3 / 2
     val a = ramped.copyOfRange(bytes * slot, bytes * (slot + 1))
-    val b = constant.copyOfRange(bytes * slot, bytes * (slot + 1))
+    val b = constant.copyOfRange(bytes * constantSlot, bytes * (constantSlot + 1))
     withClue("slot $slot, ${a.indices.count { a[it] != b[it] }} of ${a.size} samples differ") {
       a.contentEquals(b) shouldBe true
     }
