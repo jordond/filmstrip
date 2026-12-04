@@ -17,6 +17,8 @@ import dev.jordond.filmstrip.effects.filters.camcorder.OsdElement
 import dev.jordond.filmstrip.effects.filters.camcorder.OsdRaster
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.support.BYTE
 import dev.jordond.filmstrip.ffmpeg.support.CAMCORDER_CLEAR
@@ -29,10 +31,13 @@ import dev.jordond.filmstrip.ffmpeg.support.assertOnCamcorderRaster
 import dev.jordond.filmstrip.ffmpeg.support.chromaCodesOf
 import dev.jordond.filmstrip.ffmpeg.support.lumaCodeOf
 import dev.jordond.filmstrip.ffmpeg.support.samplesWhollyOf
+import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.test.OverlayPixels
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -219,6 +224,34 @@ class FfmpegCamcorderMediaTest {
     refused.message shouldContain "no end"
   }
 
+  @Test
+  fun `a display above the overlays shows over an overlay covering the clip`() =
+    runBlocking<Unit> {
+      val clip = rampClip()
+      val above = Camcorder(CAMCORDER.elements, aboveOverlays = true)
+
+      val frame = draw.planesAt(edit(clip.withEffects(listOf(above, cover()))), READ_SLOT)
+      val covered = draw.planesAt(edit(clip.withEffects(listOf(cover()))), READ_SLOT)
+
+      assertOnCamcorderRaster(frame, covered, OSD.rasterAt(slotTime(READ_SLOT), WIDTH, HEIGHT))
+    }
+
+  @Test
+  fun `a display beneath the overlays is hidden by an overlay covering the clip`() =
+    runBlocking<Unit> {
+      val clip = rampClip()
+
+      val frame = draw.planesAt(edit(clip.withEffects(listOf(CAMCORDER, cover()))), READ_SLOT)
+      val covered = draw.planesAt(edit(clip.withEffects(listOf(cover()))), READ_SLOT)
+
+      var lit = 0
+      forEachLit(OSD.rasterAt(slotTime(READ_SLOT), WIDTH, HEIGHT)) { x, y, _ ->
+        lit++
+        withClue("($x, $y)") { abs(frame.luma(x, y) - covered.luma(x, y)) shouldBeLessThanOrEqual LUMA_CODES }
+      }
+      lit shouldBeGreaterThan 0
+    }
+
   private fun forEachLit(
     raster: OsdRaster,
     each: (Int, Int, Int) -> Unit,
@@ -249,6 +282,13 @@ class FfmpegCamcorderMediaTest {
       (frame[at].toInt() and BYTE shl 16) or (frame[at + 1].toInt() and BYTE shl 8) or (frame[at + 2].toInt() and BYTE)
     return lumaCodeOf(argb)
   }
+
+  private fun cover(): ImageOverlay =
+    ImageOverlay(
+      ImageSource.ofBytes(OverlayPixels.pngOf(Size(WIDTH, HEIGHT), COVER_ARGB)),
+      OverlayPosition.Centered(Anchor.Center),
+      scale = 1f,
+    )
 
   private fun rampClip() = draw.clipOf(WIDTH, HEIGHT, RAMP, seconds = CLIP_SECONDS)
 
@@ -294,6 +334,7 @@ class FfmpegCamcorderMediaTest {
     const val AFTER_SLOT = 4
     const val SEEK_SLOT = 47
     const val MID = 0.5f
+    const val COVER_ARGB = 0xFF406080.toInt()
     const val CLEAR = CAMCORDER_CLEAR
     const val LUMA_CODES = CAMCORDER_LUMA_CODES
     const val SMALL_WIDTH = 160
