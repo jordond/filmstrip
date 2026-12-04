@@ -60,6 +60,9 @@ jobs:
     name: Media lane
     needs: gate
     if: needs.gate.outputs.green != 'true'
+    permissions:
+      actions: read
+      contents: read
     uses: ./.github/workflows/media.yml
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}

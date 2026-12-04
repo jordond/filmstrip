@@ -16,7 +16,8 @@ name: Media
 # bundles the next run needed and sent every cell to Maven Central. A branch run never saves.
 #
 # A new cell or shard has to come out of this budget. Shard counts follow gradle/test-weights.txt, written from a run
-# of this lane, so a shard's share of a cell's weight is close to its hosted time.
+# of this lane, so a shard's share of a cell's weight is close to its hosted time. Each cell replaces that file with
+# the test-weights artifact of the newest nightly when there is one.
 
 on:
   schedule:
@@ -32,6 +33,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: read
 
 env:
@@ -119,6 +121,23 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-read-only: ${{ env.CACHE_WRITER != 'true' || github.ref != 'refs/heads/main' }}
 
+      # Shard by the weights the newest nightly wrote from its own results, so a class that grew since the committed
+      # file was written moves to a lighter shard. Any failure to fetch them keeps the committed file.
+      - &weights
+        name: Use the last nightly's shard weights
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest='[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main")]'
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=test-weights&per_page=20" \
+            --jq "${newest}[0].workflow_run.id // empty" || true)
+          if [ -n "$run" ] && gh run download "$run" -n test-weights -D "$RUNNER_TEMP/test-weights"; then
+            cp "$RUNNER_TEMP/test-weights/test-weights.txt" gradle/test-weights.txt
+            echo "Shard weights from run $run."
+          else
+            echo "No nightly shard weights found, the committed file stands."
+          fi
+
       - name: Run tests
         run: >-
           ./gradlew ${{ matrix.tasks }} -Pmedia --scan -PtestShard=${{ matrix.shard }}
@@ -196,6 +215,7 @@ jobs:
       - *java
       - *mirror
       - *gradle
+      - *weights
       - name: Run browser tests
         env:
           CALLS: ${{ matrix.calls }}
@@ -257,6 +277,7 @@ jobs:
 
       - *mirror
       - *gradle
+      - *weights
 
       # Builds the test APKs in the background while the emulator runner installs and boots its device. The runner
       # runs each script line in its own shell, so await-apks.sh waits for the build and replays its log before the
@@ -333,6 +354,7 @@ jobs:
             ${{ runner.os }}-konan-
       - *mirror
       - *gradle
+      - *weights
 
       # A hosted macOS runner is some runs several times slower than others, on the Mac itself or only inside the
       # simulator. The probe times work that runs no filmstrip code before and after the tests, and every Apple cell
@@ -405,6 +427,7 @@ jobs:
       - *konan
       - *mirror
       - *gradle
+      - *weights
       - *probe-before
       - name: Run macos tests
         run: ./gradlew macosArm64Test -Pmedia -PpureEverywhere --scan
@@ -415,3 +438,30 @@ jobs:
       - *probe-upload
       - *results
       - *reports
+
+  # The nightly writes the shard weights from its own results, which every cell of the next run starts from. A cell
+  # that kept no results keeps its classes' lines from the committed file.
+  weights:
+    name: Shard weights
+    needs: [ ffmpeg, browser, device, ios, macos ]
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - name: Download the run's test results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: media-results-*
+          path: results
+      - name: Write the shard weights
+        run: >-
+          python3 .github/scripts/slowest-tests.py --weights --keep gradle/test-weights.txt results
+          --scope ffmpeg-8 results/media-results-ffmpeg-8-* --scope ffmpeg-9 results/media-results-ffmpeg-9-*
+          > test-weights.txt
+      - name: Upload the shard weights
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-weights
+          path: test-weights.txt
+          if-no-files-found: error
+          retention-days: 30
