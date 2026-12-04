@@ -76,6 +76,25 @@ internal class ShaderPass(
   }
 
   /**
+   * Premultiplies the straight frame [frames] holds, runs [draw] onto it with its framebuffer bound, and straightens
+   * the result again, so a premultiplied blend lands right over transparent pixels too.
+   */
+  fun drawPremultiplied(
+    frames: PassFrames,
+    width: Int,
+    height: Int,
+    draw: () -> Unit,
+  ) {
+    require(frames.alpha == FrameAlpha.Straight) { "drawPremultiplied takes straight color frames" }
+    convert(premultiplyProgram(), frames, width, height)
+    gl.bindFramebuffer(GL_FRAMEBUFFER, frames.read(width, height).framebuffer)
+    gl.viewport(0, 0, width, height)
+    draw()
+    gl.viewport(0, 0, outputWidth, outputHeight)
+    convert(straightenProgram(), frames, width, height)
+  }
+
+  /**
    * Deletes every program this pass has linked and every frame in its pool.
    */
   fun release() {

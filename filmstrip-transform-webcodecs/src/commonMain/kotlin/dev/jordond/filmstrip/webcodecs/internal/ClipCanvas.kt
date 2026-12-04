@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs.internal
 
+import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effect.WebGlPass
 import dev.jordond.filmstrip.effect.WebGlStep
 import dev.jordond.filmstrip.geometry.Fill
@@ -90,6 +91,9 @@ internal class ClipPassStage(
   val width: Int,
   val height: Int,
   val passes: List<WebGlPass>,
+  val overlays: List<WebGlOverlay>,
+  val overlayMatrix: TextureMatrix,
+  val passesOverOverlays: List<WebGlPass>,
 )
 
 /**
