@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -53,7 +54,13 @@ class AndroidPreviewAudioStartMediaTest {
     speed: Double,
   ): Opening {
     val edit =
-      Composition(listOf(Track(listOf(Clip(androidFixtureClip(), TimeRange.of(start, start + TRIM), speed = speed)))))
+      Composition(
+        listOf(
+          Track(
+            listOf(Clip(androidFixtureClip(), TimeRange.of(start, start + TRIM), speed = ClipSpeed.Constant(speed))),
+          ),
+        ),
+      )
     val plan =
       withContext(Dispatchers.Default) {
         Media3PreviewPlanner(CONTRACT_COMPONENTS).plan(edit, PreviewQualityPolicy.Full, ExportSpec())

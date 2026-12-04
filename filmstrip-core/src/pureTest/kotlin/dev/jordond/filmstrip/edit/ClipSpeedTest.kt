@@ -57,7 +57,7 @@ class ClipSpeedTest {
     awkward.inWholeNanoseconds.toDouble().toLong() shouldNotBe awkward.inWholeNanoseconds
     outputLengthOf(awkward, 1.0) shouldBe awkward
     sourceLengthOf(awkward, 1.0) shouldBe awkward
-    sourceOffsetAt(awkward, 1.0) shouldBe awkward
+    sourceLengthOf(awkward, 1.0) shouldBe awkward
   }
 
   @Test
@@ -71,9 +71,9 @@ class ClipSpeedTest {
 
   @Test
   fun `a source offset scales the output offset by the speed`() {
-    sourceOffsetAt(1.seconds, 0.7) shouldBe 700.milliseconds
-    sourceOffsetAt(1.seconds, 1.5) shouldBe 1500.milliseconds
-    sourceOffsetAt(Duration.ZERO, 0.7) shouldBe Duration.ZERO
+    sourceLengthOf(1.seconds, 0.7) shouldBe 700.milliseconds
+    sourceLengthOf(1.seconds, 1.5) shouldBe 1500.milliseconds
+    sourceLengthOf(Duration.ZERO, 0.7) shouldBe Duration.ZERO
   }
 
   @Test

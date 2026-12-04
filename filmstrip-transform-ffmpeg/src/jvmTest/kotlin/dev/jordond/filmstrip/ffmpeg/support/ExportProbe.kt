@@ -122,6 +122,7 @@ internal fun indexedClip(
   length: Duration,
   blue: Int,
   sound: Duration? = null,
+  soundExpression: String? = null,
 ): File {
   val target = File.createTempFile("filmstrip-grid-source", ".mp4")
   val seconds = length.toDouble(DurationUnit.SECONDS)
@@ -132,9 +133,11 @@ internal fun indexedClip(
     buildList {
       addAll(listOf(hostFfmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", picture))
       sound?.let {
-        val tone = "sine=frequency=$PRIMARY_HZ:sample_rate=$AUDIO_SAMPLE_RATE:duration=${it.toDouble(
-          DurationUnit.SECONDS,
-        )}"
+        val seconds = it.toDouble(DurationUnit.SECONDS)
+        val tone =
+          soundExpression?.let { expression ->
+            "aevalsrc=exprs='$expression':s=$AUDIO_SAMPLE_RATE:d=$seconds"
+          } ?: "sine=frequency=$PRIMARY_HZ:sample_rate=$AUDIO_SAMPLE_RATE:duration=$seconds"
         addAll(listOf("-f", "lavfi", "-i", tone, "-c:a", "aac"))
       }
       addAll(listOf("-c:v", "libx264", "-pix_fmt", "yuv420p", target.absolutePath))

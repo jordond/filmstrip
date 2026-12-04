@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.webcodecs.internal.audio
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.audio.KernelChain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
@@ -126,5 +127,5 @@ internal data class Pass(
   val start: Duration,
   val end: Duration,
   val opensAt: Duration,
-  val speed: Double,
+  val speed: SpeedSteps,
 )

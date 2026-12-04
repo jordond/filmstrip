@@ -51,7 +51,7 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
   val row =
     ShownRow(
       samples = samples,
-      speed = clip.speed,
+      speeds = DoubleArray(count) { factorOfSlot(clip, slots.first + it, grid) },
       shown = shown,
       slotTicks = LongArray(count + 1) { outputSlotTime(slots.first + it, grid).ticks() },
       firstSlot = slots.first,
@@ -81,6 +81,16 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
   }
 }
 
+private fun factorOfSlot(
+  clip: ResolvedClip,
+  slot: Long,
+  grid: FrameRate,
+): Double {
+  val offset = outputSlotTime(slot, grid) - clip.span.start
+  val steps = clip.speed.steps
+  return (steps.lastOrNull { it.outputFrom <= offset } ?: steps.first()).factor
+}
+
 private fun unreadTimes(clip: ResolvedClip): String =
   "AVFoundation could not read the frame times of ${clip.source.describe()}, so no output frame can be given the " +
     "source frame nearest it."
@@ -101,7 +111,7 @@ private class PlayedRow(
 
 private class ShownRow(
   val samples: SampleTimes,
-  val speed: Double,
+  val speeds: DoubleArray,
   val shown: IntArray,
   val slotTicks: LongArray,
   private val firstSlot: Long,
@@ -112,17 +122,18 @@ private class ShownRow(
 
   fun playedFrom(index: Int): PlayedRow? {
     val opens = slotTicks[index]
+    val speed = speeds[index]
     var low = 0.0
     var high = Double.MAX_VALUE
     var closes = index
-    while (closes < shown.size) {
+    while (closes < shown.size && speeds[closes] == speed) {
       val frame = shown[closes]
       val nextLow = maxOf(low, samples.readTickOf(frame) - speed * earliestOf(closes, opens))
       val nextHigh =
         minOf(
           high,
           samples.lastTickOf(frame) - speed * latestOf(closes, opens),
-          (samples.endTick - sourceTicksOf(slotTicks[closes + 1] - opens)).toDouble(),
+          (samples.endTick - sourceTicksOf(slotTicks[closes + 1] - opens, speed)).toDouble(),
         )
       if (ceil(nextLow) > floor(nextHigh)) break
       low = nextLow
@@ -157,7 +168,7 @@ private class ShownRow(
     val last = floor(highest[closes - 1]).toLong()
     val own = samples.readTickOf(shown[index])
     val read = if (own in first..last) own else (first + last) / 2
-    val sourceTicks = sourceTicksOf(slotTicks[closes] - slotTicks[index])
+    val sourceTicks = sourceTicksOf(slotTicks[closes] - slotTicks[index], speeds[index])
     return if (holds(index, closes, read, sourceTicks)) PlayedRow(closes, read, sourceTicks) else null
   }
 
@@ -177,8 +188,10 @@ private class ShownRow(
     }
   }
 
-  private fun sourceTicksOf(length: Long): Long =
-    sourceLengthOf((length.toDouble() / MEDIA_TIMESCALE).seconds, speed).ticks()
+  private fun sourceTicksOf(
+    length: Long,
+    speed: Double,
+  ): Long = sourceLengthOf((length.toDouble() / MEDIA_TIMESCALE).seconds, speed).ticks()
 
   private fun earliestOf(
     slot: Int,

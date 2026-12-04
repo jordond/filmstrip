@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
@@ -88,7 +89,7 @@ internal fun copyBlockers(
     if (clip.effects.isNotEmpty()) add(CopyBlocker.ClipHasEffects)
     if (clip.audioEffects.isNotEmpty()) add(CopyBlocker.ClipHasAudioEffects)
     if (clip.altersGain) add(CopyBlocker.ClipGainChanged)
-    if (clip.speed != 1.0 && clip.source.heldFor == null) add(CopyBlocker.ClipSpeedChanged)
+    if (clip.speed != ClipSpeed.Normal && clip.source.heldFor == null) add(CopyBlocker.ClipSpeedChanged)
     if (copyOpening == null) add(CopyBlocker.TrimNotOnSyncSample)
     if (copyPackets?.lacksPresentationTimes() == true) add(CopyBlocker.SourceUntimed)
   }

@@ -402,6 +402,7 @@ final enum class dev.jordond.filmstrip.motion/Easing : kotlin/Enum<dev.jordond.f
     final val entries // dev.jordond.filmstrip.motion/Easing.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<dev.jordond.filmstrip.motion/Easing> // dev.jordond.filmstrip.motion/Easing.entries.<get-entries>|<get-entries>#static(){}[0]
 
+    final fun paced(kotlin/Double): kotlin/Double // dev.jordond.filmstrip.motion/Easing.paced|paced(kotlin.Double){}[0]
     final fun paced(kotlin/Float): kotlin/Float // dev.jordond.filmstrip.motion/Easing.paced|paced(kotlin.Float){}[0]
     final fun valueOf(kotlin/String): dev.jordond.filmstrip.motion/Easing // dev.jordond.filmstrip.motion/Easing.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<dev.jordond.filmstrip.motion/Easing> // dev.jordond.filmstrip.motion/Easing.values|values#static(){}[0]
@@ -747,6 +748,35 @@ sealed interface dev.jordond.filmstrip.edit/AudioSpec { // dev.jordond.filmstrip
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/AudioSpec.Remove.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/AudioSpec.Remove.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/AudioSpec.Remove.toString|toString(){}[0]
+    }
+}
+
+sealed interface dev.jordond.filmstrip.edit/ClipSpeed { // dev.jordond.filmstrip.edit/ClipSpeed|null[0]
+    final class Constant : dev.jordond.filmstrip.edit/ClipSpeed { // dev.jordond.filmstrip.edit/ClipSpeed.Constant|null[0]
+        constructor <init>(kotlin/Double) // dev.jordond.filmstrip.edit/ClipSpeed.Constant.<init>|<init>(kotlin.Double){}[0]
+
+        final val factor // dev.jordond.filmstrip.edit/ClipSpeed.Constant.factor|{}factor[0]
+            final fun <get-factor>(): kotlin/Double // dev.jordond.filmstrip.edit/ClipSpeed.Constant.factor.<get-factor>|<get-factor>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/ClipSpeed.Constant.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/ClipSpeed.Constant.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/ClipSpeed.Constant.toString|toString(){}[0]
+    }
+
+    final class Ramp : dev.jordond.filmstrip.edit/ClipSpeed { // dev.jordond.filmstrip.edit/ClipSpeed.Ramp|null[0]
+        constructor <init>(kotlin.collections/List<dev.jordond.filmstrip.edit/SpeedPoint>) // dev.jordond.filmstrip.edit/ClipSpeed.Ramp.<init>|<init>(kotlin.collections.List<dev.jordond.filmstrip.edit.SpeedPoint>){}[0]
+
+        final val points // dev.jordond.filmstrip.edit/ClipSpeed.Ramp.points|{}points[0]
+            final fun <get-points>(): kotlin.collections/List<dev.jordond.filmstrip.edit/SpeedPoint> // dev.jordond.filmstrip.edit/ClipSpeed.Ramp.points.<get-points>|<get-points>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/ClipSpeed.Ramp.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/ClipSpeed.Ramp.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/ClipSpeed.Ramp.toString|toString(){}[0]
+    }
+
+    final object Companion { // dev.jordond.filmstrip.edit/ClipSpeed.Companion|null[0]
+        final val Normal // dev.jordond.filmstrip.edit/ClipSpeed.Companion.Normal|{}Normal[0]
+            final fun <get-Normal>(): dev.jordond.filmstrip.edit/ClipSpeed.Constant // dev.jordond.filmstrip.edit/ClipSpeed.Companion.Normal.<get-Normal>|<get-Normal>(){}[0]
     }
 }
 
@@ -2371,7 +2401,7 @@ final class dev.jordond.filmstrip.edit/AudioEffectsBuilder { // dev.jordond.film
 }
 
 final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip|null[0]
-    constructor <init>(dev.jordond.filmstrip.media/MediaSource, dev.jordond.filmstrip.edit/TimeRange? = ..., kotlin.collections/List<dev.jordond.filmstrip.effect/EffectSpec> = ..., dev.jordond.filmstrip.edit/AudioLevel = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin/Double = ..., dev.jordond.filmstrip.media/AudioTrackId? = ..., kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> = ...) // dev.jordond.filmstrip.edit/Clip.<init>|<init>(dev.jordond.filmstrip.media.MediaSource;dev.jordond.filmstrip.edit.TimeRange?;kotlin.collections.List<dev.jordond.filmstrip.effect.EffectSpec>;dev.jordond.filmstrip.edit.AudioLevel;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration;kotlin.Double;dev.jordond.filmstrip.media.AudioTrackId?;kotlin.collections.List<dev.jordond.filmstrip.audio.AudioEffectSpec>){}[0]
+    constructor <init>(dev.jordond.filmstrip.media/MediaSource, dev.jordond.filmstrip.edit/TimeRange? = ..., kotlin.collections/List<dev.jordond.filmstrip.effect/EffectSpec> = ..., dev.jordond.filmstrip.edit/AudioLevel = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., dev.jordond.filmstrip.edit/ClipSpeed = ..., dev.jordond.filmstrip.media/AudioTrackId? = ..., kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> = ...) // dev.jordond.filmstrip.edit/Clip.<init>|<init>(dev.jordond.filmstrip.media.MediaSource;dev.jordond.filmstrip.edit.TimeRange?;kotlin.collections.List<dev.jordond.filmstrip.effect.EffectSpec>;dev.jordond.filmstrip.edit.AudioLevel;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration;dev.jordond.filmstrip.edit.ClipSpeed;dev.jordond.filmstrip.media.AudioTrackId?;kotlin.collections.List<dev.jordond.filmstrip.audio.AudioEffectSpec>){}[0]
 
     final val audio // dev.jordond.filmstrip.edit/Clip.audio|{}audio[0]
         final fun <get-audio>(): dev.jordond.filmstrip.edit/AudioLevel // dev.jordond.filmstrip.edit/Clip.audio.<get-audio>|<get-audio>(){}[0]
@@ -2392,7 +2422,7 @@ final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip
     final val source // dev.jordond.filmstrip.edit/Clip.source|{}source[0]
         final fun <get-source>(): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.edit/Clip.source.<get-source>|<get-source>(){}[0]
     final val speed // dev.jordond.filmstrip.edit/Clip.speed|{}speed[0]
-        final fun <get-speed>(): kotlin/Double // dev.jordond.filmstrip.edit/Clip.speed.<get-speed>|<get-speed>(){}[0]
+        final fun <get-speed>(): dev.jordond.filmstrip.edit/ClipSpeed // dev.jordond.filmstrip.edit/Clip.speed.<get-speed>|<get-speed>(){}[0]
     final val trim // dev.jordond.filmstrip.edit/Clip.trim|{}trim[0]
         final fun <get-trim>(): dev.jordond.filmstrip.edit/TimeRange? // dev.jordond.filmstrip.edit/Clip.trim.<get-trim>|<get-trim>(){}[0]
 
@@ -2407,6 +2437,7 @@ final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip
     final fun withFadeOut(kotlin.time/Duration): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withFadeOut|withFadeOut(kotlin.time.Duration){}[0]
     final fun withSnapWithin(kotlin.time/Duration): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSnapWithin|withSnapWithin(kotlin.time.Duration){}[0]
     final fun withSource(dev.jordond.filmstrip.media/MediaSource): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSource|withSource(dev.jordond.filmstrip.media.MediaSource){}[0]
+    final fun withSpeed(dev.jordond.filmstrip.edit/ClipSpeed): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSpeed|withSpeed(dev.jordond.filmstrip.edit.ClipSpeed){}[0]
     final fun withSpeed(kotlin/Double): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSpeed|withSpeed(kotlin.Double){}[0]
     final fun withTrim(dev.jordond.filmstrip.edit/TimeRange?): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withTrim|withTrim(dev.jordond.filmstrip.edit.TimeRange?){}[0]
 }
@@ -2421,6 +2452,7 @@ final class dev.jordond.filmstrip.edit/ClipBuilder { // dev.jordond.filmstrip.ed
     final fun fadeIn(kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.fadeIn|fadeIn(kotlin.time.Duration){}[0]
     final fun fadeOut(kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.fadeOut|fadeOut(kotlin.time.Duration){}[0]
     final fun snapWithin(kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.snapWithin|snapWithin(kotlin.time.Duration){}[0]
+    final fun speed(dev.jordond.filmstrip.edit/ClipSpeed): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.speed|speed(dev.jordond.filmstrip.edit.ClipSpeed){}[0]
     final fun speed(kotlin/Double): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.speed|speed(kotlin.Double){}[0]
     final fun trim(dev.jordond.filmstrip.edit/TimeRange): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.trim|trim(dev.jordond.filmstrip.edit.TimeRange){}[0]
     final fun trim(kotlin.ranges/OpenEndRange<kotlin.time/Duration>): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.trim|trim(kotlin.ranges.OpenEndRange<kotlin.time.Duration>){}[0]
@@ -2493,6 +2525,21 @@ final class dev.jordond.filmstrip.edit/EnvelopePoint { // dev.jordond.filmstrip.
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/EnvelopePoint.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/EnvelopePoint.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/EnvelopePoint.toString|toString(){}[0]
+}
+
+final class dev.jordond.filmstrip.edit/SpeedPoint { // dev.jordond.filmstrip.edit/SpeedPoint|null[0]
+    constructor <init>(kotlin.time/Duration, kotlin/Double, dev.jordond.filmstrip.motion/Easing = ...) // dev.jordond.filmstrip.edit/SpeedPoint.<init>|<init>(kotlin.time.Duration;kotlin.Double;dev.jordond.filmstrip.motion.Easing){}[0]
+
+    final val at // dev.jordond.filmstrip.edit/SpeedPoint.at|{}at[0]
+        final fun <get-at>(): kotlin.time/Duration // dev.jordond.filmstrip.edit/SpeedPoint.at.<get-at>|<get-at>(){}[0]
+    final val easing // dev.jordond.filmstrip.edit/SpeedPoint.easing|{}easing[0]
+        final fun <get-easing>(): dev.jordond.filmstrip.motion/Easing // dev.jordond.filmstrip.edit/SpeedPoint.easing.<get-easing>|<get-easing>(){}[0]
+    final val factor // dev.jordond.filmstrip.edit/SpeedPoint.factor|{}factor[0]
+        final fun <get-factor>(): kotlin/Double // dev.jordond.filmstrip.edit/SpeedPoint.factor.<get-factor>|<get-factor>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/SpeedPoint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/SpeedPoint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/SpeedPoint.toString|toString(){}[0]
 }
 
 final class dev.jordond.filmstrip.edit/TimeRange { // dev.jordond.filmstrip.edit/TimeRange|null[0]

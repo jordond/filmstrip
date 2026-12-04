@@ -1,6 +1,13 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
+import dev.jordond.filmstrip.transform.internal.speedStepsOf
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
+import dev.jordond.filmstrip.webcodecs.internal.audio.StretchPace
 import dev.jordond.filmstrip.webcodecs.internal.audio.TimeStretch
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
@@ -89,7 +96,7 @@ class TimeStretchTest {
     val left = toneOf(TONE_HZ, RATE, RATE)
     val right = toneOf(RIGHT_HZ, RATE, RATE)
     val frames = expectedFrames(left.size, MIDDLE_SPEED)
-    val stretch = TimeStretch(MIDDLE_SPEED, 2, RATE, left.size.toLong())
+    val stretch = TimeStretch(steadyPace(MIDDLE_SPEED), 2, RATE, left.size.toLong())
 
     stretch.push(arrayOf(left, right), left.size)
     stretch.finish()
@@ -102,7 +109,7 @@ class TimeStretchTest {
   @Test
   fun aSourceThatStopsEarlyRunsOutIntoSilence() {
     val input = toneOf(TONE_HZ, RATE / 2, RATE)
-    val stretch = TimeStretch(MIDDLE_SPEED, 1, RATE, RATE.toLong())
+    val stretch = TimeStretch(steadyPace(MIDDLE_SPEED), 1, RATE, RATE.toLong())
 
     stretch.push(arrayOf(input), input.size)
     stretch.finish()
@@ -118,7 +125,7 @@ class TimeStretchTest {
     val expected = expectedFrames(input.size, speed)
     val whole = stretch(input, speed, expected)
 
-    val stretch = TimeStretch(speed, 1, RATE, input.size.toLong())
+    val stretch = TimeStretch(steadyPace(speed), 1, RATE, input.size.toLong())
     var fed = 0
     var skipped = 0L
     while (!stretch.canPull(expected)) {
@@ -139,12 +146,85 @@ class TimeStretchTest {
     withClue("nothing was skipped at speed $speed") { (skipped > 0L) shouldBe true }
   }
 
+  @Test
+  fun aRampsGrainsReadTheSourceItsSpeedStepsReach() {
+    val steps = speedStepsOf(RAMP, Duration.ZERO, RAMP_SOURCE, FrameRate.of(STEP_RATE))
+    val output = rampStretch(steps, Duration.ZERO)
+
+    steps.steps.drop(1).dropLast(1).forEach { step ->
+      val middle = (step.outputFrom + step.outputTo) / 2
+      val heard = output.sweepTimeAt(middle)
+      val reached = steps.sourceOffsetAt(middle).toDouble(DurationUnit.SECONDS)
+      withClue("the step at ${step.outputFrom} played source $heard s where the steps reach $reached s") {
+        heard shouldBe (reached plusOrMinus GRAIN_ALIGNMENT_SECONDS)
+      }
+    }
+  }
+
+  @Test
+  fun aRampCutInsideAStepJoinsTheStepsAfterItWithoutAGap() {
+    val steps = speedStepsOf(RAMP, Duration.ZERO, RAMP_SOURCE, FrameRate.of(STEP_RATE))
+    val cutStep = steps.steps[CUT_STEP]
+    val cut = (cutStep.sourceFrom + cutStep.sourceTo) / 2
+    val opensAt = steps.outputOffsetAt(cut)
+
+    val output = rampStretch(steps, cut)
+
+    steps.steps.drop(CUT_STEP + 1).dropLast(1).forEach { step ->
+      val middle = (step.outputFrom + step.outputTo) / 2
+      val heard = output.sweepTimeAt(middle - opensAt)
+      val reached = steps.sourceOffsetAt(middle).toDouble(DurationUnit.SECONDS)
+      withClue("after the cut the step at ${step.outputFrom} played $heard s where the steps reach $reached s") {
+        heard shouldBe (reached plusOrMinus GRAIN_ALIGNMENT_SECONDS)
+      }
+    }
+    val quietest =
+      (0 until output.size / GAP_WINDOW - 1).minOf { output.rms(from = it * GAP_WINDOW, to = (it + 1) * GAP_WINDOW) }
+    withClue("the quietest ${GAP_WINDOW} frames after the cut read $quietest") {
+      (quietest > MIN_SWEEP_RMS) shouldBe
+        true
+    }
+  }
+
+  private fun rampStretch(
+    steps: SpeedSteps,
+    cut: Duration,
+  ): FloatArray {
+    val cutFrame = (cut.toDouble(DurationUnit.SECONDS) * RATE).roundToInt()
+    val sweep = sweepOf((RAMP_SOURCE.toDouble(DurationUnit.SECONDS) * RATE).roundToInt())
+    val input = sweep.copyOfRange(cutFrame, sweep.size)
+    val frames = ((steps.outputLength - steps.outputOffsetAt(cut)).toDouble(DurationUnit.SECONDS) * RATE).roundToInt()
+    val stretch = TimeStretch(StretchPace(steps, cut, RATE), 1, RATE, input.size.toLong())
+    stretch.push(arrayOf(input), input.size)
+    stretch.finish()
+    return stretch.pull(frames)[0]
+  }
+
+  private fun sweepOf(frames: Int): FloatArray =
+    FloatArray(frames) {
+      val seconds = it.toDouble() / RATE
+      (0.5 * sin(2.0 * PI * (SWEEP_FROM_HZ * seconds + SWEEP_HZ_PER_SECOND / 2 * seconds * seconds))).toFloat()
+    }
+
+  private fun FloatArray.sweepTimeAt(at: Duration): Double {
+    val middle = (at.toDouble(DurationUnit.SECONDS) * RATE).roundToInt()
+    val crossings =
+      ((middle - SWEEP_WINDOW).coerceAtLeast(1) until (middle + SWEEP_WINDOW).coerceAtMost(size))
+        .filter { this[it - 1] < 0f && this[it] >= 0f }
+        .map { (it - 1 + -this[it - 1] / (this[it] - this[it - 1])).toDouble() / RATE }
+    val periods = crossings.zipWithNext { a, b -> b - a }.sorted()
+    return (1 / periods[periods.size / 2] - SWEEP_FROM_HZ) / SWEEP_HZ_PER_SECOND
+  }
+
+  private fun steadyPace(speed: Double): StretchPace =
+    StretchPace(steadySpeedSteps(speed, Duration.INFINITE), Duration.ZERO, RATE)
+
   private fun stretch(
     input: FloatArray,
     speed: Double,
     frames: Int,
   ): FloatArray {
-    val stretch = TimeStretch(speed, 1, RATE, input.size.toLong())
+    val stretch = TimeStretch(steadyPace(speed), 1, RATE, input.size.toLong())
     stretch.push(arrayOf(input), input.size)
     stretch.finish()
     return stretch.pull(frames)[0]
@@ -157,7 +237,7 @@ class TimeStretchTest {
     pushFrames: Int,
     pullFrames: Int,
   ): FloatArray {
-    val stretch = TimeStretch(speed, 1, RATE, input.size.toLong())
+    val stretch = TimeStretch(steadyPace(speed), 1, RATE, input.size.toLong())
     val output = FloatArray(frames)
     var fed = 0
     var pulled = 0
@@ -209,5 +289,16 @@ class TimeStretchTest {
     const val CHIRP_FROM_HZ = 200.0
     const val CHIRP_RATE = 150.0
     val SPEEDS = listOf(1.0 / 32.0, MIDDLE_SPEED, 1.0, 1.5, 32.0)
+    val RAMP_SOURCE = 2.seconds
+    val RAMP =
+      ClipSpeed.Ramp(listOf(SpeedPoint(Duration.ZERO, 1.0), SpeedPoint(1.seconds, 0.25), SpeedPoint(RAMP_SOURCE, 1.0)))
+    const val STEP_RATE = 30
+    const val CUT_STEP = 3
+    const val SWEEP_FROM_HZ = 300.0
+    const val SWEEP_HZ_PER_SECOND = 200.0
+    const val SWEEP_WINDOW = 720
+    const val GRAIN_ALIGNMENT_SECONDS = 0.021
+    const val GAP_WINDOW = 480
+    const val MIN_SWEEP_RMS = 0.2
   }
 }

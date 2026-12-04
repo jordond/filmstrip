@@ -3,7 +3,7 @@ package dev.jordond.filmstrip.player.contract
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import io.kotest.assertions.withClue
@@ -51,7 +51,7 @@ abstract class ShortClipOffGridContractTest(
     slot: Long,
   ): Long {
     val first = outputSlotsOf(placed.span, frameRate).first
-    val offset = sourceOffsetAt(outputSlotTime(slot, frameRate) - outputSlotTime(first, frameRate), placed.cut.speed)
+    val offset = sourceLengthOf(outputSlotTime(slot, frameRate) - outputSlotTime(first, frameRate), placed.cut.speed)
     return checkNotNull(nearestSourceFrame(sourceFrameTimes(frameRate), placed.cut.trim.start + offset)).toLong()
   }
 

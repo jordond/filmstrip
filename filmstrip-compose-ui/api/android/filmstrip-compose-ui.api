@@ -282,8 +282,8 @@ public final class dev/jordond/filmstrip/compose/ui/TimelineStripKt {
 }
 
 public final class dev/jordond/filmstrip/compose/ui/TimelineTrimKt {
-	public static final fun TimelineTrim-1tP8Re8 (Ldev/jordond/filmstrip/compose/ui/TimelineScope;Ldev/jordond/filmstrip/edit/TimeRange;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TrimConstraint;FFDLandroidx/compose/runtime/Composer;II)V
-	public static final fun TimelineTrim-KBW6s6s (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/TimelineScale;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/TrimConstraint;Ldev/jordond/filmstrip/compose/ui/TimelineColors;FFDLandroidx/compose/runtime/Composer;II)V
+	public static final fun TimelineTrim-1tP8Re8 (Ldev/jordond/filmstrip/compose/ui/TimelineScope;Ldev/jordond/filmstrip/edit/TimeRange;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ldev/jordond/filmstrip/compose/ui/TrimConstraint;FFLdev/jordond/filmstrip/edit/ClipSpeed;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TimelineTrim-KBW6s6s (Ldev/jordond/filmstrip/edit/TimeRange;Ldev/jordond/filmstrip/compose/ui/TimelineScale;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ldev/jordond/filmstrip/compose/ui/TrimConstraint;Ldev/jordond/filmstrip/compose/ui/TimelineColors;FFLdev/jordond/filmstrip/edit/ClipSpeed;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/jordond/filmstrip/compose/ui/TimelineZoom {

@@ -13,6 +13,8 @@ import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipBuilder
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
@@ -28,6 +30,7 @@ import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.motion.Easing
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.nanoseconds
 
 @JvmInline
 public value class ClipId(
@@ -63,6 +66,7 @@ public class ClipEdit internal constructor(
   var trimEndSeconds: Float by mutableStateOf(0f)
   var snapWithinSeconds: Float by mutableStateOf(0f)
   var speed: Double by mutableStateOf(1.0)
+  var easeToSlow: Boolean by mutableStateOf(false)
   var fadeInSeconds: Float by mutableStateOf(0f)
   var fadeOutSeconds: Float by mutableStateOf(0f)
   var audio: AudioLevel by mutableStateOf(AudioLevel.Inherit)
@@ -92,7 +96,8 @@ public class ClipEdit internal constructor(
 
   val touched: Boolean
     get() =
-      trimEnabled || snapWithinSeconds != 0f || speed != 1.0 || fadeInSeconds != 0f || fadeOutSeconds != 0f ||
+      trimEnabled || snapWithinSeconds != 0f || speed != 1.0 || easeToSlow || fadeInSeconds != 0f ||
+        fadeOutSeconds != 0f ||
         audio != AudioLevel.Inherit || audioTrack != null || holdSeconds != DEFAULT_HOLD_SECONDS ||
         color != EditState.BLACK || panEnabled || grade.graded || transform.touched
 
@@ -116,15 +121,44 @@ public class ClipEdit internal constructor(
 
   internal fun runOffsetOf(sourceTime: Duration): Duration {
     val run = duration ?: return Duration.ZERO
-    return ((sourceTime - keptStart()) / pace()).coerceIn(Duration.ZERO, run)
+    if (ramp() == null) return ((sourceTime - keptStart()) / pace()).coerceIn(Duration.ZERO, run)
+    val kept = keptRange() ?: return Duration.ZERO
+    val to = sourceTime.coerceIn(kept.start, checkNotNull(kept.endExclusive))
+    if (to == kept.start) return Duration.ZERO
+    return checkNotNull(clip(open = false).withTrim(TimeRange(kept.start, to)).duration).coerceAtMost(run)
   }
 
   internal fun sourceTimeAt(offset: Duration): Duration {
     val run = duration ?: return keptStart()
-    return keptStart() + offset.coerceIn(Duration.ZERO, run) * pace()
+    val at = offset.coerceIn(Duration.ZERO, run)
+    if (ramp() == null) return keptStart() + at * pace()
+    val kept = keptRange() ?: return keptStart()
+    var low = kept.start
+    var high = checkNotNull(kept.endExclusive)
+    while (high - low > 1.nanoseconds) {
+      val middle = low + (high - low) / 2
+      if (runOffsetOf(middle) < at) low = middle else high = middle
+    }
+    return high
   }
 
   private fun keptStart(): Duration = trimRange()?.start ?: Duration.ZERO
+
+  private fun keptRange(): TimeRange? = trimRange() ?: sourceDuration?.let { TimeRange(Duration.ZERO, it) }
+
+  private fun ramp(): ClipSpeed.Ramp? {
+    if (!easeToSlow || content !is ClipContent.Video) return null
+    val kept = keptRange() ?: return null
+    val third = checkNotNull(kept.duration) / 3
+    if (third <= Duration.ZERO) return null
+    return ClipSpeed.Ramp(
+      listOf(
+        SpeedPoint(kept.start + third, 1.0, Easing.EaseInOut),
+        SpeedPoint(kept.start + third * 3 / 2, EASE_TO_SLOW_FACTOR, Easing.EaseInOut),
+        SpeedPoint(kept.start + third * 2, 1.0),
+      ),
+    )
+  }
 
   private fun pace(): Double = if (content is ClipContent.Video) speed else 1.0
 
@@ -143,7 +177,7 @@ public class ClipEdit internal constructor(
             !open && whole != null -> trim(TimeRange(Duration.ZERO, whole))
           }
           snapWithin(snapWithinSeconds.asSeconds())
-          speed(speed)
+          speed(ramp() ?: ClipSpeed.Constant(speed))
           audio(audio)
           audioTrack?.let { audioTrack(it) }
           fades()
@@ -185,6 +219,7 @@ public class ClipEdit internal constructor(
     trimEndSeconds = wholeSeconds()
     snapWithinSeconds = 0f
     speed = 1.0
+    easeToSlow = false
     fadeInSeconds = 0f
     fadeOutSeconds = 0f
     audio = AudioLevel.Inherit
@@ -330,3 +365,5 @@ public class Sequence {
     extras.forEach { it.reset() }
   }
 }
+
+private val EASE_TO_SLOW_FACTOR = 0.25

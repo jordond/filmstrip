@@ -76,7 +76,22 @@ Speed has a cost:
   and removes it when the run ends. A long clip at a slow speed needs that much space. See [Run](/guides/export/#run)
   for what a caller sees while it renders.
 
-[Limits](/reference/limits/#clip-speed) lists what each backend does at the edges.
+### Ramps
+
+A `ClipSpeed.Ramp` moves the speed along the clip. Each `SpeedPoint` sits on the source, on the same clock as the trim,
+and carries a factor and the `Easing` that takes it to the next point. Before the first point the clip plays at that
+point's factor, and after the last at the last one's.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="clip-speed-ramp" />
+
+This clip plays its first three seconds at 1, eases down to 0.25 at 4.5 seconds and back up to 1 at 6, then plays the
+rest at 1. `Clip.duration` reads the length the ramp gives, and every backend writes that length.
+
+Every backend plays a ramp as steps of one speed, each 100 ms of output long and rounded to whole frames. A step's
+factor is the one that covers its stretch of source in its output time, so the steps add up to the clip's length and
+each frame shows the source frame nearest its time on the ramp. Audio keeps its pitch through every step.
+
+[Limits](/reference/limits/#clip-speed) lists what each backend does at the edges and where a ramp's steps meet.
 
 ## Tracks
 

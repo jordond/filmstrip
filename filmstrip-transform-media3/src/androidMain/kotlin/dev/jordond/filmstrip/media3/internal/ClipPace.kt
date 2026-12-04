@@ -2,45 +2,31 @@ package dev.jordond.filmstrip.media3.internal
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.SpeedProvider
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import kotlin.math.ceil
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-internal sealed interface ClipPace : SpeedProvider {
-  val clipSpeed: Double
-}
-
-internal class ConstantClipSpeed(
-  override val clipSpeed: Double,
+internal sealed class ClipPace(
+  val steps: SpeedSteps,
+  inputsUs: List<Long>,
+  outputsUs: List<Long>,
   decodedUs: Long,
   lengthUs: Long,
-) : ClipPace {
-  private val speed = speedFor(decodedUs, lengthUs.toDouble())
-
-  override fun getSpeed(timeUs: Long): Float = speed
-
-  override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
-}
-
-internal class SlotPace(
-  val frames: ShownFrames,
-  override val clipSpeed: Double,
-) : ClipPace {
-  private val starts = frames.inputsUs.toLongArray()
+) : SpeedProvider {
+  private val starts = inputsUs.toLongArray()
   private val speeds = FloatArray(starts.size)
 
   init {
     var played = 0.0
     starts.indices.forEach { index ->
-      val input = (starts.getOrNull(index + 1) ?: frames.decodedUs) - starts[index]
-      val output = frames.outputsUs.getOrNull(index + 1) ?: frames.lengthUs
+      val input = (starts.getOrNull(index + 1) ?: decodedUs) - starts[index]
+      val output = outputsUs.getOrNull(index + 1) ?: lengthUs
       speeds[index] = speedFor(input, output - played)
       played += input / speeds[index].toDouble()
     }
   }
-
-  val shown: List<Pair<Duration, Duration>>
-    get() = frames.shown.map { (written, position) -> written.microseconds to position.microseconds }
 
   override fun getSpeed(timeUs: Long): Float = speeds[stretchAt(timeUs)]
 
@@ -51,6 +37,32 @@ internal class SlotPace(
     return if (found >= 0) found else (-found - 2).coerceAtLeast(0)
   }
 }
+
+internal class StepPace private constructor(
+  steps: SpeedSteps,
+  laid: List<Pair<Long, Long>>,
+  decodedUs: Long,
+  lengthUs: Long,
+) : ClipPace(steps, laid.map { it.first }, laid.map { it.second }, decodedUs, lengthUs) {
+  constructor(steps: SpeedSteps, decodedUs: Long, lengthUs: Long) : this(
+    steps,
+    steps.steps
+      .map { it.sourceFrom.inWholeMicroseconds to it.outputFrom.inWholeMicroseconds }
+      .filterIndexed { index, (input, output) -> index == 0 || (input < decodedUs && output < lengthUs) },
+    decodedUs,
+    lengthUs,
+  )
+}
+
+internal class SlotPace(
+  val frames: ShownFrames,
+  steps: SpeedSteps,
+) : ClipPace(steps, frames.inputsUs, frames.outputsUs, frames.decodedUs, frames.lengthUs) {
+  val shown: List<Pair<Duration, Duration>>
+    get() = frames.shown.map { (written, position) -> written.microseconds to position.microseconds }
+}
+
+internal val UNIT_SPEED_STEPS: SpeedSteps = steadySpeedSteps(1.0, Duration.ZERO)
 
 private fun speedFor(
   input: Long,

@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.NEAREST_FRAME_TIE
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.longs.shouldBeLessThan
@@ -20,6 +21,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.math.roundToLong
 import kotlin.test.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -38,7 +40,7 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
         "round($WINDOW_CLOCK/TB),fps=fps=30:start_time=0"
       graph.indexOf("start_time=0") shouldBeLessThan graph.indexOf("eq=")
       graph shouldContain "trim=end_frame=$slots,"
-      invocation.seekSpeed shouldBe speed
+      invocation.seekSpeed?.constantFactor shouldBe speed
     }
   }
 
@@ -93,7 +95,7 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
       sourceTimeOfSlot(
         frame * 10.6,
         opens,
-        1.0,
+        steadySpeedSteps(1.0, Duration.INFINITE),
         outputSlotOf(opens, FrameRate.of(30)),
         FrameRate.of(30),
         frame * 10.6,

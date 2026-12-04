@@ -24,11 +24,13 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.set
 import kotlinx.cinterop.value
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +67,7 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.timeIntervalSinceDate
+import kotlin.time.Duration
 
 internal class AudioStretchFailure(
   val error: FilmstripError,
@@ -137,7 +140,7 @@ internal class StretchedAudio(
       .filter { it.content != TrackContent.Video }
       .flatMap { it.clips }
       .filter { it.source.heldFor == null }
-      .filter { it.speed != 1.0 || (bakesEffects && it.audioEffects.isNotEmpty()) }
+      .filter { it.speed.constantFactor != 1.0 || (bakesEffects && it.audioEffects.isNotEmpty()) }
 
   fun discard() {
     rendered.clear()
@@ -224,32 +227,47 @@ internal fun stretchReaderSettings(
 internal suspend fun renderClipAudio(render: ClipAudioRender): Unit =
   withContext(Dispatchers.IO) {
     val source = render.clip.source.describe()
-    val decode = AVAssetReaderTrackOutput(render.track, stretchReaderSettings(render.sampleRate, render.channels))
-    val reader =
-      AVAssetReader.assetReaderWithAsset(render.track.asset ?: unreadable(source), error = null) ?: unreadable(source)
-    reader.timeRange = CMTimeRangeMake(render.clip.start.toCMTime(), render.clip.sourceDuration.toCMTime())
-    reader.addOutput(decode)
-    if (!reader.startReading()) unreadable(source)
-
-    val stopsReading =
-      launch {
-        try {
-          awaitCancellation()
-        } finally {
-          reader.cancelReading()
-        }
-      }
     val format =
       AVAudioFormat(standardFormatWithSampleRate = render.sampleRate.toDouble(), channels = render.channels.convert())
-    val feed = DecodedFeed(decode, format)
-    val engine = if (render.clip.speed == 1.0) null else AVAudioEngine()
+    val effects = if (render.effects.isEmpty()) null else BakedEffects(render)
+    val block = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = RENDER_BLOCK_FRAMES)
     var file: StretchFile? = null
     try {
-      engine?.stretches(feed, format, render.clip.speed, source)
-      val effects = if (render.effects.isEmpty()) null else BakedEffects(render)
-      val block = AVAudioPCMBuffer(pCMFormat = format, frameCapacity = RENDER_BLOCK_FRAMES)
-      file = StretchFile(render.path, format, render.channels, render.float, source)
+      val written = StretchFile(render.path, format, render.channels, render.float, source).also { file = it }
+      val emit = { filled: AVAudioPCMBuffer ->
+        effects?.process(filled)
+        if (filled.frameLength > 0u) written.write(filled)
+      }
+      if (render.clip.speed.steps.size == 1) {
+        renderSteady(render, format, block, source, emit)
+      } else {
+        renderSteps(render, format, block, source, emit)
+      }
+      while (effects?.drain(block) == true) {
+        ensureActive()
+        written.write(block)
+      }
+    } finally {
+      file?.close()
+    }
+  }
 
+@OptIn(ExperimentalForeignApi::class)
+private suspend fun renderSteady(
+  render: ClipAudioRender,
+  format: AVAudioFormat,
+  block: AVAudioPCMBuffer,
+  source: String,
+  emit: (AVAudioPCMBuffer) -> Unit,
+) {
+  val factor =
+    render.clip.speed.steps
+      .single()
+      .factor
+  reading(render, render.clip.start, render.clip.sourceDuration, format, source) { feed, reader ->
+    val engine = if (factor == 1.0) null else AVAudioEngine()
+    try {
+      engine?.stretches(feed, format, factor, source)
       var read = 0L
       while (read < render.frames) {
         ensureActive()
@@ -261,24 +279,49 @@ internal suspend fun renderClipAudio(render: ClipAudioRender): Unit =
           engine.renderBlock(want, block, source)
         }
         read += block.frameLength.toLong()
-        effects?.process(block)
-        if (block.frameLength > 0u) file.write(block)
+        emit(block)
         feed.failedStatus?.let { throw AudioStretchFailure(refused(source, it)) }
         if (reader.status == AVAssetReaderStatusFailed) unreadable(source)
       }
-      while (effects?.drain(block) == true) {
-        ensureActive()
-        file.write(block)
+    } finally {
+      engine?.stop()
+    }
+  }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal suspend fun <T> reading(
+  render: ClipAudioRender,
+  from: Duration,
+  length: Duration,
+  format: AVAudioFormat,
+  source: String,
+  work: suspend CoroutineScope.(DecodedFeed, AVAssetReader) -> T,
+): T =
+  coroutineScope {
+    val decode = AVAssetReaderTrackOutput(render.track, stretchReaderSettings(render.sampleRate, render.channels))
+    val reader =
+      AVAssetReader.assetReaderWithAsset(render.track.asset ?: unreadable(source), error = null) ?: unreadable(source)
+    reader.timeRange = CMTimeRangeMake(from.toCMTime(), length.toCMTime())
+    reader.addOutput(decode)
+    if (!reader.startReading()) unreadable(source)
+    val stopsReading =
+      launch {
+        try {
+          awaitCancellation()
+        } finally {
+          reader.cancelReading()
+        }
       }
+    try {
+      work(DecodedFeed(decode, format), reader)
     } finally {
       withContext(NonCancellable) { stopsReading.cancelAndJoin() }
-      engine?.stop()
-      file?.close()
     }
   }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun AVAudioEngine.stretches(
+internal fun AVAudioEngine.stretches(
   feed: DecodedFeed,
   format: AVAudioFormat,
   speed: Double,
@@ -300,7 +343,7 @@ private fun AVAudioEngine.stretches(
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun AVAudioEngine.renderBlock(
+internal fun AVAudioEngine.renderBlock(
   frames: UInt,
   block: AVAudioPCMBuffer,
   source: String,
@@ -368,7 +411,7 @@ private class BakedEffects(
     }
 }
 
-private fun unreadable(source: String): Nothing =
+internal fun unreadable(source: String): Nothing =
   throw AudioStretchFailure(
     FilmstripError.SourceUnreadable(source, "The audio of $source could not be read to render it."),
   )

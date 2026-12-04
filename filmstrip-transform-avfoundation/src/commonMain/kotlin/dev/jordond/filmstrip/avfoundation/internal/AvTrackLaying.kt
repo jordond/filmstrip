@@ -204,7 +204,7 @@ private suspend fun AVMutableCompositionTrack.insertClip(
         insertCopied(source, clip, at, copied)
       }
       else -> {
-        insertScaled(source, clip.start, at, length, clip.speed)
+        insertStepped(source, clip, at, length)
       }
     }
   if (!inserted) insertEmptyTimeRange(CMTimeRangeMake(start = at.toCMTime(), duration = length))
@@ -229,6 +229,29 @@ private fun AVMutableCompositionTrack.insertCopied(
         CMTimeRangeFromTimeToTime(lastFrame, laidEnd),
         toDuration = CMTimeSubtract(holdsTo.toCMTime(), lastFrame),
       )
+    }
+  }
+  return true
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun AVMutableCompositionTrack.insertStepped(
+  source: AVAssetTrack,
+  clip: ResolvedClip,
+  at: Duration,
+  length: CValue<CMTime>,
+): Boolean {
+  val steps = clip.speed.steps
+  val end = CMTimeAdd(at.toCMTime(), length)
+  steps.forEachIndexed { index, step ->
+    val opens = (at + step.outputFrom).toCMTime()
+    val closes = if (index == steps.lastIndex) end else CMTimeMinimum((at + step.outputTo).toCMTime(), end)
+    val stepLength = CMTimeSubtract(closes, opens)
+    if (CMTimeCompare(stepLength, CMTimeMake(value = 1, timescale = MEDIA_TIMESCALE)) < 0) return index > 0
+    if (!insertScaled(source, clip.start + step.sourceFrom, step.outputFrom + at, stepLength, step.factor)) {
+      if (index == 0) return false
+      insertEmptyTimeRange(CMTimeRangeMake(start = opens, duration = CMTimeSubtract(end, opens)))
+      return true
     }
   }
   return true

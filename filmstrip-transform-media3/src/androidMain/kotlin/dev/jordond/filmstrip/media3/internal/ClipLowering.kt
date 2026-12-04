@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media3.internal.fill.FillCoverBlur
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
@@ -80,14 +81,28 @@ private fun outputFormatProcessors(): List<AudioProcessor> {
 
 internal fun clipAudioSpeed(
   lead: Duration,
-  speed: Double,
+  speed: SpeedSteps,
   length: Duration,
   then: List<AudioProcessor> = emptyList(),
 ): List<AudioProcessor> =
-  listOfNotNull(
-    AudioStartDrop(lead),
-    if (speed == 1.0) null else SonicAudioProcessor().apply { setSpeed(speed.toFloat()) },
-  ) + AudioLengthPin(length, reportsLength = true) + then
+  listOfNotNull(AudioStartDrop(lead), stretchOf(speed, length)) + AudioLengthPin(length, reportsLength = true) + then
+
+private fun stretchOf(
+  speed: SpeedSteps,
+  length: Duration,
+): AudioProcessor? =
+  when (val factor = speed.constantFactor) {
+    1.0 -> {
+      null
+    }
+    null -> {
+      val decoded = speed.steps.last().sourceTo
+      StepStretch(StepPace(speed, decoded.inWholeMicroseconds, length.inWholeMicroseconds))
+    }
+    else -> {
+      SonicAudioProcessor().apply { setSpeed(factor.toFloat()) }
+    }
+  }
 
 internal fun List<ResolvedEffect>.toMedia3Effects(): List<Effect> {
   val effects = mutableListOf<Effect>()

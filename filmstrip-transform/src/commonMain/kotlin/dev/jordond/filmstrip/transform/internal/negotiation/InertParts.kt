@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -306,15 +307,15 @@ private fun speedWithout(
   clip: Clip,
   where: String,
   notices: MutableList<InertNotice>,
-): Double {
-  if (clip.source.heldFor == null || clip.speed == 1.0) return clip.speed
+): ClipSpeed {
+  if (clip.source.heldFor == null || clip.speed == ClipSpeed.Normal) return clip.speed
   notices +=
     InertNotice(
       SPEED,
       InertReason.NoChangeToFrame,
       "The speed on $where changes nothing on a still or a solid, so it was left out.",
     )
-  return 1.0
+  return ClipSpeed.Normal
 }
 
 private fun inertMessage(

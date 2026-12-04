@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs.internal.audio
 
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -7,9 +8,29 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+
+internal class StretchPace(
+  private val steps: SpeedSteps,
+  private val sourceFrom: Duration,
+  private val sampleRate: Int,
+) {
+  private val factor = steps.constantFactor
+  private val outputFrom = steps.outputOffsetAt(sourceFrom)
+
+  val passes: Boolean get() = factor == 1.0
+
+  fun sourceFrameAt(outputFrame: Long): Long {
+    if (factor != null) return (outputFrame * factor).roundToLong()
+    val reached = steps.sourceOffsetAt(outputFrom + (outputFrame.toDouble() / sampleRate).seconds) - sourceFrom
+    return (reached.toDouble(DurationUnit.SECONDS) * sampleRate).roundToLong()
+  }
+}
 
 internal class TimeStretch(
-  private val speed: Double,
+  private val pace: StretchPace,
   private val channelCount: Int,
   sampleRate: Int,
   private val sourceFrames: Long,
@@ -72,7 +93,7 @@ internal class TimeStretch(
 
   fun canPull(frames: Int): Boolean {
     while (readyEnd - readyStart < frames) {
-      val built = if (speed == 1.0) passThrough() else nextGrain()
+      val built = if (pace.passes) passThrough() else nextGrain()
       if (!built) return false
     }
     return true
@@ -149,7 +170,7 @@ internal class TimeStretch(
   }
 
   private fun searchRange(index: Long): LongRange {
-    val middle = (index * hop * speed).roundToLong()
+    val middle = pace.sourceFrameAt(index * hop)
     val centre = max(middle - hop, 0L)
     val latest = max(sourceFrames - grain, 0L)
     val last = min(centre + radius, latest)
@@ -157,7 +178,7 @@ internal class TimeStretch(
   }
 
   private fun bestStart(range: LongRange): Long {
-    val middle = (grainIndex * hop * speed).roundToLong()
+    val middle = pace.sourceFrameAt(grainIndex * hop)
     var best = (middle - hop).coerceIn(range.first, range.last)
     var bestScore = scoreOf(best)
     var candidate = range.first

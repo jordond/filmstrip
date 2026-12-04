@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -131,7 +132,7 @@ class FfmpegVhsSettleCasesMediaTest {
   fun `a clip that plays at twice the speed settles over its own slot`() =
     runBlocking<Unit> {
       val look = Vhs(intensity = 0.35f, settle = TapeSettle(1f, 500.milliseconds, Easing.EaseInOut))
-      val fast = Clip(clip().source, speed = 2.0, effects = listOf(look))
+      val fast = Clip(clip().source, speed = ClipSpeed.Constant(2.0), effects = listOf(look))
 
       assertCase(draw.composition(listOf(clip(), fast)), look, OPENS, 3 * FILTER_RATE)
     }

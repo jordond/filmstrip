@@ -2,7 +2,9 @@ package dev.jordond.filmstrip.media3
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
@@ -39,26 +41,34 @@ class AndroidClipSpeedMediaTest {
   @Test
   fun aClipInTheMiddleOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(0.7, SHORT, 2.seconds)
-      assertSpeed(1.5, SHORT, 2.seconds)
+      assertSpeed(ClipSpeed.Constant(0.7), SHORT, 2.seconds)
+      assertSpeed(ClipSpeed.Constant(1.5), SHORT, 2.seconds)
     }
 
   @Test
   fun aClipAtTheSlowEndOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(CLIP_SPEED_RANGE.start, SHORT, 500.milliseconds)
+      assertSpeed(ClipSpeed.Constant(CLIP_SPEED_RANGE.start), SHORT, 500.milliseconds)
     }
 
   @Test
   fun aClipAtTheFastEndOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(CLIP_SPEED_RANGE.endInclusive, LONG, 12.seconds)
+      assertSpeed(ClipSpeed.Constant(CLIP_SPEED_RANGE.endInclusive), LONG, 12.seconds)
+    }
+
+  @Test
+  fun aRampedClipHoldsTheLengthOfItsStepsAndItsPitch() =
+    runTest(timeout = TIMEOUT) {
+      val ramp =
+        ClipSpeed.Ramp(listOf(SpeedPoint(Duration.ZERO, 1.0), SpeedPoint(1.seconds, 0.25), SpeedPoint(2.seconds, 1.0)))
+      assertSpeed(ramp, SHORT, 2.seconds)
     }
 
   @Test
   fun aHeldTailUnderAClipAtSpeedRunsToTheEndOfTheBed() =
     runTest(timeout = TIMEOUT) {
-      val primary = Clip(probe.fixture(SHORT), TimeRange.of(Duration.ZERO, 1.seconds), speed = 1.5)
+      val primary = Clip(probe.fixture(SHORT), TimeRange.of(Duration.ZERO, 1.seconds), speed = ClipSpeed.Constant(1.5))
       val bed = Track(listOf(Clip(probe.fixture(BED))), content = TrackContent.Audio)
       val edit = Composition(listOf(Track(listOf(primary)), bed))
 
@@ -81,7 +91,7 @@ class AndroidClipSpeedMediaTest {
       val clips =
         speeds.mapIndexed { index, speed ->
           val fixture = if (index % 2 == 0) SHORT else BED
-          Clip(probe.fixture(fixture), TimeRange.of(Duration.ZERO, 1.seconds), speed = speed)
+          Clip(probe.fixture(fixture), TimeRange.of(Duration.ZERO, 1.seconds), speed = ClipSpeed.Constant(speed))
         }
 
       val file = exported(Composition(listOf(Track(clips))))
@@ -160,7 +170,7 @@ class AndroidClipSpeedMediaTest {
     trim: TimeRange,
     speed: Double,
   ): LoudRun {
-    val clip = Clip(probe.fixture(SHORT), trim, speed = speed)
+    val clip = Clip(probe.fixture(SHORT), trim, speed = ClipSpeed.Constant(speed))
     val file = exported(compositionHearing(clip, probe.fixture(SHORT), FrameRate.of(OUTPUT_RATE)))
     val audio = decodeAudio(file)
     file.delete()
@@ -194,12 +204,13 @@ class AndroidClipSpeedMediaTest {
   }
 
   private suspend fun assertSpeed(
-    speed: Double,
+    speed: ClipSpeed,
     fixture: String,
     sourceLength: Duration,
   ) {
     val clip = Clip(probe.fixture(fixture), TimeRange.of(Duration.ZERO, sourceLength), speed = speed)
-    val length = outputLengthOf(sourceLength, speed)
+    val length = outputLengthOf(Duration.ZERO, sourceLength, speed)
+    clip.duration shouldBe length
 
     val file = exported(Composition(listOf(Track(listOf(clip)))))
 

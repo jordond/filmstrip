@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -290,7 +291,10 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
       SPEEDS.forEach { speed ->
         val source = MediaSource.ofBytes(rampClip())
         val composition =
-          Composition(tracks = listOf(Track(listOf(Clip(source, speed = speed)))), audio = AudioSpec.Remove)
+          Composition(
+            tracks = listOf(Track(listOf(Clip(source, speed = ClipSpeed.Constant(speed))))),
+            audio = AudioSpec.Remove,
+          )
         val preview = previewOf(composition)
 
         try {

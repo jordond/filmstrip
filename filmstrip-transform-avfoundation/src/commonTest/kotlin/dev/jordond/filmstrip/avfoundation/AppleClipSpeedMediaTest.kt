@@ -13,7 +13,7 @@ import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -95,7 +95,7 @@ class AppleClipSpeedMediaTest {
         val slot = (outputSlotOf(outputLengthOf(1.seconds * FRAMES / RATE, speed), FrameRate.of(RATE)) / 2)
         val time = outputSlotTime(slot, FrameRate.of(RATE))
         val shown = frameIndexOf(frameOf(output, time))
-        val expected = sourceOffsetAt(time, speed).toDouble(DurationUnit.SECONDS) * RATE
+        val expected = sourceLengthOf(time, speed).toDouble(DurationUnit.SECONDS) * RATE
         withClue("slot $slot at speed $speed showed source frame $shown, expected near $expected") {
           (abs(shown - expected) <= FRAME_TOLERANCE).shouldBeTrue()
         }
@@ -206,7 +206,7 @@ class AppleClipSpeedMediaTest {
         }
       }
       val last = outputSlotTime(times.size.toLong() - 1, FrameRate.of(LOOP_RATE))
-      val reached = sourceOffsetAt(last, speed).toDouble(DurationUnit.SECONDS) * FAST_SOURCE_RATE
+      val reached = sourceLengthOf(last, speed).toDouble(DurationUnit.SECONDS) * FAST_SOURCE_RATE
       withClue("the last slot should reach source frame $reached") {
         (abs(frameIndexOf(frameOf(output, last)) - reached) <= FRAME_TOLERANCE).shouldBeTrue()
       }

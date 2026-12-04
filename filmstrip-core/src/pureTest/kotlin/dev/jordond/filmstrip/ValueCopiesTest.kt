@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.TimeRange
@@ -46,7 +47,7 @@ class ValueCopiesTest {
       200.milliseconds,
       100.milliseconds,
       300.milliseconds,
-      0.7,
+      ClipSpeed.Constant(0.7),
       AudioTrackId(2),
       audioEffects,
     )
@@ -188,7 +189,7 @@ class ValueCopiesTest {
           c.snapWithin,
           c.fadeIn,
           c.fadeOut,
-          1.5,
+          ClipSpeed.Constant(1.5),
           c.audioTrack,
           c.audioEffects,
         ),

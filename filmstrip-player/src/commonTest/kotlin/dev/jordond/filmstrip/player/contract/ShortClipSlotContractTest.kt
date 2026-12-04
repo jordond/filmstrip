@@ -12,7 +12,6 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.internal.period
@@ -179,7 +178,7 @@ abstract class ShortClipSlotContractTest(
       val slot = outputSlotOf(HALF_SECOND, frameRate)
       val into = frame * 3 / 4
       val opening = Cut(TimeRange.of(Duration.ZERO, outputSlotTime(slot, frameRate) - into), 1.0)
-      val start = outputSlotTime(MIDDLE_CLIP_FRAME, frameRate) + into - sourceOffsetAt(into, speed)
+      val start = outputSlotTime(MIDDLE_CLIP_FRAME, frameRate) + into - sourceLengthOf(into, speed)
       val middle = Cut(TimeRange.of(start, start + sourceLengthOf(frame * 3 / 2, speed)), speed)
       val run = runOf(opening, middle, CLOSING)
       withClue("the middle clip no longer covers slot $slot") {

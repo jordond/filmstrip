@@ -363,11 +363,20 @@ public class ClipBuilder internal constructor(
   public fun fadeOut(duration: Duration): ClipBuilder = apply { clip = clip.withFadeOut(duration) }
 
   /**
-   * Plays the trim at [speed], where 2.0 runs it in half the time and 0.5 in twice the time.
+   * Plays the trim at one [factor] throughout, where 2.0 runs it in half the time and 0.5 in twice the time.
    *
-   * The audio keeps its pitch. A value outside [CLIP_SPEED_RANGE] makes the clip throw when it is built.
+   * The audio keeps its pitch.
+   *
+   * @throws IllegalArgumentException when [factor] is outside [CLIP_SPEED_RANGE].
    */
-  public fun speed(speed: Double): ClipBuilder = apply { clip = clip.withSpeed(speed) }
+  public fun speed(factor: Double): ClipBuilder = apply { clip = clip.withSpeed(factor) }
+
+  /**
+   * Plays the trim at [speed], at one factor or along a ramp.
+   *
+   * The audio keeps its pitch.
+   */
+  public fun speed(speed: ClipSpeed): ClipBuilder = apply { clip = clip.withSpeed(speed) }
 
   /**
    * Plays the source's audio track [id] and leaves its other audio tracks out.

@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.audio.AudioEffectResolver
 import dev.jordond.filmstrip.audio.PlatformAudioEffect
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -89,7 +90,7 @@ class AndroidAudioEffectMediaTest {
         Clip(
           probe.fixture(),
           TimeRange.of(200.milliseconds, 700.milliseconds),
-          speed = 0.5,
+          speed = ClipSpeed.Constant(0.5),
           audioEffects = listOf(TimelineBursts(LOUD)),
         )
 

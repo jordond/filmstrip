@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -42,7 +43,7 @@ class ShownFramesTest {
       val samples = (0L until (onset + RUN_PAST + 2) * SKIP_EVERY).map { (it * MICROS_PER_SECOND / rate).microseconds }
       val bounds = FrameBounds(samples, samples.last() + (MICROS_PER_SECOND / rate).microseconds)
       val frames = checkNotNull(ShownFrames.of(clip, bounds, FrameRate.of(rate)))
-      val mapper = SpeedProviderMapper(SlotPace(frames, SPEED))
+      val mapper = SpeedProviderMapper(SlotPace(frames, steadySpeedSteps(SPEED, 10.seconds)))
 
       val decoded =
         samples
@@ -167,7 +168,7 @@ class ShownFramesTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, outputLengthOf(length, speed)),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, length),
     )
 
   private companion object {

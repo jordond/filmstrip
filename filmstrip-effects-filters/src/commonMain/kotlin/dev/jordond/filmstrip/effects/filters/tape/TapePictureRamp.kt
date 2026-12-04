@@ -51,7 +51,7 @@ public class TapePictureRamp private constructor(
    */
   public fun levelAt(tick: Int): Double {
     val progress = ((tick.toLong() - startTick) / overTicks).coerceIn(0.0, 1.0)
-    val eased = easing.paced(progress.toFloat()).toDouble()
+    val eased = easing.paced(progress)
     return from * (1.0 - eased) + to * eased
   }
 

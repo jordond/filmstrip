@@ -5,14 +5,17 @@ import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.SpeedProviderUtil.SpeedProviderMapper
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.transform.internal.speedStepsOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.doubles.plusOrMinus
@@ -23,6 +26,7 @@ import kotlin.math.absoluteValue
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class Media3SpeedFrameGridTest : Media3FrameGridCase() {
@@ -133,11 +137,11 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
 
       val span = composition.toMedia3Preview(boundsOf(composition)).spans.last()
 
-      span.speed shouldBe speed
+      span.speed.constantFactor shouldBe speed
       val slot = outputSlotOf(1.seconds + clip.outputDuration / 2, FrameRate.of(30))
       val at = outputSlotTime(slot, FrameRate.of(30))
       val opens = span.item.clippingConfiguration.startPositionUs.microseconds
-      (span.positionIn(at) - sourceOffsetAt(at - span.start, speed)).absoluteValue shouldBeLessThanOrEqualTo
+      (span.positionIn(at) - sourceLengthOf(at - span.start, speed)).absoluteValue shouldBeLessThanOrEqualTo
         1.seconds / 30 / 2
       span.positionIn(at) shouldBe shownAt(clip, slot, FrameRate.of(30)) - opens
     }
@@ -159,6 +163,38 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
       item.presentationDurationUs shouldBe clip.outputDuration.inWholeMicroseconds
       item.speedProvider shouldBe SpeedProvider.DEFAULT
       item.effects.audioProcessors.count { it is SonicAudioProcessor } shouldBe 1
+    }
+  }
+
+  @Test
+  fun `a ramped item shows on each slot the frame its speed steps reach`() {
+    val start = 500.milliseconds
+    val ramp =
+      ClipSpeed.Ramp(
+        listOf(SpeedPoint(start, 1.0), SpeedPoint(1500.milliseconds, 0.25), SpeedPoint(2500.milliseconds, 1.0)),
+      )
+    val steps = speedStepsOf(ramp, start, 2500.milliseconds, FrameRate.of(30))
+    val clip = clip(source = "clip0.mp4", length = 2.seconds, at = 1.seconds, start = start, steps = steps)
+    val composition = composition(listOf(clip), frameRate = FrameRate.of(30), trackStart = 1.seconds)
+
+    val item =
+      composition
+        .lower()
+        .first()
+        .editedMediaItems
+        .last()
+    val span = composition.toMedia3Preview(boundsOf(composition)).spans.last()
+
+    (item.presentationDurationUs - slotLengthUs(clip, FrameRate.of(30))) shouldBeInRange
+      0L..speedStepUs(slotLengthUs(clip, FrameRate.of(30)))
+    span.speed shouldBe steps
+    val opens = span.item.clippingConfiguration.startPositionUs.microseconds
+    steps.steps.forEachIndexed { index, step ->
+      val slot = outputSlotOf(1.seconds + (step.outputFrom + step.outputTo) / 2, FrameRate.of(30))
+      val at = outputSlotTime(slot, FrameRate.of(30))
+      withClue("slot $slot in step $index at factor ${step.factor}") {
+        span.positionIn(at) shouldBe shownAt(clip, slot, FrameRate.of(30)) - opens
+      }
     }
   }
 

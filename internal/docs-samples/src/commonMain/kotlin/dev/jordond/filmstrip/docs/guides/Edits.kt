@@ -2,10 +2,13 @@ package dev.jordond.filmstrip.docs.guides
 
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.motion.Easing
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -17,6 +20,27 @@ internal fun clipSpeed(): Composition {
         trim(2.seconds..<8.seconds)
         speed(0.5)
         fadeIn(1.seconds)
+      }
+    }
+  // endregion
+  return composition
+}
+
+internal fun clipSpeedRamp(): Composition {
+  // region clip-speed-ramp
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/jump.mp4")) {
+        trim(0.seconds..<9.seconds)
+        speed(
+          ClipSpeed.Ramp(
+            listOf(
+              SpeedPoint(3.seconds, 1.0, Easing.EaseInOut),
+              SpeedPoint(4.5.seconds, 0.25, Easing.EaseInOut),
+              SpeedPoint(6.seconds, 1.0),
+            ),
+          ),
+        )
       }
     }
   // endregion

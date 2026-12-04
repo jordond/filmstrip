@@ -7,6 +7,7 @@ import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -187,7 +188,7 @@ class AndroidCaptionReadMediaTest {
 
   private fun captionedEdit(speed: Double): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(androidFixtureClip(), TRIM, speed = speed)))),
+      tracks = listOf(Track(listOf(Clip(androidFixtureClip(), TRIM, speed = ClipSpeed.Constant(speed))))),
       effects = listOf(TextOverlay(text = "Speed", anchor = Anchor.Center)),
     )
 

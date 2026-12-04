@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -11,7 +12,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
@@ -270,14 +271,14 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
           makeClip(width = 64, height = 64, frames = 60, frameRate = FrameRate.of(30)) { index, _ -> speedRamp(index) }
         val composition =
           Composition(
-            tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), speed = speed)))),
+            tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), speed = ClipSpeed.Constant(speed))))),
             audio = AudioSpec.Remove,
           )
 
         val frames = decodeFrames(outputOf(exportOf(composition, MediaSink.Uri(""))))
 
         val middle = frames[frames.size / 2]
-        val source = sourceOffsetAt(middle.timestampUs.microseconds, speed).toDouble(DurationUnit.SECONDS)
+        val source = sourceLengthOf(middle.timestampUs.microseconds, speed).toDouble(DurationUnit.SECONDS)
         val expected = speedRamp((source * 30).roundToInt())
         withClue("at speed $speed the frame at ${middle.timestampUs} drew ${middle.at(0.5, 0.5)} and not $expected") {
           middle.at(x = 0.5, y = 0.5).isNear(expected) shouldBe true
@@ -307,7 +308,11 @@ class BrowserFrameGridExportMediaTest : BrowserExportCase() {
     Composition(
       tracks =
         listOf(
-          Track(listOf(Clip(MediaSource.ofBytes(bytes), trim = TimeRange(from, from + trim), speed = speed))),
+          Track(
+            listOf(
+              Clip(MediaSource.ofBytes(bytes), trim = TimeRange(from, from + trim), speed = ClipSpeed.Constant(speed)),
+            ),
+          ),
         ),
       audio = audio,
     )

@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -89,7 +90,7 @@ abstract class ShortClipCellReader(
     sourceTimeOfSlot(
       placed.cut.trim.start,
       placed.span.start,
-      placed.cut.speed,
+      steadySpeedSteps(placed.cut.speed, Duration.INFINITE),
       slot,
       rate,
       placed.runStart,

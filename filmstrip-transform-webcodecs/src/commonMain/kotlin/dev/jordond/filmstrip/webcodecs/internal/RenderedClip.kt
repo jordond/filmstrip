@@ -1,11 +1,11 @@
 package dev.jordond.filmstrip.webcodecs.internal
 
-import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effect.WebGlPass
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioTrack
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
 import kotlin.time.Duration
@@ -33,7 +33,7 @@ internal class RenderedClip(
   val toneMapFrom: HdrTransfer?,
   val passStage: ClipPassStage? = null,
   val passesUnderFill: List<WebGlPass> = emptyList(),
-  val speed: Double = 1.0,
+  val speed: SpeedSteps,
   val spanStart: Duration,
   val audioTrack: ResolvedAudioTrack?,
   val runStart: Duration = trimStart,
@@ -47,5 +47,11 @@ internal class RenderedClip(
   ): Double = sourceTimeOfSlot(trimStart, spanStart, speed, firstSlot + slot, frameRate, runStart).microseconds()
 
   fun outputUsOf(sourceUs: Double): Double =
-    if (speed == 1.0) sourceUs else outputLengthOf(sourceUs.microseconds, speed).toDouble(DurationUnit.MICROSECONDS)
+    if (speed.constantFactor ==
+      1.0
+    ) {
+      sourceUs
+    } else {
+      speed.outputOffsetAt(sourceUs.microseconds).toDouble(DurationUnit.MICROSECONDS)
+    }
 }

@@ -72,7 +72,7 @@ class TapePictureBandSettleTest {
 
     Easing.entries.forEach { easing ->
       TapePictureSignal.bandSettle(middle, settling(easing)) shouldBe
-        (1.0 - easing.paced(half.toFloat()) plusOrMinus 1e-6)
+        (1.0 - easing.paced(half) plusOrMinus 1e-6)
     }
     TapePictureSignal.bandSettle(middle, settling(Easing.Linear)) shouldBe (0.5 plusOrMinus 0.01)
     TapePictureSignal.bandSettle(middle, settling(Easing.EaseIn)) shouldBe (0.75 plusOrMinus 0.01)

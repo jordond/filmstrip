@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.audio.StretchedAudio
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserAudioPreview
@@ -218,7 +219,7 @@ class BrowserAudioPreviewMediaTest {
       val slices = scheduledFrom(clip, Duration.ZERO, pumps = 20)
 
       slices.sumOf { it.frames } shouldBe
-        audioFramesOf(outputLengthOf(clip.sourceDuration, clip.speed), RATE).toInt()
+        audioFramesOf(clip.speed.outputLength, RATE).toInt()
     }
 
   @Test
@@ -280,7 +281,7 @@ class BrowserAudioPreviewMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(Duration.ZERO, length),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, end),
     )
   }
 

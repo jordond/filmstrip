@@ -206,7 +206,7 @@ public object TapePictureSignal {
   ): Double {
     if (params.trackingSettleTicks == 0.0) return 1.0
     val progress = (tick.toLong() - params.trackingAnchorTicks) / params.trackingSettleTicks
-    return 1.0 - params.trackingSettleEasing.paced(progress.coerceIn(0.0, 1.0).toFloat()).toDouble()
+    return 1.0 - params.trackingSettleEasing.paced(progress)
   }
 
   /**

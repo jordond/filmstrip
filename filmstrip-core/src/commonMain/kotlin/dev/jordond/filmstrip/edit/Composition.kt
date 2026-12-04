@@ -268,17 +268,17 @@ public enum class TrackContent {
  * @property fadeOut How long the audio takes to fall to silence before the last kept sample.
  *   Measured on the composition timeline back from the end of [trim], so retrimming the clip moves
  *   the fade with it and [speed] does not stretch it. Zero or longer.
- * @property speed How fast [trim] plays, where 2.0 runs it in half the time and 0.5 in twice the time, always keeping
- * the audio's pitch. [trim] stays in source time and everything else on this clip, the effects, overlays, fades and
- * envelopes, is in composition time. Inside [CLIP_SPEED_RANGE]. A still shows the same pixels at any speed, so its
- * length ignores this.
+ * @property speed How fast [trim] plays, at one factor or along a ramp, where 2.0 runs it in half the time and 0.5 in
+ * twice the time, always keeping the audio's pitch. [trim] and a ramp's points stay in source time and everything else
+ * on this clip, the effects, overlays, fades and envelopes, is in composition time. A still shows the same pixels at
+ * any speed, so its length ignores this.
  * @property audioTrack Which of the source's audio tracks this clip plays, read off [MediaInfo.audioTracks], or null
  * for the one the container flags as the default, which is [MediaInfo.audio]. Every other audio track of the source is
  * left out, on a copy as well. An id the source does not carry is refused with
  * [dev.jordond.filmstrip.FilmstripError.InvalidComposition] when the composition is planned.
  * @property audioEffects Audio effects run on this clip's audio after its [speed] and before its level and fades, in
  * the order given.
- * @throws IllegalArgumentException when [speed] is outside [CLIP_SPEED_RANGE], or [fadeIn] or [fadeOut] is negative.
+ * @throws IllegalArgumentException when [fadeIn] or [fadeOut] is negative.
  */
 @Immutable
 @Poko
@@ -290,14 +290,11 @@ public class Clip(
   public val snapWithin: Duration = Duration.ZERO,
   public val fadeIn: Duration = Duration.ZERO,
   public val fadeOut: Duration = Duration.ZERO,
-  public val speed: Double = 1.0,
+  public val speed: ClipSpeed = ClipSpeed.Normal,
   public val audioTrack: AudioTrackId? = null,
   public val audioEffects: List<AudioEffectSpec> = emptyList(),
 ) {
   init {
-    require(isValidClipSpeed(speed)) {
-      "A clip's speed is from ${CLIP_SPEED_RANGE.start} to ${CLIP_SPEED_RANGE.endInclusive}, got $speed."
-    }
     requireFades(fadeIn, fadeOut)
   }
 
@@ -311,7 +308,7 @@ public class Clip(
   public val duration: Duration?
     get() =
       source.heldFor?.let { stillHold(it, trim) }
-        ?: trim?.duration?.let { outputLengthOf(it, speed) }
+        ?: trim?.let { range -> range.endExclusive?.let { outputLengthOf(range.start, it, speed) } }
 
   /**
    * A copy that reads from [source], keeping the trim and everything else as it was.
@@ -351,7 +348,14 @@ public class Clip(
   /**
    * A copy that plays its trim at [speed].
    */
-  public fun withSpeed(speed: Double): Clip = copy(speed = speed)
+  public fun withSpeed(speed: ClipSpeed): Clip = copy(speed = speed)
+
+  /**
+   * A copy that plays its trim at one [factor] throughout.
+   *
+   * @throws IllegalArgumentException when [factor] is outside [CLIP_SPEED_RANGE].
+   */
+  public fun withSpeed(factor: Double): Clip = copy(speed = ClipSpeed.Constant(factor))
 
   /**
    * A copy that plays the source's audio track [audioTrack], or its default track when null.
@@ -371,7 +375,7 @@ public class Clip(
     snapWithin: Duration = this.snapWithin,
     fadeIn: Duration = this.fadeIn,
     fadeOut: Duration = this.fadeOut,
-    speed: Double = this.speed,
+    speed: ClipSpeed = this.speed,
     audioTrack: AudioTrackId? = this.audioTrack,
     audioEffects: List<AudioEffectSpec> = this.audioEffects,
   ): Clip = Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)

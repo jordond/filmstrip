@@ -130,6 +130,6 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
         lengthUs = lengthUs,
         shown = listOf(0L to 0L, fromUs to fromUs),
       ),
-      clipSpeed = 1.0,
+      steps = UNIT_SPEED_STEPS,
     )
 }

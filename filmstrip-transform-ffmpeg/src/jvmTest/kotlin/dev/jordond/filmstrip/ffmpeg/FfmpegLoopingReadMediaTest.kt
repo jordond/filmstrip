@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -168,7 +169,10 @@ class FfmpegLoopingReadMediaTest {
     val bedSource = MediaSource.ofPath(bed.path)
     val bedTrack = Track(listOf(Clip(bedSource)), content = TrackContent.Audio)
 
-    val looped = Composition(listOf(Track(listOf(Clip(source, trim = trim, speed = speed)), looping = true), bedTrack))
+    val looped =
+      Composition(
+        listOf(Track(listOf(Clip(source, trim = trim, speed = ClipSpeed.Constant(speed))), looping = true), bedTrack),
+      )
     val lowering = fixture.plannedLowering(looped, SPEC, listOf(source, bedSource))
     val negotiated = lowering.export.composition.shouldNotBeNull()
     val laid = negotiated.tracks.first().clips
@@ -180,7 +184,14 @@ class FfmpegLoopingReadMediaTest {
     withClue("the looping clip reads its picture and its sound off a list each") {
       lowered.inputs.count { it.source is InputSource.OfPasses } shouldBe 2
     }
-    val passes = laid.map { Clip(source, trim = TimeRange.of(it.start, it.end), speed = it.speed) }
+    val passes =
+      laid.map {
+        Clip(
+          source,
+          trim = TimeRange.of(it.start, it.end),
+          speed = ClipSpeed.Constant(checkNotNull(it.speed.constantFactor)),
+        )
+      }
     val plain = Composition(listOf(Track(passes), bedTrack))
     return Edits(looped, plain, laid, negotiated.output.frameRate)
   }

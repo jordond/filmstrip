@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.edit
 
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSource
@@ -18,7 +19,7 @@ class WithersTest {
       snapWithin = 200.milliseconds,
       fadeIn = 100.milliseconds,
       fadeOut = 300.milliseconds,
-      speed = 0.7,
+      speed = ClipSpeed.Constant(0.7),
     )
 
   private val track =
@@ -39,7 +40,16 @@ class WithersTest {
     clip.withFadeOut(1.seconds) shouldBe
       Clip(clip.source, clip.trim, clip.effects, clip.audio, clip.snapWithin, clip.fadeIn, 1.seconds, clip.speed)
     clip.withSpeed(1.5) shouldBe
-      Clip(clip.source, clip.trim, clip.effects, clip.audio, clip.snapWithin, clip.fadeIn, clip.fadeOut, 1.5)
+      Clip(
+        clip.source,
+        clip.trim,
+        clip.effects,
+        clip.audio,
+        clip.snapWithin,
+        clip.fadeIn,
+        clip.fadeOut,
+        ClipSpeed.Constant(1.5),
+      )
     clip.withTrim(null).speed shouldBe clip.speed
     clip.withEffects(emptyList()).speed shouldBe clip.speed
     clip.withAudio(AudioLevel.Mute).speed shouldBe clip.speed

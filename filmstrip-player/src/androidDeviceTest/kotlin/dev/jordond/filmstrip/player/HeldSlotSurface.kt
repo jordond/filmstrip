@@ -11,6 +11,7 @@ import androidx.test.core.app.ActivityScenario
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -27,6 +28,7 @@ import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -70,7 +72,13 @@ internal enum class Case(
     source: MediaSource,
     effects: List<Brightness> = emptyList(),
   ): Composition {
-    val clip = Clip(source, TimeRange.of(Duration.ZERO, CLIP_LENGTH), effects = listOf(FIXTURE_PAN), speed = speed)
+    val clip =
+      Clip(
+        source,
+        TimeRange.of(Duration.ZERO, CLIP_LENGTH),
+        effects = listOf(FIXTURE_PAN),
+        speed = ClipSpeed.Constant(speed),
+      )
     val opening = Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, lead))
     return Composition(
       tracks = listOf(Track(if (sourceRate == null) listOf(clip) else listOf(opening, clip))),
@@ -88,7 +96,14 @@ internal enum class Case(
         -slot - 1
       } else {
         val time =
-          sourceTimeOfSlot(Duration.ZERO, lead, speed, slot.toLong(), FrameRate.of(FIXTURE_FRAME_RATE), Duration.ZERO)
+          sourceTimeOfSlot(
+            Duration.ZERO,
+            lead,
+            steadySpeedSteps(speed, Duration.INFINITE),
+            slot.toLong(),
+            FrameRate.of(FIXTURE_FRAME_RATE),
+            Duration.ZERO,
+          )
         checkNotNull(nearestSourceFrame(samples, time))
       }
     }

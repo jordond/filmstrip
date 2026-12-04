@@ -33,6 +33,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -257,7 +258,7 @@ class Media3AudioSpeedTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, length),
       sourceIndex = 0,
-      speed = speed,
+      speed = steadySpeedSteps(speed, TRIM_END - start),
     )
   }
 
