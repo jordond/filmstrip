@@ -8,12 +8,14 @@ import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.transitionLeadOf
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.sample.ClipEdit
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.asSeconds
+import dev.jordond.filmstrip.sample.edge
 import dev.jordond.filmstrip.sample.ui.ChipGroup
 import dev.jordond.filmstrip.sample.ui.SliderRow
 import kotlin.time.Duration
@@ -66,19 +68,17 @@ private fun TransitionControls(
   ChipGroup(
     options = TransitionPick.entries.map { it.label to it },
     selected = pick,
-    onSelect = { next ->
-      val kind = next.kind()
-      when {
-        kind == null -> {
-          onChange(null)
-        }
-        next.longest(room) >= MIN_TRANSITION -> {
-          val kept = transition?.duration ?: DEFAULT_TRANSITION
-          onChange(Transition(kind, kept.coerceIn(MIN_TRANSITION, next.longest(room))))
-        }
-      }
-    },
+    onSelect = { next -> onChange(transition.switchedTo(next, room)) },
   )
+
+  val edge = transition?.kind?.edge()
+  if (transition != null && edge != null) {
+    ChipGroup(
+      options = TransitionEdge.entries.map { it.label() to it },
+      selected = edge,
+      onSelect = { onChange(transition.withKind(pick.kind(it)!!)) },
+    )
+  }
 
   if (transition == null) return
   val longest = pick.longest(room)
@@ -97,19 +97,25 @@ private fun TransitionControls(
   )
 }
 
-private enum class TransitionPick(
+internal enum class TransitionPick(
   val label: String,
 ) {
   None("None"),
   Dissolve("Dissolve"),
   FadeThrough("Fade through"),
+  Wipe("Wipe"),
+  Slide("Slide"),
+  Push("Push"),
   ;
 
-  fun kind(): TransitionKind? =
+  fun kind(edge: TransitionEdge = TransitionEdge.Start): TransitionKind? =
     when (this) {
       None -> null
       Dissolve -> TransitionKind.Dissolve
       FadeThrough -> TransitionKind.FadeThrough()
+      Wipe -> TransitionKind.Wipe(edge)
+      Slide -> TransitionKind.Slide(edge)
+      Push -> TransitionKind.Push(edge)
     }
 
   fun longest(room: Duration): Duration {
@@ -119,11 +125,42 @@ private enum class TransitionPick(
   }
 }
 
+internal fun Transition?.switchedTo(
+  next: TransitionPick,
+  room: Duration,
+): Transition? {
+  val longest = next.longest(room)
+  return when {
+    next == TransitionPick.None -> {
+      null
+    }
+    longest < MIN_TRANSITION -> {
+      this
+    }
+    else -> {
+      val edge = this?.kind?.edge() ?: TransitionEdge.Start
+      val kept = this?.duration ?: DEFAULT_TRANSITION
+      Transition(next.kind(edge)!!, kept.coerceIn(MIN_TRANSITION, longest))
+    }
+  }
+}
+
+private fun TransitionEdge.label(): String =
+  when (this) {
+    TransitionEdge.Start -> "From start"
+    TransitionEdge.Top -> "From top"
+    TransitionEdge.End -> "From end"
+    TransitionEdge.Bottom -> "From bottom"
+  }
+
 private fun Transition?.pick(): TransitionPick =
   when (this?.kind) {
     null -> TransitionPick.None
     TransitionKind.Dissolve -> TransitionPick.Dissolve
     is TransitionKind.FadeThrough -> TransitionPick.FadeThrough
+    is TransitionKind.Wipe -> TransitionPick.Wipe
+    is TransitionKind.Slide -> TransitionPick.Slide
+    is TransitionKind.Push -> TransitionPick.Push
   }
 
 private fun Verdict?.transitionRefusals(): List<String> =

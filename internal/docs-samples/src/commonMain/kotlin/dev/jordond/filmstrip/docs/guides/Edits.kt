@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.media.MediaSource
@@ -188,6 +189,58 @@ internal fun crossfadeSongs(): Composition {
         clip(MediaSource.ofPath("/path/to/second.m4a")) {
           transitionIn(Transition(TransitionKind.Dissolve, 3.seconds, audio = AudioCrossfade.Linear))
         }
+      }
+    }
+  // endregion
+  return composition
+}
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun wipeBetweenClips(): Composition {
+  // region wipe
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/first.mp4")) {
+        trim(0.seconds..<10.seconds)
+      }
+      clip(MediaSource.ofPath("/path/to/second.mp4")) {
+        trim(5.seconds..<20.seconds)
+        transitionIn(Transition(TransitionKind.Wipe(TransitionEdge.Start), 1.seconds))
+      }
+    }
+  // endregion
+  return composition
+}
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun slideBetweenClips(): Composition {
+  // region slide
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/first.mp4")) {
+        trim(0.seconds..<10.seconds)
+      }
+      clip(MediaSource.ofPath("/path/to/second.mp4")) {
+        trim(5.seconds..<20.seconds)
+        transitionIn(Transition(TransitionKind.Slide(TransitionEdge.Bottom), 1.seconds, Easing.EaseInOut))
+      }
+    }
+  // endregion
+  return composition
+}
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun pushBetweenClips(): Composition {
+  // region push
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/first.mp4")) {
+        trim(0.seconds..<10.seconds)
+      }
+      clip(MediaSource.ofPath("/path/to/second.mp4")) {
+        trim(5.seconds..<20.seconds)
+        transitionIn(Transition(TransitionKind.Push(TransitionEdge.End), 1.seconds))
+        transitionOut(Transition(TransitionKind.Push(TransitionEdge.Top), 1.seconds))
       }
     }
   // endregion

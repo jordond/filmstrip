@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation.internal.chain
 
 import dev.jordond.filmstrip.color.linearDimGain
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.effects.spatial.blurredOnSignal
@@ -214,6 +215,84 @@ internal fun CIImage.atOrigin(): CIImage =
   extent.useContents {
     this@atOrigin.imageByApplyingTransform(CGAffineTransformMakeTranslation(-origin.x, -origin.y))
   }
+
+internal fun TransitionEdge.extentIn(size: Size): Int =
+  when (this) {
+    TransitionEdge.Start, TransitionEdge.End -> size.width
+    TransitionEdge.Top, TransitionEdge.Bottom -> size.height
+  }
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun CIImage.wipedInto(
+  later: CIImage,
+  from: TransitionEdge,
+  edgePx: Int,
+  size: Size,
+): CIImage = movedInto(later, from, edgePx, size, laterMoves = false, earlierMoves = false)
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun CIImage.slidInto(
+  later: CIImage,
+  from: TransitionEdge,
+  offsetPx: Int,
+  size: Size,
+): CIImage = movedInto(later, from, offsetPx, size, laterMoves = true, earlierMoves = false)
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun CIImage.pushedInto(
+  later: CIImage,
+  from: TransitionEdge,
+  offsetPx: Int,
+  size: Size,
+): CIImage = movedInto(later, from, offsetPx, size, laterMoves = true, earlierMoves = true)
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CIImage.movedInto(
+  later: CIImage,
+  from: TransitionEdge,
+  px: Int,
+  size: Size,
+  laterMoves: Boolean,
+  earlierMoves: Boolean,
+): CIImage {
+  val (dx, dy) = from.travel()
+  val laterShift = if (laterMoves) px - from.extentIn(size) else 0
+  val earlierShift = if (earlierMoves) px else 0
+  val frame = CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble())
+  val incoming = later.shiftedBy(dx * laterShift, dy * laterShift).imageByCroppingToRect(from.revealed(px, size))
+  val outgoing = shiftedBy(dx * earlierShift, dy * earlierShift).imageByCroppingToRect(frame)
+  return incoming.imageByCompositingOverImage(outgoing)
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CIImage.shiftedBy(
+  dx: Int,
+  dy: Int,
+): CIImage =
+  if (dx == 0 && dy == 0) {
+    this
+  } else {
+    imageByApplyingTransform(CGAffineTransformMakeTranslation(dx.toDouble(), dy.toDouble()))
+  }
+
+private fun TransitionEdge.travel(): Pair<Int, Int> =
+  when (this) {
+    TransitionEdge.Start -> 1 to 0
+    TransitionEdge.End -> -1 to 0
+    TransitionEdge.Top -> 0 to -1
+    TransitionEdge.Bottom -> 0 to 1
+  }
+
+@OptIn(ExperimentalForeignApi::class)
+private fun TransitionEdge.revealed(
+  px: Int,
+  size: Size,
+) = when (this) {
+  TransitionEdge.Start -> CGRectMake(0.0, 0.0, px.toDouble(), size.height.toDouble())
+  TransitionEdge.End -> CGRectMake((size.width - px).toDouble(), 0.0, px.toDouble(), size.height.toDouble())
+  TransitionEdge.Top -> CGRectMake(0.0, (size.height - px).toDouble(), size.width.toDouble(), px.toDouble())
+  TransitionEdge.Bottom -> CGRectMake(0.0, 0.0, size.width.toDouble(), px.toDouble())
+}
 
 private const val STRAIGHT_ANGLE = 180.0
 private const val FULL_TURN = 360

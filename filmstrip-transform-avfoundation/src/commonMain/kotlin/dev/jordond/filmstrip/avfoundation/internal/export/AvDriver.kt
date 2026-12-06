@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.export
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.AudioStretchFailure
 import dev.jordond.filmstrip.avfoundation.internal.ClipAudioRender
@@ -22,6 +23,7 @@ import dev.jordond.filmstrip.avfoundation.internal.writer.avEncoderCapabilities
 import dev.jordond.filmstrip.avfoundation.internal.writer.resolveDestination
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.edit.AudioSpec
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
@@ -77,7 +79,17 @@ internal class AvDriver(
 
   override fun toneMapLimit(sdrSources: List<MediaSource>): String? = kernelLimit()
 
-  override fun transitionLimit(ask: TransitionAsk): String? = if (ask.hdr) lightMixLimit() else null
+  @OptIn(ExperimentalFilmstripApi::class)
+  override fun transitionLimit(ask: TransitionAsk): String? =
+    when (ask.kind) {
+      TransitionKind.Dissolve,
+      is TransitionKind.FadeThrough,
+      -> if (ask.hdr) lightMixLimit() else null
+      is TransitionKind.Wipe,
+      is TransitionKind.Slide,
+      is TransitionKind.Push,
+      -> null
+    }
 
   override fun fillLimit(fill: Fill): String? = if (fill is Fill.Blurred) blurLimit() else null
 

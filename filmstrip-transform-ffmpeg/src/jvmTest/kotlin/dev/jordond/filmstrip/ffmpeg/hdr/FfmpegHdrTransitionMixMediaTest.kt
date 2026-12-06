@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.hdrPaintNodes
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.mixColourEdge
 import dev.jordond.filmstrip.ffmpeg.support.flatCodes
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.motion.Easing
@@ -85,7 +86,17 @@ class FfmpegHdrTransitionMixMediaTest {
     val graph = FilterGraphBuilder()
     graph.chain(listOf("0:v"), hdrPaintNodes(clip, transfer), "clip")
     val edge = transitionOver(transition.slots, TransitionPartner.Colour(colour))
-    graph.mixColourEdge("clip", "1:v", "mixed", edge, rate, side, LightMix(transfer, FORMAT, sidecars))
+    graph.mixColourEdge(
+      "clip",
+      "1:v",
+      "mixed",
+      edge,
+      rate,
+      side,
+      Size(SIDE, SIDE),
+      PIXEL_FORMAT,
+      LightMix(transfer, FORMAT, sidecars),
+    )
     val built = graph.build("mixed").replace(WINDOW_CLOCK, "0")
     val text =
       sidecars.distinct().fold(

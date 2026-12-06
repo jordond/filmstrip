@@ -1,12 +1,16 @@
-@file:OptIn(InternalFilmstripApi::class)
+@file:OptIn(InternalFilmstripApi::class, ExperimentalFilmstripApi::class)
 
 package dev.jordond.filmstrip.sample
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionEdge
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -161,6 +165,46 @@ class CompositionReportTest {
 
     state.sequence.clipsDuration shouldBe alone
     state.sequence.duration.shouldNotBeNull() shouldBeGreaterThan alone
+  }
+
+  @Test
+  fun `a wipe in and a push out report their kind and edge apart`() {
+    state.sequence.addProbed(FIRST, 10.seconds)
+    state.sequence.addProbed(SECOND, 6.seconds).apply {
+      transition = Transition(TransitionKind.Wipe(TransitionEdge.Top), 1.seconds)
+      transitionOut = Transition(TransitionKind.Push(TransitionEdge.Bottom), 2.seconds)
+    }
+
+    val clip =
+      reported()
+        .array("tracks")[0]
+        .jsonObject
+        .array("clips")[1]
+        .jsonObject
+    val transitionIn = clip.getValue("transitionIn").jsonObject
+    val transitionOut = clip.getValue("transitionOut").jsonObject
+
+    transitionIn.text("kind") shouldBe "Wipe"
+    transitionIn.text("edge") shouldBe "Top"
+    transitionOut.text("kind") shouldBe "Push"
+    transitionOut.text("edge") shouldBe "Bottom"
+    state.diagnosticsReport().markdown shouldContain "Wipe from Top in 1s"
+    state.diagnosticsReport().markdown shouldContain "Push from Bottom out 2s"
+  }
+
+  @Test
+  fun `a dissolve reports no edge`() {
+    state.sequence.addProbed(FIRST, 10.seconds)
+    state.sequence.addProbed(SECOND, 6.seconds).transition = Transition(TransitionKind.Dissolve, 1.seconds)
+
+    val clip =
+      reported()
+        .array("tracks")[0]
+        .jsonObject
+        .array("clips")[1]
+        .jsonObject
+
+    clip.getValue("transitionIn").jsonObject.getValue("edge") shouldBe JsonNull
   }
 
   @Test

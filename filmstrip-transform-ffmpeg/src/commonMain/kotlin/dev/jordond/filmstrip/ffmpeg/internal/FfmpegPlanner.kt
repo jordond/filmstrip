@@ -1,9 +1,11 @@
 package dev.jordond.filmstrip.ffmpeg.internal
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.audio.AudioEffectResolver
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectResolver
 import dev.jordond.filmstrip.effect.EffectStage
@@ -53,6 +55,7 @@ import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.geometry.backgroundGain
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.effectsThatRequireSdr
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
@@ -85,7 +88,7 @@ internal class FfmpegPlanner(
       noteOf = FfmpegParity::noteFor,
       supportsCopy = true,
       muxerAccepts = { info -> Mp4Copy.accepts(info) },
-      transitionLimit = { null },
+      transitionLimit = ::ffmpegTransitionLimit,
       canToneMap = canToneMap,
       containers = FFMPEG_CONTAINERS,
     )
@@ -326,3 +329,14 @@ private val FFMPEG_CONTAINERS =
     copies = setOf(Container.Mp4, Container.Mov, Container.WebM),
     pick = { _, _, _ -> Container.Mp4 },
   )
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun ffmpegTransitionLimit(ask: TransitionAsk): String? =
+  when (ask.kind) {
+    TransitionKind.Dissolve,
+    is TransitionKind.FadeThrough,
+    is TransitionKind.Wipe,
+    is TransitionKind.Slide,
+    is TransitionKind.Push,
+    -> null
+  }

@@ -35,14 +35,18 @@ public class Transition(
   /**
    * How much earlier the clip this transition leads into opens than the clip before it ends.
    *
-   * A dissolve plays both clips at once, so it is the whole [duration]. A fade through a colour moves nothing and is
-   * zero.
+   * A dissolve, a wipe, a slide and a push play both clips at once, so it is the whole [duration]. A fade through a
+   * colour moves nothing and is zero.
    */
   @OptIn(ExperimentalFilmstripApi::class)
   public val overlap: Duration
     get() =
       when (kind) {
-        is TransitionKind.Dissolve -> duration
+        is TransitionKind.Dissolve,
+        is TransitionKind.Wipe,
+        is TransitionKind.Slide,
+        is TransitionKind.Push,
+        -> duration
         is TransitionKind.FadeThrough -> Duration.ZERO
       }
 
@@ -115,6 +119,94 @@ public sealed interface TransitionKind {
 
     private fun copy(color: ArgbColor = this.color): FadeThrough = FadeThrough(color)
   }
+
+  /**
+   * The later side is revealed behind a straight edge that sweeps across the frame from [from]. Neither side moves.
+   *
+   * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
+   *
+   * @property from The side of the frame the edge starts from.
+   */
+  @ExperimentalFilmstripApi
+  @Immutable
+  @Poko
+  public class Wipe(
+    public val from: TransitionEdge,
+  ) : TransitionKind {
+    /**
+     * A copy that sweeps from [from].
+     */
+    public fun withFrom(from: TransitionEdge): Wipe = copy(from = from)
+
+    private fun copy(from: TransitionEdge = this.from): Wipe = Wipe(from)
+  }
+
+  /**
+   * The later side moves in from [from] and covers the earlier side, which holds still.
+   *
+   * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
+   *
+   * @property from The side of the frame the later side enters from.
+   */
+  @ExperimentalFilmstripApi
+  @Immutable
+  @Poko
+  public class Slide(
+    public val from: TransitionEdge,
+  ) : TransitionKind {
+    /**
+     * A copy that enters from [from].
+     */
+    public fun withFrom(from: TransitionEdge): Slide = copy(from = from)
+
+    private fun copy(from: TransitionEdge = this.from): Slide = Slide(from)
+  }
+
+  /**
+   * The later side moves in from [from] and pushes the earlier side out across the opposite side, the two touching.
+   *
+   * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
+   *
+   * @property from The side of the frame the later side enters from.
+   */
+  @ExperimentalFilmstripApi
+  @Immutable
+  @Poko
+  public class Push(
+    public val from: TransitionEdge,
+  ) : TransitionKind {
+    /**
+     * A copy that enters from [from].
+     */
+    public fun withFrom(from: TransitionEdge): Push = copy(from = from)
+
+    private fun copy(from: TransitionEdge = this.from): Push = Push(from)
+  }
+}
+
+/**
+ * A side of the output frame a [TransitionKind.Wipe], [TransitionKind.Slide] or [TransitionKind.Push] starts from.
+ */
+public enum class TransitionEdge {
+  /**
+   * The left side of the frame.
+   */
+  Start,
+
+  /**
+   * The top of the frame.
+   */
+  Top,
+
+  /**
+   * The right side of the frame.
+   */
+  End,
+
+  /**
+   * The bottom of the frame.
+   */
+  Bottom,
 }
 
 /**

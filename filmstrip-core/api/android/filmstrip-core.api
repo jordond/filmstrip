@@ -1120,6 +1120,16 @@ public final class dev/jordond/filmstrip/edit/Transition {
 	public final fun withKind (Ldev/jordond/filmstrip/edit/TransitionKind;)Ldev/jordond/filmstrip/edit/Transition;
 }
 
+public final class dev/jordond/filmstrip/edit/TransitionEdge : java/lang/Enum {
+	public static final field Bottom Ldev/jordond/filmstrip/edit/TransitionEdge;
+	public static final field End Ldev/jordond/filmstrip/edit/TransitionEdge;
+	public static final field Start Ldev/jordond/filmstrip/edit/TransitionEdge;
+	public static final field Top Ldev/jordond/filmstrip/edit/TransitionEdge;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/edit/TransitionEdge;
+	public static fun values ()[Ldev/jordond/filmstrip/edit/TransitionEdge;
+}
+
 public abstract interface class dev/jordond/filmstrip/edit/TransitionKind {
 }
 
@@ -1139,6 +1149,33 @@ public final class dev/jordond/filmstrip/edit/TransitionKind$FadeThrough : dev/j
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public final fun withColor-zE8lG5w (I)Ldev/jordond/filmstrip/edit/TransitionKind$FadeThrough;
+}
+
+public final class dev/jordond/filmstrip/edit/TransitionKind$Push : dev/jordond/filmstrip/edit/TransitionKind {
+	public fun <init> (Ldev/jordond/filmstrip/edit/TransitionEdge;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Ldev/jordond/filmstrip/edit/TransitionEdge;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withFrom (Ldev/jordond/filmstrip/edit/TransitionEdge;)Ldev/jordond/filmstrip/edit/TransitionKind$Push;
+}
+
+public final class dev/jordond/filmstrip/edit/TransitionKind$Slide : dev/jordond/filmstrip/edit/TransitionKind {
+	public fun <init> (Ldev/jordond/filmstrip/edit/TransitionEdge;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Ldev/jordond/filmstrip/edit/TransitionEdge;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withFrom (Ldev/jordond/filmstrip/edit/TransitionEdge;)Ldev/jordond/filmstrip/edit/TransitionKind$Slide;
+}
+
+public final class dev/jordond/filmstrip/edit/TransitionKind$Wipe : dev/jordond/filmstrip/edit/TransitionKind {
+	public fun <init> (Ldev/jordond/filmstrip/edit/TransitionEdge;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Ldev/jordond/filmstrip/edit/TransitionEdge;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withFrom (Ldev/jordond/filmstrip/edit/TransitionEdge;)Ldev/jordond/filmstrip/edit/TransitionKind$Wipe;
 }
 
 public final class dev/jordond/filmstrip/effect/Attributes {

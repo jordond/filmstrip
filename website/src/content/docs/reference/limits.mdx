@@ -157,6 +157,21 @@ each frame. What differs is how the mix rounds, so a few limits are named.
 - An ffmpeg export of a two-clip dissolve at 3840 by 2160 runs about 12 frames a second on the blended frames, measured
   on ffmpeg 9.1 with a split, a trim, a blend and a concat.
 - ffmpeg reads the gain of a crossfade once for every 64 samples, and a flattened overlay rounds within one code.
+- A `Wipe`, `Slide` and `Push` put their edge or offset on a whole pixel of the output, from one rounding shared by
+  every backend, so the seam column agrees. ffmpeg draws every kind between clips and against a colour, in SDR and on a
+  kept PQ or HLG grade, and between clips tone mapped from HDR to SDR. The browser draws every kind between clips and
+  against a colour in SDR, between clips on a kept PQ or HLG grade, and between clips tone mapped from HDR to SDR. Apple
+  draws every kind between clips, beside a solid and against a colour, in SDR and on a kept HDR grade, and between clips
+  tone mapped from HDR to SDR. Android draws the three against a colour only, in SDR, on a kept PQ or HLG grade and tone
+  mapped from HDR to SDR, where the HDR cases are proved on hardware only. Between two clips it is refused for the one
+  video input, and so is a still beside a clip.
+- ffmpeg keeps 4:2:0 output at one colour sample for every two by two pixels. A `Wipe` at an odd edge splits one colour
+  sample, so the colour sits at most one pixel off the picture at the seam. A `Slide` or `Push` at an odd offset keeps
+  the picture exact, and inside the moved side the colour sits one pixel off it.
+- A composition with a `Slide` or `Push` lifts every frame of its ffmpeg graph to full colour resolution, though frames
+  outside the window come out untouched. At 1080p25 the filter alone runs about 262 frames a second against 800 with no
+  transition, and a `Push` about 196. In the blended frames a dissolve runs about 29 frames a second, a `Slide` 72 to 75
+  and a `Push` 65, on a 12 core host.
 
 ## Texture surface on Android
 

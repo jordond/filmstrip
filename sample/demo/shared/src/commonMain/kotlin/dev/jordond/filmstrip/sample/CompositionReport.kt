@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.sample.ui.asClock
@@ -170,15 +171,34 @@ private fun AudioLevel.summary(): String? =
 private fun Transition.asJson(): JsonObject =
   buildJsonObject {
     put("kind", kind.label())
+    put("edge", kind.edge()?.name)
     put("durationMs", duration.inWholeMilliseconds)
     put("audio", audio.name)
   }
 
-private fun Transition.summary(end: String): String = "${kind.label()} $end $duration"
+@OptIn(ExperimentalFilmstripApi::class)
+private fun Transition.summary(end: String): String =
+  when (val edge = kind.edge()) {
+    null -> "${kind.label()} $end $duration"
+    else -> "${kind.label()} from ${edge.name} $end $duration"
+  }
 
 @OptIn(ExperimentalFilmstripApi::class)
 private fun TransitionKind.label(): String =
   when (this) {
     TransitionKind.Dissolve -> "Dissolve"
     is TransitionKind.FadeThrough -> "FadeThrough"
+    is TransitionKind.Wipe -> "Wipe"
+    is TransitionKind.Slide -> "Slide"
+    is TransitionKind.Push -> "Push"
+  }
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun TransitionKind.edge(): TransitionEdge? =
+  when (this) {
+    TransitionKind.Dissolve -> null
+    is TransitionKind.FadeThrough -> null
+    is TransitionKind.Wipe -> from
+    is TransitionKind.Slide -> from
+    is TransitionKind.Push -> from
   }

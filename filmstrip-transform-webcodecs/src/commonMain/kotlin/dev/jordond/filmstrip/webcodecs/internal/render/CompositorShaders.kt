@@ -247,3 +247,40 @@ internal val MIX_FRAGMENT_SHADER =
     outColor = vec4(from + (to - from) * uProgress, 1.0);
   }
   """.trimIndent()
+
+internal val EDGE_FRAGMENT_SHADER =
+  """
+  #version 300 es
+  precision highp float;
+  precision highp int;
+  uniform sampler2D uFrom;
+  uniform sampler2D uTo;
+  uniform vec3 uColour;
+  uniform int uColourSide;
+  uniform int uMotion;
+  uniform int uAcross;
+  uniform int uReversed;
+  uniform int uExtent;
+  uniform int uPx;
+  out vec4 outColor;
+  ivec2 texelAt(ivec2 at, int distance) {
+    int along = uReversed == 1 ? uExtent - 1 - distance : distance;
+    return uAcross == 1 ? ivec2(along, at.y) : ivec2(at.x, along);
+  }
+  void main() {
+    ivec2 at = ivec2(gl_FragCoord.xy);
+    int coord = uAcross == 1 ? at.x : at.y;
+    int distance = uReversed == 1 ? uExtent - 1 - coord : coord;
+    vec3 picked;
+    if (distance < uPx) {
+      int read = uMotion == ${EdgeMotion.Wipe.ordinal} ? distance : distance + uExtent - uPx;
+      bool colour = uColourSide == ${ColourSide.Later.ordinal};
+      picked = colour ? uColour : texelFetch(uTo, texelAt(at, read), 0).rgb;
+    } else {
+      int read = uMotion == ${EdgeMotion.Push.ordinal} ? distance - uPx : distance;
+      bool colour = uColourSide == ${ColourSide.Earlier.ordinal};
+      picked = colour ? uColour : texelFetch(uFrom, texelAt(at, read), 0).rgb;
+    }
+    outColor = vec4(picked, 1.0);
+  }
+  """.trimIndent()

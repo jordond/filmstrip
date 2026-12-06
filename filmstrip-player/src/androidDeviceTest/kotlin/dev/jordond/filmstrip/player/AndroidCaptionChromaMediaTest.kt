@@ -1,7 +1,5 @@
 package dev.jordond.filmstrip.player
 
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
@@ -252,25 +250,6 @@ class AndroidCaptionChromaMediaTest {
         ),
     )
 
-  private fun limitedRangeMatrixOf(file: File): Int {
-    val extractor = MediaExtractor().apply { setDataSource(file.path) }
-    try {
-      val format =
-        (0 until extractor.trackCount)
-          .map { extractor.getTrackFormat(it) }
-          .first { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("video/") }
-      format.getInteger(MediaFormat.KEY_COLOR_RANGE) shouldBe MediaFormat.COLOR_RANGE_LIMITED
-      return when (val standard = format.getInteger(MediaFormat.KEY_COLOR_STANDARD)) {
-        MediaFormat.COLOR_STANDARD_BT709 -> BT709_MATRIX
-        MediaFormat.COLOR_STANDARD_BT601_NTSC -> BT601_NTSC_MATRIX
-        MediaFormat.COLOR_STANDARD_BT601_PAL -> BT601_PAL_MATRIX
-        else -> error("$file records color standard $standard")
-      }
-    } finally {
-      extractor.release()
-    }
-  }
-
   private companion object {
     const val MEASURED_CHROMA_MARGIN = 5
 
@@ -280,8 +259,6 @@ class AndroidCaptionChromaMediaTest {
     const val MIN_CAPTION_MOVE = 16
     const val SOURCE_RUNS = 8
     const val BYTE = 0xFF
-    const val BT601_NTSC_MATRIX = 6
-    const val BT601_PAL_MATRIX = 5
 
     val SOURCE = TimeRange.of(Duration.ZERO, 1_500.milliseconds)
     val BODY_TIMEOUT = 5.minutes

@@ -29,6 +29,32 @@ public fun transitionProgressAt(
 }
 
 /**
+ * How far a wipe's edge has swept at [progress], in whole output pixels from the side it starts from.
+ *
+ * [progress] is the later side's share from [transitionProgressAt] and [extentPx] the output width for a wipe from the
+ * start or end, or its height from the top or bottom. The pixels nearer the starting side than the edge show the later
+ * side and the rest the earlier one. The edge is rounded to the nearest whole pixel here, a half rounding up.
+ */
+@InternalFilmstripApi
+public fun wipeEdgePx(
+  progress: Double,
+  extentPx: Int,
+): Int = floor(progress * extentPx + 0.5).toInt()
+
+/**
+ * How far a slide or a push has carried the later side in at [progress], in whole output pixels.
+ *
+ * [progress] and [extentPx] read as for [wipeEdgePx], and the result is the same pixel, so the later side's leading
+ * edge sits where a wipe's edge would. A push moves the earlier side the same distance, leaving [extentPx] minus this
+ * of it on screen.
+ */
+@InternalFilmstripApi
+public fun slideOffsetPx(
+  progress: Double,
+  extentPx: Int,
+): Int = wipeEdgePx(progress, extentPx)
+
+/**
  * The code a mix of [from] and [to] lands on at [progress], the share of [to].
  *
  * Every backend mixes each channel through this, in the domain its frames are stored in, so the rounding is the same

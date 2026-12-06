@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.transitionLeadOf
 import dev.jordond.filmstrip.export.CopyBlocker
@@ -16,6 +17,7 @@ import dev.jordond.filmstrip.transform.internal.composition
 import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -184,6 +186,23 @@ class TransitionRefusalTest {
     composition(clip(), clip().withTransitionIn(lead).withTransitionOut(fadeThrough(4.seconds + 2.nanoseconds)))
       .refusal()
       .shouldBeRefusedFor(CompositionProblem.TransitionsOverlap, 0, 1)
+  }
+
+  @Test
+  fun `a wipe a slide and a push out plan on a last clip and count their whole duration`() {
+    val lead = dissolve(3.seconds)
+    TransitionEdge.entries.forEach { edge ->
+      listOf(TransitionKind.Wipe(edge), TransitionKind.Slide(edge), TransitionKind.Push(edge)).forEach { kind ->
+        val out = Transition(kind, length - lead.duration)
+        val over = out.withDuration(out.duration + 1.nanoseconds)
+        transitionLeadOf(out) shouldBe out.duration
+
+        composition(clip(), clip().withTransitionIn(lead).withTransitionOut(out)).plans()
+        composition(clip(), clip().withTransitionIn(lead).withTransitionOut(over))
+          .refusal()
+          .shouldBeRefusedFor(CompositionProblem.TransitionsOverlap, 0, 1)
+      }
+    }
   }
 
   @Test

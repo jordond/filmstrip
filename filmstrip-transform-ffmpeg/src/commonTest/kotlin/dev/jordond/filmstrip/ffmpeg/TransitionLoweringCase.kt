@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.GraphLowering
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.motion.Easing
@@ -24,10 +25,14 @@ abstract class TransitionLoweringCase : GraphLoweringCase() {
   internal val rate = FrameRate.of(GRID_RATE)
   internal val coral = ArgbColor(0xFFFF7F50.toInt())
   internal val half = 200.milliseconds
+  internal val frame = Size(1920, 1080)
 
-  internal fun edge(window: TimeRange): ResolvedTransition =
+  internal fun edge(
+    window: TimeRange,
+    kind: TransitionKind = TransitionKind.Dissolve,
+  ): ResolvedTransition =
     ResolvedTransition(
-      kind = TransitionKind.Dissolve,
+      kind = kind,
       window = window,
       slots = outputSlotsOf(window, rate),
       easing = Easing.Linear,
@@ -55,7 +60,10 @@ abstract class TransitionLoweringCase : GraphLoweringCase() {
       transitionOut = transitionOut,
     )
 
-  internal fun fadeThroughTrack(start: Duration = Duration.ZERO): ResolvedTrack {
+  internal fun fadeThroughTrack(
+    start: Duration = Duration.ZERO,
+    kind: TransitionKind = TransitionKind.Dissolve,
+  ): ResolvedTrack {
     val plain = gridTrack(listOf(1.seconds, 1.seconds), start)
     val (first, second) = plain.clips
     val join = second.span.start
@@ -65,8 +73,8 @@ abstract class TransitionLoweringCase : GraphLoweringCase() {
       start = plain.start,
       clips =
         listOf(
-          first.edged(transitionOut = edge(TimeRange(join - half, join))),
-          second.edged(transitionIn = edge(TimeRange(join, join + half))),
+          first.edged(transitionOut = edge(TimeRange(join - half, join), kind)),
+          second.edged(transitionIn = edge(TimeRange(join, join + half), kind)),
         ),
     )
   }
@@ -74,9 +82,10 @@ abstract class TransitionLoweringCase : GraphLoweringCase() {
   internal fun clipEdge(
     window: TimeRange,
     partner: Int,
+    kind: TransitionKind = TransitionKind.Dissolve,
   ): ResolvedTransition =
     ResolvedTransition(
-      kind = TransitionKind.Dissolve,
+      kind = kind,
       window = window,
       slots = outputSlotsOf(window, rate),
       easing = Easing.Linear,
@@ -87,6 +96,7 @@ abstract class TransitionLoweringCase : GraphLoweringCase() {
     lengths: List<Duration>,
     start: Duration = Duration.ZERO,
     closing: ResolvedTransition? = null,
+    kinds: List<TransitionKind> = emptyList(),
   ): ResolvedTrack {
     val plain = gridTrack(lengths, start)
     var shift = Duration.ZERO
@@ -94,10 +104,15 @@ abstract class TransitionLoweringCase : GraphLoweringCase() {
       plain.clips.mapIndexed { index, clip ->
         if (index > 0) shift += half
         val span = TimeRange.of(clip.span.start - shift, clip.span.endExclusive!! - shift)
-        val opens = if (index > 0) clipEdge(TimeRange(span.start, span.start + half), index - 1) else null
+        val kind = kinds.getOrElse(index - 1) { TransitionKind.Dissolve }
+        val opens = if (index > 0) clipEdge(TimeRange(span.start, span.start + half), index - 1, kind) else null
         val closes =
           if (index < lengths.lastIndex) {
-            clipEdge(TimeRange(span.endExclusive!! - half, span.endExclusive!!), index + 1)
+            clipEdge(
+              TimeRange(span.endExclusive!! - half, span.endExclusive!!),
+              index + 1,
+              kinds.getOrElse(index) { TransitionKind.Dissolve },
+            )
           } else {
             closing
           }

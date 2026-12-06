@@ -1,11 +1,16 @@
+@file:OptIn(ExperimentalFilmstripApi::class)
+
 package dev.jordond.filmstrip.media3.internal.transition
 
 import android.content.Context
 import androidx.media3.common.util.GlProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.TransitionEdge
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effects.media3BlendLightGlsl
 import dev.jordond.filmstrip.media.FrameRate
@@ -15,7 +20,9 @@ import dev.jordond.filmstrip.media3.internal.fill.fillComponents
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
+import dev.jordond.filmstrip.transform.internal.slideOffsetPx
 import dev.jordond.filmstrip.transform.internal.transitionProgressAt
+import dev.jordond.filmstrip.transform.internal.wipeEdgePx
 import kotlin.time.Duration.Companion.microseconds
 
 internal data class ThroughFillEdge(
@@ -23,13 +30,65 @@ internal data class ThroughFillEdge(
   val easing: Easing,
   val color: ArgbColor,
   val colourIsLater: Boolean,
+  val kind: TransitionKind,
 )
 
 internal data class ThroughFillMix(
   val progress: Double,
   val colourIsLater: Boolean,
   val color: ArgbColor,
+  val kind: TransitionKind,
 )
+
+internal enum class ThroughFillMode { Mix, Wipe, Slide, Push }
+
+internal data class ThroughFillGeometry(
+  val mode: ThroughFillMode,
+  val vertical: Boolean,
+  val reversed: Boolean,
+  val extentPx: Int,
+  val edgePx: Int,
+)
+
+internal fun ThroughFillMix?.geometryIn(
+  width: Int,
+  height: Int,
+): ThroughFillGeometry {
+  val mix = this ?: return mixGeometry(width)
+  return when (val kind = mix.kind) {
+    TransitionKind.Dissolve -> {
+      mixGeometry(width)
+    }
+    is TransitionKind.FadeThrough -> {
+      mixGeometry(width)
+    }
+    is TransitionKind.Wipe -> {
+      edgeGeometry(ThroughFillMode.Wipe, kind.from, width, height) { wipeEdgePx(mix.progress, it) }
+    }
+    is TransitionKind.Slide -> {
+      edgeGeometry(ThroughFillMode.Slide, kind.from, width, height) { slideOffsetPx(mix.progress, it) }
+    }
+    is TransitionKind.Push -> {
+      edgeGeometry(ThroughFillMode.Push, kind.from, width, height) { slideOffsetPx(mix.progress, it) }
+    }
+  }
+}
+
+private fun mixGeometry(width: Int): ThroughFillGeometry =
+  ThroughFillGeometry(ThroughFillMode.Mix, false, false, width, 0)
+
+private inline fun edgeGeometry(
+  mode: ThroughFillMode,
+  from: TransitionEdge,
+  width: Int,
+  height: Int,
+  edgeAt: (extent: Int) -> Int,
+): ThroughFillGeometry {
+  val vertical = from == TransitionEdge.Top || from == TransitionEdge.Bottom
+  val reversed = from == TransitionEdge.End || from == TransitionEdge.Bottom
+  val extent = if (vertical) height else width
+  return ThroughFillGeometry(mode, vertical, reversed, extent, edgeAt(extent))
+}
 
 internal data class ThroughFillPass(
   val edges: List<ThroughFillEdge>,
@@ -39,7 +98,12 @@ internal data class ThroughFillPass(
   fun mixAt(presentationTimeUs: Long): ThroughFillMix? {
     val slot = outputSlotOf(presentationTimeUs.microseconds, frameRate)
     val edge = edges.firstOrNull { slot in it.slots } ?: return null
-    return ThroughFillMix(transitionProgressAt(slot, edge.slots, edge.easing), edge.colourIsLater, edge.color)
+    return ThroughFillMix(
+      transitionProgressAt(slot, edge.slots, edge.easing),
+      edge.colourIsLater,
+      edge.color,
+      edge.kind,
+    )
   }
 
   fun fragmentShader(useHdr: Boolean): String =
@@ -53,7 +117,11 @@ internal data class ThroughFillPass(
     useHdr: Boolean,
   ): GlShaderProgram {
     val held = transfer.takeIf { useHdr }
-    return FullFramePass(useHdr, fragmentShader(useHdr), beforeDraw = { write(mixAt(it), held) })
+    return FullFramePass(
+      useHdr,
+      fragmentShader(useHdr),
+      beforeSizedDraw = { time, width, height -> write(mixAt(time), held, width, height) },
+    )
   }
 }
 
@@ -70,7 +138,7 @@ internal fun ResolvedComposition.throughFillPass(): ThroughFillPass? {
       .map { (edge, colourIsLater) ->
         val partner = edge.partner
         check(partner is TransitionPartner.Colour) { "A backend that draws a clip partner is not opted in yet." }
-        ThroughFillEdge(edge.slots, edge.easing, partner.color, colourIsLater)
+        ThroughFillEdge(edge.slots, edge.easing, partner.color, colourIsLater, edge.kind)
       }
   return if (edges.isEmpty()) null else ThroughFillPass(edges, output.frameRate, hdrTransfer)
 }
@@ -78,30 +146,50 @@ internal fun ResolvedComposition.throughFillPass(): ThroughFillPass? {
 private fun GlProgram.write(
   mix: ThroughFillMix?,
   held: HdrTransfer?,
+  width: Int,
+  height: Int,
 ) {
+  val geometry = mix.geometryIn(width, height)
   setFloatsUniform("uColour", fillComponents(mix?.color ?: ArgbColor.Black, held))
   setFloatUniform("uProgress", (mix?.progress ?: 0.0).toFloat())
+  setFloatsUniform("uSize", floatArrayOf(width.toFloat(), height.toFloat()))
+  setFloatUniform("uMode", geometry.mode.ordinal.toFloat())
+  setFloatUniform("uVertical", if (geometry.vertical) 1f else 0f)
+  setFloatUniform("uReversed", if (geometry.reversed) 1f else 0f)
+  setFloatUniform("uExtent", geometry.extentPx.toFloat())
+  setFloatUniform("uEdge", geometry.edgePx.toFloat())
   setFloatUniform("uColourIsLater", if (mix == null || mix.colourIsLater) 1f else 0f)
 }
 
 private val CODE_MIX_SHADER =
-  """
-  #version 100
-  precision highp float;
-  uniform sampler2D uTexSampler;
-  uniform vec3 uColour;
-  uniform float uProgress;
-  uniform float uColourIsLater;
-  varying vec2 vTexSamplingCoord;
-  void main() {
-    vec3 frame = texture2D(uTexSampler, vTexSamplingCoord).rgb;
-    vec3 from = mix(uColour, frame, uColourIsLater);
-    vec3 to = mix(frame, uColour, uColourIsLater);
-    gl_FragColor = vec4(from + (to - from) * uProgress, 1.0);
-  }
-  """.trimIndent()
+  throughFillShader(
+    blendLight = "",
+    mixLines =
+      listOf(
+        "vec3 frame = texture2D(uTexSampler, vTexSamplingCoord).rgb;",
+        "vec3 from = mix(uColour, frame, uColourIsLater);",
+        "vec3 to = mix(frame, uColour, uColourIsLater);",
+        "gl_FragColor = vec4(from + (to - from) * uProgress, 1.0);",
+      ),
+  )
 
 private fun lightMixShader(blendLight: String): String =
+  throughFillShader(
+    blendLight = blendLight,
+    mixLines =
+      listOf(
+        "vec3 frame = toBlendLight(texture2D(uTexSampler, vTexSamplingCoord).rgb);",
+        "vec3 colour = toBlendLight(uColour);",
+        "vec3 from = mix(colour, frame, uColourIsLater);",
+        "vec3 to = mix(frame, colour, uColourIsLater);",
+        "gl_FragColor = vec4(fromBlendLight(from + (to - from) * uProgress), 1.0);",
+      ),
+  )
+
+private fun throughFillShader(
+  blendLight: String,
+  mixLines: List<String>,
+): String =
   """
   #version 100
   precision highp float;
@@ -109,13 +197,34 @@ private fun lightMixShader(blendLight: String): String =
   uniform vec3 uColour;
   uniform float uProgress;
   uniform float uColourIsLater;
+  uniform vec2 uSize;
+  uniform float uMode;
+  uniform float uVertical;
+  uniform float uReversed;
+  uniform float uExtent;
+  uniform float uEdge;
   varying vec2 vTexSamplingCoord;
   $blendLight
+  vec3 frameAt(float along, vec2 pixel) {
+    float a = uReversed > 0.5 ? uExtent - 1.0 - along : along;
+    vec2 at = uVertical > 0.5 ? vec2(pixel.x, uSize.y - 1.0 - a) : vec2(a, pixel.y);
+    return texture2D(uTexSampler, (at + 0.5) / uSize).rgb;
+  }
   void main() {
-    vec3 frame = toBlendLight(texture2D(uTexSampler, vTexSamplingCoord).rgb);
-    vec3 colour = toBlendLight(uColour);
-    vec3 from = mix(colour, frame, uColourIsLater);
-    vec3 to = mix(frame, colour, uColourIsLater);
-    gl_FragColor = vec4(fromBlendLight(from + (to - from) * uProgress), 1.0);
+    if (uMode < 0.5) {
+${mixLines.joinToString("\n")}
+      return;
+    }
+    vec2 pixel = floor(vTexSamplingCoord * uSize);
+    float row = uSize.y - 1.0 - pixel.y;
+    float along = uVertical > 0.5 ? row : pixel.x;
+    float d = uReversed > 0.5 ? uExtent - 1.0 - along : along;
+    bool laterSide = d < uEdge;
+    float shift = uMode > 1.5 ? uExtent - uEdge : 0.0;
+    float away = uMode > 2.5 ? uEdge : 0.0;
+    float sourceD = laterSide ? d + shift : d - away;
+    bool colourHere = laterSide ? uColourIsLater > 0.5 : uColourIsLater < 0.5;
+    vec3 picked = colourHere ? uColour : frameAt(sourceD, pixel);
+    gl_FragColor = vec4(picked, 1.0);
   }
   """.trimIndent()

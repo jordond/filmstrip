@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.OverlayPixels
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
 class TransitionProgressTest {
@@ -61,5 +62,58 @@ class TransitionProgressTest {
         }
       }
     }
+  }
+
+  @Test
+  fun aWipeEdgeAtAThirdOfAnOddExtentRoundsToTheNearestPixel() {
+    wipeEdgePx(1.0 / 3.0, ODD) shouldBe 360
+    wipeEdgePx(2.0 / 3.0, ODD) shouldBe 721
+    wipeEdgePx(1.0 / 3.0, 7) shouldBe 2
+    wipeEdgePx(2.0 / 3.0, 7) shouldBe 5
+  }
+
+  @Test
+  fun aWipeEdgeIsNothingBeforeTheWindowAndTheWholeExtentAtItsLastSlot() {
+    wipeEdgePx(transitionProgressAt(9, ten, Easing.Linear), ODD) shouldBe 0
+    wipeEdgePx(transitionProgressAt(19, ten, Easing.Linear), ODD) shouldBe ODD
+    slideOffsetPx(0.0, ODD) shouldBe 0
+    slideOffsetPx(1.0, ODD) shouldBe ODD
+  }
+
+  @Test
+  fun aHalfPixelEdgeRoundsUp() {
+    wipeEdgePx(0.5, 7) shouldBe 4
+    slideOffsetPx(0.5, 7) shouldBe 4
+  }
+
+  @Test
+  fun aSlideOffsetAtAThirdOfAnOddExtentRoundsToTheNearestPixel() {
+    slideOffsetPx(1.0 / 3.0, ODD) shouldBe 360
+    slideOffsetPx(2.0 / 3.0, ODD) shouldBe 721
+  }
+
+  @Test
+  fun aPushSeamSitsOnTheWipeEdgeAtEverySlot() {
+    listOf(ODD, 1920, 7).forEach { extent ->
+      (9L..20L).forEach { slot ->
+        val progress = transitionProgressAt(slot, ten, Easing.EaseInOut)
+        val incoming = slideOffsetPx(progress, extent)
+
+        incoming shouldBe wipeEdgePx(progress, extent)
+        incoming + (extent - incoming) shouldBe extent
+      }
+    }
+  }
+
+  @Test
+  fun anEasedSlotReadsTheEdgeAtTheCurvesShare() {
+    val progress = transitionProgressAt(12, ten, Easing.EaseIn)
+
+    wipeEdgePx(progress, ODD) shouldBe wipeEdgePx(Easing.EaseIn.paced(0.3), ODD)
+    wipeEdgePx(progress, ODD) shouldNotBe wipeEdgePx(transitionProgressAt(12, ten, Easing.Linear), ODD)
+  }
+
+  private companion object {
+    const val ODD = 1081
   }
 }

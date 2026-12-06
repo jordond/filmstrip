@@ -21,17 +21,21 @@ import platform.AVFoundation.AVAssetWriterInput
 import platform.AVFoundation.AVAssetWriterInputPixelBufferAdaptor
 import platform.AVFoundation.AVFileTypeMPEG4
 import platform.AVFoundation.AVMediaTypeVideo
+import platform.AVFoundation.AVVideoAverageBitRateKey
 import platform.AVFoundation.AVVideoCodecKey
 import platform.AVFoundation.AVVideoCodecTypeH264
 import platform.AVFoundation.AVVideoColorPrimariesKey
+import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_709_2
 import platform.AVFoundation.AVVideoColorPrimaries_SMPTE_C
 import platform.AVFoundation.AVVideoColorPropertiesKey
+import platform.AVFoundation.AVVideoCompressionPropertiesKey
 import platform.AVFoundation.AVVideoHeightKey
 import platform.AVFoundation.AVVideoTransferFunctionKey
 import platform.AVFoundation.AVVideoTransferFunction_ITU_R_709_2
 import platform.AVFoundation.AVVideoWidthKey
 import platform.AVFoundation.AVVideoYCbCrMatrixKey
 import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_601_4
+import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_709_2
 import platform.AVFoundation.transform
 import platform.CoreGraphics.CGAffineTransformMakeRotation
 import platform.CoreMedia.CMTimeMake
@@ -109,6 +113,28 @@ private fun ByteArray.indexOfBox(name: String): Int {
 }
 
 @OptIn(ExperimentalForeignApi::class)
+internal fun writePatternClip(
+  path: String,
+  frames: Int,
+  width: Int,
+  height: Int,
+  colourAt: (Int, Int) -> Triple<Int, Int, Int>,
+) = writeFrames(
+  path = path,
+  frames = frames,
+  width = width,
+  height = height,
+  colourAt = colourAt,
+  colorProperties =
+    mapOf(
+      AVVideoColorPrimariesKey to AVVideoColorPrimaries_ITU_R_709_2,
+      AVVideoTransferFunctionKey to AVVideoTransferFunction_ITU_R_709_2,
+      AVVideoYCbCrMatrixKey to AVVideoYCbCrMatrix_ITU_R_709_2,
+    ),
+  compression = mapOf(AVVideoAverageBitRateKey to PATTERN_BITRATE),
+)
+
+@OptIn(ExperimentalForeignApi::class)
 internal fun writeUntaggedBars(
   path: String,
   frames: Int,
@@ -126,6 +152,19 @@ private fun writeBars(
   colorProperties: Map<Any?, Any?>?,
   codec: String? = AVVideoCodecTypeH264,
   turned: Boolean = false,
+) = writeFrames(path, frames, width, height, { x, _ -> bars[x * bars.size / width] }, colorProperties, codec, turned)
+
+@OptIn(ExperimentalForeignApi::class)
+private fun writeFrames(
+  path: String,
+  frames: Int,
+  width: Int,
+  height: Int,
+  colourAt: (Int, Int) -> Triple<Int, Int, Int>,
+  colorProperties: Map<Any?, Any?>?,
+  codec: String? = AVVideoCodecTypeH264,
+  turned: Boolean = false,
+  compression: Map<Any?, Any?>? = null,
 ) {
   NSFileManager.defaultManager.removeItemAtPath(path, error = null)
   val writer =
@@ -140,6 +179,7 @@ private fun writeBars(
           put(AVVideoWidthKey, width)
           put(AVVideoHeightKey, height)
           colorProperties?.let { put(AVVideoColorPropertiesKey, it) }
+          compression?.let { put(AVVideoCompressionPropertiesKey, it) }
         },
     )
   input.expectsMediaDataInRealTime = false
@@ -159,7 +199,7 @@ private fun writeBars(
   writer.startSessionAtSourceTime(kCMTimeZero.readValue())
   repeat(frames) { index ->
     while (!input.readyForMoreMediaData) NSThread.sleepForTimeInterval(READY_POLL_SECONDS)
-    val buffer = barsBuffer(adaptor, width, height, bars)
+    val buffer = framesBuffer(adaptor, width, height, colourAt)
     check(adaptor.appendPixelBuffer(buffer, withPresentationTime = CMTimeMake(index.toLong(), CLIP_FRAME_RATE))) {
       "frame $index was refused: ${writer.error?.localizedDescription}"
     }
@@ -173,11 +213,11 @@ private fun writeBars(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun barsBuffer(
+private fun framesBuffer(
   adaptor: AVAssetWriterInputPixelBufferAdaptor,
   width: Int,
   height: Int,
-  bars: List<Triple<Int, Int, Int>>,
+  colourAt: (Int, Int) -> Triple<Int, Int, Int>,
 ): CVPixelBufferRef =
   memScoped {
     val out = alloc<CVPixelBufferRefVar>()
@@ -189,7 +229,7 @@ private fun barsBuffer(
     val row = CVPixelBufferGetBytesPerRow(buffer).toInt()
     for (y in 0 until height) {
       for (x in 0 until width) {
-        val (red, green, blue) = bars[x * bars.size / width]
+        val (red, green, blue) = colourAt(x, y)
         val offset = y * row + x * BGRA_BYTES
         base[offset] = blue.toUByte()
         base[offset + 1] = green.toUByte()
@@ -226,6 +266,7 @@ private val BARS =
   )
 
 private const val CLIP_WIDTH = 640
+private const val PATTERN_BITRATE = 40_000_000
 private const val CLIP_HEIGHT = 360
 private const val CLIP_FRAME_RATE = 30
 private const val BGRA_BYTES = 4

@@ -1,10 +1,14 @@
 package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.effect.WINDOW_CLOCK
+import dev.jordond.filmstrip.effect.fullChromaFormat
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.MixSide
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.fullChromaLift
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.fullChromaReturn
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.transitionMixNode
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.transform.internal.dissolvedCode
@@ -12,6 +16,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
 class FfmpegTransitionMixMediaTest {
@@ -47,6 +52,34 @@ class FfmpegTransitionMixMediaTest {
       assertMixes(Layout.Full8, mixTransition(2L..301L, rate), side, listOf(1, 2, 150, 301, 302))
     }
 
+  @Test
+  fun `the full chroma lift and its return give back every subsampled output format sample for sample`() =
+    LIFTED_FORMATS.forEach { (format, codes) ->
+      val drawn = if (codes == TEN_BIT_CODES) "yuv420p10le" else format
+      val source =
+        "color=c=black:s=$LIFT_SIZE:r=${rate.numerator}:d=1,format=$drawn," +
+          "geq=lum='mod(X*37+Y*11+T*5,$codes)':cb='mod(X*13+Y*29,$codes)':cr='mod(X*7+Y*17+50,$codes)'," +
+          "scale=flags=neighbor,format=$format"
+      val plain = framesHashOf(source)
+      val lifted = framesHashOf(source + "," + (fullChromaLift(format) + fullChromaReturn(format)).render())
+      val resampled = framesHashOf("$source,scale,format=${fullChromaFormat(format)},scale,format=$format")
+
+      withClue("$format through ${fullChromaFormat(format)} and back") {
+        lifted shouldBe plain
+        resampled shouldNotBe plain
+      }
+    }
+
+  private fun framesHashOf(source: String): List<String> {
+    val command =
+      listOf(hostFfmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "lavfi", "-i", source) +
+        listOf("-f", "framemd5", "-")
+    val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+    val lines = process.inputStream.bufferedReader().readLines()
+    process.waitFor() shouldBe 0
+    return lines.filterNot { it.startsWith("#") }.also { it.size shouldBe rate.numerator }
+  }
+
   private fun assertMixes(
     layout: Layout,
     transition: ResolvedTransition,
@@ -68,7 +101,14 @@ class FfmpegTransitionMixMediaTest {
   ): ByteArray {
     val count = transition.slots.last + 2
     val graph =
-      "[0:v][1:v]" + transitionMixNode(transition, rate, side).render().replace(WINDOW_CLOCK, "0") + "[mixed]"
+      "[0:v][1:v]" +
+        transitionMixNode(
+          transition,
+          rate,
+          side,
+          Size(layout.width, layout.height),
+        ).render().replace(WINDOW_CLOCK, "0") +
+        "[mixed]"
     val command =
       listOf(hostFfmpeg, "-hide_banner", "-loglevel", "error", "-nostdin") +
         listOf("-f", "lavfi", "-i", layout.source("X", count, rate)) +
@@ -150,5 +190,12 @@ class FfmpegTransitionMixMediaTest {
       } else {
         (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
       }
+  }
+
+  private companion object {
+    const val LIFT_SIZE = "34x18"
+    const val EIGHT_BIT_CODES = 256
+    const val TEN_BIT_CODES = 1024
+    val LIFTED_FORMATS = listOf("yuv420p" to EIGHT_BIT_CODES, "yuv420p10le" to TEN_BIT_CODES, "p010le" to TEN_BIT_CODES)
   }
 }

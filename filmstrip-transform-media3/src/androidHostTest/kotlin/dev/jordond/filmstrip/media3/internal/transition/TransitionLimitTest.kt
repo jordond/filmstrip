@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3.internal.transition
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media3.internal.Media3Driver
@@ -15,6 +16,11 @@ class TransitionLimitTest {
     Media3Driver(prober = MediaProber { error("no probe") }, components = ComponentRegistry.Builder().build())
 
   private val kinds = listOf(TransitionKind.Dissolve, TransitionKind.FadeThrough())
+
+  private val edged =
+    TransitionEdge.entries.flatMap { edge ->
+      listOf(TransitionKind.Wipe(edge), TransitionKind.Slide(edge), TransitionKind.Push(edge))
+    }
 
   private fun ask(
     shape: TransitionShape,
@@ -75,5 +81,28 @@ class TransitionLimitTest {
   fun `two videos on a kept HDR grade are refused for the one video input`() {
     driver.transitionLimit(ask(TransitionShape.BetweenVideos, hdr = true)) shouldBe MEDIA3_ONE_VIDEO_INPUT
     driver.transitionLimit(ask(TransitionShape.WithStill, hdr = true)) shouldBe MEDIA3_ONE_VIDEO_INPUT
+  }
+
+  @Test
+  fun `a wipe a slide and a push beside a colour are not refused`() {
+    edged.forEach { kind ->
+      driver.transitionLimit(ask(TransitionShape.WithColour, kind = kind)).shouldBeNull()
+      driver.transitionLimit(ask(TransitionShape.WithColour, kind = kind, hdr = true)).shouldBeNull()
+    }
+  }
+
+  @Test
+  fun `a wipe a slide and a push beside a clip keep the one video input`() {
+    edged.forEach { kind ->
+      driver.transitionLimit(ask(TransitionShape.BetweenVideos, kind = kind)) shouldBe MEDIA3_ONE_VIDEO_INPUT
+      driver.transitionLimit(ask(TransitionShape.WithStill, kind = kind)) shouldBe MEDIA3_ONE_VIDEO_INPUT
+    }
+  }
+
+  @Test
+  fun `a wipe a slide and a push that draw no picture are not refused`() {
+    edged.forEach { kind ->
+      driver.transitionLimit(ask(TransitionShape.WithColour, kind = kind, drawsPicture = false)).shouldBeNull()
+    }
   }
 }

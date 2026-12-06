@@ -12,6 +12,7 @@ internal class FullFramePass(
   fragmentShader: String,
   private val samplesInput: Boolean = true,
   private val beforeDraw: GlProgram.(Long) -> Unit = {},
+  private val beforeSizedDraw: GlProgram.(Long, Int, Int) -> Unit = { _, _, _ -> },
   uniforms: GlProgram.() -> Unit = {},
 ) : BaseGlShaderProgram(useHdr, 1) {
   private val glProgram =
@@ -30,10 +31,17 @@ internal class FullFramePass(
     glProgram.uniforms()
   }
 
+  private var frameWidth = 0
+  private var frameHeight = 0
+
   override fun configure(
     inputWidth: Int,
     inputHeight: Int,
-  ): Size = Size(inputWidth, inputHeight)
+  ): Size {
+    frameWidth = inputWidth
+    frameHeight = inputHeight
+    return Size(inputWidth, inputHeight)
+  }
 
   override fun drawFrame(
     inputTexId: Int,
@@ -42,6 +50,7 @@ internal class FullFramePass(
     try {
       glProgram.use()
       glProgram.beforeDraw(presentationTimeUs)
+      glProgram.beforeSizedDraw(presentationTimeUs, frameWidth, frameHeight)
       if (samplesInput) glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
       glProgram.bindAttributesAndUniforms()
       GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)

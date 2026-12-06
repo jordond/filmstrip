@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.outputSlotOf
@@ -72,6 +73,50 @@ class JvmTransitionParityMediaTest {
     }
 
   @Test
+  fun `a frame read and a thumbnail inside a wipe equal the export`() =
+    contractTest(timeout = TIMEOUT) { scope ->
+      assertEqualsExport(dissolved(kind = TransitionKind.Wipe(TransitionEdge.Start)), dissolveSlots(), scope)
+    }
+
+  @Test
+  fun `a frame read and a thumbnail inside a last clip's wipe out equal the export`() =
+    contractTest(timeout = TIMEOUT) { scope ->
+      val edit =
+        compositionOf {
+          clip(MediaSource.ofPath(jvmFixtureClip())) {
+            trim(Duration.ZERO, CLIP_LENGTH)
+            transitionOut(TransitionKind.Wipe(TransitionEdge.Bottom), FADE)
+          }
+        }
+      assertEqualsExport(edit, listOf(35L, 39L, 43L), scope)
+    }
+
+  @Test
+  fun `a frame read and a thumbnail inside a slide equal the export`() =
+    contractTest(timeout = TIMEOUT) { scope ->
+      assertEqualsExport(dissolved(kind = TransitionKind.Slide(TransitionEdge.Top)), dissolveSlots(), scope)
+    }
+
+  @Test
+  fun `a frame read and a thumbnail inside a push equal the export`() =
+    contractTest(timeout = TIMEOUT) { scope ->
+      assertEqualsExport(dissolved(kind = TransitionKind.Push(TransitionEdge.End)), dissolveSlots(), scope)
+    }
+
+  @Test
+  fun `a frame read and a thumbnail inside a last clip's push out equal the export`() =
+    contractTest(timeout = TIMEOUT) { scope ->
+      val edit =
+        compositionOf {
+          clip(MediaSource.ofPath(jvmFixtureClip())) {
+            trim(Duration.ZERO, CLIP_LENGTH)
+            transitionOut(TransitionKind.Push(TransitionEdge.Start), FADE)
+          }
+        }
+      assertEqualsExport(edit, listOf(35L, 39L, 43L), scope)
+    }
+
+  @Test
   fun `a frame read and a thumbnail in the tail of a clip dissolved into equal the export`() =
     contractTest(timeout = TIMEOUT) { scope ->
       val first = outputSlotOf(LENGTH * 2 - DISSOLVE - FADE_OUT, FIXTURE_RATE)
@@ -118,12 +163,13 @@ class JvmTransitionParityMediaTest {
   private fun dissolved(
     fadeOut: Boolean = false,
     inverted: Boolean = false,
+    kind: TransitionKind = TransitionKind.Dissolve,
   ): Composition =
     compositionOf {
       clip(MediaSource.ofPath(jvmFixtureClip())) { trim(Duration.ZERO, LENGTH) }
       clip(MediaSource.ofPath(jvmFixtureClip())) {
         trim(LENGTH / 2, LENGTH / 2 + LENGTH)
-        transitionIn(TransitionKind.Dissolve, DISSOLVE)
+        transitionIn(kind, DISSOLVE)
         if (fadeOut) transitionOut(TransitionKind.FadeThrough(COLOUR), FADE_OUT)
       }
       if (inverted) effects { invert() }

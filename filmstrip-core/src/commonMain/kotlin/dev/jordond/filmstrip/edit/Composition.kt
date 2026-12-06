@@ -158,10 +158,11 @@ public class Track(
   /**
    * How long this track runs, counting from the start of the composition.
    *
-   * A clip with a dissolve into it opens earlier by the dissolve's duration, so it is that much shorter than the
-   * clips laid end to end. A clip's `transitionOut` never changes it. Null while any clip is untrimmed or open-ended
-   * and its source has not been probed. Meaningless for a [looping] track, which ends when the rest of the
-   * composition does.
+   * A clip with a transition into it opens earlier by that transition's [Transition.overlap], so the track is that
+   * much shorter than the clips laid end to end. A dissolve, a wipe, a slide and a push overlap by their whole
+   * duration and a fade through a colour by none. A clip's `transitionOut` never changes it. Null while any clip is
+   * untrimmed or open-ended and its source has not been probed. Meaningless for a [looping] track, which ends when the
+   * rest of the composition does.
    */
   public val duration: Duration?
     get() {
@@ -175,9 +176,9 @@ public class Track(
   /**
    * Where each clip sits on the composition timeline, one entry per clip of [clips].
    *
-   * The first clip opens at [start] and each later one where the one before it ends, less the overlap of a dissolve
-   * into it. A clip keeps its whole length. Null while any clip is untrimmed or open-ended and its source has not
-   * been probed.
+   * The first clip opens at [start] and each later one where the one before it ends, less the [Transition.overlap]
+   * of the transition into it. A clip keeps its whole length. Null while any clip is untrimmed or open-ended and its
+   * source has not been probed.
    */
   public val clipSpans: List<TimeRange>?
     get() {
@@ -304,8 +305,9 @@ public enum class TrackContent {
  * [dev.jordond.filmstrip.FilmstripError.InvalidComposition] when the composition is planned.
  * @property audioEffects Audio effects run on this clip's audio after its [speed] and before its level and fades, in
  * the order given.
- * @property transitionIn How this clip opens out of the clip before it, or from a colour when it is the first. A
- * dissolve makes it open earlier by the transition's duration. Null opens it with a cut.
+ * @property transitionIn How this clip opens out of the clip before it, or from a colour when it is the first. It
+ * makes the clip open earlier by its [Transition.overlap], the whole duration for a dissolve, a wipe, a slide and a
+ * push. Null opens it with a cut.
  * @property transitionOut How the last clip of a track gives way to a colour at its end, or null for a cut. It never
  * moves a clip or changes a duration, and is valid only on a clip no other clip follows.
  * @throws IllegalArgumentException when [fadeIn] or [fadeOut] is negative.

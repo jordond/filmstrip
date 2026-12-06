@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.color.nitsFromSignal
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.signalFromTenBitCodes
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.media3Signal
 import dev.jordond.filmstrip.effects.media3WorkingLight
@@ -89,7 +90,12 @@ class AndroidHdrThroughFillMediaTest {
     slots: LongRange,
     colourIsLater: Boolean,
   ) {
-    val pass = ThroughFillPass(listOf(ThroughFillEdge(slots, Easing.Linear, COLOUR, colourIsLater)), RATE, transfer)
+    val pass =
+      ThroughFillPass(
+        listOf(ThroughFillEdge(slots, Easing.Linear, COLOUR, colourIsLater, TransitionKind.Dissolve)),
+        RATE,
+        transfer,
+      )
     val colour = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(COLOUR)))
     val from = if (colourIsLater) PICTURE else colour
     val to = if (colourIsLater) colour else PICTURE

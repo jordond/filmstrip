@@ -100,7 +100,7 @@ internal class BrowserCompositor(
         layClip(other.clip, other.frame, compositionUs, if (mix.partnerIsLater) secondFrame else firstFrame)
         uploadClip(clip)
         layClip(clip, frame, compositionUs, if (mix.partnerIsLater) firstFrame else secondFrame)
-        pass.mixSides(mix.progress, finished, width, height)
+        pass.mixSides(mix, finished, width, height)
       }
     }
     finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)

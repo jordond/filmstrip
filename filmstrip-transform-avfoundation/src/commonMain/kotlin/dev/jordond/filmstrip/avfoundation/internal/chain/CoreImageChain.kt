@@ -1,8 +1,10 @@
 package dev.jordond.filmstrip.avfoundation.internal.chain
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.effect.EffectId
@@ -12,6 +14,7 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.geometry.derivesFromFrame
@@ -23,7 +26,9 @@ import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import dev.jordond.filmstrip.transform.internal.resolve.effectsOverFill
 import dev.jordond.filmstrip.transform.internal.resolve.effectsUnderFill
+import dev.jordond.filmstrip.transform.internal.slideOffsetPx
 import dev.jordond.filmstrip.transform.internal.transitionProgressAt
+import dev.jordond.filmstrip.transform.internal.wipeEdgePx
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -183,7 +188,8 @@ internal class CoreImageChain(
     val to = sideOf(state, incoming, sourceOf(incoming), time)
     if (progress >= 1.0) return to.finished(state, listOf(outgoing, incoming), slot, frame)
     val from = sideOf(state, outgoing, sourceOf(outgoing), time)
-    return from.dissolved(to, progress, state.encodedTransfer).finished(state, listOf(outgoing, incoming), slot, frame)
+    val mixed = from.mixedInto(to, edge, progress, state.output.size, state.encodedTransfer)
+    return mixed.finished(state, listOf(outgoing, incoming), slot, frame)
   }
 
   private fun sideOf(
@@ -259,7 +265,11 @@ internal class CoreImageChain(
       val progress = transitionProgressAt(slot, edge.slots, edge.easing)
       val entering = edge === span.transitionIn
       val transfer = state.encodedTransfer
-      return if (entering) target.dissolved(this, progress, transfer) else dissolved(target, progress, transfer)
+      return if (entering) {
+        target.mixedInto(this, edge, progress, size, transfer)
+      } else {
+        mixedInto(target, edge, progress, size, transfer)
+      }
     }
     return this
   }
@@ -318,12 +328,28 @@ internal class CoreImageChain(
 private fun ClipSpan.colourEdgeAt(slot: Long): ResolvedTransition? =
   listOfNotNull(transitionIn, transitionOut).firstOrNull { slot in it.slots && it.partner is TransitionPartner.Colour }
 
-@OptIn(ExperimentalForeignApi::class)
-private fun CIImage.dissolved(
-  to: CIImage,
+@OptIn(ExperimentalForeignApi::class, ExperimentalFilmstripApi::class)
+private fun CIImage.mixedInto(
+  later: CIImage,
+  edge: ResolvedTransition,
   progress: Double,
+  size: Size,
   transfer: HdrTransfer?,
-): CIImage = if (transfer == null) dissolvedInCodes(to, progress) else dissolvedInLight(to, progress, transfer)
+): CIImage =
+  when (val kind = edge.kind) {
+    TransitionKind.Dissolve, is TransitionKind.FadeThrough -> {
+      if (transfer == null) dissolvedInCodes(later, progress) else dissolvedInLight(later, progress, transfer)
+    }
+    is TransitionKind.Wipe -> {
+      wipedInto(later, kind.from, wipeEdgePx(progress, kind.from.extentIn(size)), size)
+    }
+    is TransitionKind.Slide -> {
+      slidInto(later, kind.from, slideOffsetPx(progress, kind.from.extentIn(size)), size)
+    }
+    is TransitionKind.Push -> {
+      pushedInto(later, kind.from, slideOffsetPx(progress, kind.from.extentIn(size)), size)
+    }
+  }
 
 private fun ChainSnapshot.dissolvingAt(time: Duration): Pair<ClipSpan, ClipSpan>? {
   val covering = spansAt(time)

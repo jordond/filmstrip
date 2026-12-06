@@ -159,16 +159,15 @@ internal suspend fun androidToneMappedExportFrame(
 internal suspend fun export(
   composition: Composition,
   hdr: HdrMode = ExportSpec().hdr,
+): File = export(composition, ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE), hdr = hdr))
+
+internal suspend fun export(
+  composition: Composition,
+  spec: ExportSpec,
 ): File {
   val engine = media3ExportEngine(CONTRACT_COMPONENTS)
   val plan =
-    when (
-      val verdict =
-        engine.plan(
-          composition,
-          ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE), hdr = hdr),
-        )
-    ) {
+    when (val verdict = engine.plan(composition, spec)) {
       is Verdict.Capable -> verdict.plan
       is Verdict.Degraded -> verdict.plan
       is Verdict.Incapable -> fail("the export refused the fixture: ${verdict.reasons.map { it.message }}")

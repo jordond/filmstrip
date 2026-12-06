@@ -132,7 +132,7 @@ internal class GraphLowering(
 
   private fun buildVideo(): String {
     val primary = tracks.first()
-    val dissolve = DissolveLane(graph, frameRate, mixFormat, lightMix())
+    val dissolve = DissolveLane(graph, frameRate, output.size, pixelFormat, lightMix())
     val segments =
       primary.clips.mapIndexedNotNull { index, clip ->
         slotsOf(clip).takeIf { it > 0 }?.let { slots ->
@@ -227,7 +227,20 @@ internal class GraphLowering(
       check(partner is TransitionPartner.Colour) { "A backend that draws a clip partner is not opted in yet." }
       val colour = inputs.size
       inputs += InputSpec(colourFrameInput(partner.color, output.size, frameRate, duration, pixelFormat))
-      current = "vmix$colour".also { graph.mixColourEdge(current, "$colour:v", it, edge, frameRate, side, lightMix()) }
+      current =
+        "vmix$colour".also {
+          graph.mixColourEdge(
+            current,
+            "$colour:v",
+            it,
+            edge,
+            frameRate,
+            side,
+            output.size,
+            pixelFormat,
+            lightMix(),
+          )
+        }
     }
     return current
   }

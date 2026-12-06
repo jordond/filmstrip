@@ -164,15 +164,17 @@ class ThroughFillLoweringTest {
 
   @Test
   fun `an SDR plan keeps the code mix it drew before`() {
-    passOn(null).fragmentShader(useHdr = false) shouldBe CODE_MIX_SHADER
-    passOn(null).fragmentShader(useHdr = true) shouldBe CODE_MIX_SHADER
+    CODE_MIX_LINES.forEach { line ->
+      passOn(null).fragmentShader(useHdr = false) shouldContain line
+      passOn(null).fragmentShader(useHdr = true) shouldContain line
+    }
     passOn(null).fragmentShader(useHdr = false) shouldNotContain "BlendLight"
   }
 
   @Test
   fun `a kept grade drawn on an SDR pipeline mixes codes`() {
     HdrTransfer.entries.forEach { transfer ->
-      passOn(transfer).fragmentShader(useHdr = false) shouldBe CODE_MIX_SHADER
+      CODE_MIX_LINES.forEach { line -> passOn(transfer).fragmentShader(useHdr = false) shouldContain line }
     }
   }
 
@@ -290,21 +292,12 @@ class ThroughFillLoweringTest {
 
     const val LIGHT_MIX = "gl_FragColor = vec4(fromBlendLight(from + (to - from) * uProgress), 1.0);"
 
-    val CODE_MIX_SHADER =
-      """
-      #version 100
-      precision highp float;
-      uniform sampler2D uTexSampler;
-      uniform vec3 uColour;
-      uniform float uProgress;
-      uniform float uColourIsLater;
-      varying vec2 vTexSamplingCoord;
-      void main() {
-        vec3 frame = texture2D(uTexSampler, vTexSamplingCoord).rgb;
-        vec3 from = mix(uColour, frame, uColourIsLater);
-        vec3 to = mix(frame, uColour, uColourIsLater);
-        gl_FragColor = vec4(from + (to - from) * uProgress, 1.0);
-      }
-      """.trimIndent()
+    val CODE_MIX_LINES =
+      listOf(
+        "vec3 frame = texture2D(uTexSampler, vTexSamplingCoord).rgb;",
+        "vec3 from = mix(uColour, frame, uColourIsLater);",
+        "vec3 to = mix(frame, uColour, uColourIsLater);",
+        "gl_FragColor = vec4(from + (to - from) * uProgress, 1.0);",
+      )
   }
 }

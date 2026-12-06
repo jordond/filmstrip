@@ -76,8 +76,8 @@ class GraphTransitionLoweringTest : TransitionLoweringCase() {
     val graph = invocation.filterGraph
 
     graph shouldContain
-      "[${first + 1}:v]" + transitionMixNode(into, rate, MixSide.Later).render() + "[vmix${first + 1}]"
-    graph shouldContain "[$first:v]" + transitionMixNode(out, rate, MixSide.Earlier).render() + "[vmix$first]"
+      "[${first + 1}:v]" + transitionMixNode(into, rate, MixSide.Later, frame).render() + "[vmix${first + 1}]"
+    graph shouldContain "[$first:v]" + transitionMixNode(out, rate, MixSide.Earlier, frame).render() + "[vmix$first]"
   }
 
   @Test

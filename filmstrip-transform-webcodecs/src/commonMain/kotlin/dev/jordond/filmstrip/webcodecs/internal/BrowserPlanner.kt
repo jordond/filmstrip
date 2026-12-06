@@ -1,12 +1,14 @@
 package dev.jordond.filmstrip.webcodecs.internal
 
 import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.audio.AudioEffectResolver
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effect.EffectResolver
@@ -29,6 +31,7 @@ import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
 import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -53,7 +56,7 @@ internal class BrowserPlanner(
       ladder = BROWSER_LADDER,
       supportsCopy = true,
       canToneMap = true,
-      transitionLimit = { null },
+      transitionLimit = ::browserTransitionLimit,
       muxerAccepts = { info -> Mp4Copy.accepts(info, alsoVideo = MEDIABUNNY_VIDEO, alsoAudio = MEDIABUNNY_AUDIO) },
       hdrLadder = listOf(VideoCodec.Vp9),
       containers = BROWSER_CONTAINERS,
@@ -242,3 +245,14 @@ internal fun clipFrameError(
       "a side. Its shader passes draw on that whole frame, which a fit that crops makes bigger than the output.",
   )
 }
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun browserTransitionLimit(ask: TransitionAsk): String? =
+  when (ask.kind) {
+    TransitionKind.Dissolve,
+    is TransitionKind.FadeThrough,
+    is TransitionKind.Wipe,
+    is TransitionKind.Slide,
+    is TransitionKind.Push,
+    -> null
+  }

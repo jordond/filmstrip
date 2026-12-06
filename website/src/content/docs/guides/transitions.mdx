@@ -1,6 +1,6 @@
 ---
 title: Transitions
-description: Move from one clip to the next with a dissolve, a fade through a colour or a crossfade of sound.
+description: Move from one clip to the next with a dissolve, a wipe, a slide, a push, a fade through a colour or a crossfade of sound.
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -29,17 +29,51 @@ plays all of it, from or to the colour a gap shows.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="transition-edges" />
 
+`TransitionKind.Wipe`, `TransitionKind.Slide` and `TransitionKind.Push` take a `from`, the side of the frame the later
+side comes from. They are experimental like `Dissolve`, and need `@OptIn(ExperimentalFilmstripApi::class)`. Like a
+dissolve they play all of their duration, so the clip they lead into opens a whole `duration` early.
+
+| `TransitionEdge` | The side the later side comes from |
+| ---------------- | ---------------------------------- |
+| `Start`          | The left                           |
+| `Top`            | The top                            |
+| `End`            | The right                          |
+| `Bottom`         | The bottom                         |
+
+## Wiping, sliding and pushing
+
+A wipe reveals the later clip behind a straight edge that sweeps across the frame from `from`. Nothing moves.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="wipe" />
+
+A slide moves the later clip in from `from` and covers the earlier one, which holds still.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="slide" />
+
+A push moves both. The later clip comes in from `from` and pushes the earlier one out across the opposite side, the two
+touching.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="push" />
+
+On a last clip's `transitionOut` the colour a gap shows is the later side. A wipe reveals the colour from `from`, a slide
+moves the colour in over the clip, and a push moves the clip out ahead of it. `easing` paces the edge or the offset, and
+`audio` sets the sound as for any other kind.
+
+Every edge and offset is a whole pixel of the output, rounded once for all backends, so the seam sits on the same column
+everywhere and nothing is resampled.
+
 ## The timeline
 
-A dissolve plays inside the trims. The clip it leads into opens a whole `duration` before the clip ahead of it ends, and
-both keep their lengths, so the track gets that much shorter. A fade through moves nothing. `Track.duration` and
-`Track.clipSpans` already count this, so read where a clip starts from `clipSpans` and don't add up lengths yourself.
-Both are null while a clip's length isn't known yet.
+A transition plays inside the trims. The clip it leads into opens its `overlap` before the clip ahead of it ends, and
+both keep their lengths, so the track gets that much shorter. A dissolve, a wipe, a slide and a push overlap by their
+whole `duration`. A fade through overlaps by none and moves nothing. `Track.duration` and `Track.clipSpans` already
+count this, so read where a clip starts from `clipSpans` and don't add up lengths yourself. Both are null while a
+clip's length isn't known yet.
 
 A clip's length is composition time, so a speed change never stretches a transition. A clip can't be shorter than the
 transitions that meet on it. When the part of a clip a transition plays over, plus the part the next one plays over, is
-longer than the clip, the plan is refused as `TransitionsOverlap`. A dissolve plays over all of its duration and a fade
-through over half.
+longer than the clip, the plan is refused as `TransitionsOverlap`. A dissolve, a wipe, a slide and a push play over
+all of their duration and a fade through over half.
 
 ## Sound
 
@@ -81,6 +115,8 @@ composite stage.
 
 - A `Dissolve` between two clips works on ffmpeg, Apple and the browser, on SDR, tone mapped and kept HDR plans. On
   Android it is refused as `TransitionUnsupported`, and the plan says why.
+- A `Wipe`, `Slide` or `Push` works on ffmpeg, Apple and the browser between two clips, and on every backend against a
+  colour. Android refuses one between two clips as it does a `Dissolve`.
 - A fade to or from a solid clip is refused on Android when the solid does not fold into a colour. That is a translucent
   solid, a solid with an effect of its own, or any solid in a composition with a colour effect under the fill, since
   the solid is then a clip.

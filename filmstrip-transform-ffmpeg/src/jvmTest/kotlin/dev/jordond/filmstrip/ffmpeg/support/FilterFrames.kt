@@ -32,6 +32,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.LiveFeedRequest
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
@@ -172,6 +173,15 @@ internal class FilterFrames(
   ): IntArray =
     rawFrameAt(composition, slot, spec, TEN_BIT_PLANES_ARGUMENTS, TEN_BIT_BYTES) { width, height, bytes ->
       IntArray(width * height) { (bytes[2 * it].toInt() and BYTE) or ((bytes[2 * it + 1].toInt() and BYTE) shl 8) }
+    }
+
+  suspend fun tenBitPlanesAt(
+    composition: Composition,
+    slot: Int,
+    spec: ExportSpec,
+  ): TenBitFrame =
+    rawFrameAt(composition, slot, spec, TEN_BIT_PLANES_ARGUMENTS, TEN_BIT_BYTES) { width, height, bytes ->
+      TenBitFrame(Size(width, height), bytes)
     }
 
   private suspend fun <T> rawFrameAt(

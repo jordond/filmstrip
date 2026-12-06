@@ -7,15 +7,19 @@ import kotlin.time.Duration
 /**
  * How much of a clip a [transition] plays over, on the side it sits on.
  *
- * A dissolve plays over its whole duration and a fade through a colour over half of it. A clip reads this for its
- * `transitionIn` as its lead and for its `transitionOut` as its tail. No transition is zero.
+ * A dissolve, a wipe, a slide and a push play over their whole duration and a fade through a colour over half of it.
+ * A clip reads this for its `transitionIn` as its lead and for its `transitionOut` as its tail. No transition is zero.
  */
 @InternalFilmstripApi
 @OptIn(ExperimentalFilmstripApi::class)
 public fun transitionLeadOf(transition: Transition?): Duration =
   when (transition?.kind) {
     null -> Duration.ZERO
-    is TransitionKind.Dissolve -> transition.duration
+    is TransitionKind.Dissolve,
+    is TransitionKind.Wipe,
+    is TransitionKind.Slide,
+    is TransitionKind.Push,
+    -> transition.duration
     is TransitionKind.FadeThrough -> transition.duration / 2
   }
 

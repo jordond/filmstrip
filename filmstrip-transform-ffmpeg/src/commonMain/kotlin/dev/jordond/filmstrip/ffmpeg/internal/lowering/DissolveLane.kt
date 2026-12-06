@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effects.overlay.FrameRun
 import dev.jordond.filmstrip.effects.overlay.FrameRuns
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.periodText
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -12,9 +13,12 @@ import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 internal class DissolveLane(
   private val graph: FilterGraphBuilder,
   private val frameRate: FrameRate,
-  private val format: FilterNode,
+  private val frame: Size,
+  private val pixelFormat: String,
   private val light: LightMix?,
 ) {
+  private val format = FilterNode("format", "pix_fmts" to pixelFormat)
+
   private class Head(
     val label: String,
     val frames: Long,
@@ -70,21 +74,45 @@ internal class DissolveLane(
     graph.chain(listOf(main), listOf(format), PINNED_MAIN)
     graph.chain(listOf(side), listOf(format), PINNED_SIDE)
     val windows = heads.map { it.window }
-    if (light != null) {
-      graph.mixInLight(
-        PINNED_MAIN,
-        PINNED_SIDE,
-        DISSOLVED,
-        windows,
-        frameRate,
-        MixSide.Earlier,
-        shortest = false,
-        light,
-      )
-      return DISSOLVED
+    val stages =
+      MixShape.entries.mapNotNull { shape ->
+        windows.filter { it.kind.mixShape == shape }.takeIf { it.isNotEmpty() }?.let { shape to it }
+      }
+    val sides =
+      if (stages.size == 1) {
+        listOf(PINNED_SIDE)
+      } else {
+        stages.map { SIDE_COPY.getValue(it.first) }.also { graph.split(PINNED_SIDE, it) }
+      }
+    var current = PINNED_MAIN
+    stages.forEachIndexed { index, (shape, shaped) ->
+      val label = if (index == stages.size - 1) DISSOLVED else STAGED.getValue(shape)
+      stage(shape, current, sides[index], shaped, label)
+      current = label
     }
-    return DISSOLVED.also {
-      graph.chain(listOf(PINNED_MAIN, PINNED_SIDE), listOf(dissolveNode(windows, frameRate)), it)
+    return DISSOLVED
+  }
+
+  private fun stage(
+    shape: MixShape,
+    main: String,
+    side: String,
+    windows: List<ResolvedTransition>,
+    label: String,
+  ) {
+    when {
+      shape == MixShape.Move -> {
+        graph.moveInFullChroma(main, side, label, windows, frameRate, MixSide.Earlier, frame, pixelFormat, false)
+      }
+      shape == MixShape.Wipe -> {
+        graph.chain(listOf(main, side), listOf(wipeNode(windows, frameRate, MixSide.Earlier, frame, false)), label)
+      }
+      light != null -> {
+        graph.mixInLight(main, side, label, windows, frameRate, MixSide.Earlier, shortest = false, light)
+      }
+      else -> {
+        graph.chain(listOf(main, side), listOf(dissolveNode(windows, frameRate)), label)
+      }
     }
   }
 
@@ -95,5 +123,8 @@ internal class DissolveLane(
     const val PINNED_MAIN = "vdismain"
     const val PINNED_SIDE = "vdisside"
     const val DISSOLVED = "vdissolve"
+    val STAGED = mapOf(MixShape.Blend to "vdismixed", MixShape.Wipe to "vdiswiped", MixShape.Move to "vdismoved")
+    val SIDE_COPY =
+      mapOf(MixShape.Blend to "vdissidemix", MixShape.Wipe to "vdissidewipe", MixShape.Move to "vdissidemove")
   }
 }

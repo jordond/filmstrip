@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -41,6 +42,23 @@ class TransitionPlanTest {
   private val tinted =
     object : EffectSpec {
       override val id = EffectId("test.tinted")
+    }
+
+  private val defaultDriver =
+    object : ExportDriver {
+      override suspend fun capabilities(): DeviceCapabilities = fixture.device()
+
+      override fun renderCapabilities(
+        outputSize: Size,
+        hdr: Boolean,
+      ): RenderCapabilities = error("unused")
+
+      override fun unclaimed(specId: EffectId): String = "unused"
+
+      override fun export(
+        resolved: ResolvedComposition,
+        to: MediaSink,
+      ): Flow<ExportStatus> = emptyFlow()
     }
 
   private fun video(): Clip = fixture.clip(audioRate = AUDIO_RATE)
@@ -242,25 +260,37 @@ class TransitionPlanTest {
 
   @Test
   fun `the driver default refuses every ask with the unsupported text`() {
-    val driver =
-      object : ExportDriver {
-        override suspend fun capabilities(): DeviceCapabilities = fixture.device()
-
-        override fun renderCapabilities(
-          outputSize: Size,
-          hdr: Boolean,
-        ): RenderCapabilities = error("unused")
-
-        override fun unclaimed(specId: EffectId): String = "unused"
-
-        override fun export(
-          resolved: ResolvedComposition,
-          to: MediaSink,
-        ): Flow<ExportStatus> = emptyFlow()
-      }
     val ask = TransitionAsk(TransitionKind.Dissolve, TransitionShape.WithColour, true, false, false)
 
-    driver.transitionLimit(ask) shouldBe TRANSITION_UNSUPPORTED
+    defaultDriver.transitionLimit(ask) shouldBe TRANSITION_UNSUPPORTED
+  }
+
+  @Test
+  fun `the driver default refuses a wipe a slide and a push on every shape`() {
+    TransitionEdge.entries.forEach { edge ->
+      listOf(TransitionKind.Wipe(edge), TransitionKind.Slide(edge), TransitionKind.Push(edge)).forEach { kind ->
+        TransitionShape.entries.forEach { shape ->
+          defaultDriver.transitionLimit(TransitionAsk(kind, shape, true, true, false)) shouldBe TRANSITION_UNSUPPORTED
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `a wipe a slide and a push reach the limit with their kind`() {
+    val asked = mutableListOf<TransitionAsk>()
+    val kinds =
+      listOf(
+        TransitionKind.Wipe(TransitionEdge.Top),
+        TransitionKind.Slide(TransitionEdge.End),
+        TransitionKind.Push(TransitionEdge.Bottom),
+      )
+    val edit = composition(video(), *kinds.map { video().withTransitionIn(Transition(it, 1.seconds)) }.toTypedArray())
+
+    fixture.plan(edit, transitionLimit = { ask -> asked.add(ask).let { null } }).shouldBeInstanceOf<Verdict.Capable>()
+
+    asked.map { it.kind } shouldBe kinds
+    asked.map { it.shape }.toSet() shouldBe setOf(TransitionShape.BetweenVideos)
   }
 
   private companion object {

@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effects.overlay.mergePlaneClock
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.MixSide
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.transitionMixNode
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.transitionWeights
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
@@ -35,6 +36,7 @@ internal fun mixTransition(
 
 class TransitionMixTest {
   private val rate = FrameRate.of(25)
+  private val frame = Size(1920, 1080)
 
   private fun argument(
     side: MixSide,
@@ -42,7 +44,7 @@ class TransitionMixTest {
     slots: LongRange = 3L..9L,
     easing: Easing = Easing.Linear,
   ): String =
-    transitionMixNode(mixTransition(slots, rate, easing), rate, side)
+    transitionMixNode(mixTransition(slots, rate, easing), rate, side, frame)
       .arguments
       .single { it.key == key }
       .value
@@ -62,7 +64,7 @@ class TransitionMixTest {
 
   @Test
   fun `the node never reads the frame counter`() {
-    val node = transitionMixNode(mixTransition(3L..40L, rate, Easing.EaseInOut), rate, MixSide.Later)
+    val node = transitionMixNode(mixTransition(3L..40L, rate, Easing.EaseInOut), rate, MixSide.Later, frame)
 
     node.arguments.forEach { it.value.contains(Regex("\\bN\\b")) shouldBe false }
   }
