@@ -1,13 +1,19 @@
 ---
 title: Transitions
 description: Move from one clip to the next with a dissolve, a wipe, a slide, a push, a fade through a colour or a crossfade of sound.
+playground:
+  sample: transitions
+  label: Dissolve, wipe, slide and push between two clips
 ---
 
 import { Aside } from '@astrojs/starlight/components'
+import PagePlayground from '../../../components/docs/PagePlayground.astro'
 import Snippet from '../../../components/Snippet.astro'
 
 A transition is how one clip gives way to the next. Without one the edit cuts. A `Transition` has a `kind`, a
 `duration`, an `easing` that paces the mix, and an `audio` curve for the sound.
+
+<PagePlayground {...frontmatter.playground} />
 
 There are two places to put one, both on a clip:
 

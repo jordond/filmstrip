@@ -91,13 +91,22 @@ internal fun Picture(
   clip: SamplePreset,
   edit: (MediaSource) -> Composition,
 ) {
+  Picture(filmstrip, listOf(clip)) { edit(it.single()) }
+}
+
+@Composable
+internal fun Picture(
+  filmstrip: Filmstrip,
+  clips: List<SamplePreset>,
+  edit: (List<MediaSource>) -> Composition,
+) {
   var attempt by remember { mutableIntStateOf(0) }
-  var source by remember { mutableStateOf<MediaSource?>(null) }
+  var sources by remember { mutableStateOf<List<MediaSource>?>(null) }
   var failure by remember { mutableStateOf<String?>(null) }
-  LaunchedEffect(clip, attempt) {
+  LaunchedEffect(clips, attempt) {
     failure = null
     try {
-      source = loadPreset(clip)
+      sources = clips.map { loadPreset(it) }
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (error: Throwable) {
@@ -114,10 +123,10 @@ internal fun Picture(
         .border(1.dp, Tokens.line),
     contentAlignment = Alignment.Center,
   ) {
-    val loaded = source
+    val loaded = sources
     when {
       loaded != null -> {
-        Playing(filmstrip, clip, edit(loaded))
+        Playing(filmstrip, edit(loaded))
       }
       failure != null -> {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,7 +135,11 @@ internal fun Picture(
         }
       }
       else -> {
-        Text("LOADING ${clip.file}", style = MaterialTheme.typography.labelMedium, color = Tokens.muted)
+        Text(
+          "LOADING ${clips.joinToString(" · ") { it.file }}",
+          style = MaterialTheme.typography.labelMedium,
+          color = Tokens.muted,
+        )
       }
     }
   }
@@ -135,14 +148,13 @@ internal fun Picture(
 @Composable
 private fun Playing(
   filmstrip: Filmstrip,
-  clip: SamplePreset,
   composition: Composition,
 ) {
   val player = rememberVideoPlayer(filmstrip, composition)
   val state by player.state.collectAsState()
   LaunchedEffect(player) {
     player.setVolume(0f)
-    player.setLoopRange(TimeRange.of(Duration.ZERO, clip.duration))
+    player.setLoopRange(TimeRange.from(Duration.ZERO))
     player.play()
   }
   Box(Modifier.fillMaxSize()) {

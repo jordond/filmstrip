@@ -31,6 +31,7 @@ fun main() {
         "filters" -> FiltersPlayground(filmstrip, copy)
         "overlays" -> OverlaysPlayground(filmstrip, logo, sheet, stickers::getValue, copy)
         "composed" -> ComposedPlayground(filmstrip, copy)
+        "transitions" -> TransitionsPlayground(filmstrip, copy)
         else -> Text("No sample called $sample", style = MaterialTheme.typography.bodyMedium, color = Tokens.red)
       }
     }
