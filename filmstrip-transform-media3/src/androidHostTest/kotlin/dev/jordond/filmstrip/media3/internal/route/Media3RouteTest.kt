@@ -63,16 +63,6 @@ class Media3RouteTest {
   }
 
   @Test
-  fun `a bare surface takes the route from its own floor`() {
-    val bare = PreviewTargetKind.BareSurface
-    media3RouteOf(27, RouteGrade.Sdr, bare, SURFACELESS) shouldBe Media3Route.Single
-    media3RouteOf(FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK - 1, RouteGrade.Sdr, bare, SURFACELESS) shouldBe
-      Media3Route.Single
-    media3RouteOf(FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK, RouteGrade.Sdr, bare, SURFACELESS) shouldBe Media3Route.TwoInput
-    media3RouteOf(36, RouteGrade.Sdr, bare, SURFACELESS) shouldBe Media3Route.TwoInput
-  }
-
-  @Test
   fun `a texture view is single at every level`() {
     for (level in levels) {
       for (grade in RouteGrade.entries) {
@@ -87,9 +77,6 @@ class Media3RouteTest {
       for (grade in RouteGrade.entries) {
         val export = media3RouteOf(level, grade, null, SURFACELESS)
         media3RouteOf(level, grade, PreviewTargetKind.SurfaceView, SURFACELESS) shouldBe export
-        if (level >= FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK) {
-          media3RouteOf(level, grade, PreviewTargetKind.BareSurface, SURFACELESS) shouldBe export
-        }
       }
     }
   }
@@ -98,12 +85,6 @@ class Media3RouteTest {
   fun `a texture view preview is single beside an export on the route`() {
     media3RouteOf(36, RouteGrade.Sdr, null, SURFACELESS) shouldBe Media3Route.TwoInput
     media3RouteOf(36, RouteGrade.Sdr, PreviewTargetKind.TextureView, SURFACELESS) shouldBe Media3Route.Single
-  }
-
-  @Test
-  fun `a bare surface at 28 is single beside an export on the route`() {
-    media3RouteOf(28, RouteGrade.KeptHlg, null, SURFACELESS) shouldBe Media3Route.TwoInput
-    media3RouteOf(28, RouteGrade.KeptHlg, PreviewTargetKind.BareSurface, SURFACELESS) shouldBe Media3Route.Single
   }
 
   @Test
@@ -150,9 +131,6 @@ class Media3RouteTest {
       MEDIA3_HDR_NEEDS_SURFACELESS_GL
     media3RouteLimit(36, RouteGrade.Sdr, PreviewTargetKind.TextureView, SURFACELESS) shouldBe
       MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
-    media3RouteLimit(28, RouteGrade.Sdr, PreviewTargetKind.BareSurface, SURFACELESS) shouldBe
-      MEDIA3_BARE_SURFACE_ONE_VIDEO_INPUT
-    media3RouteLimit(29, RouteGrade.Sdr, PreviewTargetKind.BareSurface, SURFACELESS) shouldBe null
   }
 }
 

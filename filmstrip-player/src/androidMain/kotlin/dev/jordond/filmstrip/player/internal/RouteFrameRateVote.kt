@@ -11,6 +11,7 @@ internal fun routeSurfaceFrameRateOf(
 
 internal class RouteFrameRateVote<S : Any>(
   private val surface: () -> S?,
+  private val onRoute: () -> Boolean,
   private val vote: (S, Float) -> Unit,
 ) {
   private var frameRate: FrameRate? = null
@@ -18,6 +19,8 @@ internal class RouteFrameRateVote<S : Any>(
   private var playing = false
 
   private var voted: Float? = null
+
+  private var votedOn: S? = null
 
   @Synchronized
   fun load(frameRate: FrameRate) {
@@ -38,11 +41,23 @@ internal class RouteFrameRateVote<S : Any>(
   }
 
   private fun refresh() {
+    if (!onRoute()) {
+      release()
+      return
+    }
     val target = surface() ?: return
     val rate = routeSurfaceFrameRateOf(frameRate, playing)
     if (rate == voted) return
     vote(target, rate)
     voted = rate
+    votedOn = target
+  }
+
+  private fun release() {
+    val target = votedOn ?: return
+    if (voted != NO_VOTE) vote(target, NO_VOTE)
+    voted = null
+    votedOn = null
   }
 }
 

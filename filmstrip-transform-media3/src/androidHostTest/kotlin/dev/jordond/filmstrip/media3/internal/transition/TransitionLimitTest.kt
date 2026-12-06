@@ -8,7 +8,6 @@ import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media3.internal.ForcedExportRoute
 import dev.jordond.filmstrip.media3.internal.Media3Driver
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
-import dev.jordond.filmstrip.media3.internal.route.MEDIA3_BARE_SURFACE_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_HDR_NEEDS_SURFACELESS_GL
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_PQ_ONE_VIDEO_INPUT
@@ -48,7 +47,6 @@ class TransitionLimitTest {
       MEDIA3_PQ_ONE_VIDEO_INPUT,
       MEDIA3_HDR_NEEDS_SURFACELESS_GL,
       MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT,
-      MEDIA3_BARE_SURFACE_ONE_VIDEO_INPUT,
     )
 
   @AfterTest
@@ -104,10 +102,14 @@ class TransitionLimitTest {
   }
 
   @Test
-  fun `two videos on a kept HDR grade are refused for the one video input`() {
-    HdrTransfer.entries.forEach { transfer ->
-      driver.transitionLimit(ask(TransitionShape.BetweenVideos, hdrTransfer = transfer)) shouldBe MEDIA3_ONE_VIDEO_INPUT
-      driver.transitionLimit(ask(TransitionShape.WithStill, hdrTransfer = transfer)) shouldBe MEDIA3_ONE_VIDEO_INPUT
+  fun `a clip partner on a kept HDR grade takes the limit of its grade`() {
+    clipShapes.forEach { shape ->
+      val hlg = ask(shape, hdrTransfer = HdrTransfer.Hlg)
+      val pq = ask(shape, hdrTransfer = HdrTransfer.Pq)
+      media3TransitionLimit(hlg, hlg.exportRouteLimit(LATEST, SURFACELESS), LATEST).shouldBeNull()
+      media3TransitionLimit(hlg, hlg.exportRouteLimit(LATEST) { false }, LATEST) shouldBe
+        MEDIA3_HDR_NEEDS_SURFACELESS_GL
+      media3TransitionLimit(pq, pq.exportRouteLimit(LATEST, SURFACELESS), LATEST) shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
     }
   }
 
@@ -116,14 +118,6 @@ class TransitionLimitTest {
     edged.forEach { kind ->
       driver.transitionLimit(ask(TransitionShape.WithColour, kind = kind)).shouldBeNull()
       driver.transitionLimit(ask(TransitionShape.WithColour, kind = kind, hdrTransfer = HdrTransfer.Hlg)).shouldBeNull()
-    }
-  }
-
-  @Test
-  fun `a wipe a slide and a push beside a clip keep the one video input`() {
-    edged.forEach { kind ->
-      driver.transitionLimit(ask(TransitionShape.BetweenVideos, kind = kind)) shouldBe MEDIA3_ONE_VIDEO_INPUT
-      driver.transitionLimit(ask(TransitionShape.WithStill, kind = kind)) shouldBe MEDIA3_ONE_VIDEO_INPUT
     }
   }
 

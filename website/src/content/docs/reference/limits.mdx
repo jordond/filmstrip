@@ -144,15 +144,15 @@ each frame. What differs is how the mix rounds, so a few limits are named.
   so a `Dissolve` into it is a dissolve between two clips.
 - Android mixes two clips from API 29, through media3's frame processor, which decodes both pictures of a window. A
   `Dissolve`, `Wipe`, `Slide` or `Push` between two clips, beside a still and beside a translucent solid works there,
-  in SDR, tone mapped from HDR to SDR and on a kept HLG grade. The rest is refused as `TransitionUnsupported`, and the
-  message names the reason:
+  in SDR, tone mapped from HDR to SDR and on a kept HLG grade. The rest is refused, an export as
+  `TransitionUnsupported` and a preview as `PlaybackError.UnsupportedFormat`, and the message names the reason:
   - Below API 28 media3 draws one video input per frame. On API 28 it pairs the second clip with its first frame at
     or after the other picture's time, so that clip skips frames, and the mix is refused there too.
   - A kept PQ grade, on every level, since the frame processor doesn't keep PQ.
   - A kept HLG grade on a device whose GL context can't run without a surface (no `EGL_KHR_surfaceless_context`, which
     includes the emulators). The frame processor drops to 8 bit there.
-  - A preview into a `TextureView` on every level, and into a bare `Surface` below API 29. The export of the same edit
-    still works, and a `SurfaceView` previews it.
+  - A preview into a `TextureView`, on every level. The export of the same edit still works, and a `SurfaceView`
+    previews it.
 
   A fade through a colour, a first clip's `transitionIn` and a last clip's `transitionOut` work on every level, graded
   or not, with a kept HDR grade too. A crossfade of an audio track works.

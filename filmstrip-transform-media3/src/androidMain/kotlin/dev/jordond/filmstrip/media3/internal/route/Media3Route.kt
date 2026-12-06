@@ -62,12 +62,6 @@ public enum class PreviewTargetKind {
   SurfaceView,
 
   /**
-   * A `Surface` handed over without a view.
-   */
-  @InternalFilmstripApi
-  BareSurface,
-
-  /**
    * A `TextureView`.
    */
   @InternalFilmstripApi
@@ -79,12 +73,6 @@ public enum class PreviewTargetKind {
  */
 @InternalFilmstripApi
 public val FRAME_PROCESSOR_MIN_SDK: Int = 28
-
-/**
- * The first API level where the frame processor route draws into a bare `Surface`.
- */
-@InternalFilmstripApi
-public val FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK: Int = 29
 
 /**
  * Picks the route for a plan on a device.

@@ -9,7 +9,9 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.Media3Span
+import dev.jordond.filmstrip.media3.internal.route.UPPER_LANE
 import dev.jordond.filmstrip.player.internal.Media3StillFrames
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -61,8 +63,19 @@ private fun flatPhoto(): Bitmap =
 
 private fun brokenReadback(): Media3Readback =
   Media3Readback(
-    span = Media3Span(Duration.ZERO, PHOTO_LENGTH, MediaItem.EMPTY, emptyList(), still = true),
+    span =
+      Media3Span(
+        start = Duration.ZERO,
+        end = PHOTO_LENGTH,
+        item = MediaItem.EMPTY,
+        effects = emptyList(),
+        still = true,
+        shown = emptyList(),
+        speed = steadySpeedSteps(1.0, Duration.ZERO),
+        lane = UPPER_LANE,
+      ),
     effects = listOf(BrokenEffect),
+    partner = null,
   )
 
 private object BrokenEffect : GlEffect {

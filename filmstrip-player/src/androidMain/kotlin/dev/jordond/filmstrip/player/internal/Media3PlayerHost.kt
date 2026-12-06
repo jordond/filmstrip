@@ -90,12 +90,8 @@ internal class Media3PlayerHost(
 
   val frameRateVote =
     RouteFrameRateVote(
-      {
-        surfaces.previewTarget
-          ?.routeHolder()
-          ?.surface
-          ?.takeIf { route == Media3Route.TwoInput }
-      },
+      { surfaces.previewTarget?.routeHolder()?.surface },
+      { route == Media3Route.TwoInput },
       ::voteSurfaceFrameRate,
     )
 

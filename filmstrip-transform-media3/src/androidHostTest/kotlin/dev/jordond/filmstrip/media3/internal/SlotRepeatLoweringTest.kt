@@ -262,6 +262,60 @@ class SlotRepeatLoweringTest {
     repeat.pin.shouldNotBeNull().atUs shouldBe null
   }
 
+  @Test
+  fun `a preview holds the slot it rests on and drops frames past it until let go`() {
+    val clip = resolvedClip(30, 1.seconds, speed = 0.5)
+    val preview =
+      resolvedTrack(
+        listOf(clip),
+        frameRate = FrameRate.of(30),
+      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+    val pin =
+      preview.composition.sequences
+        .first()
+        .editedMediaItems
+        .single()
+        .effects.videoEffects
+        .first()
+        .shouldBeInstanceOf<SlotRepeat>()
+        .pin
+        .shouldNotBeNull()
+
+    preview.holdSlot(outputSlotTime(2, FrameRate.of(30)))
+    pin.atUs shouldBe outputSlotTime(2, FrameRate.of(30)).inWholeMicroseconds
+    pin.dropsAhead shouldBe true
+    preview.holdSlot(null)
+    pin.atUs shouldBe null
+    pin.dropsAhead shouldBe false
+    preview.holdSlot(outputSlotTime(2, FrameRate.of(30)))
+    preview.pinSlot(outputSlotTime(1, FrameRate.of(30)))
+    pin.dropsAhead shouldBe false
+  }
+
+  @Test
+  fun `a preview tells the slot repeat which stream it queued`() {
+    val clip = resolvedClip(30, 1.seconds, speed = 0.5)
+    val preview =
+      resolvedTrack(
+        listOf(clip),
+        frameRate = FrameRate.of(30),
+      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+    val pin =
+      preview.composition.sequences
+        .first()
+        .editedMediaItems
+        .single()
+        .effects.videoEffects
+        .first()
+        .shouldBeInstanceOf<SlotRepeat>()
+        .pin
+        .shouldNotBeNull()
+
+    preview.streamQueued(3)
+
+    pin.stream shouldBe 3
+  }
+
   private companion object {
     const val STILLS = 40
     const val SLOT_MILLISECONDS = 33L

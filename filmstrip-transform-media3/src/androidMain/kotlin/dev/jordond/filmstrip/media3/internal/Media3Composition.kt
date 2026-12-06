@@ -196,7 +196,7 @@ internal fun ResolvedComposition.compositionVideoEffects(
   wrapper: EffectWrapper = UnwrappedEffects,
   route: Media3Route = Media3Route.Single,
 ): List<Effect> {
-  val through = listOfNotNull(throughFillPass())
+  val through = listOfNotNull(throughFillPass(route))
   val underAndFill =
     when (route) {
       Media3Route.Single -> underFillAndFill()

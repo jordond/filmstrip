@@ -41,16 +41,6 @@ public val MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT: String =
     "and cannot mix two pictures that both come from clips. Attach a SurfaceView to preview this composition."
 
 /**
- * The refusal for a preview drawn into a bare `Surface` of a plan that mixes two clips, below
- * [FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK].
- */
-@InternalFilmstripApi
-public val MEDIA3_BARE_SURFACE_ONE_VIDEO_INPUT: String =
-  "Media3's frame processor draws into a bare Surface from API $FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK, so a preview " +
-    "there draws one video input per frame and cannot mix two pictures that both come from clips. Attach a " +
-    "SurfaceView to preview this composition."
-
-/**
  * Names what keeps a plan off the frame processor route on a device, or null when the plan takes it.
  *
  * [media3RouteOf] picks the route from this, so a plan is on [Media3Route.Single] exactly when this names a limit.
@@ -80,9 +70,6 @@ public fun media3RouteLimit(
     }
     target == PreviewTargetKind.TextureView -> {
       MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
-    }
-    target == PreviewTargetKind.BareSurface && sdkInt < FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK -> {
-      MEDIA3_BARE_SURFACE_ONE_VIDEO_INPUT
     }
     else -> {
       null

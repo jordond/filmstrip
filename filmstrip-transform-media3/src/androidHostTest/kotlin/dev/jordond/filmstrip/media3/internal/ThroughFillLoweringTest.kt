@@ -64,6 +64,7 @@ import io.mockk.unmockkAll
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -239,6 +240,14 @@ class ThroughFillLoweringTest {
   }
 
   @Test
+  fun `a clip partner is left to the lanes on the frame processor route and fails the one video input route`() {
+    val plan = composition(clips = listOf(clip(transitionIn = edge(partner = TransitionPartner.Clip(0)))))
+    plan.compositionVideoEffects(route = Media3Route.TwoInput).shouldBeEmpty()
+    val single = { plan.compositionVideoEffects(route = Media3Route.Single) }
+    assertFailsWith<IllegalStateException>(block = single).message shouldContain "one video input"
+  }
+
+  @Test
   fun `a plan with no transition lowers no pass`() {
     composition(clips = listOf(clip())).compositionVideoEffects().shouldBeEmpty()
     composition(clips = listOf(barred())).compositionVideoEffects().size shouldBe 1
@@ -373,12 +382,13 @@ class ThroughFillLoweringTest {
   private fun edge(
     slots: LongRange = 0L..9L,
     color: ArgbColor = magenta,
+    partner: TransitionPartner = TransitionPartner.Colour(color),
   ) = ResolvedTransition(
     kind = TransitionKind.Dissolve,
     window = TimeRange.of(Duration.ZERO, 400.milliseconds),
     slots = slots,
     easing = Easing.Linear,
-    partner = TransitionPartner.Colour(color),
+    partner = partner,
   )
 
   private fun barred(

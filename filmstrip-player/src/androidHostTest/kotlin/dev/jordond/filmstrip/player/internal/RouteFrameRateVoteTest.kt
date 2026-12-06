@@ -56,11 +56,51 @@ class RouteFrameRateVoteTest {
     rig.sent shouldBe listOf("a" to 60f)
   }
 
+  @Test
+  fun `a route that leaves the frame processor clears its vote once and then leaves the surface alone`() {
+    val rig = VoteRig()
+    rig.vote.load(FrameRate.of(24))
+    rig.vote.playing(true)
+
+    rig.onRoute = false
+    rig.vote.load(FrameRate.of(24))
+    rig.vote.playing(false)
+    rig.vote.renew()
+
+    rig.sent shouldBe listOf("a" to 0f, "a" to 24f, "a" to 0f)
+  }
+
+  @Test
+  fun `a route that never voted leaves the surface alone off the frame processor`() {
+    val rig = VoteRig()
+    rig.onRoute = false
+
+    rig.vote.load(FrameRate.of(24))
+    rig.vote.playing(true)
+
+    rig.sent.shouldBeEmpty()
+  }
+
+  @Test
+  fun `a route back on the frame processor votes again`() {
+    val rig = VoteRig()
+    rig.vote.load(FrameRate.of(24))
+    rig.vote.playing(true)
+    rig.onRoute = false
+    rig.vote.load(FrameRate.of(24))
+
+    rig.onRoute = true
+    rig.vote.load(FrameRate.of(30))
+
+    rig.sent shouldBe listOf("a" to 0f, "a" to 24f, "a" to 0f, "a" to 30f)
+  }
+
   private class VoteRig(
     var surface: String? = "a",
+    var onRoute: Boolean = true,
   ) {
     val sent = mutableListOf<Pair<String, Float>>()
 
-    val vote = RouteFrameRateVote({ surface }) { target, rate -> sent += target to rate }
+    val vote = RouteFrameRateVote({ surface }, { onRoute }) { target, rate -> sent += target to rate }
   }
 }

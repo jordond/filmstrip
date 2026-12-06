@@ -68,9 +68,9 @@ public class Media3Span(
   public val item: MediaItem,
   public val effects: List<Effect>,
   public val still: Boolean,
-  public val shown: List<Pair<Duration, Duration>> = emptyList(),
-  public val speed: SpeedSteps = UNIT_SPEED_STEPS,
-  public val lane: Int = UPPER_LANE,
+  public val shown: List<Pair<Duration, Duration>>,
+  public val speed: SpeedSteps,
+  public val lane: Int,
 ) {
   /**
    * Whether this clip is on screen at [time].
@@ -299,7 +299,11 @@ public class Media3Preview internal constructor(
       if (lanes != null && draw?.mode != LaneDrawMode.Show && upper != null && lower != null) {
         val picture = LanePicture()
         val partner =
-          Media3Readback(lower, lower.readbackChain(listOf(LaneCapture(picture)), lower.restampOf(position, rate)))
+          Media3Readback(
+            lower,
+            lower.readbackChain(listOf(LaneCapture(picture)), lower.restampOf(position, rate)),
+            null,
+          )
         val mixed = listOf(LaneMix(picture, lanes, slot)) + compositionEffects
         Media3Readback(upper, upper.readbackChain(mixed, upper.restampOf(position, rate)), partner)
       } else {
@@ -307,7 +311,7 @@ public class Media3Preview internal constructor(
           (if (draw?.shownLane == LOWER_LANE) lower else upper)
             ?: stamped.firstOrNull { it.covers(position) }
             ?: stamped.last()
-        Media3Readback(span, span.readbackChain(compositionEffects, span.restampOf(position, rate)))
+        Media3Readback(span, span.readbackChain(compositionEffects, span.restampOf(position, rate)), null)
       }
     }
   }
@@ -381,7 +385,7 @@ public class Media3Preview internal constructor(
 public class Media3Readback(
   public val span: Media3Span,
   public val effects: List<Effect>,
-  public val partner: Media3Readback? = null,
+  public val partner: Media3Readback?,
 ) {
   /**
    * The composition time a frame a reader answers with at [framePositionMs] into the item is drawn at.

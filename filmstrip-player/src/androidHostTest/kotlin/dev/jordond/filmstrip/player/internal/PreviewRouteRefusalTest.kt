@@ -1,7 +1,5 @@
 package dev.jordond.filmstrip.player.internal
 
-import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK
-import dev.jordond.filmstrip.media3.internal.route.MEDIA3_BARE_SURFACE_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
@@ -24,14 +22,6 @@ class PreviewRouteRefusalTest {
       previewRouteRefusal(RouteGrade.Sdr, PreviewTargetKind.TextureView, mixesTwoClips = true, sdkInt = level) shouldBe
         MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
     }
-  }
-
-  @Test
-  fun `a bare surface preview of two clips mixing is refused below its floor and drawn from it`() {
-    val bare = PreviewTargetKind.BareSurface
-    previewRouteRefusal(RouteGrade.Sdr, bare, true, FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK - 1) shouldBe
-      MEDIA3_BARE_SURFACE_ONE_VIDEO_INPUT
-    previewRouteRefusal(RouteGrade.Sdr, bare, true, FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK).shouldBeNull()
   }
 
   @Test

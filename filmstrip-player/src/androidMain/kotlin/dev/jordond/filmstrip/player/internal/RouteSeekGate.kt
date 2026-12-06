@@ -41,6 +41,10 @@ internal class RouteSeekGate(
     synchronized(inFlight) { inFlight.addLast(InFlightFrame(contentTimeUs, showing)) }
   }
 
+  fun refused(count: Int) {
+    synchronized(inFlight) { repeat(minOf(count, inFlight.size)) { inFlight.removeLast() } }
+  }
+
   fun drawsWantedSeek(contentTimeUs: Long): Boolean {
     val stream =
       synchronized(inFlight) {
@@ -160,8 +164,9 @@ internal class GatedFrameProcessor(
         queuedStream = discontinuity
         onStream(discontinuity)
       }
+      frames.forEach { gate.queued(it.frame.contentTimeUs) }
       val accepted = processor.queue(frames)
-      if (accepted) frames.forEach { gate.queued(it.frame.contentTimeUs) }
+      if (!accepted) gate.refused(frames.size)
       return accepted
     }
     frames.forEach { dropped ->

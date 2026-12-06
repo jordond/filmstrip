@@ -25,7 +25,7 @@ internal interface PreviewTarget {
 
   val kind: PreviewTargetKind
 
-  fun routeHolder(): RouteSurfaceHolder?
+  fun routeHolder(): SurfaceHolder?
 
   fun applyTo(player: CompositionPlayer)
 
@@ -54,7 +54,7 @@ internal class SurfaceViewTarget(
 
   private val route by lazy { SurfaceViewRouteHolder(view, MAIN_HANDLER) }
 
-  override fun routeHolder(): RouteSurfaceHolder = route
+  override fun routeHolder(): SurfaceHolder = route
 
   override fun applyTo(player: CompositionPlayer) {
     player.setVideoSurfaceHolder(route)
@@ -133,7 +133,7 @@ internal class TextureViewTarget(
 
   override val kind: PreviewTargetKind get() = PreviewTargetKind.TextureView
 
-  override fun routeHolder(): RouteSurfaceHolder? = null
+  override fun routeHolder(): SurfaceHolder? = null
 
   private var standing: CompositionPlayer? = null
   private var surface: Surface? = null

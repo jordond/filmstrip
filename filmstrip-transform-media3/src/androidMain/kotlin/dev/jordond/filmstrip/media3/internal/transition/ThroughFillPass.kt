@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media3.internal.FullFramePass
 import dev.jordond.filmstrip.media3.internal.fill.fillComponents
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
@@ -125,7 +126,7 @@ internal data class ThroughFillPass(
   }
 }
 
-internal fun ResolvedComposition.throughFillPass(): ThroughFillPass? {
+internal fun ResolvedComposition.throughFillPass(route: Media3Route): ThroughFillPass? {
   val track = tracks.firstOrNull { it.content != TrackContent.Audio } ?: return null
   val edges =
     track.clips
@@ -136,8 +137,15 @@ internal fun ResolvedComposition.throughFillPass(): ThroughFillPass? {
         )
       }.filter { (edge, _) -> !edge.slots.isEmpty() }
       .mapNotNull { (edge, colourIsLater) ->
-        val partner = edge.partner as? TransitionPartner.Colour ?: return@mapNotNull null
-        ThroughFillEdge(edge.slots, edge.easing, partner.color, colourIsLater, edge.kind)
+        when (val partner = edge.partner) {
+          is TransitionPartner.Colour -> {
+            ThroughFillEdge(edge.slots, edge.easing, partner.color, colourIsLater, edge.kind)
+          }
+          is TransitionPartner.Clip -> {
+            check(route == Media3Route.TwoInput) { CLIP_PARTNER_ON_ONE_INPUT }
+            null
+          }
+        }
       }
   return if (edges.isEmpty()) null else ThroughFillPass(edges, output.frameRate, hdrTransfer)
 }
@@ -227,3 +235,6 @@ ${mixLines.joinToString("\n")}
     gl_FragColor = vec4(picked, 1.0);
   }
   """.trimIndent()
+
+private const val CLIP_PARTNER_ON_ONE_INPUT =
+  "A transition between two clips reached the one video input route, which its route limit refuses."

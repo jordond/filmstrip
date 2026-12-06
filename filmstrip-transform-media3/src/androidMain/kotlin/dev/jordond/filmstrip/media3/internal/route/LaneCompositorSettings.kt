@@ -24,7 +24,11 @@ import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import dev.jordond.filmstrip.transform.internal.wipeEdgePx
 import kotlin.time.Duration.Companion.microseconds
 
-internal const val UPPER_LANE = 0
+/**
+ * The video sequence a clip is laid on outside a transition, and the upper of the two inside one.
+ */
+@InternalFilmstripApi
+public const val UPPER_LANE: Int = 0
 
 internal const val LOWER_LANE = 1
 

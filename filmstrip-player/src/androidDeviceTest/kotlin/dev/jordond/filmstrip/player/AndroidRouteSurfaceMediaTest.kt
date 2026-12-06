@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
+import android.view.SurfaceHolder
 import android.view.View
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -30,11 +31,8 @@ import androidx.media3.transformer.Transformer
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
-import dev.jordond.filmstrip.player.internal.BareSurfaceRouteHolder
-import dev.jordond.filmstrip.player.internal.RouteSurfaceHolder
 import dev.jordond.filmstrip.player.internal.SurfaceViewTarget
 import dev.jordond.filmstrip.player.internal.previewProcessors
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -85,46 +83,14 @@ class AndroidRouteSurfaceMediaTest {
   }
 
   @Test
-  fun aBareSurfaceShowsTheFrameAtItsSizeThroughADestroyAndRecreateWhilePaused() {
-    assumeTrue(Build.VERSION.SDK_INT >= FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK)
-    val clip = boxClip()
-    val first = Reader()
-    val second = Reader()
-    val callbacks = HandlerThread("route-surface-test-holder").apply { start() }
-    try {
-      val holder = BareSurfaceRouteHolder(Handler(callbacks.looper))
-      holder.create(first.reader.surface, FRAME)
-      RoutePlayer(holder).use { rig ->
-        rig.show(clip)
-        val before = first.await { it.box.near(boxIn(FRAME)) }
-        before.box shouldBeNear boxIn(FRAME)
-        before.size shouldBe FRAME.text()
-
-        holder.destroy()
-        holder.create(second.reader.surface, FRAME)
-        val after = second.await { it.box.near(boxIn(FRAME)) }
-
-        after.box shouldBeNear boxIn(FRAME)
-        after.ground shouldBe before.ground
-        after.size shouldBe FRAME.text()
-        rig.errors.shouldBeEmpty()
-      }
-    } finally {
-      callbacks.quitSafely()
-      first.close()
-      second.close()
-    }
-  }
-
-  @Test
   fun aSurfaceViewOnTheRouteShowsTheCodesItsBufferHolds() {
-    assumeTrue(Build.VERSION.SDK_INT >= FRAME_PROCESSOR_BARE_SURFACE_MIN_SDK)
+    assumeTrue(Build.VERSION.SDK_INT >= READER_ROUTE_MIN_SDK)
     val clip = boxClip()
     val reader = Reader()
     val callbacks = HandlerThread("route-surface-test-codes").apply { start() }
     val buffer =
       try {
-        val holder = BareSurfaceRouteHolder(Handler(callbacks.looper))
+        val holder = ReaderSurfaceHolder(Handler(callbacks.looper))
         holder.create(reader.reader.surface, FRAME)
         RoutePlayer(holder).use { rig ->
           rig.show(clip)
@@ -154,7 +120,7 @@ class AndroidRouteSurfaceMediaTest {
   }
 
   private inner class RoutePlayer(
-    private val holder: RouteSurfaceHolder,
+    private val holder: SurfaceHolder,
   ) : AutoCloseable {
     private val thread = HandlerThread("route-surface-test-player").apply { start() }
     private val handler = Handler(thread.looper)
@@ -419,6 +385,7 @@ class AndroidRouteSurfaceMediaTest {
   private fun <T> onMain(block: () -> T): T = post(Handler(Looper.getMainLooper()), block)
 
   private companion object {
+    const val READER_ROUTE_MIN_SDK = 29
     val FRAME = Size(640, 360)
     const val BOX = 120
     const val GROUND = 100

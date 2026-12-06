@@ -190,6 +190,48 @@ class SlotRepeatTest {
   }
 
   @Test
+  fun `a held slot drops a frame past it and asks for the next`() {
+    val pin =
+      SlotPin().apply {
+        atUs = 33_333L
+        dropsAhead = true
+      }
+    val program = programOf(emptyMap(), pin = pin)
+    val askedBefore = rig.asked
+
+    program.queueInputFrame(GL, FRAME, 100_000L)
+
+    rig.outputs.shouldBeEmpty()
+    rig.processed shouldBe listOf(FRAME)
+    rig.asked shouldBe askedBefore + 1
+  }
+
+  @Test
+  fun `a held slot still hands on a frame before it`() {
+    val pin =
+      SlotPin().apply {
+        atUs = 100_000L
+        dropsAhead = true
+      }
+    val program = programOf(emptyMap(), pin = pin)
+
+    program.queueInputFrame(GL, FRAME, 33_333L)
+
+    rig.outputs shouldBe listOf(33_333L)
+    rig.processed.shouldBeEmpty()
+  }
+
+  @Test
+  fun `a pinned slot without a hold hands on a frame past it`() {
+    val pin = SlotPin().apply { atUs = 33_333L }
+    val program = programOf(emptyMap(), pin = pin)
+
+    program.queueInputFrame(GL, FRAME, 100_000L)
+
+    rig.outputs shouldBe listOf(100_000L)
+  }
+
+  @Test
   fun `the end of an item is passed on`() {
     val program = programOf(mapOf(0L to listOf(33_333L)))
 
@@ -231,6 +273,7 @@ class SlotRepeatTest {
     val processed = mutableListOf<GlTextureInfo>()
     var ended = 0
     var flushed = 0
+    var asked = 0
 
     val input =
       object : GlShaderProgram.InputListener {
@@ -240,6 +283,10 @@ class SlotRepeatTest {
 
         override fun onFlush() {
           flushed++
+        }
+
+        override fun onReadyToAcceptInputFrame() {
+          asked++
         }
       }
 

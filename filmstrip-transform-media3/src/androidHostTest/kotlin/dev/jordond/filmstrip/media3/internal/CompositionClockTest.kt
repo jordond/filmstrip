@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.Media3Span
+import dev.jordond.filmstrip.media3.internal.route.UPPER_LANE
 import dev.jordond.filmstrip.transform.internal.speedStepsOf
 import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
@@ -188,8 +189,10 @@ class CompositionClockTest {
         still = false,
         shown = shownUs.map { (position, written) -> written.microseconds to position.microseconds },
         speed = steadySpeedSteps(speed, 10.seconds),
+        lane = UPPER_LANE,
       ),
       effects = emptyList(),
+      partner = null,
     )
 
   private fun forwardedThrough(
