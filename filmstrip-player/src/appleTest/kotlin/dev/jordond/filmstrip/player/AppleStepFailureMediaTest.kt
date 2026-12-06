@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contract.withEngine
 import dev.jordond.filmstrip.player.internal.AvPlayerEngine
 import dev.jordond.filmstrip.player.internal.AvPreviewPlanner
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -94,8 +95,10 @@ class AppleStepFailureMediaTest {
 
         engine.platformLoads shouldBe 1
         awaitContract("the playhead to move on from $halted") { (recorder.playhead ?: Duration.ZERO) > halted }
-        recorder.lastState.status shouldBe PlaybackStatus.Ready
-        recorder.lastState.playWhenReady shouldBe true
+        withClue("states ${recorder.states.takeLast(8)}, events ${recorder.events.takeLast(8)}") {
+          recorder.lastState.status shouldBe PlaybackStatus.Ready
+          recorder.lastState.playWhenReady shouldBe true
+        }
       }
     }
 
