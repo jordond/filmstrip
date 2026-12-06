@@ -270,14 +270,26 @@ class BrowserTransitionPassMediaTest {
       ): Rgb {
         val us = render.slotUs(drawnAt)
         compositor.clip(clip)
-        compositor.draw(solidSample(solid), us, render.compositionOverlays, render.compositionPasses, other)
+        compositor.draw(
+          solidSample(solid),
+          us,
+          render.compositionOverlays,
+          render.compositionPasses,
+          render.compositionPassesOverOverlays,
+          other,
+        )
         return compositor.readFrame(render, us).at(MIDDLE, MIDDLE)
       }
 
       val outgoingAlone = read(leaving, first, edge.slots.first - 1)
       val incomingAlone = read(arriving, second, edge.slots.last + 1)
       val fillUs = render.slotUs(0)
-      compositor.drawFill(fillUs, render.compositionOverlays, render.compositionPasses)
+      compositor.drawFill(
+        fillUs,
+        render.compositionOverlays,
+        render.compositionPasses,
+        render.compositionPassesOverOverlays,
+      )
       val fill = compositor.readFrame(render, fillUs).at(MIDDLE, MIDDLE)
       val mixed = read(arriving, second, at, TransitionSide(leaving, solidSample(first)))
       val tailRead =
@@ -369,7 +381,13 @@ class BrowserTransitionPassMediaTest {
       ): Rgb {
         val us = render.slotUs(drawnAt)
         compositor.clip(rendered)
-        compositor.draw(solidSample(solid), us, render.compositionOverlays, render.compositionPasses)
+        compositor.draw(
+          solidSample(solid),
+          us,
+          render.compositionOverlays,
+          render.compositionPasses,
+          render.compositionPassesOverOverlays,
+        )
         return compositor.readFrame(render, us).at(x, MIDDLE)
       }
 
@@ -379,11 +397,22 @@ class BrowserTransitionPassMediaTest {
           val rect = it.placedOn(FIXED, PNG).rectOn(FIXED)
           val us = render.slotUs(at)
           compositor.clip(rendered)
-          compositor.draw(solidSample(solid), us, render.compositionOverlays, render.compositionPasses)
+          compositor.draw(
+            solidSample(solid),
+            us,
+            render.compositionOverlays,
+            render.compositionPasses,
+            render.compositionPassesOverOverlays,
+          )
           compositor.readFrame(render, us).at(rect.middleX, rect.middleY)
         }
       val fillUs = render.slotUs(pureSlot)
-      compositor.drawFill(fillUs, render.compositionOverlays, render.compositionPasses)
+      compositor.drawFill(
+        fillUs,
+        render.compositionOverlays,
+        render.compositionPasses,
+        render.compositionPassesOverOverlays,
+      )
       val fill = compositor.readFrame(render, fillUs).at(MIDDLE, MIDDLE)
       return Reads(
         mixed = read(at),

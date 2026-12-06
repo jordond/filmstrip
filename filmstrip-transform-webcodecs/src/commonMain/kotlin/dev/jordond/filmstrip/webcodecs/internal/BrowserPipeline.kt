@@ -174,7 +174,14 @@ internal class BrowserPipeline(
           null
         }
       val slotUs = render.slotUs(drawnSlot)
-      compositor.draw(chosen, slotUs, render.compositionOverlays, render.compositionPasses, render.compositionPassesOverOverlays, side)
+      compositor.draw(
+        chosen,
+        slotUs,
+        render.compositionOverlays,
+        render.compositionPasses,
+        render.compositionPassesOverOverlays,
+        side,
+      )
       if (edge != null && drawnSlot >= edge.slots.last) partner?.close()
 
       val outputUs = render.slotUs(clip.firstSlot + slot)
