@@ -31,13 +31,17 @@ internal class Media3HeldPin(
   }
 
   /**
-   * Pins the preview to [held], the slot [heldSlotOf] gave for a seek being handed to the player.
+   * Pins the preview to [held], the slot [heldSlotOf] gave for a seek being handed to the player, and hands the preview
+   * [resting], the slot [restingSlotOf] gave for it.
    *
    * @return Whether that moved the pin, so the seek has to be carried out even where the player already rests on the
    * sample.
    */
-  fun moveTo(held: Duration?): Boolean {
-    pinSlot(held)
+  fun moveTo(
+    held: Duration?,
+    resting: Duration?,
+  ): Boolean {
+    pinSlot(resting)
     val moved = held != slot
     slot = held
     return moved
@@ -76,7 +80,7 @@ internal class Media3HeldPin(
     scrubbing: Boolean,
   ) {
     target.playWhenReady = wanted
-    pin(heldSlotOf(start, media, wanted, scrubbing))
+    pin(restingSlotOf(start, wanted, scrubbing))
   }
 
   /**
@@ -96,9 +100,25 @@ internal class Media3HeldPin(
   }
 }
 
+internal fun restingSlotOf(
+  target: Duration,
+  playWanted: Boolean,
+  scrubbing: Boolean,
+): Duration? = target.takeIf { !playWanted || scrubbing }
+
 internal fun heldSlotOf(
   target: Duration,
   media: Duration,
   playWanted: Boolean,
   scrubbing: Boolean,
-): Duration? = target.takeIf { media != target && (!playWanted || scrubbing) }
+): Duration? = restingSlotOf(target, playWanted, scrubbing)?.takeIf { media != target }
+
+internal fun holdsLaterSlots(
+  slot: Duration,
+  rate: FrameRate?,
+  firstSlotOf: (Duration) -> Duration,
+): Boolean {
+  if (rate == null) return false
+  val next = outputSlotTime(outputSlotOf(slot, rate) + 1, rate)
+  return firstSlotOf(next) != next
+}

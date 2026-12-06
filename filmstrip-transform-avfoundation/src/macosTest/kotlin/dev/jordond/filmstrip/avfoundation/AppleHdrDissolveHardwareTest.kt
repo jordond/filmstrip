@@ -117,10 +117,10 @@ class AppleHdrDissolveHardwareTest {
         },
       )
 
-    driver.transitionLimit(ask(TransitionShape.BetweenVideos, hdr = true)) shouldBe KERNEL_LIMIT
-    driver.transitionLimit(ask(TransitionShape.BetweenVideos, hdr = false)).shouldBeNull()
-    driver.transitionLimit(ask(TransitionShape.WithStill, hdr = true)) shouldBe KERNEL_LIMIT
-    driver.transitionLimit(ask(TransitionShape.WithStill, hdr = false)).shouldBeNull()
+    driver.transitionLimit(ask(TransitionShape.BetweenVideos, hdrTransfer = HdrTransfer.Pq)) shouldBe KERNEL_LIMIT
+    driver.transitionLimit(ask(TransitionShape.BetweenVideos, hdrTransfer = null)).shouldBeNull()
+    driver.transitionLimit(ask(TransitionShape.WithStill, hdrTransfer = HdrTransfer.Pq)) shouldBe KERNEL_LIMIT
+    driver.transitionLimit(ask(TransitionShape.WithStill, hdrTransfer = null)).shouldBeNull()
     asked shouldBe 2
   }
 
@@ -371,9 +371,9 @@ class AppleHdrDissolveHardwareTest {
 
   private fun ask(
     shape: TransitionShape,
-    hdr: Boolean,
+    hdrTransfer: HdrTransfer?,
   ): TransitionAsk =
-    TransitionAsk(TransitionKind.Dissolve, shape, drawsPicture = true, overlapsSound = false, hdr = hdr)
+    TransitionAsk(TransitionKind.Dissolve, shape, drawsPicture = true, overlapsSound = false, hdrTransfer = hdrTransfer)
 
   private suspend fun resolvedOf(composition: Composition): ResolvedComposition =
     withContext(Dispatchers.Default) {

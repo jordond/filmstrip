@@ -1,0 +1,168 @@
+package dev.jordond.filmstrip.media3.internal.route
+
+import android.content.Context
+import android.opengl.GLES20
+import android.opengl.GLES30
+import androidx.media3.common.GlObjectsProvider
+import androidx.media3.common.GlTextureInfo
+import androidx.media3.common.VideoFrameProcessingException
+import androidx.media3.common.util.GlUtil
+import androidx.media3.common.util.Size
+import androidx.media3.effect.BaseGlShaderProgram
+import androidx.media3.effect.GlEffect
+import androidx.media3.effect.GlShaderProgram
+import androidx.media3.effect.LaneMixDrawer
+import androidx.media3.effect.PassthroughShaderProgram
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+internal class LanePicture {
+  @Volatile
+  var captured: Captured? = null
+
+  class Captured(
+    val pixels: ByteBuffer,
+    val width: Int,
+    val height: Int,
+    val hdr: Boolean,
+  )
+}
+
+internal class LaneCapture(
+  private val picture: LanePicture,
+) : GlEffect {
+  override fun toGlShaderProgram(
+    context: Context,
+    useHdr: Boolean,
+  ): GlShaderProgram = CaptureProgram(useHdr)
+
+  private inner class CaptureProgram(
+    private val hdr: Boolean,
+  ) : PassthroughShaderProgram() {
+    override fun queueInputFrame(
+      glObjectsProvider: GlObjectsProvider,
+      inputTexture: GlTextureInfo,
+      presentationTimeUs: Long,
+    ) {
+      try {
+        picture.captured = LanePicture.Captured(inputTexture.read(hdr), inputTexture.width, inputTexture.height, hdr)
+      } catch (failure: GlUtil.GlException) {
+        onError(failure)
+        return
+      }
+      super.queueInputFrame(glObjectsProvider, inputTexture, presentationTimeUs)
+    }
+  }
+}
+
+internal class LaneMix(
+  private val picture: LanePicture,
+  private val lanes: LaneCompositorSettings,
+  private val slot: Long,
+) : GlEffect {
+  override fun toGlShaderProgram(
+    context: Context,
+    useHdr: Boolean,
+  ): GlShaderProgram = MixProgram(useHdr)
+
+  private inner class MixProgram(
+    private val hdr: Boolean,
+  ) : BaseGlShaderProgram(hdr, 1) {
+    private val drawer = LaneMixDrawer(hdr)
+    private val lower = IntArray(1)
+
+    override fun configure(
+      inputWidth: Int,
+      inputHeight: Int,
+    ): Size = Size(inputWidth, inputHeight)
+
+    override fun drawFrame(
+      inputTexId: Int,
+      presentationTimeUs: Long,
+    ) {
+      val partner = picture.captured ?: throw VideoFrameProcessingException(NO_PARTNER)
+      if (partner.hdr != hdr) throw VideoFrameProcessingException(PARTNER_RANGE)
+      try {
+        drawer.draw(
+          inputTexId,
+          lowerTexture(partner),
+          lanes.drawAt(slot, partner.width, partner.height),
+          partner.width,
+          partner.height,
+        )
+      } catch (failure: GlUtil.GlException) {
+        throw VideoFrameProcessingException.from(failure)
+      }
+    }
+
+    override fun release() {
+      super.release()
+      drawer.release()
+      if (lower[0] != 0) {
+        try {
+          GlUtil.deleteTexture(lower[0])
+        } catch (failure: GlUtil.GlException) {
+          throw VideoFrameProcessingException.from(failure)
+        } finally {
+          lower[0] = 0
+        }
+      }
+    }
+
+    private fun lowerTexture(partner: LanePicture.Captured): Int {
+      if (lower[0] != 0) return lower[0]
+      GLES20.glGenTextures(1, lower, 0)
+      GlUtil.bindTexture(GLES20.GL_TEXTURE_2D, lower[0], GLES20.GL_NEAREST)
+      GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+      partner.pixels.position(0)
+      if (partner.hdr) {
+        GLES20.glTexImage2D(
+          GLES20.GL_TEXTURE_2D,
+          0,
+          GLES30.GL_RGBA16F,
+          partner.width,
+          partner.height,
+          0,
+          GLES20.GL_RGBA,
+          GLES30.GL_HALF_FLOAT,
+          partner.pixels,
+        )
+      } else {
+        GLES20.glTexImage2D(
+          GLES20.GL_TEXTURE_2D,
+          0,
+          GLES20.GL_RGBA,
+          partner.width,
+          partner.height,
+          0,
+          GLES20.GL_RGBA,
+          GLES20.GL_UNSIGNED_BYTE,
+          partner.pixels,
+        )
+      }
+      GlUtil.checkGlError()
+      return lower[0]
+    }
+  }
+}
+
+private fun GlTextureInfo.read(hdr: Boolean): ByteBuffer {
+  val bytes = width * height * RGBA * if (hdr) Short.SIZE_BYTES else Byte.SIZE_BYTES
+  val buffer = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder())
+  GlUtil.focusFramebufferUsingCurrentContext(fboId, width, height)
+  GLES20.glReadPixels(
+    0,
+    0,
+    width,
+    height,
+    GLES20.GL_RGBA,
+    if (hdr) GLES30.GL_HALF_FLOAT else GLES20.GL_UNSIGNED_BYTE,
+    buffer,
+  )
+  GlUtil.checkGlError()
+  return buffer
+}
+
+private const val RGBA = 4
+private const val NO_PARTNER = "The other lane of the transition was not drawn before this one."
+private const val PARTNER_RANGE = "The two lanes of the transition were drawn in different dynamic ranges."

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
+import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import dev.jordond.filmstrip.webcodecs.internal.browserTransitionLimit
@@ -18,15 +19,15 @@ class BrowserTransitionLimitTest {
     kind: TransitionKind,
     shape: TransitionShape,
     drawsPicture: Boolean = true,
-    hdr: Boolean = false,
-  ) = TransitionAsk(kind, shape, drawsPicture, overlapsSound = true, hdr = hdr)
+    hdrTransfer: HdrTransfer? = null,
+  ) = TransitionAsk(kind, shape, drawsPicture, overlapsSound = true, hdrTransfer = hdrTransfer)
 
   @Test
   fun aWipeASlideAndAPushAreDrawnOnEveryShapeAndGrade() {
     edged.forEach { kind ->
       TransitionShape.entries.forEach { shape ->
         browserTransitionLimit(ask(kind, shape)).shouldBeNull()
-        browserTransitionLimit(ask(kind, shape, hdr = true)).shouldBeNull()
+        browserTransitionLimit(ask(kind, shape, hdrTransfer = HdrTransfer.Pq)).shouldBeNull()
         browserTransitionLimit(ask(kind, shape, drawsPicture = false)).shouldBeNull()
       }
     }

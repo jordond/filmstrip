@@ -294,7 +294,7 @@ public class ExportPlanner(
         framing.naturalSize,
         framing.compositionInputSize,
       ).orElse { return refused(it) }
-    transitionAsksOf(timeline.tracks, edit, streams, ask, grade.hdrTransfer != null).forEach { placed ->
+    transitionAsksOf(timeline.tracks, edit, streams, ask, grade.hdrTransfer).forEach { placed ->
       transitionLimit(placed.ask)?.let {
         return refused(invalid(CompositionProblem.TransitionUnsupported, it, placed.trackIndex, placed.clipIndex))
       }

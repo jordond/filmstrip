@@ -31,8 +31,10 @@ import dev.jordond.filmstrip.installContext
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.media3ExportEngine
 import dev.jordond.filmstrip.motion.Easing
+import dev.jordond.filmstrip.player.internal.ForcedPreviewRoute
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.eightBitFrameAt
@@ -51,9 +53,18 @@ import kotlin.time.Duration.Companion.seconds
 internal fun contractContext(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
 internal fun contractFilmstrip(block: FilmstripBuilder.() -> Unit = {}): Filmstrip {
+  forcePreviewRouteFromArguments()
   Filmstrip.installContext(contractContext())
   return Filmstrip(block)
 }
+
+internal fun forcePreviewRouteFromArguments() {
+  if (ForcedPreviewRoute.route != null) return
+  val asked = InstrumentationRegistry.getArguments().getString(PREVIEW_ROUTE_ARGUMENT) ?: return
+  ForcedPreviewRoute.route = Media3Route.entries.single { it.name == asked }
+}
+
+internal const val PREVIEW_ROUTE_ARGUMENT = "previewRoute"
 
 internal fun androidFixtureClip(): MediaSource = androidFixture(CLIP_NAME)
 

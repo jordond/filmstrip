@@ -13,7 +13,7 @@ internal class HandedFrames(
 )
 
 internal class Media3FrameLog(
-  private val now: () -> Long,
+  val now: () -> Long,
 ) {
   @Volatile
   private var record: Record? = null
@@ -28,9 +28,12 @@ internal class Media3FrameLog(
     return synchronized(ended) { HandedFrames(ended.frames.toList(), ended.dropped) }
   }
 
-  fun handed(presentationTimeUs: Long) {
+  fun handed(
+    presentationTimeUs: Long,
+    atNanos: Long = now(),
+  ) {
     val running = record ?: return
-    val frame = HandedFrame(presentationTimeUs, now())
+    val frame = HandedFrame(presentationTimeUs, atNanos)
     synchronized(running) { running.frames += frame }
   }
 

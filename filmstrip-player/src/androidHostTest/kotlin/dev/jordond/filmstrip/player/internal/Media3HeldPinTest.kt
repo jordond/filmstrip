@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import android.os.Handler
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.AFTER_AT
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.ELSEWHERE_MS
@@ -276,6 +277,87 @@ class Media3HeldPinTest {
 
       verify(exactly = 1) { rig.player.seekTo(seekNudgeMs(FIRST_AT.inWholeMilliseconds)) }
       verify(exactly = 1) { rig.player.seekTo(FIRST_AT.inWholeMilliseconds) }
+    }
+
+  @Test
+  fun `a paused seek to the first slot of a hold hands the preview that slot to rest on and pins nothing`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false, restingMs = ELSEWHERE_MS)
+
+      rig.seeks.seek(FIRST_AT, SeekAccuracy.Exact, wrap = false) { }
+      runCurrent()
+
+      rig.pins.last() shouldBe FIRST_AT
+      rig.pin.slot shouldBe null
+    }
+
+  @Test
+  fun `a playing seek to the first slot of a hold hands the preview no slot to rest on`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = true, restingMs = ELSEWHERE_MS)
+
+      rig.seeks.seek(FIRST_AT, SeekAccuracy.Exact, wrap = false) { }
+      runCurrent()
+
+      rig.pins.last() shouldBe null
+    }
+
+  @Test
+  fun `only a player that rests on the frame it is sent to has a slot to rest on`() {
+    restingSlotOf(FIRST_AT, playWanted = false, scrubbing = false) shouldBe FIRST_AT
+    restingSlotOf(FIRST_AT, playWanted = true, scrubbing = true) shouldBe FIRST_AT
+    restingSlotOf(FIRST_AT, playWanted = true, scrubbing = false) shouldBe null
+  }
+
+  @Test
+  fun `a slot whose sample is shown on the next slot too holds later slots`() {
+    val rate = FrameRate.of(HeldPinRig.RATE)
+    val firstSlotOf = { slot: Duration -> if (slot in FIRST_AT..<AFTER_AT) FIRST_AT else slot }
+
+    holdsLaterSlots(FIRST_AT, rate, firstSlotOf) shouldBe true
+    holdsLaterSlots(HELD_AT, rate, firstSlotOf) shouldBe true
+    holdsLaterSlots(LATER_AT, rate, firstSlotOf) shouldBe false
+    holdsLaterSlots(FIRST_AT, null, firstSlotOf) shouldBe false
+  }
+
+  @Test
+  fun `a play from the first slot of a hold the preview drew alone replays that slot`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false, holdsLater = true)
+
+      rig.seeks.pause(FIRST_AT)
+      rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+      runCurrent()
+
+      rig.pins.last() shouldBe null
+      rig.playing shouldBe true
+      verify(exactly = 1) { rig.player.seekTo(FIRST_AT.inWholeMilliseconds) }
+    }
+
+  @Test
+  fun `a replay that rests through keeps the slot held until its seek is handed over`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false, holdsLater = true, restsThroughReplay = true)
+
+      rig.seeks.pause(FIRST_AT)
+      rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+      runCurrent()
+
+      rig.pins shouldBe listOf(FIRST_AT, null)
+      rig.playing shouldBe true
+    }
+
+  @Test
+  fun `a play from the first slot of a hold is not replayed where the preview drew its later slots`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false)
+
+      rig.seeks.pause(FIRST_AT)
+      rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+      runCurrent()
+
+      rig.playing shouldBe true
+      verify(exactly = 0) { rig.player.seekTo(any<Long>()) }
     }
 
   @Test

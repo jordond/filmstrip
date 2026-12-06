@@ -21,7 +21,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HLG_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
-import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_ONE_VIDEO_INPUT
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_PQ_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.assumeEncodesHdr
 import dev.jordond.filmstrip.test.tenBitFrameCodesAt
@@ -68,7 +68,7 @@ class AndroidHdrFadeExportMediaTest {
     runTest(timeout = TIMEOUT) { assertFades(HLG_CLIP, HdrTransfer.Hlg, FADE_THROUGH) }
 
   @Test
-  fun aDissolveBetweenTwoKeptHdrClipsIsStillRefusedForTheOneVideoInput() =
+  fun aDissolveBetweenTwoKeptPqClipsIsRefusedForTheFrameProcessorsGrade() =
     runTest(timeout = TIMEOUT) {
       probe.filmstrip.assumeEncodesHdr()
       val source = probe.fixture(HDR_CLIP)
@@ -82,7 +82,7 @@ class AndroidHdrFadeExportMediaTest {
 
       val refusal = verdict.reasons.single().shouldBeInstanceOf<FilmstripError.InvalidComposition>()
       refusal.problem shouldBe CompositionProblem.TransitionUnsupported
-      refusal.message shouldBe MEDIA3_ONE_VIDEO_INPUT
+      refusal.message shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
     }
 
   private suspend fun assertFades(

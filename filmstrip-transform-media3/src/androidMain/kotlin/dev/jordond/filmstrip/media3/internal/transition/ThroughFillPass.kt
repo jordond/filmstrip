@@ -135,9 +135,8 @@ internal fun ResolvedComposition.throughFillPass(): ThroughFillPass? {
           clip.transitionOut?.let { it to true },
         )
       }.filter { (edge, _) -> !edge.slots.isEmpty() }
-      .map { (edge, colourIsLater) ->
-        val partner = edge.partner
-        check(partner is TransitionPartner.Colour) { "A backend that draws a clip partner is not opted in yet." }
+      .mapNotNull { (edge, colourIsLater) ->
+        val partner = edge.partner as? TransitionPartner.Colour ?: return@mapNotNull null
         ThroughFillEdge(edge.slots, edge.easing, partner.color, colourIsLater, edge.kind)
       }
   return if (edges.isEmpty()) null else ThroughFillPass(edges, output.frameRate, hdrTransfer)

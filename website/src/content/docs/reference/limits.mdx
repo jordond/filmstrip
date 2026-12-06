@@ -142,11 +142,23 @@ each frame. What differs is how the mix rounds, so a few limits are named.
 - An ffmpeg preview slows inside a transition, to 20 to 50 frames a second at 1080p. The export is unaffected.
 - A composition effect under the fill beside a solid stops that solid folding into the colour. The solid stays a clip,
   so a `Dissolve` into it is a dissolve between two clips.
-- Android draws one video input per frame, so it can't mix two pictures that both come from clips. A `Dissolve`
-  between two clips is refused as `TransitionUnsupported`, and so is a fade to or from a solid clip, which is a
-  translucent solid, a solid with an effect of its own or any solid when the composition has a colour effect. A fade
-  through a colour, a first clip's `transitionIn` and a last clip's `transitionOut` work, graded or not, with a kept
-  HDR grade too. A crossfade of an audio track works.
+- Android mixes two clips from API 29, through media3's frame processor, which decodes both pictures of a window. A
+  `Dissolve`, `Wipe`, `Slide` or `Push` between two clips, beside a still and beside a translucent solid works there,
+  in SDR, tone mapped from HDR to SDR and on a kept HLG grade. The rest is refused as `TransitionUnsupported`, and the
+  message names the reason:
+  - Below API 28 media3 draws one video input per frame. On API 28 it pairs the second clip with its first frame at
+    or after the other picture's time, so that clip skips frames, and the mix is refused there too.
+  - A kept PQ grade, on every level, since the frame processor doesn't keep PQ.
+  - A kept HLG grade on a device whose GL context can't run without a surface (no `EGL_KHR_surfaceless_context`, which
+    includes the emulators). The frame processor drops to 8 bit there.
+  - A preview into a `TextureView` on every level, and into a bare `Surface` below API 29. The export of the same edit
+    still works, and a `SurfaceView` previews it.
+
+  A fade through a colour, a first clip's `transitionIn` and a last clip's `transitionOut` work on every level, graded
+  or not, with a kept HDR grade too. A crossfade of an audio track works.
+- The frame processor route costs a paused seek more than the single input one. On a Galaxy Z Fold7 the median and
+  95th percentile of 30 seeks are 81 and 113 ms at 1080p against 51 and 82, and 195 and 346 ms at 4K against 103 and
+  170. A play from rest reaches its first frame in 89 ms against 55.
 - A still image beside a clip dissolves on Apple. ffmpeg and the browser refuse it with the message they give for any
   still.
 - Apple draws two clips of a dissolve through a custom compositor. Frames outside the window can sit up to two codes
@@ -162,9 +174,9 @@ each frame. What differs is how the mix rounds, so a few limits are named.
   kept PQ or HLG grade, and between clips tone mapped from HDR to SDR. The browser draws every kind between clips and
   against a colour in SDR, between clips on a kept PQ or HLG grade, and between clips tone mapped from HDR to SDR. Apple
   draws every kind between clips, beside a solid and against a colour, in SDR and on a kept HDR grade, and between clips
-  tone mapped from HDR to SDR. Android draws the three against a colour only, in SDR, on a kept PQ or HLG grade and tone
-  mapped from HDR to SDR, where the HDR cases are proved on hardware only. Between two clips it is refused for the one
-  video input, and so is a still beside a clip.
+  tone mapped from HDR to SDR. Android draws the three against a colour in SDR, on a kept PQ or HLG grade and tone mapped
+  from HDR to SDR, and between clips or beside a still where it mixes two clips, as above. The HDR cases are proved on
+  hardware only.
 - ffmpeg keeps 4:2:0 output at one colour sample for every two by two pixels. A `Wipe` at an odd edge splits one colour
   sample, so the colour sits at most one pixel off the picture at the seam. A `Slide` or `Push` at an odd offset keeps
   the picture exact, and inside the moved side the colour sits one pixel off it.

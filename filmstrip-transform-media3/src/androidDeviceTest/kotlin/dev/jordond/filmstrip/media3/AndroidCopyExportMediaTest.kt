@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3
 
+import android.os.Build
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.geometry.Rotate
@@ -9,18 +10,29 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.ForcedExportRoute
+import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
+import org.junit.AssumptionViolatedException
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class AndroidCopyExportMediaTest : AndroidExportCase() {
+  @AfterTest
+  fun releaseTheRoute() {
+    ForcedExportRoute.route = null
+  }
+
   @Test
   fun carriesTheSourceRotationIntoTheOutputContainerWhenItReEncodes() =
     runTest(timeout = TIMEOUT) {
+      ForcedExportRoute.route = Media3Route.Single
       val source = rotatedFixture()
       val probed = probe.infoOf(source)
       val rotation = probed.video.shouldNotBeNull().rotationDegrees
@@ -96,6 +108,7 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
   @Test
   fun writesARotateEffectToTheContainerRatherThanTheFrames() =
     runTest(timeout = TIMEOUT) {
+      ForcedExportRoute.route = Media3Route.Single
       val source = probe.fixture(CLIP)
       val turned = composition(Clip(source, effects = listOf(Rotate(degrees = 90))))
 
@@ -109,6 +122,46 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
         (written.displaySize.height > written.displaySize.width) shouldBe true
       }
     }
+
+  @Test
+  fun theFrameProcessorRouteTurnsTheFramesOfARotatedSourceItReEncodes() =
+    runTest(timeout = TIMEOUT) {
+      needsTheFrameProcessorRoute()
+      ForcedExportRoute.route = Media3Route.TwoInput
+      val source = rotatedFixture()
+
+      val written = export(probe.plan(composition(source), ExportSpec(heightPx = 240))).video.shouldNotBeNull()
+
+      withClue("media3 left the turn in the container, coded ${written.codedSize}") {
+        written.rotationDegrees shouldBe 0
+      }
+      withClue("expected a portrait display, got ${written.displaySize}") {
+        (written.displaySize.height > written.displaySize.width) shouldBe true
+      }
+    }
+
+  @Test
+  fun theFrameProcessorRouteDrawsARotateEffectIntoTheFrames() =
+    runTest(timeout = TIMEOUT) {
+      needsTheFrameProcessorRoute()
+      ForcedExportRoute.route = Media3Route.TwoInput
+      val turned = composition(Clip(probe.fixture(CLIP), effects = listOf(Rotate(degrees = 90))))
+
+      val written = export(probe.plan(turned, ExportSpec())).video.shouldNotBeNull()
+
+      withClue("media3 left the turn in the container, coded ${written.codedSize}") {
+        written.rotationDegrees shouldBe 0
+      }
+      withClue("expected a portrait display, got ${written.displaySize}") {
+        (written.displaySize.height > written.displaySize.width) shouldBe true
+      }
+    }
+
+  private fun needsTheFrameProcessorRoute() {
+    if (Build.VERSION.SDK_INT < FRAME_PROCESSOR_MIN_SDK) {
+      throw AssumptionViolatedException("the frame processor route runs from API $FRAME_PROCESSOR_MIN_SDK")
+    }
+  }
 
   private suspend fun rotatedFixture(): MediaSource {
     val source = probe.fixture(CLIP_ROTATED)

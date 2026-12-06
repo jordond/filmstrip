@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.player.contract.EngineUnderTest
 import dev.jordond.filmstrip.player.contract.Interruption
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
+import dev.jordond.filmstrip.player.internal.platformDuration
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
 
@@ -14,12 +15,14 @@ internal class AndroidEngineUnderTest(
   planner: Media3PreviewPlanner = Media3PreviewPlanner(CONTRACT_COMPONENTS),
 ) : EngineUnderTest {
   override val engine: Media3PlayerEngine =
-    Media3PlayerEngine(
-      parent = scope,
-      context = contractContext(),
-      planner = planner,
-      config = PlayerConfig(),
-    )
+    forcePreviewRouteFromArguments().let {
+      Media3PlayerEngine(
+        parent = scope,
+        context = contractContext(),
+        planner = planner,
+        config = PlayerConfig(),
+      )
+    }
 
   override val platformLoads: Int get() = engine.platformLoads
 

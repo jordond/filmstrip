@@ -14,6 +14,7 @@ import androidx.core.graphics.createBitmap
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media3.internal.route.PreviewTargetKind
 import androidx.media3.common.util.Size as Media3Size
 
 @ExperimentalApi
@@ -22,13 +23,17 @@ internal interface PreviewTarget {
 
   val showsSdrOnly: Boolean
 
+  val kind: PreviewTargetKind
+
+  fun routeHolder(): RouteSurfaceHolder?
+
   fun applyTo(player: CompositionPlayer)
 
   fun clearFrom(player: CompositionPlayer)
 
   fun fixBuffer(size: Size)
 
-  fun listen(onChanged: (SurfaceChange) -> Unit)
+  fun listen(onChanged: (change: SurfaceChange, buffer: Size?) -> Unit)
 
   fun stopListening()
 
@@ -43,21 +48,27 @@ internal class SurfaceViewTarget(
 ) : PreviewTarget {
   override val showsSdrOnly: Boolean get() = false
 
+  override val kind: PreviewTargetKind get() = PreviewTargetKind.SurfaceView
+
   private var resizes: SurfaceHolder.Callback? = null
 
+  private val route by lazy { SurfaceViewRouteHolder(view, MAIN_HANDLER) }
+
+  override fun routeHolder(): RouteSurfaceHolder = route
+
   override fun applyTo(player: CompositionPlayer) {
-    player.setVideoSurfaceView(view)
+    player.setVideoSurfaceHolder(route)
   }
 
   override fun clearFrom(player: CompositionPlayer) {
-    player.clearVideoSurfaceView(view)
+    player.clearVideoSurfaceHolder(route)
   }
 
   override fun fixBuffer(size: Size) {
     view.holder.setFixedSize(size.width, size.height)
   }
 
-  override fun listen(onChanged: (SurfaceChange) -> Unit) {
+  override fun listen(onChanged: (change: SurfaceChange, buffer: Size?) -> Unit) {
     stopListening()
     val callback =
       object : SurfaceHolder.Callback {
@@ -69,11 +80,11 @@ internal class SurfaceViewTarget(
           width: Int,
           height: Int,
         ) {
-          onChanged(SurfaceChange.Handed)
+          onChanged(SurfaceChange.Handed, Size(width, height))
         }
 
         override fun surfaceDestroyed(holder: SurfaceHolder) {
-          onChanged(SurfaceChange.Lost)
+          onChanged(SurfaceChange.Lost, null)
         }
       }
     resizes = callback
@@ -120,6 +131,10 @@ internal class TextureViewTarget(
 ) : PreviewTarget {
   override val showsSdrOnly: Boolean get() = true
 
+  override val kind: PreviewTargetKind get() = PreviewTargetKind.TextureView
+
+  override fun routeHolder(): RouteSurfaceHolder? = null
+
   private var standing: CompositionPlayer? = null
   private var surface: Surface? = null
   private var outputSize: Size? = null
@@ -129,7 +144,7 @@ internal class TextureViewTarget(
   private var buffer: Size? = null
 
   @Volatile
-  private var onChanged: ((SurfaceChange) -> Unit)? = null
+  private var onChanged: ((SurfaceChange, Size?) -> Unit)? = null
 
   @Volatile
   private var following = false
@@ -142,7 +157,7 @@ internal class TextureViewTarget(
         height: Int,
       ) {
         take(texture, width, height)
-        onChanged?.invoke(SurfaceChange.Handed)
+        onChanged?.invoke(SurfaceChange.Handed, null)
       }
 
       override fun onSurfaceTextureSizeChanged(
@@ -156,7 +171,7 @@ internal class TextureViewTarget(
         } else {
           handler.post { outputSize = Size(width, height) }
         }
-        onChanged?.invoke(SurfaceChange.Shape)
+        onChanged?.invoke(SurfaceChange.Shape, null)
       }
 
       override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
@@ -165,7 +180,7 @@ internal class TextureViewTarget(
             drop()
             texture.release()
           }
-        if (posted) onChanged?.invoke(SurfaceChange.Lost)
+        if (posted) onChanged?.invoke(SurfaceChange.Lost, null)
         return !posted
       }
 
@@ -193,7 +208,7 @@ internal class TextureViewTarget(
     }
   }
 
-  override fun listen(onChanged: (SurfaceChange) -> Unit) {
+  override fun listen(onChanged: (change: SurfaceChange, buffer: Size?) -> Unit) {
     this.onChanged = onChanged
     following = true
     main.post {

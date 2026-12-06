@@ -21,11 +21,20 @@ import dev.jordond.filmstrip.media3.internal.SlotSwap
 import dev.jordond.filmstrip.media3.internal.UNIT_SPEED_STEPS
 import dev.jordond.filmstrip.media3.internal.UnwrappedEffects
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
+import dev.jordond.filmstrip.media3.internal.exportRoute
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.isGap
 import dev.jordond.filmstrip.media3.internal.kernelProcessors
 import dev.jordond.filmstrip.media3.internal.liveGainProcessors
 import dev.jordond.filmstrip.media3.internal.liveSlotFor
+import dev.jordond.filmstrip.media3.internal.route.LOWER_LANE
+import dev.jordond.filmstrip.media3.internal.route.LaneCapture
+import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
+import dev.jordond.filmstrip.media3.internal.route.LaneDrawMode
+import dev.jordond.filmstrip.media3.internal.route.LaneMix
+import dev.jordond.filmstrip.media3.internal.route.LanePicture
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.UPPER_LANE
 import dev.jordond.filmstrip.media3.internal.toMedia3
 import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -50,6 +59,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * @property shown Each frame the item writes, as how far into the span it is written paired with where it sits in the
  * item, in order. Empty when the item runs its own frames at its speed.
  * @property speed The speed steps the item plays through this span at, counted from where the item opens.
+ * @property lane The video sequence the clip is laid on, 0 unless a transition puts it on the second.
  */
 @InternalFilmstripApi
 public class Media3Span(
@@ -60,6 +70,7 @@ public class Media3Span(
   public val still: Boolean,
   public val shown: List<Pair<Duration, Duration>> = emptyList(),
   public val speed: SpeedSteps = UNIT_SPEED_STEPS,
+  public val lane: Int = UPPER_LANE,
 ) {
   /**
    * Whether this clip is on screen at [time].
@@ -93,7 +104,7 @@ public class Media3Span(
  * pipeline, which `CompositionPlayer.setComposition` does on every call.
  *
  * @property composition What the player is handed.
- * @property spans Where each clip of the video sequence sits, for reading a frame back.
+ * @property spans Where each clip of the video sequences sits, for reading a frame back.
  */
 @InternalFilmstripApi
 public class Media3Preview internal constructor(
@@ -103,6 +114,7 @@ public class Media3Preview internal constructor(
   resolved: ResolvedComposition,
   private var bounds: Media3ClipReads,
   private val slotPin: SlotPin,
+  private val route: Media3Route,
 ) {
   /**
    * The plan the standing graph draws, which a swap replaces.
@@ -124,20 +136,39 @@ public class Media3Preview internal constructor(
   public val videoSequences: Int = composition.sequences.count { it.carriesVideo }
 
   /**
+   * The clip on screen at [position], the one on the first lane inside a transition, or null where the timeline has a
+   * gap.
+   */
+  public fun spanAt(position: Duration): Media3Span? = spans.firstOrNull { it.covers(position) }
+
+  /**
    * The slot the sample shown at [position] is written on, which is [position] itself where the slot is the first that
    * shows its sample or where the timeline has nothing held there.
    *
    * media3 drops every decoded frame before a seek's position, so a paused seek into a later slot of a held sample has
-   * to go to this slot for the sample to be decoded at all.
+   * to go to this slot for the sample to be decoded at all. Inside a transition that is the earlier of the two clips'
+   * slots, since both lanes decode from it.
    */
-  public fun firstSlotOf(position: Duration): Duration {
-    val span = spanAt(position) ?: return position
-    if (span.shown.isEmpty()) return position
+  public fun firstSlotOf(position: Duration): Duration =
+    spans.filter { it.covers(position) }.minOfOrNull { it.firstSlotOf(position) } ?: position
+
+  private fun Media3Span.firstSlotOf(position: Duration): Duration {
+    if (shown.isEmpty()) return position
     val rate = resolved.output.frameRate
-    val offset = position - span.start + (rate.period / SLOT_SHARE)
-    val found = span.shown.binarySearch { (written, _) -> written.compareTo(offset) }
+    val offset = position - start + (rate.period / SLOT_SHARE)
+    val found = shown.binarySearch { (written, _) -> written.compareTo(offset) }
     val index = if (found >= 0) found else (-found - 2).coerceAtLeast(0)
-    return minOf(position, span.start + span.shown[index].first)
+    return minOf(position, start + shown[index].first)
+  }
+
+  /**
+   * Hears that frames of the stream numbered [stream] are about to be drawn, so a slot repeat lets go of the frames of
+   * the stream before it only through the flush that ends that stream.
+   *
+   * The number is the discontinuity number media3 stamps on each frame of a stream.
+   */
+  public fun streamQueued(stream: Int) {
+    slotPin.stream = stream
   }
 
   /**
@@ -147,6 +178,7 @@ public class Media3Preview internal constructor(
    * A held slot is drawn at its own time whatever replays the frame, so a redraw of a paused repeat draws the repeat.
    */
   public fun pinSlot(position: Duration?) {
+    slotPin.dropsAhead = false
     slotPin.atUs =
       position
         ?.let { outputSlotTime(outputSlotOf(it, resolved.output.frameRate), resolved.output.frameRate) }
@@ -155,9 +187,19 @@ public class Media3Preview internal constructor(
   }
 
   /**
-   * The clip on screen at [position], or null where the timeline has a gap.
+   * Holds the slot [position] lands on while the player rests there, the first slot of a held sample included, or lets
+   * go where [position] is null.
+   *
+   * A frame drawn while the slot is held hands on that slot alone, so a paused seek to the first slot of a held sample
+   * draws that slot and none of the later ones, and a frame decoded ahead of the slot is not drawn at all.
    */
-  public fun spanAt(position: Duration): Media3Span? = spans.firstOrNull { it.covers(position) }
+  public fun holdSlot(position: Duration?) {
+    slotPin.dropsAhead = position != null
+    slotPin.atUs =
+      position
+        ?.let { outputSlotTime(outputSlotOf(it, resolved.output.frameRate), resolved.output.frameRate) }
+        ?.inWholeMicroseconds
+  }
 
   /**
    * What a frame reader runs to draw [position], lowered fresh for this request.
@@ -196,6 +238,10 @@ public class Media3Preview internal constructor(
    * A position inside a gap is handed the transparent still the export lays there, under the
    * composition's chain, so it draws the fill with the composition's effects and overlays over it.
    *
+   * A position inside a transition between two clips is handed the clip on the first lane with the other as its
+   * [Media3Readback.partner]. The partner is drawn through its own chain first, and the clip's chain mixes it in the
+   * way the compositor does before the composition's chain runs.
+   *
    * @param positions The composition times to draw.
    * @param revision What this edit's frames are decided by, from `effectsRevision`.
    * @return one request per entry in [positions], or null where the timeline draws nothing at all.
@@ -207,7 +253,14 @@ public class Media3Preview internal constructor(
   ): List<Media3Readback>? {
     val fresh =
       try {
-        resolved.toMedia3(UnwrappedEffects, bounds, ownsAudioSpeed = false, exactLengths = false, drawsFrames = true)
+        resolved.toMedia3(
+          UnwrappedEffects,
+          bounds,
+          ownsAudioSpeed = false,
+          exactLengths = false,
+          drawsFrames = true,
+          route = route,
+        )
       } catch (refused: Media3LoweringFailure) {
         return null
       }
@@ -216,6 +269,7 @@ public class Media3Preview internal constructor(
     if (laid.isEmpty()) return null
 
     val compositionEffects = fresh.effects.videoEffects
+    val lanes = fresh.videoCompositorSettings as? LaneCompositorSettings
     val stamped =
       laid.map { span ->
         Media3Span(
@@ -230,13 +284,31 @@ public class Media3Preview internal constructor(
           still = span.still,
           shown = span.shown,
           speed = span.speed,
+          lane = span.lane,
         )
       }
 
     val rate = resolved.output.frameRate
     return positions.map { position ->
-      val span = stamped[laid.indexOfFirst { it.covers(position) }.takeIf { it >= 0 } ?: laid.lastIndex]
-      Media3Readback(span, span.readbackChain(compositionEffects, span.restampOf(position, rate)))
+      val slot = outputSlotOf(position, rate)
+      val draw = lanes?.drawAt(slot, 1, 1)
+
+      fun onLane(lane: Int): Media3Span? = stamped.firstOrNull { it.lane == lane && it.covers(position) }
+      val upper = onLane(UPPER_LANE)
+      val lower = onLane(LOWER_LANE)
+      if (lanes != null && draw?.mode != LaneDrawMode.Show && upper != null && lower != null) {
+        val picture = LanePicture()
+        val partner =
+          Media3Readback(lower, lower.readbackChain(listOf(LaneCapture(picture)), lower.restampOf(position, rate)))
+        val mixed = listOf(LaneMix(picture, lanes, slot)) + compositionEffects
+        Media3Readback(upper, upper.readbackChain(mixed, upper.restampOf(position, rate)), partner)
+      } else {
+        val span =
+          (if (draw?.shownLane == LOWER_LANE) lower else upper)
+            ?: stamped.firstOrNull { it.covers(position) }
+            ?: stamped.last()
+        Media3Readback(span, span.readbackChain(compositionEffects, span.restampOf(position, rate)))
+      }
     }
   }
 
@@ -272,6 +344,7 @@ public class Media3Preview internal constructor(
           writesEverySlot = true,
           slotPin = slotPin,
           drawsFrames = true,
+          route = route,
         )
       } catch (refused: Media3LoweringFailure) {
         return false
@@ -301,11 +374,14 @@ public class Media3Preview internal constructor(
  * @property span Where the clip sits on the composition's timeline.
  * @property effects The clip's own chain and the composition's, in the order a frame goes through
  *   them, on the composition's clock.
+ * @property partner The clip on the other lane inside a transition, which a reader draws first, through its own chain
+ * alone, for [effects] to mix in. Null outside a transition.
  */
 @InternalFilmstripApi
 public class Media3Readback(
   public val span: Media3Span,
   public val effects: List<Effect>,
+  public val partner: Media3Readback? = null,
 ) {
   /**
    * The composition time a frame a reader answers with at [framePositionMs] into the item is drawn at.
@@ -349,10 +425,15 @@ private fun Media3Span.restampOf(
  *
  * @param bounds The samples each clip decodes, read off its container by `readClips`, the same ones an export of
  * this plan lays its items by.
+ * @param route The route the preview draws through, which places the fill and the signal pass the way an export on
+ * that route does. Defaults to the route an export of this plan takes on this device.
  * @throws Media3LoweringFailure when a source cannot be lowered.
  */
 @InternalFilmstripApi
-public fun ResolvedComposition.toMedia3Preview(bounds: Media3ClipReads): Media3Preview {
+public fun ResolvedComposition.toMedia3Preview(
+  bounds: Media3ClipReads,
+  route: Media3Route = exportRoute,
+): Media3Preview {
   val slots = mutableListOf<LiveSlot>()
   val slotPin = SlotPin()
   val composition =
@@ -365,15 +446,20 @@ public fun ResolvedComposition.toMedia3Preview(bounds: Media3ClipReads): Media3P
       writesEverySlot = true,
       slotPin = slotPin,
       drawsFrames = true,
+      route = route,
     )
-  return Media3Preview(composition, composition.videoSpans(), slots, this, bounds, slotPin)
+  return Media3Preview(composition, composition.videoSpans(), slots, this, bounds, slotPin, route)
 }
 
-private fun Composition.videoSpans(withGaps: Boolean = false): List<Media3Span> {
-  val sequence = sequences.firstOrNull { it.carriesVideo } ?: return emptyList()
+private fun Composition.videoSpans(withGaps: Boolean = false): List<Media3Span> =
+  sequences.filter { it.carriesVideo }.flatMapIndexed { lane, sequence -> sequence.videoSpans(lane, withGaps) }
 
+private fun EditedMediaItemSequence.videoSpans(
+  lane: Int,
+  withGaps: Boolean,
+): List<Media3Span> {
   var at = 0L
-  return sequence.editedMediaItems.mapNotNull { item ->
+  return editedMediaItems.mapNotNull { item ->
     val start = at
     at += item.presentationDurationUs
     val local = item.mediaItem.localConfiguration
@@ -388,6 +474,7 @@ private fun Composition.videoSpans(withGaps: Boolean = false): List<Media3Span> 
         still = local.imageDurationMs != C.TIME_UNSET,
         shown = (item.speedProvider as? SlotPace)?.shown.orEmpty(),
         speed = (item.speedProvider as? ClipPace)?.steps ?: UNIT_SPEED_STEPS,
+        lane = lane,
       )
     }
   }

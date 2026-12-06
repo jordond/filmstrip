@@ -29,9 +29,8 @@ internal suspend fun HeldRig.shouldHavePlayedOn(
   val pictures = played.pictures
   val hold = holdOf(from)
   val window = hold.first..reported
-  val redrawUnseen =
-    played.opensOnStanding &&
-      hold.any { slot -> compareFrames(cachedExport(slot), played.standing).psnrDb >= MIN_PSNR_DB }
+  val handedSlots =
+    played.handed.frames.map { outputSlotOf(it.presentationTimeUs.microseconds, FrameRate.of(FIXTURE_FRAME_RATE)) }
   val matched = pictures.map { picture -> window.maxBy { slot -> compareFrames(cachedExport(slot), picture).psnrDb } }
   val timeline = played.timeline(matched)
   withClue(timeline) {
@@ -49,9 +48,9 @@ internal suspend fun HeldRig.shouldHavePlayedOn(
   val run =
     if (seekLanding && matched.size > 1 && matched[0] == from && matched[1] < from) matched.drop(1) else matched
   withClue("$timeline. The slots drawn after the play, in order, were $matched") {
-    withClue("the first is no slot of the hold $hold, the hold's own redraw showing as the picture before") {
-      val opening = if (redrawUnseen) hold.first..hold.last + 1 else hold
-      (run.first() in opening).shouldBeTrue()
+    withClue("media3 handed no frame after the play") { handedSlots.isNotEmpty().shouldBeTrue() }
+    withClue("the first frame media3 handed after the play is no slot of the hold $hold") {
+      (handedSlots.first() in hold.first.toLong()..hold.last.toLong()).shouldBeTrue()
     }
     run.zipWithNext().all { (before, after) -> after >= before }.shouldBeTrue()
     run.last() shouldBe reported

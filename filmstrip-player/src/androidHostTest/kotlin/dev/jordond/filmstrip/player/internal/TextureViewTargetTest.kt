@@ -40,7 +40,7 @@ class TextureViewTargetTest {
 
   @Test
   fun `a texture already there is taken up with a surface of its own`() {
-    target.listen {}
+    target.listen { _, _ -> }
 
     made shouldBe 1
     verify(exactly = 0) { texture.setDefaultBufferSize(any(), any()) }
@@ -50,7 +50,7 @@ class TextureViewTargetTest {
   fun `a texture that arrives later is taken up then and reported as an output handed to the player`() {
     available = null
     val changes = mutableListOf<SurfaceChange>()
-    target.listen { changes += it }
+    target.listen { change, _ -> changes += change }
     made shouldBe 0
 
     available = texture
@@ -62,7 +62,7 @@ class TextureViewTargetTest {
 
   @Test
   fun `the buffer is fixed to the rendered frame and not to the view`() {
-    target.listen {}
+    target.listen { _, _ -> }
 
     target.fixBuffer(FRAME)
 
@@ -72,7 +72,7 @@ class TextureViewTargetTest {
   @Test
   fun `a view laid out again has its fixed buffer fixed again and the player hears of no new output`() {
     val changes = mutableListOf<SurfaceChange>()
-    target.listen { changes += it }
+    target.listen { change, _ -> changes += change }
     target.fixBuffer(FRAME)
 
     listener.captured.onSurfaceTextureSizeChanged(texture, TALL.width, TALL.height)
@@ -84,7 +84,7 @@ class TextureViewTargetTest {
   @Test
   fun `a buffer fixed before the texture exists is fixed as it arrives`() {
     available = null
-    target.listen {}
+    target.listen { _, _ -> }
     target.fixBuffer(FRAME)
 
     available = texture
@@ -95,7 +95,7 @@ class TextureViewTargetTest {
 
   @Test
   fun `a destroyed texture is released after the surface over it and not by the view`() {
-    target.listen {}
+    target.listen { _, _ -> }
 
     val viewReleases = listener.captured.onSurfaceTextureDestroyed(texture)
 
@@ -110,7 +110,7 @@ class TextureViewTargetTest {
   fun `a texture destroyed after the player's thread has gone is left to the view`() {
     val gone = mockk<Handler>().also { every { it.post(any()) } returns false }
     val orphan = TextureViewTarget(view, gone, inline()) { surface }
-    orphan.listen {}
+    orphan.listen { _, _ -> }
 
     listener.captured.onSurfaceTextureDestroyed(texture).shouldBeTrue()
     verify(exactly = 0) { texture.release() }
@@ -118,7 +118,7 @@ class TextureViewTargetTest {
 
   @Test
   fun `letting go releases the surface and gives the view its listener back`() {
-    target.listen {}
+    target.listen { _, _ -> }
 
     target.stopListening()
 
@@ -130,7 +130,7 @@ class TextureViewTargetTest {
   @Test
   fun `a texture that arrives after letting go is not taken up`() {
     available = null
-    target.listen {}
+    target.listen { _, _ -> }
     val textures = listener.captured
     target.stopListening()
 

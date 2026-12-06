@@ -27,7 +27,9 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
+import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
@@ -119,26 +121,33 @@ class Media3PreviewMediaTest {
 
   @Test
   fun aColorParameterReachesTheStandingChainWithoutItBeingRebuilt() {
-    val preview = composition(compositionEffects = listOf(brightness(DIM))).toMedia3Preview(Media3ClipReads.None)
-    val live = preview.compositionEffects.filterIsInstance<RgbMatrix>().single()
-    live.gain() shouldBe (DIM plusOrMinus TOLERANCE)
+    Media3Route.entries.forEach { route ->
+      val preview =
+        composition(compositionEffects = listOf(brightness(DIM))).toMedia3Preview(Media3ClipReads.None, route)
+      val live = preview.liveMatrix()
+      live.gain() shouldBe (DIM plusOrMinus TOLERANCE)
 
-    preview.updateParameters(
-      composition(compositionEffects = listOf(brightness(BRIGHT))),
-      Media3ClipReads.None,
-    ) shouldBe
-      true
+      preview.updateParameters(
+        composition(compositionEffects = listOf(brightness(BRIGHT))),
+        Media3ClipReads.None,
+      ) shouldBe
+        true
 
-    live.gain() shouldBe (BRIGHT plusOrMinus TOLERANCE)
-    preview.compositionEffects.filterIsInstance<RgbMatrix>().single() shouldBe live
+      live.gain() shouldBe (BRIGHT plusOrMinus TOLERANCE)
+      preview.liveMatrix() shouldBe live
+    }
   }
 
   @Test
   fun aMatrixThatWouldStillBeANoOpKeepsItsPositionInTheChain() {
-    val preview = composition(compositionEffects = listOf(brightness(1f))).toMedia3Preview(Media3ClipReads.None)
-    val live = preview.compositionEffects.filterIsInstance<RgbMatrix>().single()
+    Media3Route.entries.forEach { route ->
+      val preview =
+        composition(
+          compositionEffects = listOf(brightness(1f)),
+        ).toMedia3Preview(Media3ClipReads.None, route)
 
-    live.isNoOp(FRAME.width, FRAME.height) shouldBe false
+      preview.liveMatrix().isNoOp(FRAME.width, FRAME.height) shouldBe false
+    }
   }
 
   @Test
@@ -154,12 +163,14 @@ class Media3PreviewMediaTest {
 
   @Test
   fun aFillColorIsRefusedSinceThePassThatPaintsItIsBuiltOnce() {
-    val preview = composition(fill = Fill.Solid(RED), trackStart = LEAD).toMedia3Preview(Media3ClipReads.None)
+    Media3Route.entries.forEach { route ->
+      val preview = composition(fill = Fill.Solid(RED), trackStart = LEAD).toMedia3Preview(Media3ClipReads.None, route)
 
-    preview.updateParameters(composition(fill = Fill.Solid(RED), trackStart = LEAD), Media3ClipReads.None) shouldBe
-      true
-    preview.updateParameters(composition(fill = Fill.Solid(BLUE), trackStart = LEAD), Media3ClipReads.None) shouldBe
-      false
+      preview.updateParameters(composition(fill = Fill.Solid(RED), trackStart = LEAD), Media3ClipReads.None) shouldBe
+        true
+      preview.updateParameters(composition(fill = Fill.Solid(BLUE), trackStart = LEAD), Media3ClipReads.None) shouldBe
+        false
+    }
   }
 
   @Test
@@ -196,6 +207,13 @@ class Media3PreviewMediaTest {
 
     preview.updateParameters(composition(compositionEffects = listOf(opaque())), Media3ClipReads.None) shouldBe false
   }
+
+  private fun Media3Preview.liveMatrix(): RgbMatrix =
+    (
+      composition.sequences.flatMap { sequence -> sequence.editedMediaItems.flatMap { it.effects.videoEffects } } +
+        compositionEffects
+    ).filterIsInstance<RgbMatrix>()
+      .single()
 
   private fun RgbMatrix.gain(): Float = getMatrix(0L, false)[0]
 

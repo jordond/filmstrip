@@ -8,7 +8,6 @@ import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
-import androidx.media3.transformer.durationAfterEffectsUs
 import com.google.common.collect.ImmutableList
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.ClipSpeed
@@ -60,7 +59,7 @@ class ClipAudioSpeedTest {
           .setEffects(Effects(clipAudioSpeed(LEAD, steady(speed), length), emptyList()))
           .build()
 
-      item.durationAfterEffectsUs((LEAD + TRIM).inWholeMicroseconds) shouldBe length.inWholeMicroseconds
+      item.audioDurationAfterEffectsUs((LEAD + TRIM).inWholeMicroseconds) shouldBe length.inWholeMicroseconds
     }
   }
 
@@ -112,7 +111,8 @@ class ClipAudioSpeedTest {
       .setRemoveVideo(true)
       .setEffects(Effects(processors, emptyList()))
       .build()
-      .durationAfterEffectsUs((LEAD + RAMP_LENGTH).inWholeMicroseconds) shouldBe steps.outputLength.inWholeMicroseconds
+      .audioDurationAfterEffectsUs((LEAD + RAMP_LENGTH).inWholeMicroseconds) shouldBe
+      steps.outputLength.inWholeMicroseconds
   }
 
   @Test

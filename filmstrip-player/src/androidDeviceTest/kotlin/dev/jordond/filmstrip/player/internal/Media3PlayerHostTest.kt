@@ -6,6 +6,10 @@ import android.os.Looper
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contractContext
@@ -39,7 +43,17 @@ class Media3PlayerHostTest {
       rig.host.start { }
       val standing = rig.host.player
 
-      val kept = rig.onThread { rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR) }
+      val kept =
+        rig.onThread {
+          rig.host.playerFor(
+            false,
+            Composition.HDR_MODE_KEEP_HDR,
+            Media3Route.Single,
+            RouteGrade.Sdr,
+            FRAME,
+            RATE,
+          )
+        }
 
       kept shouldBeSameInstanceAs standing
       rig.built.size shouldBe 1
@@ -54,12 +68,18 @@ class Media3PlayerHostTest {
       rig.host.start { }
       val standing = rig.host.player
 
-      val rebuilt = rig.onThread { rig.host.playerFor(true, Composition.HDR_MODE_KEEP_HDR) }
+      val rebuilt =
+        rig.onThread {
+          rig.host.playerFor(true, Composition.HDR_MODE_KEEP_HDR, Media3Route.Single, RouteGrade.Sdr, FRAME, RATE)
+        }
 
       rig.released.single() shouldBeSameInstanceAs standing
       rig.built.last() shouldBeSameInstanceAs rebuilt
       rig.host.player shouldBeSameInstanceAs rebuilt
-      rig.onThread { rig.host.playerFor(true, Composition.HDR_MODE_KEEP_HDR) } shouldBeSameInstanceAs rebuilt
+      rig.onThread {
+        rig.host.playerFor(true, Composition.HDR_MODE_KEEP_HDR, Media3Route.Single, RouteGrade.Sdr, FRAME, RATE)
+      } shouldBeSameInstanceAs
+        rebuilt
       rig.onThread { rig.host.release() }
     }
 
@@ -71,16 +91,119 @@ class Media3PlayerHostTest {
       val standing = rig.host.player
 
       val first =
-        rig.onThread { rig.host.playerFor(false, Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL) }
+        rig.onThread {
+          rig.host.playerFor(
+            false,
+            Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
+            Media3Route.Single,
+            RouteGrade.Sdr,
+            FRAME,
+            RATE,
+          )
+        }
       first shouldBeSameInstanceAs standing
 
       val kept =
-        rig.onThread { rig.host.playerFor(false, Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL) }
+        rig.onThread {
+          rig.host.playerFor(
+            false,
+            Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
+            Media3Route.Single,
+            RouteGrade.Sdr,
+            FRAME,
+            RATE,
+          )
+        }
       kept shouldBeSameInstanceAs standing
 
-      val rebuilt = rig.onThread { rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR) }
+      val rebuilt =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.Single, RouteGrade.Sdr, FRAME, RATE)
+        }
       rig.released.single() shouldBeSameInstanceAs standing
       rig.host.player shouldBeSameInstanceAs rebuilt
+      rig.onThread { rig.host.release() }
+    }
+
+  @Test
+  fun aPlayerOnAnotherRouteIsReleasedAndRebuilt() =
+    contractTest { scope ->
+      val rig = Rig(scope)
+      rig.host.start { }
+      val standing = rig.host.player
+
+      val routed =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.TwoInput, RouteGrade.Sdr, FRAME, RATE)
+        }
+
+      rig.released.single() shouldBeSameInstanceAs standing
+      rig.host.player shouldBeSameInstanceAs routed
+      rig.host.route shouldBe Media3Route.TwoInput
+      rig.onThread { rig.host.release() }
+    }
+
+  @Test
+  fun aGradeChangeRebuildsTheRouteButNotTheSingleInputGraph() =
+    contractTest { scope ->
+      val rig = Rig(scope)
+      rig.host.start { }
+      val standing = rig.host.player
+      val single =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.Single, RouteGrade.KeptHlg, FRAME, RATE)
+        }
+      single shouldBeSameInstanceAs standing
+
+      val routed =
+        rig.onThread {
+          rig.host.playerFor(
+            false,
+            Composition.HDR_MODE_KEEP_HDR,
+            Media3Route.TwoInput,
+            RouteGrade.KeptHlg,
+            FRAME,
+            RATE,
+          )
+        }
+      val regraded =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.TwoInput, RouteGrade.Sdr, FRAME, RATE)
+        }
+
+      rig.released shouldBe listOf(standing, routed)
+      rig.host.player shouldBeSameInstanceAs regraded
+      rig.onThread { rig.host.release() }
+    }
+
+  @Test
+  fun anOutputSizeChangeRebuildsTheRouteButNotTheSingleInputGraph() =
+    contractTest { scope ->
+      val rig = Rig(scope)
+      rig.host.start { }
+      val standing = rig.host.player
+      val single =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.Single, RouteGrade.Sdr, TURNED, RATE)
+        }
+      single shouldBeSameInstanceAs standing
+
+      val routed =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.TwoInput, RouteGrade.Sdr, FRAME, RATE)
+        }
+      val kept =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.TwoInput, RouteGrade.Sdr, FRAME, RATE)
+        }
+      val turned =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.TwoInput, RouteGrade.Sdr, TURNED, RATE)
+        }
+
+      kept shouldBeSameInstanceAs routed
+      rig.released shouldBe listOf(standing, routed)
+      rig.host.player shouldBeSameInstanceAs turned
       rig.onThread { rig.host.release() }
     }
 
@@ -191,5 +314,9 @@ class Media3PlayerHostTest {
 
   private companion object {
     const val WAIT_SECONDS = 10L
+    val FRAME = Size(1280, 720)
+
+    val RATE = FrameRate.of(30)
+    val TURNED = Size(720, 1280)
   }
 }

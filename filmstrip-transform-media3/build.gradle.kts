@@ -13,6 +13,13 @@ plugins {
 androidDeviceTests()
 
 kotlin {
+  android {
+    optimization {
+      consumerKeepRules.publish = true
+      consumerKeepRules.file("consumer-rules.pro")
+    }
+  }
+
   sourceSets {
     androidMain {
       dependencies {

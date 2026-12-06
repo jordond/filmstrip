@@ -9,6 +9,7 @@ import io.mockk.every
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -30,6 +31,136 @@ class Media3ReplayStartTest {
         rig.player.playWhenReady = true
       }
       rig.playing shouldBe true
+    }
+
+  @Test
+  fun `a play from a held first slot on the route starts the player once the seek's first frame is drawn`() =
+    runTest {
+      val (rig, gate) = routeReplay()
+      val first = FIRST_AT.inWholeMilliseconds
+
+      verifyOrder {
+        rig.player.seekTo(seekNudgeMs(first))
+        rig.player.seekTo(first)
+      }
+      rig.playing shouldBe false
+      gate.admits(1) shouldBe false
+      gate.admits(2) shouldBe true
+
+      rig.seeks.frameDrawn()
+      rig.runQueued()
+
+      verify(exactly = 1) { rig.player.playWhenReady = true }
+      rig.playing shouldBe true
+    }
+
+  @Test
+  fun `a pause before the route replay's first frame is drawn leaves the player paused`() =
+    runTest {
+      val (rig, _) = routeReplay()
+
+      rig.seeks.pause(FIRST_AT)
+      rig.seeks.frameDrawn()
+      rig.runQueued()
+
+      verify(exactly = 0) { rig.player.playWhenReady = true }
+      rig.playing shouldBe false
+    }
+
+  @Test
+  fun `a route replay whose frames stop coming starts the player`() =
+    runTest {
+      val (rig, _) = routeReplay()
+
+      rig.seeks.framesStopped()
+      rig.runQueued()
+
+      rig.playing shouldBe true
+    }
+
+  private fun TestScope.routeReplay(): Pair<HeldPinRig, RouteSeekGate> {
+    val posted = ArrayDeque<Runnable>()
+    val gate = RouteSeekGate { posted += it }
+    val rig =
+      HeldPinRig(this, playing = false, deferred = true, holdsLater = true, restsThroughReplay = true, gate = gate)
+    var positionMs = FIRST_AT.inWholeMilliseconds
+    every { rig.player.currentPosition } answers { positionMs }
+    every { rig.player.seekTo(any<Long>()) } answers { positionMs = firstArg() }
+
+    rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+    runCurrent()
+    rig.runQueued()
+    verify(exactly = 0) { rig.player.seekTo(FIRST_AT.inWholeMilliseconds) }
+    gate.admits(1) shouldBe false
+    while (posted.isNotEmpty()) posted.removeFirst().run()
+    rig.runQueued()
+    rig.playing shouldBe false
+    return rig to gate
+  }
+
+  @Test
+  fun `a play on the route with no frame on a surface from where the player rests starts behind the nudge`() =
+    runTest {
+      val posted = ArrayDeque<Runnable>()
+      val gate = RouteSeekGate { posted += it }
+      val rig =
+        HeldPinRig(this, playing = false, deferred = true, holdsLater = true, restsThroughReplay = true, gate = gate)
+      var positionMs = FIRST_AT.inWholeMilliseconds
+      every { rig.player.currentPosition } answers { positionMs }
+      every { rig.player.seekTo(any<Long>()) } answers { positionMs = firstArg() }
+      rig.showsFrames = false
+      val first = FIRST_AT.inWholeMilliseconds
+
+      rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+      runCurrent()
+      rig.runQueued()
+
+      rig.playing shouldBe false
+      gate.admits(1)
+      while (posted.isNotEmpty()) posted.removeFirst().run()
+      verifyOrder {
+        rig.player.seekTo(seekNudgeMs(first))
+        rig.player.seekTo(first)
+        rig.player.playWhenReady = true
+      }
+      rig.playing shouldBe true
+    }
+
+  @Test
+  fun `a paused seek with no frame on a surface hands only the seek`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false, deferred = true)
+      rig.showsFrames = false
+      val after = AFTER_AT.inWholeMilliseconds
+
+      rig.seeks.seek(AFTER_AT, SeekAccuracy.Exact, wrap = false) { }
+      runCurrent()
+      rig.runQueued()
+
+      verify(exactly = 1) { rig.player.seekTo(after) }
+      verify(exactly = 0) { rig.player.seekTo(seekNudgeMs(after)) }
+    }
+
+  @Test
+  fun `a pause before the seek behind the nudge is handed leaves the route player paused`() =
+    runTest {
+      val posted = ArrayDeque<Runnable>()
+      val gate = RouteSeekGate { posted += it }
+      val rig =
+        HeldPinRig(this, playing = false, deferred = true, holdsLater = true, restsThroughReplay = true, gate = gate)
+      var positionMs = FIRST_AT.inWholeMilliseconds
+      every { rig.player.currentPosition } answers { positionMs }
+      every { rig.player.seekTo(any<Long>()) } answers { positionMs = firstArg() }
+
+      rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+      runCurrent()
+      rig.runQueued()
+      rig.seeks.pause(FIRST_AT)
+      gate.admits(1)
+      while (posted.isNotEmpty()) posted.removeFirst().run()
+
+      verify(exactly = 0) { rig.player.playWhenReady = true }
+      rig.playing shouldBe false
     }
 
   @Test

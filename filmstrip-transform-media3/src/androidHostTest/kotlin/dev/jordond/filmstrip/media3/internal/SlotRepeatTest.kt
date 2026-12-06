@@ -53,6 +53,33 @@ class SlotRepeatTest {
   }
 
   @Test
+  fun `a frame of a stream the preview has moved past is not given back before the flush that ends it`() {
+    val pin = SlotPin()
+    val program = programOf(mapOf(0L to listOf(33_333L)), pin = pin)
+    program.queueInputFrame(GL, FRAME, 0L)
+
+    pin.stream = 1
+    program.releaseOutputFrame(FRAME)
+    program.releaseOutputFrame(FRAME)
+
+    rig.processed.shouldBeEmpty()
+  }
+
+  @Test
+  fun `a frame of the stream after the flush is given back as usual`() {
+    val pin = SlotPin()
+    val program = programOf(mapOf(0L to listOf(33_333L)), pin = pin)
+    pin.stream = 1
+    program.flush()
+    program.queueInputFrame(GL, FRAME, 0L)
+
+    program.releaseOutputFrame(FRAME)
+    program.releaseOutputFrame(FRAME)
+
+    rig.processed shouldBe listOf(FRAME)
+  }
+
+  @Test
   fun `a frame the map does not name is handed on once`() {
     val program = programOf(mapOf(40_000L to listOf(60_000L)))
 

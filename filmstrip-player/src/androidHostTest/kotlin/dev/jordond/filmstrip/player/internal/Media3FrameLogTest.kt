@@ -24,6 +24,19 @@ class Media3FrameLogTest {
   }
 
   @Test
+  fun `a frame handed with the time it reaches the screen keeps that time`() {
+    log.start()
+    clock = 10
+    log.handed(133_333, atNanos = 42)
+
+    log
+      .stop()
+      .frames
+      .single()
+      .handedNanos shouldBe 42L
+  }
+
+  @Test
   fun `drops reported while recording add up`() {
     log.start()
     log.dropped(2)

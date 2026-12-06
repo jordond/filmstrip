@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import androidx.annotation.RequiresApi
 import androidx.media3.common.Effect
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.inspector.frame.FrameExtractor
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.FilmstripImplementation
@@ -18,6 +19,7 @@ import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
+import dev.jordond.filmstrip.media3.internal.preview.partnerReadbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewFrameReadback
@@ -59,41 +61,29 @@ internal class Media3FrameReadback(
     val scale = renderScale()
     val request = Request(callback)
 
-    if (span.still) return readStill(lowered, at, scale, request)
-
-    handler.post {
-      if (request.cancelled) return@post
-      val extractor = extractorOf(lowered, lowered.effects, extractsHdr = false)
-      request.extractor = extractor
-
-      val future = extractor.getFrame(lowered.extractorPosition(at))
-      future.addListener(
-        {
-          val outcome =
-            try {
-              future.get().toReadback(lowered, scale)
-            } catch (
-              @Suppress("TooGenericExceptionCaught") broken: Exception,
-            ) {
-              ReadbackResult.Failure(
-                PlaybackError.Underlying(
-                  null,
-                  broken.failureDetail(),
-                ),
-              )
+    val job =
+      scope.launch {
+        val outcome =
+          try {
+            lowered.partner?.let { drawPartner(it, at, null) }
+            if (lowered.span.still) {
+              stillFrame(lowered, at, scale)
+            } else {
+              extract(lowered, lowered.effects, at, extractsHdr = false) { it.toReadback(lowered, scale) }
             }
-          handler.post {
-            request.closeExtractor()
-            scope.launch { request.settle(outcome) }
+          } catch (cancelled: CancellationException) {
+            throw cancelled
+          } catch (
+            @Suppress("TooGenericExceptionCaught") broken: Exception,
+          ) {
+            ReadbackResult.Failure(PlaybackError.Underlying(null, broken.failureDetail()))
           }
-        },
-        DIRECT,
-      )
-    }
+        request.settle(outcome)
+      }
 
     return Cancellable {
       request.cancelled = true
-      handler.post { request.closeExtractor() }
+      job.cancel()
     }
   }
 
@@ -105,6 +95,7 @@ internal class Media3FrameReadback(
     val lowered = graph.readbackAt(at, revision()) ?: return hdrRefusal(NO_CLIP)
     val tap = HdrTap()
     return try {
+      lowered.partner?.let { drawPartner(it, at, grade) }
       val frame =
         if (lowered.span.still) {
           stills.renderHdr(lowered, at, grade, tap)
@@ -129,17 +120,59 @@ internal class Media3FrameReadback(
     lowered: Media3Readback,
     position: Duration,
     tap: HdrTap,
-  ): Long =
+  ): Long = extract(lowered, lowered.effects + tap, position, extractsHdr = true) { it.presentationTimeMs }
+
+  private suspend fun drawPartner(
+    partner: Media3Readback,
+    position: Duration,
+    grade: HdrTransfer?,
+  ) {
+    when {
+      !partner.span.still -> {
+        extract(
+          partner,
+          partner.effects,
+          position,
+          extractsHdr = grade != null,
+          partnerReadbackSourceFactory(context),
+        ) { }
+      }
+      grade != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
+        stills.renderHdr(partner, position, grade, HdrTap())
+      }
+      else -> {
+        stills.render(partner, position).recycle()
+      }
+    }
+  }
+
+  private suspend fun <T> extract(
+    lowered: Media3Readback,
+    effects: List<Effect>,
+    position: Duration,
+    extractsHdr: Boolean,
+    factory: MediaSource.Factory = readbackSourceFactory(context),
+    read: (FrameExtractor.Frame) -> T,
+  ): T =
     suspendCancellableCoroutine { continuation ->
       handler.post {
         if (!continuation.isActive) return@post
-        val extractor = extractorOf(lowered, lowered.effects + tap, extractsHdr = true)
+        val extractor = extractorOf(lowered, effects, extractsHdr, factory)
+        var open = true
+
+        fun close() {
+          if (open) {
+            open = false
+            extractor.close()
+          }
+        }
+        continuation.invokeOnCancellation { handler.post(::close) }
         val future = extractor.getFrame(lowered.extractorPosition(position))
         future.addListener(
           {
-            val outcome = runCatching { future.get().presentationTimeMs }
+            val outcome = runCatching { read(future.get()) }
             handler.post {
-              extractor.close()
+              close()
               continuation.resumeWith(outcome)
             }
           },
@@ -152,10 +185,11 @@ internal class Media3FrameReadback(
     lowered: Media3Readback,
     effects: List<Effect>,
     extractsHdr: Boolean,
+    factory: MediaSource.Factory,
   ): FrameExtractor =
     FrameExtractor
       .Builder(context, lowered.span.item)
-      .setMediaSourceFactory(readbackSourceFactory(context))
+      .setMediaSourceFactory(factory)
       .setEffects(effects)
       .setExtractHdrFrames(extractsHdr)
       .build()
@@ -168,46 +202,22 @@ internal class Media3FrameReadback(
   private fun hdrRefusal(message: String): HdrPreviewResult =
     HdrPreviewResult.Failure(PlaybackError.SourceUnreadable(message))
 
-  private fun readStill(
+  private suspend fun stillFrame(
     lowered: Media3Readback,
     position: Duration,
     scale: Float,
-    request: Request,
-  ): Cancellable {
-    val job =
-      scope.launch {
-        val outcome =
-          try {
-            val drawn = stills.render(lowered, position)
-            ReadbackResult
-              .Success(
-                ReadbackFrame(
-                  pixels = drawn.toRgba(),
-                  size = Size(drawn.width, drawn.height),
-                  presentationTime = position,
-                  colorSpace = READBACK_COLOR_SPACE,
-                  renderScale = scale,
-                ),
-              ).also { drawn.recycle() }
-          } catch (cancelled: CancellationException) {
-            throw cancelled
-          } catch (
-            @Suppress("TooGenericExceptionCaught") broken: Exception,
-          ) {
-            ReadbackResult.Failure(
-              PlaybackError.Underlying(
-                null,
-                broken.failureDetail(),
-              ),
-            )
-          }
-        request.settle(outcome)
-      }
-
-    return Cancellable {
-      request.cancelled = true
-      job.cancel()
-    }
+  ): ReadbackResult {
+    val drawn = stills.render(lowered, position)
+    return ReadbackResult
+      .Success(
+        ReadbackFrame(
+          pixels = drawn.toRgba(),
+          size = Size(drawn.width, drawn.height),
+          presentationTime = position,
+          colorSpace = READBACK_COLOR_SPACE,
+          renderScale = scale,
+        ),
+      ).also { drawn.recycle() }
   }
 
   fun dispose() {
@@ -221,16 +231,7 @@ internal class Media3FrameReadback(
     @Volatile
     var cancelled: Boolean = false
 
-    @Volatile
-    var extractor: FrameExtractor? = null
-
     private var settled = false
-
-    fun closeExtractor() {
-      val open = extractor ?: return
-      extractor = null
-      open.close()
-    }
 
     fun settle(result: ReadbackResult) {
       if (settled || cancelled) return

@@ -5,7 +5,6 @@ import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
-import androidx.media3.transformer.durationAfterEffectsUs
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -107,7 +106,7 @@ class Media3AudioSpeedTest {
       val stretches = if (speed == 1.0) emptyList() else listOf(SonicAudioProcessor::class)
       item.effects.audioProcessors.map { it::class } shouldContainExactly
         listOf(AudioStartDrop::class) + stretches + AudioLengthPin::class
-      item.durationAfterEffectsUs((clip.end + ENCODER_DELAY - UNIT).inWholeMicroseconds) shouldBe
+      item.audioDurationAfterEffectsUs((clip.end + ENCODER_DELAY - UNIT).inWholeMicroseconds) shouldBe
         outputLengthOf(clip.sourceDuration, speed).inWholeMicroseconds
     }
   }
@@ -120,7 +119,7 @@ class Media3AudioSpeedTest {
 
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe 0
     item.mediaItem.clippingConfiguration.endPositionUs shouldBe (clip.end + ENCODER_DELAY).inWholeMicroseconds
-    item.durationAfterEffectsUs((clip.end + ENCODER_DELAY).inWholeMicroseconds) shouldBe
+    item.audioDurationAfterEffectsUs((clip.end + ENCODER_DELAY).inWholeMicroseconds) shouldBe
       clip.outputDuration.inWholeMicroseconds
   }
 
@@ -141,7 +140,7 @@ class Media3AudioSpeedTest {
     val item = composition(clip).toMedia3(Media3ClipReads.None).audioItem()
 
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe clip.start.inWholeMicroseconds
-    item.durationAfterEffectsUs(clip.sourceDuration.inWholeMicroseconds) shouldBe
+    item.audioDurationAfterEffectsUs(clip.sourceDuration.inWholeMicroseconds) shouldBe
       clip.outputDuration.inWholeMicroseconds
   }
 

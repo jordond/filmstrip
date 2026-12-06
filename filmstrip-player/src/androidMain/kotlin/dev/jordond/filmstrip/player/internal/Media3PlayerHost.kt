@@ -10,16 +10,34 @@ import android.os.SystemClock
 import android.view.Display
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ColorInfo
+import androidx.media3.common.Format
+import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
+import androidx.media3.common.video.Frame
+import androidx.media3.common.video.FrameProcessor
+import androidx.media3.common.video.FrameWriter
+import androidx.media3.common.video.HardwareBufferFrame
+import androidx.media3.common.video.SyncFenceWrapper
 import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.export.EngineComponents
+import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.preview.ChosenTrackMediaSourceFactory
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.RouteGrade
+import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
+import dev.jordond.filmstrip.player.PlayerFeature
+import dev.jordond.filmstrip.player.PlayerFeatures
 import kotlinx.coroutines.CoroutineScope
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.Volatile
+import kotlin.math.abs
 
 @ExperimentalApi
 internal class Media3PlayerHost(
@@ -35,6 +53,7 @@ internal class Media3PlayerHost(
   private val onBuilt: (CompositionPlayer) -> Unit,
   private val onReleased: (CompositionPlayer) -> Unit,
   private val components: EngineComponents,
+  private val onStream: (Int) -> Unit = {},
 ) {
   private val handler = Handler(thread.looper)
 
@@ -51,14 +70,43 @@ internal class Media3PlayerHost(
 
   private var graphHdrMode: Int? = null
 
+  private var graphGrade: RouteGrade? = null
+
+  private var graphSize: Size? = null
+
+  @Volatile
+  var route: Media3Route = Media3Route.Single
+    private set
+
+  @Volatile
+  var seekGate: RouteSeekGate? = null
+    private set
+
+  @Volatile
+  private var playing = false
+
+  @Volatile
+  private var standingListener: Media3PlayerListener? = null
+
+  val frameRateVote =
+    RouteFrameRateVote(
+      {
+        surfaces.previewTarget
+          ?.routeHolder()
+          ?.surface
+          ?.takeIf { route == Media3Route.TwoInput }
+      },
+      ::voteSurfaceFrameRate,
+    )
+
   fun <T> start(describe: (CompositionPlayer) -> T): T {
     var outcome: Result<T>? = null
     val done = CountDownLatch(1)
     handler.post {
       outcome =
         runCatching {
-          val built = buildPlayer(multipleInputs = false)
-          built.listenTo(epoch)
+          val built = buildPlayer(multipleInputs = false, route = route, grade = RouteGrade.Sdr, generation = epoch)
+          built.listenTo(epoch, route)
           player = built
           onBuilt(built)
           describe(built)
@@ -72,22 +120,40 @@ internal class Media3PlayerHost(
   fun playerFor(
     multipleInputs: Boolean,
     hdrMode: Int,
+    route: Media3Route,
+    grade: RouteGrade,
+    size: Size,
+    frameRate: FrameRate,
   ): CompositionPlayer {
     val standing = player
-    val sameGraph = takesMultipleInputs == multipleInputs && (graphHdrMode ?: hdrMode) == hdrMode
+    val sameGraph =
+      takesMultipleInputs == multipleInputs &&
+        (graphHdrMode ?: hdrMode) == hdrMode &&
+        this.route == route &&
+        (route == Media3Route.Single || (graphGrade == grade && graphSize == size))
     graphHdrMode = hdrMode
-    if (standing != null && sameGraph && standing.playerError == null) return standing
+    graphGrade = grade
+    graphSize = size
+    this.route = route
+    frameRateVote.load(frameRate)
+    if (standing != null && sameGraph && standing.playerError == null) {
+      seekGate?.reset()
+      return standing
+    }
 
     standing?.let {
       onReleased(it)
       it.release()
     }
     epoch++
+    playing = false
     takesMultipleInputs = multipleInputs
-    return buildPlayer(multipleInputs).also {
-      it.listenTo(epoch)
+    return buildPlayer(multipleInputs, route, grade, epoch).also {
+      it.listenTo(epoch, route)
       surfaces.attached?.applyTo(it)
       player = it
+      frameRateVote.playing(false)
+      frameRateVote.renew()
       onBuilt(it)
     }
   }
@@ -101,13 +167,75 @@ internal class Media3PlayerHost(
     thread.quitSafely()
   }
 
-  private fun buildPlayer(multipleInputs: Boolean): CompositionPlayer =
-    previewPlayerBuilder(context, thread.looper)
-      .apply { if (multipleInputs) setVideoGraphFactory(MultipleInputVideoGraph.Factory()) }
-      .build()
+  private fun buildPlayer(
+    multipleInputs: Boolean,
+    route: Media3Route,
+    grade: RouteGrade,
+    generation: Int,
+  ): CompositionPlayer {
+    val playback = AtomicReference<Handler?>(null)
+    val gate =
+      RouteSeekGate(behindMedia3Release({ checkNotNull(playback.get()).post(it) }, { handler.post(it) }))
+        .takeIf { route == Media3Route.TwoInput }
+    seekGate = gate
+    val onScreen = { presentationTimeUs: Long, displayTimeNs: Long ->
+      val now = System.nanoTime()
+      val wait = waitForDisplayMs(displayTimeNs, now)
+      val shownAt = SystemClock.elapsedRealtimeNanos() + displayTimeNs.coerceAtLeast(now) - now
+      val ofSeek = gate?.drawsWantedSeek(presentationTimeUs) ?: true
+      playback.get()?.postDelayed({ shown(generation, presentationTimeUs, shownAt, ofSeek) }, wait)
+      Unit
+    }
+    val drawsToSurface = {
+      surfaces.previewTarget
+        ?.routeHolder()
+        ?.surface
+        ?.isValid == true
+    }
+    return previewPlayerBuilder(context, thread.looper)
+      .apply {
+        when (route) {
+          Media3Route.Single -> {
+            if (multipleInputs) setVideoGraphFactory(MultipleInputVideoGraph.Factory())
+          }
+          Media3Route.TwoInput -> {
+            setFrameProcessorFactory(
+              previewProcessors(context, grade, onScreen, gate, drawsToSurface, onStream) { playing },
+            )
+          }
+        }
+      }.build()
+      .also { playback.set(Handler(it.playbackLooper)) }
+  }
 
-  private fun CompositionPlayer.listenTo(generation: Int) {
-    addListener(listenerFor(generation))
+  private fun shown(
+    generation: Int,
+    presentationTimeUs: Long,
+    shownAtNanos: Long = frameLog.now(),
+    ofSeek: Boolean = true,
+  ) {
+    if (generation != epoch) return
+    frameLog.handed(presentationTimeUs, shownAtNanos)
+    status.renderedUs = presentationTimeUs
+    if (route == Media3Route.TwoInput && !status.surfaceRendered) standingListener?.onRenderedFirstFrame()
+    if (ofSeek) seeks.frameDrawn()
+    onFrame()
+  }
+
+  private fun CompositionPlayer.listenTo(
+    generation: Int,
+    route: Media3Route,
+  ) {
+    addListener(listenerFor(generation).also { standingListener = it })
+    addListener(
+      object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+          if (generation != epoch) return
+          playing = isPlaying
+          frameRateVote.playing(isPlaying)
+        }
+      },
+    )
     addAnalyticsListener(
       object : AnalyticsListener {
         override fun onDroppedVideoFrames(
@@ -119,13 +247,8 @@ internal class Media3PlayerHost(
         }
       },
     )
-    setVideoFrameMetadataListener { presentationTimeUs, _, _, _ ->
-      if (generation == epoch) {
-        frameLog.handed(presentationTimeUs)
-        status.renderedUs = presentationTimeUs
-        seeks.frameDrawn()
-        onFrame()
-      }
+    if (route == Media3Route.Single) {
+      setVideoFrameMetadataListener { presentationTimeUs, _, _, _ -> shown(generation, presentationTimeUs) }
     }
   }
 
@@ -154,6 +277,189 @@ internal fun previewPlayerBuilder(
     .setMediaSourceFactory(ChosenTrackMediaSourceFactory(context))
     .setAudioAttributes(MONITOR_AUDIO, true)
     .experimentalSetEnableReplayableCache(true)
+
+internal fun previewFeaturesOf(
+  built: CompositionPlayer,
+  context: Context,
+): PlayerFeatures =
+  PlayerFeatures(
+    buildSet {
+      add(PlayerFeature.FrameReadback)
+      add(PlayerFeature.FrameStepping)
+      add(PlayerFeature.LiveParameterRedraw)
+      add(PlayerFeature.Shuttle)
+      if (built.isCommandAvailable(Player.COMMAND_SET_VOLUME)) add(PlayerFeature.AudioMonitoring)
+      if (displayShowsHdr(context)) add(PlayerFeature.HdrPreview)
+    },
+  )
+
+@ExperimentalApi
+internal fun previewProcessors(
+  context: Context,
+  grade: RouteGrade,
+  onScreen: (presentationTimeUs: Long, displayTimeNs: Long) -> Unit = { _, _ -> },
+  gate: RouteSeekGate? = null,
+  drawsToSurface: () -> Boolean = { true },
+  onStream: (Int) -> Unit = {},
+  playing: () -> Boolean = { true },
+): FrameProcessor.Factory =
+  ScreenProcessors(decoderSampledProcessors(context, grade), onScreen, gate, drawsToSurface, onStream, playing)
+
+@ExperimentalApi
+internal fun screenFormatOf(format: Format): Format =
+  if (ColorInfo.isWideColorGamut(format.colorInfo)) {
+    format
+  } else {
+    format.buildUpon().setColorInfo(ColorInfo.SRGB_BT709_FULL).build()
+  }
+
+@ExperimentalApi
+private class ScreenProcessors(
+  private val processors: FrameProcessor.Factory,
+  private val onScreen: (Long, Long) -> Unit,
+  private val gate: RouteSeekGate?,
+  private val drawsToSurface: () -> Boolean,
+  private val onStream: (Int) -> Unit,
+  private val playing: () -> Boolean,
+) : FrameProcessor.Factory {
+  override fun create(
+    output: FrameWriter,
+    listenerExecutor: Executor,
+    listener: FrameProcessor.Listener,
+  ): FrameProcessor {
+    val processor = processors.create(ScreenWriter(output, onScreen, playing), listenerExecutor, listener)
+    return gate?.let {
+      GatedFrameProcessor(
+        processor,
+        it,
+        listenerExecutor,
+        listener,
+        output,
+        drawsToSurface,
+        onStream,
+      )
+    }
+      ?: processor
+  }
+}
+
+@ExperimentalApi
+private class ScreenWriter(
+  private val writer: FrameWriter,
+  private val onScreen: (Long, Long) -> Unit,
+  playing: () -> Boolean,
+) : FrameWriter by writer {
+  private val times = RepeatDisplayTimes(playing)
+
+  override fun configure(
+    format: Format,
+    usage: Long,
+  ) {
+    writer.configure(screenFormatOf(format), usage)
+  }
+
+  override fun queueInputFrame(
+    frame: Frame,
+    writeCompleteFence: SyncFenceWrapper?,
+  ) {
+    val handed = (frame.metadata[Frame.KEY_DISPLAY_TIME_NS] as? Number)?.toLong() ?: C.TIME_UNSET
+    val displayTimeNs = times.displayTimeOf(frame.contentTimeUs, handed, System.nanoTime())
+    val shown =
+      if (displayTimeNs == handed || frame !is HardwareBufferFrame) {
+        frame
+      } else {
+        frame.buildUpon().setMetadata(frame.metadata + (Frame.KEY_DISPLAY_TIME_NS to displayTimeNs)).build()
+      }
+    writer.queueInputFrame(shown, writeCompleteFence)
+    onScreen(frame.contentTimeUs, displayTimeNs)
+  }
+}
+
+internal class RepeatDisplayTimes(
+  private val playing: () -> Boolean = { true },
+) {
+  private var parentDisplayNs = C.TIME_UNSET
+
+  private var parentShownNs = C.TIME_UNSET
+
+  private var parentContentUs = 0L
+
+  private var lastContentUs = Long.MIN_VALUE
+
+  private var lastShownNs = C.TIME_UNSET
+
+  private var lastPlayed = false
+
+  fun displayTimeOf(
+    contentTimeUs: Long,
+    displayTimeNs: Long,
+    nowNs: Long,
+  ): Long {
+    val advanced = contentTimeUs > lastContentUs
+    val played = playing()
+    val repeat = displayTimeNs != C.TIME_UNSET && displayTimeNs == parentDisplayNs && advanced
+    val shownNs =
+      if (repeat) {
+        repeatDisplayTimeNs(parentShownNs, parentContentUs, contentTimeUs)
+      } else {
+        val onCadenceNs =
+          if (advanced && played && lastPlayed) {
+            cadenceDisplayTimeNs(
+              lastShownNs,
+              lastContentUs,
+              contentTimeUs,
+              displayTimeNs,
+            )
+          } else {
+            displayTimeNs
+          }
+        parentDisplayNs = displayTimeNs
+        parentShownNs = if (onCadenceNs == C.TIME_UNSET) onCadenceNs else maxOf(onCadenceNs, nowNs)
+        parentContentUs = contentTimeUs
+        onCadenceNs
+      }
+    lastContentUs = contentTimeUs
+    lastShownNs = shownNs
+    lastPlayed = played
+    return shownNs
+  }
+}
+
+internal fun cadenceDisplayTimeNs(
+  lastShownNs: Long,
+  lastContentUs: Long,
+  contentTimeUs: Long,
+  displayTimeNs: Long,
+): Long {
+  if (displayTimeNs == C.TIME_UNSET || lastShownNs == C.TIME_UNSET) return displayTimeNs
+  val slotNs = (contentTimeUs - lastContentUs) * NANOS_PER_MICRO
+  val expectedNs = lastShownNs + slotNs
+  if (abs(displayTimeNs - expectedNs) >= slotNs + MEDIA3_MAX_RELEASE_ADJUSTMENT_NS) return displayTimeNs
+  val stepNs = slotNs / MEDIA3_RELEASE_STEP_SLOT_DIVISOR
+  return displayTimeNs.coerceIn(expectedNs - stepNs, expectedNs + stepNs)
+}
+
+internal fun repeatDisplayTimeNs(
+  parentDisplayNs: Long,
+  parentContentUs: Long,
+  contentTimeUs: Long,
+): Long = parentDisplayNs + (contentTimeUs - parentContentUs) * NANOS_PER_MICRO
+
+internal fun waitForDisplayMs(
+  displayTimeNs: Long,
+  nowNs: Long,
+): Long {
+  if (displayTimeNs == C.TIME_UNSET || displayTimeNs <= nowNs) return 0
+  return (displayTimeNs - nowNs + NANOS_PER_MILLI - 1) / NANOS_PER_MILLI
+}
+
+private const val NANOS_PER_MICRO = 1_000L
+
+private const val MEDIA3_RELEASE_STEP_SLOT_DIVISOR = 3L
+
+private const val MEDIA3_MAX_RELEASE_ADJUSTMENT_NS = 20_000_000L
+
+private const val NANOS_PER_MILLI = 1_000_000L
 
 private val MONITOR_AUDIO: AudioAttributes =
   AudioAttributes

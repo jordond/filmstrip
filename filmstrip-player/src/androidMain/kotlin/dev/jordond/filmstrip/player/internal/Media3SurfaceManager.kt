@@ -24,6 +24,8 @@ internal class Media3SurfaceManager(
   private val drawnOnto: () -> Boolean,
   private val represent: (surfaceLost: Boolean) -> Unit,
   private val onTargetMoved: () -> Unit = {},
+  private val writerPinsBuffer: () -> Boolean = { false },
+  private val onSurface: () -> Unit = {},
 ) {
   /**
    * The view the player draws into. Player thread only. The surface posts its attachment across rather than writing
@@ -106,7 +108,7 @@ internal class Media3SurfaceManager(
   }
 
   fun attach(target: PreviewTarget) {
-    target.listen { change -> onChanged(target, change) }
+    target.listen { change, buffer -> onChanged(target, change, buffer) }
     previewTarget = target
 
     scope.launch { fixBuffer(target, rendered()) }
@@ -115,6 +117,7 @@ internal class Media3SurfaceManager(
       attached = target
       val standing = player()
       standing?.let(target::applyTo)
+      onSurface()
       applications++
       if (standing != null && replaces && !standing.drawsOnItsOwn && graphUp()) seekBack(SurfaceChange.Handed)
     }
@@ -166,10 +169,13 @@ internal class Media3SurfaceManager(
   private fun onChanged(
     target: PreviewTarget,
     change: SurfaceChange,
+    buffer: Size?,
   ) {
     handler.post {
       val standing = player() ?: return@post
       if (attached !== target) return@post
+      if (change == SurfaceChange.Handed) onSurface()
+      if (refusedByRouteWriter(change, buffer, rendered(), writerPinsBuffer())) return@post
       act(standing, target, change)
     }
   }
@@ -210,3 +216,10 @@ internal val Media3PlayerEngine.surfaceApplications: Int get() = surfaces.applic
 internal val Media3PlayerEngine.surfaceRedraws: Int get() = surfaces.redraws
 
 internal val Media3PlayerEngine.surfaceRepresents: Int get() = surfaces.represents
+
+internal fun refusedByRouteWriter(
+  change: SurfaceChange,
+  buffer: Size?,
+  frame: Size?,
+  writerPinsBuffer: Boolean,
+): Boolean = writerPinsBuffer && change == SurfaceChange.Handed && buffer != null && frame != null && buffer != frame

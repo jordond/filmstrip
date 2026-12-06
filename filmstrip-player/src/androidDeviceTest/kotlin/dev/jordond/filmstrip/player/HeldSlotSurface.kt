@@ -416,22 +416,34 @@ internal class HeldRig(
     val pixels = IntArray(PATCH.width * PATCH.height)
     val copier = HandlerThread("held-slot-copier").apply { start() }
     try {
+      val copy =
+        suspend {
+          val status =
+            suspendCancellableCoroutine { continuation ->
+              PixelCopy.request(view, bitmap, { continuation.resume(it) }, Handler(copier.looper))
+            }
+          if (status == PixelCopy.SUCCESS) {
+            bitmap.getPixels(pixels, 0, PATCH.width, 0, 0, PATCH.width, PATCH.height)
+            pixels.contentHashCode()
+          } else {
+            null
+          }
+        }
+      var resting: Int? = null
+      val drawn = TimeSource.Monotonic.markNow() + PLAY_WINDOW
+      while (resting == null && drawn.hasNotPassedNow()) resting = copy()
+      val rested = withClue("the resting preview was never copied") { resting.shouldNotBeNull() }
       player.play()
       awaitOrFail("the composition to render") { events.any { it is PlaybackEvent.FirstFrameRendered } }
-      var last = 0
+      var last = rested
+      val moved = TimeSource.Monotonic.markNow() + PLAY_WINDOW
+      while (last == rested && moved.hasNotPassedNow()) last = copy() ?: last
       var changes = 0
       val until = TimeSource.Monotonic.markNow() + PLAY_WINDOW
       while (until.hasNotPassedNow()) {
-        val status =
-          suspendCancellableCoroutine { continuation ->
-            PixelCopy.request(view, bitmap, { continuation.resume(it) }, Handler(copier.looper))
-          }
-        if (status == PixelCopy.SUCCESS) {
-          bitmap.getPixels(pixels, 0, PATCH.width, 0, 0, PATCH.width, PATCH.height)
-          val hash = pixels.contentHashCode()
-          if (hash != last) changes++
-          last = hash
-        }
+        val hash = copy() ?: continue
+        if (hash != last) changes++
+        last = hash
       }
       player.pause()
       return changes

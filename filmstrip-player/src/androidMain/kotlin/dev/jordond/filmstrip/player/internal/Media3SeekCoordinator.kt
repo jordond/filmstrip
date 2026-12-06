@@ -28,10 +28,13 @@ internal class Media3SeekCoordinator(
   private val onIssued: () -> Unit,
   private val onRedirected: (Duration) -> Unit,
   private val firstSlotOf: (Duration) -> Duration = { it },
+  private val holdsLaterSlots: (Duration) -> Boolean = { false },
+  private val restsThroughReplay: () -> Boolean = { false },
   private val pin: Media3HeldPin = Media3HeldPin(player, { resolved()?.frameRate }, firstSlotOf),
   private val resting: () -> Duration? = { null },
   private val restingAt: (Duration) -> Duration = { it },
   private val playWanted: () -> Boolean = { true },
+  private val gate: () -> RouteSeekGate? = { null },
   private val onRepresented: () -> Unit,
 ) {
   private var completion: ((Duration) -> Unit)? = null
@@ -83,6 +86,8 @@ internal class Media3SeekCoordinator(
   private val nudge = Media3SeekNudge()
 
   private val drawnSeeks = Media3DrawnSeeks()
+
+  private var startsBehind: Int? = null
 
   /**
    * The accuracy the last seek really ran at.
@@ -173,7 +178,8 @@ internal class Media3SeekCoordinator(
   }
 
   /**
-   * Starts the player, replaying the held sample it rests on where [at] is in a later slot of one and it was paused.
+   * Starts the player, replaying the held sample it rests on where [at] is in a later slot of one and it was paused, or
+   * in its first slot where the preview drew none of the later ones while it rested there.
    *
    * Called on the player's thread, in the order it was asked for among the plays and pauses. A seek issued just before
    * reaches the player two hops later, so it can be handed over after this, and pins nothing since the player is
@@ -182,7 +188,9 @@ internal class Media3SeekCoordinator(
    * seek that flushes what is playing.
    *
    * A replay starts the player in the same task that hands its seek over, right behind the seek, so the player draws
-   * nothing from where it rested before the seek takes it back. Until then the play is pending, and a pause clears it.
+   * nothing from where it rested before the seek takes it back. Behind the seek gate with a surface showing frames it
+   * starts once the seek's first frame was drawn instead, so the frames after it reach the screen at their own times.
+   * Until then the play is pending, and a pause clears it.
    *
    * @param at Where the playhead read as the play was asked for. A player that played its way there reads a time inside
    * a slot, so it is the slot [at] lands on that is looked up. At or past the end there is nothing left to play, so
@@ -196,10 +204,12 @@ internal class Media3SeekCoordinator(
     floor.played()
     val standing = player()
     val wasPlaying = standing?.playWhenReady == true || playPending
-    unpin()
     val loaded = resolved()
     val slot = loaded?.seekLandingOf(at) ?: at
-    val replays = !wasPlaying && (loaded == null || at < loaded.duration) && firstSlotOf(slot) != slot
+    val replays =
+      !wasPlaying && (loaded == null || at < loaded.duration) &&
+        (firstSlotOf(slot) != slot || holdsLaterSlots(slot))
+    if (!replays || !restsThroughReplay()) unpin()
     if (!replays) {
       if (!playPending) standing?.playWhenReady = true
       return
@@ -216,6 +226,7 @@ internal class Media3SeekCoordinator(
    */
   fun pause(at: Duration) {
     playPending = false
+    startsBehind = null
     pin.pin(at)
     player()?.playWhenReady = false
     stopped()
@@ -364,28 +375,42 @@ internal class Media3SeekCoordinator(
 
     playerSerial = issued
     val positionMs = media.toMediaMs()
-    val plays = starts && takePendingPlay()
-    val pinned = heldSlotOf(target, media, standing.playWhenReady || plays, scrubbed && scrubbing())
+    val plays = starts && playPending
+    val playWanted = standing.playWhenReady || plays
+    val pinned = heldSlotOf(target, media, playWanted, scrubbed && scrubbing())
+    val resting = restingSlotOf(target, playWanted, scrubbed && scrubbing())
     val inMode = inScrubbingMode()
     val fresh = fresh || (scrubbed && !inMode)
     val scrubbed = scrubbed && inMode
-    val moved = pin.moveTo(pinned)
+    val moved = pin.moveTo(pinned, resting)
     val skipped = !fresh && !moved && restsOnSeek && standing.skipsSeekTo(positionMs)
     if (!standing.isPlaying) playback.run { drawnSeeks.await(issued) }
+    val gate = gate()
+    val shows = showsFrames()
     val nudged =
-      seekGoesThroughNudge(
-        fresh,
-        skipped,
-        standing.isPlaying,
-        scrubbed,
-        standing.currentPosition == positionMs,
-      )
-    nudge.through(nudged, positionMs)?.let(standing::seekTo)
-    standing.seekTo(positionMs)
-    if (plays) standing.playWhenReady = true
-    restsOnSeek = !standing.playWhenReady
+      if (shows) {
+        seekGoesThroughNudge(fresh, skipped, standing.isPlaying, scrubbed, standing.currentPosition == positionMs)
+      } else {
+        gate != null && !skipped && standing.skipsSeekTo(positionMs)
+      }
+    val start = { if (plays && takePendingPlay()) standing.playWhenReady = true }
+    if (gate == null) {
+      nudge.through(nudged, positionMs)?.let(standing::seekTo)
+      standing.seekTo(positionMs)
+      start()
+    } else {
+      nudge.through(nudged, positionMs)?.let { gate.seekTo(standing, it) }
+      if (plays && shows) {
+        startsBehind = issued
+        gate.seekTo(standing, positionMs)
+      } else {
+        gate.seekTo(standing, positionMs, start)
+      }
+    }
+    restsOnSeek = !standing.playWhenReady && !plays
     enterScrubbingMode()
-    playback.run { if (drawnSeeks.onHandled(issued, skipped)) scope.launch { settle(issued) } }
+    val swallowed = gate != null && skipped && !shows
+    playback.run { if (drawnSeeks.onHandled(issued, skipped) || swallowed) scope.launch { settle(issued) } }
   }
 
   /**
@@ -405,7 +430,10 @@ internal class Media3SeekCoordinator(
    */
   fun frameDrawn() {
     val handled = drawnSeeks.handled
-    handler.post { pin.settle(handled, playerSerial) }
+    handler.post {
+      pin.settle(handled, playerSerial)
+      startBehind(handled)
+    }
     if (drawnSeeks.frameAfter(handled)) scope.launch { settle(handled) }
   }
 
@@ -421,7 +449,15 @@ internal class Media3SeekCoordinator(
    * player fails or the graph is replaced.
    */
   fun framesStopped() {
+    handler.post { startBehind(Int.MAX_VALUE) }
     settle(serial)
+  }
+
+  private fun startBehind(drawn: Int) {
+    val waits = startsBehind ?: return
+    if (drawn < waits) return
+    startsBehind = null
+    startPendingPlay()
   }
 
   private fun settle(serial: Int) {

@@ -19,8 +19,12 @@ internal class HeldPinRig(
   private val deferred: Boolean = false,
   restingMs: Long = FIRST_AT.inWholeMilliseconds,
   playbackDeferred: Boolean = false,
+  holdsLater: Boolean = false,
+  restsThroughReplay: Boolean = false,
+  gate: RouteSeekGate? = null,
 ) {
   val pins = mutableListOf<Duration?>()
+  var showsFrames = true
   var length: Duration = LENGTH
   var resting: Duration? = null
   var drawn: Duration? = null
@@ -90,13 +94,16 @@ internal class HeldPinRig(
       platformPositionMs = { platformMs },
       loopWrap = { null },
       scrubbing = { this.scrubbing },
-      showsFrames = { true },
+      showsFrames = { showsFrames },
       onIssued = { },
       onRedirected = { },
       firstSlotOf = ::firstSlotOf,
+      restsThroughReplay = { restsThroughReplay },
+      holdsLaterSlots = { holdsLater && holdsLaterSlots(it, FrameRate.of(RATE), ::firstSlotOf) },
       pin = pin,
       resting = { resting },
       playWanted = { playing },
+      gate = { gate },
       onRepresented = { },
     )
 

@@ -26,7 +26,9 @@ import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
+import dev.jordond.filmstrip.player.internal.lastSeekAccuracy
 import dev.jordond.filmstrip.player.internal.loopWrapOf
+import dev.jordond.filmstrip.player.internal.platformPosition
 import dev.jordond.filmstrip.player.internal.toMediaMs
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain

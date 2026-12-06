@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.TransitionKind
+import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
@@ -18,7 +19,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
  * @property shape What sits on the other side of the transition.
  * @property drawsPicture Whether the plan draws the picture the transition mixes.
  * @property overlapsSound Whether both sides of the transition sound at once.
- * @property hdr Whether the plan keeps an HDR grade.
+ * @property hdrTransfer The transfer of the HDR grade the plan keeps, or null when it keeps none.
  */
 @InternalFilmstripApi
 public data class TransitionAsk(
@@ -26,8 +27,15 @@ public data class TransitionAsk(
   val shape: TransitionShape,
   val drawsPicture: Boolean,
   val overlapsSound: Boolean,
-  val hdr: Boolean,
-)
+  val hdrTransfer: HdrTransfer?,
+) {
+  /**
+   * Whether the plan keeps an HDR grade.
+   *
+   * This holds for an HLG and a PQ grade alike.
+   */
+  val hdr: Boolean get() = hdrTransfer != null
+}
 
 /**
  * What sits on the other side of a transition.
@@ -79,7 +87,7 @@ internal fun transitionAsksOf(
   edit: Composition,
   streams: Streams,
   ask: Ask,
-  hdr: Boolean,
+  hdrTransfer: HdrTransfer?,
 ): List<PlacedTransitionAsk> {
   val placed = linkedMapOf<TransitionAsk, PlacedTransitionAsk>()
   tracks.forEachIndexed { trackIndex, laid ->
@@ -92,7 +100,7 @@ internal fun transitionAsksOf(
       shape: TransitionShape,
       clip: ResolvedClip,
     ) {
-      val key = TransitionAsk(edge.kind, shape, draws, sounds, hdr)
+      val key = TransitionAsk(edge.kind, shape, draws, sounds, hdrTransfer)
       placed.getOrPut(key) { PlacedTransitionAsk(key, trackIndex, clip.sourceIndex) }
     }
 

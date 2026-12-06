@@ -105,12 +105,32 @@ public class ChosenTrackMediaSourceFactory private constructor(
 @InternalFilmstripApi
 public fun readbackSourceFactory(context: Context): MediaSource.Factory = ReadbackSources.factoryFor(context)
 
+/**
+ * The media source factory a frame reader builds a transition's partner item with, a second
+ * [ChosenTrackMediaSourceFactory] beside [readbackSourceFactory].
+ *
+ * A readback inside a transition reads the partner lane's frame and then the base lane's, one after the other. Naming
+ * this factory for the partner makes media3 build a fresh player for each lane, so the base lane's first frame is
+ * timed against its own item and never against the partner's trim. Every call hands back the same factory, and no
+ * caller may change a setting on it.
+ *
+ * @param context Any context of the app the reader runs in.
+ */
+@InternalFilmstripApi
+public fun partnerReadbackSourceFactory(context: Context): MediaSource.Factory = ReadbackSources.partnerFor(context)
+
 private object ReadbackSources {
   private var factory: MediaSource.Factory? = null
 
   @Synchronized
   fun factoryFor(context: Context): MediaSource.Factory =
     factory ?: ChosenTrackMediaSourceFactory(context).also { factory = it }
+
+  private var partner: MediaSource.Factory? = null
+
+  @Synchronized
+  fun partnerFor(context: Context): MediaSource.Factory =
+    partner ?: ChosenTrackMediaSourceFactory(context).also { partner = it }
 }
 
 internal fun playerFactory(

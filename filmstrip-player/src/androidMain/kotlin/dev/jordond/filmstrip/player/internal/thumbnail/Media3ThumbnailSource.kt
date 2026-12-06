@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
 import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.inspector.frame.FrameExtractor
 import com.google.common.util.concurrent.ListenableFuture
 import dev.jordond.filmstrip.Cancellable
@@ -13,6 +14,7 @@ import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
+import dev.jordond.filmstrip.media3.internal.preview.partnerReadbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
 import dev.jordond.filmstrip.player.internal.Media3StillFrames
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -23,6 +25,7 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -110,6 +113,11 @@ internal class Media3ThumbnailSource(
     while (from < group.size && !run.isCancelled) {
       currentCoroutineContext().ensureActive()
       val readback = readbacks[from]
+      if (readback.partner != null) {
+        serveMixed(reader, readback, group[from], offset + from, run)
+        from++
+        continue
+      }
       val still = readback.span.still
       val precise = group[from].precise
       var to = from + 1
@@ -127,6 +135,66 @@ internal class Media3ThumbnailSource(
       from = to
     }
   }
+
+  private suspend fun serveMixed(
+    reader: CoroutineDispatcher,
+    readback: Media3Readback,
+    request: ThumbnailRequest,
+    offset: Int,
+    run: Media3ThumbnailRun,
+  ) {
+    val partner = readback.partner ?: return
+    val one = listOf(request)
+    try {
+      drawPartner(reader, partner, request)
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (
+      @Suppress("TooGenericExceptionCaught") broken: Exception,
+    ) {
+      return run.failAll(one, offset, broken.asFailure())
+    }
+    if (readback.span.still) {
+      serveStill(readback, one, offset, run)
+    } else {
+      serveClip(reader, readback, request.precise, one, offset, run)
+    }
+  }
+
+  private suspend fun drawPartner(
+    reader: CoroutineDispatcher,
+    partner: Media3Readback,
+    request: ThumbnailRequest,
+  ) {
+    if (partner.span.still) {
+      val picture = stills.picture(partner)
+      try {
+        stills.drawAt(picture, partner, request.position).recycle()
+      } finally {
+        picture.recycle()
+      }
+      return
+    }
+    val extractor = withContext(reader) { extractorOf(partner, request.precise, partnerReadbackSourceFactory(context)) }
+    try {
+      withContext(reader) { extractor.getFrame(partner.span.positionIn(request.position).inWholeMilliseconds) }
+        .awaitFrame()
+    } finally {
+      withContext(NonCancellable + reader) { extractor.close() }
+    }
+  }
+
+  private fun extractorOf(
+    readback: Media3Readback,
+    precise: Boolean,
+    factory: MediaSource.Factory = readbackSourceFactory(context),
+  ): FrameExtractor =
+    FrameExtractor
+      .Builder(context, readback.span.item)
+      .setMediaSourceFactory(factory)
+      .setEffects(readback.effects)
+      .setSeekParameters(if (precise) SeekParameters.EXACT else SeekParameters.CLOSEST_SYNC)
+      .build()
 
   private suspend fun serveStill(
     readback: Media3Readback,
@@ -181,15 +249,7 @@ internal class Media3ThumbnailSource(
     var built: FrameExtractor? = null
     val extractor =
       try {
-        withContext(reader) {
-          FrameExtractor
-            .Builder(context, readback.span.item)
-            .setMediaSourceFactory(readbackSourceFactory(context))
-            .setEffects(readback.effects)
-            .setSeekParameters(if (precise) SeekParameters.EXACT else SeekParameters.CLOSEST_SYNC)
-            .build()
-            .also { built = it }
-        }
+        withContext(reader) { extractorOf(readback, precise).also { built = it } }
       } catch (cancelled: CancellationException) {
         built?.let { run.close(it, reader) }
         throw cancelled

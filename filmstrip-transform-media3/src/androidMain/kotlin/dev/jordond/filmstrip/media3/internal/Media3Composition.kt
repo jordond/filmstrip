@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3.internal
 
+import android.os.Build
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MimeTypes
@@ -19,6 +20,13 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
+import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
+import dev.jordond.filmstrip.media3.internal.route.laneCompositorSettings
+import dev.jordond.filmstrip.media3.internal.route.media3RouteOf
+import dev.jordond.filmstrip.media3.internal.route.routeGrade
+import dev.jordond.filmstrip.media3.internal.route.signalPassesOf
 import dev.jordond.filmstrip.media3.internal.transition.throughFillPass
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
@@ -45,12 +53,30 @@ import kotlin.time.Duration
  * Every clip's chain is lowered before the composition's, in track and clip order, which is the order `wrapper` sees
  * them in. A clip that covers no slot of the grid lays no video, so its chain is never lowered.
  *
+ * On the frame processor route every item chain ends on the composition effects under the fill and the fill itself, so
+ * each picture is finished and opaque before two of them share a frame. The composition chain then holds only the
+ * colour edge pass and the effects over the fill.
+ *
+ * On that route a track whose clips overlap lays one video sequence per lane, each covering the whole track with gaps
+ * where the other lane's clips sit. The compositor reads the lanes per frame, showing the one a clip covers and mixing
+ * both inside a transition, so two pictures mix over each one's fill and under the colour edge pass.
+ *
  * @param bounds The samples each clip decodes, read off its container by `readClips`.
  * @throws Media3LoweringFailure when a source cannot be lowered.
  */
 @InternalFilmstripApi
 public fun ResolvedComposition.toMedia3(bounds: Media3ClipReads): Composition =
-  toMedia3(UnwrappedEffects, bounds, ownsAudioSpeed = true, exactLengths = true, writesEverySlot = true)
+  toMedia3(
+    UnwrappedEffects,
+    bounds,
+    ownsAudioSpeed = true,
+    exactLengths = true,
+    writesEverySlot = true,
+    route = exportRoute,
+  )
+
+internal val ResolvedComposition.exportRoute: Media3Route
+  get() = ForcedExportRoute.route ?: media3RouteOf(Build.VERSION.SDK_INT, routeGrade, null, ::deviceGlIsSurfaceless)
 
 internal fun ResolvedComposition.toMedia3(
   wrapper: EffectWrapper,
@@ -61,11 +87,25 @@ internal fun ResolvedComposition.toMedia3(
   writesEverySlot: Boolean = false,
   slotPin: SlotPin? = null,
   drawsFrames: Boolean = false,
+  route: Media3Route = Media3Route.Single,
 ): Composition {
   val keepAudio = output.audioCodec != AudioCodec.None
   val keepVideo = audio != AudioSpec.AudioOnly
+  val lanes = laneSettingsOn(route, keepVideo)
   val lowering =
-    Lowering(this, wrapper, bounds, ownsAudioSpeed, exactLengths, liveGain, writesEverySlot, slotPin, drawsFrames)
+    Lowering(
+      this,
+      wrapper,
+      bounds,
+      ownsAudioSpeed,
+      exactLengths,
+      liveGain,
+      writesEverySlot,
+      slotPin,
+      drawsFrames,
+      route,
+      lanes,
+    )
   val sequences =
     tracks
       .filter { it.clips.isNotEmpty() }
@@ -73,9 +113,7 @@ internal fun ResolvedComposition.toMedia3(
         if (path == ExportPath.Copy) {
           track.trackTypes(keepAudio, keepVideo).flatMap { lowering.exactSequences(track, setOf(it)) }
         } else {
-          listOfNotNull(
-            if (keepVideo && track.content != TrackContent.Audio) lowering.gridSequence(track) else null,
-          ) +
+          (if (keepVideo && track.content != TrackContent.Audio) lowering.gridSequences(track) else emptyList()) +
             if (keepAudio && track.content != TrackContent.Video) {
               lowering.exactSequences(track, setOf(C.TRACK_TYPE_AUDIO))
             } else {
@@ -102,12 +140,13 @@ internal fun ResolvedComposition.toMedia3(
 
   return Composition
     .Builder(sequences + listOfNotNull(silence))
+    .apply { lanes?.let { setVideoCompositorSettings(it) } }
     .setTransmuxVideo(transmuxes)
     .setTransmuxAudio(transmuxes)
     .setEffects(
       Effects(
         if (keepAudio) kernelProcessors(mixAudioEffects, Duration.ZERO) else emptyList(),
-        if (keepVideo) compositionVideoEffects(wrapper) else emptyList(),
+        if (keepVideo) compositionVideoEffects(wrapper, route) else emptyList(),
       ),
     ).setHdrMode(
       when (hdr) {
@@ -153,13 +192,40 @@ internal fun audioCodecName(mimeType: String): String =
     else -> mimeType
   }
 
-internal fun ResolvedComposition.compositionVideoEffects(wrapper: EffectWrapper = UnwrappedEffects): List<Effect> {
-  val flatten = if (showsFill) listOf(FillFlatten(fill.flattenColor(), hdrTransfer)) else emptyList()
-
+internal fun ResolvedComposition.compositionVideoEffects(
+  wrapper: EffectWrapper = UnwrappedEffects,
+  route: Media3Route = Media3Route.Single,
+): List<Effect> {
   val through = listOfNotNull(throughFillPass())
+  val underAndFill =
+    when (route) {
+      Media3Route.Single -> underFillAndFill()
+      Media3Route.TwoInput -> emptyList()
+    }
+  val signal =
+    when (route) {
+      Media3Route.Single -> emptyList()
+      Media3Route.TwoInput -> signalPassesOf(routeGrade)
+    }
 
-  return (effectsUnderFill.toMedia3Effects() + flatten + through + effectsOverFill.toMedia3Effects()).map(wrapper::wrap)
+  return (underAndFill + through + effectsOverFill.toMedia3Effects()).map(wrapper::wrap) + signal
 }
+
+private fun ResolvedComposition.laneSettingsOn(
+  route: Media3Route,
+  keepVideo: Boolean,
+): LaneCompositorSettings? =
+  if (route == Media3Route.TwoInput && keepVideo && path != ExportPath.Copy) laneCompositorSettings() else null
+
+internal fun ResolvedComposition.itemVideoTail(route: Media3Route): List<Effect> =
+  when (route) {
+    Media3Route.Single -> emptyList()
+    Media3Route.TwoInput -> underFillAndFill()
+  }
+
+private fun ResolvedComposition.underFillAndFill(): List<Effect> =
+  effectsUnderFill.toMedia3Effects() +
+    if (showsFill) listOf(FillFlatten(fill.flattenColor(), hdrTransfer)) else emptyList()
 
 private fun Fill.flattenColor(): ArgbColor =
   when (val arm = this) {

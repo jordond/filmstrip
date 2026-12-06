@@ -66,7 +66,7 @@ class TransitionPlanTest {
   private fun asksOf(
     edit: Composition,
     streams: Streams = Streams(keepVideo = true, keepAudio = true),
-    hdr: Boolean = false,
+    hdrTransfer: HdrTransfer? = null,
   ): List<PlacedTransitionAsk> {
     val ask = Ask(ExportSpec(), fixture.device(), fixture.infos(edit))
     val tracks =
@@ -76,7 +76,7 @@ class TransitionPlanTest {
         .composition
         .shouldNotBeNull()
         .tracks
-    return transitionAsksOf(tracks, edit, streams, ask, hdr)
+    return transitionAsksOf(tracks, edit, streams, ask, hdrTransfer)
   }
 
   private fun Composition.shapes() = asksOf(this).map { it.ask.shape }
@@ -185,8 +185,18 @@ class TransitionPlanTest {
   fun `hdr is true only when the grade is kept`() {
     val edit = composition(video(), video().withTransitionIn(dissolve))
 
-    asksOf(edit, hdr = true).single().ask.hdr shouldBe true
-    asksOf(edit, hdr = false).single().ask.hdr shouldBe false
+    asksOf(edit, hdrTransfer = HdrTransfer.Hlg).single().ask.hdr shouldBe true
+    asksOf(edit, hdrTransfer = HdrTransfer.Pq).single().ask.hdr shouldBe true
+    asksOf(edit).single().ask.hdr shouldBe false
+  }
+
+  @Test
+  fun `the ask carries the transfer of the kept grade`() {
+    val edit = composition(video(), video().withTransitionIn(dissolve))
+
+    HdrTransfer.entries.forEach { transfer ->
+      asksOf(edit, hdrTransfer = transfer).single().ask.hdrTransfer shouldBe transfer
+    }
   }
 
   @Test
@@ -260,7 +270,7 @@ class TransitionPlanTest {
 
   @Test
   fun `the driver default refuses every ask with the unsupported text`() {
-    val ask = TransitionAsk(TransitionKind.Dissolve, TransitionShape.WithColour, true, false, false)
+    val ask = TransitionAsk(TransitionKind.Dissolve, TransitionShape.WithColour, true, false, null)
 
     defaultDriver.transitionLimit(ask) shouldBe TRANSITION_UNSUPPORTED
   }
@@ -270,7 +280,7 @@ class TransitionPlanTest {
     TransitionEdge.entries.forEach { edge ->
       listOf(TransitionKind.Wipe(edge), TransitionKind.Slide(edge), TransitionKind.Push(edge)).forEach { kind ->
         TransitionShape.entries.forEach { shape ->
-          defaultDriver.transitionLimit(TransitionAsk(kind, shape, true, true, false)) shouldBe TRANSITION_UNSUPPORTED
+          defaultDriver.transitionLimit(TransitionAsk(kind, shape, true, true, null)) shouldBe TRANSITION_UNSUPPORTED
         }
       }
     }

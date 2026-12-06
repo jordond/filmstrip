@@ -32,6 +32,12 @@ internal class SlotRepeat(
 internal class SlotPin {
   @Volatile
   var atUs: Long? = null
+
+  @Volatile
+  var dropsAhead: Boolean = false
+
+  @Volatile
+  var stream: Int = 0
 }
 
 internal fun slotRepeatToleranceUs(frameRate: FrameRate): Long =
@@ -46,6 +52,7 @@ internal class SlotRepeatProgram(
   private val keys = repeatsUs.keys.sorted().toLongArray()
   private val repeats = keys.map { repeatsUs.getValue(it) }
   private var handedOn = 0
+  private var flushedStream = pin?.stream ?: 0
 
   override fun queueInputFrame(
     glObjectsProvider: GlObjectsProvider,
@@ -53,18 +60,26 @@ internal class SlotRepeatProgram(
     presentationTimeUs: Long,
   ) {
     val slots = listOf(presentationTimeUs) + repeatsOf(presentationTimeUs - startUs).map { startUs + it }
-    val pinned = pin?.atUs?.let { held -> slots.firstOrNull { abs(it - held) <= toleranceUs } }
+    val held = pin?.atUs
+    val pinned = held?.let { slots.firstOrNull { abs(it - held) <= toleranceUs } }
+    if (pinned == null && held != null && pin.dropsAhead && slots.first() > held + toleranceUs) {
+      inputListener.onInputFrameProcessed(inputTexture)
+      inputListener.onReadyToAcceptInputFrame()
+      return
+    }
     val handOn = if (pinned != null) listOf(pinned) else slots
     handedOn = handOn.size
     handOn.forEach { super.queueInputFrame(glObjectsProvider, inputTexture, it) }
   }
 
   override fun releaseOutputFrame(outputTexture: GlTextureInfo) {
+    if (pin != null && pin.stream != flushedStream) return
     if (--handedOn == 0) super.releaseOutputFrame(outputTexture)
   }
 
   override fun flush() {
     handedOn = 0
+    flushedStream = pin?.stream ?: 0
     super.flush()
   }
 

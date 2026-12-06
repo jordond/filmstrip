@@ -7,7 +7,6 @@ import android.os.HandlerThread
 import android.view.SurfaceView
 import android.view.TextureView
 import android.view.View
-import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.transformer.CompositionPlayer
@@ -18,13 +17,14 @@ import dev.jordond.filmstrip.edit.effectsRevision
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.routeGrade
 import dev.jordond.filmstrip.player.Media3ViewTarget
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerConfig
 import dev.jordond.filmstrip.player.PlayerEngineId
-import dev.jordond.filmstrip.player.PlayerFeature
 import dev.jordond.filmstrip.player.PlayerFeatures
 import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.SeekAccuracy
@@ -33,8 +33,8 @@ import dev.jordond.filmstrip.player.runOnEngine
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 @ExperimentalApi
 internal class Media3PlayerEngine(
@@ -42,12 +42,15 @@ internal class Media3PlayerEngine(
   private val context: Context,
   private val planner: Media3PreviewPlanner,
   config: PlayerConfig,
-  private val lower: (Media3PreviewPlan) -> Media3Preview = { it.resolved.toMedia3Preview(it.bounds) },
+  private val lower: (Media3PreviewPlan, Media3Route) -> Media3Preview = { plan, route ->
+    plan.resolved.toMedia3Preview(plan.bounds, route)
+  },
 ) : PlannedPlayerEngine<Media3PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner),
   Media3ViewTarget {
   private val thread = HandlerThread(THREAD_NAME).apply { start() }
   private val handler = Handler(thread.looper)
 
+  @Volatile
   private var preview: Media3Preview? = null
   private var volume = 1f
 
@@ -73,7 +76,7 @@ internal class Media3PlayerEngine(
 
   private val loads = Media3GraphLoads(scope)
 
-  private val status: Media3StatusTracker =
+  internal val status: Media3StatusTracker =
     Media3StatusTracker(
       shutter = shutter,
       hasPreview = { preview != null },
@@ -105,6 +108,8 @@ internal class Media3PlayerEngine(
       drawnOnto = { status.surfaceRendered },
       represent = { surfaceLost -> scope.launch { seeks.represent(surfaceLost, ended = status.holdEnd()) } },
       onTargetMoved = ::surfaceLimitMoved,
+      writerPinsBuffer = { host.route == Media3Route.TwoInput },
+      onSurface = { host.frameRateVote.renew() },
     )
 
   private val pausedFrame: Media3PausedFrame =
@@ -126,11 +131,11 @@ internal class Media3PlayerEngine(
       player = { player },
       frameRate = { plan?.resolved?.frameRate },
       firstSlotOf = { preview?.firstSlotOf(it) ?: it },
-      pinSlot = { preview?.pinSlot(it) },
+      pinSlot = { at -> preview?.let { if (host.route == Media3Route.TwoInput) it.holdSlot(at) else it.pinSlot(at) } },
       drawn = pausedFrame::drawn,
     )
 
-  private val seeks: Media3SeekCoordinator =
+  internal val seeks: Media3SeekCoordinator =
     Media3SeekCoordinator(
       scope = scope,
       handler = handler,
@@ -150,10 +155,16 @@ internal class Media3PlayerEngine(
       },
       onRedirected = ::movePlayhead,
       firstSlotOf = { preview?.firstSlotOf(it) ?: it },
+      restsThroughReplay = { host.route == Media3Route.TwoInput },
+      holdsLaterSlots = { slot ->
+        host.route == Media3Route.TwoInput &&
+          holdsLaterSlots(slot, plan?.resolved?.frameRate) { preview?.firstSlotOf(it) ?: it }
+      },
       pin = heldPin,
       resting = pausedFrame::resting,
       restingAt = { at -> if (isPlayWanted) at else landingOf(at) },
       playWanted = { isPlayWanted },
+      gate = { host.seekGate },
       onRepresented = ::onRepresented,
     )
 
@@ -173,7 +184,7 @@ internal class Media3PlayerEngine(
       onRead = pausedFrame::onClockRead,
     )
 
-  private val host =
+  private val host: Media3PlayerHost =
     Media3PlayerHost(
       context = context,
       scope = scope,
@@ -190,9 +201,12 @@ internal class Media3PlayerEngine(
       onBuilt = { scrubMode.carry() },
       onReleased = { },
       components = planner.components,
+      onStream = { stream -> preview?.streamQueued(stream) },
     )
 
   internal val player: CompositionPlayer? get() = host.player
+
+  private val routes = PreviewRouteChoice { surfaces.previewTarget }
 
   /**
    * Records the frames media3 hands the surface and the frames it drops, between a test's start and stop.
@@ -209,24 +223,6 @@ internal class Media3PlayerEngine(
    */
   var platformLoads: Int = 0
     private set
-
-  /**
-   * The accuracy the last seek really ran at.
-   *
-   * Not always the accuracy that was asked for. See [clampedAccuracy].
-   */
-  val lastSeekAccuracy: SeekAccuracy get() = seeks.lastAccuracy
-
-  /**
-   * The duration media3's own timeline reports, or null before it has one.
-   */
-  val platformDuration: Duration?
-    get() = status.platformDurationMs.takeIf { it != C.TIME_UNSET }?.milliseconds
-
-  /**
-   * Where media3 itself says the playhead is.
-   */
-  val platformPosition: Duration get() = status.platformPositionMs.milliseconds
 
   /**
    * What waits out the work queued on the player's and media3's playback threads and the callbacks it hopped onto
@@ -249,19 +245,7 @@ internal class Media3PlayerEngine(
    */
   val interruptions = Media3Interruptions(context) { scope.launch { status.onInterrupted() } }
 
-  override val features: PlayerFeatures =
-    host.start { built ->
-      PlayerFeatures(
-        buildSet {
-          add(PlayerFeature.FrameReadback)
-          add(PlayerFeature.FrameStepping)
-          add(PlayerFeature.LiveParameterRedraw)
-          add(PlayerFeature.Shuttle)
-          if (built.isCommandAvailable(Player.COMMAND_SET_VOLUME)) add(PlayerFeature.AudioMonitoring)
-          if (displayShowsHdr(context)) add(PlayerFeature.HdrPreview)
-        },
-      )
-    }
+  override val features: PlayerFeatures = host.start { previewFeaturesOf(it, context) }
 
   override val readback: PreviewFrameReadback
     field =
@@ -279,7 +263,7 @@ internal class Media3PlayerEngine(
    */
   val hdrReadback: HdrPreviewReadback get() = readback
 
-  override val isGraphStanding: Boolean get() = preview != null
+  override val isGraphStanding: Boolean get() = preview != null && plan?.let(::routeHolds) != false
 
   override fun readPosition(): Duration = pausedFrame.position()
 
@@ -350,7 +334,14 @@ internal class Media3PlayerEngine(
   private fun surfaceLimitMoved() {
     planner.sdrOnlySurface = surfaces.previewTarget?.showsSdrOnly == true
     planBasisChanged()
+    val standing = plan ?: return
+    if (pending.isOutstanding || preview == null || routeHolds(standing)) return
+    rebuild(standing, null)?.let(::fail)
   }
+
+  private fun routeHolds(next: Media3PreviewPlan): Boolean = routes.holds(next.resolved)
+
+  internal val previewRoute: Media3Route get() = host.route
 
   override fun attachSurfaceView(view: SurfaceView) {
     runOnEngine { surfaces.attachSurfaceView(view) }
@@ -408,7 +399,7 @@ internal class Media3PlayerEngine(
     next: Media3PreviewPlan,
     request: SetCompositionRequest,
   ): PlaybackError? {
-    val hasGraph = preview != null && !status.playerErrored
+    val hasGraph = preview != null && !status.playerErrored && routeHolds(next)
     val cost = loadCostFor(change, hasGraph) { preview?.updateParameters(next.resolved, next.bounds) == true }
     when (cost) {
       LoadCost.Parameters -> {
@@ -435,9 +426,11 @@ internal class Media3PlayerEngine(
     next: Media3PreviewPlan,
     startAt: Duration?,
   ): PlaybackError? {
+    val route = routes.of(next.resolved)
+    routes.refusal(next.resolved)?.let { return PlaybackError.UnsupportedFormat(it) }
     val lowered =
       try {
-        lower(next)
+        lower(next, route)
       } catch (refused: Media3LoweringFailure) {
         return refused.error.toPlaybackError()
       }
@@ -448,6 +441,7 @@ internal class Media3PlayerEngine(
     val load = loads.issue()
     status.reset()
     preview = lowered
+    routes.built = route
     setStatus(PlaybackStatus.Preparing)
 
     val start =
@@ -461,10 +455,19 @@ internal class Media3PlayerEngine(
     emitPosition(start)
     val multipleInputs = lowered.videoSequences > 1
     val level = volume
+    val grade = next.resolved.routeGrade
     handler.post {
       val pending = seeks.takePendingPlay()
       val wanted = host.player?.playWhenReady == true || pending
-      val target = host.playerFor(multipleInputs, lowered.composition.hdrMode)
+      val target =
+        host.playerFor(
+          multipleInputs,
+          lowered.composition.hdrMode,
+          route,
+          grade,
+          next.resolved.output.size,
+          next.resolved.output.frameRate,
+        )
       target.volume = level
       loads.handOver(load)
       target.setComposition(lowered.composition, startMs)

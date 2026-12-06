@@ -5,7 +5,9 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
+import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -38,6 +40,9 @@ import dev.jordond.filmstrip.media3.internal.encoder.keyFrameReport
 import dev.jordond.filmstrip.media3.internal.encoder.keyFrameSecondsOf
 import dev.jordond.filmstrip.media3.internal.encoder.pinnedEncoderFactory
 import dev.jordond.filmstrip.media3.internal.encoder.retagReport
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
+import dev.jordond.filmstrip.media3.internal.route.routeGrade
 import dev.jordond.filmstrip.transform.internal.probe.readSources
 import dev.jordond.filmstrip.transform.internal.remainingAt
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -123,6 +128,7 @@ internal class TransformerRun(
       }
     }
 
+  @OptIn(markerClass = [ExperimentalApi::class])
   private fun start(
     outcome: CompletableDeferred<Outcome>,
     looper: Looper,
@@ -142,8 +148,12 @@ internal class TransformerRun(
           }
         }.setEncoderFactory(encoders)
         .setAssetLoaderFactory(ChosenTrackAssetLoaderFactory(context))
-        .setVideoFrameProcessorFactory(SrgbPictureProcessors())
-        .setLooper(looper)
+        .apply {
+          when (route()) {
+            Media3Route.Single -> setVideoFrameProcessorFactory(SrgbPictureProcessors())
+            Media3Route.TwoInput -> setFrameProcessorFactory(decoderSampledProcessors(context, resolved.routeGrade))
+          }
+        }.setLooper(looper)
         .addListener(
           object : Transformer.Listener {
             override fun onCompleted(
@@ -180,6 +190,8 @@ internal class TransformerRun(
       Startup.Rejected(FilmstripError.Underlying(null, "$REJECTED ${rejected.failureDetail()}"))
     }
   }
+
+  private fun route(): Media3Route = resolved.exportRoute
 
   private fun videoEndingOnTheGrid(): InAppMp4Muxer.Factory {
     val rate = resolved.output.frameRate
@@ -354,6 +366,11 @@ internal class TransformerRun(
 
     const val REJECTED = "media3 refused to start this export."
   }
+}
+
+internal object ForcedExportRoute {
+  @Volatile
+  var route: Media3Route? = null
 }
 
 private class LooperThread : AutoCloseable {

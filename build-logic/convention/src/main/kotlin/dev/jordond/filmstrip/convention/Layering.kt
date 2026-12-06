@@ -103,7 +103,7 @@ private val NATIVE_PLAYBACK_AND_EXPORT =
 private val PLAYER_PACKAGES: Map<String, Set<String>> =
   mapOf(
     "avfoundation" to setOf("composition", "failure", "time"),
-    "media3" to setOf("bounds", "failure", "preview"),
+    "media3" to setOf("bounds", "failure", "preview", "route"),
     "ffmpeg" to setOf("failure", "preview"),
     "webcodecs" to setOf("failure", "preview"),
   )
