@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.trackOf
@@ -44,7 +45,14 @@ class StabilityProbeTest {
   fun aTrackEqualToTheLastSkips() = skips({ trackOf { clip(MediaSource.ofPath(PATH)) } }) { TrackProbe(it) }
 
   @Test
-  fun aClipEqualToTheLastSkips() = skips({ clipOf(MediaSource.ofPath(PATH)) { speed(2.0) } }) { ClipProbe(it) }
+  fun aClipEqualToTheLastSkips() =
+    skips({
+      clipOf(MediaSource.ofPath(PATH)) {
+        speed(2.0)
+        transitionIn(TransitionKind.FadeThrough(), 1.seconds)
+        transitionOut(TransitionKind.FadeThrough(), 1.seconds)
+      }
+    }) { ClipProbe(it) }
 
   @Test
   fun aFillEqualToTheLastSkips() = skips({ Fill.Solid(ArgbColor(0xFF1E90FF)) }) { FillProbe(it) }

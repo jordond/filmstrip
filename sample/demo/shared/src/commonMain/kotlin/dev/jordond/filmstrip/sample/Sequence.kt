@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
+@file:OptIn(ExperimentalFilmstripApi::class, InternalFilmstripApi::class)
 
 package dev.jordond.filmstrip.sample
 
@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
@@ -16,9 +17,12 @@ import dev.jordond.filmstrip.edit.ClipBuilder
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.Transition
 import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.effectsOf
+import dev.jordond.filmstrip.edit.transitionLeadOf
 import dev.jordond.filmstrip.effect.canonicalOrder
 import dev.jordond.filmstrip.effects.geometry.kenBurns
 import dev.jordond.filmstrip.geometry.NormalizedRect
@@ -69,6 +73,8 @@ public class ClipEdit internal constructor(
   var easeToSlow: Boolean by mutableStateOf(false)
   var fadeInSeconds: Float by mutableStateOf(0f)
   var fadeOutSeconds: Float by mutableStateOf(0f)
+  var transition: Transition? by mutableStateOf(null)
+  var transitionOut: Transition? by mutableStateOf(null)
   var audio: AudioLevel by mutableStateOf(AudioLevel.Inherit)
   var audioTrack: AudioTrackId? by mutableStateOf(null)
   var holdSeconds: Float by mutableStateOf(DEFAULT_HOLD_SECONDS)
@@ -97,7 +103,7 @@ public class ClipEdit internal constructor(
   val touched: Boolean
     get() =
       trimEnabled || snapWithinSeconds != 0f || speed != 1.0 || easeToSlow || fadeInSeconds != 0f ||
-        fadeOutSeconds != 0f ||
+        fadeOutSeconds != 0f || transition != null || transitionOut != null ||
         audio != AudioLevel.Inherit || audioTrack != null || holdSeconds != DEFAULT_HOLD_SECONDS ||
         color != EditState.BLACK || panEnabled || grade.graded || transform.touched
 
@@ -222,6 +228,8 @@ public class ClipEdit internal constructor(
     easeToSlow = false
     fadeInSeconds = 0f
     fadeOutSeconds = 0f
+    transition = null
+    transitionOut = null
     audio = AudioLevel.Inherit
     audioTrack = null
     holdSeconds = DEFAULT_HOLD_SECONDS
@@ -274,7 +282,7 @@ public class Sequence {
         Duration.ZERO
       } else {
         compositionOf {
-          playable.forEach { clip(it.clip(open = false)) }
+          playable.forEach { clip(built(it, open = false)) }
           extras.forEach { extra -> extra.track(open = false)?.let { track(it) } }
         }.duration
       }
@@ -331,8 +339,49 @@ public class Sequence {
     selected = null
   }
 
-  fun clipStarts(): List<Duration> =
-    items.runningFold(Duration.ZERO) { start, clip -> start + (clip.duration ?: Duration.ZERO) }.dropLast(1)
+  internal fun built(
+    edit: ClipEdit,
+    trimmed: Boolean = true,
+    open: Boolean = true,
+    panned: Boolean = true,
+  ): Clip =
+    edit
+      .clip(trimmed = trimmed, open = open, panned = panned)
+      .withTransitionIn(edit.transition)
+      .withTransitionOut(edit.transitionOut.takeIf { edit === playable.lastOrNull() })
+
+  fun clipStarts(): List<Duration> {
+    val measured = items.filter { it.failure == null && it.duration != null }
+    val spans = Track(measured.map { built(it, open = false) }).clipSpans.orEmpty()
+    var cursor = Duration.ZERO
+    return items.map { edit ->
+      val index = measured.indexOf(edit)
+      if (index < 0) {
+        cursor
+      } else {
+        cursor = spans[index].endExclusive ?: cursor
+        spans[index].start
+      }
+    }
+  }
+
+  fun transitionRoom(id: ClipId): Duration {
+    val clips = playable
+    val index = clips.indexOfFirst { it.id == id }
+    val length = clips.getOrNull(index)?.duration ?: return Duration.ZERO
+    val following = clips.getOrNull(index + 1)
+    val tail = transitionLeadOf(if (following == null) clips[index].transitionOut else following.transition)
+    val before = clips.getOrNull(index - 1)
+    val beforeRoom =
+      before?.let { (it.duration ?: Duration.ZERO) - transitionLeadOf(it.transition) } ?: length
+    return minOf(length - tail, beforeRoom).coerceAtLeast(Duration.ZERO)
+  }
+
+  fun transitionOutRoom(id: ClipId): Duration {
+    val clip = playable.firstOrNull { it.id == id } ?: return Duration.ZERO
+    val length = clip.duration ?: return Duration.ZERO
+    return (length - transitionLeadOf(clip.transition)).coerceAtLeast(Duration.ZERO)
+  }
 
   fun startOf(id: ClipId): Duration? = items.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { clipStarts()[it] }
 

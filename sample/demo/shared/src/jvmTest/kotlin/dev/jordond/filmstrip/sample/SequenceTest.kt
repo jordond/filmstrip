@@ -9,6 +9,8 @@ import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.EnvelopeAnchor
 import dev.jordond.filmstrip.edit.EnvelopePoint
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.kenBurns
 import dev.jordond.filmstrip.geometry.Fill
@@ -19,6 +21,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.nulls.shouldBeNull
@@ -431,6 +434,69 @@ class SequenceTest {
       }.clips
     val built = EditState().composition(sequence).clips
     sequence.clipStarts()[2] shouldBe 10.seconds + built[1].duration!!
+  }
+
+  @Test
+  fun `the third clip starts where the track spans put it with a dissolve into it`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 10.seconds)
+    sequence.addProbed(SECOND, 6.seconds).transition = Transition(TransitionKind.Dissolve, 1500.milliseconds)
+    sequence.addProbed(THIRD, 4.seconds).transition = Transition(TransitionKind.Dissolve, 700.milliseconds)
+    sequence.clips.forEach { it.trimEnabled = true }
+
+    val spans =
+      checkNotNull(
+        EditState()
+          .composition(sequence)
+          .tracks
+          .single()
+          .clipSpans,
+      )
+
+    sequence.clipStarts() shouldContainExactly spans.map { it.start }
+    sequence.clipStarts()[2] shouldBe spans[2].start
+    sequence.clipStarts()[2] shouldBe 10.seconds + 6.seconds - 1500.milliseconds - 700.milliseconds
+    sequence.duration shouldBe spans.last().endExclusive
+  }
+
+  @Test
+  fun `the clips run for the laid time with a dissolve overlapping them`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 10.seconds)
+    sequence.addProbed(SECOND, 6.seconds).transition = Transition(TransitionKind.Dissolve, 1500.milliseconds)
+
+    sequence.clipsDuration shouldBe 10.seconds + 6.seconds - 1500.milliseconds
+    sequence.clipsDuration shouldBe sequence.duration
+  }
+
+  @Test
+  fun `a fade through moves no clip and a transition out sits only on the last clip`() {
+    val sequence = Sequence()
+    val first = sequence.addProbed(FIRST, 10.seconds)
+    val last = sequence.addProbed(SECOND, 6.seconds)
+    first.transitionOut = Transition(TransitionKind.FadeThrough(), 1.seconds)
+    last.transition = Transition(TransitionKind.FadeThrough(), 2.seconds)
+    last.transitionOut = Transition(TransitionKind.FadeThrough(), 1.seconds)
+
+    val built = EditState().composition(sequence).clips
+
+    sequence.clipStarts() shouldContainExactly listOf(Duration.ZERO, 10.seconds)
+    built[0].transitionOut.shouldBeNull()
+    built[1].transitionIn shouldBe last.transition
+    built[1].transitionOut shouldBe last.transitionOut
+  }
+
+  @Test
+  fun `the room for a transition leaves what the neighbours already use`() {
+    val sequence = Sequence()
+    val first = sequence.addProbed(FIRST, 4.seconds)
+    val second = sequence.addProbed(SECOND, 6.seconds)
+    second.transition = Transition(TransitionKind.Dissolve, 1.seconds)
+
+    sequence.transitionRoom(first.id) shouldBe 3.seconds
+    sequence.transitionRoom(second.id) shouldBe 4.seconds
+    sequence.transitionOutRoom(second.id) shouldBe 5.seconds
+    EditState().composition(sequence).clips shouldHaveSize 2
   }
 
   @Test

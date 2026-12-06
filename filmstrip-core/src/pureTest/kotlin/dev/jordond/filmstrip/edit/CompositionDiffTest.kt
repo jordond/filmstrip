@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.edit
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -8,10 +10,12 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.motion.Easing
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalFilmstripApi::class)
 class CompositionDiffTest {
   @Test
   fun `a null previous is structural`() {
@@ -81,6 +85,41 @@ class CompositionDiffTest {
 
     diff(previous, next) shouldBe CompositionDiff.Structural
     diff(composition(clip()), next) shouldBe CompositionDiff.Structural
+  }
+
+  @Test
+  fun `any change to either transition is structural and moves the revision`() {
+    val base = Transition(TransitionKind.FadeThrough(ArgbColor.White), 1.seconds)
+    val changed =
+      listOf(
+        base.withEasing(Easing.EaseIn),
+        base.withKind(TransitionKind.FadeThrough(ArgbColor.Black)),
+        base.withDuration(2.seconds),
+        base.withAudio(AudioCrossfade.Cut),
+      )
+    val withers: List<(Clip, Transition?) -> Clip> =
+      listOf({ c, t -> c.withTransitionIn(t) }, { c, t -> c.withTransitionOut(t) })
+
+    withers.forEach { set ->
+      val previous = composition(set(clip(), base))
+      changed.forEach { next ->
+        diff(previous, composition(set(clip(), next))) shouldBe CompositionDiff.Structural
+        (previous.effectsRevision() == composition(set(clip(), next)).effectsRevision()) shouldBe false
+      }
+      diff(previous, composition(set(clip(), null))) shouldBe CompositionDiff.Structural
+      diff(composition(clip()), previous) shouldBe CompositionDiff.Structural
+      (composition(clip()).effectsRevision() == previous.effectsRevision()) shouldBe false
+      diff(previous, composition(set(clip(), base))) shouldBe CompositionDiff.Equal
+    }
+  }
+
+  @Test
+  fun `a dissolve kind change is structural`() {
+    val dissolve = Transition(TransitionKind.Dissolve, 1.seconds)
+    val fade = dissolve.withKind(TransitionKind.FadeThrough())
+
+    diff(composition(clip().withTransitionIn(dissolve)), composition(clip().withTransitionIn(fade))) shouldBe
+      CompositionDiff.Structural
   }
 
   @Test

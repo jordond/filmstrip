@@ -99,6 +99,18 @@ final enum class dev.jordond.filmstrip.codec/VideoCodec : kotlin/Enum<dev.jordon
     final fun values(): kotlin/Array<dev.jordond.filmstrip.codec/VideoCodec> // dev.jordond.filmstrip.codec/VideoCodec.values|values#static(){}[0]
 }
 
+final enum class dev.jordond.filmstrip.edit/AudioCrossfade : kotlin/Enum<dev.jordond.filmstrip.edit/AudioCrossfade> { // dev.jordond.filmstrip.edit/AudioCrossfade|null[0]
+    enum entry Cut // dev.jordond.filmstrip.edit/AudioCrossfade.Cut|null[0]
+    enum entry EqualPower // dev.jordond.filmstrip.edit/AudioCrossfade.EqualPower|null[0]
+    enum entry Linear // dev.jordond.filmstrip.edit/AudioCrossfade.Linear|null[0]
+
+    final val entries // dev.jordond.filmstrip.edit/AudioCrossfade.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.jordond.filmstrip.edit/AudioCrossfade> // dev.jordond.filmstrip.edit/AudioCrossfade.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.jordond.filmstrip.edit/AudioCrossfade // dev.jordond.filmstrip.edit/AudioCrossfade.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.jordond.filmstrip.edit/AudioCrossfade> // dev.jordond.filmstrip.edit/AudioCrossfade.values|values#static(){}[0]
+}
+
 final enum class dev.jordond.filmstrip.edit/EnvelopeAnchor : kotlin/Enum<dev.jordond.filmstrip.edit/EnvelopeAnchor> { // dev.jordond.filmstrip.edit/EnvelopeAnchor|null[0]
     enum entry End // dev.jordond.filmstrip.edit/EnvelopeAnchor.End|null[0]
     enum entry Start // dev.jordond.filmstrip.edit/EnvelopeAnchor.Start|null[0]
@@ -219,6 +231,7 @@ final enum class dev.jordond.filmstrip.export/CopyBlocker : kotlin/Enum<dev.jord
     enum entry ClipGainChanged // dev.jordond.filmstrip.export/CopyBlocker.ClipGainChanged|null[0]
     enum entry ClipHasAudioEffects // dev.jordond.filmstrip.export/CopyBlocker.ClipHasAudioEffects|null[0]
     enum entry ClipHasEffects // dev.jordond.filmstrip.export/CopyBlocker.ClipHasEffects|null[0]
+    enum entry ClipHasTransition // dev.jordond.filmstrip.export/CopyBlocker.ClipHasTransition|null[0]
     enum entry ClipSpeedChanged // dev.jordond.filmstrip.export/CopyBlocker.ClipSpeedChanged|null[0]
     enum entry CompositionGainChanged // dev.jordond.filmstrip.export/CopyBlocker.CompositionGainChanged|null[0]
     enum entry CompositionHasAudioEffects // dev.jordond.filmstrip.export/CopyBlocker.CompositionHasAudioEffects|null[0]
@@ -807,6 +820,26 @@ sealed interface dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstr
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/OutputFrame.Auto.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/OutputFrame.Auto.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/OutputFrame.Auto.toString|toString(){}[0]
+    }
+}
+
+sealed interface dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind|null[0]
+    final class FadeThrough : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough|null[0]
+        constructor <init>(dev.jordond.filmstrip.color/ArgbColor = ...) // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.<init>|<init>(dev.jordond.filmstrip.color.ArgbColor){}[0]
+
+        final val color // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.color|{}color[0]
+            final fun <get-color>(): dev.jordond.filmstrip.color/ArgbColor // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.color.<get-color>|<get-color>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.toString|toString(){}[0]
+        final fun withColor(dev.jordond.filmstrip.color/ArgbColor): dev.jordond.filmstrip.edit/TransitionKind.FadeThrough // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.withColor|withColor(dev.jordond.filmstrip.color.ArgbColor){}[0]
+    }
+
+    final object Dissolve : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Dissolve|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.toString|toString(){}[0]
     }
 }
 
@@ -1837,6 +1870,24 @@ sealed interface dev.jordond.filmstrip/CompositionProblem { // dev.jordond.films
         final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.TooManyLoopPasses.toString|toString(){}[0]
     }
 
+    final object TransitionOutNotLast : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.TransitionOutNotLast|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.TransitionOutNotLast.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.TransitionOutNotLast.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.TransitionOutNotLast.toString|toString(){}[0]
+    }
+
+    final object TransitionUnsupported : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.TransitionUnsupported|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.TransitionUnsupported.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.TransitionUnsupported.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.TransitionUnsupported.toString|toString(){}[0]
+    }
+
+    final object TransitionsOverlap : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.TransitionsOverlap|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.TransitionsOverlap.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.TransitionsOverlap.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.TransitionsOverlap.toString|toString(){}[0]
+    }
+
     final object TrimEmpty : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.TrimEmpty|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.TrimEmpty.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.TrimEmpty.hashCode|hashCode(){}[0]
@@ -2401,7 +2452,7 @@ final class dev.jordond.filmstrip.edit/AudioEffectsBuilder { // dev.jordond.film
 }
 
 final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip|null[0]
-    constructor <init>(dev.jordond.filmstrip.media/MediaSource, dev.jordond.filmstrip.edit/TimeRange? = ..., kotlin.collections/List<dev.jordond.filmstrip.effect/EffectSpec> = ..., dev.jordond.filmstrip.edit/AudioLevel = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., dev.jordond.filmstrip.edit/ClipSpeed = ..., dev.jordond.filmstrip.media/AudioTrackId? = ..., kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> = ...) // dev.jordond.filmstrip.edit/Clip.<init>|<init>(dev.jordond.filmstrip.media.MediaSource;dev.jordond.filmstrip.edit.TimeRange?;kotlin.collections.List<dev.jordond.filmstrip.effect.EffectSpec>;dev.jordond.filmstrip.edit.AudioLevel;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration;dev.jordond.filmstrip.edit.ClipSpeed;dev.jordond.filmstrip.media.AudioTrackId?;kotlin.collections.List<dev.jordond.filmstrip.audio.AudioEffectSpec>){}[0]
+    constructor <init>(dev.jordond.filmstrip.media/MediaSource, dev.jordond.filmstrip.edit/TimeRange? = ..., kotlin.collections/List<dev.jordond.filmstrip.effect/EffectSpec> = ..., dev.jordond.filmstrip.edit/AudioLevel = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., dev.jordond.filmstrip.edit/ClipSpeed = ..., dev.jordond.filmstrip.media/AudioTrackId? = ..., kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> = ..., dev.jordond.filmstrip.edit/Transition? = ..., dev.jordond.filmstrip.edit/Transition? = ...) // dev.jordond.filmstrip.edit/Clip.<init>|<init>(dev.jordond.filmstrip.media.MediaSource;dev.jordond.filmstrip.edit.TimeRange?;kotlin.collections.List<dev.jordond.filmstrip.effect.EffectSpec>;dev.jordond.filmstrip.edit.AudioLevel;kotlin.time.Duration;kotlin.time.Duration;kotlin.time.Duration;dev.jordond.filmstrip.edit.ClipSpeed;dev.jordond.filmstrip.media.AudioTrackId?;kotlin.collections.List<dev.jordond.filmstrip.audio.AudioEffectSpec>;dev.jordond.filmstrip.edit.Transition?;dev.jordond.filmstrip.edit.Transition?){}[0]
 
     final val audio // dev.jordond.filmstrip.edit/Clip.audio|{}audio[0]
         final fun <get-audio>(): dev.jordond.filmstrip.edit/AudioLevel // dev.jordond.filmstrip.edit/Clip.audio.<get-audio>|<get-audio>(){}[0]
@@ -2423,6 +2474,10 @@ final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip
         final fun <get-source>(): dev.jordond.filmstrip.media/MediaSource // dev.jordond.filmstrip.edit/Clip.source.<get-source>|<get-source>(){}[0]
     final val speed // dev.jordond.filmstrip.edit/Clip.speed|{}speed[0]
         final fun <get-speed>(): dev.jordond.filmstrip.edit/ClipSpeed // dev.jordond.filmstrip.edit/Clip.speed.<get-speed>|<get-speed>(){}[0]
+    final val transitionIn // dev.jordond.filmstrip.edit/Clip.transitionIn|{}transitionIn[0]
+        final fun <get-transitionIn>(): dev.jordond.filmstrip.edit/Transition? // dev.jordond.filmstrip.edit/Clip.transitionIn.<get-transitionIn>|<get-transitionIn>(){}[0]
+    final val transitionOut // dev.jordond.filmstrip.edit/Clip.transitionOut|{}transitionOut[0]
+        final fun <get-transitionOut>(): dev.jordond.filmstrip.edit/Transition? // dev.jordond.filmstrip.edit/Clip.transitionOut.<get-transitionOut>|<get-transitionOut>(){}[0]
     final val trim // dev.jordond.filmstrip.edit/Clip.trim|{}trim[0]
         final fun <get-trim>(): dev.jordond.filmstrip.edit/TimeRange? // dev.jordond.filmstrip.edit/Clip.trim.<get-trim>|<get-trim>(){}[0]
 
@@ -2439,6 +2494,8 @@ final class dev.jordond.filmstrip.edit/Clip { // dev.jordond.filmstrip.edit/Clip
     final fun withSource(dev.jordond.filmstrip.media/MediaSource): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSource|withSource(dev.jordond.filmstrip.media.MediaSource){}[0]
     final fun withSpeed(dev.jordond.filmstrip.edit/ClipSpeed): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSpeed|withSpeed(dev.jordond.filmstrip.edit.ClipSpeed){}[0]
     final fun withSpeed(kotlin/Double): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withSpeed|withSpeed(kotlin.Double){}[0]
+    final fun withTransitionIn(dev.jordond.filmstrip.edit/Transition?): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withTransitionIn|withTransitionIn(dev.jordond.filmstrip.edit.Transition?){}[0]
+    final fun withTransitionOut(dev.jordond.filmstrip.edit/Transition?): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withTransitionOut|withTransitionOut(dev.jordond.filmstrip.edit.Transition?){}[0]
     final fun withTrim(dev.jordond.filmstrip.edit/TimeRange?): dev.jordond.filmstrip.edit/Clip // dev.jordond.filmstrip.edit/Clip.withTrim|withTrim(dev.jordond.filmstrip.edit.TimeRange?){}[0]
 }
 
@@ -2454,6 +2511,10 @@ final class dev.jordond.filmstrip.edit/ClipBuilder { // dev.jordond.filmstrip.ed
     final fun snapWithin(kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.snapWithin|snapWithin(kotlin.time.Duration){}[0]
     final fun speed(dev.jordond.filmstrip.edit/ClipSpeed): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.speed|speed(dev.jordond.filmstrip.edit.ClipSpeed){}[0]
     final fun speed(kotlin/Double): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.speed|speed(kotlin.Double){}[0]
+    final fun transitionIn(dev.jordond.filmstrip.edit/Transition): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.transitionIn|transitionIn(dev.jordond.filmstrip.edit.Transition){}[0]
+    final fun transitionIn(dev.jordond.filmstrip.edit/TransitionKind, kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.transitionIn|transitionIn(dev.jordond.filmstrip.edit.TransitionKind;kotlin.time.Duration){}[0]
+    final fun transitionOut(dev.jordond.filmstrip.edit/Transition): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.transitionOut|transitionOut(dev.jordond.filmstrip.edit.Transition){}[0]
+    final fun transitionOut(dev.jordond.filmstrip.edit/TransitionKind, kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.transitionOut|transitionOut(dev.jordond.filmstrip.edit.TransitionKind;kotlin.time.Duration){}[0]
     final fun trim(dev.jordond.filmstrip.edit/TimeRange): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.trim|trim(dev.jordond.filmstrip.edit.TimeRange){}[0]
     final fun trim(kotlin.ranges/OpenEndRange<kotlin.time/Duration>): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.trim|trim(kotlin.ranges.OpenEndRange<kotlin.time.Duration>){}[0]
     final fun trim(kotlin.time/Duration, kotlin.time/Duration): dev.jordond.filmstrip.edit/ClipBuilder // dev.jordond.filmstrip.edit/ClipBuilder.trim|trim(kotlin.time.Duration;kotlin.time.Duration){}[0]
@@ -2570,6 +2631,8 @@ final class dev.jordond.filmstrip.edit/Track { // dev.jordond.filmstrip.edit/Tra
         final fun <get-audio>(): dev.jordond.filmstrip.edit/AudioLevel // dev.jordond.filmstrip.edit/Track.audio.<get-audio>|<get-audio>(){}[0]
     final val audioEffects // dev.jordond.filmstrip.edit/Track.audioEffects|{}audioEffects[0]
         final fun <get-audioEffects>(): kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> // dev.jordond.filmstrip.edit/Track.audioEffects.<get-audioEffects>|<get-audioEffects>(){}[0]
+    final val clipSpans // dev.jordond.filmstrip.edit/Track.clipSpans|{}clipSpans[0]
+        final fun <get-clipSpans>(): kotlin.collections/List<dev.jordond.filmstrip.edit/TimeRange>? // dev.jordond.filmstrip.edit/Track.clipSpans.<get-clipSpans>|<get-clipSpans>(){}[0]
     final val clips // dev.jordond.filmstrip.edit/Track.clips|{}clips[0]
         final fun <get-clips>(): kotlin.collections/List<dev.jordond.filmstrip.edit/Clip> // dev.jordond.filmstrip.edit/Track.clips.<get-clips>|<get-clips>(){}[0]
     final val content // dev.jordond.filmstrip.edit/Track.content|{}content[0]
@@ -2615,6 +2678,29 @@ final class dev.jordond.filmstrip.edit/TrackBuilder { // dev.jordond.filmstrip.e
     final fun looping(kotlin/Boolean = ...): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.looping|looping(kotlin.Boolean){}[0]
     final fun solid(dev.jordond.filmstrip.color/ArgbColor, kotlin.time/Duration, kotlin/Function1<dev.jordond.filmstrip.edit/ClipBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.solid|solid(dev.jordond.filmstrip.color.ArgbColor;kotlin.time.Duration;kotlin.Function1<dev.jordond.filmstrip.edit.ClipBuilder,kotlin.Unit>){}[0]
     final fun start(kotlin.time/Duration): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.start|start(kotlin.time.Duration){}[0]
+}
+
+final class dev.jordond.filmstrip.edit/Transition { // dev.jordond.filmstrip.edit/Transition|null[0]
+    constructor <init>(dev.jordond.filmstrip.edit/TransitionKind, kotlin.time/Duration, dev.jordond.filmstrip.motion/Easing = ..., dev.jordond.filmstrip.edit/AudioCrossfade = ...) // dev.jordond.filmstrip.edit/Transition.<init>|<init>(dev.jordond.filmstrip.edit.TransitionKind;kotlin.time.Duration;dev.jordond.filmstrip.motion.Easing;dev.jordond.filmstrip.edit.AudioCrossfade){}[0]
+
+    final val audio // dev.jordond.filmstrip.edit/Transition.audio|{}audio[0]
+        final fun <get-audio>(): dev.jordond.filmstrip.edit/AudioCrossfade // dev.jordond.filmstrip.edit/Transition.audio.<get-audio>|<get-audio>(){}[0]
+    final val duration // dev.jordond.filmstrip.edit/Transition.duration|{}duration[0]
+        final fun <get-duration>(): kotlin.time/Duration // dev.jordond.filmstrip.edit/Transition.duration.<get-duration>|<get-duration>(){}[0]
+    final val easing // dev.jordond.filmstrip.edit/Transition.easing|{}easing[0]
+        final fun <get-easing>(): dev.jordond.filmstrip.motion/Easing // dev.jordond.filmstrip.edit/Transition.easing.<get-easing>|<get-easing>(){}[0]
+    final val kind // dev.jordond.filmstrip.edit/Transition.kind|{}kind[0]
+        final fun <get-kind>(): dev.jordond.filmstrip.edit/TransitionKind // dev.jordond.filmstrip.edit/Transition.kind.<get-kind>|<get-kind>(){}[0]
+    final val overlap // dev.jordond.filmstrip.edit/Transition.overlap|{}overlap[0]
+        final fun <get-overlap>(): kotlin.time/Duration // dev.jordond.filmstrip.edit/Transition.overlap.<get-overlap>|<get-overlap>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/Transition.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/Transition.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/Transition.toString|toString(){}[0]
+    final fun withAudio(dev.jordond.filmstrip.edit/AudioCrossfade): dev.jordond.filmstrip.edit/Transition // dev.jordond.filmstrip.edit/Transition.withAudio|withAudio(dev.jordond.filmstrip.edit.AudioCrossfade){}[0]
+    final fun withDuration(kotlin.time/Duration): dev.jordond.filmstrip.edit/Transition // dev.jordond.filmstrip.edit/Transition.withDuration|withDuration(kotlin.time.Duration){}[0]
+    final fun withEasing(dev.jordond.filmstrip.motion/Easing): dev.jordond.filmstrip.edit/Transition // dev.jordond.filmstrip.edit/Transition.withEasing|withEasing(dev.jordond.filmstrip.motion.Easing){}[0]
+    final fun withKind(dev.jordond.filmstrip.edit/TransitionKind): dev.jordond.filmstrip.edit/Transition // dev.jordond.filmstrip.edit/Transition.withKind|withKind(dev.jordond.filmstrip.edit.TransitionKind){}[0]
 }
 
 final class dev.jordond.filmstrip.effect/Attributes { // dev.jordond.filmstrip.effect/Attributes|null[0]

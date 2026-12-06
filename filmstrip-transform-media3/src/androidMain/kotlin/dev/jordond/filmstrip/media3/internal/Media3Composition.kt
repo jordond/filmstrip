@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
+import dev.jordond.filmstrip.media3.internal.transition.throughFillPass
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
@@ -155,7 +156,9 @@ internal fun audioCodecName(mimeType: String): String =
 internal fun ResolvedComposition.compositionVideoEffects(wrapper: EffectWrapper = UnwrappedEffects): List<Effect> {
   val flatten = if (showsFill) listOf(FillFlatten(fill.flattenColor(), hdrTransfer)) else emptyList()
 
-  return (effectsUnderFill.toMedia3Effects() + flatten + effectsOverFill.toMedia3Effects()).map(wrapper::wrap)
+  val through = listOfNotNull(throughFillPass())
+
+  return (effectsUnderFill.toMedia3Effects() + flatten + through + effectsOverFill.toMedia3Effects()).map(wrapper::wrap)
 }
 
 private fun Fill.flattenColor(): ArgbColor =

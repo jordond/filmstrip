@@ -2,15 +2,19 @@ package dev.jordond.filmstrip.transform.internal.negotiation
 
 import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.clipOffsetsOf
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.edit.overlapsOf
 import dev.jordond.filmstrip.edit.sourceTimeAfter
 import dev.jordond.filmstrip.edit.steadyFactorOf
 import dev.jordond.filmstrip.edit.stillHold
+import dev.jordond.filmstrip.edit.transitionLeadOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaInfo
@@ -51,7 +55,9 @@ internal class TrackLayer(
   private val compositionGain: Float,
   private val startsAtKeyFrame: Boolean,
   private val audioLowering: AudioEffectLowering,
+  private val gapColour: ArgbColor,
   private val isHeard: (Track, Clip) -> Boolean,
+  private val isPlain: (Track, Clip) -> Boolean,
 ) {
   private fun laidInfoOf(source: MediaSource): MediaInfo =
     if (source is MediaSource.Solid) solidMediaInfoOf(source, solidSize) else infos.getValue(source)
@@ -62,22 +68,39 @@ internal class TrackLayer(
     runLength: Duration,
   ): LaidTrack {
     val lengths = windows.map { it.length }
+    val overlaps = overlapsOf(track.clips.map { it.transitionIn }, track.looping)
+    val passes = passesCovering(lengths, overlaps, runLength)
     val lowered = mutableListOf<LoweredEffect>()
     val loweredAudio = mutableListOf<LoweredAudioEffect>()
     val heard = track.clips.map { isHeard(track, it) }
     val trackCurve =
       track.audio.curveOver(runLength) * fadeEnvelope(track.fadeIn, track.fadeOut).curveOver(runLength)
 
+    val edger =
+      TransitionEdger(track, lengths, passes, target.frameRate, gapColour, track.clips.map { isPlain(track, it) })
     var previous: ResolvedClip? = null
     val clips =
-      passesCovering(lengths, runLength).map { pass ->
+      passes.mapIndexedNotNull { position, pass ->
+        if (!edger.isLaid(position)) return@mapIndexedNotNull null
+        val edges = edger.edgesOf(position)
+        val shrink = edger.shrinkOf(position)
+        val laidLength = edger.laidLengthOf(position)
         val clip = track.clips[pass.index]
         val info = laidInfoOf(clip.source)
         val window = windows[pass.index]
-        val from = window.from
         val full = lengths[pass.index]
-        val end = if (pass.length < full) sourceTimeAfter(from, pass.length, window.speed) else window.to
-        val span = pass.spanFrom(track.start)
+        val from =
+          if (shrink.atStart >
+            Duration.ZERO
+          ) {
+            sourceTimeAfter(window.from, shrink.atStart, window.speed)
+          } else {
+            window.from
+          }
+        val covered = edger.coveredOf(position)
+        val end = if (covered < full) sourceTimeAfter(window.from, covered, window.speed) else window.to
+        val opens = track.start + pass.offset + shrink.atStart
+        val span = TimeRange.of(opens, opens + laidLength)
         val effects =
           lowering.lowerStages(
             stages = listOf(clip.effects + track.effects, compositionGeometry),
@@ -97,7 +120,7 @@ internal class TrackLayer(
         loweredAudio += audioEffects
         val clipCurve =
           (clip.audio.curveOver(full) * fadeEnvelope(clip.fadeIn, clip.fadeOut).curveOver(full))
-            .let { curve -> if (pass.length < full) curve.window(Duration.ZERO, pass.length) else curve }
+            .let { curve -> if (laidLength < full) curve.window(shrink.atStart, laidLength) else curve }
         ResolvedClip(
           source = clip.source,
           info = info,
@@ -105,9 +128,11 @@ internal class TrackLayer(
           end = end,
           effects = resolved,
           gain =
-            clipCurve *
-              trackCurve.window(pass.offset, pass.length) *
-              ResolvedGain.constant(compositionGain, Duration.ZERO, pass.length),
+            (
+              clipCurve *
+                trackCurve.window(pass.offset + shrink.atStart, laidLength) *
+                ResolvedGain.constant(compositionGain, Duration.ZERO, laidLength)
+            ).rampedBy(edges.ramps, laidLength),
           startsAtKeyFrame = startsAtKeyFrame,
           span = span,
           sourceIndex = pass.index,
@@ -116,7 +141,15 @@ internal class TrackLayer(
           speed = speedStepsOf(window.speed, from, end, target.frameRate),
           audioTrack = resolvedAudioTrackOf(clipAudioTrackOf(clip, info), info),
           audioEffects = audioEffects.mapNotNull { it.resolvedEffect },
-          runStart = previous?.takeIf { it.endsWhereOpens(clip.source, from, window.speed, end) }?.runStart ?: from,
+          runStart =
+            previous
+              ?.takeIf {
+                it.span.endExclusive == span.start &&
+                  it.endsWhereOpens(clip.source, from, window.speed, end)
+              }?.runStart
+              ?: from,
+          transitionIn = edges.into,
+          transitionOut = edges.out,
         ).also { previous = it }
       }
 
@@ -155,12 +188,39 @@ internal fun trackRefusal(
       return invalid(CompositionProblem.FadesOverlap, CLIP_FADE, trackIndex, index)
     }
   }
-  if (passCountCovering(lengths, runLength) > MAX_LAID_PASSES) {
+  transitionRefusal(trackIndex, track, lengths)?.let { return it }
+  val overlaps = overlapsOf(track.clips.map { it.transitionIn }, track.looping)
+  if (passCountCovering(lengths, overlaps, runLength) > MAX_LAID_PASSES) {
     return invalid(CompositionProblem.TooManyLoopPasses, tooManyPasses(trackIndex), trackIndex)
   }
   if (!track.audio.isValidOver(runLength)) return invalid(CompositionProblem.LevelOutsideSpan, TRACK_LEVEL, trackIndex)
   if (!fadesFit(track.fadeIn, track.fadeOut, runLength)) {
     return invalid(CompositionProblem.FadesOverlap, TRACK_FADE, trackIndex)
+  }
+  return null
+}
+
+private fun transitionRefusal(
+  trackIndex: Int,
+  track: Track,
+  lengths: List<Duration>,
+): FilmstripError? {
+  val last = track.clips.lastIndex
+  track.clips.forEachIndexed { index, clip ->
+    if (clip.transitionOut != null && (track.looping || index != last)) {
+      return invalid(CompositionProblem.TransitionOutNotLast, TRANSITION_OUT_NOT_LAST, trackIndex, index)
+    }
+  }
+  track.clips.forEachIndexed { index, clip ->
+    val tail =
+      when {
+        index < last -> transitionLeadOf(track.clips[index + 1].transitionIn)
+        track.looping -> transitionLeadOf(track.clips.first().transitionIn)
+        else -> transitionLeadOf(clip.transitionOut)
+      }
+    if (transitionLeadOf(clip.transitionIn) + tail > lengths[index]) {
+      return invalid(CompositionProblem.TransitionsOverlap, TRANSITIONS_OVERLAP, trackIndex, index)
+    }
   }
   return null
 }
@@ -193,7 +253,11 @@ internal inline fun laidWindows(
     edit.tracks
       .withIndex()
       .filterNot { (_, track) -> track.looping }
-      .maxOf { (index, track) -> tracks[index].fold(track.start) { total, window -> total + window.length } }
+      .maxOf { (index, track) ->
+        val lengths = tracks[index].map { it.length }
+        val offsets = clipOffsetsOf(lengths, overlapsOf(track.clips.map { it.transitionIn }, false))
+        track.start + (offsets.lastOrNull()?.plus(lengths.last()) ?: Duration.ZERO)
+      }
   return LaidWindows(tracks, duration)
 }
 
@@ -241,6 +305,13 @@ private const val CLIP_LEVEL =
 
 private const val TRACK_FADE =
   "A track's fade in and fade out together run longer than the track, so the two ramps would cross."
+
+private const val TRANSITIONS_OVERLAP =
+  "The transition into this clip and the one out of it together run longer than the clip, so they would meet."
+
+private const val TRANSITION_OUT_NOT_LAST =
+  "A transition out belongs on the last clip of a track that plays once. Another clip follows this one, so give " +
+    "the clip after it a transition in instead."
 
 private const val CLIP_FADE =
   "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."

@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioTrack
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
@@ -34,6 +35,9 @@ internal class RenderedClip(
   val passStage: ClipPassStage? = null,
   val passesUnderFill: List<WebGlPass> = emptyList(),
   val speed: SpeedSteps,
+  val frameRate: FrameRate,
+  val transitionIn: ResolvedTransition?,
+  val transitionOut: ResolvedTransition?,
   val spanStart: Duration,
   val audioTrack: ResolvedAudioTrack?,
   val runStart: Duration = trimStart,

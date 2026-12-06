@@ -40,6 +40,7 @@ import dev.jordond.filmstrip.transform.internal.negotiation.NO_AUDIO_TO_WRITE
 import dev.jordond.filmstrip.transform.internal.negotiation.Phase
 import dev.jordond.filmstrip.transform.internal.negotiation.StageLowering
 import dev.jordond.filmstrip.transform.internal.negotiation.Streams
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.carriesAudio
 import dev.jordond.filmstrip.transform.internal.negotiation.concessionsOf
 import dev.jordond.filmstrip.transform.internal.negotiation.containerLabel
@@ -57,6 +58,7 @@ import dev.jordond.filmstrip.transform.internal.negotiation.resolveContainer
 import dev.jordond.filmstrip.transform.internal.negotiation.streamsOf
 import dev.jordond.filmstrip.transform.internal.negotiation.structuralRefusal
 import dev.jordond.filmstrip.transform.internal.negotiation.timelineOf
+import dev.jordond.filmstrip.transform.internal.negotiation.transitionAsksOf
 import dev.jordond.filmstrip.transform.internal.negotiation.withoutInert
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlin.time.Duration
@@ -85,7 +87,8 @@ public val DEFAULT_HDR_LADDER: List<VideoCodec> = listOf(VideoCodec.Hevc)
  * an export that keeps HDR, [noteOf] is what to tell a caller about an effect this engine only
  * approximates, `supportsCopy` says whether it can copy a stream across without an encoder at
  * all, `muxerAccepts` says whether the muxer will take a source's streams without re-encoding them,
- * `copyLimit` names the blocker a limit of the engine's own puts on copying a source, [canToneMap]
+ * `transitionLimit` answers why it cannot draw a transition, `copyLimit` names the blocker a limit of the
+ * engine's own puts on copying a source, [canToneMap]
  * says whether it can bring an HDR grade down to SDR, and [containers] says which files it writes and which one it
  * picks when the spec asks for none.
  */
@@ -99,6 +102,7 @@ public class ExportPlanner(
   private val ladder: List<VideoCodec>,
   supportsCopy: Boolean,
   muxerAccepts: (MediaInfo) -> Boolean,
+  private val transitionLimit: (TransitionAsk) -> String?,
   private val noteOf: (EffectId) -> String? = { null },
   private val canToneMap: Boolean = true,
   private val toneMapLimit: (List<MediaSource>) -> String? = { null },
@@ -290,6 +294,11 @@ public class ExportPlanner(
         framing.naturalSize,
         framing.compositionInputSize,
       ).orElse { return refused(it) }
+    transitionAsksOf(timeline.tracks, edit, streams, ask, grade.hdrTransfer != null).forEach { placed ->
+      transitionLimit(placed.ask)?.let {
+        return refused(invalid(CompositionProblem.TransitionUnsupported, it, placed.trackIndex, placed.clipIndex))
+      }
+    }
 
     val rest =
       lowering.lowerStages(

@@ -168,14 +168,17 @@ internal object BrowserAudioMix {
     curve: ResolvedGain,
     atSeconds: Double,
   ) {
-    param.setValueAtTime(curve.gainAt(Duration.ZERO), atSeconds)
+    var held = curve.gainAt(Duration.ZERO)
+    param.setValueAtTime(held, atSeconds)
     curve.segments.forEach { segment ->
+      if (segment.startGain != held) param.setValueAtTime(segment.startGain, atSeconds + segment.start.seconds())
       val at = atSeconds + segment.end.seconds()
-      if (segment.start == segment.end) {
+      if (segment.isFlat) {
         param.setValueAtTime(segment.endGain, at)
       } else {
         param.linearRampToValueAtTime(segment.endGain, at)
       }
+      held = segment.endGain
     }
   }
 

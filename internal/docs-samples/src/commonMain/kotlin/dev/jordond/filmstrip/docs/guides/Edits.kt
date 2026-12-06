@@ -1,11 +1,16 @@
 package dev.jordond.filmstrip.docs.guides
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.AudioCrossfade
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
@@ -110,6 +115,46 @@ internal fun removeAudio(): Composition {
     compositionOf {
       clip(MediaSource.ofPath("/path/to/clip.mp4"))
       audio(AudioSpec.Remove)
+    }
+  // endregion
+  return composition
+}
+
+internal fun fadeThroughColour(): Composition {
+  // region fade-through
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/intro.mp4")) {
+        trim(0.seconds..<8.seconds)
+      }
+      clip(MediaSource.ofPath("/path/to/main.mp4")) {
+        trim(10.seconds..<40.seconds)
+        transitionIn(TransitionKind.FadeThrough(ArgbColor.Black), 1.seconds)
+      }
+    }
+  // endregion
+  return composition
+}
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun transitionEdges(): Composition {
+  // region transition-edges
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/intro.mp4")) {
+        trim(0.seconds..<8.seconds)
+        transitionIn(Transition(TransitionKind.Dissolve, 500.milliseconds))
+      }
+      clip(MediaSource.ofPath("/path/to/main.mp4")) {
+        trim(10.seconds..<40.seconds)
+        transitionOut(
+          Transition(
+            kind = TransitionKind.FadeThrough(ArgbColor.Black),
+            duration = 2.seconds,
+            audio = AudioCrossfade.Cut,
+          ),
+        )
+      }
     }
   // endregion
   return composition

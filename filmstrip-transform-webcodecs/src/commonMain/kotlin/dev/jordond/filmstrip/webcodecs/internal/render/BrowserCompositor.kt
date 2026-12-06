@@ -48,6 +48,7 @@ internal class BrowserCompositor(
   private val clipFrames = PassFrames(gl, hdrTransfer != null, FrameAlpha.Straight)
   private val compositionFrames = PassFrames(gl, hdrTransfer != null, FrameAlpha.Straight)
   private var underFillStage: UnderFillStage? = null
+  private var transitionPass: TransitionPass? = null
   private var sdPrimariesPass: SdPrimariesPass? = null
 
   var compositionUs: Double = 0.0
@@ -94,8 +95,25 @@ internal class BrowserCompositor(
       gl.useProgram(program)
       canvasUniforms.uploadAt(gl, clip.canvases, compositionUs.microseconds)
     }
-    val target = targetFor(compositionPasses, compositionPassesOverOverlays)
+    val mix = clip.transitionMixAt(compositionUs)
+    val finished = targetFor(compositionPasses, compositionPassesOverOverlays)
+    if (mix == null) {
+      drawOverFill(clip, source, finished, compositionUs)
+    } else {
+      check(hdr == null) { "A transition on a kept HDR grade is not drawn yet." }
+      val pass = transition()
+      drawOverFill(clip, source, pass.frame(width, height), compositionUs)
+      pass.mix(mix, finished, width, height)
+    }
+    finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)
+  }
 
+  private fun drawOverFill(
+    clip: RenderedClip,
+    source: JsAny,
+    target: JsAny?,
+    compositionUs: Double,
+  ) {
     if (clip.passesUnderFill.isEmpty()) {
       drawFillUnder(clip, source, target, compositionUs)
       drawPicture(clip, source, compositionUs)
@@ -112,7 +130,6 @@ internal class BrowserCompositor(
       gl.clear(GL_COLOR_BUFFER_BIT)
       stage.lay(picture)
     }
-    finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)
   }
 
   private fun drawFillUnder(
@@ -264,6 +281,9 @@ internal class BrowserCompositor(
   private fun underFill(): UnderFillStage =
     underFillStage ?: UnderFillStage.create(gl, buffer, hdrTransfer != null).also { underFillStage = it }
 
+  private fun transition(): TransitionPass =
+    transitionPass ?: TransitionPass.create(gl, buffer).also { transitionPass = it }
+
   private fun toneMap(): ToneMapPass =
     toneMapPass ?: buildToneMapPass(gl, width, height, buffer).also { toneMapPass = it }
 
@@ -357,6 +377,7 @@ internal class BrowserCompositor(
     clipFrames.release()
     compositionFrames.release()
     underFillStage?.release()
+    transitionPass?.release()
     sdPrimariesPass?.release(gl)
     hdr?.release(gl)
     blur?.release(gl)

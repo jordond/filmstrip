@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.resolve.laysLike
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -110,12 +111,15 @@ internal abstract class PlannedPlayerEngine<P : PlannedPreview>(
     val replanned = change == CompositionDiff.Equal && isGraphStanding
     val repolicied = inputs.policy != planned.policy
     val failing = standingRefused || isFailed
-    if (replanned && !repolicied && !failing && plan?.resolved?.drawsLike(next.resolved) == true) {
+    val previous = plan?.resolved
+    val relaid = previous != null && !previous.laysLike(next.resolved)
+    if (replanned && !repolicied && !failing && !relaid && previous?.drawsLike(next.resolved) == true) {
       planned = inputs
       return pending.settle(SetCompositionResult.Success(next.resolved.duration))
     }
 
-    when (val error = apply(if (replanned || repolicied) CompositionDiff.Structural else change, next, request)) {
+    val raised = replanned || repolicied || relaid
+    when (val error = apply(if (raised) CompositionDiff.Structural else change, next, request)) {
       null -> {
         planned = inputs
         standingRefused = false

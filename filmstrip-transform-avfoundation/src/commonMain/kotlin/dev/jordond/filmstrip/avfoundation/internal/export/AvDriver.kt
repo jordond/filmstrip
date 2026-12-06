@@ -41,6 +41,10 @@ import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.ExportDriver
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
+import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_HDR_PENDING
+import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_UNSUPPORTED
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.ProcessProbe
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -73,6 +77,13 @@ internal class AvDriver(
   ): RenderCapabilities = coreImageRenderCapabilities(outputSize, hdr)
 
   override fun toneMapLimit(sdrSources: List<MediaSource>): String? = kernelLimit()
+
+  override fun transitionLimit(ask: TransitionAsk): String? =
+    when {
+      ask.shape != TransitionShape.WithColour -> TRANSITION_UNSUPPORTED
+      ask.hdr -> TRANSITION_HDR_PENDING
+      else -> null
+    }
 
   override fun fillLimit(fill: Fill): String? = if (fill is Fill.Blurred) blurLimit() else null
 

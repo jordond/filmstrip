@@ -1,11 +1,14 @@
 package dev.jordond.filmstrip.sample
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.sample.ui.asClock
 import kotlinx.serialization.json.JsonElement
@@ -84,6 +87,8 @@ private fun Clip.asJson(): JsonObject =
     }
     put("fadeInMs", fadeIn.inWholeMilliseconds)
     put("fadeOutMs", fadeOut.inWholeMilliseconds)
+    put("transitionIn", transitionIn?.asJson() ?: JsonNull)
+    put("transitionOut", transitionOut?.asJson() ?: JsonNull)
     put("level", audio.asJson())
     put("audioTrack", audioTrack?.value)
     put("durationMs", duration?.inWholeMilliseconds)
@@ -143,6 +148,8 @@ private fun Clip.summary(): String =
     },
     fadeIn.fade("in"),
     fadeOut.fade("out"),
+    transitionIn?.summary("in"),
+    transitionOut?.summary("out"),
     audio.summary(),
     effects.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "effects ") { it.id.value },
   ).joinToString(", ")
@@ -157,4 +164,21 @@ private fun AudioLevel.summary(): String? =
     AudioLevel.Mute -> "muted"
     is AudioLevel.Volume -> "volume $gain"
     is AudioLevel.Envelope -> "envelope of ${points.size} points"
+  }
+
+@OptIn(ExperimentalFilmstripApi::class)
+private fun Transition.asJson(): JsonObject =
+  buildJsonObject {
+    put("kind", kind.label())
+    put("durationMs", duration.inWholeMilliseconds)
+    put("audio", audio.name)
+  }
+
+private fun Transition.summary(end: String): String = "${kind.label()} $end $duration"
+
+@OptIn(ExperimentalFilmstripApi::class)
+private fun TransitionKind.label(): String =
+  when (this) {
+    TransitionKind.Dissolve -> "Dissolve"
+    is TransitionKind.FadeThrough -> "FadeThrough"
   }

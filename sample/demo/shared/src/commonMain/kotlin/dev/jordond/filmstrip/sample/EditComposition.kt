@@ -101,7 +101,7 @@ internal fun EditState.composition(
   unpanned: ClipId? = null,
 ): Composition =
   composition(
-    clips = sequence.playable.map { it.clip(panned = it.id != unpanned) },
+    clips = sequence.playable.map { sequence.built(it, panned = it.id != unpanned) },
     cropped = cropped,
     tracks = sequence.tracks.mapNotNull { it.track() },
   )

@@ -90,6 +90,7 @@ internal fun copyBlockers(
     if (clip.audioEffects.isNotEmpty()) add(CopyBlocker.ClipHasAudioEffects)
     if (clip.altersGain) add(CopyBlocker.ClipGainChanged)
     if (clip.speed != ClipSpeed.Normal && clip.source.heldFor == null) add(CopyBlocker.ClipSpeedChanged)
+    if (clip.transitionIn != null || clip.transitionOut != null) add(CopyBlocker.ClipHasTransition)
     if (copyOpening == null) add(CopyBlocker.TrimNotOnSyncSample)
     if (copyPackets?.lacksPresentationTimes() == true) add(CopyBlocker.SourceUntimed)
   }

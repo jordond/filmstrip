@@ -70,4 +70,9 @@ public class TrackEdit internal constructor(
 internal fun Sequence.everyClip(): List<ClipEdit> = clips + tracks.flatMap { it.clips }
 
 internal val Sequence.clipsDuration: Duration
-  get() = clips.fold(Duration.ZERO) { total, clip -> total + (clip.duration ?: Duration.ZERO) }
+  get() =
+    Track(playable.map { built(it, open = false) })
+      .clipSpans
+      ?.lastOrNull()
+      ?.endExclusive
+      ?: Duration.ZERO

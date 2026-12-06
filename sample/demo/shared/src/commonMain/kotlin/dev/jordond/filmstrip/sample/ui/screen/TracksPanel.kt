@@ -25,7 +25,6 @@ import dev.jordond.filmstrip.sample.ui.SwitchRow
 import dev.jordond.filmstrip.sample.ui.asClock
 import dev.jordond.filmstrip.sample.ui.formatPercent
 import io.github.vinceglb.filekit.name
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -167,8 +166,6 @@ private fun ClipEdit.line(): String =
     probing -> "$label, reading"
     else -> "$label, ${duration?.asClock().orEmpty()}"
   }
-
-private fun secondsLabel(seconds: Float): String = "${(seconds * 10).roundToInt() / 10f}s"
 
 private const val MIN_START_RANGE = 1f
 private const val MAX_TRACK_FADE = 5f

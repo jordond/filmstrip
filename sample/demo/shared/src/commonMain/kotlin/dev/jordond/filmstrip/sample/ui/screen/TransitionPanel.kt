@@ -1,0 +1,142 @@
+@file:OptIn(ExperimentalFilmstripApi::class, InternalFilmstripApi::class)
+
+package dev.jordond.filmstrip.sample.ui.screen
+
+import androidx.compose.runtime.Composable
+import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
+import dev.jordond.filmstrip.edit.transitionLeadOf
+import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.sample.ClipEdit
+import dev.jordond.filmstrip.sample.SampleAppState
+import dev.jordond.filmstrip.sample.asSeconds
+import dev.jordond.filmstrip.sample.ui.ChipGroup
+import dev.jordond.filmstrip.sample.ui.SliderRow
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+@Composable
+internal fun TransitionSection(
+  state: SampleAppState,
+  clip: ClipEdit,
+) {
+  val sequence = state.sequence
+  val last = sequence.playable.lastOrNull()?.id == clip.id
+
+  ToolSection("Transition") {
+    Note("How this clip opens. A dissolve overlaps the clip before it, so the timeline gets shorter")
+    TransitionControls(
+      transition = clip.transition,
+      room = sequence.transitionRoom(clip.id),
+      onChange = {
+        clip.transition = it
+        state.onEditChanged()
+      },
+    )
+    if (last) {
+      Note("How the last clip ends, into a colour")
+      TransitionControls(
+        transition = clip.transitionOut,
+        room = sequence.transitionOutRoom(clip.id),
+        onChange = {
+          clip.transitionOut = it
+          state.onEditChanged()
+        },
+      )
+    }
+    state.exports.verdict
+      .transitionRefusals()
+      .forEach { Note(it) }
+  }
+}
+
+@Composable
+private fun TransitionControls(
+  transition: Transition?,
+  room: Duration,
+  onChange: (Transition?) -> Unit,
+) {
+  val pick = transition.pick()
+
+  ChipGroup(
+    options = TransitionPick.entries.map { it.label to it },
+    selected = pick,
+    onSelect = { next ->
+      val kind = next.kind()
+      when {
+        kind == null -> {
+          onChange(null)
+        }
+        next.longest(room) >= MIN_TRANSITION -> {
+          val kept = transition?.duration ?: DEFAULT_TRANSITION
+          onChange(Transition(kind, kept.coerceIn(MIN_TRANSITION, next.longest(room))))
+        }
+      }
+    },
+  )
+
+  if (transition == null) return
+  val longest = pick.longest(room)
+  if (longest <= MIN_TRANSITION) {
+    Note("The clip is too short to leave more room")
+    return
+  }
+  val seconds = transition.duration.coerceAtMost(longest).inWholeMilliseconds / 1000f
+  SliderRow(
+    label = "Length",
+    value = seconds,
+    valueLabel = secondsLabel(seconds),
+    range = (MIN_TRANSITION.inWholeMilliseconds / 1000f)..(longest.inWholeMilliseconds / 1000f),
+    onValueChange = { onChange(transition.withDuration(it.asSeconds().coerceIn(MIN_TRANSITION, longest))) },
+    onReset = { onChange(transition.withDuration(DEFAULT_TRANSITION.coerceIn(MIN_TRANSITION, longest))) },
+  )
+}
+
+private enum class TransitionPick(
+  val label: String,
+) {
+  None("None"),
+  Dissolve("Dissolve"),
+  FadeThrough("Fade through"),
+  ;
+
+  fun kind(): TransitionKind? =
+    when (this) {
+      None -> null
+      Dissolve -> TransitionKind.Dissolve
+      FadeThrough -> TransitionKind.FadeThrough()
+    }
+
+  fun longest(room: Duration): Duration {
+    val kind = kind() ?: return Duration.ZERO
+    val share = transitionLeadOf(Transition(kind, 1.seconds)) / 1.seconds
+    return minOf((room / share).inWholeMilliseconds.milliseconds, MAX_TRANSITION)
+  }
+}
+
+private fun Transition?.pick(): TransitionPick =
+  when (this?.kind) {
+    null -> TransitionPick.None
+    TransitionKind.Dissolve -> TransitionPick.Dissolve
+    is TransitionKind.FadeThrough -> TransitionPick.FadeThrough
+  }
+
+private fun Verdict?.transitionRefusals(): List<String> =
+  (this as? Verdict.Incapable)
+    ?.reasons
+    .orEmpty()
+    .filterIsInstance<FilmstripError.InvalidComposition>()
+    .filter {
+      it.problem is CompositionProblem.TransitionsOverlap ||
+        it.problem is CompositionProblem.TransitionOutNotLast ||
+        it.problem is CompositionProblem.TransitionUnsupported
+    }.map { it.message }
+
+private val MIN_TRANSITION = 100.milliseconds
+private val MAX_TRANSITION = 5.seconds
+private val DEFAULT_TRANSITION = 1.seconds

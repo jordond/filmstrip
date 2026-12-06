@@ -229,3 +229,21 @@ internal val PRESENT_FRAGMENT_SHADER =
     outColor = vec4(pow(light, vec3(1.0 / ${SDR_DISPLAY_GAMMA.glsl()})), 1.0);
   }
   """.trimIndent()
+
+internal val MIX_FRAGMENT_SHADER =
+  """
+  #version 300 es
+  precision highp float;
+  uniform sampler2D uFrame;
+  uniform vec3 uColour;
+  uniform float uProgress;
+  uniform float uColourIsLater;
+  in vec2 vTexCoord;
+  out vec4 outColor;
+  void main() {
+    vec3 frame = texture(uFrame, vTexCoord).rgb;
+    vec3 from = uColourIsLater > 0.5 ? frame : uColour;
+    vec3 to = uColourIsLater > 0.5 ? uColour : frame;
+    outColor = vec4(from + (to - from) * uProgress, 1.0);
+  }
+  """.trimIndent()

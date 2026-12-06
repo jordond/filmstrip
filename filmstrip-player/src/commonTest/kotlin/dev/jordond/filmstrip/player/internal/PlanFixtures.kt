@@ -4,11 +4,13 @@ import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
@@ -19,11 +21,16 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.solidMediaInfoOf
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import kotlinx.coroutines.Job
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -41,9 +48,10 @@ internal object PlanFixtures {
   fun resolvedAt(
     hdr: ResolvedHdr,
     frameRate: FrameRate = FrameRate.of(30),
+    tracks: List<ResolvedTrack> = emptyList(),
   ): ResolvedComposition =
     ResolvedComposition(
-      tracks = emptyList(),
+      tracks = tracks,
       compositionEffects = emptyList(),
       output =
         OutputFormat(
@@ -80,6 +88,41 @@ internal object PlanFixtures {
     PreviewPlan(
       resolved = resolvedAt(ResolvedHdr.ToneMap),
       info = PreviewInfo(FRAME, 1f, EffectParity.Exact, emptyList(), emptyList(), inertNotices = emptyList()),
+      spec = ExportSpec(),
+      layoutSize = null,
+    )
+
+  private val LAID_SOLID = MediaSource.Solid(ArgbColor.Black, 2.seconds)
+
+  fun laidTrack(
+    transitionIn: ResolvedTransition? = null,
+    opens: Duration = Duration.ZERO,
+  ): ResolvedTrack =
+    ResolvedTrack(
+      content = TrackContent.Video,
+      looping = false,
+      start = Duration.ZERO,
+      clips =
+        listOf(
+          ResolvedClip(
+            source = LAID_SOLID,
+            info = solidMediaInfoOf(LAID_SOLID),
+            start = Duration.ZERO,
+            end = 2.seconds,
+            effects = emptyList(),
+            gain = ResolvedGain.constant(1f, Duration.ZERO, 2.seconds),
+            startsAtKeyFrame = false,
+            span = TimeRange.of(opens, opens + 2.seconds),
+            sourceIndex = 0,
+            transitionIn = transitionIn,
+          ),
+        ),
+    )
+
+  fun planLaying(vararg tracks: ResolvedTrack): PreviewPlan =
+    PreviewPlan(
+      resolved = resolvedAt(ResolvedHdr.ToneMap, tracks = tracks.toList()),
+      info = PLAN.info,
       spec = ExportSpec(),
       layoutSize = null,
     )

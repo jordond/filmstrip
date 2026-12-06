@@ -1,10 +1,13 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.ratioText
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
@@ -22,5 +25,20 @@ internal fun solidInput(
   val color = "color=c=${solidColor(solid.color.argb)}:$frame"
   return InputSource.Generated(if (solid.color.alpha == OPAQUE) color else "$color,format=rgba")
 }
+
+internal fun colourFrameInput(
+  color: ArgbColor,
+  size: Size,
+  frameRate: FrameRate,
+  length: Duration,
+  pixelFormat: String,
+): InputSource.Generated {
+  val seconds = (length + 1.seconds * frameRate.denominator / frameRate.numerator).toDouble(DurationUnit.SECONDS)
+  val frame = "s=${size.width}x${size.height}:r=${frameRate.ratioText}:d=${formatSeconds(seconds)}"
+  val converted = "scale=out_color_matrix=bt709:out_range=tv,format=$pixelFormat"
+  return InputSource.Generated("color=c=${solidColor(color.argb or OPAQUE_ALPHA)}:$frame,$converted")
+}
+
+private const val OPAQUE_ALPHA = 0xFF shl 24
 
 private const val OPAQUE = 0xFF

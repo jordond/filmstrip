@@ -113,10 +113,16 @@ internal enum class Case(
 internal fun onHeldSurface(
   case: Case,
   body: suspend CoroutineScope.(HeldRig) -> Unit,
+) = onHeldSurfaceOf(case, { source, effects -> case.edit(source, effects) }, body)
+
+internal fun onHeldSurfaceOf(
+  case: Case,
+  editOf: (MediaSource, List<Brightness>) -> Composition,
+  body: suspend CoroutineScope.(HeldRig) -> Unit,
 ) = runTest(timeout = TIMEOUT) {
   withContext(Dispatchers.Default) {
     val source = case.source()
-    val edit = case.edit(source)
+    val edit = editOf(source, emptyList())
     ActivityScenario.launch(SurfaceHostActivity::class.java).use { scenario ->
       var host: SurfaceHostActivity? = null
       scenario.onActivity { activity -> host = activity }
@@ -129,7 +135,7 @@ internal fun onHeldSurface(
       val events = CopyOnWriteArrayList<PlaybackEvent>()
       val collector = launch { player.events.collect { events += it } }
       try {
-        body(HeldRig(activity.surfaceView, player, events, case, edit) { effects -> case.edit(source, effects) })
+        body(HeldRig(activity.surfaceView, player, events, case, edit) { effects -> editOf(source, effects) })
       } finally {
         collector.cancel()
         player.close()

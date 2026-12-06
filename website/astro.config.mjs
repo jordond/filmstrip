@@ -125,6 +125,7 @@ export default defineConfig({
             { label: 'Effects', slug: 'guides/effects' },
             { label: 'Filters', slug: 'guides/filters' },
             { label: 'Overlays', slug: 'guides/overlays' },
+            { label: 'Transitions', slug: 'guides/transitions' },
             { label: 'Audio', slug: 'guides/audio' },
             { label: 'Audio effects', slug: 'guides/audio-effects' },
             { label: 'Export', slug: 'guides/export' },

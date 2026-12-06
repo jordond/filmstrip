@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.avfoundation.internal.chain
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.FrameInfo
@@ -14,9 +15,11 @@ import dev.jordond.filmstrip.transform.internal.geometry.derivesFromFrame
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
+import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import dev.jordond.filmstrip.transform.internal.resolve.effectsOverFill
 import dev.jordond.filmstrip.transform.internal.resolve.effectsUnderFill
+import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -38,6 +41,10 @@ internal class CoreImageChain(
   spans: List<ClipSpan>,
   encodesHdr: Boolean,
 ) {
+  init {
+    check(!(resolved.hasVideoTransition && (encodesHdr || !resolved.laysVideoOnGrid))) { UNDRAWN_TRANSITION }
+  }
+
   private val latch = AtomicReference(Latched(ChainSnapshot(resolved, spans, encodesHdr), failure = null))
 
   private val snapshot: ChainSnapshot get() = latch.load().snapshot
@@ -79,6 +86,9 @@ internal class CoreImageChain(
       !current.resolved.drawsSameFormatAs(resolved) -> {
         "A swap cannot change the format it draws. It was ${current.resolved.drawnFormat}, and " +
           "${resolved.drawnFormat} was given."
+      }
+      resolved.videoClipLayouts != current.resolved.videoClipLayouts -> {
+        "A swap keeps the clips and transitions it already lays, so it cannot move a span or change a transition."
       }
       resolved.videoClipDurations != current.resolved.videoClipDurations -> {
         "A swap keeps the spans it already has, so it cannot change the timeline they cover. It was " +
@@ -176,7 +186,10 @@ internal class CoreImageChain(
           state.compositionAttributes.colorSpace,
           inCodes = blendsInCodes,
         )
-      return image.stepped(resolved.effectsUnderFill, frame).stepped(resolved.effectsOverFill, frame)
+      return image
+        .stepped(resolved.effectsUnderFill, frame)
+        .fadedAt(state, span, time)
+        .stepped(resolved.effectsOverFill, frame)
     }
 
     val laid = image.laidAt(size, rect)
@@ -188,7 +201,24 @@ internal class CoreImageChain(
       )
     val background = image.fillImage(fill, size, state.encodedTransfer, state.compositionAttributes.colorSpace)
     val flattened = graded.over(background, mask = laid, size = size, inCodes = blendsInCodes)
-    return flattened.stepped(resolved.effectsOverFill, frame)
+    return flattened.fadedAt(state, span, time).stepped(resolved.effectsOverFill, frame)
+  }
+
+  private fun CIImage.fadedAt(
+    state: ChainSnapshot,
+    span: ClipSpan?,
+    time: Duration,
+  ): CIImage {
+    val slot = outputSlotOf(time, state.output.frameRate)
+    val edge = span?.edgeAt(slot) ?: return this
+    val colour = (edge.partner as TransitionPartner.Colour).color
+    val size = state.output.size
+    val target =
+      CIImage(color = fillCIColor(colour, state.encodedTransfer))
+        .imageByCroppingToRect(CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()))
+    val progress = transitionProgressAt(slot, edge.slots, edge.easing)
+    val entering = edge === span.transitionIn
+    return if (entering) target.dissolvedInCodes(this, progress) else dissolvedInCodes(target, progress)
   }
 
   private fun CIImage.throughChain(
@@ -241,6 +271,10 @@ internal class CoreImageChain(
       }
   }
 }
+
+private const val UNDRAWN_TRANSITION =
+  "A transition is mixed in BT.709 codes on a plan this backend transcodes, so a kept HDR grade or a copy of the " +
+    "clips has no frame to draw it on."
 
 private class StepFailure(
   val specId: EffectId,

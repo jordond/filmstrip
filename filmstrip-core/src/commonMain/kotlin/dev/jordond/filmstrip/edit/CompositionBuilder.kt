@@ -342,6 +342,32 @@ public class ClipBuilder internal constructor(
     apply { clip = clip.withAudioEffects(clip.audioEffects + audioEffects) }
 
   /**
+   * Opens this clip through [transition], out of the clip before it or from a colour when it is the first.
+   */
+  public fun transitionIn(transition: Transition): ClipBuilder = apply { clip = clip.withTransitionIn(transition) }
+
+  /**
+   * Opens this clip through a transition of [kind] that plays for [duration].
+   */
+  public fun transitionIn(
+    kind: TransitionKind,
+    duration: Duration,
+  ): ClipBuilder = transitionIn(Transition(kind, duration))
+
+  /**
+   * Ends this clip through [transition], toward a colour. Valid only on the last clip of a track that does not loop.
+   */
+  public fun transitionOut(transition: Transition): ClipBuilder = apply { clip = clip.withTransitionOut(transition) }
+
+  /**
+   * Ends this clip through a transition of [kind] that plays for [duration].
+   */
+  public fun transitionOut(
+    kind: TransitionKind,
+    duration: Duration,
+  ): ClipBuilder = transitionOut(Transition(kind, duration))
+
+  /**
    * Sets what happens to this clip's audio.
    */
   public fun audio(level: AudioLevel): ClipBuilder = apply { clip = clip.withAudio(level) }

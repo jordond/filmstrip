@@ -11,6 +11,7 @@ internal class FullFramePass(
   useHdr: Boolean,
   fragmentShader: String,
   private val samplesInput: Boolean = true,
+  private val beforeDraw: GlProgram.(Long) -> Unit = {},
   uniforms: GlProgram.() -> Unit = {},
 ) : BaseGlShaderProgram(useHdr, 1) {
   private val glProgram =
@@ -40,6 +41,7 @@ internal class FullFramePass(
   ) {
     try {
       glProgram.use()
+      glProgram.beforeDraw(presentationTimeUs)
       if (samplesInput) glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
       glProgram.bindAttributesAndUniforms()
       GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)

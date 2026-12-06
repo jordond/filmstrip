@@ -74,6 +74,9 @@ public class ResolvedGain(
   /**
    * This curve multiplied by [other], over the breakpoints of both.
    *
+   * Where either curve steps, two segments meeting with different gains, the product steps there too and each side of
+   * the step reads the product of the two sides' own gains.
+   *
    * Every breakpoint of both curves is a breakpoint of the product, so between two of them each
    * side is a straight line and their product is a quadratic. A chord across that stretch sits at
    * worst `|da * db| / 4` away from the real curve, where `da` and `db` are how far each side moves
@@ -110,13 +113,9 @@ public class ResolvedGain(
       var cursor = left
       for (step in 1..steps) {
         val next = if (step == steps) right else left + (right - left) * (step.toDouble() / steps)
-        product +=
-          GainSegment(
-            start = cursor,
-            end = next,
-            startGain = gainAt(cursor) * other.gainAt(cursor),
-            endGain = gainAt(next) * other.gainAt(next),
-          )
+        val endGain =
+          if (step == steps) gainJustBefore(next) * other.gainJustBefore(next) else gainAt(next) * other.gainAt(next)
+        product += GainSegment(cursor, next, gainAt(cursor) * other.gainAt(cursor), endGain)
         cursor = next
       }
     }
@@ -147,9 +146,14 @@ public class ResolvedGain(
       (0 until breaks.lastIndex).map { index ->
         val left = breaks[index]
         val right = breaks[index + 1]
-        GainSegment(left - from, right - from, gainAt(left), gainAt(right))
+        GainSegment(left - from, right - from, gainAt(left), gainJustBefore(right))
       },
     )
+  }
+
+  private fun gainJustBefore(time: Duration): Float {
+    val before = segments.lastOrNull { it.start < time } ?: return segments.first().startGain
+    return before.gainAt(time)
   }
 
   private fun chordsAcross(
@@ -157,7 +161,8 @@ public class ResolvedGain(
     to: Duration,
     other: ResolvedGain,
   ): Int {
-    val bow = abs(gainAt(to) - gainAt(from)) * abs(other.gainAt(to) - other.gainAt(from)) / 4f
+    val bow =
+      abs(gainJustBefore(to) - gainAt(from)) * abs(other.gainJustBefore(to) - other.gainAt(from)) / 4f
     if (bow <= PRODUCT_TOLERANCE) return 1
     return ceil(sqrt(bow / PRODUCT_TOLERANCE)).toInt().coerceIn(1, MAX_PRODUCT_CHORDS)
   }

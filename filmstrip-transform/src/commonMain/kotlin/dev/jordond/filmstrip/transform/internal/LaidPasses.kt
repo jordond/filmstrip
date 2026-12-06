@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.transform.internal
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.edit.clipOffsetsOf
 import kotlin.time.Duration
 
 /**
@@ -52,6 +53,28 @@ public fun runLengthOf(
   }
 
 /**
+ * The run described by [lengths] and [overlaps], counted from the track's own start.
+ *
+ * A looping track runs from where it starts to the end of the composition. One laid down once runs the sum of its
+ * [lengths] less the sum of its [overlaps], as `overlapsOf` gives them.
+ *
+ * @param duration How long the whole composition runs.
+ */
+@InternalFilmstripApi
+public fun runLengthOf(
+  looping: Boolean,
+  start: Duration,
+  lengths: List<Duration>,
+  overlaps: List<Duration>,
+  duration: Duration,
+): Duration =
+  if (looping) {
+    maxOf(duration - start, Duration.ZERO)
+  } else {
+    periodOf(lengths, overlaps)
+  }
+
+/**
  * The run described by [lengths] laid down enough times to cover [fill], with the last pass cut
  * where it runs past.
  *
@@ -63,19 +86,39 @@ public fun runLengthOf(
 public fun passesCovering(
   lengths: List<Duration>,
   fill: Duration,
-): List<LaidPass> {
-  val run = lengths.fold(Duration.ZERO, Duration::plus)
-  if (run <= Duration.ZERO || fill <= Duration.ZERO) return emptyList()
+): List<LaidPass> = passesCovering(lengths, lengths.map { Duration.ZERO }, fill)
 
+/**
+ * The run described by [lengths] laid down enough times to cover [fill], where each clip opens its entry of
+ * [overlaps] before the one ahead of it ends.
+ *
+ * Clip `i` opens on pass `p` at its offset from `clipOffsetsOf` plus `p` periods, where a period is the sum of the
+ * lengths less the sum of every overlap, the first included. The last pass is cut where [fill] ends and a pass keeps
+ * its whole length otherwise.
+ */
+@InternalFilmstripApi
+public fun passesCovering(
+  lengths: List<Duration>,
+  overlaps: List<Duration>,
+  fill: Duration,
+): List<LaidPass> {
+  val period = periodOf(lengths, overlaps)
+  if (period <= Duration.ZERO || fill <= Duration.ZERO) return emptyList()
+
+  val offsets = clipOffsetsOf(lengths, overlaps)
   val passes = mutableListOf<LaidPass>()
-  var offset = Duration.ZERO
-  while (offset < fill) {
+  var turn = 0
+  var opened = true
+  while (opened) {
+    opened = false
     lengths.forEachIndexed { index, length ->
+      val offset = offsets[index] + period * turn
       if (offset < fill) {
         passes += LaidPass(index, offset, minOf(length, fill - offset))
-        offset += length
+        opened = true
       }
     }
+    turn++
   }
   return passes
 }
@@ -91,21 +134,37 @@ public fun passesCovering(
 public fun passCountCovering(
   lengths: List<Duration>,
   fill: Duration,
-): Int {
-  val run = lengths.fold(Duration.ZERO, Duration::plus)
-  if (run <= Duration.ZERO || fill <= Duration.ZERO) return 0
+): Int = passCountCovering(lengths, lengths.map { Duration.ZERO }, fill)
 
-  val runNanos = run.inWholeNanoseconds
+/**
+ * How many passes [passesCovering] would lay over the same run and [overlaps], worked out rather than laid.
+ *
+ * Each clip opens one pass per turn that still begins before [fill], counted from its offset in the period. A count
+ * past [Int.MAX_VALUE] is reported as [Int.MAX_VALUE].
+ */
+@InternalFilmstripApi
+public fun passCountCovering(
+  lengths: List<Duration>,
+  overlaps: List<Duration>,
+  fill: Duration,
+): Int {
+  val period = periodOf(lengths, overlaps)
+  if (period <= Duration.ZERO || fill <= Duration.ZERO) return 0
+
+  val periodNanos = period.inWholeNanoseconds
   val most = Int.MAX_VALUE.toLong()
-  var opening = Duration.ZERO
   var count = 0L
-  lengths.forEach { length ->
-    val room = (fill - opening).inWholeNanoseconds
+  clipOffsetsOf(lengths, overlaps).forEach { offset ->
+    val room = (fill - offset).inWholeNanoseconds
     if (room > 0) {
-      val turns = ((room - 1) / runNanos + 1).coerceAtMost(most)
+      val turns = ((room - 1) / periodNanos + 1).coerceAtMost(most)
       count = (count + turns).coerceAtMost(most)
     }
-    opening += length
   }
   return count.toInt()
 }
+
+private fun periodOf(
+  lengths: List<Duration>,
+  overlaps: List<Duration>,
+): Duration = lengths.fold(Duration.ZERO, Duration::plus) - overlaps.fold(Duration.ZERO, Duration::plus)

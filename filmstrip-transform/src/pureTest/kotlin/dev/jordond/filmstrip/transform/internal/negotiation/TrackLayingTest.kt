@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
 import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
@@ -228,7 +229,9 @@ class TrackLayingTest {
         compositionGain = 1f,
         startsAtKeyFrame = false,
         audioLowering = AudioEffectLowering(emptyList()),
+        gapColour = ArgbColor.Black,
         isHeard = { _, _ -> true },
+        isPlain = { _, _ -> false },
       )
 
     val laid = layer.lay(track, fixture.windows(clip), 2.seconds)

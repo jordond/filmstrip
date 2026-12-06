@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
 import dev.jordond.filmstrip.audio.AudioEffectSpec
+import dev.jordond.filmstrip.edit.AudioCrossfade
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
@@ -9,6 +10,9 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
+import dev.jordond.filmstrip.edit.overlapsOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.canonicalOrder
@@ -51,9 +55,10 @@ internal fun withoutInert(
   val laid =
     edit.tracks.mapIndexed { index, track ->
       val lengths = windows.tracks[index].map { it.length }
-      val runLength = runLengthOf(track.looping, track.start, lengths, duration)
+      val overlaps = overlapsOf(track.clips.map { it.transitionIn }, track.looping)
+      val runLength = runLengthOf(track.looping, track.start, lengths, overlaps, duration)
       if (trackRefusal(index, track, lengths, runLength) != null) return InertElision(edit, emptyList())
-      LaidSpans(track, passesCovering(lengths, runLength).groupBy({ it.index }, { it.spanFrom(track.start) }))
+      LaidSpans(track, passesCovering(lengths, overlaps, runLength).groupBy({ it.index }, { it.spanFrom(track.start) }))
     }
 
   val notices = mutableListOf<InertNotice>()
@@ -66,6 +71,8 @@ internal fun withoutInert(
           Reach(clip.effects + track.effects, clipEntryFrame(clip, ask), spans[clipIndex].orEmpty())
         }
       val identity = identityAcross(reaches, track.effects)
+      val transitions =
+        TransitionRender(track, streams, track.clips.map { clipIsSilent(edit, streams, track, it, ask) })
       val clips =
         track.clips.mapIndexed { clipIndex, clip ->
           val where = "clip $clipIndex of track $trackIndex"
@@ -75,6 +82,8 @@ internal fun withoutInert(
           val (fadeIn, fadeOut) = fadesWithout(clip.fadeIn, clip.fadeOut, silent, where, notices)
           clip
             .withEffects(effects)
+            .withTransitionIn(transitions.inWithout(clipIndex, where, notices))
+            .withTransitionOut(transitions.outWithout(clipIndex, where, notices))
             .withAudioEffects(clip.audioEffects.withoutInert(silent, where, notices))
             .withFadeIn(fadeIn)
             .withFadeOut(fadeOut)
@@ -101,8 +110,27 @@ internal fun withoutInert(
   val mixIsSilent = !streams.keepAudio || edit.audio == AudioSpec.Mute
   val audioEffects = edit.audioEffects.withoutInert(mixIsSilent, "the composition", notices)
 
+  val gapIsShown =
+    streams.keepVideo &&
+      tracks.any { track ->
+        track.content != TrackContent.Audio &&
+          (
+            track.clips
+              .first()
+              .transitionIn
+              .drawsFromGap() ||
+              (
+                !track.looping &&
+                  track.clips
+                    .last()
+                    .transitionOut
+                    .drawsFromGap()
+              )
+          )
+      }
   val fillIsInert =
     edit.fill != Fill.Black &&
+      !gapIsShown &&
       edit.tracks.none { it.start > Duration.ZERO } &&
       primary.clips.all { clip -> clipPlacement(clip, primary, framing, ask)?.leavesBars == false } &&
       edit.tracks.none { track ->
@@ -131,6 +159,60 @@ internal fun withoutInert(
       .withAudioEffects(audioEffects)
   return InertElision(elided, notices)
 }
+
+private class TransitionRender(
+  private val track: Track,
+  private val streams: Streams,
+  private val silent: List<Boolean>,
+) {
+  private val overlaps = overlapsOf(track.clips.map { it.transitionIn }, track.looping)
+  private val draws = streams.keepVideo && track.content != TrackContent.Audio
+
+  fun inWithout(
+    index: Int,
+    where: String,
+    notices: MutableList<InertNotice>,
+  ): Transition? {
+    val transition = track.clips[index].transitionIn ?: return null
+    val faded = transition.kind is TransitionKind.FadeThrough
+    val neighbour =
+      when {
+        !faded -> null
+        index > 0 -> index - 1
+        track.looping -> track.clips.lastIndex
+        else -> null
+      }
+    val ramps = !(faded && transition.audio == AudioCrossfade.Cut)
+    val sounds = ramps && (!silent[index] || neighbour?.let { !silent[it] } == true)
+    if (overlaps[index] != Duration.ZERO || draws || sounds) return transition
+    notices += transitionNotice(TRANSITION_IN, where)
+    return null
+  }
+
+  fun outWithout(
+    index: Int,
+    where: String,
+    notices: MutableList<InertNotice>,
+  ): Transition? {
+    val transition = track.clips[index].transitionOut ?: return null
+    val ramps = !(transition.kind is TransitionKind.FadeThrough && transition.audio == AudioCrossfade.Cut)
+    if (draws || (ramps && !silent[index])) return transition
+    notices += transitionNotice(TRANSITION_OUT, where)
+    return null
+  }
+}
+
+private fun transitionNotice(
+  subject: String,
+  where: String,
+): InertNotice =
+  InertNotice(
+    subject,
+    InertReason.NoStreamToApplyTo,
+    "The $subject on $where has no picture or audio to apply to, so it was left out.",
+  )
+
+private fun Transition?.drawsFromGap(): Boolean = this != null && kind !is TransitionKind.FadeThrough
 
 private class Reach(
   val chain: List<EffectSpec>,
@@ -338,6 +420,8 @@ private fun fadeMessage(
 private const val FULL_TURN_DEGREES = 360
 private const val FILL = "fill"
 private const val FADE_IN = "fadeIn"
+private const val TRANSITION_IN = "transitionIn"
+private const val TRANSITION_OUT = "transitionOut"
 private const val FADE_OUT = "fadeOut"
 private const val SPEED = "speed"
 private const val FILL_COVERED = "Every clip covers the frame and no track starts late, so the fill is never seen."

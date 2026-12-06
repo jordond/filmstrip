@@ -1,0 +1,73 @@
+---
+title: Transitions
+description: Move from one clip to the next with a dissolve or a fade through a colour.
+---
+
+import { Aside } from '@astrojs/starlight/components'
+import Snippet from '../../../components/Snippet.astro'
+
+A transition is how one clip gives way to the next. Without one the edit cuts. A `Transition` has a `kind`, a
+`duration`, an `easing` that paces the mix, and an `audio` curve for the sound.
+
+There are two places to put one, both on a clip:
+
+- `transitionIn` is how the clip opens. On a clip with one before it, that is the way the earlier clip gives way. On the
+  first clip it plays from a colour.
+- `transitionOut` is how the last clip ends, toward a colour. It is only valid on the last clip of a track that plays
+  once. A clip with another clip after it, or any clip of a looping track, is refused as `TransitionOutNotLast`.
+
+## Kinds
+
+`TransitionKind.FadeThrough` takes the earlier side to a colour over the first half of the duration, then brings the
+later side in from it over the second half. The colour is opaque and black by default. No clip moves.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="fade-through" />
+
+`TransitionKind.Dissolve` lays the later clip over the earlier one and fades it in. It is experimental, and needs
+`@OptIn(ExperimentalFilmstripApi::class)`. At a track's edge a `FadeThrough` plays half its duration and a `Dissolve`
+plays all of it, from or to the colour a gap shows.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="transition-edges" />
+
+## The timeline
+
+A dissolve plays inside the trims. The clip it leads into opens a whole `duration` before the clip ahead of it ends, and
+both keep their lengths, so the track gets that much shorter. A fade through moves nothing. `Track.duration` and
+`Track.clipSpans` already count this, so read where a clip starts from `clipSpans` and don't add up lengths yourself.
+Both are null while a clip's length isn't known yet.
+
+A clip's length is composition time, so a speed change never stretches a transition. A clip can't be shorter than the
+transitions that meet on it. When the part of a clip a transition plays over, plus the part the next one plays over, is
+longer than the clip, the plan is refused as `TransitionsOverlap`. A dissolve plays over all of its duration and a fade
+through over half.
+
+## Sound
+
+`audio` sets how the two sides sound across the window.
+
+| `AudioCrossfade` | What it does                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `EqualPower`     | The earlier side falls along a cosine and the later one rises along a sine, so the loudness holds |
+| `Linear`         | Straight ramps                                                                                    |
+| `Cut`            | The earlier side plays to the middle of the window and the later side takes over, with no ramp    |
+
+A fade through is a dip to silence on `EqualPower` and `Linear`. `Cut` leaves the sound of a fade through untouched.
+
+## What works today
+
+This release draws a transition between a clip and a colour on every backend, which is a `FadeThrough`, a `transitionOut`
+and a `Dissolve` on a first clip or the last. A plain solid beside a dissolve folds into the same shape. That is a
+`MediaSource.Solid` with no effect of its own and no composition effect outside the composite stage.
+
+- A `Dissolve` between two clips is refused as `TransitionUnsupported` until the backends that draw two pictures at once
+  land. The plan says which one can't.
+- A transition on a kept HDR grade is refused the same way. Tone map with `HdrMode.ToneMapToSdr` and the transition
+  mixes SDR codes.
+- A transition blocks a stream copy as `CopyBlocker.ClipHasTransition`, since its frames have to be mixed.
+
+<Aside>
+The mix sits after each side's effects and the fill, and before the composition's overlays. A composition overlay stays
+up through a transition and a colour isn't graded by the composition.
+</Aside>
+
+See [Limits](/reference/limits/#transitions) for how a backend's mix differs from another's.

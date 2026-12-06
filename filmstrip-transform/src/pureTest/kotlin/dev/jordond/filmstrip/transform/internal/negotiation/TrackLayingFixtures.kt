@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.transform.internal.FakeResolver
@@ -27,5 +28,7 @@ internal fun PlannerFixture.layer(
   compositionGain = compositionGain,
   startsAtKeyFrame = startsAtKeyFrame,
   audioLowering = AudioEffectLowering(emptyList()),
+  gapColour = ArgbColor.Black,
   isHeard = { _, _ -> true },
+  isPlain = { _, _ -> false },
 )

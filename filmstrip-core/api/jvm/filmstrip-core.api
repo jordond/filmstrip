@@ -123,6 +123,27 @@ public final class dev/jordond/filmstrip/CompositionProblem$TooManyLoopPasses : 
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/jordond/filmstrip/CompositionProblem$TransitionOutNotLast : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$TransitionOutNotLast;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$TransitionUnsupported : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$TransitionUnsupported;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/CompositionProblem$TransitionsOverlap : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$TransitionsOverlap;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/jordond/filmstrip/CompositionProblem$TrimEmpty : dev/jordond/filmstrip/CompositionProblem {
 	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$TrimEmpty;
 	public fun equals (Ljava/lang/Object;)Z
@@ -707,6 +728,15 @@ public abstract interface class dev/jordond/filmstrip/diagnostics/DiagnosticList
 	public abstract fun onEvent (Ldev/jordond/filmstrip/diagnostics/DiagnosticEvent;)V
 }
 
+public final class dev/jordond/filmstrip/edit/AudioCrossfade : java/lang/Enum {
+	public static final field Cut Ldev/jordond/filmstrip/edit/AudioCrossfade;
+	public static final field EqualPower Ldev/jordond/filmstrip/edit/AudioCrossfade;
+	public static final field Linear Ldev/jordond/filmstrip/edit/AudioCrossfade;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/edit/AudioCrossfade;
+	public static fun values ()[Ldev/jordond/filmstrip/edit/AudioCrossfade;
+}
+
 public final class dev/jordond/filmstrip/edit/AudioEffectsBuilder {
 	public final fun add (Ldev/jordond/filmstrip/audio/AudioEffectSpec;)Ldev/jordond/filmstrip/edit/AudioEffectsBuilder;
 	public final fun addAll (Ljava/util/List;)Ldev/jordond/filmstrip/edit/AudioEffectsBuilder;
@@ -785,8 +815,8 @@ public final class dev/jordond/filmstrip/edit/AudioSpec$Volume : dev/jordond/fil
 }
 
 public final class dev/jordond/filmstrip/edit/Clip {
-	public synthetic fun <init> (Ldev/jordond/filmstrip/media/MediaSource;Ldev/jordond/filmstrip/edit/TimeRange;Ljava/util/List;Ldev/jordond/filmstrip/edit/AudioLevel;JJJLdev/jordond/filmstrip/edit/ClipSpeed;Ldev/jordond/filmstrip/media/AudioTrackId;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/jordond/filmstrip/media/MediaSource;Ldev/jordond/filmstrip/edit/TimeRange;Ljava/util/List;Ldev/jordond/filmstrip/edit/AudioLevel;JJJLdev/jordond/filmstrip/edit/ClipSpeed;Ldev/jordond/filmstrip/media/AudioTrackId;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/media/MediaSource;Ldev/jordond/filmstrip/edit/TimeRange;Ljava/util/List;Ldev/jordond/filmstrip/edit/AudioLevel;JJJLdev/jordond/filmstrip/edit/ClipSpeed;Ldev/jordond/filmstrip/media/AudioTrackId;Ljava/util/List;Ldev/jordond/filmstrip/edit/Transition;Ldev/jordond/filmstrip/edit/Transition;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/media/MediaSource;Ldev/jordond/filmstrip/edit/TimeRange;Ljava/util/List;Ldev/jordond/filmstrip/edit/AudioLevel;JJJLdev/jordond/filmstrip/edit/ClipSpeed;Ldev/jordond/filmstrip/media/AudioTrackId;Ljava/util/List;Ldev/jordond/filmstrip/edit/Transition;Ldev/jordond/filmstrip/edit/Transition;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAudio ()Ldev/jordond/filmstrip/edit/AudioLevel;
 	public final fun getAudioEffects ()Ljava/util/List;
@@ -798,6 +828,8 @@ public final class dev/jordond/filmstrip/edit/Clip {
 	public final fun getSnapWithin-UwyO8pc ()J
 	public final fun getSource ()Ldev/jordond/filmstrip/media/MediaSource;
 	public final fun getSpeed ()Ldev/jordond/filmstrip/edit/ClipSpeed;
+	public final fun getTransitionIn ()Ldev/jordond/filmstrip/edit/Transition;
+	public final fun getTransitionOut ()Ldev/jordond/filmstrip/edit/Transition;
 	public final fun getTrim ()Ldev/jordond/filmstrip/edit/TimeRange;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -811,6 +843,8 @@ public final class dev/jordond/filmstrip/edit/Clip {
 	public final fun withSource (Ldev/jordond/filmstrip/media/MediaSource;)Ldev/jordond/filmstrip/edit/Clip;
 	public final fun withSpeed (D)Ldev/jordond/filmstrip/edit/Clip;
 	public final fun withSpeed (Ldev/jordond/filmstrip/edit/ClipSpeed;)Ldev/jordond/filmstrip/edit/Clip;
+	public final fun withTransitionIn (Ldev/jordond/filmstrip/edit/Transition;)Ldev/jordond/filmstrip/edit/Clip;
+	public final fun withTransitionOut (Ldev/jordond/filmstrip/edit/Transition;)Ldev/jordond/filmstrip/edit/Clip;
 	public final fun withTrim (Ldev/jordond/filmstrip/edit/TimeRange;)Ldev/jordond/filmstrip/edit/Clip;
 }
 
@@ -826,6 +860,10 @@ public final class dev/jordond/filmstrip/edit/ClipBuilder {
 	public final fun snapWithin-LRDsOJo (J)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun speed (D)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun speed (Ldev/jordond/filmstrip/edit/ClipSpeed;)Ldev/jordond/filmstrip/edit/ClipBuilder;
+	public final fun transitionIn (Ldev/jordond/filmstrip/edit/Transition;)Ldev/jordond/filmstrip/edit/ClipBuilder;
+	public final fun transitionIn-HG0u8IE (Ldev/jordond/filmstrip/edit/TransitionKind;J)Ldev/jordond/filmstrip/edit/ClipBuilder;
+	public final fun transitionOut (Ldev/jordond/filmstrip/edit/Transition;)Ldev/jordond/filmstrip/edit/ClipBuilder;
+	public final fun transitionOut-HG0u8IE (Ldev/jordond/filmstrip/edit/TransitionKind;J)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun trim (Ldev/jordond/filmstrip/edit/TimeRange;)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun trim (Lkotlin/ranges/OpenEndRange;)Ldev/jordond/filmstrip/edit/ClipBuilder;
 	public final fun trim-QTBD994 (JJ)Ldev/jordond/filmstrip/edit/ClipBuilder;
@@ -1004,6 +1042,7 @@ public final class dev/jordond/filmstrip/edit/Track {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAudio ()Ldev/jordond/filmstrip/edit/AudioLevel;
 	public final fun getAudioEffects ()Ljava/util/List;
+	public final fun getClipSpans ()Ljava/util/List;
 	public final fun getClips ()Ljava/util/List;
 	public final fun getContent ()Ldev/jordond/filmstrip/edit/TrackContent;
 	public final fun getDuration-FghU774 ()Lkotlin/time/Duration;
@@ -1052,6 +1091,44 @@ public final class dev/jordond/filmstrip/edit/TrackContent : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/edit/TrackContent;
 	public static fun values ()[Ldev/jordond/filmstrip/edit/TrackContent;
+}
+
+public final class dev/jordond/filmstrip/edit/Transition {
+	public synthetic fun <init> (Ldev/jordond/filmstrip/edit/TransitionKind;JLdev/jordond/filmstrip/motion/Easing;Ldev/jordond/filmstrip/edit/AudioCrossfade;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/edit/TransitionKind;JLdev/jordond/filmstrip/motion/Easing;Ldev/jordond/filmstrip/edit/AudioCrossfade;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudio ()Ldev/jordond/filmstrip/edit/AudioCrossfade;
+	public final fun getDuration-UwyO8pc ()J
+	public final fun getEasing ()Ldev/jordond/filmstrip/motion/Easing;
+	public final fun getKind ()Ldev/jordond/filmstrip/edit/TransitionKind;
+	public final fun getOverlap-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withAudio (Ldev/jordond/filmstrip/edit/AudioCrossfade;)Ldev/jordond/filmstrip/edit/Transition;
+	public final fun withDuration-LRDsOJo (J)Ldev/jordond/filmstrip/edit/Transition;
+	public final fun withEasing (Ldev/jordond/filmstrip/motion/Easing;)Ldev/jordond/filmstrip/edit/Transition;
+	public final fun withKind (Ldev/jordond/filmstrip/edit/TransitionKind;)Ldev/jordond/filmstrip/edit/Transition;
+}
+
+public abstract interface class dev/jordond/filmstrip/edit/TransitionKind {
+}
+
+public final class dev/jordond/filmstrip/edit/TransitionKind$Dissolve : dev/jordond/filmstrip/edit/TransitionKind {
+	public static final field INSTANCE Ldev/jordond/filmstrip/edit/TransitionKind$Dissolve;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/jordond/filmstrip/edit/TransitionKind$FadeThrough : dev/jordond/filmstrip/edit/TransitionKind {
+	public fun <init> ()V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor-cHUvUwg ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withColor-zE8lG5w (I)Ldev/jordond/filmstrip/edit/TransitionKind$FadeThrough;
 }
 
 public final class dev/jordond/filmstrip/effect/Attributes {
@@ -1436,6 +1513,7 @@ public final class dev/jordond/filmstrip/export/CopyBlocker : java/lang/Enum {
 	public static final field ClipGainChanged Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field ClipHasAudioEffects Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field ClipHasEffects Ldev/jordond/filmstrip/export/CopyBlocker;
+	public static final field ClipHasTransition Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field ClipSpeedChanged Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field CompositionGainChanged Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field CompositionHasAudioEffects Ldev/jordond/filmstrip/export/CopyBlocker;

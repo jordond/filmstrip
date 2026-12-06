@@ -130,6 +130,19 @@ than the file.
 - Fading a large picture overlay on ffmpeg is slow while the opacity moves, about 27 ms a frame for a 1080p picture.
   Frames where it holds are fast.
 
+## Transitions
+
+A [transition](/guides/transitions/) mixes the two sides of a join. Every backend takes the same share of each side at
+each frame. What differs is how the mix rounds, so a few limits are named.
+
+- The mix rounds in the codes a backend stores. ffmpeg rounds in the planes it stores, and the browser, Android and Apple
+  in RGB codes. The two can sit one code apart, a limit named `MIX_DOMAIN_CODES`.
+- A mix that lands exactly between two codes rounds either way in GL, on the browser and on Android. A read is within one
+  code of the expected one.
+- An ffmpeg preview slows inside a transition, to 20 to 50 frames a second at 1080p. The export is unaffected.
+- A composition effect under the fill beside a solid stops that solid folding into the colour. The solid stays a clip,
+  so a `Dissolve` into it is a dissolve between two clips.
+
 ## Texture surface on Android
 
 `VideoSurfaceType.Texture` draws the Android preview into a `TextureView`. The view is composited by the app's own SDR

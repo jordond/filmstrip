@@ -29,6 +29,10 @@ import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
 import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_HDR_PENDING
+import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_UNSUPPORTED
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -53,10 +57,18 @@ internal class BrowserPlanner(
       ladder = BROWSER_LADDER,
       supportsCopy = true,
       canToneMap = true,
+      transitionLimit = ::transitionLimit,
       muxerAccepts = { info -> Mp4Copy.accepts(info, alsoVideo = MEDIABUNNY_VIDEO, alsoAudio = MEDIABUNNY_AUDIO) },
       hdrLadder = listOf(VideoCodec.Vp9),
       containers = BROWSER_CONTAINERS,
     )
+
+  private fun transitionLimit(ask: TransitionAsk): String? =
+    when {
+      ask.shape != TransitionShape.WithColour -> TRANSITION_UNSUPPORTED
+      ask.hdr -> TRANSITION_HDR_PENDING
+      else -> null
+    }
 
   internal fun exportGradeOf(
     composition: Composition,

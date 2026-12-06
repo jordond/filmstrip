@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.avfoundation.internal.composition.SdSourceColor
 import dev.jordond.filmstrip.avfoundation.internal.copiedRunOf
 import dev.jordond.filmstrip.avfoundation.internal.copiedRuns
 import dev.jordond.filmstrip.edit.AudioSpec
+import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
@@ -21,6 +22,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import dev.jordond.filmstrip.transform.internal.resolve.drawnRect
 import kotlin.time.Duration
 
@@ -38,8 +40,13 @@ internal class ClipSpan(
   val sdColor: SdSourceColor? = null,
   val drawnRect: NormalizedRect,
   val hasAlpha: Boolean = false,
+  val transitionIn: ResolvedTransition? = null,
+  val transitionOut: ResolvedTransition? = null,
 ) {
   fun covers(time: Duration): Boolean = time in start..<end
+
+  fun edgeAt(slot: Long): ResolvedTransition? =
+    transitionIn?.takeIf { slot in it.slots } ?: transitionOut?.takeIf { slot in it.slots }
 }
 
 internal fun List<ClipSpan>.respannedOnto(resolved: ResolvedComposition): List<ClipSpan> {
@@ -111,6 +118,8 @@ internal fun ResolvedClip.spanning(
     sdColor = sdColor,
     drawnRect = drawnRect,
     hasAlpha = video?.hasAlpha == true,
+    transitionIn = transitionIn,
+    transitionOut = transitionOut,
   )
 }
 
@@ -138,3 +147,15 @@ internal val ResolvedComposition.videoTrack: ResolvedTrack?
 
 internal val ResolvedComposition.videoClipDurations: List<Duration>
   get() = videoTrack?.clips?.map { it.outputDuration }.orEmpty()
+
+internal val ResolvedComposition.videoClipLayouts: List<ClipLayout>
+  get() = videoTrack?.clips?.map { ClipLayout(it.span, it.transitionIn, it.transitionOut) }.orEmpty()
+
+internal data class ClipLayout(
+  val span: TimeRange,
+  val transitionIn: ResolvedTransition?,
+  val transitionOut: ResolvedTransition?,
+)
+
+internal val ResolvedComposition.hasVideoTransition: Boolean
+  get() = videoTrack?.clips.orEmpty().any { it.transitionIn != null || it.transitionOut != null }

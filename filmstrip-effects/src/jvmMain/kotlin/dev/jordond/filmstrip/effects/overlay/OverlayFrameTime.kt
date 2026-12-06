@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -69,12 +70,31 @@ internal fun PlacedPicture.sampledFrames(
   return if (frames.isEmpty()) Sampling.Still else Sampling.Sampled(frames)
 }
 
-internal class FrameRuns(
-  val runs: List<FrameRun>,
+/**
+ * A value that changes by frame, written as an expression over a frame clock.
+ *
+ * Each run holds a value from its frame until the next run begins. The expression is a balanced `if` tree, so a long
+ * list of runs costs a logarithmic number of comparisons per pixel.
+ *
+ * @property runs The runs in frame order, the first one starting the list.
+ */
+@InternalFilmstripApi
+public class FrameRuns(
+  @InternalFilmstripApi public val runs: List<FrameRun>,
 ) {
-  val held: Boolean get() = runs.size == 1
+  /**
+   * Whether one value holds across every frame, so the expression needs no clock.
+   */
+  @InternalFilmstripApi
+  public val held: Boolean get() = runs.size == 1
 
-  fun on(clock: String): String {
+  /**
+   * The expression for these runs, reading [clock] once.
+   *
+   * @param clock The expression for the frame index, stored once and read back by the tree.
+   */
+  @InternalFilmstripApi
+  public fun on(clock: String): String {
     if (held) return runs.single().value
     return buildString {
       append("st(0,").append(clock).append(");")
@@ -99,9 +119,16 @@ internal class FrameRuns(
   }
 }
 
-internal class FrameRun(
-  val from: Int,
-  val value: String,
+/**
+ * One run of a [FrameRuns].
+ *
+ * @property from The first frame of the run.
+ * @property value The value, as text an expression reads.
+ */
+@InternalFilmstripApi
+public class FrameRun(
+  @InternalFilmstripApi public val from: Int,
+  @InternalFilmstripApi public val value: String,
 )
 
 internal fun List<SampledFrame>.runsOf(value: (SampledFrame) -> String): FrameRuns {
@@ -115,12 +142,35 @@ internal fun List<SampledFrame>.runsOf(value: (SampledFrame) -> String): FrameRu
 
 internal fun opacityValue(frame: OverlayFrame): String = String.format(Locale.ROOT, OPACITY_FORMAT, frame.opacity)
 
-internal fun branchFrameClock(rate: FrameRate): String = "round(t*${rate.ratioText})"
+/**
+ * The frame index of a branch, read from the frame's own timestamp.
+ */
+@InternalFilmstripApi
+public fun branchFrameClock(rate: FrameRate): String = "round(t*${rate.ratioText})"
 
-internal fun branchPlaneClock(rate: FrameRate): String = "round(T*${rate.ratioText})"
+/**
+ * The frame index of a branch, read from the timestamp a pixel expression sees.
+ */
+@InternalFilmstripApi
+public fun branchPlaneClock(rate: FrameRate): String = "round(T*${rate.ratioText})"
 
-internal fun mergeFrameClock(rate: FrameRate): String =
+/**
+ * The frame index on the composition timeline, read from the frame's own timestamp.
+ *
+ * It adds the window clock, so a preview that opens part way in counts from the composition's start.
+ */
+@InternalFilmstripApi
+public fun mergeFrameClock(rate: FrameRate): String =
   "round(t*${rate.ratioText})+round($WINDOW_CLOCK*${rate.ratioText})"
+
+/**
+ * The frame index on the composition timeline, read from the timestamp a pixel expression sees.
+ *
+ * It adds the window clock, so a preview that opens part way in counts from the composition's start.
+ */
+@InternalFilmstripApi
+public fun mergePlaneClock(rate: FrameRate): String =
+  "round(T*${rate.ratioText})+round($WINDOW_CLOCK*${rate.ratioText})"
 
 internal const val OPACITY_FORMAT = "%.6f"
 

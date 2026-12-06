@@ -91,6 +91,31 @@ class BrowserAudioMixTest {
     }
 
   @Test
+  fun aCutCrossfadeStepsAtTheMiddleOfItsWindow() =
+    runTest {
+      val context = OfflineAudioContext(1, SAMPLE_RATE.toInt(), SAMPLE_RATE)
+      val buffer = context.createBuffer(1, HALF_SECOND, SAMPLE_RATE)
+      buffer.copyToChannel(FloatArray(HALF_SECOND) { 1f }.toFloat32Array(), 0, 0)
+      val middle = HALF_SECOND_SPAN / 2
+      val cut =
+        ResolvedGain(
+          listOf(
+            GainSegment(Duration.ZERO, middle, 0.2f, 0.2f),
+            GainSegment(middle, HALF_SECOND_SPAN, 1f, 1f),
+          ),
+        )
+
+      BrowserAudioMix.schedule(context, buffer, gain = cut, offsetSeconds = 0.0)
+
+      val samples = context.startRendering().await().getChannelData(0)
+      listOf(0.25, 0.45, 0.55, 0.75).forEach { fraction ->
+        assertNear(cut.gainAt(HALF_SECOND_SPAN * fraction), samples.at((HALF_SECOND * fraction).toInt()))
+      }
+      assertNear(0.2f, samples.at((HALF_SECOND * 0.45).toInt()))
+      assertNear(1f, samples.at((HALF_SECOND * 0.75).toInt()))
+    }
+
+  @Test
   fun aLongerTimelineCostsNoMoreThanAShortOne() {
     val hour = BrowserAudioMix.peakBytes(listOf(trackOf(60.minutes)), OUTPUT, 60.minutes)
     val minute = BrowserAudioMix.peakBytes(listOf(trackOf(1.minutes)), OUTPUT, 1.minutes)

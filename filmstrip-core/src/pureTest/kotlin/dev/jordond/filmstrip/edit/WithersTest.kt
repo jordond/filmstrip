@@ -1,9 +1,10 @@
 package dev.jordond.filmstrip.edit
 
-import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.motion.Easing
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -54,6 +55,22 @@ class WithersTest {
     clip.withEffects(emptyList()).speed shouldBe clip.speed
     clip.withAudio(AudioLevel.Mute).speed shouldBe clip.speed
     clip.withSnapWithin(Duration.ZERO).speed shouldBe clip.speed
+  }
+
+  @Test
+  fun theTransitionWithersChangeOnlyTheirOwnProperty() {
+    val into = Transition(TransitionKind.FadeThrough(ArgbColor.White), 1.seconds)
+    val out = Transition(TransitionKind.FadeThrough(), 2.seconds, Easing.Linear, AudioCrossfade.Cut)
+    val both = clip.withTransitionIn(into).withTransitionOut(out)
+
+    both.transitionIn shouldBe into
+    both.transitionOut shouldBe out
+    both.withTransitionIn(null) shouldBe clip.withTransitionOut(out)
+    both.withTransitionOut(null) shouldBe clip.withTransitionIn(into)
+    both.withSpeed(2.0).transitionOut shouldBe out
+    both.withFadeIn(1.seconds).transitionIn shouldBe into
+    clip.transitionIn shouldBe null
+    clip.transitionOut shouldBe null
   }
 
   @Test

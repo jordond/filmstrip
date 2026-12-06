@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.edit.overlapsOf
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
@@ -48,15 +49,18 @@ internal fun timelineOf(
       naturalSize = naturalSize,
       solidSize = solidSize,
       compositionGain = edit.audio.flatGain(),
+      gapColour = gapColourOf(edit.fill),
       startsAtKeyFrame = grade.path == ExportPath.Copy,
       audioLowering = audioLowering,
       isHeard = { track, clip -> !clipIsSilent(edit, streams, track, clip, ask) },
+      isPlain = { track, clip -> foldsIntoColour(clip, track, edit) },
     )
   val laid =
     edit.tracks.mapIndexed { index, track ->
       val laidWindows = windows.tracks[index]
       val lengths = laidWindows.map { it.length }
-      val runLength = runLengthOf(track.looping, track.start, lengths, duration)
+      val overlaps = overlapsOf(track.clips.map { it.transitionIn }, track.looping)
+      val runLength = runLengthOf(track.looping, track.start, lengths, overlaps, duration)
       trackRefusal(index, track, lengths, runLength)?.let { return Phase.Refused(it) }
       layer.lay(track, laidWindows, runLength)
     }

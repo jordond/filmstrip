@@ -12,6 +12,8 @@ import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
+import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_UNSUPPORTED
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlinx.coroutines.flow.Flow
@@ -88,6 +90,14 @@ public interface ExportDriver {
    * [dev.jordond.filmstrip.export.HdrMode.KeepHdr], with this as the start of either message.
    */
   public fun solidGradeLimit(): String? = null
+
+  /**
+   * Why this device cannot draw the transition [ask] describes, or null when it can.
+   *
+   * Read once per distinct ask of a plan. A plan carrying a transition this refuses is refused with it as its message.
+   * The default refuses every transition, so a backend opts into the shapes it draws.
+   */
+  public fun transitionLimit(ask: TransitionAsk): String? = TRANSITION_UNSUPPORTED
 
   /**
    * Why this device cannot draw [fill], or null when it can.

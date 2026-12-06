@@ -14,7 +14,7 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  *
  * Only filmstrip builds one. A test makes its own with `testInertNotice` from `filmstrip-testing`.
  *
- * @property subject What was left out: an effect id, `fill`, `fadeIn` or `fadeOut`.
+ * @property subject What was left out: an effect id, `fill`, `fadeIn`, `fadeOut`, `transitionIn` or `transitionOut`.
  * @property reason Why it renders nothing.
  * @property message A human-readable description naming where in the edit it sits.
  */
@@ -37,7 +37,7 @@ public class InertNotice
 public enum class InertReason {
   /**
    * The effect leaves every pixel as it was, like a brightness of one, a crop to the aspect the frame already has,
-   * a whole turn, or a fill no frame ever shows.
+   * a whole turn, or a fill no frame ever shows. A fill a transition fades from or to is shown.
    */
   NoChangeToFrame,
 
@@ -49,7 +49,8 @@ public enum class InertReason {
 
   /**
    * The fade or audio effect has no audio to apply to, because the output keeps no audio, the composition is muted,
-   * or the track or clip carries none.
+   * or the track or clip carries none. A transition is left out for this reason when it moves no clip, draws no picture
+   * and has no sound to ramp.
    */
   NoStreamToApplyTo,
 

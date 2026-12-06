@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.anyClipHasAlpha
 import dev.jordond.filmstrip.transform.internal.resolve.effectsOverFill
 import dev.jordond.filmstrip.transform.internal.resolve.effectsUnderFill
@@ -180,9 +181,11 @@ internal class GraphLowering(
     if (deferFill) {
       val graded = graph.restateGrade(current, "vgrade", transfer)
       current = graph.flattenOntoFill(graded, negotiated, frameRate, pixelFormat, sidecars)
+      current = mixColourEdges(current)
       current = compositionEffects(effectsOverFill, current, firstIndex = effectsUnderFill.size)
       if (effectsOverFill.isNotEmpty()) current = graph.restateGrade(current, "vgradeover", transfer)
     } else {
+      current = mixColourEdges(current)
       current = compositionEffects(effectsOverFill, current, firstIndex = effectsUnderFill.size)
       if (negotiated.compositionEffects.isNotEmpty()) current = graph.restateGrade(current, "vgrade", transfer)
     }
@@ -192,6 +195,30 @@ internal class GraphLowering(
     val trim = FilterNode("trim", "end" to formatSeconds(duration.seconds()))
     graph.chain(listOf(current), negotiated.heldTailNodes() + listOf(trim, SETPTS) + tags, out)
     return out
+  }
+
+  private fun mixColourEdges(read: String): String {
+    val edges =
+      tracks.first().clips.filter { slotsOf(it) > 0 }.flatMap { clip ->
+        listOfNotNull(
+          clip.transitionIn?.let { it to MixSide.Later },
+          clip.transitionOut?.let { it to MixSide.Earlier },
+        ).filter { (edge, _) -> !edge.slots.isEmpty() }
+      }
+    if (edges.isEmpty()) return read
+
+    var current = "vmixin".also { graph.chain(listOf(read), listOf(mixFormat), it) }
+    edges.forEach { (edge, side) ->
+      val partner = edge.partner
+      check(partner is TransitionPartner.Colour) { "A backend that draws a clip partner is not opted in yet." }
+      val colour = inputs.size
+      inputs += InputSpec(colourFrameInput(partner.color, output.size, frameRate, duration, pixelFormat))
+      current =
+        "vmix$colour".also {
+          graph.chain(listOf(current, "$colour:v"), listOf(transitionMixNode(edge, frameRate, side)), it)
+        }
+    }
+    return current
   }
 
   private fun compositionEffects(
@@ -336,6 +363,8 @@ internal class GraphLowering(
     }.takeIf { readsLivePlanes }
 
   private fun slotsOf(clip: ResolvedClip): Long = clip.pictureSlots(frameRate)
+
+  private val mixFormat = FilterNode("format", "pix_fmts" to pixelFormat)
 
   private companion object {
     val SETPTS = RESTART_PTS

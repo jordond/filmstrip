@@ -1,31 +1,53 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.TransitionKind
+import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.fade
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.ffmpeg.internal.preview.FfmpegPreviewStream
+import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
+import dev.jordond.filmstrip.ffmpeg.internal.preview.openPreview
+import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
+import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.compareFrames
+import dev.jordond.filmstrip.transform.internal.ResolveResult
+import dev.jordond.filmstrip.transform.internal.dissolvedCode
+import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalFilmstripApi::class)
 class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
   @Test
   fun `an input seek lands on the frame reading forward reaches`() =
@@ -184,6 +206,146 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
       }
     }
 
+  @Test
+  fun `a seek into a fade from the fill reads the weight the export gives that slot`() =
+    runTest(timeout = TIMEOUT) {
+      val grey = greyClip()
+      try {
+        val source = MediaSource.ofPath(grey.absolutePath)
+        val fading =
+          compositionOf {
+            clip(source) { transitionIn(TransitionKind.Dissolve, FADE_LENGTH) }
+            fill(Fill.Solid(FILL))
+          }
+        val colour =
+          compositionOf {
+            solid(FILL, FADE_LENGTH)
+            frame(OutputFrame.Fixed(GREY_SIZE))
+          }
+        val slots =
+          engine
+            .resolve(fading, FADE_SPEC)
+            .shouldBeInstanceOf<ResolveResult.Resolved>()
+            .composition.tracks
+            .first()
+            .clips
+            .first()
+            .transitionIn
+            .shouldNotBeNull()
+            .slots
+
+        val clipRead = rgbAt(fading, slots.last)
+        val fillRead = rgbAt(colour, 0)
+        assertSeparated(clipRead, fillRead)
+        val reads =
+          listOf(slots.first + 2, slots.first + 6).map { slot ->
+            val seeked = slotFrame(fading, slot, seeked = true)
+            withClue("the seek to slot $slot read a different frame than reading forward did") {
+              seeked.bytes.contentEquals(slotFrame(fading, slot, seeked = false).bytes).shouldBeTrue()
+            }
+            val progress = transitionProgressAt(slot, slots, Easing.Linear)
+            val expected = mixed(fillRead, clipRead, progress)
+            withClue("slot $slot read ${seeked.centre} against $expected at weight $progress") {
+              listOf(
+                seeked.centre.red - expected.red,
+                seeked.centre.green - expected.green,
+                seeked.centre.blue - expected.blue,
+              ).forEach { (abs(it) <= READ_TOLERANCE).shouldBeTrue() }
+            }
+            seeked.centre
+          }
+        withClue("the two slots read the same weight") { (reads.first() == reads.last()).shouldBeFalse() }
+      } finally {
+        grey.delete()
+      }
+    }
+
+  private data class Rgb(
+    val red: Int,
+    val green: Int,
+    val blue: Int,
+  )
+
+  private class SlotFrame(
+    val bytes: ByteArray,
+    val centre: Rgb,
+  )
+
+  private suspend fun slotFrame(
+    composition: Composition,
+    slot: Long,
+    seeked: Boolean,
+  ): SlotFrame {
+    val result = engine.openPreview(composition, FADE_SPEC, at = outputSlotTime(if (seeked) slot else 0, FADE_RATE))
+    val opened =
+      result as? PreviewStreamResult.Opened
+        ?: fail("the preview was refused: ${(result as PreviewStreamResult.Refused).error}")
+    val stream = opened.stream.shouldBeInstanceOf<FfmpegPreviewStream>()
+    return try {
+      val frames = if (seeked) 1 else slot.toInt() + 1
+      val bytes = withClue("the pump ran out") { List(frames) { stream.next().shouldNotBeNull() }.last() }
+      val at = (stream.size.height / 2 * stream.size.width + stream.size.width / 2) * CHANNELS
+      SlotFrame(
+        bytes,
+        Rgb(bytes[at].toInt() and BYTE_MASK, bytes[at + 1].toInt() and BYTE_MASK, bytes[at + 2].toInt() and BYTE_MASK),
+      )
+    } finally {
+      stream.close()
+    }
+  }
+
+  private suspend fun rgbAt(
+    composition: Composition,
+    slot: Long,
+  ): Rgb = slotFrame(composition, slot, seeked = true).centre
+
+  private fun mixed(
+    from: Rgb,
+    to: Rgb,
+    progress: Double,
+  ): Rgb =
+    Rgb(
+      dissolvedCode(from.red, to.red, progress),
+      dissolvedCode(from.green, to.green, progress),
+      dissolvedCode(from.blue, to.blue, progress),
+    )
+
+  private fun assertSeparated(
+    clip: Rgb,
+    fill: Rgb,
+  ) {
+    withClue("a wrong weight of a tenth must miss by more than twice the read tolerance: $clip against $fill") {
+      listOf(clip.red - fill.red, clip.green - fill.green, clip.blue - fill.blue).forEach {
+        (abs(it) * SLOT_WEIGHT_STEP).roundToInt() shouldBeGreaterThan 2 * READ_TOLERANCE
+      }
+    }
+  }
+
+  private fun greyClip(): File {
+    val target = File.createTempFile("filmstrip-grey", ".mp4")
+    val picture = "color=c=0x808080:s=${GREY_SIZE.width}x${GREY_SIZE.height}:r=$FADE_RATE_VALUE:d=1.2,format=yuv420p"
+    val process =
+      ProcessBuilder(
+        hostFfmpeg,
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        picture,
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        target.absolutePath,
+      ).redirectErrorStream(true).start()
+    val log = process.inputStream.readAllBytes().decodeToString()
+    withClue("ffmpeg could not write the grey clip: $log") { process.waitFor() shouldBe 0 }
+    return target
+  }
+
   private suspend fun assertShownAsExported(
     composition: Composition,
     at: Duration,
@@ -206,6 +368,16 @@ class FfmpegPreviewSeekMediaTest : FfmpegPreviewCase() {
 
   private companion object {
     const val ENCODER_LOSS_FLOOR_DB = 59.0
+
+    const val FADE_RATE_VALUE = 25
+    val GREY_SIZE = Size(320, 192)
+    val FADE_RATE = FrameRate.of(FADE_RATE_VALUE)
+    val FADE_SPEC = ExportSpec().withFrameRate(FADE_RATE)
+    val FADE_LENGTH = 400.milliseconds
+    val FILL = ArgbColor(0xFFFF00FF.toInt())
+    const val READ_TOLERANCE = 4
+    const val SLOT_WEIGHT_STEP = 0.1
+    const val BYTE_MASK = 0xFF
 
     val SHORT_FADE = 500.milliseconds
     val SETTLED_POSITION = 1.seconds

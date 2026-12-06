@@ -50,6 +50,7 @@ internal fun ClipPanel(state: SampleAppState) {
   if (clip.content !is ClipContent.Video) {
     HoldSection(state, clip)
     FadeSection(state, clip)
+    TransitionSection(state, clip)
     if (clip.content is ClipContent.Image) KenBurnsSection(state, clip)
     return
   }
@@ -57,6 +58,7 @@ internal fun ClipPanel(state: SampleAppState) {
   TrimSection(state, clip)
   SpeedSection(state, clip)
   FadeSection(state, clip)
+  TransitionSection(state, clip)
   KenBurnsSection(state, clip)
   LevelSection(state, clip)
 
@@ -408,7 +410,7 @@ internal fun Note(text: String) {
 
 private fun speedLabel(speed: Double): String = "${(speed * 100).roundToInt() / 100.0}x"
 
-private fun secondsLabel(seconds: Float): String = "${(seconds * 10).roundToInt() / 10f}s"
+internal fun secondsLabel(seconds: Float): String = "${(seconds * 10).roundToInt() / 10f}s"
 
 private val SPEED_CHIPS = listOf(0.25, 0.5, 1.0, 2.0, 4.0)
 private const val MAX_FADE_SECONDS = 5f

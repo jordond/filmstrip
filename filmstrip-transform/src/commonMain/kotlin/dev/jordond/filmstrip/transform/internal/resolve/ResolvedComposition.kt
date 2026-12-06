@@ -169,7 +169,7 @@ public class ResolvedTrack(
   public val start: Duration,
   public val clips: List<ResolvedClip>,
 ) {
-  public val duration: Duration get() = clips.fold(start) { total, clip -> total + clip.outputDuration }
+  public val duration: Duration get() = clips.lastOrNull()?.let { checkNotNull(it.span.endExclusive) } ?: start
 }
 
 /**
@@ -199,6 +199,8 @@ public class ResolvedTrack(
  * before it when both play one source at one speed, that one ends where this one starts and its span ends where this
  * one's opens. A clip that plays on from none opens its own run, so this is its [start]. A backend reads a slot with
  * `sourceTimeOfSlot`, which lets the first slot of a clip ahead of its span read back from [start] as far as this.
+ * @property transitionIn The mix this clip opens with, or null. Its window starts where [span] does.
+ * @property transitionOut The mix this clip closes with, or null. Its window ends where the clip's whole length does.
  */
 @InternalFilmstripApi
 public class ResolvedClip(
@@ -217,6 +219,8 @@ public class ResolvedClip(
   public val audioTrack: ResolvedAudioTrack? = resolvedAudioTrackOf(info.audio, info),
   public val audioEffects: List<ResolvedAudioEffect> = emptyList(),
   public val runStart: Duration = start,
+  public val transitionIn: ResolvedTransition? = null,
+  public val transitionOut: ResolvedTransition? = null,
 ) {
   init {
     require(canvasEffectIndices.size == placement.canvases.size) {

@@ -38,8 +38,8 @@ public enum class CompositionDiff {
  *
  * A null [previous] is always [CompositionDiff.Structural], since there is nothing yet to reuse.
  * Otherwise the timeline is checked first: every track's clips, their sources, their trims, the audio track each
- * plays and their timing. Any difference there is structural no matter what else changed. With the timeline
- * unchanged, a difference in an effect, an audio effect, the fill, the output frame or the audio mix is
+ * plays, their transitions and their timing. Any difference there is structural no matter what else changed. With the
+ * timeline unchanged, a difference in an effect, an audio effect, the fill, the output frame or the audio mix is
  * [CompositionDiff.ParametersOnly]. Effects are compared in their canonical pipeline order, so
  * declaring the same effects in a different order that resolves to the same pipeline reports no
  * difference at all. Audio effects run in the order declared, so reordering them is a difference.
@@ -88,7 +88,7 @@ private fun Composition.timeline(): Timeline =
         content = track.content,
         start = track.start,
         looping = track.looping,
-        clips = track.clips.map { TimelineClip(it.source, it.trim, it.speed) },
+        clips = track.clips.map { TimelineClip(it.source, it.trim, it.speed, it.transitionIn, it.transitionOut) },
       )
     },
   )
@@ -136,6 +136,8 @@ private data class TimelineClip(
   val source: MediaSource,
   val trim: TimeRange?,
   val speed: ClipSpeed,
+  val transitionIn: Transition?,
+  val transitionOut: Transition?,
 )
 
 private data class Rendering(

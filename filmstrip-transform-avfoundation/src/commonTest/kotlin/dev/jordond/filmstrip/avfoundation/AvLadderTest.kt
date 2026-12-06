@@ -81,6 +81,7 @@ class AvLadderTest {
     ladder = ladder,
     supportsCopy = true,
     muxerAccepts = muxerAccepts,
+    transitionLimit = { null },
   )
 
   private fun device(vararg codecs: VideoCodec): DeviceCapabilities =

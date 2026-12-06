@@ -59,6 +59,7 @@ public class PlannedExportEngine(
       supportsCopy = supportsCopy,
       muxerAccepts = muxerAccepts,
       copyLimit = copyLimit,
+      transitionLimit = backend::transitionLimit,
       toneMapLimit = backend::toneMapLimit,
       solidGradeLimit = backend::solidGradeLimit,
       fillLimit = backend::fillLimit,

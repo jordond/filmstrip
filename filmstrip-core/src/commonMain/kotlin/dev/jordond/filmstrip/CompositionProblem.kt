@@ -90,6 +90,21 @@ public sealed interface CompositionProblem {
   public data object BackendLimit : CompositionProblem
 
   /**
+   * Transitions on a clip meet, so the lead into it and the tail out of it together run longer than the clip.
+   */
+  public data object TransitionsOverlap : CompositionProblem
+
+  /**
+   * A clip carries a transition out and is not the last clip of a track that plays once, so another clip follows it.
+   */
+  public data object TransitionOutNotLast : CompositionProblem
+
+  /**
+   * A transition asks for something this backend cannot draw.
+   */
+  public data object TransitionUnsupported : CompositionProblem
+
+  /**
    * The spec is strict and the backend would have had to change what it asked for.
    *
    * @property kind The kind of change the backend would have made.

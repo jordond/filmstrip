@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg.internal
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.audio.AudioEffectResolver
+import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectResolver
@@ -51,9 +52,14 @@ import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.geometry.backgroundGain
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
+import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_HDR_PENDING
+import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_UNSUPPORTED
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import dev.jordond.filmstrip.transform.internal.negotiation.effectsThatRequireSdr
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.anyClipExposesFill
 import dev.jordond.filmstrip.transform.internal.resolve.stillUnsupportedMessage
@@ -82,9 +88,17 @@ internal class FfmpegPlanner(
       noteOf = FfmpegParity::noteFor,
       supportsCopy = true,
       muxerAccepts = { info -> Mp4Copy.accepts(info) },
+      transitionLimit = ::transitionLimit,
       canToneMap = canToneMap,
       containers = FFMPEG_CONTAINERS,
     )
+
+  private fun transitionLimit(ask: TransitionAsk): String? =
+    when {
+      ask.shape != TransitionShape.WithColour -> TRANSITION_UNSUPPORTED
+      ask.hdr -> TRANSITION_HDR_PENDING
+      else -> null
+    }
 
   fun exportGradeOf(
     composition: Composition,
@@ -202,6 +216,10 @@ internal class FfmpegPlanner(
         return refusedLowering(toolchainLacks(missingFilter(filter, SD_CLIP)))
       }
     }
+    val mixes = negotiated.audio != AudioSpec.AudioOnly && negotiated.tracks.any { it.clips.any { c -> c.hasEdge } }
+    if (mixes && !toolchain.hasFilter("blend")) {
+      return refusedLowering(toolchainLacks(missingFilter("blend", "a transition")))
+    }
     val lowering = { readsLivePlanes: Boolean, liveForm: Invocation?, liveFallback: String? ->
       GraphLowering(
         negotiated = negotiated,
@@ -269,6 +287,9 @@ private fun Toolchain.liveRefusal(fragments: List<FilterFragment>): String? {
     .firstOrNull { !hasFilter(it) }
     ?.let { "This ffmpeg build has no $it filter, so a look draws its map with its own graph." }
 }
+
+private val ResolvedClip.hasEdge: Boolean
+  get() = transitionIn != null || transitionOut != null
 
 private val BLUR_FILTERS = listOf("convolution", "pad", "fillborders", "transpose")
 

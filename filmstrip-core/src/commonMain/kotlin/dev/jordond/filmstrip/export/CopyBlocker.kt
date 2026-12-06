@@ -127,6 +127,11 @@ public enum class CopyBlocker {
   ClipSpeedChanged,
 
   /**
+   * The clip opens or ends through a transition, so its frames have to be mixed with a colour.
+   */
+  ClipHasTransition,
+
+  /**
    * The clip is trimmed and no sync sample sits within [Clip.snapWithin] of the cut, so reaching it
    * means decoding.
    */

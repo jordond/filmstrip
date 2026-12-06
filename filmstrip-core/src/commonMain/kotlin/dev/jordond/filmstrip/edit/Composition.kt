@@ -158,11 +158,37 @@ public class Track(
   /**
    * How long this track runs, counting from the start of the composition.
    *
-   * Null while any clip is untrimmed or open-ended and its source has not been probed. Meaningless
-   * for a [looping] track, which ends when the rest of the composition does.
+   * A clip with a dissolve into it opens earlier by the dissolve's duration, so it is that much shorter than the
+   * clips laid end to end. A clip's `transitionOut` never changes it. Null while any clip is untrimmed or open-ended
+   * and its source has not been probed. Meaningless for a [looping] track, which ends when the rest of the
+   * composition does.
    */
   public val duration: Duration?
-    get() = clips.fold(start) { total, clip -> total + (clip.duration ?: return null) }
+    get() {
+      val lengths = clipLengths() ?: return null
+      if (lengths.isEmpty()) return start
+      val overlaps = overlapsOf(clips.map { it.transitionIn }, looping = false)
+      val offsets = clipOffsetsOf(lengths, overlaps)
+      return start + offsets.last() + lengths.last()
+    }
+
+  /**
+   * Where each clip sits on the composition timeline, one entry per clip of [clips].
+   *
+   * The first clip opens at [start] and each later one where the one before it ends, less the overlap of a dissolve
+   * into it. A clip keeps its whole length. Null while any clip is untrimmed or open-ended and its source has not
+   * been probed.
+   */
+  public val clipSpans: List<TimeRange>?
+    get() {
+      val lengths = clipLengths() ?: return null
+      val overlaps = overlapsOf(clips.map { it.transitionIn }, looping = false)
+      return clipOffsetsOf(lengths, overlaps).mapIndexed { index, offset ->
+        TimeRange(start + offset, start + offset + lengths[index])
+      }
+    }
+
+  private fun clipLengths(): List<Duration>? = clips.map { it.duration ?: return null }
 
   /**
    * A copy with different clips.
@@ -278,6 +304,10 @@ public enum class TrackContent {
  * [dev.jordond.filmstrip.FilmstripError.InvalidComposition] when the composition is planned.
  * @property audioEffects Audio effects run on this clip's audio after its [speed] and before its level and fades, in
  * the order given.
+ * @property transitionIn How this clip opens out of the clip before it, or from a colour when it is the first. A
+ * dissolve makes it open earlier by the transition's duration. Null opens it with a cut.
+ * @property transitionOut How the last clip of a track gives way to a colour at its end, or null for a cut. It never
+ * moves a clip or changes a duration, and is valid only on a clip no other clip follows.
  * @throws IllegalArgumentException when [fadeIn] or [fadeOut] is negative.
  */
 @Immutable
@@ -293,6 +323,8 @@ public class Clip(
   public val speed: ClipSpeed = ClipSpeed.Normal,
   public val audioTrack: AudioTrackId? = null,
   public val audioEffects: List<AudioEffectSpec> = emptyList(),
+  public val transitionIn: Transition? = null,
+  public val transitionOut: Transition? = null,
 ) {
   init {
     requireFades(fadeIn, fadeOut)
@@ -367,6 +399,16 @@ public class Clip(
    */
   public fun withAudioEffects(audioEffects: List<AudioEffectSpec>): Clip = copy(audioEffects = audioEffects)
 
+  /**
+   * A copy that opens through [transitionIn], or with a cut when null.
+   */
+  public fun withTransitionIn(transitionIn: Transition?): Clip = copy(transitionIn = transitionIn)
+
+  /**
+   * A copy that ends through [transitionOut], or with a cut when null.
+   */
+  public fun withTransitionOut(transitionOut: Transition?): Clip = copy(transitionOut = transitionOut)
+
   private fun copy(
     source: MediaSource = this.source,
     trim: TimeRange? = this.trim,
@@ -378,7 +420,23 @@ public class Clip(
     speed: ClipSpeed = this.speed,
     audioTrack: AudioTrackId? = this.audioTrack,
     audioEffects: List<AudioEffectSpec> = this.audioEffects,
-  ): Clip = Clip(source, trim, effects, audio, snapWithin, fadeIn, fadeOut, speed, audioTrack, audioEffects)
+    transitionIn: Transition? = this.transitionIn,
+    transitionOut: Transition? = this.transitionOut,
+  ): Clip =
+    Clip(
+      source,
+      trim,
+      effects,
+      audio,
+      snapWithin,
+      fadeIn,
+      fadeOut,
+      speed,
+      audioTrack,
+      audioEffects,
+      transitionIn,
+      transitionOut,
+    )
 }
 
 private fun requireFades(
