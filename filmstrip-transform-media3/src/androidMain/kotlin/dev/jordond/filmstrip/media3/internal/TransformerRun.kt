@@ -69,6 +69,7 @@ internal class TransformerRun(
   private val composition: Composition,
   private val destination: Media3Destination,
   private val copiedVideoEnd: Duration? = null,
+  private val route: Media3Route,
 ) {
   @Volatile
   private var negotiated: TransformationRequest? = null
@@ -149,7 +150,7 @@ internal class TransformerRun(
         }.setEncoderFactory(encoders)
         .setAssetLoaderFactory(ChosenTrackAssetLoaderFactory(context))
         .apply {
-          when (route()) {
+          when (route) {
             Media3Route.Single -> setVideoFrameProcessorFactory(SrgbPictureProcessors())
             Media3Route.TwoInput -> setFrameProcessorFactory(decoderSampledProcessors(context, resolved.routeGrade))
           }
@@ -190,8 +191,6 @@ internal class TransformerRun(
       Startup.Rejected(FilmstripError.Underlying(null, "$REJECTED ${rejected.failureDetail()}"))
     }
   }
-
-  private fun route(): Media3Route = resolved.exportRoute
 
   private fun videoEndingOnTheGrid(): InAppMp4Muxer.Factory {
     val rate = resolved.output.frameRate
@@ -366,11 +365,6 @@ internal class TransformerRun(
 
     const val REJECTED = "media3 refused to start this export."
   }
-}
-
-internal object ForcedExportRoute {
-  @Volatile
-  var route: Media3Route? = null
 }
 
 private class LooperThread : AutoCloseable {

@@ -15,7 +15,6 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -42,7 +41,7 @@ class AndroidPreviewLevelSwapMediaTest {
   fun aChangedVolumeIsHeardOnTheStandingGraph() =
     runTest(timeout = TIMEOUT) {
       val standing = planOf(edit())
-      val preview = standing.resolved.toMedia3Preview(standing.bounds)
+      val preview = standing.resolved.toMedia3PreviewOnDeviceRoute(standing.bounds)
       val next = planOf(edit(level = AudioLevel.Volume(QUIET)))
 
       preview.updateParameters(next.resolved, next.bounds) shouldBe true
@@ -55,7 +54,7 @@ class AndroidPreviewLevelSwapMediaTest {
   fun aChangedFadeIsHeardThroughItsMiddleOnTheStandingGraph() =
     runTest(timeout = TIMEOUT) {
       val standing = planOf(edit())
-      val preview = standing.resolved.toMedia3Preview(standing.bounds)
+      val preview = standing.resolved.toMedia3PreviewOnDeviceRoute(standing.bounds)
       val next = planOf(edit(fadeIn = FADE, fadeOut = FADE))
 
       preview.updateParameters(next.resolved, next.bounds) shouldBe true
@@ -71,7 +70,7 @@ class AndroidPreviewLevelSwapMediaTest {
     runTest(timeout = TIMEOUT) {
       val cue = SwapCue(CUE_AT)
       val standing = planOf(edit(cue = cue))
-      val preview = standing.resolved.toMedia3Preview(standing.bounds)
+      val preview = standing.resolved.toMedia3PreviewOnDeviceRoute(standing.bounds)
       val next = planOf(edit(level = AudioLevel.Volume(QUIET), cue = cue))
       val swapped = AtomicReference<Boolean?>(null)
       cue.onReached = { swapped.set(preview.updateParameters(next.resolved, next.bounds)) }
@@ -106,7 +105,7 @@ class AndroidPreviewLevelSwapMediaTest {
 
   private suspend fun planOf(edit: Composition): Media3PreviewPlan =
     withContext(Dispatchers.Default) {
-      Media3PreviewPlanner(COMPONENTS).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
+      Media3PreviewPlanner(COMPONENTS, routes = contractRoutes()).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
     }.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan
 
   private fun Media3PreviewPlan.gain(): ResolvedGain =

@@ -75,7 +75,12 @@ class AndroidClipEndReadMediaTest {
   @Test
   fun aPreciseThumbnailShowsTheLastSlotsOfAClipWhoseFramesAreStoredOutOfOrder() =
     contractTest(BODY_BUDGET) { scope ->
-      val source = Media3ThumbnailSource(scope, contractContext(), Media3ThumbnailPlanner(CONTRACT_COMPONENTS))
+      val source =
+        Media3ThumbnailSource(
+          scope,
+          contractContext(),
+          Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+        )
       val misses = mutableListOf<String>()
       for (end in ENDS) {
         val edit = reorderedEdit(end)
@@ -96,7 +101,12 @@ class AndroidClipEndReadMediaTest {
   @Test
   fun aRelaxedThumbnailOfTheLastSlotShowsAFrameOfAClipWhoseFramesAreStoredOutOfOrder() =
     contractTest(BODY_BUDGET) { scope ->
-      val source = Media3ThumbnailSource(scope, contractContext(), Media3ThumbnailPlanner(CONTRACT_COMPONENTS))
+      val source =
+        Media3ThumbnailSource(
+          scope,
+          contractContext(),
+          Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+        )
       val edit = reorderedEdit(ENDS.last())
       val last = slotsOf(edit).last()
       val at = outputSlotTime(last, FrameRate.of(FIXTURE_FRAME_RATE))

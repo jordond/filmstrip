@@ -13,7 +13,8 @@ import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.media3.internal.toMedia3PreviewOnDeviceRoute
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import io.kotest.matchers.nulls.shouldNotBeNull
 import kotlinx.coroutines.CompletableDeferred
@@ -33,6 +34,7 @@ internal class RenderedFrames(
         .addEffectResolver(BuiltInEffectResolver())
         .addEffectResolver(FilterEffectResolver())
         .build(),
+      routes = Media3RoutePicker.Device,
     )
 
   suspend fun frameAt(
@@ -45,7 +47,12 @@ internal class RenderedFrames(
         is ResolveResult.Resolved -> result.composition
         is ResolveResult.Refused -> throw AssertionError("the edit would not lower: ${result.error.message}")
       }
-    val readback = resolved.toMedia3Preview(resolved.readClips()).readbackAt(at, REVISION).shouldNotBeNull()
+    val readback =
+      resolved
+        .toMedia3PreviewOnDeviceRoute(
+          resolved.readClips(),
+        ).readbackAt(at, REVISION)
+        .shouldNotBeNull()
 
     val thread = HandlerThread("rendered-frames").apply { start() }
     val handler = Handler(thread.looper)

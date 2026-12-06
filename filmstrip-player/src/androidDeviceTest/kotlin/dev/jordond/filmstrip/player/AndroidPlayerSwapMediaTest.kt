@@ -165,7 +165,7 @@ class AndroidPlayerSwapMediaTest {
 
   private class SecondVideoSequencePlanner(
     private val layered: Composition,
-  ) : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
+  ) : Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()) {
     override suspend fun plan(
       composition: Composition,
       policy: PreviewQualityPolicy,
@@ -195,7 +195,7 @@ class AndroidPlayerSwapMediaTest {
       )
   }
 
-  private class StubbedGradePlanner : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
+  private class StubbedGradePlanner : Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()) {
     override suspend fun plan(
       composition: Composition,
       policy: PreviewQualityPolicy,

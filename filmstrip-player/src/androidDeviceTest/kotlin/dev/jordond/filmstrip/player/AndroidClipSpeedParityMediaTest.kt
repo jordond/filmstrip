@@ -38,7 +38,7 @@ internal object AndroidClipParity : ClipParityBackend {
     Media3PlayerEngine(
       parent = scope,
       context = contractContext(),
-      planner = Media3PreviewPlanner(CONTRACT_COMPONENTS),
+      planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
       config = PlayerConfig(),
     )
 

@@ -11,7 +11,6 @@ import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.imageMediaInfoOf
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import io.kotest.matchers.maps.shouldNotBeEmpty
@@ -50,7 +49,7 @@ class SlotRepeatLoweringTest {
 
     val effects =
       composition
-        .toMedia3(
+        .toMedia3OnDeviceRoute(
           readsOf(listOf(clip), bounds),
         ).sequences
         .first()
@@ -74,7 +73,7 @@ class SlotRepeatLoweringTest {
 
     val items =
       composition
-        .toMedia3(readsOf(listOf(first, second), bounds))
+        .toMedia3OnDeviceRoute(readsOf(listOf(first, second), bounds))
         .sequences
         .first()
         .editedMediaItems
@@ -98,7 +97,7 @@ class SlotRepeatLoweringTest {
 
     val effects =
       composition
-        .toMedia3(
+        .toMedia3OnDeviceRoute(
           readsOf(listOf(clip), bounds),
         ).sequences
         .first()
@@ -115,7 +114,7 @@ class SlotRepeatLoweringTest {
 
     val effects =
       resolvedTrack(listOf(clip), frameRate = FrameRate.of(30))
-        .toMedia3(Media3ClipReads.None)
+        .toMedia3OnDeviceRoute(Media3ClipReads.None)
         .sequences
         .first()
         .editedMediaItems
@@ -132,7 +131,7 @@ class SlotRepeatLoweringTest {
 
     val item =
       composition
-        .toMedia3Preview(readsOf(listOf(clip), bounds))
+        .toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
         .composition.sequences
         .first()
         .editedMediaItems
@@ -154,8 +153,8 @@ class SlotRepeatLoweringTest {
     val held = STILLS * SLOT_MILLISECONDS * MICROS_PER_MILLISECOND
     val exact = outputSlotTime(STILLS.toLong(), FrameRate.of(30)).inWholeMicroseconds
 
-    startOfRepeat(track.toMedia3Preview(reads).composition) shouldBe held
-    startOfRepeat(track.toMedia3(reads)) shouldBe exact
+    startOfRepeat(track.toMedia3PreviewOnDeviceRoute(reads).composition) shouldBe held
+    startOfRepeat(track.toMedia3OnDeviceRoute(reads)) shouldBe exact
   }
 
   private fun startOfRepeat(composition: androidx.media3.transformer.Composition): Long =
@@ -191,7 +190,7 @@ class SlotRepeatLoweringTest {
       resolvedTrack(
         listOf(clip),
         frameRate = FrameRate.of(30),
-      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+      ).toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
     val first = outputSlotTime(0, FrameRate.of(30))
     val held = outputSlotTime(1, FrameRate.of(30))
 
@@ -213,7 +212,7 @@ class SlotRepeatLoweringTest {
       resolvedTrack(
         listOf(clip),
         frameRate = FrameRate.of(30),
-      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+      ).toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
 
     preview.firstSlotOf(outputSlotTime(0, FrameRate.of(30))) shouldBe outputSlotTime(0, FrameRate.of(30))
     preview.firstSlotOf(outputSlotTime(1, FrameRate.of(30))) shouldBe outputSlotTime(0, FrameRate.of(30))
@@ -228,7 +227,7 @@ class SlotRepeatLoweringTest {
       resolvedTrack(
         listOf(clip),
         frameRate = FrameRate.of(30),
-      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+      ).toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
 
     (0L..5L).forEach {
       preview.firstSlotOf(outputSlotTime(it, FrameRate.of(30))) shouldBe
@@ -243,7 +242,7 @@ class SlotRepeatLoweringTest {
       resolvedTrack(
         listOf(clip),
         frameRate = FrameRate.of(30),
-      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+      ).toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
     val repeat =
       preview.composition.sequences
         .first()
@@ -269,7 +268,7 @@ class SlotRepeatLoweringTest {
       resolvedTrack(
         listOf(clip),
         frameRate = FrameRate.of(30),
-      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+      ).toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
     val pin =
       preview.composition.sequences
         .first()
@@ -299,7 +298,7 @@ class SlotRepeatLoweringTest {
       resolvedTrack(
         listOf(clip),
         frameRate = FrameRate.of(30),
-      ).toMedia3Preview(readsOf(listOf(clip), bounds))
+      ).toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
     val pin =
       preview.composition.sequences
         .first()

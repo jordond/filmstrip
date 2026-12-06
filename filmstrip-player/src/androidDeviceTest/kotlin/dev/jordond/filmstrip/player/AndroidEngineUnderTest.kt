@@ -12,17 +12,15 @@ import kotlin.time.Duration
 
 internal class AndroidEngineUnderTest(
   scope: CoroutineScope,
-  planner: Media3PreviewPlanner = Media3PreviewPlanner(CONTRACT_COMPONENTS),
+  planner: Media3PreviewPlanner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
 ) : EngineUnderTest {
   override val engine: Media3PlayerEngine =
-    forcePreviewRouteFromArguments().let {
-      Media3PlayerEngine(
-        parent = scope,
-        context = contractContext(),
-        planner = planner,
-        config = PlayerConfig(),
-      )
-    }
+    Media3PlayerEngine(
+      parent = scope,
+      context = contractContext(),
+      planner = planner,
+      config = PlayerConfig(),
+    )
 
   override val platformLoads: Int get() = engine.platformLoads
 

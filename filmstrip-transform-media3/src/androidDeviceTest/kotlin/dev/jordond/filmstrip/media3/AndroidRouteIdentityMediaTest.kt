@@ -41,9 +41,11 @@ import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP_B
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HLG_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
-import dev.jordond.filmstrip.media3.internal.ForcedExportRoute
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.media3.internal.route.RouteGrade
+import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
 import dev.jordond.filmstrip.test.FrameCodes
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
 import dev.jordond.filmstrip.test.assumeDecodesTenBitHevc
@@ -64,7 +66,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.AssumptionViolatedException
 import java.io.File
 import kotlin.math.abs
-import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -76,17 +77,16 @@ import kotlin.time.Duration.Companion.seconds
 class AndroidRouteIdentityMediaTest {
   private val readback = RouteReadback(KEEP_EVERY, KEEP_AT_MOST)
   private val probe = Media3ExportProbe { addEffectResolver(readback.resolver) }
+  private val routeProbes =
+    Media3Route.entries.associateWith { route ->
+      Media3ExportProbe(Media3RoutePicker.Fixed(route)) { addEffectResolver(readback.resolver) }
+    }
 
   @BeforeTest
   fun needsTheRoute() {
     if (Build.VERSION.SDK_INT < FRAME_PROCESSOR_MIN_SDK) {
       throw AssumptionViolatedException("the frame processor route runs from API $FRAME_PROCESSOR_MIN_SDK")
     }
-  }
-
-  @AfterTest
-  fun releaseTheRoute() {
-    ForcedExportRoute.route = null
   }
 
   @Test
@@ -222,8 +222,7 @@ class AndroidRouteIdentityMediaTest {
   @Test
   fun aKeptHlgClipDrawsTheSameOnBothRoutes() =
     runTest(timeout = TIMEOUT) {
-      assumeDecodesTenBitHevc()
-      probe.filmstrip.assumeEncodesHdr()
+      assumeKeptHlg()
 
       assertSameOnBothRoutes("HLG kept", edit(Clip(probe.fixture(HLG_CLIP))), KEPT_SPEC, TEN_BITS)
     }
@@ -239,6 +238,10 @@ class AndroidRouteIdentityMediaTest {
   private suspend fun assumeKeptHlg() {
     assumeDecodesTenBitHevc()
     probe.filmstrip.assumeEncodesHdr()
+    Media3RoutePicker
+      .Fixed(Media3Route.TwoInput)
+      .refusal(Build.VERSION.SDK_INT, RouteGrade.KeptHlg, null, mixesTwoClips = false, ::deviceGlIsSurfaceless)
+      ?.let { limit -> throw AssumptionViolatedException(limit) }
   }
 
   private suspend fun assertToneMapped(clip: String) {
@@ -287,9 +290,8 @@ class AndroidRouteIdentityMediaTest {
     edit: Composition,
     spec: ExportSpec,
   ): Pair<File, RouteRead> {
-    ForcedExportRoute.route = route
     readback.clear()
-    val file = probe.export(edit, spec)
+    val file = routeProbes.getValue(route).export(edit, spec)
     return file to readback.read()
   }
 

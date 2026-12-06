@@ -42,7 +42,7 @@ class AndroidStillOrientationMediaTest {
         Media3ThumbnailSource(
           scope = scope,
           context = contractContext(),
-          planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS),
+          planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         )
       val request =
         ThumbnailRequest(quarteredComposition(), PROBE, FIXTURE_FRAME.height, REVISION, precise = true)
@@ -64,7 +64,7 @@ class AndroidStillOrientationMediaTest {
         Media3PlayerEngine(
           parent = scope,
           context = contractContext(),
-          planner = Media3PreviewPlanner(CONTRACT_COMPONENTS),
+          planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
           config = PlayerConfig(),
         )
       withEngine(engine) { recorder ->

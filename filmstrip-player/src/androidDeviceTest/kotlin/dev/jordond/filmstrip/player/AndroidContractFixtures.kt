@@ -7,6 +7,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
+import android.os.Build
 import androidx.media3.inspector.MediaExtractorCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.ComponentRegistry
@@ -32,9 +33,12 @@ import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.media3.internal.route.PreviewTargetKind
+import dev.jordond.filmstrip.media3.internal.route.RouteGrade
+import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
 import dev.jordond.filmstrip.media3.media3ExportEngine
 import dev.jordond.filmstrip.motion.Easing
-import dev.jordond.filmstrip.player.internal.ForcedPreviewRoute
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.eightBitFrameAt
@@ -43,6 +47,7 @@ import dev.jordond.filmstrip.test.writeAtomically
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.toList
+import org.junit.AssumptionViolatedException
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.test.fail
@@ -52,16 +57,27 @@ import kotlin.time.Duration.Companion.seconds
 
 internal fun contractContext(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
-internal fun contractFilmstrip(block: FilmstripBuilder.() -> Unit = {}): Filmstrip {
-  forcePreviewRouteFromArguments()
+internal fun contractFilmstrip(
+  routes: Media3RoutePicker = contractRoutes(),
+  block: FilmstripBuilder.() -> Unit = {},
+): Filmstrip {
   Filmstrip.installContext(contractContext())
-  return Filmstrip(block)
+  return Filmstrip {
+    block()
+    addPlayerEngineFactory { config, components -> media3PlayerEngine(config, components, routes) }
+  }
 }
 
-internal fun forcePreviewRouteFromArguments() {
-  if (ForcedPreviewRoute.route != null) return
-  val asked = InstrumentationRegistry.getArguments().getString(PREVIEW_ROUTE_ARGUMENT) ?: return
-  ForcedPreviewRoute.route = Media3Route.entries.single { it.name == asked }
+internal fun contractRoutes(): Media3RoutePicker {
+  val asked =
+    InstrumentationRegistry.getArguments().getString(PREVIEW_ROUTE_ARGUMENT) ?: return Media3RoutePicker.Device
+  return Media3RoutePicker.Fixed(Media3Route.entries.single { it.name == asked })
+}
+
+internal fun assumeTwoClipsMix(routes: Media3RoutePicker = contractRoutes()) {
+  routes
+    .limit(Build.VERSION.SDK_INT, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, ::deviceGlIsSurfaceless)
+    ?.let { limit -> throw AssumptionViolatedException(limit) }
 }
 
 internal const val PREVIEW_ROUTE_ARGUMENT = "previewRoute"
@@ -165,18 +181,21 @@ internal fun forgetAndroidExport(composition: Composition): Boolean = exports.re
 internal suspend fun androidToneMappedExportFrame(
   composition: Composition,
   position: Duration,
-): TestFrame = eightBitFrameAt(export(composition, HdrMode.ToneMapToSdr), position).toTestFrame()
+  routes: Media3RoutePicker = Media3RoutePicker.Device,
+): TestFrame = eightBitFrameAt(export(composition, HdrMode.ToneMapToSdr, routes), position).toTestFrame()
 
 internal suspend fun export(
   composition: Composition,
   hdr: HdrMode = ExportSpec().hdr,
-): File = export(composition, ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE), hdr = hdr))
+  routes: Media3RoutePicker = Media3RoutePicker.Device,
+): File = export(composition, ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE), hdr = hdr), routes)
 
 internal suspend fun export(
   composition: Composition,
   spec: ExportSpec,
+  routes: Media3RoutePicker = Media3RoutePicker.Device,
 ): File {
-  val engine = media3ExportEngine(CONTRACT_COMPONENTS)
+  val engine = media3ExportEngine(CONTRACT_COMPONENTS, routes = routes)
   val plan =
     when (val verdict = engine.plan(composition, spec)) {
       is Verdict.Capable -> verdict.plan

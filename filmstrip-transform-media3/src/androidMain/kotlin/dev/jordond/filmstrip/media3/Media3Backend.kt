@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.media3.internal.Media3Driver
 import dev.jordond.filmstrip.media3.internal.Media3Prober
 import dev.jordond.filmstrip.media3.internal.deviceDrawsYuvTarget
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
 import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
@@ -38,7 +39,11 @@ import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
  */
 public fun FilmstripBuilder.media3Backend(): FilmstripBuilder = install(Media3Registrar())
 
-internal class Media3Registrar : FilmstripRegistrar {
+internal class Media3Registrar(
+  private val routes: Media3RoutePicker,
+) : FilmstripRegistrar {
+  constructor() : this(Media3RoutePicker.Device)
+
   override val id: RegistrarId = RegistrarId("filmstrip-transform-media3")
 
   override fun version(): String = FilmstripBuild.COMPILED_VERSION
@@ -48,7 +53,7 @@ internal class Media3Registrar : FilmstripRegistrar {
   override fun register(builder: FilmstripBuilder) {
     builder
       .builtInEffects()
-      .addExportEngineFactory { components -> media3ExportEngine(components) }
+      .addExportEngineFactory { components -> media3ExportEngine(components, routes = routes) }
       .addMediaProberFactory { Media3Prober() }
       .addBackendInfo(BackendInfo(name = MEDIA3_BACKEND, artifact = "dev.jordond.filmstrip:filmstrip-transform-media3"))
   }
@@ -65,6 +70,7 @@ internal class Media3Registrar : FilmstripRegistrar {
  * @param prober Reads what each source is. The probers in [components] by default.
  * @param drawsYuvTarget Whether this device's OpenGL ES offers `EXT_YUV_target`, which media3 draws an HDR source
  *   through, or null where that is not known. Asked of the device by default.
+ * @param routes Picks the route each export draws through and names why two clips cannot mix on it.
  * @return An engine that plans, resolves and exports on media3.
  */
 @InternalFilmstripApi
@@ -72,9 +78,10 @@ public fun media3ExportEngine(
   components: EngineComponents,
   prober: MediaProber = chainedProber(components),
   drawsYuvTarget: () -> Boolean? = ::deviceDrawsYuvTarget,
+  routes: Media3RoutePicker,
 ): PlannedExportEngine =
   PlannedExportEngine(
-    backend = Media3Driver(prober, components, drawsYuvTarget),
+    backend = Media3Driver(prober, components, drawsYuvTarget, routes),
     prober = prober,
     resolvers = components.effectResolvers,
     audioResolvers = components.audioEffectResolvers,

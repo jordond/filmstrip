@@ -27,7 +27,6 @@ import dev.jordond.filmstrip.media.VideoTrackInfo
 import dev.jordond.filmstrip.media.imageMediaInfoOf
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
@@ -129,7 +128,7 @@ class Media3ImageItemTest {
 
     val item =
       composition
-        .toMedia3(bounds)
+        .toMedia3OnDeviceRoute(bounds)
         .sequences
         .single()
         .editedMediaItems
@@ -137,7 +136,7 @@ class Media3ImageItemTest {
 
     item.effects.videoEffects.first() shouldBe SdPrimariesHead(SMPTE_C_PRIMARIES)
     composition
-      .toMedia3Preview(bounds)
+      .toMedia3PreviewOnDeviceRoute(bounds)
       .spans
       .single()
       .effects
@@ -149,7 +148,7 @@ class Media3ImageItemTest {
     val video = videoClip()
     val composition = composition(video, content = TrackContent.Video, path = ExportPath.Copy)
     val bounds = Media3ClipReads(emptyMap(), mapOf(video.source to SMPTE_C_PRIMARIES))
-    val preview = composition.toMedia3Preview(bounds)
+    val preview = composition.toMedia3PreviewOnDeviceRoute(bounds)
 
     preview.spans.single().effects shouldBe listOf(SdPrimariesHead(SMPTE_C_PRIMARIES))
     preview
@@ -166,7 +165,7 @@ class Media3ImageItemTest {
     val bounds = Media3ClipReads(emptyMap(), mapOf(video.source to SMPTE_C_PRIMARIES))
 
     composition
-      .toMedia3(bounds)
+      .toMedia3OnDeviceRoute(bounds)
       .sequences
       .single()
       .editedMediaItems
@@ -181,7 +180,7 @@ class Media3ImageItemTest {
     val bounds = Media3ClipReads(emptyMap(), mapOf(video.source to SMPTE_C_PRIMARIES))
 
     composition
-      .toMedia3Preview(bounds)
+      .toMedia3PreviewOnDeviceRoute(bounds)
       .spans
       .single()
       .effects shouldBe emptyList()
@@ -193,7 +192,7 @@ class Media3ImageItemTest {
     val after = videoClip(at = still.span.endExclusive!!)
     val composition = composition(still, after, content = TrackContent.Video)
 
-    val spans = composition.toMedia3Preview(Media3ClipReads.None).spans
+    val spans = composition.toMedia3PreviewOnDeviceRoute(Media3ClipReads.None).spans
 
     spans[1].start shouldBe outputSlotTime(outputSlotsOf(after.span, FrameRate.of(30)).first, FrameRate.of(30))
   }
@@ -220,7 +219,7 @@ class Media3ImageItemTest {
   fun `only the photo in a run of clips is marked a still`() {
     val composition = composition(videoClip(), clip(span = 3.seconds), videoClip(), content = TrackContent.Video)
 
-    val spans = composition.toMedia3Preview(Media3ClipReads.None).spans
+    val spans = composition.toMedia3PreviewOnDeviceRoute(Media3ClipReads.None).spans
 
     spans.map { it.still } shouldBe listOf(false, true, false)
   }
@@ -229,7 +228,7 @@ class Media3ImageItemTest {
   fun `a still span covers the length the plan resolved for it`() {
     val composition = composition(videoClip(), clip(span = 3.seconds), videoClip(), content = TrackContent.Video)
 
-    val photo = composition.toMedia3Preview(Media3ClipReads.None).spans[1]
+    val photo = composition.toMedia3PreviewOnDeviceRoute(Media3ClipReads.None).spans[1]
 
     photo.start shouldBe 1.seconds
     photo.end shouldBe 4.seconds
@@ -239,7 +238,7 @@ class Media3ImageItemTest {
   @Test
   fun `a readback inside a leading gap draws the gap's still rather than the clip after it`() {
     val composition = composition(videoClip(at = 1.seconds), content = TrackContent.Video, trackStart = 1.seconds)
-    val preview = composition.toMedia3Preview(Media3ClipReads.None)
+    val preview = composition.toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
     val clip = preview.spans.single()
 
     val (inGap, inClip) = preview.readbacksAt(listOf(IN_GAP, clip.start + IN_GAP), revision = 1).shouldNotBeNull()
@@ -256,7 +255,7 @@ class Media3ImageItemTest {
   }
 
   private fun ResolvedComposition.firstItem(): EditedMediaItem =
-    toMedia3(Media3ClipReads.None)
+    toMedia3OnDeviceRoute(Media3ClipReads.None)
       .sequences
       .first()
       .editedMediaItems

@@ -5,7 +5,6 @@ import androidx.media3.common.C
 import androidx.media3.transformer.EditedMediaItem
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.bounds.FrameBounds
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.longs.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
@@ -46,7 +45,7 @@ class ClipPastProbedLengthTest {
   fun `a preview lays a clip whose last frame ends past the probed length`() {
     val items =
       composition
-        .toMedia3Preview(readsOf(listOf(clip), bounds))
+        .toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
         .composition.sequences
         .flatMap { it.editedMediaItems }
 
@@ -56,7 +55,12 @@ class ClipPastProbedLengthTest {
 
   @Test
   fun `an export lays a clip whose last frame ends past the probed length`() {
-    val items = composition.toMedia3(readsOf(listOf(clip), bounds)).sequences.flatMap { it.editedMediaItems }
+    val items =
+      composition
+        .toMedia3OnDeviceRoute(
+          readsOf(listOf(clip), bounds),
+        ).sequences
+        .flatMap { it.editedMediaItems }
 
     items.shouldNotBeEmpty()
     items.forEach { it.shouldClipWithinItsDuration() }
@@ -66,7 +70,7 @@ class ClipPastProbedLengthTest {
   fun `the item decodes to the end of the last frame and runs as long as it`() {
     val item =
       composition
-        .toMedia3(readsOf(listOf(clip), bounds))
+        .toMedia3OnDeviceRoute(readsOf(listOf(clip), bounds))
         .sequences
         .first()
         .editedMediaItems
@@ -81,7 +85,7 @@ class ClipPastProbedLengthTest {
     val longer = resolvedClip(SOURCE_RATE, PROBED, sourceLength = 9.seconds)
     val item =
       resolvedTrack(listOf(longer), frameRate = rate)
-        .toMedia3(readsOf(listOf(longer), bounds))
+        .toMedia3OnDeviceRoute(readsOf(listOf(longer), bounds))
         .sequences
         .first()
         .editedMediaItems
@@ -94,7 +98,7 @@ class ClipPastProbedLengthTest {
   fun `the exported item runs for the slots the clip covers`() {
     val item =
       composition
-        .toMedia3(readsOf(listOf(clip), bounds))
+        .toMedia3OnDeviceRoute(readsOf(listOf(clip), bounds))
         .sequences
         .first()
         .editedMediaItems
@@ -107,7 +111,7 @@ class ClipPastProbedLengthTest {
   fun `a clip whose last frame ends on the probed length keeps the probed length`() {
     val item =
       composition
-        .toMedia3(readsOf(listOf(clip), FrameBounds(bounds.samples, PROBED)))
+        .toMedia3OnDeviceRoute(readsOf(listOf(clip), FrameBounds(bounds.samples, PROBED)))
         .sequences
         .first()
         .editedMediaItems
@@ -122,7 +126,7 @@ class ClipPastProbedLengthTest {
     val unknown = resolvedClip(SOURCE_RATE, PROBED, sourceLength = Duration.ZERO)
     val item =
       resolvedTrack(listOf(unknown), frameRate = rate)
-        .toMedia3(readsOf(listOf(unknown), bounds))
+        .toMedia3OnDeviceRoute(readsOf(listOf(unknown), bounds))
         .sequences
         .first()
         .editedMediaItems

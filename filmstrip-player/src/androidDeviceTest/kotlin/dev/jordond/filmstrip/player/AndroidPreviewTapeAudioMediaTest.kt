@@ -14,7 +14,6 @@ import dev.jordond.filmstrip.effects.filters.tape.TapeAudio
 import dev.jordond.filmstrip.effects.filters.tape.Wobble
 import dev.jordond.filmstrip.effects.filters.tape.tapeAudioParams
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -79,11 +78,11 @@ class AndroidPreviewTapeAudioMediaTest {
 
   private suspend fun planOf(edit: Composition): Media3PreviewPlan =
     withContext(Dispatchers.Default) {
-      Media3PreviewPlanner(COMPONENTS).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
+      Media3PreviewPlanner(COMPONENTS, routes = contractRoutes()).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
     }.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan
 
   private suspend fun heard(plan: Media3PreviewPlan): HeardAudio =
-    withContext(Dispatchers.IO) { playedThrough(plan.resolved.toMedia3Preview(plan.bounds).composition) }
+    withContext(Dispatchers.IO) { playedThrough(plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds).composition) }
 
   private fun HeardAudio.tone(hz: Int): Float =
     ToneAnalysis.levelOver(samples, frames(TONE_FROM), frames(TONE_READ), hz, sampleRate)

@@ -67,7 +67,7 @@ abstract class Media3FrameGridCase {
   }
 
   internal fun ResolvedComposition.lower(vararg read: Pair<ResolvedClip, FrameBounds>): List<EditedMediaItemSequence> =
-    toMedia3(boundsOf(this, *read)).sequences
+    toMedia3OnDeviceRoute(boundsOf(this, *read)).sequences
 
   internal fun boundsOf(
     composition: ResolvedComposition,

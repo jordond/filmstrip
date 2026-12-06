@@ -30,6 +30,7 @@ import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.imageMediaInfoOf
 import dev.jordond.filmstrip.media3.Media3ExportProbe
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import io.kotest.assertions.withClue
@@ -153,6 +154,7 @@ class TransformerRunMediaTest {
       resolved = resolved(duration),
       composition = compositionOf(source, scaled),
       destination = Media3Destination(output.path, context, target = null, reported = MediaOutput.File(output.path)),
+      route = Media3Route.Single,
     )
 
   private fun output(name: String): File = File(context.cacheDir, "transformer-run-$name").apply { delete() }

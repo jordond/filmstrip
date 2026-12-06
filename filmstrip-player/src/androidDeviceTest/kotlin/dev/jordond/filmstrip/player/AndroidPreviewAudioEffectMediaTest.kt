@@ -10,7 +10,6 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -68,7 +67,7 @@ class AndroidPreviewAudioEffectMediaTest {
   fun aChangedEffectReachesTheStandingGraphWithoutARebuild() =
     runTest(timeout = TIMEOUT) {
       val standing = planOf(edit(TimelineBursts(LOUD)))
-      val preview = standing.resolved.toMedia3Preview(standing.bounds)
+      val preview = standing.resolved.toMedia3PreviewOnDeviceRoute(standing.bounds)
       val next = planOf(edit(TimelineBursts(QUIET)))
 
       preview.updateParameters(next.resolved, next.bounds) shouldBe true
@@ -91,11 +90,11 @@ class AndroidPreviewAudioEffectMediaTest {
 
   private suspend fun planOf(edit: Composition): Media3PreviewPlan =
     withContext(Dispatchers.Default) {
-      Media3PreviewPlanner(COMPONENTS).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
+      Media3PreviewPlanner(COMPONENTS, routes = contractRoutes()).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
     }.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan
 
   private suspend fun heard(plan: Media3PreviewPlan): HeardAudio =
-    withContext(Dispatchers.IO) { playedThrough(plan.resolved.toMedia3Preview(plan.bounds).composition) }
+    withContext(Dispatchers.IO) { playedThrough(plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds).composition) }
 
   private fun HeardAudio.toneOver(
     from: Duration,

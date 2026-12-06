@@ -15,10 +15,10 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
-import dev.jordond.filmstrip.media3.internal.ForcedExportRoute
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_API_28_LANE_MATCH
 import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_TWO_LANE_MIN_SDK
 import io.kotest.assertions.withClue
@@ -28,8 +28,6 @@ import io.kotest.matchers.types.shouldNotBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import org.junit.AssumptionViolatedException
 import java.io.File
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -38,15 +36,7 @@ import kotlin.time.Duration.Companion.seconds
 class AndroidTransitionLimitTest {
   private val probe = Media3ExportProbe()
 
-  @BeforeTest
-  fun takeTheSingleInputRoute() {
-    ForcedExportRoute.route = Media3Route.Single
-  }
-
-  @AfterTest
-  fun releaseTheRoute() {
-    ForcedExportRoute.route = null
-  }
+  private val single = Media3ExportProbe(Media3RoutePicker.Fixed(Media3Route.Single))
 
   @Test
   fun aDissolveAWipeASlideAndAPushBetweenClipsPlanOnTheFrameProcessorRoute() =
@@ -54,7 +44,6 @@ class AndroidTransitionLimitTest {
       if (Build.VERSION.SDK_INT < MEDIA3_TWO_LANE_MIN_SDK) {
         throw AssumptionViolatedException("two lanes run from API $MEDIA3_TWO_LANE_MIN_SDK")
       }
-      ForcedExportRoute.route = null
       val source = MediaSource.ofPath(probe.fixtureFile().path)
       val still = MediaSource.Image(ImageSource.ofPath(stillFile().path), SOLID_LENGTH)
       val partners = listOf(source, still, MediaSource.Solid(TRANSLUCENT, SOLID_LENGTH))
@@ -79,7 +68,6 @@ class AndroidTransitionLimitTest {
       if (Build.VERSION.SDK_INT !in FRAME_PROCESSOR_MIN_SDK until MEDIA3_TWO_LANE_MIN_SDK) {
         throw AssumptionViolatedException("media3 matches lanes at or after only below API $MEDIA3_TWO_LANE_MIN_SDK")
       }
-      ForcedExportRoute.route = null
       val source = MediaSource.ofPath(probe.fixtureFile().path)
       val edit =
         compositionOf {
@@ -104,7 +92,7 @@ class AndroidTransitionLimitTest {
           clip(source) { transitionIn(TransitionKind.Dissolve, 400.milliseconds) }
         }
 
-      val verdict = probe.filmstrip.plan(edit, ExportSpec(heightPx = 240)).shouldBeInstanceOf<Verdict.Incapable>()
+      val verdict = single.filmstrip.plan(edit, ExportSpec(heightPx = 240)).shouldBeInstanceOf<Verdict.Incapable>()
 
       val refusal = verdict.reasons.single().shouldBeInstanceOf<FilmstripError.InvalidComposition>()
       refusal.problem shouldBe CompositionProblem.TransitionUnsupported
@@ -123,7 +111,7 @@ class AndroidTransitionLimitTest {
           }
 
         withClue("$kind beside an opaque solid") {
-          probe.filmstrip.plan(edit, ExportSpec(heightPx = 240)).shouldNotBeInstanceOf<Verdict.Incapable>()
+          single.filmstrip.plan(edit, ExportSpec(heightPx = 240)).shouldNotBeInstanceOf<Verdict.Incapable>()
         }
       }
     }
@@ -164,7 +152,7 @@ class AndroidTransitionLimitTest {
     what: String,
   ) {
     withClue(what) {
-      val verdict = probe.filmstrip.plan(edit, ExportSpec(heightPx = 240)).shouldBeInstanceOf<Verdict.Incapable>()
+      val verdict = single.filmstrip.plan(edit, ExportSpec(heightPx = 240)).shouldBeInstanceOf<Verdict.Incapable>()
       val refusal = verdict.reasons.single().shouldBeInstanceOf<FilmstripError.InvalidComposition>()
       refusal.problem shouldBe CompositionProblem.TransitionUnsupported
       refusal.message shouldBe MEDIA3_ONE_VIDEO_INPUT

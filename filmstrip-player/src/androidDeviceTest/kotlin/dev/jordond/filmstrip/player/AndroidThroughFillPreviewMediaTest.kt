@@ -65,7 +65,7 @@ class AndroidThroughFillPreviewMediaTest {
         Media3ThumbnailSource(
           scope = scope,
           context = contractContext(),
-          planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS),
+          planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         )
 
       val thumbnail = source.awaitThumbnail(ThumbnailRequest(edit, MIDDLE, FRAME.height, 1L, precise = true))

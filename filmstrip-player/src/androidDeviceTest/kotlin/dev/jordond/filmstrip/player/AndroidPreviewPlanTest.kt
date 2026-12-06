@@ -7,7 +7,6 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
 import dev.jordond.filmstrip.media3.internal.preview.Media3Span
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -31,11 +30,12 @@ class AndroidPreviewPlanTest {
         val planned =
           Media3PreviewPlanner(
             CONTRACT_COMPONENTS,
+            routes = contractRoutes(),
           ).plan(openingInsideAFrame(), PreviewQualityPolicy.Full, ExportSpec())
         val plan = planned.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan
 
-        val preview = plan.resolved.toMedia3Preview(plan.bounds)
-        val exported = plan.resolved.toMedia3Preview(plan.resolved.readClips())
+        val preview = plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds)
+        val exported = plan.resolved.toMedia3PreviewOnDeviceRoute(plan.resolved.readClips())
 
         withClue("the export shows no frame of its own, so the case proves nothing") {
           exported.spans

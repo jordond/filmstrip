@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.VideoTrackInfo
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -58,7 +59,7 @@ class Media3CopyBlockerMediaTest {
           else -> read
         }
       }
-    val engine = media3ExportEngine(components, prober)
+    val engine = media3ExportEngine(components, prober, routes = Media3RoutePicker.Device)
     val composition = Composition(listOf(Track(listOf(Clip(probe.fixture(CLIP))))))
     return when (val verdict = engine.plan(composition, ExportSpec())) {
       is Verdict.Capable -> verdict.plan

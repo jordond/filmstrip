@@ -30,6 +30,7 @@ import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.toMedia3PreviewOnDeviceRoute
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
@@ -50,7 +51,7 @@ class Media3PreviewMediaTest {
       composition(
         trackStart = 500.milliseconds,
         clips = laid(500.milliseconds, "a.mp4" to 1.seconds, "b.mp4" to 2.seconds),
-      ).toMedia3Preview(Media3ClipReads.None)
+      ).toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.spans.map { it.start } shouldBe listOf(500.milliseconds, 1_500.milliseconds)
     preview.spans.map { it.end } shouldBe listOf(1_500.milliseconds, 3_500.milliseconds)
@@ -62,7 +63,7 @@ class Media3PreviewMediaTest {
       composition(
         trackStart = 500.milliseconds,
         clips = laid(500.milliseconds, "a.mp4" to 1.seconds, "b.mp4" to 2.seconds),
-      ).toMedia3Preview(Media3ClipReads.None)
+      ).toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     val first = checkNotNull(preview.spanAt(900.milliseconds))
     first.positionIn(900.milliseconds) shouldBe 400.milliseconds
@@ -76,7 +77,7 @@ class Media3PreviewMediaTest {
     val clips = laid(HALF_SLOT_IN, "a.mp4" to 1.seconds, "b.mp4" to 2.seconds)
     val preview =
       composition(trackStart = HALF_SLOT_IN, clips = clips, frameRate = FrameRate.of(OFF_GRID_RATE))
-        .toMedia3Preview(Media3ClipReads.None)
+        .toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.spans.map { it.start } shouldBe
       clips.map {
@@ -99,7 +100,7 @@ class Media3PreviewMediaTest {
     val clips = laid(HALF_SLOT_IN, "a.mp4" to 1.seconds, "b.mp4" to 2.seconds)
     val preview =
       composition(trackStart = HALF_SLOT_IN, clips = clips, frameRate = FrameRate.of(OFF_GRID_RATE))
-        .toMedia3Preview(Media3ClipReads.None)
+        .toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     val first = checkNotNull(preview.spanAt(900.milliseconds))
     first.positionIn(900.milliseconds) shouldBe 900.milliseconds - outputSlotTime(1, FrameRate.of(OFF_GRID_RATE))
@@ -114,7 +115,7 @@ class Media3PreviewMediaTest {
   fun theGapTheTrackStartsWithCoversNoClipAtAll() {
     val preview =
       composition(trackStart = 500.milliseconds, clips = laid(500.milliseconds, "a.mp4" to 1.seconds))
-        .toMedia3Preview(Media3ClipReads.None)
+        .toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.spanAt(200.milliseconds) shouldBe null
   }
@@ -152,7 +153,10 @@ class Media3PreviewMediaTest {
 
   @Test
   fun anEffectAddedToTheChainIsRefusedSinceTheShapeMoved() {
-    val preview = composition(compositionEffects = listOf(brightness(DIM))).toMedia3Preview(Media3ClipReads.None)
+    val preview =
+      composition(
+        compositionEffects = listOf(brightness(DIM)),
+      ).toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.updateParameters(
       composition(compositionEffects = listOf(brightness(DIM), brightness(BRIGHT))),
@@ -175,35 +179,35 @@ class Media3PreviewMediaTest {
 
   @Test
   fun anOutputFrameThatMovedIsRefusedWhateverTheChainLooksLike() {
-    val preview = composition().toMedia3Preview(Media3ClipReads.None)
+    val preview = composition().toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.updateParameters(composition(output = Size(160, 90)), Media3ClipReads.None) shouldBe false
   }
 
   @Test
   fun aPlannedBitrateIsNoReasonToRebuild() {
-    val preview = composition().toMedia3Preview(Media3ClipReads.None)
+    val preview = composition().toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.updateParameters(composition(bitrate = PLANNED_BITRATE), Media3ClipReads.None) shouldBe true
   }
 
   @Test
   fun droppingTheAudioIsRefused() {
-    val preview = composition().toMedia3Preview(Media3ClipReads.None)
+    val preview = composition().toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.updateParameters(composition(audioCodec = AudioCodec.None), Media3ClipReads.None) shouldBe false
   }
 
   @Test
   fun leavingTheCopyPathIsRefusedWithNoSlotOnEitherSide() {
-    val preview = composition(path = ExportPath.Copy).toMedia3Preview(Media3ClipReads.None)
+    val preview = composition(path = ExportPath.Copy).toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.updateParameters(composition(path = ExportPath.Transcode), Media3ClipReads.None) shouldBe false
   }
 
   @Test
   fun anEffectThatIsNeitherAColorNorAGeometryMatrixIsRefused() {
-    val preview = composition(compositionEffects = listOf(opaque())).toMedia3Preview(Media3ClipReads.None)
+    val preview = composition(compositionEffects = listOf(opaque())).toMedia3PreviewOnDeviceRoute(Media3ClipReads.None)
 
     preview.updateParameters(composition(compositionEffects = listOf(opaque())), Media3ClipReads.None) shouldBe false
   }

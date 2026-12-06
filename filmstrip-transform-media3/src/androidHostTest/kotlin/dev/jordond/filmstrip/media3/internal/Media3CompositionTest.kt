@@ -221,7 +221,7 @@ class Media3CompositionTest {
           looping = true,
           trackStart = 700.milliseconds,
           content = TrackContent.Video,
-        ).toMedia3(Media3ClipReads.None)
+        ).toMedia3OnDeviceRoute(Media3ClipReads.None)
           .sequences
           .single()
 
@@ -254,7 +254,7 @@ class Media3CompositionTest {
           looping = true,
           trackStart = Duration.ZERO,
           content = TrackContent.Video,
-        ).toMedia3(Media3ClipReads.None)
+        ).toMedia3OnDeviceRoute(Media3ClipReads.None)
           .sequences
           .single()
 

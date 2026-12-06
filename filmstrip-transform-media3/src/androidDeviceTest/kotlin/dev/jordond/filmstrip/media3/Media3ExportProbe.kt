@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.test.eightBitFrameAt
 import dev.jordond.filmstrip.test.firstEightBitFrame
 import dev.jordond.filmstrip.test.writeAtomically
@@ -38,6 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 internal class Media3ExportProbe(
+  routes: Media3RoutePicker = Media3RoutePicker.Device,
   extras: FilmstripBuilder.() -> Unit = {},
 ) {
   val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -48,7 +50,7 @@ internal class Media3ExportProbe(
 
   val filmstrip: Filmstrip =
     Filmstrip {
-      media3Backend()
+      install(Media3Registrar(routes))
       extras()
     }
 

@@ -290,7 +290,7 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
 
 private class VanishingSourcePlanner(
   private val source: File,
-) : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
+) : Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()) {
   private var vanished = false
 
   override suspend fun plan(

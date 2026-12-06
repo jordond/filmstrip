@@ -79,7 +79,7 @@ class Media3ClippingTest {
   @Test
   fun `a copy carries its audio in its own sequence to the window's end`() {
     val clip = clip(startsAtKeyFrame = true)
-    val media3 = composition(clip, ExportPath.Copy).toMedia3(Media3ClipReads.None)
+    val media3 = composition(clip, ExportPath.Copy).toMedia3OnDeviceRoute(Media3ClipReads.None)
 
     val (video, audio) = media3.sequences.map { it.editedMediaItems.single() }
 
@@ -94,7 +94,11 @@ class Media3ClippingTest {
   @Test
   fun `a copy without audio lays one sequence`() {
     val media3 =
-      composition(clip(startsAtKeyFrame = true), ExportPath.Copy, AudioCodec.None).toMedia3(Media3ClipReads.None)
+      composition(
+        clip(startsAtKeyFrame = true),
+        ExportPath.Copy,
+        AudioCodec.None,
+      ).toMedia3OnDeviceRoute(Media3ClipReads.None)
 
     media3.sequences.size shouldBe 1
     media3.transmuxVideo shouldBe false
@@ -106,7 +110,7 @@ class Media3ClippingTest {
     val plan = composition(clip, ExportPath.Transcode)
 
     val (video, audio) =
-      plan.toMedia3(Media3ClipReads.None).sequences.map {
+      plan.toMedia3OnDeviceRoute(Media3ClipReads.None).sequences.map {
         (
           it.editedMediaItems
             .single()
@@ -138,7 +142,7 @@ class Media3ClippingTest {
   }
 
   private fun ResolvedComposition.firstItem(): EditedMediaItem =
-    toMedia3(Media3ClipReads.None)
+    toMedia3OnDeviceRoute(Media3ClipReads.None)
       .sequences
       .first()
       .editedMediaItems

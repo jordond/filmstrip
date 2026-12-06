@@ -188,7 +188,14 @@ class LaneCompositorSettingsTest {
 
   @Test
   fun `the single input route lays one video sequence and the default compositor`() {
-    val composition = lowered(Media3Route.Single, TransitionKind.Dissolve)
+    val composition =
+      planOf(listOf(clip(FIRST, lane = 0))).toMedia3(
+        UnwrappedEffects,
+        Media3ClipReads.None,
+        ownsAudioSpeed = true,
+        exactLengths = true,
+        route = Media3Route.Single,
+      )
 
     composition.sequences.filter { C.TRACK_TYPE_VIDEO in it.trackTypes } shouldHaveSize 1
     composition.videoCompositorSettings shouldBeSameInstanceAs VideoCompositorSettings.DEFAULT

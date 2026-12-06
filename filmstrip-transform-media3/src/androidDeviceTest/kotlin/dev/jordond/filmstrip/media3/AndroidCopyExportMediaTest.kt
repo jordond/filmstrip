@@ -10,34 +10,31 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
-import dev.jordond.filmstrip.media3.internal.ForcedExportRoute
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.AssumptionViolatedException
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class AndroidCopyExportMediaTest : AndroidExportCase() {
-  @AfterTest
-  fun releaseTheRoute() {
-    ForcedExportRoute.route = null
-  }
+  private val single = Media3ExportProbe(Media3RoutePicker.Fixed(Media3Route.Single))
+
+  private val twoInput = Media3ExportProbe(Media3RoutePicker.Fixed(Media3Route.TwoInput))
 
   @Test
   fun carriesTheSourceRotationIntoTheOutputContainerWhenItReEncodes() =
     runTest(timeout = TIMEOUT) {
-      ForcedExportRoute.route = Media3Route.Single
       val source = rotatedFixture()
       val probed = probe.infoOf(source)
       val rotation = probed.video.shouldNotBeNull().rotationDegrees
 
-      val written = export(probe.plan(composition(source), ExportSpec(heightPx = 240))).video.shouldNotBeNull()
+      val written = export(single.plan(composition(source), ExportSpec(heightPx = 240)), single).video.shouldNotBeNull()
 
       withClue("coded ${written.codedSize}, display ${written.displaySize}") {
         written.rotationDegrees shouldBe rotation
@@ -108,11 +105,10 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
   @Test
   fun writesARotateEffectToTheContainerRatherThanTheFrames() =
     runTest(timeout = TIMEOUT) {
-      ForcedExportRoute.route = Media3Route.Single
       val source = probe.fixture(CLIP)
       val turned = composition(Clip(source, effects = listOf(Rotate(degrees = 90))))
 
-      val written = export(probe.plan(turned, ExportSpec())).video.shouldNotBeNull()
+      val written = export(single.plan(turned, ExportSpec()), single).video.shouldNotBeNull()
 
       withClue("the turn reached neither the frames nor the container") { (written.rotationDegrees != 0) shouldBe true }
       withClue("expected the frames left landscape, got ${written.codedSize}") {
@@ -127,10 +123,13 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
   fun theFrameProcessorRouteTurnsTheFramesOfARotatedSourceItReEncodes() =
     runTest(timeout = TIMEOUT) {
       needsTheFrameProcessorRoute()
-      ForcedExportRoute.route = Media3Route.TwoInput
       val source = rotatedFixture()
 
-      val written = export(probe.plan(composition(source), ExportSpec(heightPx = 240))).video.shouldNotBeNull()
+      val written =
+        export(
+          twoInput.plan(composition(source), ExportSpec(heightPx = 240)),
+          twoInput,
+        ).video.shouldNotBeNull()
 
       withClue("media3 left the turn in the container, coded ${written.codedSize}") {
         written.rotationDegrees shouldBe 0
@@ -144,10 +143,9 @@ class AndroidCopyExportMediaTest : AndroidExportCase() {
   fun theFrameProcessorRouteDrawsARotateEffectIntoTheFrames() =
     runTest(timeout = TIMEOUT) {
       needsTheFrameProcessorRoute()
-      ForcedExportRoute.route = Media3Route.TwoInput
       val turned = composition(Clip(probe.fixture(CLIP), effects = listOf(Rotate(degrees = 90))))
 
-      val written = export(probe.plan(turned, ExportSpec())).video.shouldNotBeNull()
+      val written = export(twoInput.plan(turned, ExportSpec()), twoInput).video.shouldNotBeNull()
 
       withClue("media3 left the turn in the container, coded ${written.codedSize}") {
         written.rotationDegrees shouldBe 0

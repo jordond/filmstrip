@@ -76,7 +76,12 @@ class AndroidCaptionChromaMediaTest {
     val matrix = limitedRangeMatrixOf(file)
     val slots = 0L until MEASURED_OPENING_FRAMES
     val engine =
-      Media3PlayerEngine(scope, contractContext(), Media3PreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig())
+      Media3PlayerEngine(
+        scope,
+        contractContext(),
+        Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+        PlayerConfig(),
+      )
 
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
@@ -148,7 +153,12 @@ class AndroidCaptionChromaMediaTest {
         "fade" to heldSlotFrom(LEAD + length / 4 + length / 16, speed, trim.start),
       )
     val engine =
-      Media3PlayerEngine(scope, contractContext(), Media3PreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig())
+      Media3PlayerEngine(
+        scope,
+        contractContext(),
+        Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+        PlayerConfig(),
+      )
 
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)

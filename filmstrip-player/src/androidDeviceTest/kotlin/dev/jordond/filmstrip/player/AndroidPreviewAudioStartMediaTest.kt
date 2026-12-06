@@ -7,7 +7,6 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -63,9 +62,12 @@ class AndroidPreviewAudioStartMediaTest {
       )
     val plan =
       withContext(Dispatchers.Default) {
-        Media3PreviewPlanner(CONTRACT_COMPONENTS).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
+        Media3PreviewPlanner(
+          CONTRACT_COMPONENTS,
+          routes = contractRoutes(),
+        ).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
       }.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan
-    val composition = plan.resolved.toMedia3Preview(plan.bounds).composition
+    val composition = plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds).composition
     val heard = withContext(Dispatchers.IO) { playedThrough(composition) }
     val first = heard.samples.indexOfFirst { abs(it) > LOUD }
     if (first < 0) fail("the preview at $speed trimmed from $start played no sound")

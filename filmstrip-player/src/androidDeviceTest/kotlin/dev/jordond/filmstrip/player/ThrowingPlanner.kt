@@ -6,7 +6,7 @@ import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
 
-internal class ThrowingPlanner : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
+internal class ThrowingPlanner : Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()) {
   override suspend fun plan(
     composition: Composition,
     policy: PreviewQualityPolicy,

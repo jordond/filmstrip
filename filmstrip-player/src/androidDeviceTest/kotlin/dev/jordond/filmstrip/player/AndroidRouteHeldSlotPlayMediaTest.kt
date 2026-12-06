@@ -26,8 +26,8 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.player.CodedSources.shownCode
-import dev.jordond.filmstrip.player.internal.ForcedPreviewRoute
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
@@ -51,7 +51,6 @@ import kotlinx.coroutines.withContext
 import org.junit.Assume.assumeTrue
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
-import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -63,14 +62,8 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(InternalFilmstripApi::class)
 class AndroidRouteHeldSlotPlayMediaTest {
   @BeforeTest
-  fun force() {
+  fun needsTheRoute() {
     assumeTrue(Build.VERSION.SDK_INT >= FRAME_PROCESSOR_MIN_SDK)
-    ForcedPreviewRoute.route = Media3Route.TwoInput
-  }
-
-  @AfterTest
-  fun unforce() {
-    ForcedPreviewRoute.route = null
   }
 
   @Test
@@ -94,8 +87,7 @@ class AndroidRouteHeldSlotPlayMediaTest {
     freshLoadShowsFirstSlot(Media3Route.Single)
 
   private fun freshLoadShowsFirstSlot(route: Media3Route) {
-    ForcedPreviewRoute.route = route
-    onPreview(Shape.Half, readied = false) { rig ->
+    onPreview(Shape.Half, readied = false, route = route) { rig ->
       val log = rig.engine.frameLog
       log.start()
       rig.attach()
@@ -136,8 +128,7 @@ class AndroidRouteHeldSlotPlayMediaTest {
   private fun playFromRestCost(route: Media3Route) {
     val asked = InstrumentationRegistry.getArguments().getString(PREVIEW_ROUTE_ARGUMENT)
     assumeTrue(asked == null || asked == route.name)
-    ForcedPreviewRoute.route = route
-    onPreview(Shape.TwentyFourOnThirty) { rig ->
+    onPreview(Shape.TwentyFourOnThirty, route = route) { rig ->
       withClue("the preview is not on $route") { rig.engine.previewRoute shouldBe route }
       val took =
         REST_SLOTS
@@ -237,6 +228,7 @@ class AndroidRouteHeldSlotPlayMediaTest {
   private fun onPreview(
     shape: Shape,
     readied: Boolean = true,
+    route: Media3Route = Media3Route.TwoInput,
     body: suspend CoroutineScope.(Rig) -> Unit,
   ) = runTest(timeout = TIMEOUT) {
     withContext(Dispatchers.Default) {
@@ -247,7 +239,7 @@ class AndroidRouteHeldSlotPlayMediaTest {
         withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
         activity.resizeSurface(WIDE.width, WIDE.height)
         awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
-        val player = contractFilmstrip { playerBackend() }.preview(shape.edit())
+        val player = contractFilmstrip(Media3RoutePicker.Fixed(route)) { playerBackend() }.preview(shape.edit())
         val events = CopyOnWriteArrayList<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
         try {

@@ -206,7 +206,7 @@ internal class Media3PlayerEngine(
 
   internal val player: CompositionPlayer? get() = host.player
 
-  private val routes = PreviewRouteChoice { surfaces.previewTarget }
+  private val routes = PreviewRouteChoice(planner.routes) { surfaces.previewTarget }
 
   /**
    * Records the frames media3 hands the surface and the frames it drops, between a test's start and stop.

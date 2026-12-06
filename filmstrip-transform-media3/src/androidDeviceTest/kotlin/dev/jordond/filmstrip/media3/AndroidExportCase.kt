@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.toSourceOrNull
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.test.LoopingCases
 import dev.jordond.filmstrip.test.ToneAnalysis.MEASURED_GAIN_TOLERANCE
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -39,7 +40,7 @@ abstract class AndroidExportCase {
   internal val probe = Media3ExportProbe()
 
   internal val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()
-  internal val engine = media3ExportEngine(components)
+  internal val engine = media3ExportEngine(components, routes = Media3RoutePicker.Device)
 
   internal suspend fun lowered(
     composition: Composition,
@@ -142,8 +143,11 @@ abstract class AndroidExportCase {
     }
   }
 
-  internal suspend fun export(plan: ExportPlan): MediaInfo {
-    val statuses = withContext(Dispatchers.Default) { probe.filmstrip.export(plan, MediaSink.temporary()).toList() }
+  internal suspend fun export(
+    plan: ExportPlan,
+    through: Media3ExportProbe = probe,
+  ): MediaInfo {
+    val statuses = withContext(Dispatchers.Default) { through.filmstrip.export(plan, MediaSink.temporary()).toList() }
 
     withClue("the first status is always Started") { (statuses.first() is ExportStatus.Started) shouldBe true }
     val finished = statuses.last()

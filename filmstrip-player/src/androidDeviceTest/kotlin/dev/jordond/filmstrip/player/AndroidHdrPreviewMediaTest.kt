@@ -25,7 +25,6 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.internal.DISPLAY_DECIDES_HDR
@@ -79,13 +78,14 @@ class AndroidHdrPreviewMediaTest {
           Media3PreviewPlanner(
             CONTRACT_COMPONENTS,
             drawsYuvTarget = { true },
+            routes = contractRoutes(),
           ).plan(hdrComposition(), PreviewQualityPolicy.Full, ExportSpec())
         val plan = planned.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan
 
         withClue("the preview lowering tone mapped an HDR source") { plan.resolved.hdr shouldBe ResolvedHdr.Keep }
         withClue("the media3 composition the preview plays is not in keep-HDR mode") {
           plan.resolved
-            .toMedia3Preview(plan.bounds)
+            .toMedia3PreviewOnDeviceRoute(plan.bounds)
             .composition.hdrMode shouldBe Media3Composition.HDR_MODE_KEEP_HDR
         }
       }
@@ -96,7 +96,7 @@ class AndroidHdrPreviewMediaTest {
     runTest(timeout = TIMEOUT) {
       realTime {
         val planned =
-          Media3PreviewPlanner(CONTRACT_COMPONENTS, drawsYuvTarget = { true }).plan(
+          Media3PreviewPlanner(CONTRACT_COMPONENTS, drawsYuvTarget = { true }, routes = contractRoutes()).plan(
             hdrComposition(),
             PreviewQualityPolicy.Full,
             ExportSpec(hdr = HdrMode.ToneMapToSdr),
@@ -111,7 +111,7 @@ class AndroidHdrPreviewMediaTest {
         plan.resolved.hdr shouldBe ResolvedHdr.ToneMap
         plan.info.fidelity shouldNotContain DISPLAY_DECIDES_HDR
         plan.resolved
-          .toMedia3Preview(plan.bounds)
+          .toMedia3PreviewOnDeviceRoute(plan.bounds)
           .composition.hdrMode shouldBe Media3Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
       }
     }
@@ -120,7 +120,7 @@ class AndroidHdrPreviewMediaTest {
   fun aSurfaceThatShowsSdrOnlyLowersAKeptGradeToTheOpenGlToneMap() =
     runTest(timeout = TIMEOUT) {
       realTime {
-        val planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, drawsYuvTarget = { true })
+        val planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, drawsYuvTarget = { true }, routes = contractRoutes())
         val kept = planner.plan(hdrComposition(), PreviewQualityPolicy.Full, ExportSpec())
         assumeTrue(
           "this device does not keep the grade, so there is nothing for the surface to clamp",
@@ -140,7 +140,7 @@ class AndroidHdrPreviewMediaTest {
         plan.info.fidelity shouldNotContain DISPLAY_DECIDES_HDR
         plan.info.fidelity shouldContain SDR_SURFACE_MAPS_HDR
         plan.resolved
-          .toMedia3Preview(plan.bounds)
+          .toMedia3PreviewOnDeviceRoute(plan.bounds)
           .composition.hdrMode shouldBe Media3Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
       }
     }
@@ -150,7 +150,7 @@ class AndroidHdrPreviewMediaTest {
     runTest(timeout = TIMEOUT) {
       realTime {
         val planned =
-          Media3PreviewPlanner(CONTRACT_COMPONENTS, drawsYuvTarget = { false })
+          Media3PreviewPlanner(CONTRACT_COMPONENTS, drawsYuvTarget = { false }, routes = contractRoutes())
             .plan(hdrComposition(), PreviewQualityPolicy.Full, ExportSpec(hdr = HdrMode.ToneMapToSdr))
 
         val refused = planned.shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
@@ -173,7 +173,7 @@ class AndroidHdrPreviewMediaTest {
         val offered = withClue("this device's OpenGL ES 3 could not be asked") { offersYuvTarget().shouldNotBeNull() }
 
         val planned =
-          Media3PreviewPlanner(CONTRACT_COMPONENTS)
+          Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes())
             .plan(hdrComposition(), PreviewQualityPolicy.Full, ExportSpec(hdr = HdrMode.ToneMapToSdr))
 
         withClue("the device's OpenGL ES 3 offers EXT_YUV_target: $offered") {
@@ -193,7 +193,7 @@ class AndroidHdrPreviewMediaTest {
     runTest(timeout = TIMEOUT) {
       realTime {
         val planned =
-          Media3PreviewPlanner(CONTRACT_COMPONENTS, drawsYuvTarget = { null })
+          Media3PreviewPlanner(CONTRACT_COMPONENTS, drawsYuvTarget = { null }, routes = contractRoutes())
             .plan(hdrComposition(), PreviewQualityPolicy.Full, ExportSpec(hdr = HdrMode.ToneMapToSdr))
 
         (planned as? PlanResult.Refused<PlaybackError>)?.error?.message.orEmpty() shouldNotContain "EXT_YUV_target"
@@ -213,6 +213,7 @@ class AndroidHdrPreviewMediaTest {
           Media3PreviewPlanner(
             CONTRACT_COMPONENTS,
             drawsYuvTarget = { true },
+            routes = contractRoutes(),
           ).plan(composition, PreviewQualityPolicy.Full, ExportSpec())
         val resolved = planned.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan.resolved
 

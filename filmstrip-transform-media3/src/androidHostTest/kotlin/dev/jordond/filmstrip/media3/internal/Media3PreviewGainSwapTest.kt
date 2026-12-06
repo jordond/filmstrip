@@ -24,7 +24,6 @@ import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.transform.internal.resolve.GainSegment
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -66,7 +65,7 @@ class Media3PreviewGainSwapTest {
 
   @Test
   fun `a changed volume reaches the standing graph without a rebuild`() {
-    val preview = composition(clip(UNITY)).toMedia3Preview(NO_READS)
+    val preview = composition(clip(UNITY)).toMedia3PreviewOnDeviceRoute(NO_READS)
     val quiet = ResolvedGain.constant(0.4f, Duration.ZERO, CLIP_LENGTH)
 
     preview.updateParameters(composition(clip(quiet)), NO_READS) shouldBe true
@@ -79,7 +78,7 @@ class Media3PreviewGainSwapTest {
 
   @Test
   fun `a changed fade reaches the standing graph and ramps through its middle`() {
-    val preview = composition(clip(UNITY)).toMedia3Preview(NO_READS)
+    val preview = composition(clip(UNITY)).toMedia3PreviewOnDeviceRoute(NO_READS)
 
     preview.updateParameters(composition(clip(FADES)), NO_READS) shouldBe true
 
@@ -97,7 +96,7 @@ class Media3PreviewGainSwapTest {
 
   @Test
   fun `a level swapped while the stream plays is heard from the next block at the place the stream has reached`() {
-    val preview = composition(clip(FADES)).toMedia3Preview(NO_READS)
+    val preview = composition(clip(FADES)).toMedia3PreviewOnDeviceRoute(NO_READS)
     val stream = preview.composition.stream()
     val before = stream.play(SWAP_AT)
     val halved = FADES * ResolvedGain.constant(0.5f, Duration.ZERO, CLIP_LENGTH)
@@ -111,7 +110,7 @@ class Media3PreviewGainSwapTest {
 
   @Test
   fun `a level taken back to unity plays the source as it is`() {
-    val preview = composition(clip(FADES)).toMedia3Preview(NO_READS)
+    val preview = composition(clip(FADES)).toMedia3PreviewOnDeviceRoute(NO_READS)
 
     preview.updateParameters(composition(clip(UNITY)), NO_READS) shouldBe true
 
@@ -123,7 +122,7 @@ class Media3PreviewGainSwapTest {
 
   @Test
   fun `a seek lands a swapped fade on the place it seeks to`() {
-    val preview = composition(clip(UNITY)).toMedia3Preview(NO_READS)
+    val preview = composition(clip(UNITY)).toMedia3PreviewOnDeviceRoute(NO_READS)
     preview.updateParameters(composition(clip(FADES)), NO_READS) shouldBe true
 
     val heard = preview.composition.stream(from = SWAP_AT).play(CLIP_LENGTH - SWAP_AT)
@@ -133,7 +132,7 @@ class Media3PreviewGainSwapTest {
 
   @Test
   fun `a refused swap leaves the standing level in place`() {
-    val preview = composition(clip(UNITY)).toMedia3Preview(NO_READS)
+    val preview = composition(clip(UNITY)).toMedia3PreviewOnDeviceRoute(NO_READS)
     val moved = composition(clip(FADES), size = Size(320, 180))
 
     preview.updateParameters(moved, NO_READS) shouldBe false
@@ -147,7 +146,7 @@ class Media3PreviewGainSwapTest {
   @Test
   fun `an export of a clip at unity alone on its track still lowers no processor for its level`() {
     composition(clip(UNITY))
-      .toMedia3(NO_READS)
+      .toMedia3OnDeviceRoute(NO_READS)
       .audioProcessors()
       .map { it::class } shouldContainExactly listOf(AudioStartDrop::class, AudioLengthPin::class)
   }

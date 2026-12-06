@@ -5,7 +5,6 @@ import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media3.internal.ForcedExportRoute
 import dev.jordond.filmstrip.media3.internal.Media3Driver
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_HDR_NEEDS_SURFACELESS_GL
@@ -13,16 +12,22 @@ import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_PQ_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.media3.internal.route.RouteGrade
+import dev.jordond.filmstrip.media3.internal.route.media3RouteLimit
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import kotlin.test.AfterTest
 import kotlin.test.Test
 
 class TransitionLimitTest {
   private val driver =
-    Media3Driver(prober = MediaProber { error("no probe") }, components = ComponentRegistry.Builder().build())
+    Media3Driver(
+      prober = MediaProber { error("no probe") },
+      components = ComponentRegistry.Builder().build(),
+      routes = DEVICE,
+    )
 
   private val kinds = listOf(TransitionKind.Dissolve, TransitionKind.FadeThrough())
 
@@ -48,11 +53,6 @@ class TransitionLimitTest {
       MEDIA3_HDR_NEEDS_SURFACELESS_GL,
       MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT,
     )
-
-  @AfterTest
-  fun releaseTheRoute() {
-    ForcedExportRoute.route = null
-  }
 
   @Test
   fun `two videos are refused for the one video input`() {
@@ -106,10 +106,11 @@ class TransitionLimitTest {
     clipShapes.forEach { shape ->
       val hlg = ask(shape, hdrTransfer = HdrTransfer.Hlg)
       val pq = ask(shape, hdrTransfer = HdrTransfer.Pq)
-      media3TransitionLimit(hlg, hlg.exportRouteLimit(LATEST, SURFACELESS), LATEST).shouldBeNull()
-      media3TransitionLimit(hlg, hlg.exportRouteLimit(LATEST) { false }, LATEST) shouldBe
+      media3TransitionLimit(hlg, hlg.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST).shouldBeNull()
+      media3TransitionLimit(hlg, hlg.exportRouteLimit(DEVICE, LATEST) { false }, LATEST) shouldBe
         MEDIA3_HDR_NEEDS_SURFACELESS_GL
-      media3TransitionLimit(pq, pq.exportRouteLimit(LATEST, SURFACELESS), LATEST) shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
+      media3TransitionLimit(pq, pq.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST) shouldBe
+        MEDIA3_PQ_ONE_VIDEO_INPUT
     }
   }
 
@@ -179,7 +180,7 @@ class TransitionLimitTest {
   fun `below the frame processor floor every grade takes the single input route`() {
     listOf(26, FRAME_PROCESSOR_MIN_SDK - 1).forEach { level ->
       listOf(null, HdrTransfer.Hlg, HdrTransfer.Pq).forEach { transfer ->
-        ask(TransitionShape.BetweenVideos, hdrTransfer = transfer).exportRouteLimit(level, SURFACELESS) shouldBe
+        ask(TransitionShape.BetweenVideos, hdrTransfer = transfer).exportRouteLimit(DEVICE, level, SURFACELESS) shouldBe
           MEDIA3_ONE_VIDEO_INPUT
       }
     }
@@ -189,7 +190,10 @@ class TransitionLimitTest {
   fun `from the frame processor floor SDR and kept HLG take the frame processor route`() {
     listOf(FRAME_PROCESSOR_MIN_SDK, 31, 36).forEach { level ->
       listOf(null, HdrTransfer.Hlg).forEach { transfer ->
-        ask(TransitionShape.BetweenVideos, hdrTransfer = transfer).exportRouteLimit(level, SURFACELESS).shouldBeNull()
+        ask(
+          TransitionShape.BetweenVideos,
+          hdrTransfer = transfer,
+        ).exportRouteLimit(DEVICE, level, SURFACELESS).shouldBeNull()
       }
     }
   }
@@ -197,7 +201,10 @@ class TransitionLimitTest {
   @Test
   fun `kept PQ is refused for the frame processor's grade from the floor`() {
     listOf(FRAME_PROCESSOR_MIN_SDK, 36).forEach { level ->
-      ask(TransitionShape.BetweenVideos, hdrTransfer = HdrTransfer.Pq).exportRouteLimit(level, SURFACELESS) shouldBe
+      ask(
+        TransitionShape.BetweenVideos,
+        hdrTransfer = HdrTransfer.Pq,
+      ).exportRouteLimit(DEVICE, level, SURFACELESS) shouldBe
         MEDIA3_PQ_ONE_VIDEO_INPUT
     }
   }
@@ -205,17 +212,25 @@ class TransitionLimitTest {
   @Test
   fun `kept HLG is refused where the GL context needs a surface and SDR is not`() {
     val hlg = ask(TransitionShape.BetweenVideos, hdrTransfer = HdrTransfer.Hlg)
-    hlg.exportRouteLimit(36) { false } shouldBe MEDIA3_HDR_NEEDS_SURFACELESS_GL
-    ask(TransitionShape.BetweenVideos).exportRouteLimit(36) { false }.shouldBeNull()
+    hlg.exportRouteLimit(DEVICE, 36) { false } shouldBe MEDIA3_HDR_NEEDS_SURFACELESS_GL
+    ask(TransitionShape.BetweenVideos).exportRouteLimit(DEVICE, 36) { false }.shouldBeNull()
   }
 
   @Test
-  fun `a forced route wins over the level`() {
-    ForcedExportRoute.route = Media3Route.Single
-    ask(TransitionShape.BetweenVideos).exportRouteLimit(36, SURFACELESS) shouldBe MEDIA3_ONE_VIDEO_INPUT
+  fun `a fixed single input route refuses two clips on a level that would mix them`() {
+    ask(
+      TransitionShape.BetweenVideos,
+    ).exportRouteLimit(Media3RoutePicker.Fixed(Media3Route.Single), LATEST, SURFACELESS) shouldBe
+      MEDIA3_ONE_VIDEO_INPUT
+  }
 
-    ForcedExportRoute.route = Media3Route.TwoInput
-    ask(TransitionShape.BetweenVideos).exportRouteLimit(26, SURFACELESS).shouldBeNull()
+  @Test
+  fun `a fixed frame processor route keeps the limit of a level that cannot run it`() {
+    val forced = Media3RoutePicker.Fixed(Media3Route.TwoInput)
+    ask(TransitionShape.BetweenVideos).exportRouteLimit(forced, 26, SURFACELESS) shouldBe
+      media3RouteLimit(26, RouteGrade.Sdr, null, SURFACELESS)
+    ask(TransitionShape.BetweenVideos).exportRouteLimit(forced, 26, SURFACELESS) shouldBe MEDIA3_ONE_VIDEO_INPUT
+    ask(TransitionShape.BetweenVideos).exportRouteLimit(forced, LATEST, SURFACELESS).shouldBeNull()
   }
 
   private companion object {
@@ -224,3 +239,5 @@ class TransitionLimitTest {
 }
 
 private val SURFACELESS: () -> Boolean = { true }
+
+private val DEVICE: Media3RoutePicker = Media3RoutePicker.Device

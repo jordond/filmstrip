@@ -5,7 +5,6 @@ import androidx.media3.common.util.SpeedProviderUtil.SpeedProviderMapper
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.media.FrameRate
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import io.mockk.runs
@@ -110,7 +109,12 @@ class Media3HeldFrameGridTest : Media3FrameGridCase() {
     val clip = clip(source = "clip0.mp4", length = 2_020.milliseconds, at = Duration.ZERO, start = Duration.ZERO)
     val composition = composition(listOf(clip), frameRate = FrameRate.of(30))
 
-    val span = composition.toMedia3Preview(boundsOf(composition, clip to sourceEndingAt(2.seconds))).spans.single()
+    val span =
+      composition
+        .toMedia3PreviewOnDeviceRoute(
+          boundsOf(composition, clip to sourceEndingAt(2.seconds)),
+        ).spans
+        .single()
 
     span.positionIn(2_010.milliseconds) shouldBe sampleBefore(2.seconds)
     span.positionIn(1.seconds) shouldBe 1.seconds

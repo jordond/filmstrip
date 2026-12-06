@@ -117,7 +117,7 @@ class AndroidClipSpeedPreviewMediaTest {
     Media3ThumbnailSource(
       scope = scope,
       context = contractContext(),
-      planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS),
+      planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
     )
 
   private suspend fun ThumbnailSource.frameAt(

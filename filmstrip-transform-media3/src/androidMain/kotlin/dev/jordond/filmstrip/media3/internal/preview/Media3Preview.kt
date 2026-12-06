@@ -21,7 +21,6 @@ import dev.jordond.filmstrip.media3.internal.SlotSwap
 import dev.jordond.filmstrip.media3.internal.UNIT_SPEED_STEPS
 import dev.jordond.filmstrip.media3.internal.UnwrappedEffects
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
-import dev.jordond.filmstrip.media3.internal.exportRoute
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.isGap
 import dev.jordond.filmstrip.media3.internal.kernelProcessors
@@ -430,13 +429,13 @@ private fun Media3Span.restampOf(
  * @param bounds The samples each clip decodes, read off its container by `readClips`, the same ones an export of
  * this plan lays its items by.
  * @param route The route the preview draws through, which places the fill and the signal pass the way an export on
- * that route does. Defaults to the route an export of this plan takes on this device.
+ * that route does.
  * @throws Media3LoweringFailure when a source cannot be lowered.
  */
 @InternalFilmstripApi
 public fun ResolvedComposition.toMedia3Preview(
   bounds: Media3ClipReads,
-  route: Media3Route = exportRoute,
+  route: Media3Route,
 ): Media3Preview {
   val slots = mutableListOf<LiveSlot>()
   val slotPin = SlotPin()

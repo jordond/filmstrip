@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.media3ExportEngine
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewInfo
@@ -26,9 +27,11 @@ internal open class Media3PreviewPlanner(
   val components: FilmstripComponents,
   private val previewClock: PreviewClock? = null,
   drawsYuvTarget: (() -> Boolean?)? = null,
+  val routes: Media3RoutePicker,
 ) : PreviewPlanner<Media3PreviewPlan> {
   private val engine =
-    drawsYuvTarget?.let { media3ExportEngine(components, drawsYuvTarget = it) } ?: media3ExportEngine(components)
+    drawsYuvTarget?.let { media3ExportEngine(components, drawsYuvTarget = it, routes = routes) }
+      ?: media3ExportEngine(components, routes = routes)
 
   @Volatile
   var sdrOnlySurface: Boolean = false

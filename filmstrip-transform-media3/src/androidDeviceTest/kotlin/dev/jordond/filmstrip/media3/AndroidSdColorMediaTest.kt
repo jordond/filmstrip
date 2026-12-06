@@ -19,7 +19,8 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.media3.internal.toMedia3PreviewOnDeviceRoute
 import dev.jordond.filmstrip.test.firstEightBitFrame
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import io.kotest.assertions.withClue
@@ -82,7 +83,10 @@ class AndroidSdColorMediaTest {
     val plays = sampledFirstFrame(source)
     val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source.path))))))
     val engine =
-      media3ExportEngine(ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build())
+      media3ExportEngine(
+        ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
+        routes = Media3RoutePicker.Device,
+      )
     val resolved =
       engine
         .resolve(edit, spec)
@@ -90,7 +94,7 @@ class AndroidSdColorMediaTest {
         .composition
     resolved.path shouldBe path
     val output = File(probe.context.cacheDir, "$name-out.mp4")
-    drawn(resolved.toMedia3Preview(resolved.readClips()).composition, output)
+    drawn(resolved.toMedia3PreviewOnDeviceRoute(resolved.readClips()).composition, output)
     val (matrix, fullRange) = colorTagOf(output)
     val written = Written(firstEightBitFrame(output), matrix, fullRange)
 

@@ -171,7 +171,13 @@ class AndroidCaptionReadMediaTest {
     edit: Composition,
     body: suspend (Media3PlayerEngine, ContractRecorder) -> Unit,
   ) {
-    val engine = Media3PlayerEngine(scope, contractContext(), Media3PreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig())
+    val engine =
+      Media3PlayerEngine(
+        scope,
+        contractContext(),
+        Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+        PlayerConfig(),
+      )
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()

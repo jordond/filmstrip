@@ -12,7 +12,6 @@ import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -74,7 +73,7 @@ class AndroidPreviewCrossfadeMediaTest {
       }
     val plan = planOf(edit)
     val (one, two) = plan.resolved.tracks[1].clips
-    val composition = plan.resolved.toMedia3Preview(plan.bounds).composition
+    val composition = plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds).composition
     val heard =
       withContext(Dispatchers.IO) {
         playedThrough(composition) { looper -> previewPlayerBuilder(contractContext(), looper) }
@@ -84,7 +83,10 @@ class AndroidPreviewCrossfadeMediaTest {
 
   private suspend fun planOf(edit: Composition): Media3PreviewPlan =
     withContext(Dispatchers.Default) {
-      Media3PreviewPlanner(CONTRACT_COMPONENTS).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
+      Media3PreviewPlanner(
+        CONTRACT_COMPONENTS,
+        routes = contractRoutes(),
+      ).plan(edit, PreviewQualityPolicy.Full, ExportSpec())
     }.shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>().plan
 
   private fun Crossfade.assertQuarters() {

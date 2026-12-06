@@ -35,6 +35,8 @@ import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
 import dev.jordond.filmstrip.media3.internal.route.HlgSignalPass
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.media3.internal.route.exportRouteOf
 import dev.jordond.filmstrip.media3.internal.transition.ThroughFillPass
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.transform.internal.geometry.ClipPlacement
@@ -83,7 +85,6 @@ class ThroughFillLoweringTest {
 
   @AfterTest
   fun releaseUri() {
-    ForcedExportRoute.route = null
     unmockkAll()
   }
 
@@ -191,17 +192,19 @@ class ThroughFillLoweringTest {
   }
 
   @Test
-  fun `an export lowers on the route it is forced onto`() {
-    ForcedExportRoute.route = Media3Route.TwoInput
-    laidPlan(barredVideo = true)
-      .toMedia3(Media3ClipReads.None)
+  fun `an export lowers on the route its picker gives`() {
+    val plan = laidPlan(barredVideo = true)
+    val twoInput = Media3RoutePicker.Fixed(Media3Route.TwoInput).exportRouteOf(plan)
+    val single = Media3RoutePicker.Fixed(Media3Route.Single).exportRouteOf(plan)
+
+    plan
+      .toMedia3(Media3ClipReads.None, twoInput)
       .effects.videoEffects
       .first()
       .shouldBeInstanceOf<ThroughFillPass>()
 
-    ForcedExportRoute.route = Media3Route.Single
-    laidPlan(barredVideo = true)
-      .toMedia3(Media3ClipReads.None)
+    plan
+      .toMedia3(Media3ClipReads.None, single)
       .effects.videoEffects
       .first() shouldBe under
   }
@@ -287,7 +290,11 @@ class ThroughFillLoweringTest {
   @Test
   fun `a kept HDR grade is drawn and only a colour partner is drawn`() {
     val driver =
-      Media3Driver(prober = MediaProber { error("no probe") }, components = ComponentRegistry.Builder().build())
+      Media3Driver(
+        prober = MediaProber { error("no probe") },
+        components = ComponentRegistry.Builder().build(),
+        routes = Media3RoutePicker.Device,
+      )
 
     driver.transitionLimit(ask(TransitionShape.WithColour, hdrTransfer = null)).shouldBeNull()
     driver.transitionLimit(ask(TransitionShape.WithColour, hdrTransfer = HdrTransfer.Hlg)).shouldBeNull()

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.FilmstripComponents
 import dev.jordond.filmstrip.FilmstripContext
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.MissingContextPlayerEngine
@@ -18,13 +19,19 @@ import kotlinx.coroutines.SupervisorJob
 internal actual fun createPlayerEngine(
   config: PlayerConfig,
   components: FilmstripComponents,
-): PlayerEngine? {
+): PlayerEngine? = media3PlayerEngine(config, components, Media3RoutePicker.Device)
+
+internal fun media3PlayerEngine(
+  config: PlayerConfig,
+  components: FilmstripComponents,
+  routes: Media3RoutePicker,
+): PlayerEngine {
   val parent = CoroutineScope(Dispatchers.Main + SupervisorJob())
   val context = FilmstripContext.get() ?: return MissingContextPlayerEngine(parent)
   return Media3PlayerEngine(
     parent = parent,
     context = context,
-    planner = Media3PreviewPlanner(components, MonotonicPreviewClock()),
+    planner = Media3PreviewPlanner(components, MonotonicPreviewClock(), routes = routes),
     config = config,
   )
 }
@@ -37,6 +44,6 @@ internal actual fun createThumbnailSource(
   return Media3ThumbnailSource(
     scope = CoroutineScope(Dispatchers.Main + SupervisorJob()),
     context = context,
-    planner = Media3ThumbnailPlanner(components),
+    planner = Media3ThumbnailPlanner(components, Media3RoutePicker.Device),
   )
 }

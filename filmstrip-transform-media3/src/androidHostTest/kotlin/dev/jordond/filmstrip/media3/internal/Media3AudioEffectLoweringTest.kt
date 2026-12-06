@@ -24,7 +24,6 @@ import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -64,7 +63,7 @@ class Media3AudioEffectLoweringTest {
   fun `an exported clip runs its effects on its full length, opening where it sits on the timeline`() {
     val plan = composition(clip(Duration.ZERO), clip(CLIP_LENGTH, listOf(FIRST, SECOND)))
 
-    val items = plan.toMedia3(NO_READS).audioItems()
+    val items = plan.toMedia3OnDeviceRoute(NO_READS).audioItems()
 
     items[0].map { it::class } shouldContainExactly listOf(AudioStartDrop::class, AudioLengthPin::class)
     items[1].map { it::class } shouldContainExactly
@@ -78,7 +77,7 @@ class Media3AudioEffectLoweringTest {
   fun `a preview runs a clip's effects from where it sits on the timeline too`() {
     val plan = composition(clip(Duration.ZERO), clip(CLIP_LENGTH, listOf(FIRST)))
 
-    val items = plan.toMedia3Preview(NO_READS).composition.audioItems()
+    val items = plan.toMedia3PreviewOnDeviceRoute(NO_READS).composition.audioItems()
 
     items[1].map { it::class } shouldContainExactly listOf(KernelAudioProcessor::class, ClipGainProcessor::class)
     items[1].filterIsInstance<KernelAudioProcessor>().single().start shouldBe CLIP_LENGTH
@@ -88,7 +87,7 @@ class Media3AudioEffectLoweringTest {
   fun `the composition's effects run on the mix from the start of the timeline`() {
     val plan = composition(clip(Duration.ZERO), mix = listOf(FIRST))
 
-    val mix = plan.toMedia3(NO_READS).effects.audioProcessors
+    val mix = plan.toMedia3OnDeviceRoute(NO_READS).effects.audioProcessors
 
     val kernels = mix.single() as KernelAudioProcessor
     kernels.start shouldBe Duration.ZERO
@@ -99,18 +98,18 @@ class Media3AudioEffectLoweringTest {
   fun `the composition's effects run over a sequence of silence as long as the timeline`() {
     val plan = composition(clip(Duration.ZERO), mix = listOf(FIRST))
 
-    val lowered = plan.toMedia3(NO_READS)
+    val lowered = plan.toMedia3OnDeviceRoute(NO_READS)
 
     lowered.sequences.size shouldBe 2
     val silence = lowered.sequences.last()
     silence.trackTypes shouldBe setOf(C.TRACK_TYPE_AUDIO)
     silence.editedMediaItems.map { it.durationUs } shouldContainExactly listOf(plan.duration.inWholeMicroseconds)
-    composition(clip(Duration.ZERO)).toMedia3(NO_READS).sequences.size shouldBe 1
+    composition(clip(Duration.ZERO)).toMedia3OnDeviceRoute(NO_READS).sequences.size shouldBe 1
   }
 
   @Test
   fun `a plan with no audio effects lowers no processor for them`() {
-    val lowered = composition(clip(Duration.ZERO)).toMedia3(NO_READS)
+    val lowered = composition(clip(Duration.ZERO)).toMedia3OnDeviceRoute(NO_READS)
 
     lowered.effects.audioProcessors.shouldBeEmpty()
     lowered
@@ -122,7 +121,11 @@ class Media3AudioEffectLoweringTest {
 
   @Test
   fun `a parameter swap hands the standing processors the new effects`() {
-    val preview = composition(clip(Duration.ZERO, listOf(FIRST)), mix = listOf(FIRST)).toMedia3Preview(NO_READS)
+    val preview =
+      composition(
+        clip(Duration.ZERO, listOf(FIRST)),
+        mix = listOf(FIRST),
+      ).toMedia3PreviewOnDeviceRoute(NO_READS)
     val clipKernels =
       preview.composition
         .audioItems()[0]
@@ -151,9 +154,9 @@ class Media3AudioEffectLoweringTest {
     val effected = composition(clip(Duration.ZERO, listOf(FIRST)))
     val mixed = composition(clip(Duration.ZERO), mix = listOf(FIRST))
 
-    plain.toMedia3Preview(NO_READS).updateParameters(effected, NO_READS) shouldBe false
-    effected.toMedia3Preview(NO_READS).updateParameters(plain, NO_READS) shouldBe false
-    plain.toMedia3Preview(NO_READS).updateParameters(mixed, NO_READS) shouldBe false
+    plain.toMedia3PreviewOnDeviceRoute(NO_READS).updateParameters(effected, NO_READS) shouldBe false
+    effected.toMedia3PreviewOnDeviceRoute(NO_READS).updateParameters(plain, NO_READS) shouldBe false
+    plain.toMedia3PreviewOnDeviceRoute(NO_READS).updateParameters(mixed, NO_READS) shouldBe false
   }
 
   @Test
@@ -161,12 +164,16 @@ class Media3AudioEffectLoweringTest {
     val onFirst = composition(clip(Duration.ZERO, listOf(FIRST)), clip(Duration.ZERO))
     val onSecond = composition(clip(Duration.ZERO), clip(Duration.ZERO, listOf(FIRST)))
 
-    onFirst.toMedia3Preview(NO_READS).updateParameters(onSecond, NO_READS) shouldBe false
+    onFirst.toMedia3PreviewOnDeviceRoute(NO_READS).updateParameters(onSecond, NO_READS) shouldBe false
   }
 
   @Test
   fun `a refused swap leaves the standing effects in place`() {
-    val preview = composition(clip(Duration.ZERO, listOf(FIRST)), clip(CLIP_LENGTH)).toMedia3Preview(NO_READS)
+    val preview =
+      composition(
+        clip(Duration.ZERO, listOf(FIRST)),
+        clip(CLIP_LENGTH),
+      ).toMedia3PreviewOnDeviceRoute(NO_READS)
     val kernels =
       preview.composition
         .audioItems()[0]

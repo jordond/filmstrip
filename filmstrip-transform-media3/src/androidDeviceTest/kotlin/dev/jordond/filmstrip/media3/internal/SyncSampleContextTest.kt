@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -27,6 +28,7 @@ class SyncSampleContextTest {
     Media3Driver(
       prober = MediaProber { error("a sync sample is read without probing") },
       components = ComponentRegistry.Builder().build(),
+      routes = Media3RoutePicker.Device,
     )
 
   @AfterTest

@@ -29,7 +29,7 @@ class AndroidCopyPreviewMediaTest {
     contractTest { scope ->
       val edit = offGridCopy()
       val plan =
-        Media3PreviewPlanner(CONTRACT_COMPONENTS)
+        Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes())
           .plan(edit, PreviewQualityPolicy.Full, ExportSpec())
           .shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>()
           .plan

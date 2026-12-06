@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.player
 
-import android.os.Build
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
@@ -15,7 +14,6 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
-import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -35,7 +33,6 @@ import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.suspendCancellableCoroutine
-import org.junit.AssumptionViolatedException
 import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.test.BeforeTest
@@ -51,9 +48,7 @@ class AndroidDissolveReadbackMediaTest {
 
   @BeforeTest
   fun needsTheRoute() {
-    if (Build.VERSION.SDK_INT < FRAME_PROCESSOR_MIN_SDK) {
-      throw AssumptionViolatedException("two clips mix on two lanes from API $FRAME_PROCESSOR_MIN_SDK")
-    }
+    assumeTwoClipsMix()
   }
 
   @Test
@@ -94,7 +89,7 @@ class AndroidDissolveReadbackMediaTest {
         Media3ThumbnailSource(
           scope = scope,
           context = contractContext(),
-          planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS),
+          planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         )
 
       positions.forEach { (share, at) ->

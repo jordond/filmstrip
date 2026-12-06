@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.media3.internal
 
-import android.os.Build
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MimeTypes
@@ -22,9 +21,7 @@ import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
 import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
-import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
 import dev.jordond.filmstrip.media3.internal.route.laneCompositorSettings
-import dev.jordond.filmstrip.media3.internal.route.media3RouteOf
 import dev.jordond.filmstrip.media3.internal.route.routeGrade
 import dev.jordond.filmstrip.media3.internal.route.signalPassesOf
 import dev.jordond.filmstrip.media3.internal.transition.throughFillPass
@@ -62,21 +59,22 @@ import kotlin.time.Duration
  * both inside a transition, so two pictures mix over each one's fill and under the colour edge pass.
  *
  * @param bounds The samples each clip decodes, read off its container by `readClips`.
+ * @param route The route the export draws through, as its `Media3RoutePicker` picked it.
  * @throws Media3LoweringFailure when a source cannot be lowered.
  */
 @InternalFilmstripApi
-public fun ResolvedComposition.toMedia3(bounds: Media3ClipReads): Composition =
+public fun ResolvedComposition.toMedia3(
+  bounds: Media3ClipReads,
+  route: Media3Route,
+): Composition =
   toMedia3(
     UnwrappedEffects,
     bounds,
     ownsAudioSpeed = true,
     exactLengths = true,
     writesEverySlot = true,
-    route = exportRoute,
+    route = route,
   )
-
-internal val ResolvedComposition.exportRoute: Media3Route
-  get() = ForcedExportRoute.route ?: media3RouteOf(Build.VERSION.SDK_INT, routeGrade, null, ::deviceGlIsSurfaceless)
 
 internal fun ResolvedComposition.toMedia3(
   wrapper: EffectWrapper,
@@ -87,7 +85,7 @@ internal fun ResolvedComposition.toMedia3(
   writesEverySlot: Boolean = false,
   slotPin: SlotPin? = null,
   drawsFrames: Boolean = false,
-  route: Media3Route = Media3Route.Single,
+  route: Media3Route,
 ): Composition {
   val keepAudio = output.audioCodec != AudioCodec.None
   val keepVideo = audio != AudioSpec.AudioOnly

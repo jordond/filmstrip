@@ -14,7 +14,6 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.transform.internal.speedStepsOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
@@ -80,7 +79,7 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
 
     val item =
       composition(listOf(clip), frameRate = FrameRate.of(30))
-        .toMedia3(Media3ClipReads.None)
+        .toMedia3OnDeviceRoute(Media3ClipReads.None)
         .sequences
         .first()
         .editedMediaItems
@@ -135,7 +134,7 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
       val clip = clip(source = "clip0.mp4", length = 3.seconds, at = 1.seconds, start = Duration.ZERO, speed = speed)
       val composition = composition(listOf(clip), frameRate = FrameRate.of(30), trackStart = 1.seconds)
 
-      val span = composition.toMedia3Preview(boundsOf(composition)).spans.last()
+      val span = composition.toMedia3PreviewOnDeviceRoute(boundsOf(composition)).spans.last()
 
       span.speed.constantFactor shouldBe speed
       val slot = outputSlotOf(1.seconds + clip.outputDuration / 2, FrameRate.of(30))
@@ -183,7 +182,7 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
         .first()
         .editedMediaItems
         .last()
-    val span = composition.toMedia3Preview(boundsOf(composition)).spans.last()
+    val span = composition.toMedia3PreviewOnDeviceRoute(boundsOf(composition)).spans.last()
 
     (item.presentationDurationUs - slotLengthUs(clip, FrameRate.of(30))) shouldBeInRange
       0L..speedStepUs(slotLengthUs(clip, FrameRate.of(30)))

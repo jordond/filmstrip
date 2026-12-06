@@ -1,11 +1,8 @@
 package dev.jordond.filmstrip.media3.internal.transition
 
 import dev.jordond.filmstrip.media.HdrTransfer
-import dev.jordond.filmstrip.media3.internal.ForcedExportRoute
-import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
-import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
-import dev.jordond.filmstrip.media3.internal.route.media3RouteLimit
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 
@@ -31,14 +28,10 @@ internal fun media3TransitionLimit(
   }
 
 internal fun TransitionAsk.exportRouteLimit(
+  routes: Media3RoutePicker,
   sdkInt: Int,
   surfacelessGl: () -> Boolean,
-): String? =
-  when (ForcedExportRoute.route) {
-    Media3Route.Single -> MEDIA3_ONE_VIDEO_INPUT
-    Media3Route.TwoInput -> null
-    null -> media3RouteLimit(sdkInt, askedGrade(hdrTransfer), null, surfacelessGl)
-  }
+): String? = routes.limit(sdkInt, askedGrade(hdrTransfer), null, surfacelessGl)
 
 private fun askedGrade(transfer: HdrTransfer?): RouteGrade =
   when (transfer) {

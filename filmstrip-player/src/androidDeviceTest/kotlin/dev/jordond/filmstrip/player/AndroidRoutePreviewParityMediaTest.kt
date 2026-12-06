@@ -29,7 +29,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
-import dev.jordond.filmstrip.player.internal.ForcedPreviewRoute
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.displayShowsHdr
 import dev.jordond.filmstrip.test.TestFrame
@@ -52,7 +52,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.random.Random
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -62,11 +61,6 @@ import androidx.media3.transformer.Composition as Media3Composition
 
 @ExperimentalApi
 class AndroidRoutePreviewParityMediaTest {
-  @AfterTest
-  fun unforce() {
-    ForcedPreviewRoute.route = null
-  }
-
   @Test
   fun thePreviewOnTheRouteShowsTheExportedFrameAtThreeSlotsAtThirtyOnThirty() =
     onRouteSurface(Case.Full) { rig ->
@@ -125,7 +119,7 @@ class AndroidRoutePreviewParityMediaTest {
 
         shownAt(edit, config, Media3Route.TwoInput, HLG_FRAME).forEach { (landed, frame) ->
           assertFramesSimilar(
-            expected = androidToneMappedExportFrame(edit, landed),
+            expected = androidToneMappedExportFrame(edit, landed, Media3RoutePicker.Fixed(Media3Route.TwoInput)),
             actual = frame,
             minPsnrDb = MIN_PSNR_DB,
             minSsim = MIN_SSIM,
@@ -157,8 +151,7 @@ class AndroidRoutePreviewParityMediaTest {
     body: suspend CoroutineScope.(HeldRig) -> Unit,
   ) = run {
     assumeTrue(Build.VERSION.SDK_INT >= FRAME_PROCESSOR_MIN_SDK)
-    ForcedPreviewRoute.route = Media3Route.TwoInput
-    onHeldSurface(case, body)
+    onHeldSurface(case, Media3RoutePicker.Fixed(Media3Route.TwoInput), body)
   }
 
   private suspend fun HeldRig.readyOnTheRoute() {
@@ -182,9 +175,8 @@ class AndroidRoutePreviewParityMediaTest {
     config: PlayerConfig,
     route: Media3Route,
     read: Size = FIXTURE_FRAME,
-  ): List<Pair<Duration, TestFrame>> {
-    ForcedPreviewRoute.route = route
-    return onPreview(edit, config) { player, events, view ->
+  ): List<Pair<Duration, TestFrame>> =
+    onPreview(edit, config, route) { player, events, view ->
       withClue("the preview is not on $route") {
         (player.engine() as Media3PlayerEngine).previewRoute shouldBe route
       }
@@ -196,14 +188,12 @@ class AndroidRoutePreviewParityMediaTest {
         events.filterIsInstance<PlaybackEvent.SeekCompleted>().last().position to view.copyPixels(read)
       }
     }
-  }
 
   private suspend fun pausedSeekTimes(
     edit: Composition,
     route: Media3Route,
-  ): List<Long> {
-    ForcedPreviewRoute.route = route
-    return onPreview(edit, PlayerConfig()) { player, events, _ ->
+  ): List<Long> =
+    onPreview(edit, PlayerConfig(), route) { player, events, _ ->
       val random = Random(COST_SEED)
       List(COST_SEEKS) {
         val at = random.nextLong(0, COST_SPAN.inWholeMilliseconds).milliseconds
@@ -216,11 +206,11 @@ class AndroidRoutePreviewParityMediaTest {
         SystemClock.elapsedRealtime() - started
       }.sorted()
     }
-  }
 
   private suspend fun <T> onPreview(
     edit: Composition,
     config: PlayerConfig,
+    route: Media3Route,
     body: suspend (VideoPlayer, List<PlaybackEvent>, SurfaceView) -> T,
   ): T =
     coroutineScope {
@@ -230,7 +220,7 @@ class AndroidRoutePreviewParityMediaTest {
         scenario.onActivity { host = it }
         val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
         withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
-        val player = contractFilmstrip { playerBackend() }.preview(edit, config)
+        val player = contractFilmstrip(Media3RoutePicker.Fixed(route)) { playerBackend() }.preview(edit, config)
         val events = CopyOnWriteArrayList<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
         try {

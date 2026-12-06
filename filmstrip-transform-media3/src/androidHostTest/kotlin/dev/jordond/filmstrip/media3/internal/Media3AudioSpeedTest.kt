@@ -26,7 +26,6 @@ import dev.jordond.filmstrip.media3.internal.bounds.AudioPreroll
 import dev.jordond.filmstrip.media3.internal.bounds.AudioWindow
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
@@ -69,7 +68,7 @@ class Media3AudioSpeedTest {
   fun `an exported clip opens on the unit before the one holding its trim start and runs no media3 speed`() {
     val clip = clip(SLOW)
 
-    val item = composition(clip).toMedia3(reads(clip)).audioItem()
+    val item = composition(clip).toMedia3OnDeviceRoute(reads(clip)).audioItem()
 
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe UNIT.inWholeMicroseconds
     item.mediaItem.clippingConfiguration.endPositionUs shouldBe (clip.end + ENCODER_DELAY).inWholeMicroseconds
@@ -80,7 +79,7 @@ class Media3AudioSpeedTest {
   fun `an exported clip opened past the source's start drops the encoder delay with its lead`() {
     val clip = clip(SLOW)
 
-    val drop = composition(clip).toMedia3(reads(clip)).audioItem().startDrop()
+    val drop = composition(clip).toMedia3OnDeviceRoute(reads(clip)).audioItem().startDrop()
 
     drop.getDurationAfterProcessorApplied(DECODED.inWholeMicroseconds) shouldBe
       (DECODED - (TRIM_START - UNIT + ENCODER_DELAY)).inWholeMicroseconds
@@ -90,7 +89,7 @@ class Media3AudioSpeedTest {
   fun `an exported clip opened on the source's start drops only its lead`() {
     val clip = clip(SLOW, start = 10.milliseconds)
 
-    val drop = composition(clip).toMedia3(reads(clip, Duration.ZERO)).audioItem().startDrop()
+    val drop = composition(clip).toMedia3OnDeviceRoute(reads(clip, Duration.ZERO)).audioItem().startDrop()
 
     drop.getDurationAfterProcessorApplied(DECODED.inWholeMicroseconds) shouldBe
       (DECODED - 10.milliseconds).inWholeMicroseconds
@@ -101,7 +100,7 @@ class Media3AudioSpeedTest {
     listOf(1.0, SLOW, 0.3, 1.7).forEach { speed ->
       val clip = clip(speed)
 
-      val item = composition(clip).toMedia3(reads(clip)).audioItem()
+      val item = composition(clip).toMedia3OnDeviceRoute(reads(clip)).audioItem()
 
       val stretches = if (speed == 1.0) emptyList() else listOf(SonicAudioProcessor::class)
       item.effects.audioProcessors.map { it::class } shouldContainExactly
@@ -115,7 +114,7 @@ class Media3AudioSpeedTest {
   fun `an exported clip opened on the source's start is clipped the encoder delay past its end`() {
     val clip = clip(SLOW, start = Duration.ZERO)
 
-    val item = composition(clip).toMedia3(reads(clip, Duration.ZERO)).audioItem()
+    val item = composition(clip).toMedia3OnDeviceRoute(reads(clip, Duration.ZERO)).audioItem()
 
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe 0
     item.mediaItem.clippingConfiguration.endPositionUs shouldBe (clip.end + ENCODER_DELAY).inWholeMicroseconds
@@ -127,7 +126,7 @@ class Media3AudioSpeedTest {
   fun `an exported clip cut at the source's end runs as long as the encoder delay past it`() {
     val clip = clip(SLOW, start = Duration.ZERO, end = SOURCE_LENGTH)
 
-    val item = composition(clip).toMedia3(reads(clip, Duration.ZERO)).audioItem()
+    val item = composition(clip).toMedia3OnDeviceRoute(reads(clip, Duration.ZERO)).audioItem()
 
     item.mediaItem.clippingConfiguration.endPositionUs shouldBe (SOURCE_LENGTH + ENCODER_DELAY).inWholeMicroseconds
     item.durationUs shouldBe (SOURCE_LENGTH + ENCODER_DELAY).inWholeMicroseconds
@@ -137,7 +136,7 @@ class Media3AudioSpeedTest {
   fun `an exported clip whose unit was never read opens on its trim start`() {
     val clip = clip(SLOW)
 
-    val item = composition(clip).toMedia3(Media3ClipReads.None).audioItem()
+    val item = composition(clip).toMedia3OnDeviceRoute(Media3ClipReads.None).audioItem()
 
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe clip.start.inWholeMicroseconds
     item.audioDurationAfterEffectsUs(clip.sourceDuration.inWholeMicroseconds) shouldBe
@@ -148,7 +147,7 @@ class Media3AudioSpeedTest {
   fun `a preview keeps media3's speed and opens on the trim start`() {
     val clip = clip(SLOW)
 
-    val item = composition(clip).toMedia3Preview(reads(clip)).composition.audioItem()
+    val item = composition(clip).toMedia3PreviewOnDeviceRoute(reads(clip)).composition.audioItem()
 
     item.speedProvider shouldNotBe SpeedProvider.DEFAULT
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe clip.start.inWholeMicroseconds
@@ -161,7 +160,7 @@ class Media3AudioSpeedTest {
     val copy = composition(clip, ExportPath.Copy)
 
     copy
-      .toMedia3(reads(clip))
+      .toMedia3OnDeviceRoute(reads(clip))
       .sequences
       .last()
       .editedMediaItems

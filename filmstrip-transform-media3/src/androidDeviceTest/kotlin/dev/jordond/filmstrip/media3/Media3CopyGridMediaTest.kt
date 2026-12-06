@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacket
 import dev.jordond.filmstrip.transform.internal.copy.CopyPrefix
@@ -44,7 +45,10 @@ import kotlin.time.Duration.Companion.seconds
 class Media3CopyGridMediaTest {
   private val probe = Media3ExportProbe()
   private val engine =
-    media3ExportEngine(ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build())
+    media3ExportEngine(
+      ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
+      routes = Media3RoutePicker.Device,
+    )
 
   @Test
   fun aCopyEndingOnAWholeReorderGroupWritesExactlyTheGrid() =

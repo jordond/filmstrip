@@ -149,7 +149,8 @@ class Media3CrossfadeSequencesTest {
   private fun lowered(
     vararg clips: ResolvedClip,
     start: Duration = Duration.ZERO,
-  ): List<EditedMediaItemSequence> = composition(clips.toList(), start).toMedia3(Media3ClipReads.None).sequences
+  ): List<EditedMediaItemSequence> =
+    composition(clips.toList(), start).toMedia3OnDeviceRoute(Media3ClipReads.None).sequences
 
   private fun EditedMediaItem.isHole(): Boolean = mediaItem.localConfiguration == null
 

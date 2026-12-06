@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.player.internal
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.player.CONTRACT_COMPONENTS
 import dev.jordond.filmstrip.player.FIXTURE_FRAME_STEP
 import dev.jordond.filmstrip.player.PROBE_POSITIONS
@@ -15,6 +14,8 @@ import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contract.settle
 import dev.jordond.filmstrip.player.contractContext
+import dev.jordond.filmstrip.player.contractRoutes
+import dev.jordond.filmstrip.player.toMedia3PreviewOnDeviceRoute
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.shouldBe
@@ -83,13 +84,13 @@ class Media3FrameReadbackMediaTest {
   ): Media3FrameReadback = Media3FrameReadback(scope, contractContext(), { preview }, { SCALE }, { REVISION }, { null })
 
   private suspend fun fixturePreview(): Media3Preview {
-    val planner = Media3PreviewPlanner(CONTRACT_COMPONENTS)
+    val planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes())
     val plan =
       when (val result = planner.plan(androidFixtureComposition(), PreviewQualityPolicy.Full, ExportSpec())) {
         is PlanResult.Ready -> result.plan
         is PlanResult.Refused -> fail("the preview refused the fixture: ${result.error.message}")
       }
-    return plan.resolved.toMedia3Preview(plan.bounds)
+    return plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds)
   }
 
   private companion object {

@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.test.TestFrame
@@ -112,12 +113,14 @@ internal enum class Case(
 
 internal fun onHeldSurface(
   case: Case,
+  routes: Media3RoutePicker = contractRoutes(),
   body: suspend CoroutineScope.(HeldRig) -> Unit,
-) = onHeldSurfaceOf(case, { source, effects -> case.edit(source, effects) }, body)
+) = onHeldSurfaceOf(case, { source, effects -> case.edit(source, effects) }, routes, body)
 
 internal fun onHeldSurfaceOf(
   case: Case,
   editOf: (MediaSource, List<Brightness>) -> Composition,
+  routes: Media3RoutePicker = contractRoutes(),
   body: suspend CoroutineScope.(HeldRig) -> Unit,
 ) = runTest(timeout = TIMEOUT) {
   withContext(Dispatchers.Default) {
@@ -131,7 +134,7 @@ internal fun onHeldSurfaceOf(
       activity.resizeSurface(WIDE.width, WIDE.height)
       awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
-      val player = contractFilmstrip { playerBackend() }.preview(edit)
+      val player = contractFilmstrip(routes) { playerBackend() }.preview(edit)
       val events = CopyOnWriteArrayList<PlaybackEvent>()
       val collector = launch { player.events.collect { events += it } }
       try {

@@ -6,7 +6,6 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.player.contract.ChosenAudioTrackContractTest
 import dev.jordond.filmstrip.player.contract.HeardTone
 import dev.jordond.filmstrip.player.contract.PreviewAudioUnderTest
@@ -28,7 +27,7 @@ private object AndroidPreviewAudio : PreviewAudioUnderTest {
 
   override suspend fun heard(clip: Clip): HeardTone {
     val plan = planOf(clip)
-    val composition = plan.resolved.toMedia3Preview(plan.bounds).composition
+    val composition = plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds).composition
     val audio =
       withContext(Dispatchers.IO) {
         playedThrough(composition) { looper -> previewPlayerBuilder(contractContext(), looper) }
@@ -38,7 +37,7 @@ private object AndroidPreviewAudio : PreviewAudioUnderTest {
 
   private suspend fun planOf(clip: Clip): Media3PreviewPlan =
     withContext(Dispatchers.Default) {
-      Media3PreviewPlanner(CONTRACT_COMPONENTS).plan(
+      Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()).plan(
         Composition(listOf(Track(listOf(clip)))),
         PreviewQualityPolicy.Full,
         ExportSpec(),

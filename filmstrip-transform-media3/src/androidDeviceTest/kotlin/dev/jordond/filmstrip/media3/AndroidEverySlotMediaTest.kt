@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
 import dev.jordond.filmstrip.test.assumeDecodesTenBitHevc
@@ -47,7 +48,10 @@ import kotlin.time.Duration.Companion.seconds
 class AndroidEverySlotMediaTest {
   private val probe = Media3ExportProbe()
   private val engine =
-    media3ExportEngine(ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build())
+    media3ExportEngine(
+      ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
+      routes = Media3RoutePicker.Device,
+    )
 
   @Test
   fun aSourceSlowerThanTheOutputWritesEverySlot() =
