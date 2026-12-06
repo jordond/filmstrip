@@ -35,4 +35,9 @@ internal class ChainSnapshot(
       opaque = NormalizedRect.Full,
       storedSize = output.size,
     )
+
+  fun spansAt(time: Duration): List<ClipSpan> = spans.filter { it.covers(time) }
+
+  fun ownerAt(time: Duration): ClipSpan? =
+    spansAt(time).reduceOrNull { earlier, later -> if (earlier.ownsOverlapOver(later)) earlier else later }
 }

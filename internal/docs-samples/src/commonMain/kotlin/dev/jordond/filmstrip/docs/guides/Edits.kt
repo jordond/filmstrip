@@ -159,3 +159,37 @@ internal fun transitionEdges(): Composition {
   // endregion
   return composition
 }
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun dissolveBetweenClips(): Composition {
+  // region dissolve
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/first.mp4")) {
+        trim(0.seconds..<10.seconds)
+      }
+      clip(MediaSource.ofPath("/path/to/second.mp4")) {
+        trim(5.seconds..<20.seconds)
+        transitionIn(Transition(TransitionKind.Dissolve, 1.seconds, Easing.EaseInOut))
+      }
+    }
+  // endregion
+  return composition
+}
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun crossfadeSongs(): Composition {
+  // region crossfade
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
+      track(TrackContent.Audio) {
+        clip(MediaSource.ofPath("/path/to/first.m4a"))
+        clip(MediaSource.ofPath("/path/to/second.m4a")) {
+          transitionIn(Transition(TransitionKind.Dissolve, 3.seconds, audio = AudioCrossfade.Linear))
+        }
+      }
+    }
+  // endregion
+  return composition
+}

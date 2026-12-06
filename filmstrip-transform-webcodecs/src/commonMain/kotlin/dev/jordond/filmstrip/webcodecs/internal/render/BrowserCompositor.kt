@@ -23,6 +23,11 @@ import kotlin.js.JsAny
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
+internal class TransitionSide(
+  val clip: RenderedClip,
+  val frame: VideoSample,
+)
+
 internal class BrowserCompositor(
   private val canvas: OffscreenCanvas,
   private val gl: WebGl2,
@@ -74,9 +79,39 @@ internal class BrowserCompositor(
     compositionOverlays: List<WebGlOverlay>,
     compositionPasses: List<WebGlPass>,
     compositionPassesOverOverlays: List<WebGlPass>,
+    partner: TransitionSide? = null,
   ) {
     this.compositionUs = compositionUs
     val clip = checkNotNull(current) { "clip() must run before draw()" }
+    val mix = clip.transitionMixAt(compositionUs)
+    val finished = targetFor(compositionPasses, compositionPassesOverOverlays)
+    if (mix == null) {
+      layClip(clip, frame, compositionUs, finished)
+    } else {
+      val pass = transition()
+      if (mix.color != null) {
+        layClip(clip, frame, compositionUs, pass.frame(width, height))
+        pass.mix(mix, finished, width, height)
+      } else {
+        val other = checkNotNull(partner) { "A transition between two clips needs the other side's frame." }
+        val firstFrame = pass.frame(width, height)
+        val secondFrame = pass.secondFrame(width, height)
+        uploadClip(other.clip)
+        layClip(other.clip, other.frame, compositionUs, if (mix.partnerIsLater) secondFrame else firstFrame)
+        uploadClip(clip)
+        layClip(clip, frame, compositionUs, if (mix.partnerIsLater) firstFrame else secondFrame)
+        pass.mixSides(mix.progress, finished, width, height)
+      }
+    }
+    finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)
+  }
+
+  private suspend fun layClip(
+    clip: RenderedClip,
+    frame: VideoSample,
+    compositionUs: Double,
+    target: JsAny?,
+  ) {
     val toneMapFrom = clip.toneMapFrom
     val solid = clip.source as? MediaSource.Solid
     val decoded =
@@ -95,17 +130,7 @@ internal class BrowserCompositor(
       gl.useProgram(program)
       canvasUniforms.uploadAt(gl, clip.canvases, compositionUs.microseconds)
     }
-    val mix = clip.transitionMixAt(compositionUs)
-    val finished = targetFor(compositionPasses, compositionPassesOverOverlays)
-    if (mix == null) {
-      drawOverFill(clip, source, finished, compositionUs)
-    } else {
-      check(hdr == null) { "A transition on a kept HDR grade is not drawn yet." }
-      val pass = transition()
-      drawOverFill(clip, source, pass.frame(width, height), compositionUs)
-      pass.mix(mix, finished, width, height)
-    }
-    finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)
+    drawOverFill(clip, source, target, compositionUs)
   }
 
   private fun drawOverFill(
@@ -282,7 +307,7 @@ internal class BrowserCompositor(
     underFillStage ?: UnderFillStage.create(gl, buffer, hdrTransfer != null).also { underFillStage = it }
 
   private fun transition(): TransitionPass =
-    transitionPass ?: TransitionPass.create(gl, buffer).also { transitionPass = it }
+    transitionPass ?: TransitionPass.create(gl, buffer, hdrTransfer != null).also { transitionPass = it }
 
   private fun toneMap(): ToneMapPass =
     toneMapPass ?: buildToneMapPass(gl, width, height, buffer).also { toneMapPass = it }

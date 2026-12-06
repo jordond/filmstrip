@@ -142,6 +142,21 @@ each frame. What differs is how the mix rounds, so a few limits are named.
 - An ffmpeg preview slows inside a transition, to 20 to 50 frames a second at 1080p. The export is unaffected.
 - A composition effect under the fill beside a solid stops that solid folding into the colour. The solid stays a clip,
   so a `Dissolve` into it is a dissolve between two clips.
+- Android draws one video input per frame, so it can't mix two pictures that both come from clips. A `Dissolve`
+  between two clips is refused as `TransitionUnsupported`, and so is a fade to or from a solid clip, which is a
+  translucent solid, a solid with an effect of its own or any solid when the composition has a colour effect. A fade
+  through a colour, a first clip's `transitionIn` and a last clip's `transitionOut` work, graded or not, with a kept
+  HDR grade too. A crossfade of an audio track works.
+- A still image beside a clip dissolves on Apple. ffmpeg and the browser refuse it with the message they give for any
+  still.
+- Apple draws two clips of a dissolve through a custom compositor. Frames outside the window can sit up to two codes
+  away from the same edit without a transition on macOS.
+- Two clips decode at once inside a window, so a dissolve costs the browser two decodes a frame there. The browser
+  publishes no decoder budget. When a device can't open the second stream the export fails and names the decoder.
+  Apple's two decodes and the readback haven't been measured on an iPhone.
+- An ffmpeg export of a two-clip dissolve at 3840 by 2160 runs about 12 frames a second on the blended frames, measured
+  on ffmpeg 9.1 with a split, a trim, a blend and a concat.
+- ffmpeg reads the gain of a crossfade once for every 64 samples, and a flattened overlay rounds within one code.
 
 ## Texture surface on Android
 
@@ -480,7 +495,7 @@ The rest are next to the feature they limit.
   off-frame animation, the ffmpeg even pixel snap and line breaking.
 - [Effects](/guides/effects/#limits): `kenBurns`, `rotate`, `blur`, `vignette`, `Fill.Blur` and color effects on a kept
   grade.
-- [Audio](/guides/audio/): the Android AAC tail, the browser preview's fades and which backends play a chosen track.
+- [Audio](/guides/audio/): the Android AAC tail and which backends play a chosen track.
 - [Audio effects](/guides/audio-effects/#backends): filters in place of a kernel on ffmpeg, state after a seek, sample
   rates in a preview, and latency and composition effects in an Apple preview.
 - [HDR](/guides/hdr/): what each backend can tone map and read.

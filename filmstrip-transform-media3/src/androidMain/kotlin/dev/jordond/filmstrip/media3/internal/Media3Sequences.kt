@@ -74,32 +74,40 @@ internal class Lowering(
 
   private fun Duration.laidBy(): Duration = if (exactLengths) this else heldMilliseconds().milliseconds
 
-  fun exactSequence(
+  fun exactSequences(
     track: ResolvedTrack,
     trackTypes: Set<Int>,
-  ): EditedMediaItemSequence? {
-    if (trackTypes.isEmpty()) return null
+  ): List<EditedMediaItemSequence> {
+    if (trackTypes.isEmpty()) return emptyList()
     val removeAudio = C.TRACK_TYPE_AUDIO !in trackTypes
     val removeVideo = C.TRACK_TYPE_VIDEO !in trackTypes
-    val builder = EditedMediaItemSequence.Builder(trackTypes)
-    if (track.start > Duration.ZERO) builder.addGap(track.start.inWholeMicroseconds)
-
     val mixesAudio = track.clips.size > 1
-    track.clips.forEach { clip ->
-      val picture = clip.picture()
-      when {
-        removeVideo && (picture != null || clip.info.audio == null) -> {
-          builder.addGap(clip.outputDuration.inWholeMicroseconds)
+    return track.clips
+      .groupBy { it.lane }
+      .toSortedMap()
+      .values
+      .map { laid ->
+        val builder = EditedMediaItemSequence.Builder(trackTypes)
+        var laidTo = Duration.ZERO
+        laid.forEach { clip ->
+          val gapUs = clip.span.start.inWholeMicroseconds - laidTo.inWholeMicroseconds
+          if (gapUs > 0L) builder.addGap(gapUs)
+          laidTo = clip.span.start + clip.outputDuration
+          val picture = clip.picture()
+          when {
+            removeVideo && (picture != null || clip.info.audio == null) -> {
+              builder.addGap(clip.outputDuration.inWholeMicroseconds)
+            }
+            picture != null -> {
+              builder.addItem(clip.pictureItem(picture, clip.outputDuration, removeAudio, removeVideo))
+            }
+            else -> {
+              builder.addItem(clip.exactItem(removeAudio, removeVideo, mixesAudio))
+            }
+          }
         }
-        picture != null -> {
-          builder.addItem(clip.pictureItem(picture, clip.outputDuration, removeAudio, removeVideo))
-        }
-        else -> {
-          builder.addItem(clip.exactItem(removeAudio, removeVideo, mixesAudio))
-        }
+        builder.build()
       }
-    }
-    return builder.build()
   }
 
   private fun gapItem(

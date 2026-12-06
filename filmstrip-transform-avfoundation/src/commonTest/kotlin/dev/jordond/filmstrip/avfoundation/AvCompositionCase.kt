@@ -67,6 +67,7 @@ abstract class AvCompositionCase {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, duration),
       sourceIndex = 0,
+      lane = 0,
     )
 
   internal suspend fun resolved(
@@ -110,6 +111,7 @@ abstract class AvCompositionCase {
       startsAtKeyFrame = startsAtKeyFrame,
       span = TimeRange.of(at, at + sourceDuration),
       sourceIndex = sourceIndex,
+      lane = 0,
       placement = placement,
       canvasEffectIndices = canvasEffectIndices,
       speed = speed,
@@ -291,6 +293,7 @@ abstract class AvCompositionCase {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, end - start),
       sourceIndex = sourceIndex,
+      lane = 0,
       placement = placement,
       canvasEffectIndices = canvasEffectIndices,
     )

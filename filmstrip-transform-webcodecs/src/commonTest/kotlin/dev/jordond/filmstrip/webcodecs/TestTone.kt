@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -36,6 +37,18 @@ internal fun FloatArray.rms(
   var sum = 0.0
   for (index in from until to) sum += this[index].toDouble() * this[index]
   return sqrt(sum / (to - from))
+}
+
+internal fun FloatArray.toneAmplitude(
+  hz: Int,
+  from: Int,
+  length: Int,
+  sampleRate: Int,
+): Float {
+  val start = from.coerceIn(0, size)
+  val count = (from + length).coerceIn(start, size) - start
+  if (count == 0) return 0f
+  return (2.0 * sqrt(max(powerAt(hz.toDouble(), start, count, sampleRate), 0.0)) / count).toFloat()
 }
 
 private fun FloatArray.powerAt(

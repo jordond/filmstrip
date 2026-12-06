@@ -262,6 +262,7 @@ class GraphLoweringTest : GraphLoweringCase() {
       startsAtKeyFrame = true,
       span = TimeRange.of(Duration.ZERO, outputLengthOf(end - start, speed)),
       sourceIndex = 0,
+      lane = 0,
       speed = steadySpeedSteps(speed, end - start),
     )
 

@@ -269,6 +269,7 @@ class Media3AudioSpeedTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, length),
       sourceIndex = 0,
+      lane = 0,
       speed = steadySpeedSteps(speed, TRIM_END - start),
     )
   }

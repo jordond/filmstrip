@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.canToneMap
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.drawsAuthoredFill
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.filterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.hdrPixelFormatFor
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.lightMixFilterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.liveFilterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedAsks
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.noLiveProtocol
@@ -52,10 +53,6 @@ import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.geometry.backgroundGain
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
-import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_HDR_PENDING
-import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_UNSUPPORTED
-import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
-import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import dev.jordond.filmstrip.transform.internal.negotiation.effectsThatRequireSdr
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
@@ -88,17 +85,10 @@ internal class FfmpegPlanner(
       noteOf = FfmpegParity::noteFor,
       supportsCopy = true,
       muxerAccepts = { info -> Mp4Copy.accepts(info) },
-      transitionLimit = ::transitionLimit,
+      transitionLimit = { null },
       canToneMap = canToneMap,
       containers = FFMPEG_CONTAINERS,
     )
-
-  private fun transitionLimit(ask: TransitionAsk): String? =
-    when {
-      ask.shape != TransitionShape.WithColour -> TRANSITION_UNSUPPORTED
-      ask.hdr -> TRANSITION_HDR_PENDING
-      else -> null
-    }
 
   fun exportGradeOf(
     composition: Composition,
@@ -217,8 +207,11 @@ internal class FfmpegPlanner(
       }
     }
     val mixes = negotiated.audio != AudioSpec.AudioOnly && negotiated.tracks.any { it.clips.any { c -> c.hasEdge } }
-    if (mixes && !toolchain.hasFilter("blend")) {
-      return refusedLowering(toolchainLacks(missingFilter("blend", "a transition")))
+    if (mixes) {
+      val lightFilters = negotiated.hdrTransfer?.let(::lightMixFilterNames).orEmpty()
+      (listOf("blend") + lightFilters).firstOrNull { !toolchain.hasFilter(it) }?.let { filter ->
+        return refusedLowering(toolchainLacks(missingFilter(filter, "a transition")))
+      }
     }
     val lowering = { readsLivePlanes: Boolean, liveForm: Invocation?, liveFallback: String? ->
       GraphLowering(

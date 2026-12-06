@@ -374,6 +374,78 @@ class TransitionLayingTest {
     transitionProgressAt(edge.slots.first - 1, edge.slots, edge.easing) shouldBe 0.0
   }
 
+  @Test
+  fun `the lane flips on each overlap`() {
+    val edit =
+      composition(
+        clip(),
+        clip().withTransitionIn(dissolve(1.seconds)),
+        clip().withTransitionIn(dissolve(1.seconds)),
+        clip().withTransitionIn(dissolve(1.seconds)),
+      )
+
+    resolve(edit).primary().map { it.lane } shouldBe listOf(0, 1, 0, 1)
+  }
+
+  @Test
+  fun `the lane stays put across a cut and a colour edge`() {
+    val cut = composition(clip(), clip(), clip().withTransitionIn(dissolve(1.seconds)), clip())
+    val faded =
+      composition(clip(), clip().withTransitionIn(dissolve(1.seconds)), clip().withTransitionIn(fadeThrough(2.seconds)))
+    val folded =
+      composition(
+        clip(),
+        clip().withTransitionIn(dissolve(1.seconds)),
+        fixture.solidClip(coral, 3.seconds).withTransitionIn(dissolve(1.seconds)),
+        clip(),
+      )
+    val opening =
+      composition(clip().withTransitionIn(dissolve(1.seconds)), clip().withTransitionIn(dissolve(1.seconds)))
+
+    resolve(cut).primary().map { it.lane } shouldBe listOf(0, 0, 1, 1)
+    resolve(faded).primary().map { it.lane } shouldBe listOf(0, 1, 1)
+    resolve(folded).primary().map { it.lane } shouldBe listOf(0, 1, 1, 1)
+    resolve(opening).primary().map { it.lane } shouldBe listOf(0, 1)
+  }
+
+  @Test
+  fun `a looping single clip alternates its lane per pass`() {
+    val clips = looped(listOf(clip().withTransitionIn(dissolve(1.seconds))), 20.seconds).let(::resolve).primary()
+
+    clips.size shouldBe 4
+    clips.map { it.lane } shouldBe listOf(0, 1, 0, 1)
+  }
+
+  @Test
+  fun `a looping fade through wrap keeps the lane across the wrap`() {
+    val clips =
+      looped(listOf(clip().withTransitionIn(fadeThrough(1.seconds)), clip()), 20.seconds).let(::resolve).primary()
+
+    clips.map { it.lane } shouldBe listOf(0, 0, 0, 0)
+  }
+
+  @Test
+  fun `a run starts where an overlapped clip starts`() {
+    val clips = resolve(composition(clip(), clip().withTransitionIn(dissolve(1.seconds)))).primary()
+
+    clips[1].runStart shouldBe clips[1].start
+  }
+
+  @Test
+  fun `a last clip transition out keeps the lane its transition in chose`() {
+    val edit =
+      composition(
+        clip(),
+        clip().withTransitionIn(dissolve(1.seconds)),
+        clip().withTransitionIn(dissolve(1.seconds)).withTransitionOut(dissolve(1.seconds)),
+      )
+
+    val last = resolve(edit).primary().last()
+
+    last.lane shouldBe 0
+    last.transitionOut.shouldNotBeNull()
+  }
+
   private companion object {
     const val AUDIO_RATE = 48_000
   }

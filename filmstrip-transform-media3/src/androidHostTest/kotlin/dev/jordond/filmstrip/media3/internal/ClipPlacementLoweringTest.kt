@@ -240,6 +240,7 @@ class ClipPlacementLoweringTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, 1.seconds),
       sourceIndex = 0,
+      lane = 0,
       placement = placement,
       canvasEffectIndices = canvasEffectIndices,
     )

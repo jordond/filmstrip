@@ -368,6 +368,7 @@ class AppleParameterSwapHardwareTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + end),
       sourceIndex = sourceIndex,
+      lane = 0,
     )
 
   private fun scaling(scale: Double): ResolvedEffect =

@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import dev.jordond.filmstrip.transform.internal.resolve.fadeEnvelope
 import dev.jordond.filmstrip.transform.internal.resolve.isValidOver
@@ -79,10 +80,12 @@ internal class TrackLayer(
     val edger =
       TransitionEdger(track, lengths, passes, target.frameRate, gapColour, track.clips.map { isPlain(track, it) })
     var previous: ResolvedClip? = null
+    var lane = 0
     val clips =
       passes.mapIndexedNotNull { position, pass ->
         if (!edger.isLaid(position)) return@mapIndexedNotNull null
         val edges = edger.edgesOf(position)
+        if (previous != null && edges.into?.partner is TransitionPartner.Clip) lane = 1 - lane
         val shrink = edger.shrinkOf(position)
         val laidLength = edger.laidLengthOf(position)
         val clip = track.clips[pass.index]
@@ -136,6 +139,7 @@ internal class TrackLayer(
           startsAtKeyFrame = startsAtKeyFrame,
           span = span,
           sourceIndex = pass.index,
+          lane = lane,
           placement = placement,
           canvasEffectIndices = placement.canvases.map { canvasEffectIndexOf(it.chainIndex, effects, resolved) },
           speed = speedStepsOf(window.speed, from, end, target.frameRate),

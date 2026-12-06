@@ -6,7 +6,9 @@ import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.effects.color.invert
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
@@ -62,6 +64,76 @@ class JvmTransitionParityMediaTest {
         }
       assertEqualsExport(edit, listOf(35L, 39L, 43L), scope)
     }
+
+  @Test
+  fun `a frame read and a thumbnail inside a dissolve equal the export and either side is pure`() =
+    contractTest(timeout = TIMEOUT) { scope ->
+      assertEqualsExport(dissolved(), dissolveSlots(), scope)
+    }
+
+  @Test
+  fun `a frame read and a thumbnail in the tail of a clip dissolved into equal the export`() =
+    contractTest(timeout = TIMEOUT) { scope ->
+      val first = outputSlotOf(LENGTH * 2 - DISSOLVE - FADE_OUT, FIXTURE_RATE)
+      val count = outputSlotOf(FADE_OUT, FIXTURE_RATE)
+      val slots = listOf(first - 3, first + count / 4, first + count / 2, first + 3 * count / 4)
+      assertEqualsExport(dissolved(fadeOut = true), slots, scope)
+    }
+
+  @Test
+  fun `a paused effect change inside a dissolve redraws the mixed frame`() =
+    contractTest(timeout = TIMEOUT) { scope ->
+      val plain = dissolved()
+      val inverted = dissolved(inverted = true)
+      val slot = dissolveSlots()[2]
+      val at = outputSlotTime(slot, FIXTURE_RATE)
+      val engine = JvmClipParity.createEngine(scope)
+      withEngine(engine) { recorder ->
+        engine.setQualityPolicy(PreviewQualityPolicy.Full)
+        engine.awaitComposition(plain).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the dissolve to be presentable") { recorder.lastState.hasComposition }
+        val before = engine.readback.awaitFrame(at)
+        assertFramesSimilar(
+          jvmExportFrame(plain, before.presentationTime),
+          before.asTestFrame(),
+          ENCODED_MIN_PSNR_DB,
+          ENCODED_MIN_SSIM,
+          "the frame before the change",
+        )
+
+        engine.awaitComposition(inverted, startAt = at).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the changed dissolve to be presentable") { recorder.lastState.hasComposition }
+        val after = engine.readback.awaitFrame(at)
+        assertFramesSimilar(
+          jvmExportFrame(inverted, after.presentationTime),
+          after.asTestFrame(),
+          ENCODED_MIN_PSNR_DB,
+          ENCODED_MIN_SSIM,
+          "the frame after the change",
+        )
+        assertFramesDiffer(before.asTestFrame(), after.asTestFrame(), message = "the effect change drew nothing")
+      }
+    }
+
+  private fun dissolved(
+    fadeOut: Boolean = false,
+    inverted: Boolean = false,
+  ): Composition =
+    compositionOf {
+      clip(MediaSource.ofPath(jvmFixtureClip())) { trim(Duration.ZERO, LENGTH) }
+      clip(MediaSource.ofPath(jvmFixtureClip())) {
+        trim(LENGTH / 2, LENGTH / 2 + LENGTH)
+        transitionIn(TransitionKind.Dissolve, DISSOLVE)
+        if (fadeOut) transitionOut(TransitionKind.FadeThrough(COLOUR), FADE_OUT)
+      }
+      if (inverted) effects { invert() }
+    }
+
+  private fun dissolveSlots(): List<Long> {
+    val first = outputSlotOf(LENGTH - DISSOLVE, FIXTURE_RATE)
+    val count = outputSlotOf(DISSOLVE, FIXTURE_RATE)
+    return listOf(first - 3, first + count / 4, first + count / 2, first + 3 * count / 4, first + count + 3)
+  }
 
   private suspend fun assertEqualsExport(
     edit: Composition,
@@ -141,6 +213,8 @@ class JvmTransitionParityMediaTest {
   private companion object {
     val LENGTH = 1_000.milliseconds
     val FADE = 800.milliseconds
+    val DISSOLVE = 400.milliseconds
+    val FADE_OUT = 400.milliseconds
     val COLOUR = ArgbColor(0xFF000000L or (200L shl 16) or (40L shl 8) or 160L)
     val TIMEOUT = 5.minutes
     const val REVISION = 9L

@@ -61,13 +61,6 @@ public const val TRANSITION_UNSUPPORTED: String =
   "This backend cannot draw a transition between clips yet. Remove the transition, or export with a backend that " +
     "supports it."
 
-/**
- * Why a backend cannot draw a transition over a kept HDR grade.
- */
-@InternalFilmstripApi
-public const val TRANSITION_HDR_PENDING: String =
-  "This backend cannot draw a transition over a kept HDR grade yet. Tone map the export with HdrMode.ToneMapToSdr."
-
 internal class PlacedTransitionAsk(
   val ask: TransitionAsk,
   val trackIndex: Int,

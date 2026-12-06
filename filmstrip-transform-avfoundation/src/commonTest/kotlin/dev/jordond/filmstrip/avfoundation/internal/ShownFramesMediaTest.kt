@@ -245,6 +245,7 @@ class ShownFramesMediaTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, outputLengthOf(trim, speed)),
       sourceIndex = 0,
+      lane = 0,
       speed = steadySpeedSteps(speed, trim),
     )
 

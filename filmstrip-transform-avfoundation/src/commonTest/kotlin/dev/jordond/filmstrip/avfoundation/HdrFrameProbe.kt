@@ -29,6 +29,7 @@ import platform.CoreMedia.kCMTimePositiveInfinity
 import platform.CoreVideo.CVPixelBufferGetBaseAddressOfPlane
 import platform.CoreVideo.CVPixelBufferGetBytesPerRowOfPlane
 import platform.CoreVideo.CVPixelBufferLockBaseAddress
+import platform.CoreVideo.CVPixelBufferRef
 import platform.CoreVideo.CVPixelBufferUnlockBaseAddress
 import platform.CoreVideo.kCVPixelBufferLock_ReadOnly
 import platform.Foundation.NSURL
@@ -63,6 +64,24 @@ internal class HdrFrameProbe(
     return listOf(luma[y * width + x], chroma[pair], chroma[pair + 1])
   }
 
+  fun codesAround(
+    xFraction: Float,
+    yFraction: Float,
+    radius: Int,
+  ): List<List<Int>> {
+    val cx = (width * xFraction).toInt().coerceIn(0, width - 1)
+    val cy = (height * yFraction).toInt().coerceIn(0, height - 1)
+    val xs = (cx - radius).coerceAtLeast(0)..(cx + radius).coerceAtMost(width - 1)
+    val ys = (cy - radius).coerceAtLeast(0)..(cy + radius).coerceAtMost(height - 1)
+
+    return ys.flatMap { y ->
+      xs.map { x ->
+        val pair = ((y / 2) * chromaWidthOf(width) + x / 2) * 2
+        listOf(luma[y * width + x], chroma[pair], chroma[pair + 1])
+      }
+    }
+  }
+
   private companion object {
     const val CHANNELS = 4
   }
@@ -89,6 +108,14 @@ internal fun hdrFrameOf(
 
   val sample = output.copyNextSampleBuffer() ?: return null
   val buffer = CMSampleBufferGetImageBuffer(sample) ?: return null
+  val probe = buffer.hdrProbe()
+  reader.cancelReading()
+  return probe
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun CVPixelBufferRef.hdrProbe(): HdrFrameProbe? {
+  val buffer = this
   val image = CIImage.imageWithCVPixelBuffer(buffer)
   val extent = image.extent().useContents { size.width.toInt() to size.height.toInt() }
   val (width, height) = extent
@@ -129,7 +156,6 @@ internal fun hdrFrameOf(
   } finally {
     CGColorSpaceRelease(colorSpace)
   }
-  reader.cancelReading()
 
   return HdrFrameProbe(width, height, pixels, luma, chroma)
 }

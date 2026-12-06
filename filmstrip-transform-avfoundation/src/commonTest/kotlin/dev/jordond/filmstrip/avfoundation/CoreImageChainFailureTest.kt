@@ -162,6 +162,7 @@ class CoreImageChainFailureTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, CLIP),
       sourceIndex = 0,
+      lane = 0,
     )
 
   private companion object {

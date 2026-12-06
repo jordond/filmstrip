@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.AudioStretchFailure
 import dev.jordond.filmstrip.avfoundation.internal.ClipAudioRender
 import dev.jordond.filmstrip.avfoundation.internal.StretchedAudio
+import dev.jordond.filmstrip.avfoundation.internal.chain.lightMixKernelLimit
 import dev.jordond.filmstrip.avfoundation.internal.chain.sdPrimariesKernelLimit
 import dev.jordond.filmstrip.avfoundation.internal.chain.toneMapKernelLimit
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
@@ -41,10 +42,7 @@ import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.ExportDriver
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
-import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_HDR_PENDING
-import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_UNSUPPORTED
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
-import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.ProcessProbe
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -65,6 +63,7 @@ internal class AvDriver(
   private val components: EngineComponents,
   private val kernelLimit: () -> String? = { toneMapKernelLimit() },
   private val blurLimit: () -> String? = { blurKernelLimit() },
+  private val lightMixLimit: () -> String? = { lightMixKernelLimit() },
   private val bytesRoot: String = AppleScratch.defaultRoot,
   private val syncSampleCap: Int = SAMPLE_TIMES_CAP,
   private val renderClip: suspend (ClipAudioRender) -> Unit = ::renderClipAudio,
@@ -78,12 +77,7 @@ internal class AvDriver(
 
   override fun toneMapLimit(sdrSources: List<MediaSource>): String? = kernelLimit()
 
-  override fun transitionLimit(ask: TransitionAsk): String? =
-    when {
-      ask.shape != TransitionShape.WithColour -> TRANSITION_UNSUPPORTED
-      ask.hdr -> TRANSITION_HDR_PENDING
-      else -> null
-    }
+  override fun transitionLimit(ask: TransitionAsk): String? = if (ask.hdr) lightMixLimit() else null
 
   override fun fillLimit(fill: Fill): String? = if (fill is Fill.Blurred) blurLimit() else null
 

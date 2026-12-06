@@ -2,7 +2,9 @@ package dev.jordond.filmstrip.avfoundation.internal.chain
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.FrameInfo
@@ -10,11 +12,13 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.geometry.derivesFromFrame
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import dev.jordond.filmstrip.transform.internal.resolve.effectsOverFill
@@ -42,7 +46,7 @@ internal class CoreImageChain(
   encodesHdr: Boolean,
 ) {
   init {
-    check(!(resolved.hasVideoTransition && (encodesHdr || !resolved.laysVideoOnGrid))) { UNDRAWN_TRANSITION }
+    check(!(resolved.hasVideoTransition && !resolved.laysVideoOnGrid)) { UNDRAWN_TRANSITION }
   }
 
   private val latch = AtomicReference(Latched(ChainSnapshot(resolved, spans, encodesHdr), failure = null))
@@ -119,15 +123,23 @@ internal class CoreImageChain(
     state: ChainSnapshot,
     source: CIImage,
     time: Duration,
+  ): CIImage = drawn(state, time) { source }
+
+  internal fun drawn(
+    state: ChainSnapshot,
+    time: Duration,
+    sourceOf: (ClipSpan?) -> CIImage,
   ): CIImage =
     try {
-      compose(state, source, time)
+      compose(state, time, sourceOf)
+    } catch (broken: SourceFrameMismatch) {
+      throw broken
     } catch (broken: StepFailure) {
       failed(state, FilmstripError.UnsupportedEffect(broken.specId, broken.reason))
-      source
+      sourceOf(state.spansAt(time).firstOrNull())
     } catch (broken: Exception) {
       failed(state, FilmstripError.Underlying(null, broken.failureDetail()))
-      source
+      sourceOf(state.spansAt(time).firstOrNull())
     }
 
   private fun failed(
@@ -149,13 +161,39 @@ internal class CoreImageChain(
 
   private fun compose(
     state: ChainSnapshot,
+    time: Duration,
+    sourceOf: (ClipSpan?) -> CIImage,
+  ): CIImage {
+    val frameRate = state.output.frameRate
+    val nearest = outputSlotOf(time, frameRate)
+    val pair = state.dissolvingAt(time)
+    if (pair == null) {
+      val owner = state.ownerAt(time)
+      val slot = owner?.let { nearest.coerceInto(it.slotsAt(frameRate)) } ?: nearest
+      val drawnAt = owner?.heldFrom?.let { minOf(time, it) } ?: time
+      val frame = FrameInfo(state.compositionAttributes, drawnAt)
+      return sideOf(state, owner, sourceOf(owner), time).finished(state, listOfNotNull(owner), slot, frame)
+    }
+
+    val (outgoing, incoming) = pair
+    val edge = checkNotNull(incoming.transitionIn)
+    val slot = nearest.coerceInto(edge.slots)
+    val progress = transitionProgressAt(slot, edge.slots, edge.easing)
+    val frame = FrameInfo(state.compositionAttributes, time)
+    val to = sideOf(state, incoming, sourceOf(incoming), time)
+    if (progress >= 1.0) return to.finished(state, listOf(outgoing, incoming), slot, frame)
+    val from = sideOf(state, outgoing, sourceOf(outgoing), time)
+    return from.dissolved(to, progress, state.encodedTransfer).finished(state, listOf(outgoing, incoming), slot, frame)
+  }
+
+  private fun sideOf(
+    state: ChainSnapshot,
+    span: ClipSpan?,
     source: CIImage,
     time: Duration,
   ): CIImage {
     val resolved = state.resolved
     val size = state.output.size
-
-    val span = state.spans.firstOrNull { it.covers(time) }
     var image = source
 
     val drawnAt = span?.heldFrom?.let { minOf(time, it) } ?: time
@@ -177,19 +215,15 @@ internal class CoreImageChain(
     if (fill.derivesFromFrame) {
       val hidden = span != null && !span.hasAlpha && !span.placement.showsBlurredFill(size)
       val under = if (hidden) Fill.Black else fill
-      image =
-        image.fittedTo(
+      return image
+        .fittedTo(
           size,
           rect,
           under,
           state.encodedTransfer,
           state.compositionAttributes.colorSpace,
           inCodes = blendsInCodes,
-        )
-      return image
-        .stepped(resolved.effectsUnderFill, frame)
-        .fadedAt(state, span, time)
-        .stepped(resolved.effectsOverFill, frame)
+        ).stepped(resolved.effectsUnderFill, frame)
     }
 
     val laid = image.laidAt(size, rect)
@@ -200,25 +234,34 @@ internal class CoreImageChain(
         layout = CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
       )
     val background = image.fillImage(fill, size, state.encodedTransfer, state.compositionAttributes.colorSpace)
-    val flattened = graded.over(background, mask = laid, size = size, inCodes = blendsInCodes)
-    return flattened.fadedAt(state, span, time).stepped(resolved.effectsOverFill, frame)
+    return graded.over(background, mask = laid, size = size, inCodes = blendsInCodes)
   }
+
+  private fun CIImage.finished(
+    state: ChainSnapshot,
+    spans: List<ClipSpan>,
+    slot: Long,
+    frame: FrameInfo,
+  ): CIImage = fadedAt(state, spans, slot).stepped(state.resolved.effectsOverFill, frame)
 
   private fun CIImage.fadedAt(
     state: ChainSnapshot,
-    span: ClipSpan?,
-    time: Duration,
+    spans: List<ClipSpan>,
+    slot: Long,
   ): CIImage {
-    val slot = outputSlotOf(time, state.output.frameRate)
-    val edge = span?.edgeAt(slot) ?: return this
-    val colour = (edge.partner as TransitionPartner.Colour).color
-    val size = state.output.size
-    val target =
-      CIImage(color = fillCIColor(colour, state.encodedTransfer))
-        .imageByCroppingToRect(CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()))
-    val progress = transitionProgressAt(slot, edge.slots, edge.easing)
-    val entering = edge === span.transitionIn
-    return if (entering) target.dissolvedInCodes(this, progress) else dissolvedInCodes(target, progress)
+    spans.forEach { span ->
+      val edge = span.colourEdgeAt(slot) ?: return@forEach
+      val colour = (edge.partner as TransitionPartner.Colour).color
+      val size = state.output.size
+      val target =
+        CIImage(color = fillCIColor(colour, state.encodedTransfer))
+          .imageByCroppingToRect(CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()))
+      val progress = transitionProgressAt(slot, edge.slots, edge.easing)
+      val entering = edge === span.transitionIn
+      val transfer = state.encodedTransfer
+      return if (entering) target.dissolved(this, progress, transfer) else dissolved(target, progress, transfer)
+    }
+    return this
   }
 
   private fun CIImage.throughChain(
@@ -272,11 +315,41 @@ internal class CoreImageChain(
   }
 }
 
+private fun ClipSpan.colourEdgeAt(slot: Long): ResolvedTransition? =
+  listOfNotNull(transitionIn, transitionOut).firstOrNull { slot in it.slots && it.partner is TransitionPartner.Colour }
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CIImage.dissolved(
+  to: CIImage,
+  progress: Double,
+  transfer: HdrTransfer?,
+): CIImage = if (transfer == null) dissolvedInCodes(to, progress) else dissolvedInLight(to, progress, transfer)
+
+private fun ChainSnapshot.dissolvingAt(time: Duration): Pair<ClipSpan, ClipSpan>? {
+  val covering = spansAt(time)
+  covering.forEach { incoming ->
+    val edge = incoming.transitionIn?.takeIf { it.partner is TransitionPartner.Clip } ?: return@forEach
+    val outgoing = covering.firstOrNull { it !== incoming && it.transitionOut.mixesClipOver(edge.slots) }
+    if (outgoing != null) return outgoing to incoming
+  }
+  return null
+}
+
+private fun ResolvedTransition?.mixesClipOver(slots: LongRange): Boolean =
+  this != null && partner is TransitionPartner.Clip && this.slots == slots
+
+private fun ClipSpan.slotsAt(frameRate: FrameRate): LongRange = outputSlotsOf(TimeRange.of(start, end), frameRate)
+
+private fun Long.coerceInto(slots: LongRange): Long = if (slots.isEmpty()) this else coerceIn(slots)
+
 private const val UNDRAWN_TRANSITION =
-  "A transition is mixed in BT.709 codes on a plan this backend transcodes, so a kept HDR grade or a copy of the " +
-    "clips has no frame to draw it on."
+  "A transition is mixed on a plan this backend transcodes, so a copy of the clips has no frame to draw it on."
 
 private class StepFailure(
   val specId: EffectId,
   val reason: String,
 ) : Exception(reason)
+
+internal class SourceFrameMismatch(
+  message: String,
+) : IllegalStateException(message)

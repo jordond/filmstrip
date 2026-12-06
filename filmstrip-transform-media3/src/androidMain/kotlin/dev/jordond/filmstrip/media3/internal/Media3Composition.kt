@@ -71,16 +71,16 @@ internal fun ResolvedComposition.toMedia3(
       .filter { it.clips.isNotEmpty() }
       .flatMap { track ->
         if (path == ExportPath.Copy) {
-          track.trackTypes(keepAudio, keepVideo).mapNotNull { lowering.exactSequence(track, setOf(it)) }
+          track.trackTypes(keepAudio, keepVideo).flatMap { lowering.exactSequences(track, setOf(it)) }
         } else {
           listOfNotNull(
             if (keepVideo && track.content != TrackContent.Audio) lowering.gridSequence(track) else null,
+          ) +
             if (keepAudio && track.content != TrackContent.Video) {
-              lowering.exactSequence(track, setOf(C.TRACK_TYPE_AUDIO))
+              lowering.exactSequences(track, setOf(C.TRACK_TYPE_AUDIO))
             } else {
-              null
-            },
-          )
+              emptyList()
+            }
         }
       }
 

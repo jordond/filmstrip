@@ -210,6 +210,7 @@ class FillLoweringTest {
         startsAtKeyFrame = true,
         span = TimeRange.of(Duration.ZERO, solid.duration),
         sourceIndex = 0,
+        lane = 0,
       )
     return ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = listOf(clip))
   }

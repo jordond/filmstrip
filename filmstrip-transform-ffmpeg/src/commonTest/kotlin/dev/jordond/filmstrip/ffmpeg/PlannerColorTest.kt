@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.ffmpeg
 
-import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.color.ArgbColor
@@ -28,6 +27,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.bt709Tags
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.ffmpegEncoderNamed
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.filterNames
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.lightMixFilterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.FlipAxis
@@ -36,7 +36,6 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.hdr.TONE_MAP_BT2020_TO_BT709
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
-import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_HDR_PENDING
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -234,24 +233,17 @@ class PlannerColorTest : PlannerCase() {
   }
 
   @Test
-  fun `refuses a fade through on a kept hdr grade and plans it once tone mapped`() {
+  fun `plans a fade through on a kept hdr grade in light and once tone mapped in codes`() {
     val composition = Composition(listOf(Track(listOf(fadedClip(graded)))))
     val device = device(listOf(VideoCodec.H264, VideoCodec.Hevc), supportsHdrEncoding = true)
-    val withBlend = toolchain(TONE_MAPPING + "blend")
+    val withBlend = toolchain(TONE_MAPPING + "blend" + lightMixFilterNames(HdrTransfer.Pq))
 
     val kept =
       planner(
         withBlend,
       ).lower(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, infos))
-    val refusal =
-      kept.verdict
-        .shouldBeInstanceOf<Verdict.Incapable>()
-        .reasons
-        .single()
-    refusal.shouldBeInstanceOf<FilmstripError.InvalidComposition>().run {
-      problem shouldBe CompositionProblem.TransitionUnsupported
-      message shouldBe TRANSITION_HDR_PENDING
-    }
+    kept.verdict.shouldBeInstanceOf<Verdict.Capable>()
+    kept.graph.shouldNotBeNull().filterGraph shouldContain "all_expr=A+(B-A)*("
 
     val mapped = planner(withBlend).lower(composition, Ask(ExportSpec(), device(), infos))
     mapped.verdict
@@ -271,6 +263,23 @@ class PlannerColorTest : PlannerCase() {
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "no blend filter"
+  }
+
+  @Test
+  fun `refuses a fade through on a kept hdr grade on a build missing a light mix filter`() {
+    val composition = Composition(listOf(Track(listOf(fadedClip(graded)))))
+    val device = device(listOf(VideoCodec.H264, VideoCodec.Hevc), supportsHdrEncoding = true)
+    val needed = lightMixFilterNames(HdrTransfer.Pq)
+
+    needed.forEach { filter ->
+      val verdict =
+        planner(toolchain(TONE_MAPPING + "blend" + needed - filter))
+          .lower(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, infos))
+          .verdict
+
+      val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
+      reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "no $filter filter"
+    }
   }
 
   private fun fadedClip(source: MediaSource) =

@@ -221,6 +221,7 @@ abstract class Media3FrameGridCase {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + steps.outputLength),
       sourceIndex = 0,
+      lane = 0,
       speed = steps,
     )
 

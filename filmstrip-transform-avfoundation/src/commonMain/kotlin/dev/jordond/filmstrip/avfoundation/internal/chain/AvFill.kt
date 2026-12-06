@@ -58,7 +58,7 @@ private fun inCodes(
 internal fun HdrTransfer.hasColorSpace(): Boolean = CGColorSpaceCreateWithName(colorSpaceName()) != null
 
 @OptIn(ExperimentalForeignApi::class)
-private fun HdrTransfer.colorSpaceName(): CFStringRef? =
+internal fun HdrTransfer.colorSpaceName(): CFStringRef? =
   when (this) {
     HdrTransfer.Pq -> kCGColorSpaceITUR_2100_PQ
     HdrTransfer.Hlg -> kCGColorSpaceITUR_2100_HLG

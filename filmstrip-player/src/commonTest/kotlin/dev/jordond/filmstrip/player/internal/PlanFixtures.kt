@@ -114,6 +114,7 @@ internal object PlanFixtures {
             startsAtKeyFrame = false,
             span = TimeRange.of(opens, opens + 2.seconds),
             sourceIndex = 0,
+            lane = 0,
             transitionIn = transitionIn,
           ),
         ),

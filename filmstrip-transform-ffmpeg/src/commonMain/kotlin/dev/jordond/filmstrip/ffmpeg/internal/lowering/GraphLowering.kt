@@ -132,10 +132,12 @@ internal class GraphLowering(
 
   private fun buildVideo(): String {
     val primary = tracks.first()
+    val dissolve = DissolveLane(graph, frameRate, mixFormat, lightMix())
     val segments =
       primary.clips.mapIndexedNotNull { index, clip ->
         slotsOf(clip).takeIf { it > 0 }?.let { slots ->
-          buildClip(clip, index, clipBranches.pad(0, index, audio = false), slots)
+          val whole = buildClip(clip, index, clipBranches.pad(0, index, audio = false), slots)
+          dissolve.splitHead(whole, index, clip, slots)
         }
       }
     check(segments.isNotEmpty()) { "The primary covers no output slot, which the planner refuses before it lowers." }
@@ -177,14 +179,18 @@ internal class GraphLowering(
     }
 
     val transfer = negotiated.hdrTransfer
+    var side = if (dissolve.isEmpty) null else dissolve.join()
     current = compositionEffects(effectsUnderFill, current, firstIndex = 0)
+    side = side?.let { compositionEffects(effectsUnderFill, it, firstIndex = 0, lane = SIDE_LANE) }
     if (deferFill) {
-      val graded = graph.restateGrade(current, "vgrade", transfer)
-      current = graph.flattenOntoFill(graded, negotiated, frameRate, pixelFormat, sidecars)
+      current = flattened(current, "")
+      side = side?.let { flattened(it, SIDE_LANE) }
+      current = side?.let { dissolve.blend(current, it) } ?: current
       current = mixColourEdges(current)
       current = compositionEffects(effectsOverFill, current, firstIndex = effectsUnderFill.size)
       if (effectsOverFill.isNotEmpty()) current = graph.restateGrade(current, "vgradeover", transfer)
     } else {
+      current = side?.let { dissolve.blend(current, it) } ?: current
       current = mixColourEdges(current)
       current = compositionEffects(effectsOverFill, current, firstIndex = effectsUnderFill.size)
       if (negotiated.compositionEffects.isNotEmpty()) current = graph.restateGrade(current, "vgrade", transfer)
@@ -197,13 +203,21 @@ internal class GraphLowering(
     return out
   }
 
+  private fun flattened(
+    read: String,
+    lane: String,
+  ): String {
+    val graded = graph.restateGrade(read, "vgrade$lane", negotiated.hdrTransfer)
+    return graph.flattenOntoFill(graded, negotiated, frameRate, pixelFormat, sidecars, lane)
+  }
+
   private fun mixColourEdges(read: String): String {
     val edges =
       tracks.first().clips.filter { slotsOf(it) > 0 }.flatMap { clip ->
         listOfNotNull(
           clip.transitionIn?.let { it to MixSide.Later },
           clip.transitionOut?.let { it to MixSide.Earlier },
-        ).filter { (edge, _) -> !edge.slots.isEmpty() }
+        ).filter { (edge, _) -> !edge.slots.isEmpty() && edge.partner is TransitionPartner.Colour }
       }
     if (edges.isEmpty()) return read
 
@@ -213,10 +227,7 @@ internal class GraphLowering(
       check(partner is TransitionPartner.Colour) { "A backend that draws a clip partner is not opted in yet." }
       val colour = inputs.size
       inputs += InputSpec(colourFrameInput(partner.color, output.size, frameRate, duration, pixelFormat))
-      current =
-        "vmix$colour".also {
-          graph.chain(listOf(current, "$colour:v"), listOf(transitionMixNode(edge, frameRate, side)), it)
-        }
+      current = "vmix$colour".also { graph.mixColourEdge(current, "$colour:v", it, edge, frameRate, side, lightMix()) }
     }
     return current
   }
@@ -225,13 +236,14 @@ internal class GraphLowering(
     effects: List<ResolvedEffect>,
     read: String,
     firstIndex: Int,
+    lane: String = "",
   ): String {
     var current = read
     var grid = ChromaGrid.Subsampled
     effects.forEachIndexed { offset, resolved ->
       val fragment = resolved.effect.fragment
       sidecars += fragment.sidecars
-      val label = "vfx${firstIndex + offset}"
+      val label = "v${lane}fx${firstIndex + offset}"
       val merge = fragment.merge
       val crop = fragment.crop
       if (fragment.laysBranches) {
@@ -366,9 +378,12 @@ internal class GraphLowering(
 
   private val mixFormat = FilterNode("format", "pix_fmts" to pixelFormat)
 
+  private fun lightMix(): LightMix? = negotiated.hdrTransfer?.let { LightMix(it, mixFormat, sidecars) }
+
   private companion object {
     val SETPTS = RESTART_PTS
     val NULL_VIDEO = FilterNode("null")
+    const val SIDE_LANE = "s"
   }
 }
 

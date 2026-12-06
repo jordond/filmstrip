@@ -317,6 +317,7 @@ class Media3ImageItemTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, span),
       sourceIndex = 0,
+      lane = 0,
     )
 
   private fun videoClip(
@@ -352,6 +353,7 @@ class Media3ImageItemTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + 1.seconds),
       sourceIndex = 0,
+      lane = 0,
     )
 
   private companion object {

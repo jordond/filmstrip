@@ -52,6 +52,7 @@ class SolidInputTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(Duration.ZERO, solid.duration),
       sourceIndex = 0,
+      lane = 0,
     )
 
   private companion object {

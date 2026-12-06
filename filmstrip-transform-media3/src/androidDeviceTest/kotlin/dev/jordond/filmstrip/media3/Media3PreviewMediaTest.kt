@@ -303,6 +303,7 @@ class Media3PreviewMediaTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + length),
       sourceIndex = 0,
+      lane = 0,
     )
 
   private companion object {

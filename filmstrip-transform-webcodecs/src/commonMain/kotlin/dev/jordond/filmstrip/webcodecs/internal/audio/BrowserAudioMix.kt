@@ -115,7 +115,7 @@ internal object BrowserAudioMix {
         stretched(placed, audioTrack, span, start, end, slice, whole, decoded, stretches)
       }
     if (buffer == null) return
-    val curve = curveFor(clip.gain, start - offset, end - start)
+    val curve = curveFor(clip.gain, (start - offset).asDuration(), (end - start).asDuration())
     schedule(span.context, buffer, curve, start - span.from)
   }
 
@@ -154,13 +154,13 @@ internal object BrowserAudioMix {
     return audio?.toBuffer(span.context)
   }
 
-  private fun curveFor(
+  internal fun curveFor(
     gain: ResolvedGain,
-    elapsed: Double,
-    length: Double,
+    elapsed: Duration,
+    length: Duration,
   ): ResolvedGain {
     if (gain.isConstant) return gain
-    return gain.window(elapsed.asDuration(), length.asDuration())
+    return gain.window(elapsed, length)
   }
 
   private fun automate(

@@ -42,12 +42,20 @@ internal class ClipSpan(
   val hasAlpha: Boolean = false,
   val transitionIn: ResolvedTransition? = null,
   val transitionOut: ResolvedTransition? = null,
+  val lane: Int = 0,
 ) {
   fun covers(time: Duration): Boolean = time in start..<end
 
-  fun edgeAt(slot: Long): ResolvedTransition? =
-    transitionIn?.takeIf { slot in it.slots } ?: transitionOut?.takeIf { slot in it.slots }
+  fun ownsOverlapOver(later: ClipSpan): Boolean {
+    check(still != null || later.still != null) { TWO_VIDEOS_OWNED }
+    return earlierOwnsOverlap(earlierIsStill = still != null, laterIsStill = later.still != null)
+  }
 }
+
+internal fun earlierOwnsOverlap(
+  earlierIsStill: Boolean,
+  laterIsStill: Boolean,
+): Boolean = !earlierIsStill && laterIsStill
 
 internal fun List<ClipSpan>.respannedOnto(resolved: ResolvedComposition): List<ClipSpan> {
   val laid = resolved.videoTrack?.clips.orEmpty()
@@ -120,6 +128,7 @@ internal fun ResolvedClip.spanning(
     hasAlpha = video?.hasAlpha == true,
     transitionIn = transitionIn,
     transitionOut = transitionOut,
+    lane = lane,
   )
 }
 
@@ -159,3 +168,6 @@ internal data class ClipLayout(
 
 internal val ResolvedComposition.hasVideoTransition: Boolean
   get() = videoTrack?.clips.orEmpty().any { it.transitionIn != null || it.transitionOut != null }
+
+private const val TWO_VIDEOS_OWNED =
+  "Two videos that overlap are both drawn and mixed, so neither owns the frame on its own."

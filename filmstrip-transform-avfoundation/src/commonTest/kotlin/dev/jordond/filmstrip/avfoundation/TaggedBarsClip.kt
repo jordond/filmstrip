@@ -32,6 +32,8 @@ import platform.AVFoundation.AVVideoTransferFunction_ITU_R_709_2
 import platform.AVFoundation.AVVideoWidthKey
 import platform.AVFoundation.AVVideoYCbCrMatrixKey
 import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_601_4
+import platform.AVFoundation.transform
+import platform.CoreGraphics.CGAffineTransformMakeRotation
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.kCMTimeZero
 import platform.CoreVideo.CVPixelBufferGetBaseAddress
@@ -55,6 +57,7 @@ import platform.darwin.DISPATCH_TIME_FOREVER
 import platform.darwin.dispatch_semaphore_create
 import platform.darwin.dispatch_semaphore_signal
 import platform.darwin.dispatch_semaphore_wait
+import kotlin.math.PI
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeTaggedBars(
@@ -63,11 +66,15 @@ internal fun writeTaggedBars(
   primaries: String,
   matrix: String,
   bars: List<Triple<Int, Int, Int>> = BARS,
+  width: Int = CLIP_WIDTH,
+  height: Int = CLIP_HEIGHT,
+  codec: String? = AVVideoCodecTypeH264,
+  turned: Boolean = false,
 ) = writeBars(
   path = path,
   frames = frames,
-  width = CLIP_WIDTH,
-  height = CLIP_HEIGHT,
+  width = width,
+  height = height,
   bars = bars,
   colorProperties =
     mapOf(
@@ -75,6 +82,8 @@ internal fun writeTaggedBars(
       AVVideoTransferFunctionKey to AVVideoTransferFunction_ITU_R_709_2,
       AVVideoYCbCrMatrixKey to matrix,
     ),
+  codec = codec,
+  turned = turned,
 )
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
@@ -115,6 +124,8 @@ private fun writeBars(
   height: Int,
   bars: List<Triple<Int, Int, Int>>,
   colorProperties: Map<Any?, Any?>?,
+  codec: String? = AVVideoCodecTypeH264,
+  turned: Boolean = false,
 ) {
   NSFileManager.defaultManager.removeItemAtPath(path, error = null)
   val writer =
@@ -125,13 +136,14 @@ private fun writeBars(
       mediaType = AVMediaTypeVideo,
       outputSettings =
         buildMap<Any?, Any?> {
-          put(AVVideoCodecKey, AVVideoCodecTypeH264)
+          put(AVVideoCodecKey, codec)
           put(AVVideoWidthKey, width)
           put(AVVideoHeightKey, height)
           colorProperties?.let { put(AVVideoColorPropertiesKey, it) }
         },
     )
   input.expectsMediaDataInRealTime = false
+  if (turned) input.transform = CGAffineTransformMakeRotation(PI / 2)
   val adaptor =
     AVAssetWriterInputPixelBufferAdaptor(
       assetWriterInput = input,

@@ -252,6 +252,7 @@ class BrowserSpeedMixMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(at, at + length),
       sourceIndex = 0,
+      lane = 0,
       speed = speed,
     )
   }

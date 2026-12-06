@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.capability.AudioEncoderCapability
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
@@ -9,6 +10,8 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.export.ExportSpec
@@ -33,6 +36,7 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(ExperimentalFilmstripApi::class)
 class BrowserPlannerSlotTest : BrowserPlannerCase() {
   @Test
   fun audioOnlyPlansNothingToDraw() {
@@ -316,11 +320,39 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     render.estimatedFrames shouldBe resolved.videoSlots
   }
 
-  private fun lowerUnderABed(primary: List<Clip>): LoweredExport<BrowserRender> {
+  @Test
+  fun aLoopingPrimaryWhosePassesDissolveEstimatesTheVideoSlots() {
+    val lowering = lowerUnderABed(listOf(Clip(source("a")).withTransitionIn(DISSOLVE)), looping = true)
+
+    val resolved = checkNotNull(lowering.export.composition)
+    val passes = resolved.tracks.first().clips
+    withClue("the loop laid ${passes.size} passes") { (passes.size >= 3) shouldBe true }
+    withClue("the passes do not dissolve") { passes[1].transitionIn.shouldNotBeNull() }
+    lowering.graph.shouldNotBeNull().estimatedFrames shouldBe resolved.videoSlots
+  }
+
+  @Test
+  fun twoAdjacentDissolvesEstimateTheVideoSlots() {
+    val clips =
+      listOf(
+        Clip(source("a")),
+        Clip(source("b")).withTransitionIn(DISSOLVE),
+        Clip(source("c")).withTransitionIn(DISSOLVE),
+      )
+    val lowering = lower(compositionOf(clips), gridSpec())
+
+    val resolved = checkNotNull(lowering.export.composition)
+    lowering.graph.shouldNotBeNull().estimatedFrames shouldBe resolved.videoSlots
+  }
+
+  private fun lowerUnderABed(
+    primary: List<Clip>,
+    looping: Boolean = false,
+  ): LoweredExport<BrowserRender> {
     val bed = Clip(source("bed"))
     val composition =
       Composition(
-        tracks = listOf(Track(primary), Track(listOf(bed), content = TrackContent.Audio)),
+        tracks = listOf(Track(primary, looping = looping), Track(listOf(bed), content = TrackContent.Audio)),
         audio = AudioSpec.Remove,
       )
     val infos = primary.associate { it.source to info() } + (bed.source to info(duration = BED_SOURCE))
@@ -341,5 +373,6 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
     val UNDER_HALF_SLOT = 10.milliseconds
 
     val BED_SOURCE = 5_000.milliseconds
+    val DISSOLVE = Transition(TransitionKind.Dissolve, 400.milliseconds)
   }
 }

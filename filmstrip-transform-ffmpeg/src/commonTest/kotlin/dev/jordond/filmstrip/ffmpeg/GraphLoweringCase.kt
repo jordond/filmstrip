@@ -180,6 +180,7 @@ abstract class GraphLoweringCase {
       startsAtKeyFrame = false,
       span = TimeRange.of(offset, offset + length),
       sourceIndex = sourceIndex,
+      lane = 0,
       placement = placementOf(NARROW, listOf(emptyList()), Size(1920, 1080)),
     )
 
@@ -338,6 +339,7 @@ abstract class GraphLoweringCase {
           startsAtKeyFrame = false,
           span = TimeRange.of(opens, opens + length),
           sourceIndex = pass,
+          lane = 0,
           placement = placement,
           speed = steadySpeedSteps(speed, clipEnd - clipStart),
         )

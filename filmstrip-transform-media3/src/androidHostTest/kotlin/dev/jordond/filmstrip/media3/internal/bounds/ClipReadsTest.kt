@@ -85,6 +85,7 @@ class ClipReadsTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + (end - start)),
       sourceIndex = 0,
+      lane = 0,
       runStart = runStart,
     )
 

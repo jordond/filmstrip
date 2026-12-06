@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
 import dev.jordond.filmstrip.webcodecs.internal.FrameSampler
@@ -21,6 +22,7 @@ import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.browserRenderOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
+import dev.jordond.filmstrip.webcodecs.internal.render.TransitionSide
 import dev.jordond.filmstrip.webcodecs.internal.solidSample
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,7 +55,7 @@ public class BrowserPreview internal constructor(
   private val sources = SourceCache()
   private val readbackSamplers = mutableMapOf<Int, FrameSampler>()
   private val playbackSamplers = mutableMapOf<Int, FrameSampler>()
-  private val window = FrameWindow(PREVIEW_LOOK_AHEAD)
+  private val windows = mutableListOf<FrameWindow>()
   private val lock = Mutex()
 
   private var render: BrowserRender = render
@@ -109,11 +111,13 @@ public class BrowserPreview internal constructor(
     ).also { audio = it }
   }
 
-  internal val buffered: Int get() = window.size
+  internal val buffered: Int get() = windows.sumOf { it.size }
 
-  internal val closedFrames: Int get() = window.closed
+  internal val closedFrames: Int get() = windows.sumOf { it.closed }
 
-  internal val openedFrames: Int get() = window.opened
+  internal val openedFrames: Int get() = windows.sumOf { it.opened }
+
+  internal val readbackSamplerCount: Int get() = readbackSamplers.size
 
   internal val drawnAtUs: Double? get() = compositor?.compositionUs
 
@@ -161,7 +165,7 @@ public class BrowserPreview internal constructor(
     if (released) return
     if (lock.tryLock()) {
       try {
-        window.clear()
+        clearWindows()
       } finally {
         lock.unlock()
       }
@@ -231,13 +235,17 @@ public class BrowserPreview internal constructor(
       teardown()
     } else if (flushRequested) {
       flushRequested = false
-      window.clear()
+      clearWindows()
     }
+  }
+
+  private fun clearWindows() {
+    windows.forEach(FrameWindow::clear)
   }
 
   private fun teardown() {
     flushRequested = false
-    window.clear()
+    clearWindows()
     audio?.release()
     audio = null
     compositor?.release()
@@ -272,35 +280,70 @@ public class BrowserPreview internal constructor(
   ): T? {
     leadAt(position)?.let { return fillFrame(it, read) }
     val slot = slotAt(position) ?: return null
+    val own = take(slot) ?: return null
+    try {
+      val other = slot.partner
+      val taken = if (other == null) null else take(other) ?: return null
+      try {
+        val side = if (other == null || taken == null) null else TransitionSide(other.clip, taken.sample)
+        return composite(slot, own.sample, side, read)
+      } finally {
+        taken?.release()
+      }
+    } finally {
+      own.release()
+    }
+  }
+
+  private suspend fun take(slot: Slot): Taken? {
     val sourceUs = slot.sourceUs
     val solid = (slot.clip.source as? MediaSource.Solid)?.let(::solidSample)
+    if (solid != null) return Taken(solid, owned = true)
 
+    val window = windows.firstOrNull { it.holds(slot.index) }
     val ready =
-      if (solid == null && window.holds(slot.index)) {
+      if (window != null) {
         window.advanceTo(sourceUs)
         if (window.reaches(sourceUs)) window.nearest(sourceUs) else null
       } else {
         null
       }
-    val own =
-      solid ?: if (ready == null) sampler(readbackSamplers, slot)?.nearestAt(sourceUs, slot.clip.trimEndUs) else null
-    val sample = ready ?: own ?: return null
-    return try {
-      composite(slot, sample, read)
-    } finally {
-      own?.close()
-    }
+    if (ready != null) return Taken(ready, owned = false)
+    val own = sampler(readbackSamplers, slot)?.nearestAt(sourceUs, slot.clip.trimEndUs) ?: return null
+    return Taken(own, owned = true)
   }
 
   private suspend fun decodeAhead(from: Duration) {
     val slot = slotAt(from) ?: return
-    if (slot.clip.source is MediaSource.Solid) return
-    if (!window.holds(slot.index) || window.startsAfter(slot.sourceUs)) {
-      val sampler = sampler(playbackSamplers, slot) ?: return
-      window.seat(slot.index, sampler.stream(slot.sourceUs, slot.clip.trimEndUs))
+    val wanted = wantedAt(slot, outputSlotOf(from, render.frameRate))
+    windows
+      .filter { it.clipIndex != NO_CLIP && wanted.none { target -> target.index == it.clipIndex } }
+      .forEach(FrameWindow::clear)
+    for (target in wanted) {
+      if (released || flushRequested) return
+      if (target.clip.source is MediaSource.Solid) continue
+      val sourceUs = target.sourceUs
+      val window =
+        windows.firstOrNull { it.clipIndex == target.index } ?: windows.firstOrNull { it.clipIndex == NO_CLIP }
+          ?: FrameWindow(PREVIEW_LOOK_AHEAD).also(windows::add)
+      if (!window.holds(target.index) || window.startsAfter(sourceUs)) {
+        val sampler = sampler(playbackSamplers, target) ?: continue
+        window.seat(target.index, sampler.stream(sourceUs, target.clip.trimEndUs))
+      }
+      window.advanceTo(sourceUs)
+      window.fill()
     }
-    window.advanceTo(slot.sourceUs)
-    window.fill()
+  }
+
+  private fun wantedAt(
+    slot: Slot,
+    position: Long,
+  ): List<Slot> {
+    val ahead =
+      render.clips.withIndex().filter { (index, clip) ->
+        index > slot.index && clip.frames > 0 && clip.firstSlot - position in 1..PREVIEW_LOOK_AHEAD
+      }
+    return listOfNotNull(slot, slot.partner) + ahead.map { (index, clip) -> Slot(index, clip, 0) }
   }
 
   private suspend fun syncSample(position: Duration): Duration {
@@ -329,17 +372,12 @@ public class BrowserPreview internal constructor(
   private suspend fun <T> composite(
     slot: Slot,
     sample: VideoSample,
+    partner: TransitionSide?,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
     val pass = compositor()
     pass.clip(slot.clip)
-    pass.draw(
-      sample,
-      slot.outputUs,
-      render.compositionOverlays,
-      render.compositionPasses,
-      render.compositionPassesOverOverlays,
-    )
+    pass.draw(sample, slot.outputUs, render.compositionOverlays, render.compositionPasses, render.compositionPassesOverOverlays, partner)
     return read(pass, slot.writtenUs)
   }
 
@@ -377,6 +415,16 @@ public class BrowserPreview internal constructor(
     if (!render.writesVideo) return null
     val slot = outputSlotOf(position, render.frameRate)
 
+    render.clips.forEachIndexed { index, clip ->
+      val edge =
+        clip.transitionIn?.takeIf { clip.frames > 0 && it.partner is TransitionPartner.Clip } ?: return@forEachIndexed
+      if (slot !in edge.slots) return@forEachIndexed
+      val otherIndex = (edge.partner as TransitionPartner.Clip).index
+      val other = render.clips[otherIndex]
+      val outgoing = Slot(otherIndex, other, slot - other.firstSlot)
+      return Slot(index, clip, (slot - clip.firstSlot).coerceAtLeast(0), partner = outgoing)
+    }
+
     var held = NO_CLIP
     render.clips.forEachIndexed { index, clip ->
       if (clip.frames == 0L) return@forEachIndexed
@@ -394,12 +442,22 @@ public class BrowserPreview internal constructor(
     val clip: RenderedClip,
     private val slot: Long,
     private val writtenSlot: Long = clip.firstSlot + slot,
+    val partner: Slot? = null,
   ) {
     val sourceUs: Double get() = clip.sourceUsOf(slot, render.frameRate)
 
     val outputUs: Double get() = render.slotUs(clip.firstSlot + slot)
 
     val writtenUs: Double get() = render.slotUs(writtenSlot)
+  }
+}
+
+private class Taken(
+  val sample: VideoSample,
+  private val owned: Boolean,
+) {
+  fun release() {
+    if (owned) sample.close()
   }
 }
 

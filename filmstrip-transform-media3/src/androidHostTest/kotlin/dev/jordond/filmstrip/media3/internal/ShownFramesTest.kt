@@ -168,6 +168,7 @@ class ShownFramesTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, outputLengthOf(length, speed)),
       sourceIndex = 0,
+      lane = 0,
       speed = steadySpeedSteps(speed, length),
     )
 

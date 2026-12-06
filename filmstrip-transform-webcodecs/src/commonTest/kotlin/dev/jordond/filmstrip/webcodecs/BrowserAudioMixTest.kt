@@ -218,6 +218,7 @@ class BrowserAudioMixTest {
             startsAtKeyFrame = true,
             span = TimeRange.of(offset, offset + duration).also { offset += duration },
             sourceIndex = if (repeating) 0 else index,
+            lane = 0,
           )
         },
     )

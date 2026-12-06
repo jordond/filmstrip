@@ -189,6 +189,8 @@ public class ResolvedTrack(
  * @property placement Where this clip's pixels land in the output frame, under its own fit.
  * @property canvasEffectIndices The index in [effects] of the crop that makes each of [ClipPlacement.canvases], in the
  * same order. A backend builds each canvas right after its crop, before the effects after it run.
+ * @property lane Which of two rolls this clip is laid on, 0 or 1. It flips on each overlap with a clip, and stays put
+ * across a cut and across an edge to a colour. A backend that overlaps two clips puts them on different lanes.
  * @property speed The steps of one factor this clip plays [start] to [end] through [span] in. A backend reads
  * [sourceDuration] for what it decodes and [outputDuration] for what it lays.
  * @property audioTrack The one audio track of the source this clip plays, or null when the source has none. A backend
@@ -213,6 +215,7 @@ public class ResolvedClip(
   public val startsAtKeyFrame: Boolean,
   public val span: TimeRange,
   public val sourceIndex: Int,
+  public val lane: Int,
   public val placement: ClipPlacement = ClipPlacement.Filling,
   public val canvasEffectIndices: List<Int> = emptyList(),
   public val speed: SpeedSteps = steadySpeedSteps(1.0, end - start),

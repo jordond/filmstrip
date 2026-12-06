@@ -1,6 +1,11 @@
 package dev.jordond.filmstrip.transform.internal
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.nitsFromSignal
+import dev.jordond.filmstrip.color.signalFromNits
+import dev.jordond.filmstrip.color.signalFromTenBitCodes
+import dev.jordond.filmstrip.color.tenBitCodesFromSignal
+import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.motion.Easing
 import kotlin.math.floor
 
@@ -35,6 +40,29 @@ public fun dissolvedCode(
   to: Int,
   progress: Double,
 ): Int = floor(from + (to - from) * progress + 0.5).toInt()
+
+/**
+ * The ten-bit codes a mix of [from] and [to] lands on at [progress], the share of [to], on a kept HDR grade.
+ *
+ * [from] and [to] each hold luma, Cb and Cr as a BT.2020 frame on [transfer] stores them. Both are decoded to linear
+ * display light, mixed there with [progress] weighting [to], and encoded back to codes through the same functions an
+ * overlay on that grade lands through, so a transition and a translucent layer over the same two colors agree.
+ *
+ * @return Luma, Cb and Cr in that order.
+ */
+@InternalFilmstripApi
+public fun dissolvedHdrCodes(
+  from: IntArray,
+  to: IntArray,
+  progress: Double,
+  transfer: HdrTransfer,
+): IntArray {
+  val earlier = transfer.nitsFromSignal(signalFromTenBitCodes(from[0], from[1], from[2]))
+  val later = transfer.nitsFromSignal(signalFromTenBitCodes(to[0], to[1], to[2]))
+  val share = progress.toFloat()
+  val mixed = FloatArray(3) { share * later[it] + (1f - share) * earlier[it] }
+  return tenBitCodesFromSignal(transfer.signalFromNits(mixed))
+}
 
 /**
  * How many codes a mix made in R'G'B' may sit from the same mix made in Y'CbCr.

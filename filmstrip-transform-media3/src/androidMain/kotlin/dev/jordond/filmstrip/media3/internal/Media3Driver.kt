@@ -24,11 +24,9 @@ import dev.jordond.filmstrip.media3.internal.bounds.readClips
 import dev.jordond.filmstrip.media3.internal.bounds.readExtractor
 import dev.jordond.filmstrip.media3.internal.bounds.videoTrackIndex
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
+import dev.jordond.filmstrip.media3.internal.transition.media3TransitionLimit
 import dev.jordond.filmstrip.transform.internal.ExportDriver
-import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_HDR_PENDING
-import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_UNSUPPORTED
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
-import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.ProcessProbe
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -56,12 +54,7 @@ internal class Media3Driver(
 
   override fun toneMapLimit(sdrSources: List<MediaSource>): String? = hdrDrawLimit(Build.VERSION.SDK_INT) { yuvTarget }
 
-  override fun transitionLimit(ask: TransitionAsk): String? =
-    when {
-      ask.shape != TransitionShape.WithColour -> TRANSITION_UNSUPPORTED
-      ask.hdr -> TRANSITION_HDR_PENDING
-      else -> null
-    }
+  override fun transitionLimit(ask: TransitionAsk): String? = media3TransitionLimit(ask)
 
   override fun solidGradeLimit(): String? = gainmapLimit(Build.VERSION.SDK_INT)
 

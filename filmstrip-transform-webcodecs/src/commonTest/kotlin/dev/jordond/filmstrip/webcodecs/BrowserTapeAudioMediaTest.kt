@@ -174,6 +174,7 @@ class BrowserTapeAudioMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(Duration.ZERO, played),
       sourceIndex = 0,
+      lane = 0,
       speed = steadySpeedSteps(speed, length),
       audioEffects = effects,
     )

@@ -320,6 +320,7 @@ class BrowserAudioEffectMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(at, at + played),
       sourceIndex = 0,
+      lane = 0,
       speed = steadySpeedSteps(speed, length),
       audioEffects = effects,
     )

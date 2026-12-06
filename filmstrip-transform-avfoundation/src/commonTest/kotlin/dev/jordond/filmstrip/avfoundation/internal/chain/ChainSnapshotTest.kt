@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.chain
 
+import dev.jordond.filmstrip.avfoundation.internal.laidClip
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.color.ArgbColor
@@ -28,6 +29,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
@@ -106,19 +108,74 @@ class ChainSnapshotTest {
   }
 
   @Test
-  fun `a chain refuses to be built over a kept hdr grade that carries a transition`() {
-    val carried = resolved(FrameRate.of(30), listOf(stillClip(Duration.ZERO, LENGTH, transitionIn = EDGE)))
-
-    assertFailsWith<IllegalStateException> { CoreImageChain(carried, spansOf(carried), encodesHdr = true) }
-  }
-
-  @Test
   fun `a chain refuses to be built over a copy plan that carries a transition`() {
     val carried =
       resolved(FrameRate.of(30), listOf(stillClip(Duration.ZERO, LENGTH, transitionIn = EDGE)), ExportPath.Copy)
 
     assertFailsWith<IllegalStateException> { CoreImageChain(carried, spansOf(carried), encodesHdr = false) }
   }
+
+  @Test
+  fun `inside a window the snapshot answers both sides and outside it one`() {
+    val laid = overlappedSnapshot(stillClip(Duration.ZERO, 1.seconds), stillClip(600.milliseconds, 1.seconds))
+
+    laid.spansAt(800.milliseconds).map { it.start } shouldBe listOf(Duration.ZERO, 600.milliseconds)
+    laid.spansAt(300.milliseconds).map { it.start } shouldBe listOf(Duration.ZERO)
+    laid.spansAt(1_300.milliseconds).map { it.start } shouldBe listOf(600.milliseconds)
+    laid.spansAt(1_700.milliseconds) shouldBe emptyList()
+  }
+
+  @Test
+  fun `a video owns the overlap with a still on either side and the later of two like clips does`() {
+    val still = stillClip(600.milliseconds, 1.seconds)
+    val outgoingVideo = overlappedSnapshot(videoClip(Duration.ZERO, 1.seconds), still)
+    val outgoingStill = overlappedSnapshot(stillClip(Duration.ZERO, 1.seconds), videoClip(600.milliseconds, 1.seconds))
+    val stills = overlappedSnapshot(stillClip(Duration.ZERO, 1.seconds), still)
+
+    outgoingVideo.ownerAt(800.milliseconds) shouldBeSameInstanceAs outgoingVideo.spans[0]
+    outgoingStill.ownerAt(800.milliseconds) shouldBeSameInstanceAs outgoingStill.spans[1]
+    stills.ownerAt(800.milliseconds) shouldBeSameInstanceAs stills.spans[1]
+    stills.ownerAt(300.milliseconds) shouldBeSameInstanceAs stills.spans[0]
+    stills.ownerAt(1_700.milliseconds) shouldBe null
+  }
+
+  @Test
+  fun `a last clip dissolved into that also fades out answers one side in its tail`() {
+    val into = clipEdge(600.milliseconds, 1_000.milliseconds, 18L..29L)
+    val laid =
+      overlappedSnapshot(
+        stillClip(Duration.ZERO, 1.seconds),
+        stillClip(600.milliseconds, 1_400.milliseconds, transitionIn = into, transitionOut = EDGE_OUT),
+      )
+    val last = laid.spans[1]
+
+    laid.spansAt(800.milliseconds).size shouldBe 2
+    laid.spansAt(1_800.milliseconds).single() shouldBeSameInstanceAs last
+    laid.ownerAt(1_800.milliseconds) shouldBeSameInstanceAs last
+  }
+
+  private fun overlappedSnapshot(vararg clips: ResolvedClip): ChainSnapshot {
+    val laid = resolved(FrameRate.of(30), clips.toList())
+    return ChainSnapshot(laid, spansOf(laid), encodesHdr = false)
+  }
+
+  private fun videoClip(
+    start: Duration,
+    length: Duration,
+  ): ResolvedClip = laidClip(MediaSource.ofPath("/filmstrip/does-not-exist.mp4"), start, length)
+
+  private fun clipEdge(
+    from: Duration,
+    to: Duration,
+    slots: LongRange,
+  ): ResolvedTransition =
+    ResolvedTransition(
+      kind = TransitionKind.Dissolve,
+      window = TimeRange.of(from, to),
+      slots = slots,
+      easing = Easing.Linear,
+      partner = TransitionPartner.Clip(0),
+    )
 
   private fun chainOf(clip: ResolvedClip): CoreImageChain {
     val laid = resolved(FrameRate.of(30), listOf(clip))
@@ -155,6 +212,7 @@ class ChainSnapshotTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(start, start + length),
       sourceIndex = 0,
+      lane = 0,
       transitionIn = transitionIn,
       transitionOut = transitionOut,
     )
@@ -211,6 +269,14 @@ class ChainSnapshotTest {
         kind = TransitionKind.Dissolve,
         window = TimeRange.of(Duration.ZERO, 400.milliseconds),
         slots = 0L..11L,
+        easing = Easing.Linear,
+        partner = TransitionPartner.Colour(ArgbColor.Black),
+      )
+    val EDGE_OUT =
+      ResolvedTransition(
+        kind = TransitionKind.Dissolve,
+        window = TimeRange.of(1_600.milliseconds, 2.seconds),
+        slots = 48L..59L,
         easing = Easing.Linear,
         partner = TransitionPartner.Colour(ArgbColor.Black),
       )

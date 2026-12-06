@@ -51,6 +51,7 @@ import kotlin.time.DurationUnit
  *
  * @param mixEffects The composition's audio effects, read again for every window.
  * @param channelCount How many channels a window of a composition with audio effects is mixed to.
+ * @param onGain Told the clip, the position and the gain curve each slice of a clip is scheduled with.
  * @param onScheduled Told about each stretch of audio a clip at a speed other than 1 schedules, and each window of a
  * composition with audio effects.
  */
@@ -60,6 +61,7 @@ public class BrowserAudioPreview internal constructor(
   private val sources: SourceCache,
   private val mixEffects: () -> List<ResolvedAudioEffect> = { emptyList() },
   private val channelCount: Int = 2,
+  private val onGain: (ResolvedClip, Duration, ResolvedGain) -> Unit = { _, _, _ -> },
   private val onScheduled: (StretchedAudio) -> Unit = {},
 ) {
   private val context = AudioContext()
@@ -198,13 +200,14 @@ public class BrowserAudioPreview internal constructor(
       if (current !== run) return
       if (slice == null) return@forEach
 
-      val level = ResolvedGain.constant(clip.gain.gainAt(start - placed.offset), Duration.ZERO, end - start)
+      val curve = BrowserAudioMix.curveFor(clip.gain, start - placed.offset, end - start)
+      onGain(clip, start, curve)
 
       sounding +=
         BrowserAudioMix.schedule(
           context = context,
           buffer = slice.buffer,
-          gain = level,
+          gain = curve,
           offsetSeconds = contextTimeFor(slice.opensAtSeconds),
           into = master,
         )

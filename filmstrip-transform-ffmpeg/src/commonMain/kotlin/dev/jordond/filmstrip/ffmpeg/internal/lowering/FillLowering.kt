@@ -20,17 +20,18 @@ internal fun FilterGraphBuilder.flattenOntoFill(
   frameRate: FrameRate,
   pixelFormat: String,
   sidecars: MutableList<Sidecar>,
+  lane: String = "",
 ): String {
-  val background = "vbg"
+  val background = "vbg$lane"
   chain(emptyList(), fillSourceNodes(negotiated, frameRate), background)
 
-  val flattened = "vflat"
+  val flattened = "vflat$lane"
   val transfer = negotiated.hdrTransfer
   if (transfer != null && negotiated.anyClipHasAlpha) {
-    val clocked = "vbgclocked"
-    val laid = "vflatin"
-    val clock = "vflatclock"
-    val clear = "vflatclear"
+    val clocked = "vbgclocked$lane"
+    val laid = "vflatin$lane"
+    val clock = "vflatclock$lane"
+    val clear = "vflatclear$lane"
     split(read, listOf(laid, clock))
     chain(listOf(clock), listOf(FilterNode("lut", "a" to "0")), clear)
     chain(
@@ -39,7 +40,7 @@ internal fun FilterGraphBuilder.flattenOntoFill(
       clocked,
     )
     lightOver(clocked, laid, flattened, transfer, sidecars)
-    return restateGrade(flattened, "vflatgrade", transfer)
+    return restateGrade(flattened, "vflatgrade$lane", transfer)
   }
   chain(
     listOf(background, read),

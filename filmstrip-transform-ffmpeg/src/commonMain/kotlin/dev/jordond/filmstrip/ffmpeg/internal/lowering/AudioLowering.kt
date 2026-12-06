@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
+import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.audioFramesOf
 import dev.jordond.filmstrip.edit.outputLengthOf
@@ -38,6 +39,8 @@ internal class AudioLowering(
     trackIndex: Int,
     track: ResolvedTrack,
   ): String {
+    val overlaps = track.clips.zipWithNext().any { (outgoing, incoming) -> incoming.span.start < outgoing.span.end() }
+    val positions = SamplePositions(track)
     val segments =
       track.clips.mapIndexed { clipIndex, clip ->
         val label = "a${trackIndex}c$clipIndex"
@@ -46,26 +49,25 @@ internal class AudioLowering(
           graph.chain(listOf(pad), sourceNodes(clip), "${label}r")
           graph.chain(
             listOf(steppedStretch(clip, "${label}r")),
-            exactly(clip.outputDuration) + effectNodes(clip),
+            exactly(clip.outputDuration) + effectNodes(clip) +
+              if (overlaps) exactly(positions.length(clipIndex)) else emptyList(),
             label,
           )
         } else {
-          graph.chain(listOf(pad), audioNodes(clip), label)
+          graph.chain(
+            listOf(pad),
+            audioNodes(clip) + if (overlaps) exactly(positions.length(clipIndex)) else emptyList(),
+            label,
+          )
         }
         label
       }
 
     var label =
-      if (segments.size == 1) {
-        segments.single()
-      } else {
-        "at$trackIndex".also {
-          graph.chain(
-            segments,
-            listOf(FilterNode("concat", "n" to segments.size.toString(), "v" to "0", "a" to "1")),
-            it,
-          )
-        }
+      when {
+        segments.size == 1 -> segments.single()
+        overlaps -> overlapped(trackIndex, segments, positions)
+        else -> joined(segments, "at$trackIndex")
       }
 
     if (track.start > Duration.ZERO) {
@@ -78,6 +80,85 @@ internal class AudioLowering(
       label = delayed
     }
     return label
+  }
+
+  private fun joined(
+    segments: List<String>,
+    label: String,
+  ): String =
+    label.also {
+      graph.chain(
+        segments,
+        listOf(FilterNode("concat", "n" to segments.size.toString(), "v" to "0", "a" to "1")),
+        it,
+      )
+    }
+
+  private fun overlapped(
+    trackIndex: Int,
+    segments: List<String>,
+    positions: SamplePositions,
+  ): String {
+    val parts = segments.mapIndexed { index, label -> cutParts(label, positions.parts(index), positions.start(index)) }
+    val ordered = mutableListOf<String>()
+    segments.indices.forEach { index ->
+      parts[index][IN_PART]?.let { incoming ->
+        val outgoing = checkNotNull(parts[index - 1][OUT_PART]) { "An overlap needs the outgoing clip's tail." }
+        ordered += "a${trackIndex}x$index".also { crossfaded(outgoing, incoming, it) }
+      }
+      parts[index][MID_PART]?.let { ordered += it }
+    }
+    return if (ordered.size == 1) ordered.single() else joined(ordered, "at$trackIndex")
+  }
+
+  private fun cutParts(
+    label: String,
+    parts: List<LongRange>,
+    origin: Long,
+  ): Map<Int, String> {
+    val kept = parts.withIndex().filter { !it.value.isEmpty() }
+    val names = kept.associate { (part, _) -> part to "${label}p$part" }
+    if (kept.size == 1) {
+      graph.chain(listOf(label), listOf(ASETPTS), names.values.single())
+      return names
+    }
+    if (kept.isEmpty()) return names
+    graph.asplit(label, names.values.map { "${it}i" })
+    kept.forEach { (part, range) ->
+      graph.chain(
+        listOf("${names.getValue(part)}i"),
+        listOf(
+          FilterNode(
+            "atrim",
+            "start_sample" to (range.first - origin).toString(),
+            "end_sample" to (range.last + 1 - origin).toString(),
+          ),
+          ASETPTS,
+        ),
+        names.getValue(part),
+      )
+    }
+    return names
+  }
+
+  private fun crossfaded(
+    outgoing: String,
+    incoming: String,
+    label: String,
+  ) {
+    graph.chain(
+      listOf(outgoing, incoming),
+      listOf(
+        FilterNode(
+          "amix",
+          "inputs" to "2",
+          "duration" to "longest",
+          "dropout_transition" to "0",
+          "normalize" to "0",
+        ),
+      ),
+      label,
+    )
   }
 
   private fun mix(trackLabels: List<String>): String =
@@ -238,14 +319,16 @@ internal class AudioLowering(
   private fun atempoNodes(factor: Double): List<FilterNode> =
     atempoStagesFor(factor).map { FilterNode("atempo", "tempo" to it.toString()) }
 
-  private fun exactly(length: Duration): List<FilterNode> {
-    val samples = audioFramesOf(length, format.sampleRate).toString()
+  private fun exactly(length: Long): List<FilterNode> {
+    val samples = length.toString()
     return listOf(
       FilterNode("apad", "whole_len" to samples),
       FilterNode("atrim", "end_sample" to samples),
       ASETPTS,
     )
   }
+
+  private fun exactly(length: Duration): List<FilterNode> = exactly(audioFramesOf(length, format.sampleRate))
 
   private fun silence(): String {
     val index = inputs.size
@@ -271,10 +354,38 @@ internal class AudioLowering(
       ),
     )
 
+  private inner class SamplePositions(
+    private val track: ResolvedTrack,
+  ) {
+    private val origin =
+      track.clips
+        .first()
+        .span.start
+
+    fun start(index: Int): Long = audioFramesOf(track.clips[index].span.start - origin, format.sampleRate)
+
+    fun end(index: Int): Long = audioFramesOf(track.clips[index].span.end() - origin, format.sampleRate)
+
+    fun length(index: Int): Long = end(index) - start(index)
+
+    fun parts(index: Int): List<LongRange> {
+      val start = start(index)
+      val end = end(index)
+      val opens = if (index > 0) maxOf(start, end(index - 1)) else start
+      val closes = if (index < track.clips.lastIndex) minOf(end, start(index + 1)) else end
+      return listOf(start until opens, opens until closes, closes until end)
+    }
+  }
+
   private companion object {
     val ASETPTS = FilterNode("asetpts", "expr" to "PTS-STARTPTS")
+    const val IN_PART = 0
+    const val MID_PART = 1
+    const val OUT_PART = 2
   }
 }
+
+private fun TimeRange.end(): Duration = checkNotNull(endExclusive) { "A laid clip's span has no end." }
 
 internal val ResolvedClip.hasAudio: Boolean get() = audioTrack != null
 
@@ -292,7 +403,7 @@ private const val ATEMPO_MIN = 0.5
 
 private const val ATEMPO_FILLER_SECONDS = 0.12
 
-private const val RAMP_FRAME_SAMPLES = 64
+internal const val RAMP_FRAME_SAMPLES = 64
 
 internal val ATEMPO_STEP_PREROLL: Duration = 100.milliseconds
 

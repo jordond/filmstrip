@@ -70,6 +70,7 @@ internal fun resolvedClip(
     startsAtKeyFrame = false,
     span = TimeRange.of(at, at + outputLengthOf(length, speed)),
     sourceIndex = 0,
+    lane = 0,
     speed = steadySpeedSteps(speed, length),
   )
 

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.avfoundation.internal
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.chain.ClipSpan
+import dev.jordond.filmstrip.avfoundation.internal.chain.earlierOwnsOverlap
 import dev.jordond.filmstrip.avfoundation.internal.chain.laysVideoOnGrid
 import dev.jordond.filmstrip.avfoundation.internal.chain.sdPrimariesKernelLimit
 import dev.jordond.filmstrip.avfoundation.internal.chain.spanning
@@ -16,6 +17,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.ticksBetween
 import dev.jordond.filmstrip.avfoundation.internal.time.timeRangeOf
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
@@ -110,25 +112,28 @@ internal suspend fun ResolvedTrack.layOnto(
   onGrid: Boolean,
   tail: LongRange = LongRange.EMPTY,
   copied: List<CopyRun>? = null,
+  lane: Int? = null,
 ): List<Placement> {
   val video = mediaType == AVMediaTypeVideo
   val grid = frameRate.takeIf { video && onGrid }
   val copy = copied.takeIf { video && grid == null }
-  if (start > Duration.ZERO) media.insertEmptyTimeRange(timeRangeOf(Duration.ZERO, start))
+  if (lane == null && start > Duration.ZERO) media.insertEmptyTimeRange(timeRangeOf(Duration.ZERO, start))
+  val own = if (lane == null || video) clips else clips.filter { it.lane == lane }
+  val onTrack = { clip: ResolvedClip -> lane == null || clip.lane == lane }
   val holding =
-    if (grid == null || tail.isEmpty()) -1 else clips.indexOfLast { !outputSlotsOf(it.span, grid).isEmpty() }
+    if (grid == null || tail.isEmpty()) -1 else own.indexOfLast { !outputSlotsOf(it.span, grid).isEmpty() }
 
-  return clips.mapIndexedNotNull { index, clip ->
-    val at: Duration
-    val end: Duration
+  val laid = ArrayList<LaidClip>()
+  own.forEachIndexed { index, clip ->
+    var at = clip.span.start
+    var end: Duration
     var heldFrom: Duration? = null
     var slots = LongRange.EMPTY
     if (grid == null) {
-      at = clip.span.start
       end = at + (copy?.let { copiedRunOf(clip, it) } ?: clip.outputDuration)
     } else {
       val covered = outputSlotsOf(clip.span, grid)
-      if (covered.isEmpty()) return@mapIndexedNotNull null
+      if (covered.isEmpty()) return@forEachIndexed
       val closing = if (index == holding) tail.last + 1 else covered.last + 1
       slots = covered.first until closing
       at = outputSlotTime(covered.first, grid).toCMTime().toDuration()
@@ -136,11 +141,64 @@ internal suspend fun ResolvedTrack.layOnto(
       if (index == holding) heldFrom = outputSlotTime(tail.first - 1, grid)
     }
     val sdColor = if (video) assets.sdColorOf(clip) else null
-    Placement(clip = clip, start = at, end = end, heldFrom = heldFrom, sdColor = sdColor).also {
-      media.insertClip(it, mediaType, assets, frameRate, slots, copy)
+    laid += LaidClip(Placement(clip = clip, start = at, end = end, heldFrom = heldFrom, sdColor = sdColor), slots)
+  }
+
+  return laid.mapIndexedNotNull { index, now ->
+    val placement = now.placement
+    val previous = laid.getOrNull(index - 1)?.placement
+    val next = laid.getOrNull(index + 1)?.placement
+    var from = placement.start
+    var to = placement.end
+    var slots = now.slots
+    val yields = next != null && next.start < placement.end
+    if (video && previous != null && previous.end > from &&
+      earlierOwnsOverlap(previous.clip.isStill, placement.clip.isStill)
+    ) {
+      from = previous.end
     }
+    if (video && yields && placement.clip.isStill) {
+      to = next!!.start
+      if (grid != null) slots = slots.first until laid[index + 1].slots.first
+    }
+    val bothVideos = video && !placement.clip.isStill && next?.clip?.isStill == false
+    val silentTo = if (yields && !bothVideos) minOf(to, next!!.start) else to
+    if (!onTrack(placement.clip)) return@mapIndexedNotNull null
+    if (lane != null) media.fillGapTo(from)
+    if (to > from) media.insertClip(placement, mediaType, assets, frameRate, slots, copy, from, to, silentTo)
+    placement
   }
 }
+
+internal val ResolvedTrack.overlapsVideos: Boolean
+  get() =
+    clips.zipWithNext().any { (earlier, later) ->
+      !earlier.isStill && !later.isStill && earlier.lane != later.lane && later.span.start < earlier.span.end()
+    }
+
+internal val ResolvedTrack.videoLanes: List<Int?>
+  get() = if (overlapsVideos) listOf(0, 1) else listOf(null)
+
+private fun TimeRange.end(): Duration = checkNotNull(endExclusive) { "A laid clip's span has an end." }
+
+internal val ResolvedTrack.audioLanes: List<Int?>
+  get() = if (clips.any { it.lane != 0 }) listOf(0, 1) else listOf(null)
+
+@OptIn(ExperimentalForeignApi::class)
+private fun AVMutableCompositionTrack.fillGapTo(time: Duration) {
+  val end = CMTimeRangeGetEnd(timeRange)
+  val gap = CMTimeSubtract(time.toCMTime(), end)
+  if (CMTimeCompare(gap, CMTimeMake(value = 0, timescale = MEDIA_TIMESCALE)) > 0) {
+    insertEmptyTimeRange(CMTimeRangeMake(start = end, duration = gap))
+  }
+}
+
+private class LaidClip(
+  val placement: Placement,
+  val slots: LongRange,
+)
+
+private val ResolvedClip.isStill: Boolean get() = source.heldFor != null
 
 internal fun copiedRunOf(
   clip: ResolvedClip,
@@ -166,11 +224,19 @@ private suspend fun AVMutableCompositionTrack.insertClip(
   frameRate: FrameRate,
   slots: LongRange,
   copied: List<CopyRun>?,
+  from: Duration,
+  to: Duration,
+  silentTo: Duration,
 ) {
   val grid = frameRate.takeIf { !slots.isEmpty() }
   val clip = placement.clip
-  val at = placement.start
-  val length = if (grid == null) clip.outputDuration.toCMTime() else ticksBetween(at, placement.end)
+  val at = from
+  val length =
+    if (grid == null) {
+      minOf(clip.outputDuration, to - from).toCMTime()
+    } else {
+      ticksBetween(at, to)
+    }
   val still = clip.source.heldFor != null
   val source =
     when {
@@ -182,7 +248,7 @@ private suspend fun AVMutableCompositionTrack.insertClip(
   val inserted =
     when {
       still && mediaType == AVMediaTypeVideo -> {
-        insertStill(at, placement.end, frameRate)
+        insertStill(at, to, frameRate)
         true
       }
       stretched != null -> {
@@ -207,7 +273,10 @@ private suspend fun AVMutableCompositionTrack.insertClip(
         insertStepped(source, clip, at, length)
       }
     }
-  if (!inserted) insertEmptyTimeRange(CMTimeRangeMake(start = at.toCMTime(), duration = length))
+  if (!inserted) {
+    val silent = if (grid == null) minOf(clip.outputDuration, silentTo - at).toCMTime() else length
+    insertEmptyTimeRange(CMTimeRangeMake(start = at.toCMTime(), duration = silent))
+  }
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -353,7 +422,14 @@ internal fun List<Placement>.toSpans(
     val video = placement.clip.info.video
     placement.clip.spanning(
       start = placement.start,
-      end = if (index == lastIndex) maxOf(compositionDuration, placement.end) else this[index + 1].start,
+      end =
+        if (index ==
+          lastIndex
+        ) {
+          maxOf(compositionDuration, placement.end)
+        } else {
+          maxOf(placement.end, this[index + 1].start)
+        },
       rotationDegrees = video?.rotationDegrees ?: 0,
       outputSize = outputSize,
       layoutSize = layoutSize,

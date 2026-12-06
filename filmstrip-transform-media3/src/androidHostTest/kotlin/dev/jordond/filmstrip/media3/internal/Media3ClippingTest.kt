@@ -227,6 +227,7 @@ class Media3ClippingTest {
       startsAtKeyFrame = startsAtKeyFrame,
       span = TimeRange.of(Duration.ZERO, end - start),
       sourceIndex = 0,
+      lane = 0,
     )
 
   private companion object {

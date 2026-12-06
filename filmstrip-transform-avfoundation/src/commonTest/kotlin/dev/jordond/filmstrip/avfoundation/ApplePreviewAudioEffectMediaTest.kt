@@ -1,9 +1,11 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.toPreviewComposition
+import dev.jordond.filmstrip.edit.AudioCrossfade
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
@@ -11,6 +13,8 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -38,8 +42,9 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalFilmstripApi::class, ExperimentalForeignApi::class)
 class ApplePreviewAudioEffectMediaTest {
   private val components =
     ComponentRegistry
@@ -53,6 +58,7 @@ class ApplePreviewAudioEffectMediaTest {
       addAudioEffectResolver(testAudioEffects)
     }
   private val source = MediaSource.ofPath(fixture(TONE))
+  private val longSource = MediaSource.ofPath(fixture(LONG))
 
   @Test
   fun aClipEffectRunsAheadOfTheClipsLevelAndACompositionEffectAfterIt() =
@@ -80,6 +86,49 @@ class ApplePreviewAudioEffectMediaTest {
         preview.burst(1) shouldBe (export.burst(1) plusOrMinus LOUD * PARITY)
       }
       preview.shouldHearBursts(2..2, LOUD)
+    }
+
+  @Test
+  fun aCrossfadeUnderAClipEffectSumsBothClipsBurstsAlongTheirGains() =
+    runTest(timeout = TIMEOUT) {
+      val transition = Transition(TransitionKind.Dissolve, CROSSFADE, audio = AudioCrossfade.EqualPower)
+      val picture = Track(listOf(Clip(longSource, PICTURE_CLIP)), content = TrackContent.Video)
+      val edit =
+        Composition(
+          listOf(
+            picture,
+            Track(
+              listOf(
+                Clip(longSource, CROSSFADED_CLIP, audioEffects = listOf(TimelineBursts(LOUD))),
+                Clip(
+                  longSource,
+                  CROSSFADED_CLIP,
+                  audioEffects = listOf(TimelineBursts(LOUD)),
+                  transitionIn = transition,
+                ),
+              ),
+              content = TrackContent.Audio,
+            ),
+          ),
+        )
+      val (first, second) = resolved(edit).tracks[1].clips
+      val window = checkNotNull(second.transitionIn).window
+      val inside =
+        (0..CROSSFADED_BURSTS).filter {
+          TimelineBursts.burstStart(it) >= window.start &&
+            TimelineBursts.burstStart(it) + TimelineBursts.LENGTH <= checkNotNull(window.endExclusive)
+        }
+
+      val preview = previewed(edit)
+
+      withClue("a burst opens inside the crossfade window $window") { inside.isEmpty() shouldBe false }
+      inside.forEach { index ->
+        val at = TimelineBursts.burstStart(index) + TimelineBursts.LENGTH / 2
+        val level = LOUD * (first.gain.gainAt(at - first.span.start) + second.gain.gainAt(at - second.span.start))
+        withClue("burst $index opening at ${TimelineBursts.burstStart(index)}") {
+          preview.burst(index) shouldBe (level plusOrMinus level * PARITY)
+        }
+      }
     }
 
   @Test
@@ -215,9 +264,15 @@ class ApplePreviewAudioEffectMediaTest {
   private companion object {
     val TIMEOUT = 3.minutes
     const val TONE = "tone_bed_880.mp4"
+    const val LONG = "apple_export_long.mp4"
     const val PICTURE = "apple_export_a.mp4"
     const val FIXTURE_HZ = 880
     val TRIM: TimeRange = TimeRange.of(200.milliseconds, 1_300.milliseconds)
+
+    val CROSSFADED_CLIP: TimeRange = TimeRange.of(Duration.ZERO, 2_400.milliseconds)
+    val PICTURE_CLIP: TimeRange = TimeRange.of(Duration.ZERO, 3.seconds)
+    val CROSSFADE = 1.seconds
+    const val CROSSFADED_BURSTS = 8
 
     val READING: Duration = 150.milliseconds
     val WINDOW: Duration = 200.milliseconds

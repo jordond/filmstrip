@@ -270,6 +270,7 @@ class Media3PreviewGainSwapTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, CLIP_LENGTH),
       sourceIndex = 0,
+      lane = 0,
       audioEffects = emptyList(),
     )
 

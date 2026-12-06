@@ -284,5 +284,6 @@ class Media3FrameGridTest : Media3FrameGridCase() {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + length),
       sourceIndex = 0,
+      lane = 0,
     )
 }

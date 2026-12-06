@@ -36,6 +36,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.resolve.drawnRect
 import dev.jordond.filmstrip.transform.internal.resolve.effectsOverFill
 import dev.jordond.filmstrip.transform.internal.resolve.effectsUnderFill
+import dev.jordond.filmstrip.transform.internal.videoSlots
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
 import dev.jordond.filmstrip.webcodecs.internal.interop.muxCodecKey
 import dev.jordond.filmstrip.webcodecs.internal.interop.webCodecString
@@ -147,7 +148,7 @@ internal fun browserRenderOf(
         0
       },
     leadFrames = leadFrames,
-    estimatedFrames = leadFrames + clips.sumOf { it.frames + it.heldFrames },
+    estimatedFrames = plan.videoSlots,
     adjustments = plan.adjustments,
     audioFormat = plan.output.audioFormat,
     audioBitrate = plan.output.audioBitrateAsInt(),

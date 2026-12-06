@@ -25,12 +25,16 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.readValue
+import kotlinx.cinterop.useContents
 import kotlinx.coroutines.test.runTest
+import platform.AVFoundation.AVCompositionTrackSegment
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMutableComposition
 import platform.AVFoundation.AVMutableCompositionTrack
 import platform.AVFoundation.addMutableTrackWithMediaType
+import platform.AVFoundation.segments
 import platform.AVFoundation.timeRange
 import platform.CoreMedia.CMTimeRangeGetEnd
 import platform.CoreMedia.kCMPersistentTrackID_Invalid
@@ -161,6 +165,96 @@ class AvTrackLayingTest {
   }
 
   @Test
+  fun `a still then a video hands the overlap to the video`() =
+    runTest {
+      val track = overlapped(stillClip(1.seconds), videoClip(800.milliseconds, 1.seconds))
+      val media = mediaTrack(AVMediaTypeVideo)
+
+      val placements = track.layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
+
+      placements.map { it.start to it.end } shouldBe
+        listOf(Duration.ZERO to slotTime(1.seconds), slotTime(800.milliseconds) to slotTime(1_800.milliseconds))
+      val segments = media.laidSegments()
+      segments.last { !it.fromClip }.end shouldBe slotTime(800.milliseconds)
+      segments.first { it.fromClip }.start shouldBe slotTime(800.milliseconds)
+      segments.last().end shouldBe slotTime(1_800.milliseconds)
+    }
+
+  @Test
+  fun `a video then a still keeps the overlap on the video and opens the still where it ends`() =
+    runTest {
+      val track = overlapped(videoClip(Duration.ZERO, 1.seconds), stillClip(1.seconds, at = 800.milliseconds))
+      val media = mediaTrack(AVMediaTypeVideo)
+
+      track.layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
+
+      val segments = media.laidSegments()
+      segments.last { it.fromClip }.end shouldBe slotTime(1.seconds)
+      segments.first { !it.fromClip }.start shouldBe slotTime(1.seconds)
+      segments.last().end shouldBe slotTime(1_800.milliseconds)
+    }
+
+  @Test
+  fun `a still then a still hands the overlap to the later one`() =
+    runTest {
+      val track = overlapped(stillClip(1.seconds), stillClip(1.seconds, at = 800.milliseconds))
+      val media = mediaTrack(AVMediaTypeVideo)
+
+      val placements = track.layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
+
+      placements.map { it.start to it.end } shouldBe
+        listOf(Duration.ZERO to slotTime(1.seconds), slotTime(800.milliseconds) to slotTime(1_800.milliseconds))
+      media.laidSegments().first().start shouldBe Duration.ZERO
+      media.laidSegments().last().end shouldBe slotTime(1_800.milliseconds)
+      CMTimeRangeGetEnd(media.timeRange).toDuration() shouldBe slotTime(1_800.milliseconds)
+    }
+
+  @Test
+  fun `a video then a video on the other lane keeps both whole on a track each`() =
+    runTest {
+      val track =
+        overlapped(videoClip(Duration.ZERO, 1.seconds), videoClip(800.milliseconds, 1.seconds).onLane(1))
+      val outgoing = mediaTrack(AVMediaTypeVideo)
+      val incoming = mediaTrack(AVMediaTypeVideo)
+
+      track.layOnto(outgoing, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true, lane = 0)
+      track.layOnto(incoming, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true, lane = 1)
+
+      val first = outgoing.laidSegments().filter { it.fromClip }
+      first.first().start shouldBe Duration.ZERO
+      first.last().end shouldBe slotTime(1.seconds)
+      val second = incoming.laidSegments().filter { it.fromClip }
+      second.first().start shouldBe slotTime(800.milliseconds)
+      second.last().end shouldBe slotTime(1_800.milliseconds)
+    }
+
+  @Test
+  fun `a silent clip's empty audio range stops where the next clip starts`() =
+    runTest {
+      val track = overlapped(stillClip(1.seconds), videoClip(800.milliseconds, 1.seconds))
+      val media = mediaTrack(AVMediaTypeAudio)
+
+      track.layOnto(media, AVMediaTypeAudio, AssetCache(), FrameRate.of(RATE), onGrid = false)
+
+      val segments = media.laidSegments()
+      segments.first().start shouldBe Duration.ZERO
+      segments.first().end shouldBe 800.milliseconds
+      CMTimeRangeGetEnd(media.timeRange).toDuration() shouldBe 1_800.milliseconds
+    }
+
+  @Test
+  fun `spans keep their own end where two placements overlap`() {
+    val clip = laidClip(MediaSource.ofPath(fixture(CLIP)), Duration.ZERO, 1.seconds)
+    val overlapping =
+      listOf(Placement(clip, Duration.ZERO, 1.seconds), Placement(clip, 800.milliseconds, 1_800.milliseconds))
+
+    val spans = overlapping.toSpans(1_800.milliseconds, OUTPUT, OUTPUT, hdrTransfer = null)
+
+    spans.map { it.start to it.end } shouldBe
+      listOf(Duration.ZERO to 1.seconds, 800.milliseconds to 1_800.milliseconds)
+  }
+
+  @Test
   fun `the last span runs to its own end when that is past the composition's`() {
     val clip = laidClip(MediaSource.ofPath(fixture(CLIP)), Duration.ZERO, 1.seconds)
 
@@ -206,10 +300,52 @@ class AvTrackLayingTest {
     assertFailsWith<AvLoweringFailure> { stillClip(1.seconds).source.toNSURL() }
   }
 
+  private class LaidSegment(
+    val fromClip: Boolean,
+    val start: Duration,
+    val end: Duration,
+  )
+
+  private fun AVMutableCompositionTrack.laidSegments(): List<LaidSegment> =
+    segments.map { raw ->
+      val segment = raw as AVCompositionTrackSegment
+      val target = segment.timeMapping.useContents { target.readValue() }
+      LaidSegment(
+        fromClip = segment.sourceURL?.lastPathComponent == CLIP,
+        start = target.useContents { start.readValue() }.toDuration(),
+        end = CMTimeRangeGetEnd(target).toDuration(),
+      )
+    }
+
+  private fun overlapped(vararg clips: ResolvedClip): ResolvedTrack =
+    ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips.toList())
+
+  private fun ResolvedClip.onLane(lane: Int): ResolvedClip =
+    ResolvedClip(
+      source = source,
+      info = info,
+      start = start,
+      end = end,
+      effects = effects,
+      gain = gain,
+      startsAtKeyFrame = startsAtKeyFrame,
+      span = span,
+      sourceIndex = sourceIndex,
+      lane = lane,
+    )
+
+  private fun videoClip(
+    at: Duration,
+    length: Duration,
+  ): ResolvedClip = laidClip(MediaSource.ofPath(fixture(CLIP)), at, length)
+
   private fun mediaTrack(mediaType: String?): AVMutableCompositionTrack =
     checkNotNull(AVMutableComposition().addMutableTrackWithMediaType(mediaType, kCMPersistentTrackID_Invalid))
 
-  private fun stillClip(length: Duration): ResolvedClip {
+  private fun stillClip(
+    length: Duration,
+    at: Duration = Duration.ZERO,
+  ): ResolvedClip {
     val source = MediaSource.Image(ImageSource.ofPath("/stills/photo.png"), length)
     val info = imageMediaInfoOf(Size(640, 360), EXIF_ORIENTATION_NORMAL, "png", length)
     return ResolvedClip(
@@ -220,8 +356,9 @@ class AvTrackLayingTest {
       effects = emptyList(),
       gain = ResolvedGain.constant(1f, Duration.ZERO, length),
       startsAtKeyFrame = false,
-      span = TimeRange.of(Duration.ZERO, length),
+      span = TimeRange.of(at, at + length),
       sourceIndex = 0,
+      lane = 0,
     )
   }
 

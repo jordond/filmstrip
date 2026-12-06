@@ -19,7 +19,7 @@ class ThroughFillWeightTest {
   @Test
   fun `the weight of a slot is the shared progress at a quarter a half and three quarters`() {
     listOf(Easing.Linear, Easing.EaseInOut).forEach { easing ->
-      val pass = ThroughFillPass(listOf(ThroughFillEdge(SLOTS, easing, magenta, colourIsLater = true)), rate)
+      val pass = ThroughFillPass(listOf(ThroughFillEdge(SLOTS, easing, magenta, colourIsLater = true)), rate, null)
 
       listOf(SLOTS.first + 2, SLOTS.first + 4, SLOTS.first + 6).forEach { slot ->
         val mix = checkNotNull(pass.mixAt(microsOf(slot))) { "no mix at slot $slot" }
@@ -31,7 +31,7 @@ class ThroughFillWeightTest {
 
   @Test
   fun `a slot outside every range forwards the frame`() {
-    val pass = ThroughFillPass(listOf(ThroughFillEdge(SLOTS, Easing.Linear, magenta, colourIsLater = true)), rate)
+    val pass = ThroughFillPass(listOf(ThroughFillEdge(SLOTS, Easing.Linear, magenta, colourIsLater = true)), rate, null)
 
     pass.mixAt(microsOf(SLOTS.first - 1)).shouldBeNull()
     pass.mixAt(microsOf(SLOTS.last + 1)).shouldBeNull()
@@ -48,6 +48,7 @@ class ThroughFillWeightTest {
           ThroughFillEdge(later, Easing.Linear, green, colourIsLater = false),
         ),
         rate,
+        null,
       )
 
     pass.mixAt(microsOf(SLOTS.first + 3)) shouldBe

@@ -2,20 +2,29 @@ package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.blurPlane
+import dev.jordond.filmstrip.color.nitsFromSignal
+import dev.jordond.filmstrip.color.signalFromNits
+import dev.jordond.filmstrip.color.signalFromTenBitCodes
+import dev.jordond.filmstrip.color.tenBitCodesFromSignal
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.test.OverlayPixels
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.geometry.blendOverFill
 import dev.jordond.filmstrip.transform.internal.geometry.blurPlan
 import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -105,6 +114,31 @@ class AppleSourceAlphaHardwareTest {
       }
     }
 
+  @Test
+  fun `a half transparent clip on a kept grade blends over a fill in display light`() =
+    runTest(timeout = TIMEOUT) {
+      listOf(
+        Triple(HdrTransfer.Pq, HdrAlphaClips.PQ_OPAQUE, HdrAlphaClips.PQ_HALF),
+        Triple(HdrTransfer.Hlg, HdrAlphaClips.HLG_OPAQUE, HdrAlphaClips.HLG_HALF),
+      ).forEach { (transfer, opaque, half) ->
+        val source = exportedHdr(opaque).codesAt(CLIP_AT, MID_ROW).toIntArray()
+        val read = exportedHdr(half).codesAt(CLIP_AT, MID_ROW).toIntArray()
+        val sourceNits = transfer.nitsFromSignal(signalFromTenBitCodes(source[0], source[1], source[2]))
+        val light =
+          OverlayPixels.hdrSourceOver(authoredHdrNits(HDR_FILL), sourceNits, HALF_ALPHA / MAX_CODE.toFloat())
+        val expected = tenBitCodesFromSignal(transfer.signalFromNits(light))
+        val fillCodes = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(HDR_FILL)))
+        val signalBlend = IntArray(3) { blendOverFill(source[it], HALF_ALPHA, fillCodes[it]) }
+
+        withClue("$transfer read ${read.toList()} against the light blend ${expected.toList()}") {
+          read.indices.all { abs(read[it] - expected[it]) <= HDR_CODE_TOLERANCE }.shouldBeTrue()
+        }
+        withClue("$transfer signal blend ${signalBlend.toList()} sits too near ${expected.toList()} to tell apart") {
+          expected.indices.maxOf { abs(expected[it] - signalBlend[it]) } shouldBeGreaterThan 2 * HDR_CODE_TOLERANCE
+        }
+      }
+    }
+
   private fun assertBlend(
     read: Triple<Int, Int, Int>,
     source: Triple<Int, Int, Int>,
@@ -164,9 +198,42 @@ class AppleSourceAlphaHardwareTest {
     return codesOf(output).also { NSFileManager.defaultManager.removeItemAtPath(output, error = null) }
   }
 
+  private suspend fun exportedHdr(clip: String): HdrFrameProbe {
+    val composition: Composition =
+      compositionOf {
+        clip(MediaSource.ofBytes(Base64.decode(clip)))
+        fill(Fill.Solid(HDR_FILL))
+      }
+    val output = TestScratch.directory + "filmstrip-apple-hdr-source-alpha-${clip.hashCode()}.mp4"
+    NSFileManager.defaultManager.removeItemAtPath(output, error = null)
+    try {
+      withContext(Dispatchers.Default) {
+        when (
+          val finished =
+            filmstrip
+              .export(
+                composition,
+                ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
+                MediaSink.ofPath(output),
+              ).toList()
+              .last()
+        ) {
+          is ExportStatus.Failure -> error(finished.error.message)
+          else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
+        }
+      }
+      return hdrFrameOf(output) ?: error("could not decode the export at $output")
+    } finally {
+      NSFileManager.defaultManager.removeItemAtPath(output, error = null)
+    }
+  }
+
   private companion object {
     val TIMEOUT = 2.seconds * 60
     val SLATE = ArgbColor(0xFF2F4F6F)
+    val HDR_FILL = ArgbColor(0xFF303030)
+    const val HDR_CODE_TOLERANCE = 4
+    const val CLIP_AT = 0.5f
     const val HALF_ALPHA = 128
     const val RADIUS = 0.5f
     const val LEFT_AT = 0.25f

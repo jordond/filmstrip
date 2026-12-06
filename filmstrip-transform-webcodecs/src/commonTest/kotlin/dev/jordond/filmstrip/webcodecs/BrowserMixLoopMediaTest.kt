@@ -249,6 +249,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
               startsAtKeyFrame = clip.startsAtKeyFrame,
               span = clip.span,
               sourceIndex = clip.sourceIndex,
+              lane = clip.lane,
             )
           },
       )
@@ -309,6 +310,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
             startsAtKeyFrame = true,
             span = TimeRange.of(at, at + LOOP_PASS).also { at += LOOP_PASS },
             sourceIndex = 0,
+            lane = 0,
           )
         },
     )

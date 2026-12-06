@@ -134,6 +134,7 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
             startsAtKeyFrame = true,
             span = TimeRange.of(Duration.ZERO, CLIP_DURATION),
             sourceIndex = 0,
+            lane = 0,
           ),
         ),
     )

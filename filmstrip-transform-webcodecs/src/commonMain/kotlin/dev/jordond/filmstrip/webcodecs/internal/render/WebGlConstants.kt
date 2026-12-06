@@ -26,6 +26,7 @@ internal const val GL_RGBA16F: Int = 0x881A
 internal const val GL_SRC_ALPHA: Int = 0x0302
 internal const val GL_STATIC_DRAW: Int = 0x88E4
 internal const val GL_TEXTURE0: Int = 0x84C0
+internal const val GL_TEXTURE1: Int = 0x84C1
 internal const val GL_TEXTURE_2D: Int = 0x0DE1
 internal const val GL_TEXTURE_MAG_FILTER: Int = 0x2800
 internal const val GL_TEXTURE_MIN_FILTER: Int = 0x2801

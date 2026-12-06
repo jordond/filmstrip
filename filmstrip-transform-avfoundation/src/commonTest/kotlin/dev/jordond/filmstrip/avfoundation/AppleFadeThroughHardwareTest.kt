@@ -1,10 +1,8 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.ComponentRegistry
-import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
@@ -15,7 +13,6 @@ import dev.jordond.filmstrip.effects.color.invert
 import dev.jordond.filmstrip.effects.geometry.crop
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
-import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
@@ -27,13 +24,11 @@ import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.dissolvedCode
-import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_HDR_PENDING
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -235,30 +230,6 @@ class AppleFadeThroughHardwareTest {
           assertRamp(read, into, rising = true) { slot -> plain.at(slot) }
         }
       }
-    }
-
-  @Test
-  fun `a fade through on a kept hdr grade is refused and plans once tone mapped`() =
-    runTest(timeout = TIMEOUT) {
-      val hdr = hdrFixture(HdrTransfer.Pq)
-      val composition =
-        compositionOf {
-          clip(MediaSource.ofPath(hdr)) { trim(Duration.ZERO, 500.milliseconds) }
-          clip(MediaSource.ofPath(hdr)) {
-            trim(Duration.ZERO, 500.milliseconds)
-            transitionIn(TransitionKind.FadeThrough(COLOUR), 800.milliseconds)
-          }
-        }
-
-      val kept = withContext(Dispatchers.Default) { filmstrip.plan(composition, ExportSpec(hdr = HdrMode.KeepHdr)) }
-      val refusal = kept.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-      refusal.shouldBeInstanceOf<FilmstripError.InvalidComposition>().run {
-        problem shouldBe CompositionProblem.TransitionUnsupported
-        message shouldBe TRANSITION_HDR_PENDING
-      }
-
-      val mapped = withContext(Dispatchers.Default) { filmstrip.plan(composition, MAPPED) }
-      (mapped is Verdict.Capable || mapped is Verdict.Degraded).shouldBeTrue()
     }
 
   private suspend fun withExport(

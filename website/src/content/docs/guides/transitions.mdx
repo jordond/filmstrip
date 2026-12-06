@@ -1,6 +1,6 @@
 ---
 title: Transitions
-description: Move from one clip to the next with a dissolve or a fade through a colour.
+description: Move from one clip to the next with a dissolve, a fade through a colour or a crossfade of sound.
 ---
 
 import { Aside } from '@astrojs/starlight/components'
@@ -53,16 +53,40 @@ through over half.
 
 A fade through is a dip to silence on `EqualPower` and `Linear`. `Cut` leaves the sound of a fade through untouched.
 
+## Dissolving two clips
+
+Put the transition on the later clip. Both clips keep their trims and the track gets one second shorter.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="dissolve" />
+
+The mix happens on the finished picture of each side, after the clip's own effects and its fill. Each frame takes the same
+share of both sides on every backend, and `easing` sets how that share moves across the window.
+
+## Crossfading sound
+
+Clips on an audio track can overlap the same way. The two songs sound together through the window and `audio` sets how
+they trade places.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="crossfade" />
+
+`AudioCrossfade.Cut` is not a fade. The earlier side plays to the middle of the transition's own window and the later
+side takes over there, with a step and no ramp.
+
 ## What works today
 
-This release draws a transition between a clip and a colour on every backend, which is a `FadeThrough`, a `transitionOut`
-and a `Dissolve` on a first clip or the last. A plain solid beside a dissolve folds into the same shape. That is a
-`MediaSource.Solid` with no effect of its own and no composition effect outside the composite stage.
+A transition between a clip and a colour works on every backend. That is a `FadeThrough`, a first clip's `transitionIn`
+and a last clip's `transitionOut`, graded or not and with a kept HDR grade too. A plain solid beside a dissolve folds
+into the same shape. That is a `MediaSource.Solid` with no effect of its own and no composition effect outside the
+composite stage.
 
-- A `Dissolve` between two clips is refused as `TransitionUnsupported` until the backends that draw two pictures at once
-  land. The plan says which one can't.
-- A transition on a kept HDR grade is refused the same way. Tone map with `HdrMode.ToneMapToSdr` and the transition
-  mixes SDR codes.
+- A `Dissolve` between two clips works on ffmpeg, Apple and the browser, on SDR, tone mapped and kept HDR plans. On
+  Android it is refused as `TransitionUnsupported`, and the plan says why.
+- A fade to or from a solid clip is refused on Android when the solid does not fold into a colour. That is a translucent
+  solid, a solid with an effect of its own, or any solid in a composition with a colour effect under the fill, since
+  the solid is then a clip.
+- A still image beside a clip dissolves on Apple. ffmpeg and the browser don't put stills on the timeline, so they refuse
+  the plan as they do without a transition.
+- Overlapping clips of an audio track crossfade on every backend, Android included.
 - A transition blocks a stream copy as `CopyBlocker.ClipHasTransition`, since its frames have to be mixed.
 
 <Aside>

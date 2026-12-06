@@ -250,6 +250,7 @@ class Media3AudioEffectLoweringTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + CLIP_LENGTH),
       sourceIndex = 0,
+      lane = 0,
       audioEffects = audioEffects,
     )
 
