@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effect.EffectResolver
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.contractTest
@@ -95,7 +96,7 @@ class AppleStepFailureMediaTest {
 
         engine.platformLoads shouldBe 1
         awaitContract("the playhead to move on from $halted") { (recorder.playhead ?: Duration.ZERO) > halted }
-        withClue("states ${recorder.states.takeLast(8)}, events ${recorder.events.takeLast(8)}") {
+        withClue(recorder.history()) {
           recorder.lastState.status shouldBe PlaybackStatus.Ready
           recorder.lastState.playWhenReady shouldBe true
         }
@@ -134,4 +135,10 @@ class AppleStepFailureMediaTest {
   private companion object {
     const val REASON = "The picture is too large to draw at its color."
   }
+}
+
+private fun ContractRecorder.history(): String {
+  val shown = states.map { "${it.status::class.simpleName}/${it.playWhenReady}" }
+  val raised = events.map { it::class.simpleName }
+  return "states $shown, events $raised"
 }
