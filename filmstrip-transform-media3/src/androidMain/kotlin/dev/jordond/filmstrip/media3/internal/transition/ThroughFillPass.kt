@@ -72,6 +72,9 @@ internal fun ThroughFillMix?.geometryIn(
     is TransitionKind.Push -> {
       edgeGeometry(ThroughFillMode.Push, kind.from, width, height) { slideOffsetPx(mix.progress, it) }
     }
+    else -> {
+      error("No through fill geometry for transition kind $kind.")
+    }
   }
 }
 

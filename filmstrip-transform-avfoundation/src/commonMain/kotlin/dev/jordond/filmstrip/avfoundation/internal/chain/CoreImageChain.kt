@@ -349,6 +349,9 @@ private fun CIImage.mixedInto(
     is TransitionKind.Push -> {
       pushedInto(later, kind.from, slideOffsetPx(progress, kind.from.extentIn(size)), size)
     }
+    else -> {
+      error("No Core Image mix for transition kind $kind.")
+    }
   }
 
 private fun ChainSnapshot.dissolvingAt(time: Duration): Pair<ClipSpan, ClipSpan>? {

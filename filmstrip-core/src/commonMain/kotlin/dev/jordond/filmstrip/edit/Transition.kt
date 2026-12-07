@@ -48,6 +48,7 @@ public class Transition(
         is TransitionKind.Push,
         -> duration
         is TransitionKind.FadeThrough -> Duration.ZERO
+        else -> error("No overlap for transition kind $kind.")
       }
 
   /**
@@ -82,9 +83,11 @@ public class Transition(
 
 /**
  * What the picture does while a [Transition] plays.
+ *
+ * Kinds are added in minor versions, so a `when` over it needs an `else`.
  */
 @Immutable
-public sealed interface TransitionKind {
+public abstract class TransitionKind internal constructor() {
   /**
    * The two clips overlap and the later one fades in over the earlier one.
    *
@@ -92,7 +95,7 @@ public sealed interface TransitionKind {
    */
   @ExperimentalFilmstripApi
   @Immutable
-  public data object Dissolve : TransitionKind
+  public data object Dissolve : TransitionKind()
 
   /**
    * The earlier side fades to [color] over the first half of the duration and the later side fades in from it over the
@@ -105,7 +108,7 @@ public sealed interface TransitionKind {
   @Poko
   public class FadeThrough(
     public val color: ArgbColor = ArgbColor.Black,
-  ) : TransitionKind {
+  ) : TransitionKind() {
     init {
       require(color.alpha == OPAQUE) { "A fade through colour is opaque, got $color." }
     }
@@ -132,7 +135,7 @@ public sealed interface TransitionKind {
   @Poko
   public class Wipe(
     public val from: TransitionEdge,
-  ) : TransitionKind {
+  ) : TransitionKind() {
     /**
      * A copy that sweeps from [from].
      */
@@ -153,7 +156,7 @@ public sealed interface TransitionKind {
   @Poko
   public class Slide(
     public val from: TransitionEdge,
-  ) : TransitionKind {
+  ) : TransitionKind() {
     /**
      * A copy that enters from [from].
      */
@@ -174,7 +177,7 @@ public sealed interface TransitionKind {
   @Poko
   public class Push(
     public val from: TransitionEdge,
-  ) : TransitionKind {
+  ) : TransitionKind() {
     /**
      * A copy that enters from [from].
      */

@@ -6,8 +6,11 @@ import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.Transition
 import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
+import dev.jordond.filmstrip.test.everyTransitionKind
+import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -52,6 +55,13 @@ class TransitionPickTest {
     val wipe = Transition(TransitionKind.Wipe(TransitionEdge.End), 4.seconds)
 
     wipe.switchedTo(TransitionPick.Push, 3.seconds)?.duration shouldBe 3.seconds
+  }
+
+  @Test
+  fun `every kind has a pick of its own`() {
+    for (kind in everyTransitionKind) {
+      withClue("$kind") { Transition(kind, 1.seconds).pick() shouldNotBe TransitionPick.None }
+    }
   }
 
   private companion object {

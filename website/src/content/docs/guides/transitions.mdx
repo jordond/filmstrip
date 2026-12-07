@@ -24,6 +24,8 @@ There are two places to put one, both on a clip:
 
 ## Kinds
 
+New kinds are added in minor releases, so a `when` over a `TransitionKind` needs an `else` branch.
+
 `TransitionKind.FadeThrough` takes the earlier side to a colour over the first half of the duration, then brings the
 later side in from it over the second half. The colour is opaque and black by default. No clip moves.
 

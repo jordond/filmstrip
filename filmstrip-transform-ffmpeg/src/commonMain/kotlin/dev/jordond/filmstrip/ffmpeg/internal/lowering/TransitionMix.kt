@@ -49,6 +49,7 @@ internal val TransitionKind.mixShape: MixShape
       is TransitionKind.Slide,
       is TransitionKind.Push,
       -> MixShape.Move
+      else -> error("No mix shape for transition kind $this.")
     }
 
 internal fun transitionMixNode(

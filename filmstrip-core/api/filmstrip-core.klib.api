@@ -836,62 +836,6 @@ sealed interface dev.jordond.filmstrip.edit/OutputFrame { // dev.jordond.filmstr
     }
 }
 
-sealed interface dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind|null[0]
-    final class FadeThrough : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough|null[0]
-        constructor <init>(dev.jordond.filmstrip.color/ArgbColor = ...) // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.<init>|<init>(dev.jordond.filmstrip.color.ArgbColor){}[0]
-
-        final val color // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.color|{}color[0]
-            final fun <get-color>(): dev.jordond.filmstrip.color/ArgbColor // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.color.<get-color>|<get-color>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.toString|toString(){}[0]
-        final fun withColor(dev.jordond.filmstrip.color/ArgbColor): dev.jordond.filmstrip.edit/TransitionKind.FadeThrough // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.withColor|withColor(dev.jordond.filmstrip.color.ArgbColor){}[0]
-    }
-
-    final class Push : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Push|null[0]
-        constructor <init>(dev.jordond.filmstrip.edit/TransitionEdge) // dev.jordond.filmstrip.edit/TransitionKind.Push.<init>|<init>(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
-
-        final val from // dev.jordond.filmstrip.edit/TransitionKind.Push.from|{}from[0]
-            final fun <get-from>(): dev.jordond.filmstrip.edit/TransitionEdge // dev.jordond.filmstrip.edit/TransitionKind.Push.from.<get-from>|<get-from>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Push.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Push.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Push.toString|toString(){}[0]
-        final fun withFrom(dev.jordond.filmstrip.edit/TransitionEdge): dev.jordond.filmstrip.edit/TransitionKind.Push // dev.jordond.filmstrip.edit/TransitionKind.Push.withFrom|withFrom(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
-    }
-
-    final class Slide : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Slide|null[0]
-        constructor <init>(dev.jordond.filmstrip.edit/TransitionEdge) // dev.jordond.filmstrip.edit/TransitionKind.Slide.<init>|<init>(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
-
-        final val from // dev.jordond.filmstrip.edit/TransitionKind.Slide.from|{}from[0]
-            final fun <get-from>(): dev.jordond.filmstrip.edit/TransitionEdge // dev.jordond.filmstrip.edit/TransitionKind.Slide.from.<get-from>|<get-from>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Slide.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Slide.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Slide.toString|toString(){}[0]
-        final fun withFrom(dev.jordond.filmstrip.edit/TransitionEdge): dev.jordond.filmstrip.edit/TransitionKind.Slide // dev.jordond.filmstrip.edit/TransitionKind.Slide.withFrom|withFrom(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
-    }
-
-    final class Wipe : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Wipe|null[0]
-        constructor <init>(dev.jordond.filmstrip.edit/TransitionEdge) // dev.jordond.filmstrip.edit/TransitionKind.Wipe.<init>|<init>(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
-
-        final val from // dev.jordond.filmstrip.edit/TransitionKind.Wipe.from|{}from[0]
-            final fun <get-from>(): dev.jordond.filmstrip.edit/TransitionEdge // dev.jordond.filmstrip.edit/TransitionKind.Wipe.from.<get-from>|<get-from>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Wipe.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Wipe.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Wipe.toString|toString(){}[0]
-        final fun withFrom(dev.jordond.filmstrip.edit/TransitionEdge): dev.jordond.filmstrip.edit/TransitionKind.Wipe // dev.jordond.filmstrip.edit/TransitionKind.Wipe.withFrom|withFrom(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
-    }
-
-    final object Dissolve : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Dissolve|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.toString|toString(){}[0]
-    }
-}
-
 sealed interface dev.jordond.filmstrip.effect/EffectResolution { // dev.jordond.filmstrip.effect/EffectResolution|null[0]
     final class Degraded : dev.jordond.filmstrip.effect/EffectResolution { // dev.jordond.filmstrip.effect/EffectResolution.Degraded|null[0]
         constructor <init>(dev.jordond.filmstrip.effect/PlatformEffect, kotlin.collections/List<dev.jordond.filmstrip.effect/Degradation>) // dev.jordond.filmstrip.effect/EffectResolution.Degraded.<init>|<init>(dev.jordond.filmstrip.effect.PlatformEffect;kotlin.collections.List<dev.jordond.filmstrip.effect.Degradation>){}[0]
@@ -2307,6 +2251,62 @@ abstract class dev.jordond.filmstrip.audio/AudioKernel { // dev.jordond.filmstri
 
     abstract fun process(kotlin/FloatArray, kotlin/Int, kotlin/Long) // dev.jordond.filmstrip.audio/AudioKernel.process|process(kotlin.FloatArray;kotlin.Int;kotlin.Long){}[0]
     open fun reset(kotlin/Long) // dev.jordond.filmstrip.audio/AudioKernel.reset|reset(kotlin.Long){}[0]
+}
+
+abstract class dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind|null[0]
+    final class FadeThrough : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough|null[0]
+        constructor <init>(dev.jordond.filmstrip.color/ArgbColor = ...) // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.<init>|<init>(dev.jordond.filmstrip.color.ArgbColor){}[0]
+
+        final val color // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.color|{}color[0]
+            final fun <get-color>(): dev.jordond.filmstrip.color/ArgbColor // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.color.<get-color>|<get-color>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.toString|toString(){}[0]
+        final fun withColor(dev.jordond.filmstrip.color/ArgbColor): dev.jordond.filmstrip.edit/TransitionKind.FadeThrough // dev.jordond.filmstrip.edit/TransitionKind.FadeThrough.withColor|withColor(dev.jordond.filmstrip.color.ArgbColor){}[0]
+    }
+
+    final class Push : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Push|null[0]
+        constructor <init>(dev.jordond.filmstrip.edit/TransitionEdge) // dev.jordond.filmstrip.edit/TransitionKind.Push.<init>|<init>(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
+
+        final val from // dev.jordond.filmstrip.edit/TransitionKind.Push.from|{}from[0]
+            final fun <get-from>(): dev.jordond.filmstrip.edit/TransitionEdge // dev.jordond.filmstrip.edit/TransitionKind.Push.from.<get-from>|<get-from>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Push.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Push.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Push.toString|toString(){}[0]
+        final fun withFrom(dev.jordond.filmstrip.edit/TransitionEdge): dev.jordond.filmstrip.edit/TransitionKind.Push // dev.jordond.filmstrip.edit/TransitionKind.Push.withFrom|withFrom(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
+    }
+
+    final class Slide : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Slide|null[0]
+        constructor <init>(dev.jordond.filmstrip.edit/TransitionEdge) // dev.jordond.filmstrip.edit/TransitionKind.Slide.<init>|<init>(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
+
+        final val from // dev.jordond.filmstrip.edit/TransitionKind.Slide.from|{}from[0]
+            final fun <get-from>(): dev.jordond.filmstrip.edit/TransitionEdge // dev.jordond.filmstrip.edit/TransitionKind.Slide.from.<get-from>|<get-from>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Slide.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Slide.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Slide.toString|toString(){}[0]
+        final fun withFrom(dev.jordond.filmstrip.edit/TransitionEdge): dev.jordond.filmstrip.edit/TransitionKind.Slide // dev.jordond.filmstrip.edit/TransitionKind.Slide.withFrom|withFrom(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
+    }
+
+    final class Wipe : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Wipe|null[0]
+        constructor <init>(dev.jordond.filmstrip.edit/TransitionEdge) // dev.jordond.filmstrip.edit/TransitionKind.Wipe.<init>|<init>(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
+
+        final val from // dev.jordond.filmstrip.edit/TransitionKind.Wipe.from|{}from[0]
+            final fun <get-from>(): dev.jordond.filmstrip.edit/TransitionEdge // dev.jordond.filmstrip.edit/TransitionKind.Wipe.from.<get-from>|<get-from>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Wipe.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Wipe.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Wipe.toString|toString(){}[0]
+        final fun withFrom(dev.jordond.filmstrip.edit/TransitionEdge): dev.jordond.filmstrip.edit/TransitionKind.Wipe // dev.jordond.filmstrip.edit/TransitionKind.Wipe.withFrom|withFrom(dev.jordond.filmstrip.edit.TransitionEdge){}[0]
+    }
+
+    final object Dissolve : dev.jordond.filmstrip.edit/TransitionKind { // dev.jordond.filmstrip.edit/TransitionKind.Dissolve|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/TransitionKind.Dissolve.toString|toString(){}[0]
+    }
 }
 
 abstract class dev.jordond.filmstrip.export/EngineComponents { // dev.jordond.filmstrip.export/EngineComponents|null[0]

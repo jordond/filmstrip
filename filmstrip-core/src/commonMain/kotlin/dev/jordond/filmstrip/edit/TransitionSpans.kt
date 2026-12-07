@@ -13,7 +13,7 @@ import kotlin.time.Duration
 @InternalFilmstripApi
 @OptIn(ExperimentalFilmstripApi::class)
 public fun transitionLeadOf(transition: Transition?): Duration =
-  when (transition?.kind) {
+  when (val kind = transition?.kind) {
     null -> Duration.ZERO
     is TransitionKind.Dissolve,
     is TransitionKind.Wipe,
@@ -21,6 +21,7 @@ public fun transitionLeadOf(transition: Transition?): Duration =
     is TransitionKind.Push,
     -> transition.duration
     is TransitionKind.FadeThrough -> transition.duration / 2
+    else -> error("No lead for transition kind $kind.")
   }
 
 /**

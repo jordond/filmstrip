@@ -153,7 +153,7 @@ private fun TransitionEdge.label(): String =
     TransitionEdge.Bottom -> "From bottom"
   }
 
-private fun Transition?.pick(): TransitionPick =
+internal fun Transition?.pick(): TransitionPick =
   when (this?.kind) {
     null -> TransitionPick.None
     TransitionKind.Dissolve -> TransitionPick.Dissolve
@@ -161,6 +161,7 @@ private fun Transition?.pick(): TransitionPick =
     is TransitionKind.Wipe -> TransitionPick.Wipe
     is TransitionKind.Slide -> TransitionPick.Slide
     is TransitionKind.Push -> TransitionPick.Push
+    else -> TransitionPick.None
   }
 
 private fun Verdict?.transitionRefusals(): List<String> =

@@ -29,6 +29,10 @@ kotlin {
       }
     }
 
+    named("androidHostTest").dependencies {
+      implementation(projects.filmstripTestFixtures)
+    }
+
     named("androidDeviceTest").dependencies {
       implementation(kotlin("test"))
       implementation(projects.filmstripTestFixtures)

@@ -1130,7 +1130,7 @@ public final class dev/jordond/filmstrip/edit/TransitionEdge : java/lang/Enum {
 	public static fun values ()[Ldev/jordond/filmstrip/edit/TransitionEdge;
 }
 
-public abstract interface class dev/jordond/filmstrip/edit/TransitionKind {
+public abstract class dev/jordond/filmstrip/edit/TransitionKind {
 }
 
 public final class dev/jordond/filmstrip/edit/TransitionKind$Dissolve : dev/jordond/filmstrip/edit/TransitionKind {

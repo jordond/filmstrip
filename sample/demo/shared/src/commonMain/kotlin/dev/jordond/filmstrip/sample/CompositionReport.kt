@@ -191,6 +191,7 @@ private fun TransitionKind.label(): String =
     is TransitionKind.Wipe -> "Wipe"
     is TransitionKind.Slide -> "Slide"
     is TransitionKind.Push -> "Push"
+    else -> toString()
   }
 
 @OptIn(ExperimentalFilmstripApi::class)
@@ -201,4 +202,5 @@ internal fun TransitionKind.edge(): TransitionEdge? =
     is TransitionKind.Wipe -> from
     is TransitionKind.Slide -> from
     is TransitionKind.Push -> from
+    else -> null
   }

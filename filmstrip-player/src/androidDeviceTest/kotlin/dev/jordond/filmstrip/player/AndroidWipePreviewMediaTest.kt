@@ -166,7 +166,7 @@ class AndroidWipePreviewMediaTest {
       is TransitionKind.Wipe -> kind.from to wipeEdgePx(progress, extentOf(kind.from))
       is TransitionKind.Slide -> kind.from to slideOffsetPx(progress, extentOf(kind.from))
       is TransitionKind.Push -> kind.from to slideOffsetPx(progress, extentOf(kind.from))
-      TransitionKind.Dissolve, is TransitionKind.FadeThrough -> error("not an edged kind: $kind")
+      else -> error("not an edged kind: $kind")
     }
   }
 

@@ -255,4 +255,5 @@ internal fun browserTransitionLimit(ask: TransitionAsk): String? =
     is TransitionKind.Slide,
     is TransitionKind.Push,
     -> null
+    else -> error("No browser limit for transition kind ${ask.kind}.")
   }

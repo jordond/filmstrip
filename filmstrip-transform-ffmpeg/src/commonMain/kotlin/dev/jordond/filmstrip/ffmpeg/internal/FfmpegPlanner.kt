@@ -339,4 +339,5 @@ internal fun ffmpegTransitionLimit(ask: TransitionAsk): String? =
     is TransitionKind.Slide,
     is TransitionKind.Push,
     -> null
+    else -> error("No ffmpeg limit for transition kind ${ask.kind}.")
   }

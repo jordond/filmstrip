@@ -89,6 +89,7 @@ internal class AvDriver(
       is TransitionKind.Slide,
       is TransitionKind.Push,
       -> null
+      else -> error("No Apple limit for transition kind ${ask.kind}.")
     }
 
   override fun fillLimit(fill: Fill): String? = if (fill is Fill.Blurred) blurLimit() else null

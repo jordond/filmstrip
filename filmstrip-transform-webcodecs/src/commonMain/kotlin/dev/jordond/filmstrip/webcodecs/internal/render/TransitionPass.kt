@@ -49,6 +49,7 @@ internal fun edgeGeometryOf(
       is TransitionKind.Wipe -> EdgeMotion.Wipe to kind.from
       is TransitionKind.Slide -> EdgeMotion.Slide to kind.from
       is TransitionKind.Push -> EdgeMotion.Push to kind.from
+      else -> error("No edge motion for transition kind $kind.")
     }
   val across = from == TransitionEdge.Start || from == TransitionEdge.End
   val extentPx = if (across) width else height

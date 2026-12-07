@@ -84,6 +84,7 @@ internal class LaneCompositorSettings(
         is TransitionKind.Wipe -> LaneDrawMode.Wipe
         is TransitionKind.Slide -> LaneDrawMode.Slide
         is TransitionKind.Push -> LaneDrawMode.Push
+        else -> error("No lane draw mode for transition kind ${window.kind}.")
       }
     return LaneDraw(
       mode = mode,
@@ -127,6 +128,7 @@ private fun TransitionKind.geometryIn(
     is TransitionKind.Wipe -> edged(from, width, height) { wipeEdgePx(progress, it) }
     is TransitionKind.Slide -> edged(from, width, height) { slideOffsetPx(progress, it) }
     is TransitionKind.Push -> edged(from, width, height) { slideOffsetPx(progress, it) }
+    else -> error("No lane geometry for transition kind $this.")
   }
 
 private inline fun edged(
