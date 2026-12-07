@@ -360,24 +360,6 @@ class AppleWipeHardwareTest {
     }
   }
 
-  private suspend fun patternClip(
-    base: Int,
-    name: String,
-    frames: Int,
-  ): MediaSource {
-    val path = TestScratch.directory + "filmstrip-apple-wipe-source-$name.mp4"
-    if (!NSFileManager.defaultManager.fileExistsAtPath(path)) {
-      withContext(Dispatchers.Default) {
-        writePatternClip(path, frames, SIZE.width, SIZE.height) { x, y ->
-          val checker = if ((x / CELL + y / CELL) % 2 == 0) CHECKER else 0
-          val grey = base + COLUMN_RISE * x / SIZE.width + ROW_RISE * y / SIZE.height + checker
-          Triple(grey, grey, grey)
-        }
-      }
-    }
-    return MediaSource.ofPath(path)
-  }
-
   private suspend fun withExport(
     composition: Composition,
     name: String,
@@ -423,10 +405,6 @@ class AppleWipeHardwareTest {
     const val BRIGHT = 140
     const val DARK = 15
     const val MIDDLE = 40
-    const val CELL = 4
-    const val CHECKER = 30
-    const val COLUMN_RISE = 40
-    const val ROW_RISE = 30
     const val RAW_TOLERANCE = 2
     const val READ_TOLERANCE = 4
     const val ROUTE_TOLERANCE = 2

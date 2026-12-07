@@ -144,7 +144,7 @@ class TrackLayingTest {
     val clips =
       fixture
         .layer(listOf(first, second), startsAtKeyFrame = true)
-        .lay(track, fixture.windows(first, second), 5.seconds)
+        .lay(track, fixture.windows(first, second), 5.seconds, layer = null)
         .track
         .clips
 
@@ -165,7 +165,7 @@ class TrackLayingTest {
         .layer(
           listOf(clip),
           compositionGain = 0.5f,
-        ).lay(track, fixture.windows(clip), 2.seconds)
+        ).lay(track, fixture.windows(clip), 2.seconds, layer = null)
         .track.clips
         .single()
         .gain
@@ -183,7 +183,7 @@ class TrackLayingTest {
     val clips =
       fixture
         .layer(listOf(first, second))
-        .lay(track, fixture.windows(first, second), run)
+        .lay(track, fixture.windows(first, second), run, layer = null)
         .track.clips
 
     val fade = fadeEnvelope(2.seconds, Duration.ZERO).curveOver(run)
@@ -201,7 +201,7 @@ class TrackLayingTest {
     val passes =
       fixture
         .layer(listOf(clip))
-        .lay(track, fixture.windows(clip), 3.seconds)
+        .lay(track, fixture.windows(clip), 3.seconds, layer = null)
         .track.clips
 
     passes.map { it.end } shouldBe listOf(2.seconds, 1.seconds)
@@ -234,7 +234,7 @@ class TrackLayingTest {
         isPlain = { _, _ -> false },
       )
 
-    val laid = layer.lay(track, fixture.windows(clip), 2.seconds)
+    val laid = layer.lay(track, fixture.windows(clip), 2.seconds, layer = null)
 
     val laidClip = laid.track.clips.single()
     laid.lowered.map { it.spec.id }.last() shouldBe EffectIds.ROTATE
@@ -252,7 +252,7 @@ class TrackLayingTest {
       val laid =
         fixture
           .layer(listOf(clip))
-          .lay(Track(listOf(clip)), fixture.windows(clip), length)
+          .lay(Track(listOf(clip)), fixture.windows(clip), length, layer = null)
           .track.clips
           .single()
 
@@ -276,7 +276,7 @@ class TrackLayingTest {
     val laid =
       fixture
         .layer(listOf(clip))
-        .lay(track, fixture.windows(clip), run)
+        .lay(track, fixture.windows(clip), run, layer = null)
         .track.clips
 
     laid.map { it.outputDuration } shouldBe listOf(pass, 1.seconds)
@@ -294,7 +294,7 @@ class TrackLayingTest {
     val gain =
       fixture
         .layer(listOf(clip))
-        .lay(Track(listOf(clip)), fixture.windows(clip), length)
+        .lay(Track(listOf(clip)), fixture.windows(clip), length, layer = null)
         .track.clips
         .single()
         .gain
@@ -428,7 +428,7 @@ class TrackLayingTest {
     val run = clips.fold(Duration.ZERO) { total, clip -> total + checkNotNull(clip.duration) }
     return fixture
       .layer(clips.toList())
-      .lay(Track(clips.toList()), fixture.windows(*clips), run)
+      .lay(Track(clips.toList()), fixture.windows(*clips), run, layer = null)
       .track.clips
   }
 
@@ -436,7 +436,7 @@ class TrackLayingTest {
     fixture
       .layer(
         clips.toList(),
-      ).lay(Track(clips.toList(), looping = true), fixture.windows(*clips), 2.seconds)
+      ).lay(Track(clips.toList(), looping = true), fixture.windows(*clips), 2.seconds, layer = null)
       .track.clips
 
   private val Clip.window: Duration get() = checkNotNull(trim?.duration)

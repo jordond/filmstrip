@@ -13,6 +13,9 @@ import dev.jordond.filmstrip.edit.Transition
 import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.effects.geometry.crop
+import dev.jordond.filmstrip.geometry.AspectRatio
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
 import kotlin.time.Duration.Companion.milliseconds
@@ -104,6 +107,41 @@ internal fun musicBed(): Composition {
         audio(AudioLevel.Volume(0.3f))
         looping()
         fadeOut(2.seconds)
+      }
+    }
+  // endregion
+  return composition
+}
+
+internal fun layerPip(): Composition {
+  // region layer-pip
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/game.mp4"))
+      track(TrackContent.Video) {
+        start(2.seconds)
+        placement(NormalizedRect(0.62f, 0.05f, 0.95f, 0.38f), opacity = 0.9f)
+        clip(MediaSource.ofPath("/path/to/face.mp4"))
+      }
+    }
+  // endregion
+  return composition
+}
+
+internal fun layerSplit(): Composition {
+  // region layer-split
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/left.mp4"))
+      track {
+        placement(NormalizedRect(0.5f, 0f, 1f, 1f))
+        clip(MediaSource.ofPath("/path/to/right.mp4")) {
+          effects { crop(AspectRatio(8, 9)) }
+        }
+      }
+      track {
+        placement(NormalizedRect(0.05f, 0.8f, 0.3f, 0.95f))
+        clip(MediaSource.ofPath("/path/to/logo.mp4"))
       }
     }
   // endregion

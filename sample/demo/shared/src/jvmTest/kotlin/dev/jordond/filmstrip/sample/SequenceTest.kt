@@ -522,6 +522,22 @@ class SequenceTest {
     picture.panTo shouldBe ClipEdit.DEFAULT_PAN_TO
   }
 
+  @Test
+  fun `moving a track swaps the order the layers paint in`() {
+    val sequence = Sequence()
+    val under = sequence.addTrack("under", TrackKind.VideoLayer)
+    val over = sequence.addTrack("over", TrackKind.VideoLayer)
+
+    sequence.moveTrack(over.id, 0)
+    sequence.tracks.map { it.label } shouldBe listOf("over", "under")
+
+    sequence.moveTrack(over.id, 5)
+    sequence.tracks.map { it.label } shouldBe listOf("under", "over")
+
+    sequence.moveTrack(under.id, -3)
+    sequence.tracks.map { it.label } shouldBe listOf("under", "over")
+  }
+
   private companion object {
     val FIRST = MediaSource.ofPath("/tmp/first.mp4")
     val SECOND = MediaSource.ofPath("/tmp/second.mp4")

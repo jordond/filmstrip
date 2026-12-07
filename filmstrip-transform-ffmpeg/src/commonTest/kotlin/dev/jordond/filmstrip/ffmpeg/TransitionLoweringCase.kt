@@ -76,6 +76,7 @@ abstract class TransitionLoweringCase : GraphLoweringCase() {
           first.edged(transitionOut = edge(TimeRange(join - half, join), kind)),
           second.edged(transitionIn = edge(TimeRange(join, join + half), kind)),
         ),
+      layer = null,
     )
   }
 
@@ -118,7 +119,7 @@ abstract class TransitionLoweringCase : GraphLoweringCase() {
           }
         loopedClip(Duration.ZERO, lengths[index], span.start, index).edged(opens, closes, lane = index % 2)
       }
-    return ResolvedTrack(plain.content, false, plain.start, laid)
+    return ResolvedTrack(plain.content, false, plain.start, laid, layer = null)
   }
 
   internal fun invocationOf(composition: ResolvedComposition): Invocation =

@@ -90,6 +90,10 @@ internal fun withoutInert(
             .withSpeed(speedWithout(clip, where, notices))
         }
       val where = "track $trackIndex"
+      if (trackIndex > 0 && track.placement?.opacity == 0f && track.isLayerIn(edit, ask.infos)) {
+        notices +=
+          InertNotice(PLACEMENT, InertReason.NeverVisible, "The layer on $where has an opacity of zero, $NOT_DRAWN")
+      }
       val silent = track.clips.all { clipIsSilent(edit, streams, track, it, ask) }
       val (fadeIn, fadeOut) = fadesWithout(track.fadeIn, track.fadeOut, silent, where, notices)
       track
@@ -112,7 +116,7 @@ internal fun withoutInert(
 
   val gapIsShown =
     streams.keepVideo &&
-      tracks.any { track ->
+      tracks.first().let { track ->
         track.content != TrackContent.Audio &&
           (
             track.clips
@@ -131,16 +135,13 @@ internal fun withoutInert(
   val fillIsInert =
     edit.fill != Fill.Black &&
       !gapIsShown &&
-      edit.tracks.none { it.start > Duration.ZERO } &&
+      primary.start <= Duration.ZERO &&
       primary.clips.all { clip -> clipPlacement(clip, primary, framing, ask)?.leavesBars == false } &&
-      edit.tracks.none { track ->
-        track.content != TrackContent.Audio &&
-          track.clips.any {
-            ask.infos
-              .getValue(it.source)
-              .video
-              ?.hasAlpha == true
-          }
+      primary.clips.none {
+        ask.infos
+          .getValue(it.source)
+          .video
+          ?.hasAlpha == true
       }
   val fill =
     if (fillIsInert) {
@@ -424,4 +425,6 @@ private const val TRANSITION_IN = "transitionIn"
 private const val TRANSITION_OUT = "transitionOut"
 private const val FADE_OUT = "fadeOut"
 private const val SPEED = "speed"
-private const val FILL_COVERED = "Every clip covers the frame and no track starts late, so the fill is never seen."
+private const val PLACEMENT = "placement"
+private const val NOT_DRAWN = "so it is never drawn. It stays laid, and any sound it has still plays."
+private const val FILL_COVERED = "The first track starts at zero and its clips cover the frame, so no fill is seen."

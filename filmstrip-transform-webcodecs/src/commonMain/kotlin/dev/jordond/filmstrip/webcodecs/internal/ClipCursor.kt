@@ -2,8 +2,10 @@
 
 package dev.jordond.filmstrip.webcodecs.internal
 
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
+import dev.jordond.filmstrip.webcodecs.internal.render.LayerSide
 import kotlin.js.ExperimentalWasmJsInterop
 
 internal class ClipCursor private constructor(
@@ -50,5 +52,37 @@ internal class ClipCursor private constructor(
         }
       return ClipCursor(clip, stream, first)
     }
+  }
+}
+
+internal class LayerCursor(
+  private val layer: RenderedLayer,
+  private val framesOf: suspend (RenderedClip) -> FrameStream?,
+) {
+  private var cursor: ClipCursor? = null
+
+  suspend fun sideAt(
+    slot: Long,
+    frameRate: FrameRate,
+  ): LayerSide? {
+    val clip = layer.clipAt(slot)
+    if (clip == null) {
+      close()
+      return null
+    }
+    val open =
+      cursor?.takeIf { it.clip === clip } ?: run {
+        close()
+        ClipCursor.open(clip, framesOf).also { cursor = it }
+      }
+    val frame =
+      open.sampleAt(clip.sourceUsOf(slot - clip.firstSlot, frameRate))
+        ?: throw BrowserExportFailure(unreadableMessage(clip.source))
+    return LayerSide(layer, clip, frame)
+  }
+
+  fun close() {
+    cursor?.close()
+    cursor = null
   }
 }

@@ -156,8 +156,8 @@ private fun interface MixExpression {
 private val CodeMix =
   MixExpression { side, weight ->
     when (side) {
-      MixSide.Earlier -> "floor(A+(B-A)*($weight)+0.5)"
-      MixSide.Later -> "floor(B+(A-B)*($weight)+0.5)"
+      MixSide.Earlier -> dissolvedCodeExpression("A", "B", weight)
+      MixSide.Later -> dissolvedCodeExpression("B", "A", weight)
     }
   }
 
@@ -373,7 +373,7 @@ private fun shiftOf(
   return if (horizontal) Shift(along, 0) else Shift(0, along)
 }
 
-private fun overlayFormatOf(pixelFormat: String): String =
+internal fun overlayFormatOf(pixelFormat: String): String =
   when (fullChromaFormat(pixelFormat)) {
     "yuv444p" -> "yuv444"
     "yuv444p10le" -> "yuv444p10"
@@ -401,6 +401,12 @@ internal fun transitionWeights(transition: ResolvedTransition): FrameRuns {
   }
   return FrameRuns(runs)
 }
+
+internal fun dissolvedCodeExpression(
+  from: String,
+  to: String,
+  weight: String,
+): String = "floor($from+($to-$from)*($weight)+0.5)"
 
 internal fun weightText(weight: Double): String = String.format(Locale.ROOT, WEIGHT_FORMAT, weight)
 

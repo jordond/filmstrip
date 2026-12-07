@@ -41,9 +41,7 @@ internal fun structuralRefusal(
 ): FilmstripError? {
   val primary = edit.tracks.firstOrNull() ?: return invalid(CompositionProblem.NoTracks, NO_TRACKS)
 
-  edit.tracks.withIndex().drop(1).firstOrNull { it.value.content != TrackContent.Audio }?.let {
-    return invalid(CompositionProblem.VideoOffPrimaryTrack, SECOND_VIDEO_TRACK, trackIndex = it.index)
-  }
+  if (primary.placement != null) return invalid(CompositionProblem.PrimaryTrackPlaced, PRIMARY_PLACED, trackIndex = 0)
   if (primary.clips.isEmpty()) {
     return invalid(
       CompositionProblem.PrimaryTrackEmpty,
@@ -124,9 +122,9 @@ private fun unknownAudioTrack(
 
 private const val NO_TRACKS = "A composition needs at least one track."
 
-private const val SECOND_VIDEO_TRACK =
-  "This backend renders video from the primary track only. A second video track needs a " +
-    "compositor, which has not landed here. A second audio-only track works."
+private const val PRIMARY_PLACED =
+  "The primary track sets the output frame and covers all of it, so it takes no placement. Place a later track, or " +
+    "remove the placement."
 
 private const val PRIMARY_HAS_NO_CLIPS = "The primary track has no clips."
 

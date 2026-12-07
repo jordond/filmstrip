@@ -12,6 +12,8 @@ import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
+import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_UNSUPPORTED
+import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TRANSITION_UNSUPPORTED
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
@@ -98,6 +100,14 @@ public interface ExportDriver {
    * The default refuses every transition, so a backend opts into the shapes it draws.
    */
   public fun transitionLimit(ask: TransitionAsk): String? = TRANSITION_UNSUPPORTED
+
+  /**
+   * Why this device cannot draw the layer [ask] describes, or null when it can.
+   *
+   * Read once per distinct ask of a plan. A plan carrying a layer this refuses is refused with it as its message. The
+   * default refuses every layer, so a backend opts in, answering [layerLimit] for the kinds no backend draws yet.
+   */
+  public fun layerLimit(ask: LayerAsk): String? = LAYER_UNSUPPORTED
 
   /**
    * Why this device cannot draw [fill], or null when it can.

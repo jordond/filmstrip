@@ -14,7 +14,7 @@ import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
-import dev.jordond.filmstrip.media3.internal.preview.partnerReadbackSourceFactory
+import dev.jordond.filmstrip.media3.internal.preview.mixedInReadbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
 import dev.jordond.filmstrip.player.internal.Media3StillFrames
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -113,7 +113,7 @@ internal class Media3ThumbnailSource(
     while (from < group.size && !run.isCancelled) {
       currentCoroutineContext().ensureActive()
       val readback = readbacks[from]
-      if (readback.partner != null) {
+      if (readback.mixedIn.isNotEmpty()) {
         serveMixed(reader, readback, group[from], offset + from, run)
         from++
         continue
@@ -143,10 +143,9 @@ internal class Media3ThumbnailSource(
     offset: Int,
     run: Media3ThumbnailRun,
   ) {
-    val partner = readback.partner ?: return
     val one = listOf(request)
     try {
-      drawPartner(reader, partner, request)
+      readback.mixedIn.forEachIndexed { index, picture -> drawMixedIn(reader, picture, index, request) }
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (
@@ -161,23 +160,25 @@ internal class Media3ThumbnailSource(
     }
   }
 
-  private suspend fun drawPartner(
+  private suspend fun drawMixedIn(
     reader: CoroutineDispatcher,
-    partner: Media3Readback,
+    mixed: Media3Readback,
+    index: Int,
     request: ThumbnailRequest,
   ) {
-    if (partner.span.still) {
-      val picture = stills.picture(partner)
+    if (mixed.span.still) {
+      val picture = stills.picture(mixed)
       try {
-        stills.drawAt(picture, partner, request.position).recycle()
+        stills.drawAt(picture, mixed, request.position).recycle()
       } finally {
         picture.recycle()
       }
       return
     }
-    val extractor = withContext(reader) { extractorOf(partner, request.precise, partnerReadbackSourceFactory(context)) }
+    val extractor =
+      withContext(reader) { extractorOf(mixed, request.precise, mixedInReadbackSourceFactory(context, index)) }
     try {
-      withContext(reader) { extractor.getFrame(partner.span.positionIn(request.position).inWholeMilliseconds) }
+      withContext(reader) { extractor.getFrame(mixed.span.positionIn(request.position).inWholeMilliseconds) }
         .awaitFrame()
     } finally {
       withContext(NonCancellable + reader) { extractor.close() }

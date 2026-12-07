@@ -35,7 +35,7 @@ class Media3RoutePickerTest {
   }
 
   @Test
-  fun `a fixed single input route never mixes two clips`() {
+  fun `a fixed single input route never draws two pictures`() {
     everyAsk { level, grade, target, surfaceless ->
       val single = Media3RoutePicker.Fixed(Media3Route.Single)
       single.route(level, grade, target, surfaceless) shouldBe Media3Route.Single
@@ -61,7 +61,7 @@ class Media3RoutePickerTest {
   fun `a fixed frame processor route refuses a plan that mixes nothing below the floor`() {
     Media3RoutePicker
       .Fixed(Media3Route.TwoInput)
-      .refusal(26, RouteGrade.Sdr, null, mixesTwoClips = false) { true }
+      .refusal(26, RouteGrade.Sdr, null, drawsTwoPictures = false) { true }
       .shouldNotBeNull() shouldBe media3RouteLimit(26, RouteGrade.Sdr, null) { true }
   }
 
@@ -69,7 +69,7 @@ class Media3RoutePickerTest {
   fun `a fixed frame processor route runs where the device can`() {
     Media3RoutePicker
       .Fixed(Media3Route.TwoInput)
-      .refusal(30, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, mixesTwoClips = true) { false }
+      .refusal(30, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, drawsTwoPictures = true) { false }
       .shouldBeNull()
   }
 }

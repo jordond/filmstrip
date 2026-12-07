@@ -44,6 +44,7 @@ import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.ExportDriver
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
+import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.ProcessProbe
@@ -59,6 +60,7 @@ import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.tracksWithMediaType
 import kotlin.time.Duration
+import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit as sharedLayerLimit
 
 internal class AvDriver(
   private val prober: MediaProber,
@@ -91,6 +93,8 @@ internal class AvDriver(
       -> null
       else -> error("No Apple limit for transition kind ${ask.kind}.")
     }
+
+  override fun layerLimit(ask: LayerAsk): String? = sharedLayerLimit(ask)
 
   override fun fillLimit(fill: Fill): String? = if (fill is Fill.Blurred) blurLimit() else null
 

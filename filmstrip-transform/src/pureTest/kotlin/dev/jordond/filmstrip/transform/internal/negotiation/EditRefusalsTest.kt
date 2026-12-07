@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.EffectIds
@@ -75,12 +76,14 @@ class EditRefusalsTest {
   fun `the shape of the tracks is refused in the order the planner reads it`() {
     message(Composition(emptyList()), CompositionProblem.NoTracks) shouldBe "A composition needs at least one track."
     message(
-      Composition(listOf(Track(listOf(fixture.clip())), Track(listOf(fixture.clip())))),
-      CompositionProblem.VideoOffPrimaryTrack,
-      trackIndex = 1,
+      Composition(
+        listOf(Track(listOf(fixture.clip()), placement = LayerPlacement(NormalizedRect(0f, 0f, 0.5f, 0.5f)))),
+      ),
+      CompositionProblem.PrimaryTrackPlaced,
+      trackIndex = 0,
     ) shouldBe
-      "This backend renders video from the primary track only. A second video track needs a compositor, which has " +
-      "not landed here. A second audio-only track works."
+      "The primary track sets the output frame and covers all of it, so it takes no placement. Place a later track, " +
+      "or remove the placement."
     message(Composition(listOf(Track(emptyList()))), CompositionProblem.PrimaryTrackEmpty, 0) shouldBe
       "The primary track has no clips."
     message(

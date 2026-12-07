@@ -34,6 +34,7 @@ import dev.jordond.filmstrip.transform.internal.copy.CopyRun
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedLayer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -417,19 +418,20 @@ internal fun List<Placement>.toSpans(
   layoutSize: Size,
   hdrTransfer: HdrTransfer?,
   previewClock: PreviewClock? = null,
+  track: Int = 0,
+  layer: ResolvedLayer? = null,
 ): List<ClipSpan> =
   mapIndexed { index, placement ->
     val video = placement.clip.info.video
+    val end =
+      when {
+        layer != null -> placement.end
+        index == lastIndex -> maxOf(compositionDuration, placement.end)
+        else -> maxOf(placement.end, this[index + 1].start)
+      }
     placement.clip.spanning(
       start = placement.start,
-      end =
-        if (index ==
-          lastIndex
-        ) {
-          maxOf(compositionDuration, placement.end)
-        } else {
-          maxOf(placement.end, this[index + 1].start)
-        },
+      end = end,
       rotationDegrees = video?.rotationDegrees ?: 0,
       outputSize = outputSize,
       layoutSize = layoutSize,
@@ -437,6 +439,8 @@ internal fun List<Placement>.toSpans(
       heldFrom = placement.heldFrom,
       sdColor = placement.sdColor,
       previewClock = previewClock,
+      track = track,
+      layer = layer,
     )
   }
 

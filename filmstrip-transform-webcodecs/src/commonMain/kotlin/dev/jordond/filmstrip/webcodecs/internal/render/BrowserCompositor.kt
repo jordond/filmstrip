@@ -7,10 +7,12 @@ import dev.jordond.filmstrip.effect.WebGlPass
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
 import dev.jordond.filmstrip.webcodecs.internal.ClipPassStage
 import dev.jordond.filmstrip.webcodecs.internal.MICROS_PER_SECOND
 import dev.jordond.filmstrip.webcodecs.internal.RenderedClip
+import dev.jordond.filmstrip.webcodecs.internal.RenderedLayer
 import dev.jordond.filmstrip.webcodecs.internal.TEN_BIT_FORMAT
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
 import dev.jordond.filmstrip.webcodecs.internal.interop.OffscreenCanvas
@@ -28,6 +30,12 @@ internal class TransitionSide(
   val frame: VideoSample,
 )
 
+internal class LayerSide(
+  val layer: RenderedLayer,
+  val clip: RenderedClip,
+  val frame: VideoSample,
+)
+
 internal class BrowserCompositor(
   private val canvas: OffscreenCanvas,
   private val gl: WebGl2,
@@ -38,6 +46,8 @@ internal class BrowserCompositor(
   private val texture: JsAny?,
   private val texMatrix: JsAny?,
   private val quadScale: JsAny?,
+  private val quadOffset: JsAny?,
+  private val opacity: JsAny?,
   private val colorMatrix: JsAny?,
   private val compositionColorMatrix: JsAny?,
   private val canvasUniforms: ClipCanvasUniforms,
@@ -68,6 +78,7 @@ internal class BrowserCompositor(
     gl.useProgram(program)
     if (!clip.matrix.varies) gl.uniformMatrix3fv(texMatrix, false, clip.matrix.at(Duration.ZERO).toFloat32Array())
     gl.uniform2f(quadScale, clip.quadHalfW, clip.quadHalfH)
+    gl.uniform2f(quadOffset, clip.quadOffsetX, clip.quadOffsetY)
     gl.uniformMatrix4fv(colorMatrix, false, clip.colorMatrix.toFloat32Array())
     gl.uniformMatrix4fv(compositionColorMatrix, false, clip.compositionColorMatrix.toFloat32Array())
     canvasUniforms.upload(gl, clip.canvases)
@@ -80,6 +91,8 @@ internal class BrowserCompositor(
     compositionPasses: List<WebGlPass>,
     compositionPassesOverOverlays: List<WebGlPass>,
     partner: TransitionSide? = null,
+    layers: List<LayerSide> = emptyList(),
+    layerUs: Double = compositionUs,
   ) {
     this.compositionUs = compositionUs
     val clip = checkNotNull(current) { "clip() must run before draw()" }
@@ -103,6 +116,7 @@ internal class BrowserCompositor(
         pass.mixSides(mix, finished, width, height)
       }
     }
+    layLayers(layers, layerUs, finished)
     finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)
   }
 
@@ -112,6 +126,56 @@ internal class BrowserCompositor(
     compositionUs: Double,
     target: JsAny?,
   ) {
+    drawOverFill(clip, pictureOf(clip, frame, compositionUs), target, compositionUs)
+  }
+
+  private suspend fun layLayers(
+    layers: List<LayerSide>,
+    compositionUs: Double,
+    target: JsAny?,
+  ) {
+    if (layers.isEmpty()) return
+    for (side in layers) {
+      val clip = side.clip
+      uploadClip(clip)
+      val source = pictureOf(clip, side.frame, compositionUs)
+      val scissor = side.layer.scissor
+      if (clip.passesUnderFill.isEmpty()) {
+        gl.bindFramebuffer(GL_FRAMEBUFFER, target)
+        gl.useProgram(program)
+        gl.uniform1f(opacity, side.layer.weight)
+        scissored(scissor) { drawPicture(clip, source, compositionUs) }
+        gl.uniform1f(opacity, 1f)
+      } else {
+        val stage = underFill()
+        stage.open(width, height, clearColor)
+        scissored(scissor) { drawPicture(clip, source, compositionUs) }
+        val picture = stage.run(shaderPass, clip.passesUnderFill, width, height, compositionUs.microseconds)
+        gl.bindFramebuffer(GL_FRAMEBUFFER, target)
+        stage.lay(picture, side.layer.weight)
+      }
+    }
+    current?.let(::uploadClip)
+  }
+
+  private fun scissored(
+    rect: PixelRect,
+    draw: () -> Unit,
+  ) {
+    gl.enable(GL_SCISSOR_TEST)
+    gl.scissor(rect.left, height - rect.bottom, rect.width, rect.height)
+    try {
+      draw()
+    } finally {
+      gl.disable(GL_SCISSOR_TEST)
+    }
+  }
+
+  private suspend fun pictureOf(
+    clip: RenderedClip,
+    frame: VideoSample,
+    compositionUs: Double,
+  ): JsAny {
     val toneMapFrom = clip.toneMapFrom
     val solid = clip.source as? MediaSource.Solid
     val decoded =
@@ -130,7 +194,7 @@ internal class BrowserCompositor(
       gl.useProgram(program)
       canvasUniforms.uploadAt(gl, clip.canvases, compositionUs.microseconds)
     }
-    drawOverFill(clip, source, target, compositionUs)
+    return source
   }
 
   private fun drawOverFill(
@@ -185,15 +249,18 @@ internal class BrowserCompositor(
     drawClipOverlays(clip, clip.quadHalfW, clip.quadHalfH, compositionUs)
   }
 
-  fun drawFill(
+  suspend fun drawFill(
     compositionUs: Double,
     compositionOverlays: List<WebGlOverlay>,
     compositionPasses: List<WebGlPass>,
     compositionPassesOverOverlays: List<WebGlPass>,
+    layers: List<LayerSide> = emptyList(),
   ) {
     this.compositionUs = compositionUs
-    gl.bindFramebuffer(GL_FRAMEBUFFER, targetFor(compositionPasses, compositionPassesOverOverlays))
+    val finished = targetFor(compositionPasses, compositionPassesOverOverlays)
+    gl.bindFramebuffer(GL_FRAMEBUFFER, finished)
     gl.clear(GL_COLOR_BUFFER_BIT)
+    layLayers(layers, compositionUs, finished)
     finishComposition(compositionPasses, compositionOverlays, compositionPassesOverOverlays, compositionUs)
   }
 
@@ -240,6 +307,7 @@ internal class BrowserCompositor(
     gl.useProgram(program)
     gl.uniformMatrix3fv(texMatrix, false, stage.matrix.at(time).toFloat32Array())
     gl.uniform2f(quadScale, 1f, 1f)
+    gl.uniform2f(quadOffset, 0f, 0f)
     gl.uniformMatrix4fv(colorMatrix, false, stage.colorMatrix.toFloat32Array())
     gl.uniformMatrix4fv(compositionColorMatrix, false, IDENTITY_4.toFloat32Array())
     canvasUniforms.upload(gl, stage.canvases)

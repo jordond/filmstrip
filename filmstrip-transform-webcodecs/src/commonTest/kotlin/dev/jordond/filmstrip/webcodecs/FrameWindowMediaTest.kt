@@ -2,9 +2,9 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.webcodecs.internal.ClipKey
 import dev.jordond.filmstrip.webcodecs.internal.FrameStream
 import dev.jordond.filmstrip.webcodecs.internal.FrameWindow
-import dev.jordond.filmstrip.webcodecs.internal.NO_CLIP
 import dev.jordond.filmstrip.webcodecs.internal.SourceReader
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -103,7 +103,7 @@ class FrameWindowMediaTest {
       window.size shouldBe 1
       assertNear(frameUs(FRAMES - 1), window.nearest(frameUs(FRAMES + 5)).shouldNotBeNull().microsecondTimestamp)
       window.holds(CLIP) shouldBe true
-      window.holds(CLIP + 1) shouldBe false
+      window.holds(OTHER_CLIP) shouldBe false
       window.assertClearedClean()
     }
 
@@ -113,9 +113,9 @@ class FrameWindowMediaTest {
       val window = seated(FrameWindow(CAPACITY))
       window.fill()
 
-      window.seat(CLIP + 1, stream())
+      window.seat(OTHER_CLIP, stream())
 
-      window.clipIndex shouldBe CLIP + 1
+      window.key shouldBe OTHER_CLIP
       window.size shouldBe 0
       window.closed shouldBe window.opened
       window.holds(CLIP) shouldBe false
@@ -140,7 +140,7 @@ class FrameWindowMediaTest {
   private fun FrameWindow.assertClearedClean() {
     clear()
     size shouldBe 0
-    clipIndex shouldBe NO_CLIP
+    key.shouldBeNull()
     withClue("the window opened $opened frames and closed $closed") { closed shouldBe opened }
   }
 
@@ -158,7 +158,8 @@ class FrameWindowMediaTest {
     const val RATE = 30
     const val CAPACITY = 4
     const val WIDE = 8
-    const val CLIP = 2
+    val CLIP = ClipKey(0, 2)
+    val OTHER_CLIP = ClipKey(0, 3)
     const val SEVENTH = 6
     const val FRAME_US = 1_000_000.0 / RATE
     var bytes: ByteArray? = null

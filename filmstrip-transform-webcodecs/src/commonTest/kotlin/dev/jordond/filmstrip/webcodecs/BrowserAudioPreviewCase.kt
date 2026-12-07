@@ -51,7 +51,8 @@ abstract class BrowserAudioPreviewCase {
   ): List<Given> {
     val sources = SourceCache()
     val given = mutableListOf<Given>()
-    val track = ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips)
+    val track =
+      ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips, layer = null)
     val preview =
       BrowserAudioPreview({ listOf(track) }, sources, onGain = { clip, at, curve ->
         given +=
@@ -74,7 +75,14 @@ abstract class BrowserAudioPreviewCase {
   ): List<StretchedAudio> {
     val sources = SourceCache()
     val slices = mutableListOf<StretchedAudio>()
-    val track = ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = listOf(clip))
+    val track =
+      ResolvedTrack(
+        TrackContent.AudioAndVideo,
+        looping = false,
+        start = Duration.ZERO,
+        clips = listOf(clip),
+        layer = null,
+      )
     val preview = BrowserAudioPreview({ listOf(track) }, sources) { slices += it }
     try {
       preview.start(from)

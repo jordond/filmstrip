@@ -11,13 +11,13 @@ import kotlin.test.Test
 
 class PreviewRouteRefusalTest {
   @Test
-  fun `a texture view preview of two clips mixing is refused at every level`() {
+  fun `a texture view preview of two pictures is refused at every level`() {
     listOf(28, 29, 33, 36).forEach { level ->
       previewRouteRefusal(
         Media3RoutePicker.Device,
         RouteGrade.Sdr,
         PreviewTargetKind.TextureView,
-        mixesTwoClips = true,
+        drawsTwoPictures = true,
         sdkInt = level,
       ) shouldBe
         MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
@@ -25,7 +25,7 @@ class PreviewRouteRefusalTest {
   }
 
   @Test
-  fun `a surface view preview of two clips mixing is drawn`() {
+  fun `a surface view preview of two pictures is drawn`() {
     listOf(28, 36).forEach { level ->
       previewRouteRefusal(
         Media3RoutePicker.Device,
@@ -38,27 +38,27 @@ class PreviewRouteRefusalTest {
   }
 
   @Test
-  fun `a plan with one clip at a time is never refused for its target`() {
+  fun `a plan with one picture at a time is never refused for its target`() {
     PreviewTargetKind.entries.forEach { target ->
       previewRouteRefusal(
         Media3RoutePicker.Device,
         RouteGrade.Sdr,
         target,
-        mixesTwoClips = false,
+        drawsTwoPictures = false,
         sdkInt = 36,
       ).shouldBeNull()
       previewRouteRefusal(
         Media3RoutePicker.Device,
         RouteGrade.KeptPq,
         target,
-        mixesTwoClips = false,
+        drawsTwoPictures = false,
         sdkInt = 26,
       ).shouldBeNull()
     }
   }
 
   @Test
-  fun `a fixed single route refuses two clips mixing for the one video input`() {
+  fun `a fixed single route refuses two pictures for the one video input`() {
     val single = Media3RoutePicker.Fixed(Media3Route.Single)
     previewRouteRefusal(single, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, true, 36) shouldBe
       single.limit(36, RouteGrade.Sdr, PreviewTargetKind.SurfaceView) { true }

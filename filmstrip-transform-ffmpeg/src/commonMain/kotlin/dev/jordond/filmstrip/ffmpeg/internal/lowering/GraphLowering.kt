@@ -63,10 +63,24 @@ internal class GraphLowering(
   private val clipBranches =
     ClipBranches(negotiated, graph, inputs, bytesRoot, loopedReads, if (runsLook) LOOK_DECODER_THREADS else null)
 
+  private val layers =
+    LayerLowering(
+      graph,
+      negotiated,
+      pixelFormat,
+      clipOf = { trackIndex, index, slots ->
+        val clip = tracks[trackIndex].clips[index]
+        buildClip(clip, index, clipBranches.pad(trackIndex, index, audio = false), slots, trackIndex)
+      },
+      underFill = { read, lane ->
+        compositionEffects(effectsUnderFill, read, firstIndex = 0, lane = lane, format = layerPixelFormat(pixelFormat))
+      },
+    )
+
   private val windowedClip: ResolvedClip? =
     tracks
       .firstOrNull()
-      ?.takeIf { it.start == Duration.ZERO && it.clips.size == 1 }
+      ?.takeIf { it.start == Duration.ZERO && it.clips.size == 1 && tracks.none { track -> track.layer != null } }
       ?.clips
       ?.first()
   private val seekBase: Duration? = windowedClip?.start
@@ -186,12 +200,12 @@ internal class GraphLowering(
       current = flattened(current, "")
       side = side?.let { flattened(it, SIDE_LANE) }
       current = side?.let { dissolve.blend(current, it) } ?: current
-      current = mixColourEdges(current)
+      current = layered(mixColourEdges(current))
       current = compositionEffects(effectsOverFill, current, firstIndex = effectsUnderFill.size)
       if (effectsOverFill.isNotEmpty()) current = graph.restateGrade(current, "vgradeover", transfer)
     } else {
       current = side?.let { dissolve.blend(current, it) } ?: current
-      current = mixColourEdges(current)
+      current = layered(mixColourEdges(current))
       current = compositionEffects(effectsOverFill, current, firstIndex = effectsUnderFill.size)
       if (negotiated.compositionEffects.isNotEmpty()) current = graph.restateGrade(current, "vgrade", transfer)
     }
@@ -199,8 +213,16 @@ internal class GraphLowering(
     val out = "vout"
     val tags = if (laidColor.writesBt709) listOf(bt709Tags()) else emptyList()
     val trim = FilterNode("trim", "end" to formatSeconds(duration.seconds()))
-    graph.chain(listOf(current), negotiated.heldTailNodes() + listOf(trim, SETPTS) + tags, out)
+    val held = if (layers.isEmpty) negotiated.heldTailNodes() else emptyList()
+    graph.chain(listOf(current), held + listOf(trim, SETPTS) + tags, out)
     return out
+  }
+
+  private fun layered(primary: String): String {
+    if (layers.isEmpty) return primary
+    val held = negotiated.heldTailNodes()
+    val base = if (held.isEmpty()) primary else "vheld".also { graph.chain(listOf(primary), held, it) }
+    return layers.mixOnto(base)
   }
 
   private fun flattened(
@@ -250,9 +272,10 @@ internal class GraphLowering(
     read: String,
     firstIndex: Int,
     lane: String = "",
+    format: String = pixelFormat,
   ): String {
     var current = read
-    var grid = ChromaGrid.Subsampled
+    var grid = ChromaGrid.Subsampled.after(listOf(FilterNode("format", "pix_fmts" to format)))
     effects.forEachIndexed { offset, resolved ->
       val fragment = resolved.effect.fragment
       sidecars += fragment.sidecars
@@ -262,7 +285,7 @@ internal class GraphLowering(
       if (fragment.laysBranches) {
         graph.branches(current, fragment, label, Duration.ZERO, liveChain)
       } else if (crop != null) {
-        graph.cropped(current, fragment, crop, label, grid, pixelFormat, ::auxPads)
+        graph.cropped(current, fragment, crop, label, grid, format, ::auxPads)
       } else if (merge == null) {
         graph.chain(listOf(current), (fragment.chain + fragment.post).ifEmpty { listOf(NULL_VIDEO) }, label)
       } else {
@@ -272,7 +295,7 @@ internal class GraphLowering(
           } else {
             "${label}pre".also { graph.chain(listOf(current), fragment.chain, it) }
           }
-        val merged = merge.onFrame(pixelFormat, grid.after(fragment.chain))
+        val merged = merge.onFrame(format, grid.after(fragment.chain))
         graph.chain(listOf(input) + auxPads(fragment.auxInputs, label), listOf(merged) + fragment.post, label)
       }
       if (crop == null) grid = grid.after(fragment.branches.flatMap { it.nodes } + fragment.chain + fragment.post)
@@ -286,7 +309,10 @@ internal class GraphLowering(
     index: Int,
     branch: String,
     slots: Long,
+    trackIndex: Int = 0,
   ): String {
+    val layer = tracks[trackIndex].layer
+    val name = if (layer == null) "v$index" else "l${trackIndex}v$index"
     var pad = branch
     var merged = 0
     val clockOrigin = clip.readClockOrigin(frameRate)
@@ -301,9 +327,9 @@ internal class GraphLowering(
     if (laidColor.writesBt709) sdColors[clip.source]?.let { pending += it.toBt709Nodes(clip.decodedFrame) }
     var grid = ChromaGrid.Subsampled.after(pending)
 
-    val blackBars = negotiated.fill is Fill.Blurred && clip.placement.canvases.isNotEmpty()
+    val blackBars = layer == null && negotiated.fill is Fill.Blurred && clip.placement.canvases.isNotEmpty()
 
-    val clipEffects = if (hoistedLook == null) clip.effects else emptyList()
+    val clipEffects = if (hoistedLook == null || layer != null) clip.effects else emptyList()
     var squared = false
     clipEffects.forEachIndexed { effectIndex, resolved ->
       if (!squared && resolved.stage.takesSquarePixels) {
@@ -316,7 +342,7 @@ internal class GraphLowering(
       sidecars += fragment.sidecars
       val crop = fragment.crop
       if (crop != null || fragment.laysBranches) {
-        val label = "v${index}m$merged"
+        val label = "${name}m$merged"
         val read = if (pending.isEmpty()) pad else "${label}in".also { graph.chain(listOf(pad), pending, it) }
         pending.clear()
         pad =
@@ -339,17 +365,21 @@ internal class GraphLowering(
         if (canvas >= 0) {
           val placed = clip.placement.canvases[canvas]
           val built =
-            if (blackBars) clearCanvasNodes(placed, pixelFormat) else canvasNodes(placed, padColor, tailPixelFormat)
+            when {
+              blackBars -> clearCanvasNodes(placed, pixelFormat)
+              layer != null -> canvasNodes(placed, transparentColor(), alphaPixelFormat(pixelFormat))
+              else -> canvasNodes(placed, padColor, tailPixelFormat)
+            }
           pending += built
           grid = grid.after(built)
         }
         return@forEachIndexed
       }
-      val prepared = "v${index}m${merged}pre"
+      val prepared = "${name}m${merged}pre"
       graph.chain(listOf(pad), pending.ifEmpty { listOf(NULL_VIDEO) }, prepared)
       pending.clear()
 
-      val label = "v${index}m$merged"
+      val label = "${name}m$merged"
       val placed = merge.onFrame(pixelFormat, drawnOn)
       graph.chain(listOf(prepared) + auxPads(fragment.auxInputs, label), listOf(placed) + fragment.post, label)
       pad = label
@@ -364,6 +394,10 @@ internal class GraphLowering(
     }
 
     val rect = clip.drawnIn(output.size)
+    if (layer != null) {
+      pending += layerTailNodes(rect, layer.pixelRectIn(output.size), output.size, frameRate, pixelFormat, slots)
+      return name.also { graph.chain(listOf(pad), pending, it) }
+    }
     val fill = negotiated.fill
     val hasAlpha = clip.info.video?.hasAlpha == true
     if (fill is Fill.Blurred && (clip.placement.showsBlurredFill(output.size) || hasAlpha)) {
@@ -401,4 +435,4 @@ internal class GraphLowering(
 }
 
 private val ResolvedComposition.buildsCanvas: Boolean
-  get() = tracks.any { track -> track.clips.any { it.placement.readsCanvas } }
+  get() = tracks.first().clips.any { it.placement.readsCanvas }

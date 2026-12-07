@@ -252,6 +252,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
               lane = clip.lane,
             )
           },
+        layer = null,
       )
     }
 
@@ -313,6 +314,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
             lane = 0,
           )
         },
+      layer = null,
     )
   }
 

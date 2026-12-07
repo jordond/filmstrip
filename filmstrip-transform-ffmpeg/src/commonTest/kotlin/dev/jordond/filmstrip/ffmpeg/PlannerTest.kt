@@ -268,13 +268,13 @@ class PlannerTest : PlannerCase() {
   }
 
   @Test
-  fun `refuses a second video track by name`() {
+  fun `plans a second video track as a layer`() {
     val composition =
       Composition(listOf(Track(listOf(Clip(landscape))), Track(listOf(Clip(portrait)))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos)).verdict
-    verdict.shouldBeInstanceOf<Verdict.Incapable>()
-    verdict.reasons.single().shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+    val lowered = planner(toolchain(CATALOGUE_FILTERS + "blend")).lower(composition, Ask(ExportSpec(), device(), infos))
+    lowered.verdict.shouldBeInstanceOf<Verdict.Capable>()
+    lowered.graph.shouldNotBeNull().filterGraph shouldContain "[l1mix]"
   }
 
   @Test

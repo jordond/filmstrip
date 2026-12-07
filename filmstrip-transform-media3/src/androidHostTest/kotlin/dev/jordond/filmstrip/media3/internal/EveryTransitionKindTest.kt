@@ -19,7 +19,15 @@ class EveryTransitionKindTest {
   fun everyKindDrawsInsideATwoInputWindow() {
     for (kind in everyTransitionKind) {
       val window = LaneWindow(SLOTS, SLOTS, Easing.Linear, kind, incomingLane = 1)
-      val settings = LaneCompositorSettings(listOf(window), emptyList(), FrameRate.of(30), transfer = null)
+      val settings =
+        LaneCompositorSettings(
+          roles = emptyList(),
+          windows = listOf(window),
+          layers = emptyList(),
+          lowerLaneSlots = emptyList(),
+          frameRate = FrameRate.of(30),
+          transfer = null,
+        )
 
       withClue("$kind") {
         shouldNotThrowAny { settings.drawAt(MIDDLE, WIDTH, HEIGHT) }.mode shouldNotBe

@@ -46,6 +46,7 @@ import dev.jordond.filmstrip.media.solidMediaInfoOf
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
+import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
@@ -64,6 +65,7 @@ internal class PlannerFixture {
     solidGradeLimit: () -> String? = { null },
     fillLimit: (Fill) -> String? = { null },
     transitionLimit: (TransitionAsk) -> String? = { null },
+    layerLimit: (LayerAsk) -> String? = { null },
     copyLimit: (MediaInfo) -> CopyBlocker? = { null },
     containers: ContainerSupport = ContainerSupport.Mp4Only,
     audioResolvers: List<AudioEffectResolver> = listOf(FakeAudioResolver()),
@@ -88,6 +90,7 @@ internal class PlannerFixture {
     canToneMap = canToneMap,
     muxerAccepts = muxerAccepts,
     transitionLimit = transitionLimit,
+    layerLimit = layerLimit,
     toneMapLimit = toneMapLimit,
     solidGradeLimit = solidGradeLimit,
     fillLimit = fillLimit,
@@ -113,11 +116,13 @@ internal class PlannerFixture {
     audioResolvers: List<AudioEffectResolver> = listOf(FakeAudioResolver()),
     grade: ResolvedHdr? = null,
     transitionLimit: (TransitionAsk) -> String? = { null },
+    layerLimit: (LayerAsk) -> String? = { null },
   ) = planner(
     resolvers,
     canToneMap = canToneMap,
     muxerAccepts = muxerAccepts,
     transitionLimit = transitionLimit,
+    layerLimit = layerLimit,
     copyLimit = copyLimit,
     audioResolvers = audioResolvers,
   ).negotiate(composition, Ask(spec, device, infos(composition), openings, layoutSize, grade))

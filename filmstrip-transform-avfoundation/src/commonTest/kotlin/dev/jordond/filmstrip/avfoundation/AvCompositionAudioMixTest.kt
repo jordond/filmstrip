@@ -224,7 +224,16 @@ class AvCompositionAudioMixTest : AvCompositionCase() {
     val duration = clips.last().span.end()
     val base = resolvedComposition(clips.take(1), duration)
     return ResolvedComposition(
-      tracks = listOf(ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips)),
+      tracks =
+        listOf(
+          ResolvedTrack(
+            content = TrackContent.AudioAndVideo,
+            looping = false,
+            start = Duration.ZERO,
+            clips = clips,
+            layer = null,
+          ),
+        ),
       compositionEffects = base.compositionEffects,
       output = base.output,
       layoutSize = base.layoutSize,

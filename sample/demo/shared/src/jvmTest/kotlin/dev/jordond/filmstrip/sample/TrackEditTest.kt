@@ -6,8 +6,12 @@ import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.AudioLevel
+import dev.jordond.filmstrip.edit.CompositionDiff
+import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.edit.diff
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSource
@@ -50,6 +54,67 @@ class TrackEditTest {
           fadeOut(1250.milliseconds)
         }
       }.tracks
+  }
+
+  @Test
+  fun `a video layer builds the placement its sliders hold`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 10.seconds)
+    val layer =
+      sequence.addTrack("layer", TrackKind.VideoLayer).apply {
+        rectX = 0.25f
+        rectY = 0.3f
+        rectWidth = 0.4f
+        rectHeight = 0.35f
+        opacity = 0.5f
+      }
+    sequence.addTo(layer, ClipContent.Video(MUSIC), "layer")
+
+    EditState().composition(sequence).tracks shouldContainExactly
+      compositionOf {
+        clip(FIRST)
+        track(TrackContent.AudioAndVideo) {
+          placement(NormalizedRect(0.25f, 0.3f, 0.25f + 0.4f, 0.3f + 0.35f), 0.5f)
+          clip(MUSIC)
+        }
+      }.tracks
+  }
+
+  @Test
+  fun `a layer preset fills the rect sliders and an audio bed has no placement`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 10.seconds)
+    val bed = sequence.addTrack("music")
+    sequence.addTo(bed, ClipContent.Video(MUSIC), "music")
+    val layer = sequence.addTrack("layer", TrackKind.VideoLayer)
+    sequence.addTo(layer, ClipContent.Video(MUSIC), "layer")
+    val half = layerPresets.first { it.name == "Right half" }
+
+    layer.place(half.rect)
+
+    layer.rect shouldBe half.rect
+    val tracks = EditState().composition(sequence).tracks
+    tracks[1].content shouldBe TrackContent.Audio
+    tracks[1].placement shouldBe null
+    tracks[2].placement shouldBe LayerPlacement(half.rect, 1f)
+  }
+
+  @Test
+  fun `an opacity slider through zero and back changes parameters only`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 10.seconds)
+    val layer = sequence.addTrack("layer", TrackKind.VideoLayer).apply { opacity = 0.5f }
+    sequence.addTo(layer, ClipContent.Video(MUSIC), "layer")
+    val half = EditState().composition(sequence)
+
+    layer.opacity = 0f
+    val hidden = EditState().composition(sequence)
+    layer.opacity = 0.5f
+    val back = EditState().composition(sequence)
+
+    diff(half, hidden) shouldBe CompositionDiff.ParametersOnly
+    diff(hidden, back) shouldBe CompositionDiff.ParametersOnly
+    diff(half, back) shouldBe CompositionDiff.Equal
   }
 
   @Test

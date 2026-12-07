@@ -42,6 +42,8 @@ internal class RenderedClip(
   val audioTrack: ResolvedAudioTrack?,
   val runStart: Duration = trimStart,
   val readStartUs: Double = trimStart.microseconds(),
+  val quadOffsetX: Float = 0f,
+  val quadOffsetY: Float = 0f,
 ) {
   val trimStartUs: Double get() = trimStart.microseconds()
 

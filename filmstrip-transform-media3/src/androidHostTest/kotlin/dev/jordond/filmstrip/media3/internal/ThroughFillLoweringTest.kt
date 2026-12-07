@@ -417,7 +417,10 @@ class ThroughFillLoweringTest {
     trackStart: Duration = Duration.ZERO,
   ): ResolvedComposition =
     ResolvedComposition(
-      tracks = listOf(ResolvedTrack(content = content, looping = false, start = trackStart, clips = clips)),
+      tracks =
+        listOf(
+          ResolvedTrack(content = content, looping = false, start = trackStart, clips = clips, layer = null),
+        ),
       compositionEffects = compositionEffects,
       output =
         OutputFormat(

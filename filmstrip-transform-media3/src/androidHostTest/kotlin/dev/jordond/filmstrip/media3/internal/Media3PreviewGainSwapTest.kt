@@ -215,7 +215,13 @@ class Media3PreviewGainSwapTest {
     ResolvedComposition(
       tracks =
         listOf(
-          ResolvedTrack(content = TrackContent.Audio, looping = false, start = Duration.ZERO, clips = listOf(clip)),
+          ResolvedTrack(
+            content = TrackContent.Audio,
+            looping = false,
+            start = Duration.ZERO,
+            clips = listOf(clip),
+            layer = null,
+          ),
         ),
       compositionEffects = emptyList(),
       output =

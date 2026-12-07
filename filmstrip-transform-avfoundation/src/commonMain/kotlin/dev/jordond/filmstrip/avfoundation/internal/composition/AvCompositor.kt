@@ -95,7 +95,7 @@ import kotlin.time.Duration
 @OptIn(ExperimentalForeignApi::class)
 internal class AvCompositorInstruction(
   private val range: CValue<CMTimeRange>,
-  private val tracks: List<Int>,
+  private val tracks: Map<Pair<Int, Int>, Int>,
   val chain: CoreImageChain,
 ) : NSObject(),
   AVVideoCompositionInstructionProtocol {
@@ -105,11 +105,11 @@ internal class AvCompositorInstruction(
 
   override fun containsTweening(): Boolean = true
 
-  override fun requiredSourceTrackIDs(): List<*> = tracks.map(NSNumber::numberWithInt)
+  override fun requiredSourceTrackIDs(): List<*> = tracks.values.distinct().map(NSNumber::numberWithInt)
 
   override fun passthroughTrackID(): Int = kCMPersistentTrackID_Invalid
 
-  fun trackOf(span: ClipSpan): Int = if (tracks.size == 1) tracks.single() else tracks[span.lane]
+  fun trackOf(span: ClipSpan): Int = tracks.getValue(span.track to span.lane)
 }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
@@ -189,7 +189,7 @@ private fun AVAsynchronousVideoCompositionRequest.render(
   val state = chain.current
   val time = time()
   val heads =
-    state.spansAt(time).associateWith { span ->
+    (state.spansAt(time) + state.layersAt(time)).associateWith { span ->
       lazy {
         if (span.still != null) {
           state.blackFrame()

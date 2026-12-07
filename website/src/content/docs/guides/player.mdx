@@ -122,8 +122,8 @@ hands you that frame, the one a paused playhead rounding to the same time shows.
 ## Changing the composition
 
 `setComposition` loads a new value. It's cheap to call often. An equal composition does nothing, a change to effect
-parameters redraws in place, and only a structural change rebuilds, like adding a clip or a trim that
-changes the duration. Debounce structural edits, so a drag-reorder issues one rebuild and not thirty.
+parameters or a [layer's placement](/guides/layers/#in-a-preview) redraws in place, and only a structural change
+rebuilds, like adding a clip or a trim that changes the duration. Debounce structural edits, so a drag-reorder issues one rebuild and not thirty.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Player.kt" region="swap" />
 

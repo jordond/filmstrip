@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -117,8 +118,10 @@ public class CompositionBuilder internal constructor() {
   /**
    * Adds a track that plays alongside the primary one, configured by [block].
    *
-   * An audio-only track is mixed with the other tracks' audio. A track that carries video is refused at plan time
-   * unless it is the primary one.
+   * Tracks paint in the order they are added, over the primary one. Clips added with [clip], [image] or [solid] are
+   * the primary track at the bottom wherever this is called. With none of those the first track added is the primary
+   * one, which takes no placement. A track whose clips have a picture is a layer drawn over the ones before it, and
+   * every track's audio is mixed with the rest.
    *
    * @param content Which media streams this track contributes. A music bed is
    *   [TrackContent.Audio].
@@ -279,6 +282,21 @@ public class TrackBuilder internal constructor(
    * cut where it runs past the end.
    */
   public fun looping(looping: Boolean = true): TrackBuilder = apply { track = track.withLooping(looping) }
+
+  /**
+   * Draws this track as a layer at [placement] rather than over the whole frame.
+   */
+  public fun placement(placement: LayerPlacement): TrackBuilder = apply { track = track.withPlacement(placement) }
+
+  /**
+   * Draws this track as a layer inside [rect] at [opacity] rather than over the whole frame.
+   *
+   * @throws IllegalArgumentException When [rect] has no area inside the frame or [opacity] is outside 0 to 1.
+   */
+  public fun placement(
+    rect: NormalizedRect,
+    opacity: Float = 1f,
+  ): TrackBuilder = placement(LayerPlacement(rect, opacity))
 
   internal fun build(): Track = track
 }

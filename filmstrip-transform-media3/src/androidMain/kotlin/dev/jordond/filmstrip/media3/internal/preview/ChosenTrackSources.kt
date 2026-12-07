@@ -106,31 +106,40 @@ public class ChosenTrackMediaSourceFactory private constructor(
 public fun readbackSourceFactory(context: Context): MediaSource.Factory = ReadbackSources.factoryFor(context)
 
 /**
- * The media source factory a frame reader builds a transition's partner item with, a second
- * [ChosenTrackMediaSourceFactory] beside [readbackSourceFactory].
+ * The media source factory a frame reader builds the [index]th picture of a [Media3Readback.mixedIn] with, a
+ * [ChosenTrackMediaSourceFactory] of its own beside [readbackSourceFactory] and every other picture's.
  *
- * A readback inside a transition reads the partner lane's frame and then the base lane's, one after the other. Naming
- * this factory for the partner makes media3 build a fresh player for each lane, so the base lane's first frame is
- * timed against its own item and never against the partner's trim. Every call hands back the same factory, and no
- * caller may change a setting on it.
+ * A readback that mixes pictures reads each one's frame and then the base clip's, one after the other. Naming a
+ * factory per picture makes media3 build a fresh player for each, so no picture's first frame is timed against the
+ * item read before it. Every call for one [index] hands back the same factory, and no caller may change a setting on
+ * it.
  *
  * @param context Any context of the app the reader runs in.
+ * @param index Where the picture sits in [Media3Readback.mixedIn].
  */
 @InternalFilmstripApi
-public fun partnerReadbackSourceFactory(context: Context): MediaSource.Factory = ReadbackSources.partnerFor(context)
+public fun mixedInReadbackSourceFactory(
+  context: Context,
+  index: Int,
+): MediaSource.Factory = ReadbackSources.mixedInFor(context, index)
 
 private object ReadbackSources {
   private var factory: MediaSource.Factory? = null
+
+  private val mixedIn = mutableListOf<MediaSource.Factory>()
 
   @Synchronized
   fun factoryFor(context: Context): MediaSource.Factory =
     factory ?: ChosenTrackMediaSourceFactory(context).also { factory = it }
 
-  private var partner: MediaSource.Factory? = null
-
   @Synchronized
-  fun partnerFor(context: Context): MediaSource.Factory =
-    partner ?: ChosenTrackMediaSourceFactory(context).also { partner = it }
+  fun mixedInFor(
+    context: Context,
+    index: Int,
+  ): MediaSource.Factory {
+    while (mixedIn.size <= index) mixedIn += ChosenTrackMediaSourceFactory(context)
+    return mixedIn[index]
+  }
 }
 
 internal fun playerFactory(

@@ -222,8 +222,9 @@ public class SampleAppState(
     label: String,
     looping: Boolean = false,
     preset: SamplePreset? = null,
+    kind: TrackKind = TrackKind.AudioBed,
   ) {
-    val track = sequence.addTrack(label)
+    val track = sequence.addTrack(label, kind)
     track.looping = looping
     addToTrack(track, source, label, preset)
   }
@@ -241,6 +242,14 @@ public class SampleAppState(
 
   fun addMusic(preset: SamplePreset) {
     loadPreset(preset) { source -> addTrack(source, preset.name, looping = true, preset = preset) }
+  }
+
+  fun moveTrack(
+    id: TrackId,
+    by: Int,
+  ) {
+    sequence.moveTrack(id, sequence.tracks.indexOfFirst { it.id == id } + by)
+    onEditChanged()
   }
 
   fun removeTrack(id: TrackId) {

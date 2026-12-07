@@ -3,44 +3,35 @@ package dev.jordond.filmstrip.media3.internal.route
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.VideoCompositorSettings
-import androidx.media3.transformer.Composition
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
-import dev.jordond.filmstrip.codec.AudioCodec
-import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.edit.AudioSpec
-import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.export.Container
-import dev.jordond.filmstrip.export.ExportPath
-import dev.jordond.filmstrip.export.OutputFormat
-import dev.jordond.filmstrip.geometry.Fill
-import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.media.ColorSpace
-import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
-import dev.jordond.filmstrip.media.MediaInfo
-import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.VideoTrackInfo
-import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.media3.internal.UnwrappedEffects
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.compositionVideoEffects
 import dev.jordond.filmstrip.media3.internal.isGap
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.EASING
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.FIRST
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.HEIGHT
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.RATE
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.SECOND_ALONE
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.THIRD
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.WIDTH
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.clip
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.clips
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.edge
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.extentFrom
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.layerTrack
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.lowered
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.middle
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.planOf
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.quarters
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.settingsOf
 import dev.jordond.filmstrip.media3.internal.toMedia3
-import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.transform.internal.dissolvedCode
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
-import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.slideOffsetPx
 import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import dev.jordond.filmstrip.transform.internal.wipeEdgePx
@@ -56,8 +47,6 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalFilmstripApi::class)
 class LaneCompositorSettingsTest {
@@ -72,12 +61,12 @@ class LaneCompositorSettingsTest {
   fun `a dissolve reads the shared progress with the incoming clip on the upper lane`() {
     val settings = settingsOf(TransitionKind.Dissolve)
     val window = settings.windows[1]
-    window.incomingLane shouldBe UPPER_LANE
+    window.incomingLane shouldBe FIRST_LANE
 
     window.quarters().forEach { slot ->
       val draw = settings.drawAt(slot, WIDTH, HEIGHT)
       draw.mode shouldBe LaneDrawMode.Dissolve
-      draw.incomingLane shouldBe UPPER_LANE
+      draw.incomingLane shouldBe FIRST_LANE
       draw.progress shouldBe transitionProgressAt(slot, window.slots, EASING)
     }
   }
@@ -86,11 +75,11 @@ class LaneCompositorSettingsTest {
   fun `a dissolve reads the shared progress with the incoming clip on the lower lane`() {
     val settings = settingsOf(TransitionKind.Dissolve)
     val window = settings.windows[0]
-    window.incomingLane shouldBe LOWER_LANE
+    window.incomingLane shouldBe SECOND_LANE
 
     window.quarters().forEach { slot ->
       val draw = settings.drawAt(slot, WIDTH, HEIGHT)
-      draw.incomingLane shouldBe LOWER_LANE
+      draw.incomingLane shouldBe SECOND_LANE
       draw.progress shouldBe transitionProgressAt(slot, window.slots, EASING)
     }
   }
@@ -112,9 +101,9 @@ class LaneCompositorSettingsTest {
   fun `outside a window the lane holding the only clip shows`() {
     val settings = settingsOf(TransitionKind.Dissolve)
 
-    settings.drawAt(FIRST.first, WIDTH, HEIGHT) shouldBe LaneDraw(LaneDrawMode.Show, shownLane = UPPER_LANE)
-    settings.drawAt(SECOND_ALONE, WIDTH, HEIGHT) shouldBe LaneDraw(LaneDrawMode.Show, shownLane = LOWER_LANE)
-    settings.drawAt(THIRD.last, WIDTH, HEIGHT) shouldBe LaneDraw(LaneDrawMode.Show, shownLane = UPPER_LANE)
+    settings.drawAt(FIRST.first, WIDTH, HEIGHT) shouldBe LaneDraw(LaneDrawMode.Show, shownLane = FIRST_LANE)
+    settings.drawAt(SECOND_ALONE, WIDTH, HEIGHT) shouldBe LaneDraw(LaneDrawMode.Show, shownLane = SECOND_LANE)
+    settings.drawAt(THIRD.last, WIDTH, HEIGHT) shouldBe LaneDraw(LaneDrawMode.Show, shownLane = FIRST_LANE)
   }
 
   @Test
@@ -172,13 +161,30 @@ class LaneCompositorSettingsTest {
   }
 
   @Test
+  fun `a plan with one picture on one lane draws one picture`() {
+    planOf(listOf(clip(FIRST, lane = 0))).drawsTwoPictures shouldBe false
+  }
+
+  @Test
+  fun `a plan mixing two clips draws two pictures`() {
+    planOf(clips(TransitionKind.Dissolve)).drawsTwoPictures shouldBe true
+  }
+
+  @Test
+  fun `a plan with a layer draws two pictures at every opacity`() {
+    listOf(1f, 0.5f, 0f).forEach { opacity ->
+      planOf(listOf(clip(FIRST, lane = 0)), layers = listOf(layerTrack(opacity))).drawsTwoPictures shouldBe true
+    }
+  }
+
+  @Test
   fun `the frame processor route lays one video sequence per lane over the whole track`() {
     val composition = lowered(Media3Route.TwoInput, TransitionKind.Dissolve)
     val video = composition.sequences.filter { C.TRACK_TYPE_VIDEO in it.trackTypes }
 
     video shouldHaveSize 2
-    video[UPPER_LANE].editedMediaItems.map { it.isGap } shouldBe listOf(false, true, false)
-    video[LOWER_LANE].editedMediaItems.map { it.isGap } shouldBe listOf(true, false, true)
+    video[FIRST_LANE].editedMediaItems.map { it.isGap } shouldBe listOf(false, true, false)
+    video[SECOND_LANE].editedMediaItems.map { it.isGap } shouldBe listOf(true, false, true)
     video.forEach { sequence ->
       sequence.editedMediaItems.sumOf { it.durationUs } shouldBe
         outputSlotTime(THIRD.last + 1, RATE).inWholeMicroseconds
@@ -215,15 +221,15 @@ class LaneCompositorSettingsTest {
 
     window.quarters().forEach { slot ->
       val readback = preview.readbackAt(outputSlotTime(slot, RATE), revision = 1).shouldNotBeNull()
-      val partner = readback.partner.shouldNotBeNull()
+      val partner = readback.mixedIn.single()
 
       withClue("slot $slot") {
-        readback.span.lane shouldBe UPPER_LANE
-        partner.span.lane shouldBe LOWER_LANE
+        readback.span.lane shouldBe FIRST_LANE
+        partner.span.lane shouldBe SECOND_LANE
         readback.effects.count { it is LaneMix } shouldBe 1
         partner.effects.count { it is LaneCapture } shouldBe 1
         partner.effects.none { it is LaneMix } shouldBe true
-        partner.partner shouldBe null
+        partner.mixedIn shouldBe emptyList()
       }
     }
   }
@@ -235,141 +241,10 @@ class LaneCompositorSettingsTest {
     val first = preview.readbackAt(outputSlotTime(FIRST.first, RATE), revision = 1).shouldNotBeNull()
     val second = preview.readbackAt(outputSlotTime(SECOND_ALONE, RATE), revision = 1).shouldNotBeNull()
 
-    first.span.lane shouldBe UPPER_LANE
-    first.partner shouldBe null
-    second.span.lane shouldBe LOWER_LANE
-    second.partner shouldBe null
+    first.span.lane shouldBe FIRST_LANE
+    first.mixedIn shouldBe emptyList()
+    second.span.lane shouldBe SECOND_LANE
+    second.mixedIn shouldBe emptyList()
     (first.effects + second.effects).none { it is LaneMix || it is LaneCapture } shouldBe true
-  }
-
-  private fun LaneWindow.quarters(): List<Long> {
-    val count = slots.last - slots.first + 1
-    return listOf(count / 4, count / 2, count * 3 / 4).map { slots.first + it - 1 }
-  }
-
-  private fun LaneWindow.middle(): Long = slots.first + (slots.last - slots.first + 1) / 2 - 1
-
-  private fun extentFrom(from: TransitionEdge): Int =
-    if (from == TransitionEdge.Top || from == TransitionEdge.Bottom) HEIGHT else WIDTH
-
-  private fun lowered(
-    route: Media3Route,
-    kind: TransitionKind,
-  ): Composition =
-    planOf(clips(kind)).toMedia3(
-      UnwrappedEffects,
-      Media3ClipReads.None,
-      ownsAudioSpeed = true,
-      exactLengths = true,
-      route = route,
-    )
-
-  private fun settingsOf(
-    kind: TransitionKind,
-    transfer: HdrTransfer? = null,
-  ): LaneCompositorSettings = planOf(clips(kind), transfer).laneCompositorSettings().shouldNotBeNull()
-
-  private fun clips(kind: TransitionKind): List<ResolvedClip> =
-    listOf(
-      clip(FIRST, lane = 0),
-      clip(SECOND, lane = 1, transitionIn = edge(kind, SECOND.first..FIRST.last, 0)),
-      clip(THIRD, lane = 0, transitionIn = edge(kind, THIRD.first..SECOND.last, 1)),
-    )
-
-  private fun edge(
-    kind: TransitionKind,
-    slots: LongRange,
-    partner: Int,
-  ) = ResolvedTransition(
-    kind = kind,
-    window = TimeRange.of(outputSlotTime(slots.first, RATE), outputSlotTime(slots.last + 1, RATE)),
-    slots = slots,
-    easing = EASING,
-    partner = TransitionPartner.Clip(partner),
-  )
-
-  private fun clip(
-    slots: LongRange,
-    lane: Int,
-    transitionIn: ResolvedTransition? = null,
-  ): ResolvedClip {
-    val span = TimeRange.of(outputSlotTime(slots.first, RATE), outputSlotTime(slots.last + 1, RATE))
-    outputSlotsOf(span, RATE) shouldBe slots
-    val length = checkNotNull(span.duration)
-    return ResolvedClip(
-      source = MediaSource.ofPath("clip.mp4"),
-      info =
-        MediaInfo(
-          duration = length,
-          video =
-            VideoTrackInfo(
-              codedSize = Size(WIDTH, HEIGHT),
-              displaySize = Size(WIDTH, HEIGHT),
-              rotationDegrees = 0,
-              pixelAspectRatio = 1f,
-              frameRate = RATE,
-              codec = trackCodecOf("avc1"),
-              bitDepth = 8,
-              colorSpace = ColorSpace.Bt709,
-              hdrTransfer = null,
-              bitrate = null,
-              hasAlpha = false,
-            ),
-          audioTracks = emptyList(),
-          isExportable = true,
-        ),
-      start = Duration.ZERO,
-      end = length,
-      effects = emptyList(),
-      gain = ResolvedGain.constant(1f, Duration.ZERO, length),
-      startsAtKeyFrame = false,
-      span = span,
-      sourceIndex = 0,
-      lane = lane,
-      transitionIn = transitionIn,
-    )
-  }
-
-  private fun planOf(
-    clips: List<ResolvedClip>,
-    transfer: HdrTransfer? = null,
-  ): ResolvedComposition =
-    ResolvedComposition(
-      tracks =
-        listOf(
-          ResolvedTrack(content = TrackContent.Video, looping = false, start = Duration.ZERO, clips = clips),
-        ),
-      compositionEffects = emptyList(),
-      output =
-        OutputFormat(
-          size = Size(WIDTH, HEIGHT),
-          videoCodec = VideoCodec.H264,
-          audioCodec = AudioCodec.None,
-          bitrate = null,
-          frameRate = RATE,
-          audioFormat = null,
-          keyFrameSpacing = null,
-          audioBitrate = null,
-          container = Container.Mp4,
-        ),
-      layoutSize = Size(WIDTH, HEIGHT),
-      fill = Fill.Black,
-      duration = clips.maxOf { checkNotNull(it.span.endExclusive) },
-      hdr = ResolvedHdr.Keep,
-      hdrTransfer = transfer,
-      audio = AudioSpec.Keep,
-      adjustments = emptyList(),
-      path = ExportPath.Transcode,
-    )
-
-  private companion object {
-    const val WIDTH = 320
-    const val HEIGHT = 180
-    val RATE = FrameRate.of(30)
-    val EASING = Easing.EaseInOut
-    val FIRST = 0L..29L
-    val SECOND = 18L..47L
-    val THIRD = 36L..65L
-    const val SECOND_ALONE = 32L
   }
 }

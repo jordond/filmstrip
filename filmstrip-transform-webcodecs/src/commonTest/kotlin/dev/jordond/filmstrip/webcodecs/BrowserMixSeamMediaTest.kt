@@ -137,6 +137,7 @@ class BrowserMixSeamMediaTest : BrowserMixCase() {
             lane = 0,
           ),
         ),
+      layer = null,
     )
 
   private fun assertUnbroken(samples: Float32Array) {

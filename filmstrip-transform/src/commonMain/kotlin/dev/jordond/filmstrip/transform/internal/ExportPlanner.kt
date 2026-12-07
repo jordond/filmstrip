@@ -36,6 +36,7 @@ import dev.jordond.filmstrip.transform.internal.negotiation.AudioEffectLowering
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.negotiation.Framing
 import dev.jordond.filmstrip.transform.internal.negotiation.Grade
+import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.NO_AUDIO_TO_WRITE
 import dev.jordond.filmstrip.transform.internal.negotiation.Phase
 import dev.jordond.filmstrip.transform.internal.negotiation.StageLowering
@@ -51,6 +52,7 @@ import dev.jordond.filmstrip.transform.internal.negotiation.gradeOf
 import dev.jordond.filmstrip.transform.internal.negotiation.hasAudibleAudio
 import dev.jordond.filmstrip.transform.internal.negotiation.invalid
 import dev.jordond.filmstrip.transform.internal.negotiation.laidWindowOf
+import dev.jordond.filmstrip.transform.internal.negotiation.layerAsksOf
 import dev.jordond.filmstrip.transform.internal.negotiation.orElse
 import dev.jordond.filmstrip.transform.internal.negotiation.outputFormatOf
 import dev.jordond.filmstrip.transform.internal.negotiation.resolveAudioCodec
@@ -87,8 +89,8 @@ public val DEFAULT_HDR_LADDER: List<VideoCodec> = listOf(VideoCodec.Hevc)
  * an export that keeps HDR, [noteOf] is what to tell a caller about an effect this engine only
  * approximates, `supportsCopy` says whether it can copy a stream across without an encoder at
  * all, `muxerAccepts` says whether the muxer will take a source's streams without re-encoding them,
- * `transitionLimit` answers why it cannot draw a transition, `copyLimit` names the blocker a limit of the
- * engine's own puts on copying a source, [canToneMap]
+ * `transitionLimit` answers why it cannot draw a transition, `layerLimit` why it cannot draw a layer, `copyLimit`
+ * names the blocker a limit of the engine's own puts on copying a source, [canToneMap]
  * says whether it can bring an HDR grade down to SDR, and [containers] says which files it writes and which one it
  * picks when the spec asks for none.
  */
@@ -103,6 +105,7 @@ public class ExportPlanner(
   supportsCopy: Boolean,
   muxerAccepts: (MediaInfo) -> Boolean,
   private val transitionLimit: (TransitionAsk) -> String?,
+  private val layerLimit: (LayerAsk) -> String?,
   private val noteOf: (EffectId) -> String? = { null },
   private val canToneMap: Boolean = true,
   private val toneMapLimit: (List<MediaSource>) -> String? = { null },
@@ -298,6 +301,9 @@ public class ExportPlanner(
       transitionLimit(placed.ask)?.let {
         return refused(invalid(CompositionProblem.TransitionUnsupported, it, placed.trackIndex, placed.clipIndex))
       }
+    }
+    layerAsksOf(edit, ask.infos, streams.keepVideo, grade.hdrTransfer).forEach { placed ->
+      layerLimit(placed.ask)?.let { return refused(invalid(CompositionProblem.BackendLimit, it, placed.trackIndex)) }
     }
 
     val rest =

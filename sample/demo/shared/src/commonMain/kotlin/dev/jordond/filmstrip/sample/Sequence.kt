@@ -299,7 +299,20 @@ public class Sequence {
     return clip
   }
 
-  fun addTrack(label: String): TrackEdit = TrackEdit(TrackId(nextTrackId++), label).also { extras += it }
+  fun addTrack(
+    label: String,
+    kind: TrackKind = TrackKind.AudioBed,
+  ): TrackEdit = TrackEdit(TrackId(nextTrackId++), label, kind).also { extras += it }
+
+  fun moveTrack(
+    id: TrackId,
+    to: Int,
+  ) {
+    val index = extras.indexOfFirst { it.id == id }
+    if (index < 0) return
+    val target = to.coerceIn(0, extras.lastIndex)
+    if (target != index) extras.add(target, extras.removeAt(index))
+  }
 
   fun addTo(
     track: TrackEdit,

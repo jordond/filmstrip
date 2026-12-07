@@ -101,7 +101,12 @@ how a music bed works.
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="music-bed" />
 
 Levels multiply down the scopes, composition then track then clip, and a fade multiplies whatever level it's on.
-A track that carries video is refused at plan time unless it's the primary one.
+
+A track that carries video is a layer. It draws over the primary track, inside the rect its `placement` gives and at
+its opacity, and tracks paint in the order they're listed. [Layers](/guides/layers/) covers the rect, the order and
+what each backend draws.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="layer-pip" />
 
 ## Composition audio
 

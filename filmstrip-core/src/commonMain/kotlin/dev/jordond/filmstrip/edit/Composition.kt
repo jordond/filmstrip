@@ -20,8 +20,11 @@ import kotlin.time.Duration
  * Clips live on [Track]s, which play at the same time as each other rather than one after another.
  * Most edits have a single track and never name one. [clips] reads it and the composition builder fills it.
  *
- * @property tracks The layers to render, the first of which is the primary one.
- * @property effects Effects applied to the composited output, after every track's own effects.
+ * @property tracks The tracks to render, painted in list order. The first is the primary one at the bottom, and each
+ * later track that carries a picture is a layer drawn over the ones before it.
+ * @property effects Effects applied after every track's own effects. Geometry shapes the primary track and the output
+ * frame and never reaches a layer. Colour and other effects that run under [fill] run on the primary and on each layer
+ * alone before the layers are mixed, and effects that run over the fill run on the finished picture.
  * @property audio What to do with the composition's audio once every track has been mixed.
  * @property fill What fills the frame where no clip's pixels land.
  * @property audioEffects Audio effects run on the finished mix, after every level, in the order given.
@@ -107,12 +110,13 @@ public class Composition(
 }
 
 /**
- * One layer of a composition: clips laid end to end, playing alongside the other tracks.
+ * One run of clips laid end to end, playing alongside the other tracks.
  *
- * Tracks run at the same time. The first track is the primary one, which sets the output frame unless
- * [Composition.frame] says otherwise, and is the only one that may carry video. Every later track is an audio-only
- * bed, like music or a voice over, and its audio is mixed with the rest. A later track that carries video is refused
- * at plan time.
+ * Tracks run at the same time and paint in list order. The first track is the primary one at the bottom, which sets
+ * the output frame unless [Composition.frame] says otherwise and takes no [placement]. A later track whose clips have
+ * a picture is a layer drawn over the tracks before it, into its [placement] or over the whole frame without one. It
+ * shows only while one of its clips with a picture plays and never holds a frame past its end. A later track of
+ * audio-only sources, like music or a voice over, is a bed. Every track's audio is mixed with the rest.
  *
  * Track effects apply to every clip on the track, which is the cheap way to grade a run of clips at
  * once. They are lowered onto each clip individually, so an effect whose result depends on where a
@@ -135,6 +139,8 @@ public class Composition(
  * [looping] track is where the composition ends. Zero or longer.
  * @property audioEffects Audio effects run on every clip of this track, after each clip's own and before its level,
  * in the order given.
+ * @property placement Where a layer draws and at what opacity, or null to cover the whole frame. A placement on the
+ * primary track is refused at plan time.
  * @throws IllegalArgumentException when [start], [fadeIn] or [fadeOut] is negative.
  */
 @Immutable
@@ -149,6 +155,7 @@ public class Track(
   public val fadeIn: Duration = Duration.ZERO,
   public val fadeOut: Duration = Duration.ZERO,
   public val audioEffects: List<AudioEffectSpec> = emptyList(),
+  public val placement: LayerPlacement? = null,
 ) {
   init {
     require(start >= Duration.ZERO) { "A track starts at zero or later, got $start." }
@@ -236,6 +243,11 @@ public class Track(
    */
   public fun withAudioEffects(audioEffects: List<AudioEffectSpec>): Track = copy(audioEffects = audioEffects)
 
+  /**
+   * A copy drawn at a different placement, or over the whole frame for null.
+   */
+  public fun withPlacement(placement: LayerPlacement?): Track = copy(placement = placement)
+
   private fun copy(
     clips: List<Clip> = this.clips,
     content: TrackContent = this.content,
@@ -246,15 +258,16 @@ public class Track(
     fadeIn: Duration = this.fadeIn,
     fadeOut: Duration = this.fadeOut,
     audioEffects: List<AudioEffectSpec> = this.audioEffects,
-  ): Track = Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects)
+    placement: LayerPlacement? = this.placement,
+  ): Track = Track(clips, content, effects, audio, start, looping, fadeIn, fadeOut, audioEffects, placement)
 }
 
 /**
  * Which media streams a track contributes to the output.
  *
- * A music bed is [Audio], and anything read straight from a camera roll is [AudioAndVideo]. Only the primary track
- * may carry video, so a later track set to [Video] or [AudioAndVideo] is refused at plan time. Selecting one here
- * drops the other before mixing, rather than muting it.
+ * A music bed is [Audio], and anything read straight from a camera roll is [AudioAndVideo]. A later track whose
+ * content has video and whose clips have a picture is a layer, so a layer that should add no sound says [Video].
+ * Selecting one here drops the other before mixing, rather than muting it.
  */
 public enum class TrackContent {
   /**

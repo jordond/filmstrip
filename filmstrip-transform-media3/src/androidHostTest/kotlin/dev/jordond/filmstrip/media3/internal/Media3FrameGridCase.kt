@@ -149,7 +149,10 @@ abstract class Media3FrameGridCase {
     path: ExportPath = ExportPath.Transcode,
   ): ResolvedComposition =
     ResolvedComposition(
-      tracks = listOf(ResolvedTrack(content = content, looping = false, start = trackStart, clips = clips)),
+      tracks =
+        listOf(
+          ResolvedTrack(content = content, looping = false, start = trackStart, clips = clips, layer = null),
+        ),
       compositionEffects = emptyList(),
       output =
         OutputFormat(

@@ -9,14 +9,12 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.internal.period
-import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.ClipPace
 import dev.jordond.filmstrip.media3.internal.CompositionClock
 import dev.jordond.filmstrip.media3.internal.EffectWrapper
 import dev.jordond.filmstrip.media3.internal.LiveSlot
 import dev.jordond.filmstrip.media3.internal.SlotPace
 import dev.jordond.filmstrip.media3.internal.SlotPin
-import dev.jordond.filmstrip.media3.internal.SlotRestamp
 import dev.jordond.filmstrip.media3.internal.SlotSwap
 import dev.jordond.filmstrip.media3.internal.UNIT_SPEED_STEPS
 import dev.jordond.filmstrip.media3.internal.UnwrappedEffects
@@ -26,21 +24,22 @@ import dev.jordond.filmstrip.media3.internal.isGap
 import dev.jordond.filmstrip.media3.internal.kernelProcessors
 import dev.jordond.filmstrip.media3.internal.liveGainProcessors
 import dev.jordond.filmstrip.media3.internal.liveSlotFor
-import dev.jordond.filmstrip.media3.internal.route.LOWER_LANE
+import dev.jordond.filmstrip.media3.internal.route.FIRST_LANE
 import dev.jordond.filmstrip.media3.internal.route.LaneCapture
 import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
 import dev.jordond.filmstrip.media3.internal.route.LaneDrawMode
 import dev.jordond.filmstrip.media3.internal.route.LaneMix
 import dev.jordond.filmstrip.media3.internal.route.LanePicture
+import dev.jordond.filmstrip.media3.internal.route.LayerMix
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
-import dev.jordond.filmstrip.media3.internal.route.UPPER_LANE
+import dev.jordond.filmstrip.media3.internal.route.SECOND_LANE
+import dev.jordond.filmstrip.media3.internal.route.drawsAt
 import dev.jordond.filmstrip.media3.internal.toMedia3
 import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Where one clip sits on the composition's timeline, and what its own chain draws.
@@ -58,7 +57,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * @property shown Each frame the item writes, as how far into the span it is written paired with where it sits in the
  * item, in order. Empty when the item runs its own frames at its speed.
  * @property speed The speed steps the item plays through this span at, counted from where the item opens.
- * @property lane The video sequence the clip is laid on, 0 unless a transition puts it on the second.
+ * @property lane The video sequence the clip is laid on: the primary track's lanes first, 0 unless a transition puts
+ * it on the second, then each layer's in paint order.
  */
 @InternalFilmstripApi
 public class Media3Span(
@@ -237,9 +237,10 @@ public class Media3Preview internal constructor(
    * A position inside a gap is handed the transparent still the export lays there, under the
    * composition's chain, so it draws the fill with the composition's effects and overlays over it.
    *
-   * A position inside a transition between two clips is handed the clip on the first lane with the other as its
-   * [Media3Readback.partner]. The partner is drawn through its own chain first, and the clip's chain mixes it in the
-   * way the compositor does before the composition's chain runs.
+   * A position inside a transition between two clips is handed the clip on the first lane with the other first in
+   * its [Media3Readback.mixedIn]. A layer drawn at the position follows there, in paint order. Each is drawn through
+   * its own chain first, and the clip's chain mixes them in the way the compositor does before the composition's chain
+   * runs.
    *
    * @param positions The composition times to draw.
    * @param revision What this edit's frames are decided by, from `effectsRevision`.
@@ -288,29 +289,53 @@ public class Media3Preview internal constructor(
       }
 
     val rate = resolved.output.frameRate
+    val first = lanes?.sequenceOf(0, FIRST_LANE) ?: FIRST_LANE
+    val second = lanes?.sequenceOf(0, SECOND_LANE)
+    val primarySpans = if (lanes == null) stamped else stamped.filter { it.lane == first || it.lane == second }
     return positions.map { position ->
       val slot = outputSlotOf(position, rate)
       val draw = lanes?.drawAt(slot, 1, 1)
 
-      fun onLane(lane: Int): Media3Span? = stamped.firstOrNull { it.lane == lane && it.covers(position) }
-      val upper = onLane(UPPER_LANE)
-      val lower = onLane(LOWER_LANE)
+      fun onSequence(sequence: Int?): Media3Span? = stamped.firstOrNull { it.lane == sequence && it.covers(position) }
+      val upper = onSequence(first)
+      val lower = onSequence(second)
+      val layers =
+        lanes?.layers?.drawsAt(slot).orEmpty().mapNotNull { layer ->
+          onSequence(layer.sequence)?.let { span ->
+            val picture = LanePicture()
+            Media3Readback(
+              span,
+              span.readbackChain(listOf(LaneCapture(picture)), span.restampOf(position, rate)),
+              emptyList(),
+            ) to LayerMix(picture, layer)
+          }
+        }
+      val layerMixes = layers.map { it.second }
       if (lanes != null && draw?.mode != LaneDrawMode.Show && upper != null && lower != null) {
         val picture = LanePicture()
         val partner =
           Media3Readback(
             lower,
             lower.readbackChain(listOf(LaneCapture(picture)), lower.restampOf(position, rate)),
-            null,
+            emptyList(),
           )
-        val mixed = listOf(LaneMix(picture, lanes, slot)) + compositionEffects
-        Media3Readback(upper, upper.readbackChain(mixed, upper.restampOf(position, rate)), partner)
+        val mixed = listOf(LaneMix(picture, lanes, slot)) + layerMixes + compositionEffects
+        Media3Readback(
+          upper,
+          upper.readbackChain(mixed, upper.restampOf(position, rate)),
+          listOf(partner) + layers.map { it.first },
+        )
       } else {
         val span =
-          (if (draw?.shownLane == LOWER_LANE) lower else upper)
-            ?: stamped.firstOrNull { it.covers(position) }
-            ?: stamped.last()
-        Media3Readback(span, span.readbackChain(compositionEffects, span.restampOf(position, rate)), null)
+          (if (draw?.shownLane == SECOND_LANE) lower else upper)
+            ?: stamped.firstOrNull { it.lane == first && it.covers(position) }
+            ?: primarySpans.firstOrNull { it.covers(position) }
+            ?: primarySpans.last()
+        Media3Readback(
+          span,
+          span.readbackChain(layerMixes + compositionEffects, span.restampOf(position, rate)),
+          layers.map { it.first },
+        )
       }
     }
   }
@@ -321,7 +346,8 @@ public class Media3Preview internal constructor(
    * The plan is lowered again and matched position for position against the standing chain. A
    * color or geometry matrix is re-read by media3 on every draw, so those positions take the new
    * value. Anything else, an overlay or a fill pass, is fixed for the life of the graph and only
-   * matches an identical re-lowering. A stream's audio effects are swapped in at the next block it plays,
+   * matches an identical re-lowering. A layer's opacity is read by the compositor on every frame, so it swaps
+   * too while the layer keeps its rect and slots. A stream's audio effects are swapped in at the next block it plays,
    * and so is a clip's level, its fades with it.
    *
    * @param bounds The samples [next]'s clips decode, which frames read from here on are laid by.
@@ -355,6 +381,10 @@ public class Media3Preview internal constructor(
 
     if (incoming.size != slots.size) return false
     val swaps = slots.indices.map { slots[it].swapTo(incoming[it]) ?: return false }
+    val standingLanes = composition.videoCompositorSettings as? LaneCompositorSettings
+    val layerSwap =
+      standingLanes?.let { it.layerSwapTo(lowered.videoCompositorSettings as? LaneCompositorSettings) ?: return false }
+    if (standingLanes == null && lowered.videoCompositorSettings is LaneCompositorSettings) return false
     val kernels = composition.kernelProcessors()
     val incomingKernels = lowered.kernelProcessors()
     if (kernels.keys != incomingKernels.keys) return false
@@ -363,64 +393,13 @@ public class Media3Preview internal constructor(
     val incomingGains = lowered.liveGainProcessors()
     if (gains.keys != incomingGains.keys) return false
     swaps.forEach(SlotSwap::install)
+    layerSwap?.invoke()
     kernels.forEach { (stream, standing) -> standing.swap(incomingKernels.getValue(stream).effects) }
     gains.forEach { (stream, standing) -> standing.swap(incomingGains.getValue(stream).gain) }
     resolved = next
     this.bounds = bounds
     return true
   }
-}
-
-/**
- * One clip and the whole chain a frame reader runs over it.
- *
- * @property span Where the clip sits on the composition's timeline.
- * @property effects The clip's own chain and the composition's, in the order a frame goes through
- *   them, on the composition's clock.
- * @property partner The clip on the other lane inside a transition, which a reader draws first, through its own chain
- * alone, for [effects] to mix in. Null outside a transition.
- */
-@InternalFilmstripApi
-public class Media3Readback(
-  public val span: Media3Span,
-  public val effects: List<Effect>,
-  public val partner: Media3Readback?,
-) {
-  /**
-   * The composition time a frame a reader answers with at [framePositionMs] into the item is drawn at.
-   *
-   * A reader floors its answer to the millisecond, and a slowed clip stretches each millisecond over many of the
-   * composition's. So a frame the span shows is taken at its own position, which sits in the millisecond answered, and
-   * drawn where the span writes it. Only a frame the span never shows, which a seek to the nearest sync sample can land
-   * on, is taken at the millisecond.
-   */
-  public fun compositionTimeOf(framePositionMs: Long): Duration {
-    val reported = framePositionMs.milliseconds
-    val found = span.shown.binarySearch { (_, position) -> position.compareTo(reported) }
-    val first = span.shown.getOrNull(if (found >= 0) found else -found - 1)?.second
-    val shown = first?.takeIf { it < reported + 1.milliseconds }
-    return span.clock.compositionTimeOf(shown ?: reported)
-  }
-}
-
-private fun Media3Span.readbackChain(
-  compositionEffects: List<Effect>,
-  slot: SlotRestamp?,
-): List<Effect> {
-  val chain = effects + compositionEffects
-  if (still) return chain
-  val onSlot = slot?.let { listOf(it) + chain + it.inverse } ?: chain
-  return listOf(clock) + onSlot + clock.itemClock
-}
-
-private fun Media3Span.restampOf(
-  position: Duration,
-  frameRate: FrameRate,
-): SlotRestamp? {
-  if (still || shown.isEmpty()) return null
-  val written = clock.compositionTimeOf(positionIn(position)).inWholeMicroseconds
-  val slot = outputSlotTime(outputSlotOf(position, frameRate), frameRate).inWholeMicroseconds
-  return SlotRestamp(written, slot).takeIf { written != slot }
 }
 
 /**

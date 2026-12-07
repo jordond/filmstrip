@@ -25,6 +25,7 @@ internal class ShownFrames(
       clip: ResolvedClip,
       bounds: FrameBounds,
       frameRate: FrameRate,
+      held: LongRange = LongRange.EMPTY,
     ): ShownFrames? {
       val slots = outputSlotsOf(clip.span, frameRate)
       if (slots.isEmpty()) return null
@@ -36,6 +37,7 @@ internal class ShownFrames(
         slotsShowing.getOrPut(checkNotNull(nearestSourceFrame(samples, time))) { mutableListOf() } += slot
       }
       val indices = slotsShowing.keys.toList()
+      slotsShowing.getValue(indices.last()) += held
       val opens = samples[indices.first()]
       val writtenFrom = outputSlotTime(slots.first, frameRate)
 
@@ -66,7 +68,9 @@ internal class ShownFrames(
         closes = samples.getOrNull(last + 1) ?: bounds.end,
         inputsUs = inputs,
         outputsUs = outputs,
-        lengthUs = (outputSlotTime(slots.last + 1, frameRate) - writtenFrom).inWholeMicroseconds,
+        lengthUs =
+          (outputSlotTime(if (held.isEmpty()) slots.last + 1 else held.last + 1, frameRate) - writtenFrom)
+            .inWholeMicroseconds,
         shown = shown,
         repeatsUs = repeats,
       )

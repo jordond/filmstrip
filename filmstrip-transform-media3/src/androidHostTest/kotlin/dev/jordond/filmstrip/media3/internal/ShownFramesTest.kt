@@ -90,6 +90,23 @@ class ShownFramesTest {
   }
 
   @Test
+  fun `a held tail repeats the last shown sample on every held slot and runs to its end`() {
+    val rate = FrameRate.of(30)
+    val (plain, clip, samples) = framesOf(sourceRate = 30, rate = rate, speed = 1.0)
+    val slots = outputSlotsOf(clip.span, rate)
+    val held = (slots.last + 1)..(slots.last + HELD_SLOTS)
+    val bounds = FrameBounds(samples, samples.last() + (MICROS_PER_SECOND / 30).microseconds)
+    val origin = outputSlotTime(slots.first, rate)
+
+    fun into(slot: Long) = (outputSlotTime(slot, rate) - origin).inWholeMicroseconds
+    val frames = checkNotNull(ShownFrames.of(clip, bounds, rate, held))
+
+    frames.shown shouldBe plain.shown
+    frames.repeatsUs shouldBe mapOf(plain.shown.last().first to held.map(::into))
+    frames.lengthUs shouldBe into(held.last + 1)
+  }
+
+  @Test
   fun `a clip that shows each sample once repeats none`() {
     val frames = framesOf(sourceRate = 30, rate = FrameRate.of(30), speed = 1.0).first
 
@@ -173,6 +190,7 @@ class ShownFramesTest {
     )
 
   private companion object {
+    const val HELD_SLOTS = 12L
     const val SPEED = 2.0
     const val SKIP_EVERY = 2L
     const val SKIPPED = 1L

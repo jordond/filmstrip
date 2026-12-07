@@ -212,7 +212,13 @@ class FillLoweringTest {
         sourceIndex = 0,
         lane = 0,
       )
-    return ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = listOf(clip))
+    return ResolvedTrack(
+      TrackContent.AudioAndVideo,
+      looping = false,
+      start = Duration.ZERO,
+      clips = listOf(clip),
+      layer = null,
+    )
   }
 
   private fun negotiated(

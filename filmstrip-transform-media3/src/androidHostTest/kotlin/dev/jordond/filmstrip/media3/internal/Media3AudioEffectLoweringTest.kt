@@ -200,7 +200,13 @@ class Media3AudioEffectLoweringTest {
     ResolvedComposition(
       tracks =
         clips.map { clip ->
-          ResolvedTrack(content = TrackContent.Audio, looping = false, start = clip.span.start, clips = listOf(clip))
+          ResolvedTrack(
+            content = TrackContent.Audio,
+            looping = false,
+            start = clip.span.start,
+            clips = listOf(clip),
+            layer = null,
+          )
         },
       compositionEffects = emptyList(),
       output =

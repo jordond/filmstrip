@@ -24,9 +24,12 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.earliestReadTime
+import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.geometry.coverScale
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
 import dev.jordond.filmstrip.transform.internal.heldTail
+import dev.jordond.filmstrip.transform.internal.layerWeightOf
+import dev.jordond.filmstrip.transform.internal.negotiation.hasPicture
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -36,6 +39,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.resolve.drawnRect
 import dev.jordond.filmstrip.transform.internal.resolve.effectsOverFill
 import dev.jordond.filmstrip.transform.internal.resolve.effectsUnderFill
+import dev.jordond.filmstrip.transform.internal.resolve.layerSlotsOf
 import dev.jordond.filmstrip.transform.internal.videoSlots
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
 import dev.jordond.filmstrip.webcodecs.internal.interop.muxCodecKey
@@ -69,6 +73,7 @@ internal class BrowserRender(
   val compositionPassesOverOverlays: List<WebGlPass> = emptyList(),
   val copyVideoPackets: Int? = null,
   val mixAudioEffects: List<ResolvedAudioEffect> = emptyList(),
+  val layers: List<RenderedLayer> = emptyList(),
 ) {
   val stepUs: Double = MICROS_PER_SECOND / frameRate.toDouble()
 
@@ -160,8 +165,58 @@ internal fun browserRenderOf(
     compositionPasses = plan.effectsOverFill.beneathOverlays().shaderPasses(),
     compositionPassesOverOverlays = plan.effectsOverFill.overOverlays().shaderPasses(),
     copyVideoPackets = plan.copyPrefix?.count,
+    layers = layersOf(plan, composition, compositionChain),
   )
 }
+
+internal class RenderedLayer(
+  val clips: List<RenderedClip>,
+  val slots: List<LongRange>,
+  val scissor: PixelRect,
+  val weight: Float,
+) {
+  val draws: Boolean get() = weight > 0f
+
+  fun clipAt(slot: Long): RenderedClip? {
+    if (slots.none { slot in it }) return null
+    return clips.firstOrNull { slot >= it.firstSlot && slot < it.firstSlot + it.frames }
+  }
+}
+
+private fun layersOf(
+  plan: ResolvedComposition,
+  composition: Composition,
+  compositionChain: List<ResolvedEffect>,
+): List<RenderedLayer> =
+  plan.tracks.withIndex().mapNotNull { (index, resolved) ->
+    val layer = resolved.layer ?: return@mapNotNull null
+    val frameRate = plan.output.frameRate
+    val slots = resolved.layerSlotsOf(frameRate)
+    val weight = layerWeightOf(layer.opacity)
+    if (slots.isEmpty()) return@mapNotNull null
+    RenderedLayer(
+      clips =
+        resolved.clips
+          .filter { it.source.hasPicture(it.info) }
+          .map { clip ->
+            renderedClip(
+              resolved = clip,
+              track = composition.tracks[index],
+              outputSize = plan.output.size,
+              compositionChain = compositionChain,
+              slots = outputSlotsOf(clip.span, frameRate),
+              heldFrames = 0L,
+              toneMaps = plan.hdr == ResolvedHdr.ToneMap,
+              fill = plan.fill,
+              frameRate = frameRate,
+              layer = true,
+            )
+          },
+      slots = slots,
+      scissor = layer.pixelRectIn(plan.output.size),
+      weight = weight.toFloat(),
+    )
+  }
 
 private fun renderedClip(
   resolved: ResolvedClip,
@@ -173,6 +228,7 @@ private fun renderedClip(
   toneMaps: Boolean,
   fill: Fill,
   frameRate: FrameRate,
+  layer: Boolean = false,
 ): RenderedClip {
   resolved.effects.requireDrawable()
   val raw = track.clips[resolved.sourceIndex]
@@ -181,18 +237,22 @@ private fun renderedClip(
   val cover = coverScale(leaves, outputSize)
   val cuts = listOf(-1) + resolved.canvasEffectIndices
   val onCanvas = resolved.effects.drop(cuts.last() + 1)
-  val chain = onCanvas + compositionChain
+  val framing = if (layer) emptyList() else compositionChain
+  val chain = onCanvas + framing
   val lastOverlay = resolved.effects.indexOfLast { it.effect.overlay != null }
   val overOverlays = resolved.effects.overOverlays()
   val clipOverlays = resolved.effects.mapNotNull { it.effect.overlay }
-  val overlaysInStage = overOverlays.shaderPasses().isNotEmpty()
+  val overlaysInStage = overOverlays.shaderPasses().isNotEmpty() || (layer && clipOverlays.isNotEmpty())
+  val barFill = if (layer) Fill.Black else fill
   val canvases =
     resolved.placement.canvases.mapIndexed { index, canvas ->
-      ClipCanvas.of(resolved.effects.subList(cuts[index] + 1, cuts[index + 1] + 1).textureMatrix(), canvas, fill)
+      val laid =
+        ClipCanvas.of(resolved.effects.subList(cuts[index] + 1, cuts[index + 1] + 1).textureMatrix(), canvas, barFill)
+      if (layer) laid.withClearBars() else laid
     }
   val clipGrade = resolved.effects.colorMatrix()
   val identity = ColorMatrix.Identity.toColumnMajor4x4()
-  val passes = resolved.stagePasses(fill)
+  val passes = resolved.stagePasses(barFill)
   val beneath =
     if (overlaysInStage) {
       resolved.effects
@@ -204,7 +264,7 @@ private fun renderedClip(
     }
   val stageFrame = resolved.stageFrameOn(outputSize)
   val passStage =
-    if (passes.isEmpty()) {
+    if (passes.isEmpty() && !overlaysInStage) {
       null
     } else {
       ClipPassStage(
@@ -233,10 +293,11 @@ private fun renderedClip(
     quadHalfH = drawn.height,
     coverHalfW = leaves.width * cover / outputSize.width,
     coverHalfH = leaves.height * cover / outputSize.height,
-    hasBars = resolved.placement.showsBlurredFill(outputSize) || resolved.info.video?.hasAlpha == true,
-    matrix = if (passStage == null) chain.textureMatrix() else compositionChain.textureMatrix(),
+    hasBars =
+      !layer && (resolved.placement.showsBlurredFill(outputSize) || resolved.info.video?.hasAlpha == true),
+    matrix = if (passStage == null) chain.textureMatrix() else framing.textureMatrix(),
     canvases = if (passStage == null) canvases else emptyList(),
-    overlayMatrix = (resolved.effects.drop(lastOverlay + 1) + compositionChain).textureMatrix(),
+    overlayMatrix = (resolved.effects.drop(lastOverlay + 1) + framing).textureMatrix(),
     colorMatrix = if (passStage == null) clipGrade else identity,
     compositionColorMatrix = compositionChain.colorMatrix(),
     frames = slots.size,
@@ -253,6 +314,8 @@ private fun renderedClip(
     audioTrack = resolved.audioTrack,
     runStart = resolved.runStart,
     readStartUs = resolved.earliestReadTime(frameRate).microseconds(),
+    quadOffsetX = if (layer) drawn.left + drawn.right - 1f else 0f,
+    quadOffsetY = if (layer) 1f - drawn.top - drawn.bottom else 0f,
   )
 }
 

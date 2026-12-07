@@ -173,6 +173,13 @@ internal external interface WebGl2 : JsAny {
     height: Int,
   )
 
+  fun scissor(
+    x: Int,
+    y: Int,
+    width: Int,
+    height: Int,
+  )
+
   fun clearColor(
     red: Float,
     green: Float,

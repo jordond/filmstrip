@@ -179,7 +179,10 @@ class Media3CrossfadeSequencesTest {
     start: Duration,
   ): ResolvedComposition =
     ResolvedComposition(
-      tracks = listOf(ResolvedTrack(content = TrackContent.Audio, looping = false, start = start, clips = clips)),
+      tracks =
+        listOf(
+          ResolvedTrack(content = TrackContent.Audio, looping = false, start = start, clips = clips, layer = null),
+        ),
       compositionEffects = emptyList(),
       output =
         OutputFormat(

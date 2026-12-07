@@ -57,6 +57,7 @@ import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.effectsThatRequireSdr
+import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -89,6 +90,7 @@ internal class FfmpegPlanner(
       supportsCopy = true,
       muxerAccepts = { info -> Mp4Copy.accepts(info) },
       transitionLimit = ::ffmpegTransitionLimit,
+      layerLimit = ::layerLimit,
       canToneMap = canToneMap,
       containers = FFMPEG_CONTAINERS,
     )
@@ -216,6 +218,11 @@ internal class FfmpegPlanner(
         return refusedLowering(toolchainLacks(missingFilter(filter, "a transition")))
       }
     }
+    if (negotiated.tracks.any { it.layer != null }) {
+      LAYER_FILTERS.firstOrNull { !toolchain.hasFilter(it) }?.let { filter ->
+        return refusedLowering(toolchainLacks(missingFilter(filter, "a layer")))
+      }
+    }
     val lowering = { readsLivePlanes: Boolean, liveForm: Invocation?, liveFallback: String? ->
       GraphLowering(
         negotiated = negotiated,
@@ -331,6 +338,8 @@ private val FFMPEG_CONTAINERS =
   )
 
 @OptIn(ExperimentalFilmstripApi::class)
+private val LAYER_FILTERS = listOf("blend", "overlay", "lutyuv")
+
 internal fun ffmpegTransitionLimit(ask: TransitionAsk): String? =
   when (ask.kind) {
     TransitionKind.Dissolve,

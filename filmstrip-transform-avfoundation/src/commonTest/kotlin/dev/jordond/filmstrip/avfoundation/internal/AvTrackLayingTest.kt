@@ -145,8 +145,13 @@ class AvTrackLayingTest {
       val media = mediaTrack(AVMediaTypeVideo)
 
       val placement =
-        ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = listOf(still))
-          .layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
+        ResolvedTrack(
+          TrackContent.AudioAndVideo,
+          looping = false,
+          start = Duration.ZERO,
+          clips = listOf(still),
+          layer = null,
+        ).layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
           .single()
 
       placement.end shouldBe slotTime(1.seconds)
@@ -318,7 +323,13 @@ class AvTrackLayingTest {
     }
 
   private fun overlapped(vararg clips: ResolvedClip): ResolvedTrack =
-    ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips.toList())
+    ResolvedTrack(
+      TrackContent.AudioAndVideo,
+      looping = false,
+      start = Duration.ZERO,
+      clips = clips.toList(),
+      layer = null,
+    )
 
   private fun ResolvedClip.onLane(lane: Int): ResolvedClip =
     ResolvedClip(

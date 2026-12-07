@@ -1,7 +1,7 @@
 package androidx.media3.effect
 
 import android.opengl.GLES20
-import androidx.media3.common.ColorInfo
+import androidx.media3.common.GlObjectsProvider
 import androidx.media3.common.GlTextureInfo
 import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.VideoFrameProcessingException
@@ -9,48 +9,236 @@ import androidx.media3.common.util.GlProgram
 import androidx.media3.common.util.GlUtil
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media3.internal.FRAME_VERTEX_SHADER
+import dev.jordond.filmstrip.media3.internal.route.CODE_DIFFERENCES
 import dev.jordond.filmstrip.media3.internal.route.EIGHT_BIT_CODES
-import dev.jordond.filmstrip.media3.internal.route.LOWER_LANE
+import dev.jordond.filmstrip.media3.internal.route.FIRST_LANE
+import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
 import dev.jordond.filmstrip.media3.internal.route.LaneDraw
 import dev.jordond.filmstrip.media3.internal.route.LaneDrawMode
-import dev.jordond.filmstrip.media3.internal.route.UPPER_LANE
+import dev.jordond.filmstrip.media3.internal.route.LayerDraw
+import dev.jordond.filmstrip.media3.internal.route.SECOND_LANE
 import dev.jordond.filmstrip.media3.internal.route.dissolvedCodes
 import dev.jordond.filmstrip.media3.internal.route.laneDrawAt
 import dev.jordond.filmstrip.media3.internal.route.laneLightMixGlsl
+import dev.jordond.filmstrip.media3.internal.route.layerSteps
+import dev.jordond.filmstrip.media3.internal.route.primarySequenceOf
 import java.nio.ByteBuffer
 
 internal val laneCompositors: GlTextureFrameCompositor.Factory =
   GlTextureFrameCompositor.Factory { objects, working, errors, executor, downstream ->
     DefaultGlTextureFrameCompositor
-      .Factory { LaneCompositorProgram(FrameProcessorUtils.useHighPrecisionColorComponents(working)) }
+      .Factory { LaneCompositorProgram(FrameProcessorUtils.useHighPrecisionColorComponents(working), objects) }
       .create(objects, working, errors, executor, downstream)
   }
 
 internal class LaneCompositorProgram(
-  highPrecision: Boolean,
+  private val highPrecision: Boolean,
+  private val objects: GlObjectsProvider,
 ) : GlTextureFrameCompositor.CompositorGlProgram {
   private val drawer = LaneMixDrawer(highPrecision)
+  private val layerDrawer = LayerMixDrawer()
+  private val runs = arrayOfNulls<GlTextureInfo>(2)
 
   override fun drawFrame(
     framesToComposite: List<GlTextureFrame>,
     outputTexture: GlTextureInfo,
   ) {
-    val first = framesToComposite.first()
-    val settings = first.metadata[DefaultGlFrameProcessor.KEY_COMPOSITOR_SETTINGS] as? VideoCompositorSettings
-    val lanes = framesToComposite.associateBy { it.metadata[DefaultGlFrameProcessor.KEY_COMPOSITION_SEQUENCE_INDEX] }
-    val upper = (lanes[UPPER_LANE] ?: first).glTextureInfo
-    val lower = (lanes[LOWER_LANE] ?: lanes[UPPER_LANE] ?: first).glTextureInfo
-    val draw = settings.laneDrawAt(first.presentationTimeUs, outputTexture.width, outputTexture.height)
+    val reference = framesToComposite.first()
+    val settings = reference.metadata[DefaultGlFrameProcessor.KEY_COMPOSITOR_SETTINGS] as? VideoCompositorSettings
+    val sequences =
+      framesToComposite.associateBy { it.metadata[DefaultGlFrameProcessor.KEY_COMPOSITION_SEQUENCE_INDEX] as? Int }
+    val first = checkNotNull(sequences[settings.primarySequenceOf(FIRST_LANE)]).glTextureInfo
+    val second = (sequences[settings.primarySequenceOf(SECOND_LANE)]?.glTextureInfo ?: first)
+    val width = outputTexture.width
+    val height = outputTexture.height
+    val draw = settings.laneDrawAt(reference.presentationTimeUs, width, height)
+    val layers =
+      (settings as? LaneCompositorSettings)
+        ?.layerDrawsAt(reference.presentationTimeUs)
+        ?.mapNotNull { layer -> sequences[layer.sequence]?.let { layer to it.glTextureInfo } }
+        .orEmpty()
 
-    GlUtil.focusFramebufferUsingCurrentContext(outputTexture.fboId, outputTexture.width, outputTexture.height)
-    GlUtil.clearFocusedBuffers()
-    drawer.draw(upper.texId, lower.texId, draw, outputTexture.width, outputTexture.height)
+    var target = if (layers.isEmpty()) outputTexture else run(0, width, height)
+    focus(target)
+    drawer.draw(first.texId, second.texId, draw, width, height)
+    layers.forEachIndexed { index, (layer, texture) ->
+      val below = target
+      target = if (index == layers.lastIndex) outputTexture else run((index + 1) % runs.size, width, height)
+      focus(target)
+      layerDrawer.draw(below.texId, texture.texId, layer, width, height, index)
+    }
   }
 
   override fun release() {
-    drawer.release()
+    try {
+      try {
+        drawer.release()
+      } finally {
+        try {
+          layerDrawer.release()
+        } finally {
+          runs.forEach { it?.release() }
+        }
+      }
+    } catch (failure: GlUtil.GlException) {
+      throw VideoFrameProcessingException.from(failure)
+    } finally {
+      runs.fill(null)
+    }
+  }
+
+  private fun run(
+    index: Int,
+    width: Int,
+    height: Int,
+  ): GlTextureInfo {
+    val held = runs[index]
+    if (held != null && held.width == width && held.height == height) return held
+    held?.release()
+    val texture = GlUtil.createTexture(width, height, highPrecision)
+    return objects.createBuffersForTexture(texture, width, height).also { runs[index] = it }
+  }
+
+  private fun focus(target: GlTextureInfo) {
+    GlUtil.focusFramebufferUsingCurrentContext(target.fboId, target.width, target.height)
+    GlUtil.clearFocusedBuffers()
   }
 }
+
+internal class LayerMixDrawer {
+  private var program: GlProgram? = null
+  private val tables = ArrayList<StepsTable>()
+
+  fun draw(
+    below: Int,
+    layer: Int,
+    draw: LayerDraw,
+    width: Int,
+    height: Int,
+    index: Int = 0,
+  ) {
+    val program = program ?: layerProgram().also { program = it }
+    GLES20.glDisable(GLES20.GL_BLEND)
+    program.use()
+    program.setSamplerTexIdUniform("uBelow", below, BELOW_UNIT)
+    program.setSamplerTexIdUniform("uLayer", layer, LAYER_UNIT)
+    program.setSamplerTexIdUniform("uSteps", stepsTexture(index, draw.opacity), STEPS_UNIT)
+    program.setFloatsUniform("uSize", floatArrayOf(width.toFloat(), height.toFloat()))
+    program.setFloatsUniform(
+      "uScissor",
+      floatArrayOf(
+        draw.scissor.left.toFloat(),
+        draw.scissor.top.toFloat(),
+        draw.scissor.right.toFloat(),
+        draw.scissor.bottom.toFloat(),
+      ),
+    )
+    program.bindAttributesAndUniforms()
+    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, QUAD_VERTICES)
+    GlUtil.checkGlError()
+  }
+
+  fun release() {
+    try {
+      program?.delete()
+      tables.forEach { GlUtil.deleteTexture(it.texture) }
+    } finally {
+      program = null
+      tables.clear()
+    }
+  }
+
+  private fun layerProgram(): GlProgram =
+    GlProgram(FRAME_VERTEX_SHADER, LAYER_MIX_SHADER).apply {
+      setInternalTexturesRequireNearestSampling(true)
+      setBufferAttribute(
+        "aFramePosition",
+        GlUtil.getNormalizedCoordinateBounds(),
+        GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE,
+      )
+    }
+
+  private fun stepsTexture(
+    index: Int,
+    opacity: Float,
+  ): Int {
+    while (tables.size <= index) {
+      val created = IntArray(1)
+      GLES20.glGenTextures(1, created, 0)
+      GlUtil.bindTexture(GLES20.GL_TEXTURE_2D, created[0], GLES20.GL_NEAREST)
+      tables += StepsTable(created[0])
+    }
+    val table = tables[index]
+    if (opacity != table.opacity) {
+      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, table.texture)
+      GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+      GLES20.glTexImage2D(
+        GLES20.GL_TEXTURE_2D,
+        0,
+        GLES20.GL_LUMINANCE_ALPHA,
+        CODE_DIFFERENCES,
+        EIGHT_BIT_CODES,
+        0,
+        GLES20.GL_LUMINANCE_ALPHA,
+        GLES20.GL_UNSIGNED_BYTE,
+        ByteBuffer.wrap(layerSteps(opacity)),
+      )
+      table.opacity = opacity
+    }
+    return table.texture
+  }
+
+  private class StepsTable(
+    val texture: Int,
+  ) {
+    var opacity = Float.NaN
+  }
+
+  private companion object {
+    const val BELOW_UNIT = 0
+    const val LAYER_UNIT = 1
+    const val STEPS_UNIT = 2
+    const val QUAD_VERTICES = 4
+  }
+}
+
+internal val LAYER_MIX_SHADER: String =
+  """
+  #version 100
+  precision highp float;
+  uniform sampler2D uBelow;
+  uniform sampler2D uLayer;
+  uniform sampler2D uSteps;
+  uniform vec2 uSize;
+  uniform vec4 uScissor;
+  varying vec2 vTexSamplingCoord;
+  vec4 texel(sampler2D frame, vec2 pixel) {
+    return texture2D(frame, (pixel + 0.5) / uSize);
+  }
+  float code(float value) {
+    return floor(value * 255.0 + 0.5);
+  }
+  float stepOf(float from, float to, float alpha) {
+    vec2 at = vec2(to - from + 255.5, alpha + 0.5) / vec2(${CODE_DIFFERENCES}.0, ${EIGHT_BIT_CODES}.0);
+    vec4 entry = texture2D(uSteps, at);
+    return code(entry.r) + code(entry.a) * 256.0 - 255.0;
+  }
+  void main() {
+    vec2 pixel = floor(vTexSamplingCoord * uSize);
+    vec4 below = texel(uBelow, pixel);
+    float row = uSize.y - 1.0 - pixel.y;
+    if (pixel.x < uScissor.x || pixel.x >= uScissor.z || row < uScissor.y || row >= uScissor.w) {
+      gl_FragColor = below;
+      return;
+    }
+    vec4 layer = texel(uLayer, pixel);
+    vec3 from = vec3(code(below.r), code(below.g), code(below.b));
+    vec3 to = vec3(code(layer.r), code(layer.g), code(layer.b));
+    float alpha = code(layer.a);
+    vec3 mixed = from + vec3(stepOf(from.r, to.r, alpha), stepOf(from.g, to.g, alpha), stepOf(from.b, to.b, alpha));
+    gl_FragColor = vec4(mixed / 255.0, 1.0);
+  }
+  """.trimIndent()
 
 internal class LaneMixDrawer(
   private val highPrecision: Boolean,
@@ -60,8 +248,8 @@ internal class LaneMixDrawer(
   private var codesProgress = Double.NaN
 
   fun draw(
-    upper: Int,
-    lower: Int,
+    first: Int,
+    second: Int,
     draw: LaneDraw,
     width: Int,
     height: Int,
@@ -69,12 +257,12 @@ internal class LaneMixDrawer(
     val program = programFor(draw.transfer.takeIf { highPrecision })
     GLES20.glDisable(GLES20.GL_BLEND)
     program.use()
-    program.setSamplerTexIdUniform("uUpper", upper, UPPER_UNIT)
-    program.setSamplerTexIdUniform("uLower", lower, LOWER_UNIT)
+    program.setSamplerTexIdUniform("uFirst", first, FIRST_UNIT)
+    program.setSamplerTexIdUniform("uSecond", second, SECOND_UNIT)
     if (draw.mode == LaneDrawMode.Dissolve && !highPrecision) {
       program.setSamplerTexIdUniform("uCodes", codesTexture(draw.progress), CODES_UNIT)
     } else {
-      program.setSamplerTexIdUniform("uCodes", upper, CODES_UNIT)
+      program.setSamplerTexIdUniform("uCodes", first, CODES_UNIT)
     }
     program.write(draw, width, height)
     program.bindAttributesAndUniforms()
@@ -138,8 +326,8 @@ internal class LaneMixDrawer(
     val geometry = draw.geometry
     setFloatsUniform("uSize", floatArrayOf(width.toFloat(), height.toFloat()))
     setFloatUniform("uMode", draw.mode.ordinal.toFloat())
-    setFloatUniform("uShowUpper", if (draw.shownLane == UPPER_LANE) 1f else 0f)
-    setFloatUniform("uIncomingUpper", if (draw.incomingLane == UPPER_LANE) 1f else 0f)
+    setFloatUniform("uShowFirst", if (draw.shownLane == FIRST_LANE) 1f else 0f)
+    setFloatUniform("uIncomingFirst", if (draw.incomingLane == FIRST_LANE) 1f else 0f)
     setFloatUniform("uProgress", draw.progress.toFloat())
     setFloatUniform("uByCodes", if (highPrecision) 0f else 1f)
     setFloatUniform("uVertical", if (geometry?.vertical == true) 1f else 0f)
@@ -149,8 +337,8 @@ internal class LaneMixDrawer(
   }
 
   private companion object {
-    const val UPPER_UNIT = 0
-    const val LOWER_UNIT = 1
+    const val FIRST_UNIT = 0
+    const val SECOND_UNIT = 1
     const val CODES_UNIT = 2
     const val QUAD_VERTICES = 4
   }
@@ -160,13 +348,13 @@ internal fun laneMixShader(lightMix: String): String =
   """
   #version 100
   precision highp float;
-  uniform sampler2D uUpper;
-  uniform sampler2D uLower;
+  uniform sampler2D uFirst;
+  uniform sampler2D uSecond;
   uniform sampler2D uCodes;
   uniform vec2 uSize;
   uniform float uMode;
-  uniform float uShowUpper;
-  uniform float uIncomingUpper;
+  uniform float uShowFirst;
+  uniform float uIncomingFirst;
   uniform float uProgress;
   uniform float uByCodes;
   uniform float uVertical;
@@ -179,10 +367,10 @@ internal fun laneMixShader(lightMix: String): String =
     return texture2D(lane, (pixel + 0.5) / uSize);
   }
   vec4 incomingAt(vec2 pixel) {
-    return uIncomingUpper > 0.5 ? texel(uUpper, pixel) : texel(uLower, pixel);
+    return uIncomingFirst > 0.5 ? texel(uFirst, pixel) : texel(uSecond, pixel);
   }
   vec4 outgoingAt(vec2 pixel) {
-    return uIncomingUpper > 0.5 ? texel(uLower, pixel) : texel(uUpper, pixel);
+    return uIncomingFirst > 0.5 ? texel(uSecond, pixel) : texel(uFirst, pixel);
   }
   float codeOf(float from, float to) {
     vec2 at = (floor(vec2(to, from) * 255.0 + 0.5) + 0.5) / ${EIGHT_BIT_CODES}.0;
@@ -195,7 +383,7 @@ internal fun laneMixShader(lightMix: String): String =
   void main() {
     vec2 pixel = floor(vTexSamplingCoord * uSize);
     if (uMode < 0.5) {
-      gl_FragColor = uShowUpper > 0.5 ? texel(uUpper, pixel) : texel(uLower, pixel);
+      gl_FragColor = uShowFirst > 0.5 ? texel(uFirst, pixel) : texel(uSecond, pixel);
       return;
     }
     if (uMode < 1.5) {

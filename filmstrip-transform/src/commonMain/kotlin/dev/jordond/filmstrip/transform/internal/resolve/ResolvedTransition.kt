@@ -59,7 +59,8 @@ public sealed interface TransitionPartner {
 }
 
 /**
- * Whether this plan lays the same timeline as [other], with every clip in the same slot and every transition equal.
+ * Whether this plan lays the same timeline as [other], with every clip in the same slot, every transition equal and a
+ * layer on the same tracks.
  *
  * A change of an effect's parameter can still flip a fold or move a span, so a graph built for one plan only stands in
  * for the other when this holds. The effects, the gain and the output format are left out.
@@ -68,7 +69,8 @@ public sealed interface TransitionPartner {
 public fun ResolvedComposition.laysLike(other: ResolvedComposition): Boolean =
   tracks.size == other.tracks.size &&
     tracks.zip(other.tracks).all { (mine, theirs) ->
-      mine.clips.size == theirs.clips.size &&
+      (mine.layer == null) == (theirs.layer == null) &&
+        mine.clips.size == theirs.clips.size &&
         mine.clips.zip(theirs.clips).all { (a, b) ->
           a.span == b.span && a.transitionIn == b.transitionIn && a.transitionOut == b.transitionOut
         }

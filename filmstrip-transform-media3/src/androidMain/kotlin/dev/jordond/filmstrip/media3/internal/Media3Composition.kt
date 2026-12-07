@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
 import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.laneCompositorSettings
+import dev.jordond.filmstrip.media3.internal.route.layerIndices
 import dev.jordond.filmstrip.media3.internal.route.routeGrade
 import dev.jordond.filmstrip.media3.internal.route.signalPassesOf
 import dev.jordond.filmstrip.media3.internal.transition.throughFillPass
@@ -104,21 +105,22 @@ internal fun ResolvedComposition.toMedia3(
       route,
       lanes,
     )
+  val laid = tracks.filter { it.clips.isNotEmpty() }
   val sequences =
-    tracks
-      .filter { it.clips.isNotEmpty() }
-      .flatMap { track ->
-        if (path == ExportPath.Copy) {
-          track.trackTypes(keepAudio, keepVideo).flatMap { lowering.exactSequences(track, setOf(it)) }
-        } else {
-          (if (keepVideo && track.content != TrackContent.Audio) lowering.gridSequences(track) else emptyList()) +
-            if (keepAudio && track.content != TrackContent.Video) {
-              lowering.exactSequences(track, setOf(C.TRACK_TYPE_AUDIO))
-            } else {
-              emptyList()
-            }
-        }
+    if (path == ExportPath.Copy) {
+      laid.flatMap { track ->
+        track.trackTypes(keepAudio, keepVideo).flatMap { lowering.exactSequences(track, setOf(it)) }
       }
+    } else {
+      (if (keepVideo) lowering.videoSequences() else emptyList()) +
+        if (keepAudio) {
+          laid
+            .filter { it.content != TrackContent.Video }
+            .flatMap { lowering.exactSequences(it, setOf(C.TRACK_TYPE_AUDIO)) }
+        } else {
+          emptyList()
+        }
+    }
 
   if (sequences.isEmpty()) {
     throw Media3LoweringFailure(
@@ -194,7 +196,7 @@ internal fun ResolvedComposition.compositionVideoEffects(
   wrapper: EffectWrapper = UnwrappedEffects,
   route: Media3Route = Media3Route.Single,
 ): List<Effect> {
-  val through = listOfNotNull(throughFillPass(route))
+  val through = if (layerIndices.isEmpty()) listOfNotNull(throughFillPass(route)) else emptyList()
   val underAndFill =
     when (route) {
       Media3Route.Single -> underFillAndFill()
@@ -215,10 +217,15 @@ private fun ResolvedComposition.laneSettingsOn(
 ): LaneCompositorSettings? =
   if (route == Media3Route.TwoInput && keepVideo && path != ExportPath.Copy) laneCompositorSettings() else null
 
-internal fun ResolvedComposition.itemVideoTail(route: Media3Route): List<Effect> =
-  when (route) {
-    Media3Route.Single -> emptyList()
-    Media3Route.TwoInput -> underFillAndFill()
+internal fun ResolvedComposition.itemVideoTail(
+  route: Media3Route,
+  layered: Boolean,
+): List<Effect> =
+  when {
+    route == Media3Route.Single -> emptyList()
+    layered -> effectsUnderFill.toMedia3Effects()
+    layerIndices.isEmpty() -> underFillAndFill()
+    else -> underFillAndFill() + listOfNotNull(throughFillPass(route))
   }
 
 private fun ResolvedComposition.underFillAndFill(): List<Effect> =

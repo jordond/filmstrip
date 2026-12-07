@@ -75,7 +75,7 @@ abstract class AudioLoweringCase {
         val placed = clip.laidAt(if (index == 0) at else at - overlap)
         placed.also { at = it.span.endExclusive!! }
       }
-    return ResolvedTrack(content = content, looping = false, start = start, clips = laid)
+    return ResolvedTrack(content = content, looping = false, start = start, clips = laid, layer = null)
   }
 
   internal fun clip(

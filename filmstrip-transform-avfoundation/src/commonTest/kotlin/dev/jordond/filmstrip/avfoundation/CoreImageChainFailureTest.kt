@@ -126,6 +126,7 @@ class CoreImageChainFailureTest {
             looping = false,
             start = Duration.ZERO,
             clips = listOf(still()),
+            layer = null,
           ),
         ),
       compositionEffects = listOf(effect),

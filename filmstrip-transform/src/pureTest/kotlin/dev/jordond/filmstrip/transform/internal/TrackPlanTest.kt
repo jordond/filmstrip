@@ -21,17 +21,6 @@ class TrackPlanTest {
   private val fixture = PlannerFixture()
 
   @Test
-  fun `a second video track is refused by name`() {
-    val second = Track(listOf(fixture.clip(audioRate = AUDIO_RATE)), content = TrackContent.AudioAndVideo)
-    val verdict = fixture.plan(Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE))), second)))
-
-    val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeRefusedFor(CompositionProblem.VideoOffPrimaryTrack, 1).message shouldBe
-      "This backend renders video from the primary track only. A second video track needs a " +
-      "compositor, which has not landed here. A second audio-only track works."
-  }
-
-  @Test
   fun `a second audio-only track is accepted and does not bound the composition`() {
     val bed =
       Track(

@@ -286,6 +286,7 @@ class Media3CompositionTest {
             looping = looping,
             start = trackStart,
             clips = clips,
+            layer = null,
           ),
         ),
       compositionEffects = compositionEffects,

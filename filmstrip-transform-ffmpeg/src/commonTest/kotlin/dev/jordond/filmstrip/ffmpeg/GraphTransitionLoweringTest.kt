@@ -119,7 +119,13 @@ class GraphTransitionLoweringTest : TransitionLoweringCase() {
     val closing = edge(TimeRange(1.seconds - UNDER_HALF_SLOT, 1.seconds))
     closing.slots.isEmpty() shouldBe true
     val track =
-      ResolvedTrack(plain.content, false, plain.start, listOf(plain.clips.single().edged(transitionOut = closing)))
+      ResolvedTrack(
+        plain.content,
+        false,
+        plain.start,
+        listOf(plain.clips.single().edged(transitionOut = closing)),
+        layer = null,
+      )
 
     val invocation = invocationOf(gridCompositionFor(track))
 

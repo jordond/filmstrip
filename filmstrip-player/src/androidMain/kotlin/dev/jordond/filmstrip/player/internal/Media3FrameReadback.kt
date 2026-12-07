@@ -19,7 +19,7 @@ import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
-import dev.jordond.filmstrip.media3.internal.preview.partnerReadbackSourceFactory
+import dev.jordond.filmstrip.media3.internal.preview.mixedInReadbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewFrameReadback
@@ -65,7 +65,7 @@ internal class Media3FrameReadback(
       scope.launch {
         val outcome =
           try {
-            lowered.partner?.let { drawPartner(it, at, null) }
+            lowered.mixedIn.forEachIndexed { index, picture -> drawMixedIn(picture, index, at, null) }
             if (lowered.span.still) {
               stillFrame(lowered, at, scale)
             } else {
@@ -95,7 +95,7 @@ internal class Media3FrameReadback(
     val lowered = graph.readbackAt(at, revision()) ?: return hdrRefusal(NO_CLIP)
     val tap = HdrTap()
     return try {
-      lowered.partner?.let { drawPartner(it, at, grade) }
+      lowered.mixedIn.forEachIndexed { index, picture -> drawMixedIn(picture, index, at, grade) }
       val frame =
         if (lowered.span.still) {
           stills.renderHdr(lowered, at, grade, tap)
@@ -122,26 +122,27 @@ internal class Media3FrameReadback(
     tap: HdrTap,
   ): Long = extract(lowered, lowered.effects + tap, position, extractsHdr = true) { it.presentationTimeMs }
 
-  private suspend fun drawPartner(
-    partner: Media3Readback,
+  private suspend fun drawMixedIn(
+    mixed: Media3Readback,
+    index: Int,
     position: Duration,
     grade: HdrTransfer?,
   ) {
     when {
-      !partner.span.still -> {
+      !mixed.span.still -> {
         extract(
-          partner,
-          partner.effects,
+          mixed,
+          mixed.effects,
           position,
           extractsHdr = grade != null,
-          partnerReadbackSourceFactory(context),
+          mixedInReadbackSourceFactory(context, index),
         ) { }
       }
       grade != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-        stills.renderHdr(partner, position, grade, HdrTap())
+        stills.renderHdr(mixed, position, grade, HdrTap())
       }
       else -> {
-        stills.render(partner, position).recycle()
+        stills.render(mixed, position).recycle()
       }
     }
   }

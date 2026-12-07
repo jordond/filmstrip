@@ -11,17 +11,16 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
-import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
+import dev.jordond.filmstrip.webcodecs.internal.ClipKey
 import dev.jordond.filmstrip.webcodecs.internal.FrameSampler
 import dev.jordond.filmstrip.webcodecs.internal.FrameWindow
-import dev.jordond.filmstrip.webcodecs.internal.NO_CLIP
-import dev.jordond.filmstrip.webcodecs.internal.RenderedClip
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.browserRenderOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
+import dev.jordond.filmstrip.webcodecs.internal.render.LayerSide
 import dev.jordond.filmstrip.webcodecs.internal.render.TransitionSide
 import dev.jordond.filmstrip.webcodecs.internal.solidSample
 import kotlinx.coroutines.sync.Mutex
@@ -40,7 +39,8 @@ import kotlin.time.Duration.Companion.microseconds
  *
  * Two decoders reach one clip. Playback pulls a forward run into a bounded window, and a read-back
  * away from the playhead lands on a sampler of its own, so asking for a frame elsewhere neither
- * uses nor discards what playback is holding.
+ * uses nor discards what playback is holding. Windows and samplers are keyed by track and clip, so
+ * a layer decodes beside the primary track on its own windows.
  *
  * Not thread safe in the sense that matters here: every entry point that touches the compositor or
  * the window takes the same lock, so two frames are never drawn into one canvas at once. A flush or
@@ -53,8 +53,8 @@ public class BrowserPreview internal constructor(
   render: BrowserRender,
 ) {
   private val sources = SourceCache()
-  private val readbackSamplers = mutableMapOf<Int, FrameSampler>()
-  private val playbackSamplers = mutableMapOf<Int, FrameSampler>()
+  private val readbackSamplers = mutableMapOf<ClipKey, FrameSampler>()
+  private val playbackSamplers = mutableMapOf<ClipKey, FrameSampler>()
   private val windows = mutableListOf<FrameWindow>()
   private val lock = Mutex()
 
@@ -263,6 +263,7 @@ public class BrowserPreview internal constructor(
 
     val incoming = browserRenderOf(next, edit)
     if (incoming.clips.size != render.clips.size) return false
+    if (incoming.layers.map { it.clips.size } != render.layers.map { it.clips.size }) return false
 
     if (incoming.fill != render.fill) {
       compositor?.release()
@@ -278,29 +279,47 @@ public class BrowserPreview internal constructor(
     position: Duration,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
-    leadAt(position)?.let { return fillFrame(it, read) }
-    val slot = slotAt(position) ?: return null
-    val own = take(slot) ?: return null
+    val layers = mutableListOf<Taken>()
     try {
-      val other = slot.partner
-      val taken = if (other == null) null else take(other) ?: return null
+      render.leadAt(position)?.let { return fillFrame(it, takeLayers(position, layers) ?: return null, read) }
+      val slot = render.previewSlotAt(position) ?: return null
+      val own = take(slot) ?: return null
       try {
-        val side = if (other == null || taken == null) null else TransitionSide(other.clip, taken.sample)
-        return composite(slot, own.sample, side, read)
+        val other = slot.partner
+        val taken = if (other == null) null else take(other) ?: return null
+        try {
+          val side = if (other == null || taken == null) null else TransitionSide(other.clip, taken.sample)
+          val sides = takeLayers(position, layers) ?: return null
+          return composite(slot, own.sample, side, sides, read)
+        } finally {
+          taken?.release()
+        }
       } finally {
-        taken?.release()
+        own.release()
       }
     } finally {
-      own.release()
+      layers.forEach(Taken::release)
     }
   }
 
-  private suspend fun take(slot: Slot): Taken? {
+  private suspend fun takeLayers(
+    position: Duration,
+    taken: MutableList<Taken>,
+  ): List<LayerSide>? {
+    val written = render.writtenSlotOf(position)
+    return render.layerSlotsAt(written).map { (layer, slot) ->
+      val frame = take(slot) ?: return null
+      taken += frame
+      LayerSide(layer, slot.clip, frame.sample)
+    }
+  }
+
+  private suspend fun take(slot: PreviewSlot): Taken? {
     val sourceUs = slot.sourceUs
     val solid = (slot.clip.source as? MediaSource.Solid)?.let(::solidSample)
     if (solid != null) return Taken(solid, owned = true)
 
-    val window = windows.firstOrNull { it.holds(slot.index) }
+    val window = windows.firstOrNull { it.holds(slot.key) }
     val ready =
       if (window != null) {
         window.advanceTo(sourceUs)
@@ -314,21 +333,21 @@ public class BrowserPreview internal constructor(
   }
 
   private suspend fun decodeAhead(from: Duration) {
-    val slot = slotAt(from) ?: return
-    val wanted = wantedAt(slot, outputSlotOf(from, render.frameRate))
+    val slot = render.previewSlotAt(from) ?: return
+    val wanted = wantedAt(slot, outputSlotOf(from, render.frameRate), render.writtenSlotOf(from))
     windows
-      .filter { it.clipIndex != NO_CLIP && wanted.none { target -> target.index == it.clipIndex } }
+      .filter { window -> window.key != null && wanted.none { it.key == window.key } }
       .forEach(FrameWindow::clear)
     for (target in wanted) {
       if (released || flushRequested) return
       if (target.clip.source is MediaSource.Solid) continue
       val sourceUs = target.sourceUs
       val window =
-        windows.firstOrNull { it.clipIndex == target.index } ?: windows.firstOrNull { it.clipIndex == NO_CLIP }
+        windows.firstOrNull { it.key == target.key } ?: windows.firstOrNull { it.key == null }
           ?: FrameWindow(PREVIEW_LOOK_AHEAD).also(windows::add)
-      if (!window.holds(target.index) || window.startsAfter(sourceUs)) {
+      if (!window.holds(target.key) || window.startsAfter(sourceUs)) {
         val sampler = sampler(playbackSamplers, target) ?: continue
-        window.seat(target.index, sampler.stream(sourceUs, target.clip.trimEndUs))
+        window.seat(target.key, sampler.stream(sourceUs, target.clip.trimEndUs))
       }
       window.advanceTo(sourceUs)
       window.fill()
@@ -336,19 +355,29 @@ public class BrowserPreview internal constructor(
   }
 
   private fun wantedAt(
-    slot: Slot,
+    slot: PreviewSlot,
     position: Long,
-  ): List<Slot> {
+    written: Long,
+  ): List<PreviewSlot> {
     val ahead =
       render.clips.withIndex().filter { (index, clip) ->
-        index > slot.index && clip.frames > 0 && clip.firstSlot - position in 1..PREVIEW_LOOK_AHEAD
+        index > slot.key.clip && clip.frames > 0 && clip.firstSlot - position in 1..PREVIEW_LOOK_AHEAD
       }
-    return listOfNotNull(slot, slot.partner) + ahead.map { (index, clip) -> Slot(index, clip, 0) }
+    val layersAhead =
+      render.layers.withIndex().filter { it.value.draws }.flatMap { (track, layer) ->
+        layer.clips
+          .withIndex()
+          .filter { (_, clip) -> clip.firstSlot - written in 1..PREVIEW_LOOK_AHEAD }
+          .map { (index, clip) -> PreviewSlot(render, ClipKey(track + 1, index), clip, 0) }
+      }
+    val primary =
+      listOfNotNull(slot, slot.partner) + ahead.map { (index, clip) -> PreviewSlot(render, primaryKey(index), clip, 0) }
+    return primary + render.layerSlotsAt(written).map { it.second } + layersAhead
   }
 
   private suspend fun syncSample(position: Duration): Duration {
-    if (leadAt(position) != null) return position
-    val slot = slotAt(position) ?: return position
+    if (render.leadAt(position) != null) return position
+    val slot = render.previewSlotAt(position) ?: return position
     val landed = heldSlotAt(position) ?: syncSlotOf(slot) ?: return position
     return render.slotUs(landed).microseconds.coerceAtMost(position)
   }
@@ -359,7 +388,7 @@ public class BrowserPreview internal constructor(
     return if (tail.isEmpty() || slot < tail.first) null else minOf(slot, tail.last)
   }
 
-  private suspend fun syncSlotOf(slot: Slot): Long? {
+  private suspend fun syncSlotOf(slot: PreviewSlot): Long? {
     if (slot.clip.source is MediaSource.Solid) return outputSlotOf(slot.writtenUs.microseconds, render.frameRate)
     val reader = sources.open(slot.clip.source) ?: return null
     val keyUs = reader.keyFrameAt(slot.sourceUs) ?: return null
@@ -370,9 +399,10 @@ public class BrowserPreview internal constructor(
   }
 
   private suspend fun <T> composite(
-    slot: Slot,
+    slot: PreviewSlot,
     sample: VideoSample,
     partner: TransitionSide?,
+    layers: List<LayerSide>,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
     val pass = compositor()
@@ -384,16 +414,25 @@ public class BrowserPreview internal constructor(
       render.compositionPasses,
       render.compositionPassesOverOverlays,
       partner,
+      layers,
+      slot.writtenUs,
     )
     return read(pass, slot.writtenUs)
   }
 
   private suspend fun <T> fillFrame(
     outputUs: Double,
+    layers: List<LayerSide>,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
     val pass = compositor()
-    pass.drawFill(outputUs, render.compositionOverlays, render.compositionPasses, render.compositionPassesOverOverlays)
+    pass.drawFill(
+      outputUs,
+      render.compositionOverlays,
+      render.compositionPasses,
+      render.compositionPassesOverOverlays,
+      layers,
+    )
     return read(pass, outputUs)
   }
 
@@ -403,59 +442,12 @@ public class BrowserPreview internal constructor(
       .also { compositor = it }
 
   private suspend fun sampler(
-    cache: MutableMap<Int, FrameSampler>,
-    slot: Slot,
+    cache: MutableMap<ClipKey, FrameSampler>,
+    slot: PreviewSlot,
   ): FrameSampler? {
-    cache[slot.index]?.let { return it }
+    cache[slot.key]?.let { return it }
     val reader = sources.open(slot.clip.source) ?: return null
-    return reader.sampler(tenBit = render.readsPlanes(slot.clip))?.also { cache[slot.index] = it }
-  }
-
-  private fun leadAt(position: Duration): Double? {
-    if (render.leadFrames == 0L || !render.writesVideo) return null
-
-    val slot = outputSlotOf(position, render.frameRate)
-    return if (slot < render.leadFrames) render.slotUs(slot) else null
-  }
-
-  private fun slotAt(position: Duration): Slot? {
-    if (!render.writesVideo) return null
-    val slot = outputSlotOf(position, render.frameRate)
-
-    render.clips.forEachIndexed { index, clip ->
-      val edge =
-        clip.transitionIn?.takeIf { clip.frames > 0 && it.partner is TransitionPartner.Clip } ?: return@forEachIndexed
-      if (slot !in edge.slots) return@forEachIndexed
-      val otherIndex = (edge.partner as TransitionPartner.Clip).index
-      val other = render.clips[otherIndex]
-      val outgoing = Slot(otherIndex, other, slot - other.firstSlot)
-      return Slot(index, clip, (slot - clip.firstSlot).coerceAtLeast(0), partner = outgoing)
-    }
-
-    var held = NO_CLIP
-    render.clips.forEachIndexed { index, clip ->
-      if (clip.frames == 0L) return@forEachIndexed
-      if (slot < clip.firstSlot + clip.frames) return Slot(index, clip, (slot - clip.firstSlot).coerceAtLeast(0))
-      held = index
-    }
-    if (held == NO_CLIP) return null
-    val last = render.clips[held]
-    val lastWritten = last.firstSlot + last.frames + last.heldFrames - 1
-    return Slot(held, last, last.frames - 1, writtenSlot = minOf(slot, lastWritten))
-  }
-
-  private inner class Slot(
-    val index: Int,
-    val clip: RenderedClip,
-    private val slot: Long,
-    private val writtenSlot: Long = clip.firstSlot + slot,
-    val partner: Slot? = null,
-  ) {
-    val sourceUs: Double get() = clip.sourceUsOf(slot, render.frameRate)
-
-    val outputUs: Double get() = render.slotUs(clip.firstSlot + slot)
-
-    val writtenUs: Double get() = render.slotUs(writtenSlot)
+    return reader.sampler(tenBit = render.readsPlanes(slot.clip))?.also { cache[slot.key] = it }
   }
 }
 

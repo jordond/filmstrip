@@ -7,7 +7,7 @@ import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.PreviewTargetKind
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
-import dev.jordond.filmstrip.media3.internal.route.mixesTwoClips
+import dev.jordond.filmstrip.media3.internal.route.drawsTwoPictures
 import dev.jordond.filmstrip.media3.internal.route.routeGrade
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 
@@ -25,7 +25,7 @@ internal class PreviewRouteChoice(
   fun holds(plan: ResolvedComposition): Boolean = of(plan) == built
 
   fun refusal(plan: ResolvedComposition): String? =
-    previewRouteRefusal(routes, plan.routeGrade, kind, plan.mixesTwoClips)
+    previewRouteRefusal(routes, plan.routeGrade, kind, plan.drawsTwoPictures)
 }
 
 internal fun previewRouteOf(
@@ -39,6 +39,6 @@ internal fun previewRouteRefusal(
   routes: Media3RoutePicker,
   grade: RouteGrade,
   target: PreviewTargetKind,
-  mixesTwoClips: Boolean,
+  drawsTwoPictures: Boolean,
   sdkInt: Int = Build.VERSION.SDK_INT,
-): String? = routes.refusal(sdkInt, grade, target, mixesTwoClips, ::deviceGlIsSurfaceless)
+): String? = routes.refusal(sdkInt, grade, target, drawsTwoPictures, ::deviceGlIsSurfaceless)

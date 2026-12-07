@@ -26,11 +26,12 @@ internal val COMPOSITE_VERTEX_SHADER =
   in vec2 aPosition;
   uniform mat3 uTexMatrix;
   uniform vec2 uQuadScale;
+  uniform vec2 uQuadOffset;
   out vec2 vTexCoord;
   void main() {
     vec2 uv = aPosition * 0.5 + 0.5;
     vTexCoord = (uTexMatrix * vec3(uv, 1.0)).xy;
-    gl_Position = vec4(aPosition * uQuadScale, 0.0, 1.0);
+    gl_Position = vec4(aPosition * uQuadScale + uQuadOffset, 0.0, 1.0);
   }
   """.trimIndent()
 
@@ -53,6 +54,7 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
     uniform sampler2D uTexSampler;
     uniform highp mat4 uColorMatrix;
     uniform highp mat4 uCompositionColorMatrix;
+    uniform highp float uOpacity;
     in highp vec2 vTexCoord;
     out vec4 outColor;
     $CLIP_TEXEL_GLSL
@@ -60,7 +62,7 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
       vec4 c = clipTexel(vTexCoord);
       highp vec3 graded = clamp((uColorMatrix * vec4(c.rgb, 1.0)).rgb, 0.0, 1.0);
       graded = clamp((uCompositionColorMatrix * vec4(graded, 1.0)).rgb, 0.0, 1.0);
-      outColor = vec4(graded, c.a);
+      outColor = vec4(graded, c.a * uOpacity);
     }
     """.trimIndent()
   } else {
@@ -74,6 +76,7 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
     uniform float uDisplayGamma;
     uniform float uOotfGamma;
     uniform float uCeiling;
+    uniform float uOpacity;
     in vec2 vTexCoord;
     out vec4 outColor;
     $HDR_COLOR_MATRIX_GLSL
@@ -85,7 +88,7 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
         filmstripGradeHdr(toGradeLight(c.rgb), uColorMatrix, uWhite, uDisplayGamma, uOotfGamma, uCeiling);
       graded =
         filmstripGradeHdr(graded, uCompositionColorMatrix, uWhite, uDisplayGamma, uOotfGamma, uCeiling);
-      outColor = vec4(fromGradeLight(graded), c.a);
+      outColor = vec4(fromGradeLight(graded), c.a * uOpacity);
     }
     """.trimIndent()
   }

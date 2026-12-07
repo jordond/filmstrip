@@ -257,6 +257,7 @@ class Media3PreviewMediaTest {
             looping = false,
             start = trackStart,
             clips = clips,
+            layer = null,
           ),
         ),
       compositionEffects = compositionEffects,

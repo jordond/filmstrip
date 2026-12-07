@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.geometry.derivesFromFrame
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
+import dev.jordond.filmstrip.transform.internal.layerWeightOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
@@ -39,6 +40,7 @@ import platform.CoreGraphics.CGRectMake
 import platform.CoreImage.CIColor
 import platform.CoreImage.CIContext
 import platform.CoreImage.CIImage
+import platform.CoreImage.CIVector
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -96,12 +98,13 @@ internal class CoreImageChain(
         "A swap cannot change the format it draws. It was ${current.resolved.drawnFormat}, and " +
           "${resolved.drawnFormat} was given."
       }
-      resolved.videoClipLayouts != current.resolved.videoClipLayouts -> {
-        "A swap keeps the clips and transitions it already lays, so it cannot move a span or change a transition."
+      resolved.pictureClipLayouts != current.resolved.pictureClipLayouts -> {
+        "A swap keeps the clips, layers and transitions it already lays, so it cannot move a span, add or drop a " +
+          "layer or change a transition."
       }
-      resolved.videoClipDurations != current.resolved.videoClipDurations -> {
+      resolved.pictureClipDurations != current.resolved.pictureClipDurations -> {
         "A swap keeps the spans it already has, so it cannot change the timeline they cover. It was " +
-          "${current.resolved.videoClipDurations}, and ${resolved.videoClipDurations} was given."
+          "${current.resolved.pictureClipDurations}, and ${resolved.pictureClipDurations} was given."
       }
       !current.resolved.laysSameFramesAs(resolved) -> {
         "A swap keeps the video track it already has, and a copy of this clip lays a frame a transcode leaves out."
@@ -177,7 +180,8 @@ internal class CoreImageChain(
       val slot = owner?.let { nearest.coerceInto(it.slotsAt(frameRate)) } ?: nearest
       val drawnAt = owner?.heldFrom?.let { minOf(time, it) } ?: time
       val frame = FrameInfo(state.compositionAttributes, drawnAt)
-      return sideOf(state, owner, sourceOf(owner), time).finished(state, listOfNotNull(owner), slot, frame)
+      return sideOf(state, owner, sourceOf(owner), time)
+        .finished(state, listOfNotNull(owner), slot, frame, time, sourceOf)
     }
 
     val (outgoing, incoming) = pair
@@ -186,10 +190,10 @@ internal class CoreImageChain(
     val progress = transitionProgressAt(slot, edge.slots, edge.easing)
     val frame = FrameInfo(state.compositionAttributes, time)
     val to = sideOf(state, incoming, sourceOf(incoming), time)
-    if (progress >= 1.0) return to.finished(state, listOf(outgoing, incoming), slot, frame)
+    if (progress >= 1.0) return to.finished(state, listOf(outgoing, incoming), slot, frame, time, sourceOf)
     val from = sideOf(state, outgoing, sourceOf(outgoing), time)
     val mixed = from.mixedInto(to, edge, progress, state.output.size, state.encodedTransfer)
-    return mixed.finished(state, listOf(outgoing, incoming), slot, frame)
+    return mixed.finished(state, listOf(outgoing, incoming), slot, frame, time, sourceOf)
   }
 
   private fun sideOf(
@@ -248,7 +252,49 @@ internal class CoreImageChain(
     spans: List<ClipSpan>,
     slot: Long,
     frame: FrameInfo,
-  ): CIImage = fadedAt(state, spans, slot).stepped(state.resolved.effectsOverFill, frame)
+    time: Duration,
+    sourceOf: (ClipSpan?) -> CIImage,
+  ): CIImage =
+    state
+      .layersAt(time)
+      .fold(fadedAt(state, spans, slot)) { running, layer -> running.withLayer(state, layer, sourceOf(layer), time) }
+      .stepped(state.resolved.effectsOverFill, frame)
+
+  private fun CIImage.withLayer(
+    state: ChainSnapshot,
+    span: ClipSpan,
+    source: CIImage,
+    time: Duration,
+  ): CIImage {
+    val layer = checkNotNull(span.layer)
+    val size = state.output.size
+    var image = span.still?.let { stills.of(it, span.attributes.inputSize, state.encodedTransfer) } ?: source
+    image = image.rotated(span.rotationDegrees).throughChain(span, FrameInfo(span.attributes, time), Fill.Black)
+    val scissor = layer.pixelRectIn(size)
+    val laid =
+      image
+        .laidAt(size, span.drawnRect)
+        .imageByCroppingToRect(
+          CGRectMake(
+            scissor.left.toDouble(),
+            (size.height - scissor.bottom).toDouble(),
+            scissor.width.toDouble(),
+            scissor.height.toDouble(),
+          ),
+        )
+    val graded =
+      laid.stepped(
+        state.resolved.effectsUnderFill,
+        FrameInfo(state.compositionAttributes, time),
+        layout = CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
+      )
+    val weight = layerWeightOf(layer.opacity)
+    return blendedInCodes(graded) { over ->
+      over
+        .imageByApplyingFilter("CIColorMatrix", mapOf("inputAVector" to CIVector.vectorWithX(0.0, 0.0, 0.0, weight)))
+        .imageByCompositingOverImage(this)
+    }
+  }
 
   private fun CIImage.fadedAt(
     state: ChainSnapshot,

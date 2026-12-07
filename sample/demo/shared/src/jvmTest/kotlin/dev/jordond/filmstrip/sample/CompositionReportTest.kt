@@ -208,6 +208,33 @@ class CompositionReportTest {
   }
 
   @Test
+  fun `a video layer reports its rect and opacity and an audio bed reports none`() {
+    edit()
+    val layer =
+      state.sequence.addTrack("layer", TrackKind.VideoLayer).apply {
+        rectX = 0.25f
+        rectY = 0.3f
+        rectWidth = 0.4f
+        rectHeight = 0.35f
+        opacity = 0.5f
+      }
+    state.sequence.addTo(layer, ClipContent.Video(SECOND), "layer")
+    val rect = layer.rect
+
+    val tracks = reported().array("tracks")
+    val placement = tracks[2].jsonObject.getValue("placement").jsonObject
+
+    tracks[1].jsonObject.getValue("placement") shouldBe JsonNull
+    placement.getValue("left").jsonPrimitive.float shouldBe rect.left
+    placement.getValue("top").jsonPrimitive.float shouldBe rect.top
+    placement.getValue("right").jsonPrimitive.float shouldBe rect.right
+    placement.getValue("bottom").jsonPrimitive.float shouldBe rect.bottom
+    placement.getValue("opacity").jsonPrimitive.float shouldBe 0.5f
+    state.diagnosticsReport().markdown shouldContain
+      "layer in ${rect.left}, ${rect.top} to ${rect.right}, ${rect.bottom} at opacity 0.5"
+  }
+
+  @Test
   fun `an edit with nothing to play reports no composition`() {
     Json.parseToJsonElement(state.diagnosticsReport().json).jsonObject["composition"] shouldBe JsonNull
   }

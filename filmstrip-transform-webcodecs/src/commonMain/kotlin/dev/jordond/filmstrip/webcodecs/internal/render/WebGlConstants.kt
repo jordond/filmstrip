@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs.internal.render
 
 internal const val GL_ARRAY_BUFFER: Int = 0x8892
 internal const val GL_BLEND: Int = 0x0BE2
+internal const val GL_SCISSOR_TEST: Int = 0x0C11
 internal const val GL_BROWSER_DEFAULT_WEBGL: Int = 0x9244
 internal const val GL_CLAMP_TO_EDGE: Int = 0x812F
 internal const val GL_COLOR_ATTACHMENT0: Int = 0x8CE0

@@ -9,7 +9,7 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.Media3Span
-import dev.jordond.filmstrip.media3.internal.route.UPPER_LANE
+import dev.jordond.filmstrip.media3.internal.route.FIRST_LANE
 import dev.jordond.filmstrip.player.internal.Media3StillFrames
 import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
@@ -72,10 +72,10 @@ private fun brokenReadback(): Media3Readback =
         still = true,
         shown = emptyList(),
         speed = steadySpeedSteps(1.0, Duration.ZERO),
-        lane = UPPER_LANE,
+        lane = FIRST_LANE,
       ),
     effects = listOf(BrokenEffect),
-    partner = null,
+    mixedIn = emptyList(),
   )
 
 private object BrokenEffect : GlEffect {

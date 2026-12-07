@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.AudioCrossfade
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
@@ -34,6 +35,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.style.TextStyle
@@ -179,6 +181,26 @@ class InertPlanTest {
 
     reasonsOf(after).map { it.second } shouldContainExactly listOf(InertReason.NeverVisible)
     reasonsOf(halfInside).shouldBeEmpty()
+  }
+
+  @Test
+  fun `a layer at opacity zero is listed once and stays laid with its sound`() {
+    val layer = fixture.clip(audioRate = 48_000)
+    val placement = LayerPlacement(NormalizedRect(0.5f, 0.5f, 1f, 1f), opacity = 0f)
+    val edit = Composition(listOf(Track(listOf(fixture.clip())), Track(listOf(layer), placement = placement)))
+
+    val plan = fixture.plan(edit).shouldBeInstanceOf<Verdict.Capable>().plan
+    val notice = plan.inertNotices.single()
+    notice.subjectAndReason() shouldBe ("placement" to InertReason.NeverVisible)
+    notice.message shouldContain "track 1"
+    val laid =
+      fixture
+        .resolve(edit)
+        .tracks[1]
+        .clips
+        .single()
+    laid.source shouldBe layer.source
+    (laid.audioTrack != null) shouldBe true
   }
 
   @Test

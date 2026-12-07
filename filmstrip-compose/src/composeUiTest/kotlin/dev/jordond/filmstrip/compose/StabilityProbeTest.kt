@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.clipOf
@@ -23,6 +24,7 @@ import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.VideoPlayer
@@ -56,6 +58,10 @@ class StabilityProbeTest {
 
   @Test
   fun aFillEqualToTheLastSkips() = skips({ Fill.Solid(ArgbColor(0xFF1E90FF)) }) { FillProbe(it) }
+
+  @Test
+  fun aLayerPlacementEqualToTheLastSkips() =
+    skips({ LayerPlacement(NormalizedRect(0.1f, 0.1f, 0.5f, 0.5f), 0.5f) }) { LayerPlacementProbe(it) }
 
   @Test
   fun aPathSourceEqualToTheLastSkips() = skips({ MediaSource.ofPath(PATH) }) { SourceProbe(it) }
@@ -137,6 +143,11 @@ private fun StabilityProbeTest.Runs.ClipProbe(value: Clip) {
 
 @Composable
 private fun StabilityProbeTest.Runs.FillProbe(value: Fill) {
+  seen(value)
+}
+
+@Composable
+private fun StabilityProbeTest.Runs.LayerPlacementProbe(value: LayerPlacement) {
   seen(value)
 }
 

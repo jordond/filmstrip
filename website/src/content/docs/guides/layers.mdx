@@ -1,0 +1,108 @@
+---
+title: Layers
+description: Draw a second video over the first, inside a rect and at an opacity, for picture in picture and split screens.
+playground:
+  sample: layers
+  label: A clip in a rect over another, with an opacity
+---
+
+import { Aside } from '@astrojs/starlight/components'
+import PagePlayground from '../../../components/docs/PagePlayground.astro'
+import Snippet from '../../../components/Snippet.astro'
+
+A layer is a track that draws its video over the primary track. Give it a `placement`, a rect of the frame and an
+opacity, and it plays there while the primary plays beneath.
+
+<PagePlayground {...frontmatter.playground} />
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="layer-pip" />
+
+## What a layer is
+
+The clips added with `clip` are the primary track. It sets the frame and the length, and it's always at the bottom.
+Every `track` after it whose content isn't `TrackContent.Audio` and that holds a clip with a picture is a layer. A
+track of music files under the default `AudioAndVideo` content has no picture, so it stays an audio bed.
+
+A `LayerPlacement` has two fields.
+
+| Field     | What it sets                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `rect`    | Where the layer sits, a `NormalizedRect` in fractions of the output frame. It has to be inside the frame |
+| `opacity` | How much of the layer shows, from 0 to 1. The default is 1                                      |
+
+A layer with no placement fills the frame. A placement on the primary track is refused at plan time as
+`CompositionProblem.PrimaryTrackPlaced`.
+
+## Order
+
+Tracks paint in the order they're listed. The primary is at the bottom, the first `track` is over it and the last one
+is on top. The primary stays at the bottom even when `track` is called before `clip`.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="layer-split" />
+
+## Inside the rect
+
+A layer's clip fits its rect the way a primary clip fits the frame. A clip that isn't the rect's shape leaves bars, and
+the bars are transparent, so the tracks beneath show through them. A `crop` cuts the clip to the rect's shape. Nothing
+a layer draws leaves its rect.
+
+The rect is rounded to whole pixels once, for every backend, so its edges sit on the same pixels everywhere. A
+`MediaSource.Solid` on a layer is the size of the rect.
+
+Each pixel mixes over what is beneath by the layer's opacity times the pixel's own alpha. The mix happens in the codes
+the output stores, and every backend takes the same share.
+
+## In time
+
+A layer starts at its track's `start` and plays its clips once. Before it starts and after its last clip ends it
+isn't drawn at all. It never holds its last frame. Over a clip with no picture, like a music file between two videos,
+the layer isn't drawn either, and the clip's sound still plays.
+
+The edit is as long as its longest track that doesn't loop. When a layer outlasts the primary, the primary holds its
+last frame beneath the layer until the layer ends.
+
+## Effects
+
+- A clip's effects and a track's effects run on the layer's own picture, inside the layer.
+- The composition's geometry, like a `crop` or a `rotate`, shapes the primary and the output frame. It never reaches a
+  layer's clip. The layer's rect is a fraction of the frame that geometry made.
+- The composition's colour and spatial effects grade each picture on its own before it is mixed, so a blur never pulls
+  the primary into a layer.
+- A clip's overlays stay on that clip's frame. The composition's overlays draw over the finished composite.
+- A fade on the primary, like a first clip's `transitionIn` from a colour, finishes the primary before any layer
+  joins. A layer over a fading primary isn't faded.
+
+## Sound
+
+A layer's sound mixes with the rest, like any track's. Set the track's content to `TrackContent.Video` for a silent
+layer, or turn it down with `audio`.
+
+## In a preview
+
+A change to a placement is a parameter change, `CompositionDiff.ParametersOnly`. Apple and the browser swap the rect
+and the opacity into the standing preview, and a paused preview redraws its frame. Android swaps the opacity the same
+way and rebuilds for a new rect. ffmpeg rebuilds, as it does for every change.
+
+An opacity of 0 draws nothing, and the plan lists it as an inert `placement`. The layer stays laid out, so a slider
+dragged through 0 doesn't rebuild the preview.
+
+## What works today
+
+A layer draws on every backend, in SDR and with HDR tone mapped to SDR, in an export, a preview, a readback and a
+thumbnail. There's no cap on how many layers an edit has.
+
+Three shapes are refused for now, as `CompositionProblem.BackendLimit` with a message that says what to change:
+
+- A layer on a kept HDR grade. Export with `HdrMode.ToneMapToSdr`.
+- A transition on a layer's clip. Cut between the layer's clips.
+- A looping layer. Lay its clips out as many times as it needs.
+
+Android draws layers from API 29, through the route it mixes two clips on. Below that, and in a preview drawn into a
+`TextureView`, it refuses the plan and the message names the reason.
+
+<Aside>
+An edit with a layer has more than one track, so it is never a stream copy. The blocker is
+`CopyBlocker.MultipleTracks`.
+</Aside>
+
+See [Limits](/reference/limits/#video-layers) for how a backend's mix differs from another's.

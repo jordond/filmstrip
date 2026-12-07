@@ -276,6 +276,7 @@ class Media3ImageItemTest {
             looping = false,
             start = trackStart,
             clips = clips.toList(),
+            layer = null,
           ),
         ),
       compositionEffects = emptyList(),

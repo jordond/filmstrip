@@ -77,7 +77,7 @@ internal fun laidTrack(
 ): ResolvedTrack {
   var at = start
   val clips = lengths.map { (source, length) -> laidClip(source, at, length).also { at += length } }
-  return ResolvedTrack(content = content, looping = false, start = start, clips = clips)
+  return ResolvedTrack(content = content, looping = false, start = start, clips = clips, layer = null)
 }
 
 internal fun laidPlan(

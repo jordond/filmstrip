@@ -233,6 +233,7 @@ class AvCompositionHeldFrameTest : AvCompositionCase() {
         looping = false,
         start = Duration.ZERO,
         clips = laidFrom(Duration.ZERO, listOf(clip(bed, Size(1280, 720), Duration.ZERO, run))),
+        layer = null,
       )
     return ResolvedComposition(
       tracks = single.tracks + audio,

@@ -10,6 +10,8 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.describe
+import dev.jordond.filmstrip.transform.internal.geometry.layerRectOf
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedLayer
 import dev.jordond.filmstrip.transform.internal.resolve.flatGain
 import dev.jordond.filmstrip.transform.internal.runLengthOf
 import kotlin.time.Duration
@@ -62,7 +64,13 @@ internal fun timelineOf(
       val overlaps = overlapsOf(track.clips.map { it.transitionIn }, track.looping)
       val runLength = runLengthOf(track.looping, track.start, lengths, overlaps, duration)
       trackRefusal(index, track, lengths, runLength)?.let { return Phase.Refused(it) }
-      layer.lay(track, laidWindows, runLength)
+      val resolvedLayer =
+        if (index > 0 && track.isLayerIn(edit, ask.infos)) {
+          ResolvedLayer(layerRectOf(track.placement, naturalSize), track.placement?.opacity ?: 1f)
+        } else {
+          null
+        }
+      layer.lay(track, laidWindows, runLength, resolvedLayer)
     }
 
   val primary = laid.first().track

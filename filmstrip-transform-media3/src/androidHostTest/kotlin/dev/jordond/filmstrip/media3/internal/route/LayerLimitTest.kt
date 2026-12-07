@@ -1,0 +1,85 @@
+package dev.jordond.filmstrip.media3.internal.route
+
+import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.MediaProber
+import dev.jordond.filmstrip.media3.internal.Media3Driver
+import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_API_28_LANE_MATCH
+import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_TWO_LANE_MIN_SDK
+import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
+import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import kotlin.test.Test
+
+class LayerLimitTest {
+  private val sdr = LayerAsk(hdrTransfer = null, transitions = false, looping = false)
+
+  private val routeLimits =
+    listOf(
+      MEDIA3_ONE_VIDEO_INPUT,
+      MEDIA3_PQ_ONE_VIDEO_INPUT,
+      MEDIA3_HDR_NEEDS_SURFACELESS_GL,
+      MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT,
+    )
+
+  @Test
+  fun `a layer below the frame processor floor is refused for the one video input`() {
+    val driver =
+      Media3Driver(
+        prober =
+          MediaProber {
+            error("no probe")
+          },
+        components = ComponentRegistry.Builder().build(),
+        routes = DEVICE,
+      )
+
+    driver.layerLimit(sdr) shouldBe MEDIA3_ONE_VIDEO_INPUT
+    media3LayerLimit(sdr, sdr.exportRouteLimit(DEVICE, API_27, SURFACELESS), API_27) shouldBe
+      MEDIA3_ONE_VIDEO_INPUT
+  }
+
+  @Test
+  fun `a layer on a fixed single input route is refused for the one video input at every level`() {
+    listOf(API_27, MEDIA3_TWO_LANE_MIN_SDK - 1, LATEST).forEach { level ->
+      media3LayerLimit(sdr, sdr.exportRouteLimit(SINGLE, level, SURFACELESS), level) shouldBe MEDIA3_ONE_VIDEO_INPUT
+    }
+  }
+
+  @Test
+  fun `a layer on API 28 is refused for media3s lane match`() {
+    val level = MEDIA3_TWO_LANE_MIN_SDK - 1
+
+    media3LayerLimit(sdr, sdr.exportRouteLimit(DEVICE, level, SURFACELESS), level) shouldBe MEDIA3_API_28_LANE_MATCH
+  }
+
+  @Test
+  fun `a layer on a kept PQ grade takes the frame processor's PQ limit`() {
+    val pq = sdr.copy(hdrTransfer = HdrTransfer.Pq)
+
+    media3LayerLimit(pq, pq.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST) shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
+  }
+
+  @Test
+  fun `a layer off the frame processor route takes the route's limit`() {
+    routeLimits.forEach { limit -> media3LayerLimit(sdr, limit, LATEST) shouldBe limit }
+  }
+
+  @Test
+  fun `an SDR layer on the frame processor route is drawn and the rest take the shared limit`() {
+    listOf(sdr, sdr.copy(hdrTransfer = HdrTransfer.Hlg), sdr.copy(transitions = true), sdr.copy(looping = true))
+      .forEach { ask ->
+        media3LayerLimit(ask, null, LATEST) shouldBe layerLimit(ask)
+      }
+    media3LayerLimit(sdr, sdr.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST).shouldBeNull()
+  }
+
+  private companion object {
+    const val API_27 = 27
+    const val LATEST = 36
+    val SURFACELESS: () -> Boolean = { true }
+    val DEVICE: Media3RoutePicker = Media3RoutePicker.Device
+    val SINGLE: Media3RoutePicker = Media3RoutePicker.Fixed(Media3Route.Single)
+  }
+}

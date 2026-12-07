@@ -11,6 +11,7 @@ import kotlin.time.Duration
 internal class UnderFillStage private constructor(
   private val gl: WebGl2,
   private val program: JsAny,
+  private val opacity: JsAny?,
   private val frames: PassFrames,
 ) {
   fun open(
@@ -37,8 +38,12 @@ internal class UnderFillStage private constructor(
     compositionTime: Duration,
   ): JsAny = shaderPass.run(passes, frames, width, height, compositionTime)
 
-  fun lay(picture: JsAny) {
+  fun lay(
+    picture: JsAny,
+    weight: Float = 1f,
+  ) {
     gl.useProgram(program)
+    gl.uniform1f(opacity, weight)
     gl.blendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
     gl.activeTexture(GL_TEXTURE0)
     gl.bindTexture(GL_TEXTURE_2D, picture)
@@ -62,7 +67,8 @@ internal class UnderFillStage private constructor(
       gl.bindBuffer(GL_ARRAY_BUFFER, buffer)
       bindQuad(gl, program)
       gl.uniform1i(gl.getUniformLocation(program, "uPicture"), 0)
-      return UnderFillStage(gl, program, PassFrames(gl, hdr, FrameAlpha.Premultiplied))
+      val opacity = gl.getUniformLocation(program, "uOpacity")
+      return UnderFillStage(gl, program, opacity, PassFrames(gl, hdr, FrameAlpha.Premultiplied))
     }
   }
 }
@@ -72,10 +78,11 @@ private val LAY_FRAGMENT_SHADER =
   #version 300 es
   precision highp float;
   uniform sampler2D uPicture;
+  uniform float uOpacity;
   in vec2 vTexCoord;
   out vec4 outColor;
   void main() {
     vec4 texel = texture(uPicture, vTexCoord);
-    outColor = texel.a > 0.0 ? texel : vec4(0.0);
+    outColor = texel.a > 0.0 ? texel * uOpacity : vec4(0.0);
   }
   """.trimIndent()

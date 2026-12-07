@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.transform.internal.geometry.ClipPlacement
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedLayer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import dev.jordond.filmstrip.transform.internal.resolve.drawnRect
@@ -43,6 +44,8 @@ internal class ClipSpan(
   val transitionIn: ResolvedTransition? = null,
   val transitionOut: ResolvedTransition? = null,
   val lane: Int = 0,
+  val track: Int = 0,
+  val layer: ResolvedLayer? = null,
 ) {
   fun covers(time: Duration): Boolean = time in start..<end
 
@@ -57,8 +60,15 @@ internal fun earlierOwnsOverlap(
   laterIsStill: Boolean,
 ): Boolean = !earlierIsStill && laterIsStill
 
-internal fun List<ClipSpan>.respannedOnto(resolved: ResolvedComposition): List<ClipSpan> {
-  val laid = resolved.videoTrack?.clips.orEmpty()
+internal fun List<ClipSpan>.respannedOnto(resolved: ResolvedComposition): List<ClipSpan> =
+  groupBy { it.track }.flatMap { (track, spans) -> spans.respannedOnto(resolved, track) }
+
+private fun List<ClipSpan>.respannedOnto(
+  resolved: ResolvedComposition,
+  track: Int,
+): List<ClipSpan> {
+  val drawn = resolved.tracks.getOrNull(track)
+  val laid = drawn?.clips.orEmpty()
   if (laid.isEmpty()) return emptyList()
   val clips =
     if (resolved.laysVideoOnGrid) {
@@ -69,7 +79,7 @@ internal fun List<ClipSpan>.respannedOnto(resolved: ResolvedComposition): List<C
     }
   if (clips.isEmpty()) return emptyList()
   require(size == clips.size) {
-    "This composition holds $size spans and the swap lays ${clips.size} clips, so a span has no " +
+    "Track $track holds $size spans and the swap lays ${clips.size} clips on it, so a span has no " +
       "clip of its own to be rebuilt from."
   }
 
@@ -84,6 +94,8 @@ internal fun List<ClipSpan>.respannedOnto(resolved: ResolvedComposition): List<C
       heldFrom = span.heldFrom,
       sdColor = span.sdColor,
       previewClock = resolved.previewClock,
+      track = track,
+      layer = drawn?.layer,
     )
   }
 }
@@ -98,6 +110,8 @@ internal fun ResolvedClip.spanning(
   heldFrom: Duration?,
   sdColor: SdSourceColor?,
   previewClock: PreviewClock? = null,
+  track: Int = 0,
+  layer: ResolvedLayer? = null,
 ): ClipSpan {
   val video = info.video
   return ClipSpan(
@@ -129,6 +143,8 @@ internal fun ResolvedClip.spanning(
     transitionIn = transitionIn,
     transitionOut = transitionOut,
     lane = lane,
+    track = track,
+    layer = layer,
   )
 }
 
@@ -154,11 +170,14 @@ internal val ResolvedComposition.videoTrack: ResolvedTrack?
       tracks.firstOrNull { it.content != TrackContent.Audio }
     }
 
-internal val ResolvedComposition.videoClipDurations: List<Duration>
-  get() = videoTrack?.clips?.map { it.outputDuration }.orEmpty()
+internal val ResolvedComposition.pictureTracks: List<ResolvedTrack>
+  get() = listOfNotNull(videoTrack) + tracks.filter { it.layer != null }
 
-internal val ResolvedComposition.videoClipLayouts: List<ClipLayout>
-  get() = videoTrack?.clips?.map { ClipLayout(it.span, it.transitionIn, it.transitionOut) }.orEmpty()
+internal val ResolvedComposition.pictureClipDurations: List<List<Duration>>
+  get() = pictureTracks.map { track -> track.clips.map { it.outputDuration } }
+
+internal val ResolvedComposition.pictureClipLayouts: List<List<ClipLayout>>
+  get() = pictureTracks.map { track -> track.clips.map { ClipLayout(it.span, it.transitionIn, it.transitionOut) } }
 
 internal data class ClipLayout(
   val span: TimeRange,

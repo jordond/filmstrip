@@ -71,7 +71,13 @@ abstract class GraphLoweringCase {
           offset += length
         }
       }
-    return ResolvedTrack(content = TrackContent.AudioAndVideo, looping = false, start = start, clips = clips)
+    return ResolvedTrack(
+      content = TrackContent.AudioAndVideo,
+      looping = false,
+      start = start,
+      clips = clips,
+      layer = null,
+    )
   }
 
   internal fun gridInvocationFor(
@@ -138,7 +144,13 @@ abstract class GraphLoweringCase {
           sourceIndex = pass.index,
         )
       }
-    return ResolvedTrack(content = TrackContent.AudioAndVideo, looping = true, start = Duration.ZERO, clips = clips)
+    return ResolvedTrack(
+      content = TrackContent.AudioAndVideo,
+      looping = true,
+      start = Duration.ZERO,
+      clips = clips,
+      layer = null,
+    )
   }
 
   internal fun loopedClip(
@@ -344,7 +356,8 @@ abstract class GraphLoweringCase {
           speed = steadySpeedSteps(speed, clipEnd - clipStart),
         )
       }
-    val track = ResolvedTrack(content = TrackContent.Video, looping = false, start = trackStart, clips = clips)
+    val track =
+      ResolvedTrack(content = TrackContent.Video, looping = false, start = trackStart, clips = clips, layer = null)
     val negotiated =
       ResolvedComposition(
         tracks = listOf(track),

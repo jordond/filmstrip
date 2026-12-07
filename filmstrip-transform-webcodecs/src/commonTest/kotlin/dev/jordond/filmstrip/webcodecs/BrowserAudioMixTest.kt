@@ -221,6 +221,7 @@ class BrowserAudioMixTest {
             lane = 0,
           )
         },
+      layer = null,
     )
   }
 

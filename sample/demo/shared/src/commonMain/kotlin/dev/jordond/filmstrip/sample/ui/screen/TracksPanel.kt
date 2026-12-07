@@ -17,7 +17,9 @@ import dev.jordond.filmstrip.sample.ClipEdit
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.TrackEdit
 import dev.jordond.filmstrip.sample.TrackId
+import dev.jordond.filmstrip.sample.TrackKind
 import dev.jordond.filmstrip.sample.clipsDuration
+import dev.jordond.filmstrip.sample.layerPresets
 import dev.jordond.filmstrip.sample.samplePresets
 import dev.jordond.filmstrip.sample.ui.Chip
 import dev.jordond.filmstrip.sample.ui.SliderRow
@@ -30,6 +32,7 @@ import io.github.vinceglb.filekit.name
 @Composable
 internal fun TracksPanel(state: SampleAppState) {
   var target by remember { mutableStateOf<TrackId?>(null) }
+  var kind by remember { mutableStateOf(TrackKind.AudioBed) }
   val picker =
     rememberMediaPickerLauncher(
       onError = { state.onPickFailed(it.message) },
@@ -38,20 +41,34 @@ internal fun TracksPanel(state: SampleAppState) {
         if (source != null) {
           val label = picked.file.name
           val track = state.sequence.tracks.firstOrNull { it.id == target }
-          if (track != null) state.addToTrack(track, source, label) else state.addTrack(source, label)
+          if (track != null) state.addToTrack(track, source, label) else state.addTrack(source, label, kind = kind)
         }
       },
     )
 
   ToolSection("Add a track") {
-    Note("An extra track is an audio bed, like music or a voice over. Video plays from the clips of the edit only")
+    Note(
+      "An audio bed plays under the edit, like music or a voice over. A video layer draws over it inside a rect, " +
+        "and the tracks paint in the order listed here",
+    )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Chip(
-        label = "From a file",
+        label = "Audio from a file",
         selected = false,
         role = Role.Button,
         onClick = {
           target = null
+          kind = TrackKind.AudioBed
+          picker.launch()
+        },
+      )
+      Chip(
+        label = "Video layer from a file",
+        selected = false,
+        role = Role.Button,
+        onClick = {
+          target = null
+          kind = TrackKind.VideoLayer
           picker.launch()
         },
       )
@@ -153,11 +170,89 @@ private fun TrackSection(
         state.onEditChanged()
       },
     )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (track.kind == TrackKind.VideoLayer) LayerControls(state, track)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Chip(label = "Add a file", selected = false, role = Role.Button, onClick = onAddClip)
+      Chip(label = "Move up", selected = false, role = Role.Button, onClick = { state.moveTrack(track.id, -1) })
+      Chip(label = "Move down", selected = false, role = Role.Button, onClick = { state.moveTrack(track.id, 1) })
       Chip(label = "Remove", selected = false, role = Role.Button, onClick = { state.removeTrack(track.id) })
     }
   }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LayerControls(
+  state: SampleAppState,
+  track: TrackEdit,
+) {
+  FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    layerPresets.forEach { preset ->
+      Chip(
+        label = preset.name,
+        selected = track.rect == preset.rect,
+        role = Role.Button,
+        onClick = {
+          track.place(preset.rect)
+          state.onEditChanged()
+        },
+      )
+    }
+  }
+  SliderRow(
+    label = "Left",
+    value = track.rectX,
+    valueLabel = formatPercent(track.rectX),
+    range = 0f..MAX_LAYER_ORIGIN,
+    onValueChange = {
+      track.rectX = it
+      state.onEditChanged()
+    },
+  )
+  SliderRow(
+    label = "Top",
+    value = track.rectY,
+    valueLabel = formatPercent(track.rectY),
+    range = 0f..MAX_LAYER_ORIGIN,
+    onValueChange = {
+      track.rectY = it
+      state.onEditChanged()
+    },
+  )
+  SliderRow(
+    label = "Width",
+    value = track.rectWidth,
+    valueLabel = formatPercent(track.rectWidth),
+    range = MIN_LAYER_EXTENT..1f,
+    onValueChange = {
+      track.rectWidth = it
+      state.onEditChanged()
+    },
+  )
+  SliderRow(
+    label = "Height",
+    value = track.rectHeight,
+    valueLabel = formatPercent(track.rectHeight),
+    range = MIN_LAYER_EXTENT..1f,
+    onValueChange = {
+      track.rectHeight = it
+      state.onEditChanged()
+    },
+  )
+  SliderRow(
+    label = "Opacity",
+    value = track.opacity,
+    valueLabel = formatPercent(track.opacity),
+    range = 0f..1f,
+    onValueChange = {
+      track.opacity = it
+      state.onEditChanged()
+    },
+    onReset = {
+      track.opacity = 1f
+      state.onEditChanged()
+    },
+  )
 }
 
 private fun ClipEdit.line(): String =
@@ -170,3 +265,5 @@ private fun ClipEdit.line(): String =
 private const val MIN_START_RANGE = 1f
 private const val MAX_TRACK_FADE = 5f
 private const val MAX_TRACK_GAIN = 2f
+private const val MIN_LAYER_EXTENT = 0.05f
+private const val MAX_LAYER_ORIGIN = 1f - MIN_LAYER_EXTENT

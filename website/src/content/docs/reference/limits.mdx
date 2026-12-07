@@ -185,6 +185,29 @@ each frame. What differs is how the mix rounds, so a few limits are named.
   transition, and a `Push` about 196. In the blended frames a dissolve runs about 29 frames a second, a `Slide` 72 to 75
   and a `Push` 65, on a 12 core host.
 
+## Video layers
+
+A [layer](/guides/layers/) mixes a second picture over the primary one inside a rect. Every backend takes the same
+share of each picture at each pixel and puts the rect on the same pixels. What differs is named here.
+
+- The rect is rounded to whole pixels of the frame once, and a clip fits that whole-pixel size. A rect given in
+  fractions that don't land on a pixel moves by less than one.
+- The mix rounds in the codes a backend stores, as for a [transition](#transitions). ffmpeg and the others can sit one
+  code apart, and a mix that lands exactly between two codes rounds either way in GL, on the browser and on Android.
+- ffmpeg keeps 4:2:0 output at one colour sample for every two by two pixels. A rect with an odd edge splits one colour
+  sample, so the colour sits at most one pixel off the picture along that edge. The picture itself is exact.
+- ffmpeg rounds within one code more on a layer whose source has alpha, and on one under a composition blur.
+- Android draws layers from API 29, through media3's frame processor, which decodes every picture of a frame. Below
+  API 28 media3 draws one video input per frame, and on API 28 it pairs a layer with its first frame at or after the
+  primary's time, so the layer skips frames. Both are refused, an export as `CompositionProblem.BackendLimit` and a
+  preview as `PlaybackError.UnsupportedFormat`. A preview into a `TextureView` is refused on every level, and a
+  `SurfaceView` previews the same edit.
+- An Android readback and thumbnail draw each layer through a frame reader of its own and mix them the way the export
+  does. Each layer adds a decode to the read.
+- Every layer on screen decodes at once. No backend names a ceiling yet, and none has been measured.
+- A layer on a kept HDR grade, a transition on a layer's clip and a looping layer are refused for now. The message says
+  what to change.
+
 ## Texture surface on Android
 
 `VideoSurfaceType.Texture` draws the Android preview into a `TextureView`. The view is composited by the app's own SDR
@@ -528,5 +551,6 @@ The rest are next to the feature they limit.
 - [HDR](/guides/hdr/): what each backend can tone map and read.
 - [Compose overlays](/compose/overlays/): the output frame a capture uses, emoji fonts, rotation baked in and
   Android capture paths.
+- [Layers](/guides/layers/): what a layer is, the three shapes refused for now and where Android draws one.
 - [Stills](/guides/stills/): which backends put a still on the timeline, and a solid on an HDR grade on older
   Android.

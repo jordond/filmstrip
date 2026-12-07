@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.exactCrop
 import dev.jordond.filmstrip.effect.fullChromaFormat
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.geometry.CanvasPlacement
 import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.geometry.inWholePixelsOf
@@ -100,3 +101,29 @@ internal fun clearCanvasNodes(
 ): List<FilterNode> =
   listOf(FilterNode("scale", "out_range" to "limited")) +
     canvasNodes(canvas, transparentColor(), alphaPixelFormat(pixelFormat))
+
+internal fun layerTailNodes(
+  drawn: PixelRect,
+  layer: PixelRect,
+  frame: Size,
+  frameRate: FrameRate,
+  pixelFormat: String,
+  slots: Long,
+): List<FilterNode> {
+  val inLayer =
+    PixelRect(drawn.left - layer.left, drawn.top - layer.top, drawn.right - layer.left, drawn.bottom - layer.top)
+  val format = layerPixelFormat(pixelFormat)
+  val pad =
+    FilterNode(
+      "pad",
+      "w" to frame.width.toString(),
+      "h" to frame.height.toString(),
+      "x" to (layer.left + inLayer.left.coerceAtLeast(0)).toString(),
+      "y" to (layer.top + inLayer.top.coerceAtLeast(0)).toString(),
+      "color" to transparentColor(),
+    )
+  return listOf(FilterNode("format", "pix_fmts" to format)) + scaledInto(inLayer, Size(layer.width, layer.height)) +
+    pad + trailingNodes(frameRate, format, slots)
+}
+
+internal fun layerPixelFormat(pixelFormat: String): String = fullChromaFormat(alphaPixelFormat(pixelFormat))

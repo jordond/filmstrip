@@ -7,7 +7,6 @@ import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
@@ -23,9 +22,6 @@ import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import dev.jordond.filmstrip.transform.internal.heldTail
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import io.kotest.assertions.withClue
@@ -38,7 +34,6 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetTrackSegment
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_709_2
@@ -54,7 +49,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalForeignApi::class)
-class AvCompositionTest : AvCompositionCase() {
+class AvCompositionTest : AvOverlapCase() {
   @Test
   fun `tiles the timeline with no gap and no overlap`() =
     runTest {
@@ -332,65 +327,6 @@ class AvCompositionTest : AvCompositionCase() {
       composition.composition.duration.toDuration() shouldBe 1_600.laid()
     }
 
-  private class Rolled(
-    val length: Int,
-    val at: Int,
-    val lane: Int,
-    val still: ResolvedClip? = null,
-    val transitionIn: ResolvedTransition? = null,
-    val transitionOut: ResolvedTransition? = null,
-  )
-
-  private fun overlapped(
-    vararg rolled: Rolled,
-    looping: Boolean = false,
-    duration: Duration? = null,
-    path: String = fixture("apple_export_a.mp4"),
-  ): ResolvedComposition {
-    val first = path
-    val clips =
-      rolled.map { it ->
-        val base = it.still ?: clip(first, Size(640, 360), Duration.ZERO, it.length.milliseconds)
-        base.rolled(it)
-      }
-    val end = clips.maxOf { it.span.end() }
-    val base = resolvedComposition(clips.take(1), end)
-    return ResolvedComposition(
-      tracks =
-        listOf(ResolvedTrack(TrackContent.AudioAndVideo, looping = looping, start = Duration.ZERO, clips = clips)),
-      compositionEffects = base.compositionEffects,
-      output = base.output,
-      layoutSize = base.layoutSize,
-      fill = base.fill,
-      duration = duration ?: end,
-      hdr = base.hdr,
-      hdrTransfer = base.hdrTransfer,
-      path = base.path,
-      audio = base.audio,
-      adjustments = base.adjustments,
-    )
-  }
-
-  private fun ResolvedClip.rolled(rolled: Rolled): ResolvedClip =
-    ResolvedClip(
-      source = source,
-      info = info,
-      start = start,
-      end = end,
-      effects = effects,
-      gain = gain,
-      startsAtKeyFrame = startsAtKeyFrame,
-      span = TimeRange.of(rolled.at.milliseconds, rolled.at.milliseconds + sourceDuration),
-      sourceIndex = sourceIndex,
-      lane = rolled.lane,
-      placement = placement,
-      canvasEffectIndices = canvasEffectIndices,
-      speed = speed,
-      audioTrack = audioTrack,
-      transitionIn = rolled.transitionIn,
-      transitionOut = rolled.transitionOut,
-    )
-
   @OptIn(ExperimentalFilmstripApi::class)
   private fun dissolve(
     window: TimeRange,
@@ -413,11 +349,6 @@ class AvCompositionTest : AvCompositionCase() {
     }
     return path
   }
-
-  private fun Int.laid(): Duration = milliseconds.asLaid()
-
-  private fun AvComposition.videoTracks(): List<AVAssetTrack> =
-    composition.tracksWithMediaType(AVMediaTypeVideo).filterIsInstance<AVAssetTrack>()
 
   private fun AvComposition.litRanges(): List<List<Pair<Duration, Duration>>> =
     videoTracks().map { track ->

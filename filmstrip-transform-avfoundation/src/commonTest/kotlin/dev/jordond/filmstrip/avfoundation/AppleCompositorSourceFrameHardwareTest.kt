@@ -90,7 +90,7 @@ class AppleCompositorSourceFrameHardwareTest {
             listOf(
               AvCompositorInstruction(
                 CMTimeRangeMake(kCMTimeZero.readValue(), composition.duration),
-                listOf(laid.first(), empty.trackID),
+                mapOf((0 to 0) to laid.first(), (0 to 1) to empty.trackID),
                 chain,
               ),
             ),

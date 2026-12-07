@@ -51,7 +51,7 @@ public sealed interface Media3RoutePicker {
    * @param sdkInt The device API level.
    * @param grade The grade the plan settled on.
    * @param target The preview target kind, or null for an export.
-   * @param mixesTwoClips Whether the plan mixes two pictures that both come from clips.
+   * @param drawsTwoPictures Whether the plan draws two pictures from clips at once, a mix of two clips or a layer.
    * @param surfacelessGl Reads whether the device's GL context runs without a surface.
    */
   @InternalFilmstripApi
@@ -59,9 +59,9 @@ public sealed interface Media3RoutePicker {
     sdkInt: Int,
     grade: RouteGrade,
     target: PreviewTargetKind?,
-    mixesTwoClips: Boolean,
+    drawsTwoPictures: Boolean,
     surfacelessGl: () -> Boolean,
-  ): String? = if (mixesTwoClips) limit(sdkInt, grade, target, surfacelessGl) else null
+  ): String? = if (drawsTwoPictures) limit(sdkInt, grade, target, surfacelessGl) else null
 
   /**
    * Picks the route the device can run, as [media3RouteOf] does.
@@ -88,9 +88,9 @@ public sealed interface Media3RoutePicker {
   /**
    * Holds [forced] on every device.
    *
-   * On [Media3Route.Single] two clips never mix, with [MEDIA3_ONE_VIDEO_INPUT] as the reason. On
-   * [Media3Route.TwoInput] every plan is refused with the limit [media3RouteLimit] names for the device, whether or
-   * not it mixes two clips.
+   * On [Media3Route.Single] two pictures from clips never draw at once, with [MEDIA3_ONE_VIDEO_INPUT] as the reason.
+   * On [Media3Route.TwoInput] every plan is refused with the limit [media3RouteLimit] names for the device, whether
+   * or not it draws two pictures.
    *
    * @property forced The route every plan draws through.
    */
@@ -120,11 +120,11 @@ public sealed interface Media3RoutePicker {
       sdkInt: Int,
       grade: RouteGrade,
       target: PreviewTargetKind?,
-      mixesTwoClips: Boolean,
+      drawsTwoPictures: Boolean,
       surfacelessGl: () -> Boolean,
     ): String? =
       when (forced) {
-        Media3Route.Single -> super.refusal(sdkInt, grade, target, mixesTwoClips, surfacelessGl)
+        Media3Route.Single -> super.refusal(sdkInt, grade, target, drawsTwoPictures, surfacelessGl)
         Media3Route.TwoInput -> media3RouteLimit(sdkInt, grade, target, surfacelessGl)
       }
   }
@@ -140,4 +140,4 @@ public fun Media3RoutePicker.exportRouteOf(plan: ResolvedComposition): Media3Rou
   route(Build.VERSION.SDK_INT, plan.routeGrade, null, ::deviceGlIsSurfaceless)
 
 internal fun Media3RoutePicker.exportRefusalOf(plan: ResolvedComposition): String? =
-  refusal(Build.VERSION.SDK_INT, plan.routeGrade, null, plan.mixesTwoClips, ::deviceGlIsSurfaceless)
+  refusal(Build.VERSION.SDK_INT, plan.routeGrade, null, plan.drawsTwoPictures, ::deviceGlIsSurfaceless)

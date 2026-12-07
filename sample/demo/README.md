@@ -8,8 +8,9 @@ or slide in, lay captions and stickers over the picture to drag, pinch and turn 
 tracks under it that start late, loop and fade. Check what each backend can do, then export the result or save the frame
 under the playhead as a picture.
 
-The sequence is one video track. The library refuses a second one when it plans, so the extra tracks are audio only.
-The diagnostics report lists every track and clip of the edit, with no file name or path in it.
+The sequence is the primary video track. An extra track is an audio bed or a video layer, drawn over the sequence
+inside a rect and at an opacity set in the tracks panel. The diagnostics report lists every track and clip of the edit
+and each layer's placement, with no file name or path in it.
 
 ## Modules
 

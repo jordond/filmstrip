@@ -327,7 +327,13 @@ class BrowserAudioEffectMediaTest {
   }
 
   private fun trackOf(clips: List<ResolvedClip>): ResolvedTrack =
-    ResolvedTrack(content = TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips)
+    ResolvedTrack(
+      content = TrackContent.AudioAndVideo,
+      looping = false,
+      start = Duration.ZERO,
+      clips = clips,
+      layer = null,
+    )
 
   private fun bursts(amplitude: Float = AMPLITUDE): ResolvedAudioEffect =
     ResolvedAudioEffect(TimelineBursts.ID, PlatformAudioEffect(TimelineBursts(amplitude)::newKernel))

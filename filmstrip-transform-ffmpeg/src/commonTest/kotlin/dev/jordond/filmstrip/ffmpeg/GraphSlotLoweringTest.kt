@@ -166,7 +166,7 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
       passesCovering(listOf(1.seconds), 3.seconds).map { pass ->
         loopedClip(Duration.ZERO, pass.length, pass.offset, pass.index, source = solid)
       }
-    val laid = ResolvedTrack(TrackContent.Video, looping = true, start = Duration.ZERO, clips = passes)
+    val laid = ResolvedTrack(TrackContent.Video, looping = true, start = Duration.ZERO, clips = passes, layer = null)
     val negotiated = gridCompositionFor(laid)
 
     negotiated.loopedAsks().shouldBeEmpty()
@@ -255,7 +255,8 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
       passesCovering(listOf(1.seconds), 2.seconds + UNDER_HALF_SLOT).map { pass ->
         loopedClip(start = Duration.ZERO, length = pass.length, offset = pass.offset, sourceIndex = pass.index)
       }
-    val laid = ResolvedTrack(TrackContent.AudioAndVideo, looping = true, start = Duration.ZERO, clips = passes)
+    val laid =
+      ResolvedTrack(TrackContent.AudioAndVideo, looping = true, start = Duration.ZERO, clips = passes, layer = null)
     val pictured = passes.count { !outputSlotsOf(it.span, FrameRate.of(GRID_RATE)).isEmpty() }
     withClue("$pictured of ${passes.size} passes lay a picture") { (pictured in 2..<passes.size) shouldBe true }
 

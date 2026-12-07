@@ -24,12 +24,15 @@ import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.media.solidMediaInfoOf
 import dev.jordond.filmstrip.transform.internal.LaidPass
 import dev.jordond.filmstrip.transform.internal.MAX_LAID_PASSES
+import dev.jordond.filmstrip.transform.internal.geometry.layerPlacementOf
+import dev.jordond.filmstrip.transform.internal.geometry.layerSolidSizeOf
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import dev.jordond.filmstrip.transform.internal.passCountCovering
 import dev.jordond.filmstrip.transform.internal.passesCovering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedLayer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
@@ -60,13 +63,21 @@ internal class TrackLayer(
   private val isHeard: (Track, Clip) -> Boolean,
   private val isPlain: (Track, Clip) -> Boolean,
 ) {
-  private fun laidInfoOf(source: MediaSource): MediaInfo =
-    if (source is MediaSource.Solid) solidMediaInfoOf(source, solidSize) else infos.getValue(source)
+  private fun laidInfoOf(
+    source: MediaSource,
+    layer: ResolvedLayer?,
+  ): MediaInfo =
+    when {
+      source !is MediaSource.Solid -> infos.getValue(source)
+      layer != null -> solidMediaInfoOf(source, layerSolidSizeOf(layer.rect, naturalSize))
+      else -> solidMediaInfoOf(source, solidSize)
+    }
 
   fun lay(
     track: Track,
     windows: List<LaidWindow>,
     runLength: Duration,
+    layer: ResolvedLayer?,
   ): LaidTrack {
     val lengths = windows.map { it.length }
     val overlaps = overlapsOf(track.clips.map { it.transitionIn }, track.looping)
@@ -77,6 +88,7 @@ internal class TrackLayer(
     val trackCurve =
       track.audio.curveOver(runLength) * fadeEnvelope(track.fadeIn, track.fadeOut).curveOver(runLength)
 
+    val framing = compositionGeometry.takeIf { layer == null }
     val edger =
       TransitionEdger(track, lengths, passes, target.frameRate, gapColour, track.clips.map { isPlain(track, it) })
     var previous: ResolvedClip? = null
@@ -89,7 +101,7 @@ internal class TrackLayer(
         val shrink = edger.shrinkOf(position)
         val laidLength = edger.laidLengthOf(position)
         val clip = track.clips[pass.index]
-        val info = laidInfoOf(clip.source)
+        val info = laidInfoOf(clip.source, layer)
         val window = windows[pass.index]
         val full = lengths[pass.index]
         val from =
@@ -104,9 +116,10 @@ internal class TrackLayer(
         val end = if (covered < full) sourceTimeAfter(window.from, covered, window.speed) else window.to
         val opens = track.start + pass.offset + shrink.atStart
         val span = TimeRange.of(opens, opens + laidLength)
+        val stages = listOfNotNull(clip.effects + track.effects, framing)
         val effects =
           lowering.lowerStages(
-            stages = listOf(clip.effects + track.effects, compositionGeometry),
+            stages = stages,
             inputSize = info.video?.displaySize ?: target.outputSize,
             layoutSize = info.video?.displaySize ?: layoutFrame,
             span = span,
@@ -116,7 +129,12 @@ internal class TrackLayer(
           )
         lowered += effects
         val sourceSize = info.video?.displaySize ?: target.outputSize
-        val placement = placementOf(sourceSize, listOf(clip.effects + track.effects, compositionGeometry), naturalSize)
+        val placement =
+          if (layer == null) {
+            placementOf(sourceSize, stages, naturalSize)
+          } else {
+            layerPlacementOf(sourceSize, stages, layer.rect, naturalSize)
+          }
         val resolved = effects.mapNotNull { it.resolvedEffect }
         val audioEffects =
           if (heard[pass.index]) audioLowering.lower(clip.audioEffects + track.audioEffects, span) else emptyList()
@@ -158,7 +176,14 @@ internal class TrackLayer(
       }
 
     return LaidTrack(
-      track = ResolvedTrack(content = track.content, looping = track.looping, start = track.start, clips = clips),
+      track =
+        ResolvedTrack(
+          content = track.content,
+          looping = track.looping,
+          start = track.start,
+          clips = clips,
+          layer = layer,
+        ),
       lowered = lowered,
       loweredAudio = loweredAudio,
     )

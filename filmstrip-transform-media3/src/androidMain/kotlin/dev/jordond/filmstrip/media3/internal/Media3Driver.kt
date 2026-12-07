@@ -27,10 +27,13 @@ import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
 import dev.jordond.filmstrip.media3.internal.route.exportRefusalOf
+import dev.jordond.filmstrip.media3.internal.route.exportRouteLimit
 import dev.jordond.filmstrip.media3.internal.route.exportRouteOf
+import dev.jordond.filmstrip.media3.internal.route.media3LayerLimit
 import dev.jordond.filmstrip.media3.internal.transition.exportRouteLimit
 import dev.jordond.filmstrip.media3.internal.transition.media3TransitionLimit
 import dev.jordond.filmstrip.transform.internal.ExportDriver
+import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.ProcessProbe
@@ -62,6 +65,13 @@ internal class Media3Driver(
 
   override fun transitionLimit(ask: TransitionAsk): String? =
     media3TransitionLimit(
+      ask,
+      ask.exportRouteLimit(routes, Build.VERSION.SDK_INT, ::deviceGlIsSurfaceless),
+      Build.VERSION.SDK_INT,
+    )
+
+  override fun layerLimit(ask: LayerAsk): String? =
+    media3LayerLimit(
       ask,
       ask.exportRouteLimit(routes, Build.VERSION.SDK_INT, ::deviceGlIsSurfaceless),
       Build.VERSION.SDK_INT,

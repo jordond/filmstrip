@@ -32,6 +32,7 @@ internal fun compositorOf(
 
   val program = linkedProgram(gl, COMPOSITE_VERTEX_SHADER, compositeFragmentShader(hdrTransfer))
   gl.useProgram(program)
+  gl.uniform1f(gl.getUniformLocation(program, "uOpacity"), 1f)
 
   val buffer = gl.createBuffer() ?: throw BrowserExportFailure(NO_BUFFER)
   gl.bindBuffer(GL_ARRAY_BUFFER, buffer)
@@ -62,6 +63,8 @@ internal fun compositorOf(
       texture = texture,
       texMatrix = gl.getUniformLocation(program, "uTexMatrix"),
       quadScale = gl.getUniformLocation(program, "uQuadScale"),
+      quadOffset = gl.getUniformLocation(program, "uQuadOffset"),
+      opacity = gl.getUniformLocation(program, "uOpacity"),
       colorMatrix = gl.getUniformLocation(program, "uColorMatrix"),
       compositionColorMatrix = gl.getUniformLocation(program, "uCompositionColorMatrix"),
       canvasUniforms = ClipCanvasUniforms.of(gl, program),

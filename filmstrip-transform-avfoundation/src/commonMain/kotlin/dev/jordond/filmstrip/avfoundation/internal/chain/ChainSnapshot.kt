@@ -36,7 +36,13 @@ internal class ChainSnapshot(
       storedSize = output.size,
     )
 
-  fun spansAt(time: Duration): List<ClipSpan> = spans.filter { it.covers(time) }
+  private val primary: List<ClipSpan> = spans.filter { it.layer == null }
+
+  private val layers: List<ClipSpan> = spans.filter { it.layer != null }.sortedBy { it.track }
+
+  fun spansAt(time: Duration): List<ClipSpan> = primary.filter { it.covers(time) }
+
+  fun layersAt(time: Duration): List<ClipSpan> = layers.filter { it.covers(time) && it.layer!!.opacity > 0f }
 
   fun ownerAt(time: Duration): ClipSpan? =
     spansAt(time).reduceOrNull { earlier, later -> if (earlier.ownsOverlapOver(later)) earlier else later }

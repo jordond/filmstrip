@@ -99,8 +99,9 @@ private val ResolvedComposition.keepsAudio: Boolean
 /**
  * Whether the fill can reach the output frame at all.
  *
- * Only a clip whose placement leaves bars, a clip with transparent pixels or a gap in the video lets the fill show.
- * When none of them happens nothing of the fill is ever seen and a backend can skip lowering it.
+ * Only a primary clip whose placement leaves bars, a primary clip with transparent pixels or a gap in the primary lets
+ * the fill show. When none of them happens nothing of the fill is ever seen and a backend can skip lowering it. A
+ * layer draws over the primary and never reaches the fill.
  */
 @InternalFilmstripApi
 public val ResolvedComposition.showsFill: Boolean
@@ -108,32 +109,36 @@ public val ResolvedComposition.showsFill: Boolean
 
 private val ResolvedComposition.laysGaps: Boolean
   get() =
-    tracks.any { track ->
-      track.start > Duration.ZERO || (track.content != TrackContent.Audio && track.clips.any { it.info.video == null })
+    tracks.first().let { primary ->
+      primary.start > Duration.ZERO ||
+        (primary.content != TrackContent.Audio && primary.clips.any { it.info.video == null })
     }
 
 /**
- * Whether any clip on a track that draws video leaves bars for the fill to show through.
+ * Whether any clip on the primary track leaves bars for the fill to show through.
  *
- * A clip on an audio track never draws its picture, so its placement leaves nothing for the fill.
+ * Only the primary is read. A primary of audio draws no picture, and a layer leaves its own bars transparent over the
+ * primary, so neither lets the fill through.
  */
 @InternalFilmstripApi
 public val ResolvedComposition.anyClipLeavesBars: Boolean
-  get() = tracks.any { track -> track.content != TrackContent.Audio && track.clips.any { it.placement.leavesBars } }
+  get() =
+    tracks.firstOrNull()?.let {
+      it.content != TrackContent.Audio && it.clips.any { clip -> clip.placement.leavesBars }
+    } == true
 
 /**
- * Whether any clip on a track that draws video carries transparent pixels, which the fill shows through.
+ * Whether any clip on the primary track carries transparent pixels, which the fill shows through.
  *
  * Read off [dev.jordond.filmstrip.media.VideoTrackInfo.hasAlpha], so a source whose alpha a backend cannot decode
- * never counts.
+ * never counts. A layer's alpha shows the primary beneath it, not the fill.
  */
 @InternalFilmstripApi
 public val ResolvedComposition.anyClipHasAlpha: Boolean
   get() =
-    tracks.any { track ->
-      track.content != TrackContent.Audio &&
-        track.clips.any { it.info.video?.hasAlpha == true }
-    }
+    tracks.firstOrNull()?.let {
+      it.content != TrackContent.Audio && it.clips.any { clip -> clip.info.video?.hasAlpha == true }
+    } == true
 
 /**
  * Whether any clip lets the fill show through, either by leaving bars or by carrying transparent pixels.
@@ -161,6 +166,8 @@ public val ResolvedComposition.paintsFillAfterEffects: Boolean
  * @property clips Every pass this track lays, in the order it lays them. A looping track repeats its
  *   run from the top until the composition ends, with the last pass cut where it runs past, so a
  *   backend lays exactly what is here and works out no repeat of its own.
+ * @property layer How this track is drawn over the tracks before it, or null for the primary, an audio track and a
+ *   track of sources with no picture.
  */
 @InternalFilmstripApi
 public class ResolvedTrack(
@@ -168,6 +175,7 @@ public class ResolvedTrack(
   public val looping: Boolean,
   public val start: Duration,
   public val clips: List<ResolvedClip>,
+  public val layer: ResolvedLayer?,
 ) {
   public val duration: Duration get() = clips.lastOrNull()?.let { checkNotNull(it.span.endExclusive) } ?: start
 }

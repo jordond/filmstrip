@@ -2,43 +2,50 @@ package dev.jordond.filmstrip.media3.internal.route
 
 import androidx.media3.common.util.GlUtil
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.media.HdrTransfer
 
 /**
- * The refusal for a transition between two clips where media3 draws one video input per frame, on API levels below
- * [FRAME_PROCESSOR_MIN_SDK] and wherever a test forces the single input route.
+ * The refusal for a plan that draws two pictures from clips at once, a mix of two clips or a layer, where media3 draws
+ * one video input per frame, on API levels below [FRAME_PROCESSOR_MIN_SDK] and wherever a test forces the single
+ * input route.
  */
 @InternalFilmstripApi
 public val MEDIA3_ONE_VIDEO_INPUT: String =
-  "Media3 below API $FRAME_PROCESSOR_MIN_SDK draws one video input per frame, so it cannot mix two pictures that " +
-    "both come from clips. Dissolve into a colour, or export with a backend that mixes two clips."
+  "Media3 below API $FRAME_PROCESSOR_MIN_SDK draws one video input per frame, so it cannot draw two pictures from " +
+    "clips at once, a mix of two clips or a layer over the primary track. Dissolve into a colour, set the layer's " +
+    "content to Audio, or export with a backend that draws two clips at once."
 
 /**
- * The refusal for a transition between two clips on a plan that keeps a PQ grade, on every API level.
+ * The refusal for a plan that draws two pictures from clips at once and keeps a PQ grade, on every API level.
  */
 @InternalFilmstripApi
 public val MEDIA3_PQ_ONE_VIDEO_INPUT: String =
   "Media3's frame processor does not keep a PQ grade, so with PQ kept media3 draws one video input per frame and " +
-    "cannot mix two pictures that both come from clips. Export to SDR or HLG, dissolve into a colour, or export " +
-    "with a backend that mixes two clips."
+    "cannot draw two pictures from clips at once, a mix of two clips or a layer over the primary track. Export to " +
+    "SDR or HLG, dissolve into a colour, set the layer's content to Audio, or export with a backend that draws two " +
+    "clips at once."
 
 /**
- * The refusal for a transition between two clips on a plan that keeps an HLG grade, on a device whose GL context
- * cannot run without a surface.
+ * The refusal for a plan that draws two pictures from clips at once and keeps an HLG grade, on a device whose GL
+ * context cannot run without a surface.
  */
 @InternalFilmstripApi
 public val MEDIA3_HDR_NEEDS_SURFACELESS_GL: String =
   "Media3's frame processor keeps an HDR grade only where the device's GL context runs without a surface " +
     "(EGL_KHR_surfaceless_context), and this device's cannot. With HLG kept media3 draws one video input per frame " +
-    "and cannot mix two pictures that both come from clips. Export to SDR, dissolve into a colour, or export with " +
-    "a backend that mixes two clips."
+    "and cannot draw two pictures from clips at once, a mix of two clips or a layer over the primary track. Export " +
+    "to SDR, dissolve into a colour, set the layer's content to Audio, or export with a backend that draws two " +
+    "clips at once."
 
 /**
- * The refusal for a preview drawn into a `TextureView` of a plan that mixes two clips, on every API level.
+ * The refusal for a preview drawn into a `TextureView` of a plan that draws two pictures from clips at once, on every
+ * API level.
  */
 @InternalFilmstripApi
 public val MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT: String =
   "Media3's frame processor does not draw into a TextureView, so a preview there draws one video input per frame " +
-    "and cannot mix two pictures that both come from clips. Attach a SurfaceView to preview this composition."
+    "and cannot draw two pictures from clips at once, a mix of two clips or a layer over the primary track. Attach " +
+    "a SurfaceView to preview this composition."
 
 /**
  * Names what keeps a plan off the frame processor route on a device, or null when the plan takes it.
@@ -89,3 +96,10 @@ public val deviceGlIsSurfaceless: Boolean by lazy {
     false
   }
 }
+
+internal fun routeGradeOf(transfer: HdrTransfer?): RouteGrade =
+  when (transfer) {
+    null -> RouteGrade.Sdr
+    HdrTransfer.Hlg -> RouteGrade.KeptHlg
+    HdrTransfer.Pq -> RouteGrade.KeptPq
+  }

@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.Transition
@@ -44,6 +45,7 @@ internal fun Composition.trackLines(): List<String> =
         track.fadeIn.fade("in"),
         track.fadeOut.fade("out"),
         track.audio.summary(),
+        track.placement?.summary(),
       ).joinToString(", ")
 
     listOf("* $heading") + track.clips.map { "    * ${it.summary()}" }
@@ -57,11 +59,24 @@ private fun Track.asJson(): JsonObject =
     put("fadeInMs", fadeIn.inWholeMilliseconds)
     put("fadeOutMs", fadeOut.inWholeMilliseconds)
     put("level", audio.asJson())
+    put("placement", placement?.asJson() ?: JsonNull)
     put("durationMs", duration?.inWholeMilliseconds)
     putJsonArray("effects") { effects.forEach { add(it.id.value) } }
     putJsonArray("audioEffects") { audioEffects.forEach { add(it.id.value) } }
     putJsonArray("clips") { clips.forEach { add(it.asJson()) } }
   }
+
+private fun LayerPlacement.asJson(): JsonObject =
+  buildJsonObject {
+    put("left", rect.left)
+    put("top", rect.top)
+    put("right", rect.right)
+    put("bottom", rect.bottom)
+    put("opacity", opacity)
+  }
+
+private fun LayerPlacement.summary(): String =
+  "layer in ${rect.left}, ${rect.top} to ${rect.right}, ${rect.bottom} at opacity $opacity"
 
 private fun Clip.asJson(): JsonObject =
   buildJsonObject {

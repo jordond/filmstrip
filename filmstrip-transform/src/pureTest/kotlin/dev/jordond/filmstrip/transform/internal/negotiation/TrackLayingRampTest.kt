@@ -27,7 +27,7 @@ class TrackLayingRampTest {
     val laid =
       fixture
         .layer(listOf(clip))
-        .lay(Track(listOf(clip)), fixture.windows(clip), length)
+        .lay(Track(listOf(clip)), fixture.windows(clip), length, layer = null)
         .track.clips
         .single()
 
@@ -45,7 +45,7 @@ class TrackLayingRampTest {
     val laid =
       fixture
         .layer(listOf(clip))
-        .lay(Track(listOf(clip)), fixture.windows(clip), run)
+        .lay(Track(listOf(clip)), fixture.windows(clip), run, layer = null)
         .track.clips
         .single()
 
@@ -62,7 +62,7 @@ class TrackLayingRampTest {
     val passes =
       fixture
         .layer(listOf(clip))
-        .lay(Track(listOf(clip), looping = true), fixture.windows(clip), 5.seconds)
+        .lay(Track(listOf(clip), looping = true), fixture.windows(clip), 5.seconds, layer = null)
         .track.clips
 
     passes.size shouldBe ceil(5.seconds / checkNotNull(clip.duration)).toInt()

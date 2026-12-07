@@ -161,6 +161,7 @@ class Media3ClippingTest {
             looping = false,
             start = Duration.ZERO,
             clips = listOf(clip),
+            layer = null,
           ),
         ),
       compositionEffects = emptyList(),

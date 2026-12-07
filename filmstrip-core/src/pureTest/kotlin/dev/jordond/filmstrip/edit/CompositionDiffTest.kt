@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
@@ -142,6 +143,27 @@ class CompositionDiffTest {
   fun `changing a track's content is structural`() {
     val previous = Composition(listOf(Track(listOf(clip()), content = TrackContent.AudioAndVideo)))
     val next = Composition(listOf(Track(listOf(clip()), content = TrackContent.Video)))
+
+    diff(previous, next) shouldBe CompositionDiff.Structural
+  }
+
+  @Test
+  fun `moving a layer or changing its opacity is parameters only and moves the revision`() {
+    val placed = LayerPlacement(NormalizedRect(0.1f, 0.1f, 0.5f, 0.5f), opacity = 0.5f)
+    val previous = layered(placed)
+
+    listOf(placed.withRect(NormalizedRect(0.2f, 0.1f, 0.6f, 0.5f)), placed.withOpacity(0.8f), null).forEach {
+      val next = layered(it)
+      diff(previous, next) shouldBe CompositionDiff.ParametersOnly
+      (previous.effectsRevision() == next.effectsRevision()) shouldBe false
+    }
+  }
+
+  @Test
+  fun `changing a placed layer's content is structural`() {
+    val placed = LayerPlacement(NormalizedRect(0.1f, 0.1f, 0.5f, 0.5f))
+    val previous = layered(placed)
+    val next = previous.withTracks(listOf(previous.tracks[0], previous.tracks[1].withContent(TrackContent.Video)))
 
     diff(previous, next) shouldBe CompositionDiff.Structural
   }
@@ -292,6 +314,9 @@ class CompositionDiffTest {
     fill: Fill = Fill.Black,
     audio: AudioSpec = AudioSpec.Keep,
   ): Composition = Composition(listOf(Track(clips.toList())), audio = audio, fill = fill)
+
+  private fun layered(placement: LayerPlacement?): Composition =
+    Composition(listOf(Track(listOf(clip())), Track(listOf(clip("/fixtures/layer.mp4")), placement = placement)))
 
   private fun clip(
     path: String = "/fixtures/clip.mp4",

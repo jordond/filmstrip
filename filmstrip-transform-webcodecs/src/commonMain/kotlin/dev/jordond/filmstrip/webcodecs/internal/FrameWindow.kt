@@ -13,7 +13,7 @@ internal class FrameWindow(
   private var drained = false
   private var generation = 0
 
-  var clipIndex: Int = NO_CLIP
+  var key: ClipKey? = null
     private set
 
   var opened: Int = 0
@@ -24,16 +24,16 @@ internal class FrameWindow(
 
   val size: Int get() = frames.size
 
-  fun holds(index: Int): Boolean = clipIndex == index && (frames.isNotEmpty() || !drained)
+  fun holds(key: ClipKey): Boolean = this.key == key && (frames.isNotEmpty() || !drained)
 
   fun startsAfter(sourceUs: Double): Boolean = frames.firstOrNull()?.let { it.microsecondTimestamp > sourceUs } == true
 
   fun seat(
-    index: Int,
+    key: ClipKey,
     stream: FrameStream,
   ) {
     clear()
-    clipIndex = index
+    this.key = key
     this.stream = stream
     drained = false
   }
@@ -73,7 +73,7 @@ internal class FrameWindow(
     stream?.close()
     stream = null
     drained = false
-    clipIndex = NO_CLIP
+    key = null
     while (frames.isNotEmpty()) closeFront()
   }
 
@@ -108,4 +108,7 @@ internal class FrameWindow(
   }
 }
 
-internal const val NO_CLIP: Int = -1
+internal data class ClipKey(
+  val track: Int,
+  val clip: Int,
+)

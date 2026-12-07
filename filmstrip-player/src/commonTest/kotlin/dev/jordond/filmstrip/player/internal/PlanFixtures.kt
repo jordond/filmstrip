@@ -118,6 +118,7 @@ internal object PlanFixtures {
             transitionIn = transitionIn,
           ),
         ),
+      layer = null,
     )
 
   fun planLaying(vararg tracks: ResolvedTrack): PreviewPlan =

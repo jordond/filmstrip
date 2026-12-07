@@ -127,7 +127,13 @@ class BrowserTapeAudioMediaTest {
       BrowserAudioMix.mixInto(
         tracks =
           listOf(
-            ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips),
+            ResolvedTrack(
+              TrackContent.AudioAndVideo,
+              looping = false,
+              start = Duration.ZERO,
+              clips = clips,
+              layer = null,
+            ),
           ),
         format = AudioFormat(sampleRate = RATE, channelCount = 1),
         duration = WHOLE,

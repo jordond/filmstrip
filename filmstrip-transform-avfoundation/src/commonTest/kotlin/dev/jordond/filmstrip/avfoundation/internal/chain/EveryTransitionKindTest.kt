@@ -142,7 +142,16 @@ class EveryTransitionKindTest {
 
   private fun resolved(clips: List<ResolvedClip>): ResolvedComposition =
     ResolvedComposition(
-      tracks = listOf(ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips)),
+      tracks =
+        listOf(
+          ResolvedTrack(
+            TrackContent.AudioAndVideo,
+            looping = false,
+            start = Duration.ZERO,
+            clips = clips,
+            layer = null,
+          ),
+        ),
       compositionEffects = emptyList(),
       output =
         OutputFormat(

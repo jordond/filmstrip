@@ -13,9 +13,10 @@ public sealed interface CompositionProblem {
   public data object NoTracks : CompositionProblem
 
   /**
-   * A track after the primary carries video, and only the primary track's video is rendered.
+   * The primary track carries a [dev.jordond.filmstrip.edit.LayerPlacement]. It sets the output frame and covers all
+   * of it, so only a later track can be placed.
    */
-  public data object VideoOffPrimaryTrack : CompositionProblem
+  public data object PrimaryTrackPlaced : CompositionProblem
 
   /**
    * The primary track has no clips, or lays none of them before the composition ends.

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.edit
 
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
@@ -81,13 +82,17 @@ class WithersTest {
       looping: Boolean = track.looping,
       fadeIn: Duration = track.fadeIn,
       fadeOut: Duration = track.fadeOut,
-    ) = Track(track.clips, content, track.effects, track.audio, start, looping, fadeIn, fadeOut)
+      placement: LayerPlacement? = track.placement,
+    ) = Track(track.clips, content, track.effects, track.audio, start, looping, fadeIn, fadeOut, placement = placement)
 
     track.withContent(TrackContent.AudioAndVideo) shouldBe copy(content = TrackContent.AudioAndVideo)
     track.withStart(5.seconds) shouldBe copy(start = 5.seconds)
     track.withLooping(false) shouldBe copy(looping = false)
     track.withFadeIn(1.seconds) shouldBe copy(fadeIn = 1.seconds)
     track.withFadeOut(1.seconds) shouldBe copy(fadeOut = 1.seconds)
+    val placement = LayerPlacement(NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f), opacity = 0.4f)
+    track.withPlacement(placement) shouldBe copy(placement = placement)
+    track.withPlacement(placement).withPlacement(null) shouldBe track
   }
 
   @Test

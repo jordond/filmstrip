@@ -214,7 +214,7 @@ class WebThumbnailContractMediaTest {
   }
 }
 
-private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
+internal suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   suspendCancellableCoroutine { continuation ->
     val handle: Cancellable =
       requestThumbnail(request) { result ->
@@ -229,6 +229,6 @@ private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): F
 
 private fun FrameResult.Success.driftFrom(asked: Duration): Duration = (presentationTime - asked).absoluteValue
 
-private fun FrameResult.Success.frame(): TestFrame = image.toTestFrame()
+internal fun FrameResult.Success.frame(): TestFrame = image.toTestFrame()
 
 private fun PlatformImage.toTestFrame(): TestFrame = TestFrame(toRgba8888(), Size(widthPx, heightPx))

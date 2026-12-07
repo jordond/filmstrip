@@ -1857,6 +1857,12 @@ sealed interface dev.jordond.filmstrip/CompositionProblem { // dev.jordond.films
         final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackEmpty.toString|toString(){}[0]
     }
 
+    final object PrimaryTrackPlaced : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackPlaced|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackPlaced.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackPlaced.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.PrimaryTrackPlaced.toString|toString(){}[0]
+    }
+
     final object TooManyLoopPasses : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.TooManyLoopPasses|null[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.TooManyLoopPasses.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.TooManyLoopPasses.hashCode|hashCode(){}[0]
@@ -1891,12 +1897,6 @@ sealed interface dev.jordond.filmstrip/CompositionProblem { // dev.jordond.films
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.UnknownAudioTrack.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.UnknownAudioTrack.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.UnknownAudioTrack.toString|toString(){}[0]
-    }
-
-    final object VideoOffPrimaryTrack : dev.jordond.filmstrip/CompositionProblem { // dev.jordond.filmstrip/CompositionProblem.VideoOffPrimaryTrack|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip/CompositionProblem.VideoOffPrimaryTrack.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip/CompositionProblem.VideoOffPrimaryTrack.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip/CompositionProblem.VideoOffPrimaryTrack.toString|toString(){}[0]
     }
 }
 
@@ -2637,6 +2637,21 @@ final class dev.jordond.filmstrip.edit/EnvelopePoint { // dev.jordond.filmstrip.
     final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/EnvelopePoint.toString|toString(){}[0]
 }
 
+final class dev.jordond.filmstrip.edit/LayerPlacement { // dev.jordond.filmstrip.edit/LayerPlacement|null[0]
+    constructor <init>(dev.jordond.filmstrip.geometry/NormalizedRect, kotlin/Float = ...) // dev.jordond.filmstrip.edit/LayerPlacement.<init>|<init>(dev.jordond.filmstrip.geometry.NormalizedRect;kotlin.Float){}[0]
+
+    final val opacity // dev.jordond.filmstrip.edit/LayerPlacement.opacity|{}opacity[0]
+        final fun <get-opacity>(): kotlin/Float // dev.jordond.filmstrip.edit/LayerPlacement.opacity.<get-opacity>|<get-opacity>(){}[0]
+    final val rect // dev.jordond.filmstrip.edit/LayerPlacement.rect|{}rect[0]
+        final fun <get-rect>(): dev.jordond.filmstrip.geometry/NormalizedRect // dev.jordond.filmstrip.edit/LayerPlacement.rect.<get-rect>|<get-rect>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.edit/LayerPlacement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.edit/LayerPlacement.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.jordond.filmstrip.edit/LayerPlacement.toString|toString(){}[0]
+    final fun withOpacity(kotlin/Float): dev.jordond.filmstrip.edit/LayerPlacement // dev.jordond.filmstrip.edit/LayerPlacement.withOpacity|withOpacity(kotlin.Float){}[0]
+    final fun withRect(dev.jordond.filmstrip.geometry/NormalizedRect): dev.jordond.filmstrip.edit/LayerPlacement // dev.jordond.filmstrip.edit/LayerPlacement.withRect|withRect(dev.jordond.filmstrip.geometry.NormalizedRect){}[0]
+}
+
 final class dev.jordond.filmstrip.edit/SpeedPoint { // dev.jordond.filmstrip.edit/SpeedPoint|null[0]
     constructor <init>(kotlin.time/Duration, kotlin/Double, dev.jordond.filmstrip.motion/Easing = ...) // dev.jordond.filmstrip.edit/SpeedPoint.<init>|<init>(kotlin.time.Duration;kotlin.Double;dev.jordond.filmstrip.motion.Easing){}[0]
 
@@ -2674,7 +2689,7 @@ final class dev.jordond.filmstrip.edit/TimeRange { // dev.jordond.filmstrip.edit
 }
 
 final class dev.jordond.filmstrip.edit/Track { // dev.jordond.filmstrip.edit/Track|null[0]
-    constructor <init>(kotlin.collections/List<dev.jordond.filmstrip.edit/Clip>, dev.jordond.filmstrip.edit/TrackContent = ..., kotlin.collections/List<dev.jordond.filmstrip.effect/EffectSpec> = ..., dev.jordond.filmstrip.edit/AudioLevel = ..., kotlin.time/Duration = ..., kotlin/Boolean = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> = ...) // dev.jordond.filmstrip.edit/Track.<init>|<init>(kotlin.collections.List<dev.jordond.filmstrip.edit.Clip>;dev.jordond.filmstrip.edit.TrackContent;kotlin.collections.List<dev.jordond.filmstrip.effect.EffectSpec>;dev.jordond.filmstrip.edit.AudioLevel;kotlin.time.Duration;kotlin.Boolean;kotlin.time.Duration;kotlin.time.Duration;kotlin.collections.List<dev.jordond.filmstrip.audio.AudioEffectSpec>){}[0]
+    constructor <init>(kotlin.collections/List<dev.jordond.filmstrip.edit/Clip>, dev.jordond.filmstrip.edit/TrackContent = ..., kotlin.collections/List<dev.jordond.filmstrip.effect/EffectSpec> = ..., dev.jordond.filmstrip.edit/AudioLevel = ..., kotlin.time/Duration = ..., kotlin/Boolean = ..., kotlin.time/Duration = ..., kotlin.time/Duration = ..., kotlin.collections/List<dev.jordond.filmstrip.audio/AudioEffectSpec> = ..., dev.jordond.filmstrip.edit/LayerPlacement? = ...) // dev.jordond.filmstrip.edit/Track.<init>|<init>(kotlin.collections.List<dev.jordond.filmstrip.edit.Clip>;dev.jordond.filmstrip.edit.TrackContent;kotlin.collections.List<dev.jordond.filmstrip.effect.EffectSpec>;dev.jordond.filmstrip.edit.AudioLevel;kotlin.time.Duration;kotlin.Boolean;kotlin.time.Duration;kotlin.time.Duration;kotlin.collections.List<dev.jordond.filmstrip.audio.AudioEffectSpec>;dev.jordond.filmstrip.edit.LayerPlacement?){}[0]
 
     final val audio // dev.jordond.filmstrip.edit/Track.audio|{}audio[0]
         final fun <get-audio>(): dev.jordond.filmstrip.edit/AudioLevel // dev.jordond.filmstrip.edit/Track.audio.<get-audio>|<get-audio>(){}[0]
@@ -2696,6 +2711,8 @@ final class dev.jordond.filmstrip.edit/Track { // dev.jordond.filmstrip.edit/Tra
         final fun <get-fadeOut>(): kotlin.time/Duration // dev.jordond.filmstrip.edit/Track.fadeOut.<get-fadeOut>|<get-fadeOut>(){}[0]
     final val looping // dev.jordond.filmstrip.edit/Track.looping|{}looping[0]
         final fun <get-looping>(): kotlin/Boolean // dev.jordond.filmstrip.edit/Track.looping.<get-looping>|<get-looping>(){}[0]
+    final val placement // dev.jordond.filmstrip.edit/Track.placement|{}placement[0]
+        final fun <get-placement>(): dev.jordond.filmstrip.edit/LayerPlacement? // dev.jordond.filmstrip.edit/Track.placement.<get-placement>|<get-placement>(){}[0]
     final val start // dev.jordond.filmstrip.edit/Track.start|{}start[0]
         final fun <get-start>(): kotlin.time/Duration // dev.jordond.filmstrip.edit/Track.start.<get-start>|<get-start>(){}[0]
 
@@ -2710,6 +2727,7 @@ final class dev.jordond.filmstrip.edit/Track { // dev.jordond.filmstrip.edit/Tra
     final fun withFadeIn(kotlin.time/Duration): dev.jordond.filmstrip.edit/Track // dev.jordond.filmstrip.edit/Track.withFadeIn|withFadeIn(kotlin.time.Duration){}[0]
     final fun withFadeOut(kotlin.time/Duration): dev.jordond.filmstrip.edit/Track // dev.jordond.filmstrip.edit/Track.withFadeOut|withFadeOut(kotlin.time.Duration){}[0]
     final fun withLooping(kotlin/Boolean): dev.jordond.filmstrip.edit/Track // dev.jordond.filmstrip.edit/Track.withLooping|withLooping(kotlin.Boolean){}[0]
+    final fun withPlacement(dev.jordond.filmstrip.edit/LayerPlacement?): dev.jordond.filmstrip.edit/Track // dev.jordond.filmstrip.edit/Track.withPlacement|withPlacement(dev.jordond.filmstrip.edit.LayerPlacement?){}[0]
     final fun withStart(kotlin.time/Duration): dev.jordond.filmstrip.edit/Track // dev.jordond.filmstrip.edit/Track.withStart|withStart(kotlin.time.Duration){}[0]
 }
 
@@ -2725,6 +2743,8 @@ final class dev.jordond.filmstrip.edit/TrackBuilder { // dev.jordond.filmstrip.e
     final fun fadeOut(kotlin.time/Duration): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.fadeOut|fadeOut(kotlin.time.Duration){}[0]
     final fun image(dev.jordond.filmstrip.media/ImageSource, kotlin.time/Duration, kotlin/Function1<dev.jordond.filmstrip.edit/ClipBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.image|image(dev.jordond.filmstrip.media.ImageSource;kotlin.time.Duration;kotlin.Function1<dev.jordond.filmstrip.edit.ClipBuilder,kotlin.Unit>){}[0]
     final fun looping(kotlin/Boolean = ...): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.looping|looping(kotlin.Boolean){}[0]
+    final fun placement(dev.jordond.filmstrip.edit/LayerPlacement): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.placement|placement(dev.jordond.filmstrip.edit.LayerPlacement){}[0]
+    final fun placement(dev.jordond.filmstrip.geometry/NormalizedRect, kotlin/Float = ...): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.placement|placement(dev.jordond.filmstrip.geometry.NormalizedRect;kotlin.Float){}[0]
     final fun solid(dev.jordond.filmstrip.color/ArgbColor, kotlin.time/Duration, kotlin/Function1<dev.jordond.filmstrip.edit/ClipBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.solid|solid(dev.jordond.filmstrip.color.ArgbColor;kotlin.time.Duration;kotlin.Function1<dev.jordond.filmstrip.edit.ClipBuilder,kotlin.Unit>){}[0]
     final fun start(kotlin.time/Duration): dev.jordond.filmstrip.edit/TrackBuilder // dev.jordond.filmstrip.edit/TrackBuilder.start|start(kotlin.time.Duration){}[0]
 }

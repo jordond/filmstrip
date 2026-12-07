@@ -14,7 +14,8 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  *
  * Only filmstrip builds one. A test makes its own with `testInertNotice` from `filmstrip-testing`.
  *
- * @property subject What was left out: an effect id, `fill`, `fadeIn`, `fadeOut`, `transitionIn` or `transitionOut`.
+ * @property subject What was left out: an effect id, `fill`, `fadeIn`, `fadeOut`, `transitionIn`, `transitionOut` or
+ * `placement`.
  * @property reason Why it renders nothing.
  * @property message A human-readable description naming where in the edit it sits.
  */
@@ -42,8 +43,8 @@ public enum class InertReason {
   NoChangeToFrame,
 
   /**
-   * The overlay is never drawn, because its opacity is zero, its text is empty or its window falls outside the run it
-   * is drawn over.
+   * The overlay or layer is never drawn, because its opacity is zero, its text is empty or its window falls outside
+   * the run it is drawn over.
    */
   NeverVisible,
 

@@ -87,7 +87,16 @@ internal fun resolvedTrack(
   frameRate: FrameRate,
 ): ResolvedComposition =
   ResolvedComposition(
-    tracks = listOf(ResolvedTrack(content = TrackContent.Video, looping = false, start = Duration.ZERO, clips = clips)),
+    tracks =
+      listOf(
+        ResolvedTrack(
+          content = TrackContent.Video,
+          looping = false,
+          start = Duration.ZERO,
+          clips = clips,
+          layer = null,
+        ),
+      ),
     compositionEffects = emptyList(),
     output =
       OutputFormat(

@@ -240,7 +240,7 @@ class AndroidRouteIdentityMediaTest {
     probe.filmstrip.assumeEncodesHdr()
     Media3RoutePicker
       .Fixed(Media3Route.TwoInput)
-      .refusal(Build.VERSION.SDK_INT, RouteGrade.KeptHlg, null, mixesTwoClips = false, ::deviceGlIsSurfaceless)
+      .refusal(Build.VERSION.SDK_INT, RouteGrade.KeptHlg, null, drawsTwoPictures = false, ::deviceGlIsSurfaceless)
       ?.let { limit -> throw AssumptionViolatedException(limit) }
   }
 

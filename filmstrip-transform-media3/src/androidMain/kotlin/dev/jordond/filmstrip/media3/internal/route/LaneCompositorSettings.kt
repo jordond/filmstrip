@@ -7,7 +7,6 @@ import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.util.Size
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotOf
@@ -16,21 +15,31 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.transform.internal.dissolvedCode
+import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
-import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
+import dev.jordond.filmstrip.transform.internal.resolve.layerSlotsOf
 import dev.jordond.filmstrip.transform.internal.slideOffsetPx
 import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import dev.jordond.filmstrip.transform.internal.wipeEdgePx
 import kotlin.time.Duration.Companion.microseconds
 
 /**
- * The video sequence a clip is laid on outside a transition, and the upper of the two inside one.
+ * The lane a clip is laid on outside a transition, and one of the two lanes a transition mixes.
+ *
+ * The other is [SECOND_LANE]. Either lane can hold a transition's incoming clip.
  */
 @InternalFilmstripApi
-public const val UPPER_LANE: Int = 0
+public const val FIRST_LANE: Int = 0
 
-internal const val LOWER_LANE = 1
+internal const val SECOND_LANE = 1
+
+internal const val PRIMARY_SEQUENCE = 0
+
+internal data class SequenceRole(
+  val trackIndex: Int,
+  val lane: Int,
+)
 
 internal const val EIGHT_BIT_CODES = 256
 
@@ -53,20 +62,41 @@ internal data class LaneGeometry(
 
 internal data class LaneDraw(
   val mode: LaneDrawMode,
-  val shownLane: Int = UPPER_LANE,
-  val incomingLane: Int = UPPER_LANE,
+  val shownLane: Int = FIRST_LANE,
+  val incomingLane: Int = FIRST_LANE,
   val progress: Double = 0.0,
   val geometry: LaneGeometry? = null,
   val transfer: HdrTransfer? = null,
 )
 
 internal class LaneCompositorSettings(
+  val roles: List<SequenceRole>,
   val windows: List<LaneWindow>,
+  layers: List<LaneLayer>,
   private val lowerLaneSlots: List<LongRange>,
   private val frameRate: FrameRate,
   val transfer: HdrTransfer?,
 ) : VideoCompositorSettings {
+  @Volatile
+  var layers: List<LaneLayer> = layers
+    private set
+
+  fun layerSwapTo(next: LaneCompositorSettings?): (() -> Unit)? {
+    if (next == null || next.roles != roles || next.windows != windows || next.transfer != transfer) return null
+    if (next.lowerLaneSlots != lowerLaneSlots || next.frameRate != frameRate) return null
+    val incoming = next.layers
+    if (incoming.map { it.sequence to it.slots } != layers.map { it.sequence to it.slots }) return null
+    return { layers = incoming }
+  }
+
+  fun sequenceOf(
+    trackIndex: Int,
+    lane: Int,
+  ): Int? = roles.indexOf(SequenceRole(trackIndex, lane)).takeIf { it >= 0 }
+
   fun slotOf(presentationTimeUs: Long): Long = outputSlotOf(presentationTimeUs.microseconds, frameRate)
+
+  fun layerDrawsAt(presentationTimeUs: Long): List<LayerDraw> = layers.drawsAt(slotOf(presentationTimeUs))
 
   fun drawAt(
     slot: Long,
@@ -75,7 +105,7 @@ internal class LaneCompositorSettings(
   ): LaneDraw {
     val window = windows.firstOrNull { slot in it.overlap }
     if (window == null) {
-      return LaneDraw(LaneDrawMode.Show, shownLane = if (lowerLaneSlots.any { slot in it }) LOWER_LANE else UPPER_LANE)
+      return LaneDraw(LaneDrawMode.Show, shownLane = if (lowerLaneSlots.any { slot in it }) SECOND_LANE else FIRST_LANE)
     }
     val progress = transitionProgressAt(slot, window.slots, window.easing)
     val mode =
@@ -95,7 +125,7 @@ internal class LaneCompositorSettings(
     )
   }
 
-  override fun getOutputSize(inputSizes: List<Size>): Size = inputSizes[UPPER_LANE]
+  override fun getOutputSize(inputSizes: List<Size>): Size = inputSizes[PRIMARY_SEQUENCE]
 
   override fun getOverlaySettings(
     inputId: Int,
@@ -111,6 +141,12 @@ internal fun VideoCompositorSettings?.laneDrawAt(
   when (this) {
     is LaneCompositorSettings -> drawAt(slotOf(presentationTimeUs), width, height)
     else -> LaneDraw(LaneDrawMode.Show)
+  }
+
+internal fun VideoCompositorSettings?.primarySequenceOf(lane: Int): Int? =
+  when (this) {
+    is LaneCompositorSettings -> sequenceOf(0, lane)
+    else -> PRIMARY_SEQUENCE.takeIf { lane == FIRST_LANE }
   }
 
 internal fun dissolvedCodes(progress: Double): ByteArray =
@@ -143,21 +179,30 @@ private inline fun edged(
   return LaneGeometry(vertical, reversed, extent, edgeAt(extent))
 }
 
-internal val ResolvedComposition.pictureTrack: ResolvedTrack?
-  get() = tracks.firstOrNull { it.content != TrackContent.Audio && it.clips.isNotEmpty() }
-
 /**
- * Whether this plan lays a clip on the lower lane, so a frame inside a transition mixes two clips.
+ * Whether this plan draws two pictures from clips at once: a clip on the second lane, so a frame inside a transition
+ * mixes two clips, or a layer laid over the primary track at any opacity.
  */
 @InternalFilmstripApi
-public val ResolvedComposition.mixesTwoClips: Boolean
+public val ResolvedComposition.drawsTwoPictures: Boolean
   get() = laneCompositorSettings() != null
 
+internal val ResolvedComposition.layerIndices: List<Int>
+  get() =
+    tracks.indices.filter { index ->
+      tracks[index].layer != null && tracks[index].layerSlotsOf(output.frameRate).isNotEmpty()
+    }
+
+internal val ResolvedComposition.primaryHeldTail: LongRange
+  get() = if (layerIndices.isEmpty()) LongRange.EMPTY else heldTail
+
 internal fun ResolvedComposition.laneCompositorSettings(): LaneCompositorSettings? {
-  val track = pictureTrack ?: return null
+  val track = tracks.first()
   val rate = output.frameRate
   val laid = track.clips.filter { !outputSlotsOf(it.span, rate).isEmpty() }
-  if (laid.none { it.lane == LOWER_LANE }) return null
+  val layers = layerIndices
+  val laysSecond = laid.any { it.lane == SECOND_LANE }
+  if (!laysSecond && layers.isEmpty()) return null
   val windows =
     track.clips.mapNotNull { clip ->
       val edge = clip.transitionIn ?: return@mapNotNull null
@@ -172,6 +217,23 @@ internal fun ResolvedComposition.laneCompositorSettings(): LaneCompositorSetting
         clip.lane,
       )
     }
-  val lower = laid.filter { it.lane == LOWER_LANE }.map { outputSlotsOf(it.span, rate) }
-  return LaneCompositorSettings(windows, lower, rate, hdrTransfer)
+  val held = primaryHeldTail
+  val second =
+    laid.filter { it.lane == SECOND_LANE }.map { outputSlotsOf(it.span, rate) } +
+      listOfNotNull(held.takeIf { !it.isEmpty() && track.clips.last().lane == SECOND_LANE })
+  val roles =
+    listOf(SequenceRole(0, FIRST_LANE)) +
+      listOfNotNull(SequenceRole(0, SECOND_LANE).takeIf { laysSecond }) +
+      layers.map { SequenceRole(it, FIRST_LANE) }
+  val laneLayers =
+    layers.map { index ->
+      val layer = checkNotNull(tracks[index].layer)
+      LaneLayer(
+        sequence = roles.indexOf(SequenceRole(index, FIRST_LANE)),
+        slots = tracks[index].layerSlotsOf(rate),
+        scissor = layer.pixelRectIn(output.size),
+        opacity = layer.opacity,
+      )
+    }
+  return LaneCompositorSettings(roles, windows, laneLayers, second, rate, hdrTransfer)
 }

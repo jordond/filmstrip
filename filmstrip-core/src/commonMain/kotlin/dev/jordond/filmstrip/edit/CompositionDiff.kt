@@ -23,7 +23,8 @@ public enum class CompositionDiff {
   Equal,
 
   /**
-   * The timeline is unchanged, but an effect, an audio effect, the fill, the output frame or the audio mix differs.
+   * The timeline is unchanged, but an effect, an audio effect, a layer's placement, the fill, the output frame or the
+   * audio mix differs.
    */
   ParametersOnly,
 
@@ -39,8 +40,8 @@ public enum class CompositionDiff {
  * A null [previous] is always [CompositionDiff.Structural], since there is nothing yet to reuse.
  * Otherwise the timeline is checked first: every track's clips, their sources, their trims, the audio track each
  * plays, their transitions and their timing. Any difference there is structural no matter what else changed. With the
- * timeline unchanged, a difference in an effect, an audio effect, the fill, the output frame or the audio mix is
- * [CompositionDiff.ParametersOnly]. Effects are compared in their canonical pipeline order, so
+ * timeline unchanged, a difference in an effect, an audio effect, a layer's placement, the fill, the output frame or
+ * the audio mix is [CompositionDiff.ParametersOnly]. Effects are compared in their canonical pipeline order, so
  * declaring the same effects in a different order that resolves to the same pipeline reports no
  * difference at all. Audio effects run in the order declared, so reordering them is a difference.
  */
@@ -58,12 +59,11 @@ public fun diff(
 /**
  * A hash of everything that decides what one rendered frame of [this] looks like.
  *
- * Folds in the timeline shape and the resolved effect chain, composition, track and clip effects
- * alike, each in canonical pipeline order, plus the fill and the output frame. Audio never contributes, since nothing
- * about it reaches a rendered frame. Pure and depends only on this composition's own values, so a
- * freshly rebuilt composition with the same edit hashes the same as the original, and a crop or
- * rotation committed to a new value hashes differently even though it changes no clip, track or
- * source.
+ * Folds in the timeline shape and the resolved effect chain, composition, track and clip effects alike, each in
+ * canonical pipeline order, plus each layer's placement, the fill and the output frame. Audio never contributes, since
+ * nothing about it reaches a rendered frame. Pure and depends only on this composition's own values, so a freshly
+ * rebuilt composition with the same edit hashes the same as the original, and a crop or rotation committed to a new
+ * value hashes differently even though it changes no clip, track or source.
  */
 @InternalFilmstripApi
 public fun Composition.effectsRevision(): Long {
@@ -74,6 +74,7 @@ public fun Composition.effectsRevision(): Long {
   hash = hash.mixed(frame)
   for (track in tracks) {
     hash = hash.mixed(canonicalOrder(track.effects))
+    hash = hash.mixed(track.placement)
     for (clip in track.clips) {
       hash = hash.mixed(canonicalOrder(clip.effects))
     }
@@ -113,6 +114,7 @@ private fun Composition.rendering(): Rendering =
           fadeIn = track.fadeIn,
           fadeOut = track.fadeOut,
           audioEffects = track.audioEffects,
+          placement = track.placement,
           clips =
             track.clips.map {
               ClipRendering(canonicalOrder(it.effects), it.audio, it.fadeIn, it.fadeOut, it.audioEffects)
@@ -155,6 +157,7 @@ private data class TrackRendering(
   val fadeIn: Duration,
   val fadeOut: Duration,
   val audioEffects: List<AudioEffectSpec>,
+  val placement: LayerPlacement?,
   val clips: List<ClipRendering>,
 )
 

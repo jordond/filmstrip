@@ -212,7 +212,13 @@ class GraphLoweringTest : GraphLoweringCase() {
 
   private fun underlayTrack(): ResolvedTrack {
     val clip = loopedClip(start = Duration.ZERO, length = UNDERLAY_LENGTH, offset = UNDERLAY_START, sourceIndex = 0)
-    return ResolvedTrack(content = TrackContent.Audio, looping = false, start = UNDERLAY_START, clips = listOf(clip))
+    return ResolvedTrack(
+      content = TrackContent.Audio,
+      looping = false,
+      start = UNDERLAY_START,
+      clips = listOf(clip),
+      layer = null,
+    )
   }
 
   private fun gradeEffect(sidecar: Sidecar): ResolvedEffect =
@@ -289,6 +295,7 @@ class GraphLoweringTest : GraphLoweringCase() {
               looping = false,
               start = Duration.ZERO,
               clips = listOf(clip),
+              layer = null,
             ),
           ),
         compositionEffects = emptyList(),

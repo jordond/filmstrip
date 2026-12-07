@@ -108,6 +108,13 @@ public final class dev/jordond/filmstrip/CompositionProblem$PrimaryTrackEmpty : 
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/jordond/filmstrip/CompositionProblem$PrimaryTrackPlaced : dev/jordond/filmstrip/CompositionProblem {
+	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$PrimaryTrackPlaced;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/jordond/filmstrip/CompositionProblem$StrictRefused : dev/jordond/filmstrip/CompositionProblem {
 	public fun <init> (Ldev/jordond/filmstrip/export/AdjustmentKind;)V
 	public fun equals (Ljava/lang/Object;)Z
@@ -153,13 +160,6 @@ public final class dev/jordond/filmstrip/CompositionProblem$TrimEmpty : dev/jord
 
 public final class dev/jordond/filmstrip/CompositionProblem$UnknownAudioTrack : dev/jordond/filmstrip/CompositionProblem {
 	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$UnknownAudioTrack;
-	public fun equals (Ljava/lang/Object;)Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/jordond/filmstrip/CompositionProblem$VideoOffPrimaryTrack : dev/jordond/filmstrip/CompositionProblem {
-	public static final field INSTANCE Ldev/jordond/filmstrip/CompositionProblem$VideoOffPrimaryTrack;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -977,6 +977,18 @@ public final class dev/jordond/filmstrip/edit/EnvelopePoint {
 public abstract interface annotation class dev/jordond/filmstrip/edit/FilmstripDsl : java/lang/annotation/Annotation {
 }
 
+public final class dev/jordond/filmstrip/edit/LayerPlacement {
+	public fun <init> (Ldev/jordond/filmstrip/geometry/NormalizedRect;F)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/geometry/NormalizedRect;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOpacity ()F
+	public final fun getRect ()Ldev/jordond/filmstrip/geometry/NormalizedRect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withOpacity (F)Ldev/jordond/filmstrip/edit/LayerPlacement;
+	public final fun withRect (Ldev/jordond/filmstrip/geometry/NormalizedRect;)Ldev/jordond/filmstrip/edit/LayerPlacement;
+}
+
 public abstract interface class dev/jordond/filmstrip/edit/OutputFrame {
 }
 
@@ -1037,8 +1049,8 @@ public final class dev/jordond/filmstrip/edit/TimeRangeKt {
 }
 
 public final class dev/jordond/filmstrip/edit/Track {
-	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/edit/TrackContent;Ljava/util/List;Ldev/jordond/filmstrip/edit/AudioLevel;JZJJLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/edit/TrackContent;Ljava/util/List;Ldev/jordond/filmstrip/edit/AudioLevel;JZJJLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/edit/TrackContent;Ljava/util/List;Ldev/jordond/filmstrip/edit/AudioLevel;JZJJLjava/util/List;Ldev/jordond/filmstrip/edit/LayerPlacement;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/List;Ldev/jordond/filmstrip/edit/TrackContent;Ljava/util/List;Ldev/jordond/filmstrip/edit/AudioLevel;JZJJLjava/util/List;Ldev/jordond/filmstrip/edit/LayerPlacement;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAudio ()Ldev/jordond/filmstrip/edit/AudioLevel;
 	public final fun getAudioEffects ()Ljava/util/List;
@@ -1050,6 +1062,7 @@ public final class dev/jordond/filmstrip/edit/Track {
 	public final fun getFadeIn-UwyO8pc ()J
 	public final fun getFadeOut-UwyO8pc ()J
 	public final fun getLooping ()Z
+	public final fun getPlacement ()Ldev/jordond/filmstrip/edit/LayerPlacement;
 	public final fun getStart-UwyO8pc ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -1061,6 +1074,7 @@ public final class dev/jordond/filmstrip/edit/Track {
 	public final fun withFadeIn-LRDsOJo (J)Ldev/jordond/filmstrip/edit/Track;
 	public final fun withFadeOut-LRDsOJo (J)Ldev/jordond/filmstrip/edit/Track;
 	public final fun withLooping (Z)Ldev/jordond/filmstrip/edit/Track;
+	public final fun withPlacement (Ldev/jordond/filmstrip/edit/LayerPlacement;)Ldev/jordond/filmstrip/edit/Track;
 	public final fun withStart-LRDsOJo (J)Ldev/jordond/filmstrip/edit/Track;
 }
 
@@ -1079,6 +1093,9 @@ public final class dev/jordond/filmstrip/edit/TrackBuilder {
 	public static synthetic fun image-8Mi8wO0$default (Ldev/jordond/filmstrip/edit/TrackBuilder;Ldev/jordond/filmstrip/media/ImageSource;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun looping (Z)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public static synthetic fun looping$default (Ldev/jordond/filmstrip/edit/TrackBuilder;ZILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
+	public final fun placement (Ldev/jordond/filmstrip/edit/LayerPlacement;)Ldev/jordond/filmstrip/edit/TrackBuilder;
+	public final fun placement (Ldev/jordond/filmstrip/geometry/NormalizedRect;F)Ldev/jordond/filmstrip/edit/TrackBuilder;
+	public static synthetic fun placement$default (Ldev/jordond/filmstrip/edit/TrackBuilder;Ldev/jordond/filmstrip/geometry/NormalizedRect;FILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun solid-WvI6LO8 (IJLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public static synthetic fun solid-WvI6LO8$default (Ldev/jordond/filmstrip/edit/TrackBuilder;IJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/edit/TrackBuilder;
 	public final fun start-LRDsOJo (J)Ldev/jordond/filmstrip/edit/TrackBuilder;

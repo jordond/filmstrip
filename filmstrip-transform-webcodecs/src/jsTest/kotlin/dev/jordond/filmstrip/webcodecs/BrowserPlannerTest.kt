@@ -363,13 +363,23 @@ class BrowserPlannerTest : BrowserPlannerCase() {
   }
 
   @Test
-  fun secondVideoTrackIsRefused() {
+  fun plansASecondVideoTrackAsALayer() {
+    val layer = Clip(source("b"))
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(source("a")))), Track(listOf(Clip(source("b"))))),
+        tracks = listOf(Track(listOf(Clip(source("a")))), Track(listOf(layer))),
         audio = AudioSpec.Remove,
       )
-    lower(composition).verdict.shouldBeInstanceOf<Verdict.Incapable>()
+    val lowering = lower(composition, infos = composition.tracks.flatMap { it.clips }.associate { it.source to info() })
+
+    lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
+    lowering.graph
+      .shouldNotBeNull()
+      .layers
+      .single()
+      .clips
+      .single()
+      .source shouldBe layer.source
   }
 
   @Test

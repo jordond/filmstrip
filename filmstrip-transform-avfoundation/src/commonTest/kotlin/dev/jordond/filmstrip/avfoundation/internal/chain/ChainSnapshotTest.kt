@@ -232,7 +232,15 @@ class ChainSnapshotTest {
         if (clips.isEmpty()) {
           emptyList()
         } else {
-          listOf(ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips))
+          listOf(
+            ResolvedTrack(
+              TrackContent.AudioAndVideo,
+              looping = false,
+              start = Duration.ZERO,
+              clips = clips,
+              layer = null,
+            ),
+          )
         },
       compositionEffects = emptyList(),
       output =
