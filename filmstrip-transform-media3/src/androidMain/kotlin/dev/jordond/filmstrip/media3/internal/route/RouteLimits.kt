@@ -48,6 +48,16 @@ public val MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT: String =
     "a SurfaceView to preview this composition."
 
 /**
+ * The refusal for a preview drawn into a `Surface` the caller owns of a plan that draws two pictures from clips at
+ * once, on every API level.
+ */
+@InternalFilmstripApi
+public val MEDIA3_SURFACE_ONE_VIDEO_INPUT: String =
+  "A bare Surface is not handed to Media3's frame processor, so a preview there draws one video input per frame " +
+    "and cannot draw two pictures from clips at once, a mix of two clips or a layer over the primary track. Attach " +
+    "a SurfaceView to preview this composition."
+
+/**
  * Names what keeps a plan off the frame processor route on a device, or null when the plan takes it.
  *
  * [media3RouteOf] picks the route from this, so a plan is on [Media3Route.Single] exactly when this names a limit.
@@ -77,6 +87,9 @@ public fun media3RouteLimit(
     }
     target == PreviewTargetKind.TextureView -> {
       MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
+    }
+    target == PreviewTargetKind.Surface -> {
+      MEDIA3_SURFACE_ONE_VIDEO_INPUT
     }
     else -> {
       null

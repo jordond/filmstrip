@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
+import android.view.Surface
 import android.view.SurfaceView
 import android.view.TextureView
 import android.view.View
@@ -14,6 +16,7 @@ import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.effectsRevision
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
@@ -101,7 +104,7 @@ internal class Media3PlayerEngine(
     Media3SurfaceManager(
       scope = scope,
       handler = handler,
-      player = { player },
+      player = { player?.let(::CompositionPlayerOutput) },
       rendered = { plan?.resolved?.output?.size },
       graphUp = { status.graphUp },
       onDetached = ::onSurfaceDetached,
@@ -352,7 +355,17 @@ internal class Media3PlayerEngine(
   }
 
   override fun detachView(view: View) {
-    runOnEngine { surfaces.detachView(view) }
+    runOnEngine { surfaces.detachTarget(view) }
+  }
+
+  override fun attachSurface(
+    surface: Surface,
+    size: Size,
+  ): Cancellable {
+    val target = SurfaceTarget(surface, size).also { runOnEngine { surfaces.attachSurface(it) } }
+    return surfaceHandle(onEngineThread = { Looper.myLooper() === thread.looper }) { cleared ->
+      runOnEngine { surfaces.detachTarget(target, cleared) }
+    }
   }
 
   override fun observeStill(onStill: (Bitmap?) -> Unit): Cancellable = shutter.addListener(onStill)

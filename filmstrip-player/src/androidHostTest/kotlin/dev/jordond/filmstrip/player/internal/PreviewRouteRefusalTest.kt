@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_SURFACE_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
@@ -21,6 +22,20 @@ class PreviewRouteRefusalTest {
         sdkInt = level,
       ) shouldBe
         MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
+    }
+  }
+
+  @Test
+  fun `a raw surface preview of two pictures is refused at every level`() {
+    listOf(28, 29, 33, 36).forEach { level ->
+      previewRouteRefusal(
+        Media3RoutePicker.Device,
+        RouteGrade.Sdr,
+        PreviewTargetKind.Surface,
+        drawsTwoPictures = true,
+        sdkInt = level,
+      ) shouldBe
+        MEDIA3_SURFACE_ONE_VIDEO_INPUT
     }
   }
 

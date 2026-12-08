@@ -146,7 +146,7 @@ internal class Media3PlayerHost(
     takesMultipleInputs = multipleInputs
     return buildPlayer(multipleInputs, route, grade, epoch).also {
       it.listenTo(epoch, route)
-      surfaces.attached?.applyTo(it)
+      surfaces.attached?.applyTo(CompositionPlayerOutput(it))
       player = it
       frameRateVote.playing(false)
       frameRateVote.renew()

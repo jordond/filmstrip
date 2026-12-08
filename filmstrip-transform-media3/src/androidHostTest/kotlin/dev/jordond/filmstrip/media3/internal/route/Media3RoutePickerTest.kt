@@ -8,7 +8,7 @@ import kotlin.test.Test
 class Media3RoutePickerTest {
   private val levels = listOf(26, 28, 30, 36)
 
-  private val targets = listOf(null, PreviewTargetKind.SurfaceView, PreviewTargetKind.TextureView)
+  private val targets = listOf(null) + PreviewTargetKind.entries
 
   private val gl = listOf(true, false)
 
@@ -31,6 +31,14 @@ class Media3RoutePickerTest {
       device.refusal(level, grade, target, true, surfaceless) shouldBe
         media3RouteLimit(level, grade, target, surfaceless)
       device.refusal(level, grade, target, false, surfaceless).shouldBeNull()
+    }
+  }
+
+  @Test
+  fun `a bare surface preview is refused for two pictures at every level on the frame processor route`() {
+    levels.forEach { level ->
+      Media3RoutePicker.Device.refusal(level, RouteGrade.Sdr, PreviewTargetKind.Surface, true) { true } shouldBe
+        if (level < FRAME_PROCESSOR_MIN_SDK) MEDIA3_ONE_VIDEO_INPUT else MEDIA3_SURFACE_ONE_VIDEO_INPUT
     }
   }
 

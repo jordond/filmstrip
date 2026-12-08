@@ -57,15 +57,27 @@ public enum class RouteGrade {
 public enum class PreviewTargetKind {
   /**
    * A `SurfaceView`.
+   *
+   * The preview draws into the view's own surface and shows HDR as it is.
    */
   @InternalFilmstripApi
   SurfaceView,
 
   /**
    * A `TextureView`.
+   *
+   * The preview draws into a surface over the view's texture, which shows SDR only.
    */
   @InternalFilmstripApi
   TextureView,
+
+  /**
+   * A `Surface` the caller owns.
+   *
+   * The preview draws into it at a size the caller gives, which shows SDR only, and the caller releases it.
+   */
+  @InternalFilmstripApi
+  Surface,
 }
 
 /**

@@ -177,8 +177,8 @@ each frame. What differs is how the mix rounds, so a few limits are named.
   - A kept PQ grade, on every level, since the frame processor doesn't keep PQ.
   - A kept HLG grade on a device whose GL context can't run without a surface (no `EGL_KHR_surfaceless_context`, which
     includes the emulators). The frame processor drops to 8 bit there.
-  - A preview into a `TextureView`, on every level. The export of the same edit still works, and a `SurfaceView`
-    previews it.
+  - A preview into a `TextureView` or into a bare `Surface` the host owns, on every level. The export of the same edit
+    still works, and a `SurfaceView` previews it.
 
   A fade through a colour, a first clip's `transitionIn` and a last clip's `transitionOut` work on every level, graded
   or not, with a kept HDR grade too. A crossfade of an audio track works.
@@ -226,8 +226,8 @@ share of each picture at each pixel and puts the rect on the same pixels. What d
 - Android draws layers from API 29, through media3's frame processor, which decodes every picture of a frame. Below
   API 28 media3 draws one video input per frame, and on API 28 it pairs a layer with its first frame at or after the
   primary's time, so the layer skips frames. Both are refused, an export as `CompositionProblem.BackendLimit` and a
-  preview as `PlaybackError.UnsupportedFormat`. A preview into a `TextureView` is refused on every level, and a
-  `SurfaceView` previews the same edit.
+  preview as `PlaybackError.UnsupportedFormat`. A preview into a `TextureView` or a bare `Surface` is refused on
+  every level, and a `SurfaceView` previews the same edit.
 - An Android readback and thumbnail draw each layer through a frame reader of its own and mix them the way the export
   does. Each layer adds a decode to the read.
 - Every layer on screen decodes at once. No backend names a ceiling yet, and none has been measured.

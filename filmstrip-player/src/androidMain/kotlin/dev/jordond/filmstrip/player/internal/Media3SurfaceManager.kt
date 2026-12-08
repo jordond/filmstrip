@@ -4,10 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.SurfaceView
 import android.view.TextureView
-import android.view.View
-import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
-import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.geometry.Size
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -17,7 +14,7 @@ import kotlin.concurrent.Volatile
 internal class Media3SurfaceManager(
   private val scope: CoroutineScope,
   private val handler: Handler,
-  private val player: () -> CompositionPlayer?,
+  private val player: () -> PreviewOutput?,
   private val rendered: () -> Size?,
   private val graphUp: () -> Boolean,
   private val onDetached: () -> Unit,
@@ -90,16 +87,18 @@ internal class Media3SurfaceManager(
     scope.launch { onTargetMoved() }
   }
 
-  /**
-   * Stops drawing into [view], leaving a view another surface has since attached alone, and releases the surface over
-   * a texture.
-   *
-   * The next surface has to earn its own first frame, which media3 raises again as it takes over the player's video
-   * output.
-   */
-  fun detachView(view: View) {
+  fun attachSurface(target: SurfaceTarget) {
     checkMainThread()
-    detach(view)
+    attach(target)
+    scope.launch { onTargetMoved() }
+  }
+
+  fun detachTarget(
+    key: Any,
+    cleared: () -> Unit = {},
+  ) {
+    checkMainThread()
+    detach(key, cleared)
     scope.launch { onTargetMoved() }
   }
 
@@ -114,8 +113,10 @@ internal class Media3SurfaceManager(
     scope.launch { fixBuffer(target, rendered()) }
     handler.post {
       val replaces = attached != null && drawnOnto()
+      val previous = attached
       attached = target
       val standing = player()
+      if (standing != null && previous != null) previous.replacedBy(target, standing)
       standing?.let(target::applyTo)
       onSurface()
       applications++
@@ -123,24 +124,34 @@ internal class Media3SurfaceManager(
     }
   }
 
-  /**
-   * Lets go of [view], leaving a view attached since alone.
-   */
-  fun detach(view: View) {
+  fun detach(
+    key: Any,
+    cleared: () -> Unit = {},
+  ) {
     val preview = previewTarget
-    if (preview?.view === view) {
+    if (preview?.key === key) {
       preview.stopListening()
       previewTarget = null
       scope.launch { bufferSize = null }
     }
-    handler.post {
-      val target = attached?.takeIf { it.view === view } ?: return@post
-      attached = null
-      val standing = player()
-      standing?.let(target::clearFrom)
-      scope.launch { onDetached() }
-      standing?.let { act(it, target, SurfaceChange.Lost) }
-    }
+    val posted =
+      handler.post {
+        val target = attached?.takeIf { it.key === key }
+        if (target == null) {
+          cleared()
+          return@post
+        }
+        attached = null
+        val standing = player()
+        try {
+          standing?.let(target::clearFrom)
+        } finally {
+          cleared()
+        }
+        scope.launch { onDetached() }
+        standing?.let { act(it, target, SurfaceChange.Lost) }
+      }
+    if (!posted) cleared()
   }
 
   /**
@@ -181,7 +192,7 @@ internal class Media3SurfaceManager(
   }
 
   private fun act(
-    standing: CompositionPlayer,
+    standing: PreviewOutput,
     target: PreviewTarget,
     change: SurfaceChange,
   ) {
@@ -193,7 +204,7 @@ internal class Media3SurfaceManager(
         applications++
       }
       SurfaceResize.Redraw -> {
-        standing.experimentalRedrawLastFrame()
+        standing.redrawLastFrame()
         redraws++
       }
       SurfaceResize.Represent -> {
@@ -207,9 +218,6 @@ internal class Media3SurfaceManager(
     represents++
   }
 }
-
-private val CompositionPlayer.drawsOnItsOwn: Boolean
-  get() = playWhenReady && playbackState != Player.STATE_ENDED
 
 internal val Media3PlayerEngine.surfaceApplications: Int get() = surfaces.applications
 

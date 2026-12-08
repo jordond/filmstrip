@@ -9,17 +9,14 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.TextureView
-import android.view.View
 import androidx.core.graphics.createBitmap
 import androidx.media3.common.util.ExperimentalApi
-import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media3.internal.route.PreviewTargetKind
-import androidx.media3.common.util.Size as Media3Size
 
 @ExperimentalApi
 internal interface PreviewTarget {
-  val view: View
+  val key: Any
 
   val showsSdrOnly: Boolean
 
@@ -27,9 +24,14 @@ internal interface PreviewTarget {
 
   fun routeHolder(): SurfaceHolder?
 
-  fun applyTo(player: CompositionPlayer)
+  fun applyTo(player: PreviewOutput)
 
-  fun clearFrom(player: CompositionPlayer)
+  fun clearFrom(player: PreviewOutput)
+
+  fun replacedBy(
+    next: PreviewTarget,
+    player: PreviewOutput,
+  ): Unit = Unit
 
   fun fixBuffer(size: Size)
 
@@ -37,15 +39,17 @@ internal interface PreviewTarget {
 
   fun stopListening()
 
-  fun release(player: CompositionPlayer?)
+  fun release(player: PreviewOutput?)
 
   fun capture(onFrame: (Bitmap?) -> Unit)
 }
 
 @ExperimentalApi
 internal class SurfaceViewTarget(
-  override val view: SurfaceView,
+  val view: SurfaceView,
 ) : PreviewTarget {
+  override val key: Any get() = view
+
   override val showsSdrOnly: Boolean get() = false
 
   override val kind: PreviewTargetKind get() = PreviewTargetKind.SurfaceView
@@ -56,12 +60,12 @@ internal class SurfaceViewTarget(
 
   override fun routeHolder(): SurfaceHolder = route
 
-  override fun applyTo(player: CompositionPlayer) {
-    player.setVideoSurfaceHolder(route)
+  override fun applyTo(player: PreviewOutput) {
+    player.setHolder(route)
   }
 
-  override fun clearFrom(player: CompositionPlayer) {
-    player.clearVideoSurfaceHolder(route)
+  override fun clearFrom(player: PreviewOutput) {
+    player.clearHolder(route)
   }
 
   override fun fixBuffer(size: Size) {
@@ -96,7 +100,7 @@ internal class SurfaceViewTarget(
     resizes = null
   }
 
-  override fun release(player: CompositionPlayer?) {
+  override fun release(player: PreviewOutput?) {
     stopListening()
   }
 
@@ -124,18 +128,20 @@ internal class SurfaceViewTarget(
 
 @ExperimentalApi
 internal class TextureViewTarget(
-  override val view: TextureView,
+  val view: TextureView,
   private val handler: Handler,
   private val main: Handler = MAIN_HANDLER,
   private val newSurface: (SurfaceTexture) -> Surface = ::Surface,
 ) : PreviewTarget {
+  override val key: Any get() = view
+
   override val showsSdrOnly: Boolean get() = true
 
   override val kind: PreviewTargetKind get() = PreviewTargetKind.TextureView
 
   override fun routeHolder(): SurfaceHolder? = null
 
-  private var standing: CompositionPlayer? = null
+  private var standing: PreviewOutput? = null
   private var surface: Surface? = null
   private var outputSize: Size? = null
   private var handed = false
@@ -187,14 +193,14 @@ internal class TextureViewTarget(
       override fun onSurfaceTextureUpdated(texture: SurfaceTexture): Unit = Unit
     }
 
-  override fun applyTo(player: CompositionPlayer) {
+  override fun applyTo(player: PreviewOutput) {
     standing = player
     hand()
   }
 
-  override fun clearFrom(player: CompositionPlayer) {
+  override fun clearFrom(player: PreviewOutput) {
     val held = surface
-    if (handed && held != null) player.clearVideoSurface(held)
+    if (handed && held != null) player.clear(held)
     handed = false
     standing = null
   }
@@ -223,7 +229,7 @@ internal class TextureViewTarget(
     handler.post { drop() }
   }
 
-  override fun release(player: CompositionPlayer?) {
+  override fun release(player: PreviewOutput?) {
     unfollow()
     player?.let(::clearFrom)
     drop()
@@ -260,16 +266,76 @@ internal class TextureViewTarget(
     val player = standing ?: return
     val to = surface ?: return
     val size = outputSize?.takeIf { it.width > 0 && it.height > 0 } ?: return
-    player.setVideoSurface(to, Media3Size(size.width, size.height))
+    player.set(to, size)
     handed = true
   }
 
   private fun drop() {
     val held = surface ?: return
-    if (handed) standing?.clearVideoSurface(held)
+    if (handed) standing?.clear(held)
     handed = false
     held.release()
     surface = null
+  }
+}
+
+@ExperimentalApi
+internal class SurfaceTarget(
+  val surface: Surface,
+  val size: Size,
+) : PreviewTarget {
+  override val key: Any get() = this
+
+  override val showsSdrOnly: Boolean get() = true
+
+  override val kind: PreviewTargetKind get() = PreviewTargetKind.Surface
+
+  override fun routeHolder(): SurfaceHolder? = null
+
+  override fun applyTo(player: PreviewOutput) {
+    player.set(surface, size)
+  }
+
+  override fun clearFrom(player: PreviewOutput) {
+    player.clear(surface)
+  }
+
+  override fun replacedBy(
+    next: PreviewTarget,
+    player: PreviewOutput,
+  ) {
+    if ((next as? SurfaceTarget)?.surface !== surface) clearFrom(player)
+  }
+
+  override fun fixBuffer(size: Size): Unit = Unit
+
+  override fun listen(onChanged: (change: SurfaceChange, buffer: Size?) -> Unit): Unit = Unit
+
+  override fun stopListening(): Unit = Unit
+
+  override fun release(player: PreviewOutput?) {
+    player?.let(::clearFrom)
+  }
+
+  override fun capture(onFrame: (Bitmap?) -> Unit) {
+    if (!surface.isValid) {
+      onFrame(null)
+      return
+    }
+
+    try {
+      val frame = createBitmap(size.width, size.height)
+      PixelCopy.request(
+        surface,
+        frame,
+        { result -> onFrame(frame.takeIf { result == PixelCopy.SUCCESS }) },
+        MAIN_HANDLER,
+      )
+    } catch (_: IllegalArgumentException) {
+      onFrame(null)
+    } catch (_: OutOfMemoryError) {
+      onFrame(null)
+    }
   }
 }
 

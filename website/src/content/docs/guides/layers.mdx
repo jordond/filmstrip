@@ -98,7 +98,7 @@ Three shapes are refused for now, as `CompositionProblem.BackendLimit` with a me
 - A looping layer. Lay its clips out as many times as it needs.
 
 Android draws layers from API 29, through the route it mixes two clips on. Below that, and in a preview drawn into a
-`TextureView`, it refuses the plan and the message names the reason.
+`TextureView` or a bare `Surface`, it refuses the plan and the message names the reason.
 
 <Aside>
 An edit with a layer has more than one track, so it is never a stream copy. The blocker is

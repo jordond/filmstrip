@@ -72,6 +72,15 @@ class Media3RouteTest {
   }
 
   @Test
+  fun `a bare surface is single at every level`() {
+    for (level in levels) {
+      for (grade in RouteGrade.entries) {
+        media3RouteOf(level, grade, PreviewTargetKind.Surface, SURFACELESS) shouldBe Media3Route.Single
+      }
+    }
+  }
+
+  @Test
   fun `export and preview of one plan agree unless the target forces single`() {
     for (level in levels) {
       for (grade in RouteGrade.entries) {
@@ -131,6 +140,13 @@ class Media3RouteTest {
       MEDIA3_HDR_NEEDS_SURFACELESS_GL
     media3RouteLimit(36, RouteGrade.Sdr, PreviewTargetKind.TextureView, SURFACELESS) shouldBe
       MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
+    media3RouteLimit(27, RouteGrade.Sdr, PreviewTargetKind.Surface, SURFACELESS) shouldBe MEDIA3_ONE_VIDEO_INPUT
+    media3RouteLimit(36, RouteGrade.KeptPq, PreviewTargetKind.Surface, SURFACELESS) shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
+    media3RouteLimit(36, RouteGrade.KeptHlg, PreviewTargetKind.Surface, surfacelessGl = { false }) shouldBe
+      MEDIA3_HDR_NEEDS_SURFACELESS_GL
+    media3RouteLimit(36, RouteGrade.KeptHlg, PreviewTargetKind.Surface, SURFACELESS) shouldBe
+      MEDIA3_SURFACE_ONE_VIDEO_INPUT
+    media3RouteLimit(36, RouteGrade.Sdr, PreviewTargetKind.Surface, SURFACELESS) shouldBe MEDIA3_SURFACE_ONE_VIDEO_INPUT
   }
 }
 

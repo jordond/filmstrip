@@ -287,7 +287,7 @@ class Media3PlayerHostTest {
           Media3SurfaceManager(
             scope = scope,
             handler = handler,
-            player = { host.player },
+            player = { host.player?.let(::CompositionPlayerOutput) },
             rendered = { null },
             graphUp = { false },
             onDetached = { },

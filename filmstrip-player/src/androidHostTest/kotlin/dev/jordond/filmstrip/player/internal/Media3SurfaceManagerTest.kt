@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player.internal
 
 import android.os.Handler
+import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import dev.jordond.filmstrip.geometry.Size
@@ -9,6 +10,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -99,6 +101,96 @@ class Media3SurfaceManagerTest {
     }
 
   @Test
+  fun `a raw surface is detached by identity`() =
+    runTest {
+      val rig = Rig(this, rendered = FRAME)
+      val surface = mockk<Surface>(relaxed = true)
+      val raw = SurfaceTarget(surface, FRAME)
+      rig.manager.attach(raw)
+      runCurrent()
+
+      rig.manager.detach(mockk<Surface>(relaxed = true))
+      runCurrent()
+      rig.manager.attached shouldBe raw
+
+      rig.manager.detach(raw)
+      runCurrent()
+      rig.manager.attached shouldBe null
+      rig.manager.previewTarget shouldBe null
+      rig.detaches shouldBe 1
+    }
+
+  @Test
+  fun `a raw surface attached again replaces its earlier attachment`() =
+    runTest {
+      val rig = Rig(this, rendered = FRAME)
+      val surface = mockk<Surface>(relaxed = true)
+      val first = SurfaceTarget(surface, FRAME)
+      val second = SurfaceTarget(surface, PORTRAIT)
+      rig.manager.attach(first)
+      runCurrent()
+
+      rig.manager.attach(second)
+      runCurrent()
+
+      rig.manager.attached shouldBe second
+      rig.manager.previewTarget shouldBe second
+      rig.manager.applications shouldBe 2
+    }
+
+  @Test
+  fun `detaching a raw surface twice does nothing the second time`() =
+    runTest {
+      val rig = Rig(this, rendered = FRAME)
+      val surface = mockk<Surface>(relaxed = true)
+      val raw = SurfaceTarget(surface, FRAME)
+      rig.manager.attach(raw)
+      runCurrent()
+
+      rig.manager.detach(raw)
+      runCurrent()
+      rig.manager.detach(raw)
+      runCurrent()
+
+      rig.detaches shouldBe 1
+    }
+
+  @Test
+  fun `the handle of a replaced attachment of the same surface detaches nothing`() =
+    runTest {
+      val rig = Rig(this, rendered = FRAME)
+      val surface = mockk<Surface>(relaxed = true)
+      val first = SurfaceTarget(surface, FRAME)
+      val second = SurfaceTarget(surface, PORTRAIT)
+      rig.manager.attach(first)
+      rig.manager.attach(second)
+      runCurrent()
+
+      rig.manager.detach(first)
+      runCurrent()
+
+      rig.manager.attached shouldBe second
+      rig.manager.previewTarget shouldBe second
+      rig.detaches shouldBe 0
+    }
+
+  @Test
+  fun `a detach reports it cleared once the player thread ran it, also when nothing matched`() =
+    runTest {
+      val rig = Rig(this, rendered = FRAME)
+      val raw = SurfaceTarget(mockk<Surface>(relaxed = true), FRAME)
+      rig.manager.attach(raw)
+      runCurrent()
+      var cleared = 0
+
+      rig.manager.detach(raw) { cleared++ }
+      rig.manager.detach(raw) { cleared++ }
+      runCurrent()
+
+      cleared shouldBe 2
+    }
+
+  @Test
   fun `a view taken up again has its buffer fixed again`() =
     runTest {
       val rig = Rig(this, rendered = FRAME)
@@ -140,19 +232,99 @@ class Media3SurfaceManagerTest {
       rig.manager.attached shouldBe null
     }
 
+  @Test
+  fun `a detach the handler refuses still reports it cleared`() =
+    runTest {
+      val rig = Rig(this, rendered = FRAME, posts = false)
+      var cleared = 0
+
+      rig.manager.detach(SurfaceTarget(mockk<Surface>(relaxed = true), FRAME)) { cleared++ }
+
+      cleared shouldBe 1
+    }
+
+  @Test
+  fun `a detach reports cleared as soon as the surface is cleared, before the slot is represented`() =
+    runTest {
+      val player = mockk<PreviewOutput>(relaxed = true)
+      val rig = Rig(this, rendered = FRAME, graphUp = true, player = player)
+      val raw = SurfaceTarget(mockk<Surface>(relaxed = true), FRAME)
+      rig.manager.attach(raw)
+      runCurrent()
+      var representsAtClear = -1
+
+      rig.manager.detach(raw) { representsAtClear = rig.represents }
+      runCurrent()
+
+      representsAtClear shouldBe 0
+    }
+
+  @Test
+  fun `a surface replaced by another is cleared before the next is set at the size it was given`() =
+    runTest {
+      val player = mockk<PreviewOutput>(relaxed = true)
+      val rig = Rig(this, rendered = FRAME, player = player)
+      val firstSurface = mockk<Surface>(relaxed = true)
+      val secondSurface = mockk<Surface>(relaxed = true)
+      rig.manager.attach(SurfaceTarget(firstSurface, FRAME))
+      runCurrent()
+
+      rig.manager.attach(SurfaceTarget(secondSurface, SMALL))
+      runCurrent()
+
+      verifyOrder {
+        player.set(firstSurface, FRAME)
+        player.clear(firstSurface)
+        player.set(secondSurface, SMALL)
+      }
+    }
+
+  @Test
+  fun `the same surface attached again is not cleared on its way to the new size`() =
+    runTest {
+      val player = mockk<PreviewOutput>(relaxed = true)
+      val rig = Rig(this, rendered = FRAME, player = player)
+      val surface = mockk<Surface>(relaxed = true)
+      rig.manager.attach(SurfaceTarget(surface, FRAME))
+      runCurrent()
+
+      rig.manager.attach(SurfaceTarget(surface, SMALL))
+      runCurrent()
+
+      verify(exactly = 0) { player.clear(surface) }
+      verify(exactly = 1) { player.set(surface, SMALL) }
+    }
+
+  @Test
+  fun `releasing the manager clears the surface off the player`() =
+    runTest {
+      val player = mockk<PreviewOutput>(relaxed = true)
+      val rig = Rig(this, rendered = FRAME, player = player)
+      val surface = mockk<Surface>(relaxed = true)
+      rig.manager.attach(SurfaceTarget(surface, FRAME))
+      runCurrent()
+
+      rig.manager.release()
+
+      verify(exactly = 1) { player.clear(surface) }
+    }
+
   private inner class Rig(
     scope: TestScope,
     rendered: Size?,
     graphUp: Boolean = false,
+    player: PreviewOutput? = null,
+    posts: Boolean = true,
   ) {
     var detaches = 0
     var represents = 0
+    var represent: (Boolean) -> Unit = { represents++ }
 
     private val handler =
       mockk<Handler>().also {
         every { it.post(any()) } answers {
-          firstArg<Runnable>().run()
-          true
+          if (posts) firstArg<Runnable>().run()
+          posts
         }
       }
 
@@ -160,17 +332,18 @@ class Media3SurfaceManagerTest {
       Media3SurfaceManager(
         scope = scope,
         handler = handler,
-        player = { null },
+        player = { player },
         rendered = { rendered },
         graphUp = { graphUp },
         onDetached = { detaches++ },
         drawnOnto = { false },
-        represent = { represents++ },
+        represent = { lost -> represent(lost) },
       )
   }
 
   private companion object {
     val FRAME = Size(1920, 1080)
     val PORTRAIT = Size(1080, 1920)
+    val SMALL = Size(320, 180)
   }
 }
