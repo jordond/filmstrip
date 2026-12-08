@@ -110,11 +110,14 @@ internal fun TestShard.classesOwnedElsewhere(
 
 internal fun deviceRunnerArguments(
   classes: Collection<String>,
-  shard: TestShard,
+  shard: TestShard?,
   weights: Map<String, Double>,
+  measure: Boolean,
 ): Map<String, String> {
-  val elsewhere = shard.classesOwnedElsewhere(classes, weights)
-  return if (elsewhere.isEmpty()) emptyMap() else mapOf("notClass" to elsewhere.joinToString(","))
+  val unmeasured = classes.filterNot { TestLane(media = true, hardware = true, measure = measure).runs(it) }
+  val elsewhere = shard?.classesOwnedElsewhere(classes - unmeasured.toSet(), weights).orEmpty()
+  val skipped = (unmeasured + elsewhere).distinct().sorted()
+  return if (skipped.isEmpty()) emptyMap() else mapOf("notClass" to skipped.joinToString(","))
 }
 
 internal val IOS_ONLY_SOURCE_SETS = setOf("iosTest", "iosSimulatorArm64Test", "appleHostTest")
@@ -170,12 +173,13 @@ internal fun Project.configureTestShards(lane: TestLane) {
 }
 
 internal fun Project.configureDeviceTestShard() {
-  val shard = providers.gradleProperty(TEST_SHARD_PROPERTY).orNull?.let(::parseTestShard) ?: return
-  val weights = testWeights()
+  val shard = providers.gradleProperty(TEST_SHARD_PROPERTY).orNull?.let(::parseTestShard)
+  val measure = providers.gradleProperty(MEASURE_PROPERTY).isPresent
+  val weights = if (shard == null) emptyMap() else testWeights()
   val module = this
   extensions.findByType(KotlinMultiplatformAndroidComponentsExtension::class.java)?.onVariants { variant ->
     val classes = module.testClasses(module.testSourceSetClosure("androidDeviceTest").orEmpty())
-    val arguments = deviceRunnerArguments(classes, shard, weights)
+    val arguments = deviceRunnerArguments(classes, shard, weights, measure)
     variant.deviceTests.values.forEach { it.instrumentationRunnerArguments.putAll(arguments) }
   }
 }

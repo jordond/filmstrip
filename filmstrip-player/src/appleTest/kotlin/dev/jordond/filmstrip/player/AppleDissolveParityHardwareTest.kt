@@ -71,7 +71,14 @@ class AppleDissolveParityHardwareTest {
     contractTest(timeout = TIMEOUT) { scope ->
       val edit = dissolveOf()
       val slots = dissolveSlots(edit)
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -142,7 +149,14 @@ class AppleDissolveParityHardwareTest {
     contractTest(timeout = TIMEOUT) { scope ->
       val edit = dissolveOf()
       val held = outputSlotTime(dissolveSlots(edit)[1], RATE)
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -167,7 +181,14 @@ class AppleDissolveParityHardwareTest {
     contractTest(timeout = TIMEOUT) { scope ->
       val edit = dissolveOf()
       val target = outputSlotTime(dissolveSlots(edit)[1], RATE)
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -196,7 +217,14 @@ class AppleDissolveParityHardwareTest {
       diff(dim, bright) shouldBe CompositionDiff.ParametersOnly
       val held = outputSlotTime(dissolveSlots(dim)[1], RATE)
 
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine.awaitComposition(dim).shouldBeInstanceOf<SetCompositionResult.Success>()

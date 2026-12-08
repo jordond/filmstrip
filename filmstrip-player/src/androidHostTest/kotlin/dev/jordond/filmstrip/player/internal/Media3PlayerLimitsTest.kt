@@ -2,19 +2,12 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.player.SeekAccuracy
 import io.kotest.matchers.longs.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
 class Media3PlayerLimitsTest {
-  @Test
-  fun `a relaxed seek is clamped up to exact, which is all media3 offers`() {
-    clampedAccuracy(SeekAccuracy.Nearest) shouldBe SeekAccuracy.Exact
-    clampedAccuracy(SeekAccuracy.Exact) shouldBe SeekAccuracy.Exact
-  }
-
   @Test
   fun `a surface that changed before a graph is up is handed back, playing or not`() {
     for (playing in listOf(false, true)) {

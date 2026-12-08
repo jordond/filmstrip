@@ -104,7 +104,12 @@ class WebAudioEffectFailureTest {
 
   private fun engine(scope: CoroutineScope): BrowserPlayerEngine {
     val components = ComponentRegistry.Builder(CONTRACT_COMPONENTS).addAudioEffectResolver(Kernels).build()
-    return BrowserPlayerEngine(scope, BrowserPreviewPlanner(components), PlayerConfig())
+    return BrowserPlayerEngine(
+      scope,
+      BrowserPreviewPlanner(components),
+      PlayerConfig(),
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+    )
   }
 
   private fun edit(effect: AudioEffectSpec) =

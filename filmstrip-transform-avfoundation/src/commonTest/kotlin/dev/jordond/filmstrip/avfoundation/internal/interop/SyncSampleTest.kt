@@ -40,6 +40,7 @@ import platform.Foundation.NSURL
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -102,6 +103,27 @@ class SyncSampleTest {
       walked.shouldBeFalse()
     }
 
+  @Test
+  fun `finds the sync samples either side of a time inside the reach asked for`() =
+    runTest {
+      listOf(REORDERED_FIXTURE, LONG_FIXTURE).forEach { name ->
+        val track = videoTrackOf(fixture(name))
+        val reference = readerSamplesOf(track)
+        val syncs = reference.filter { it.sync }.map { it.at }.sorted()
+        val shown = reference.map { it.at }.distinct().sorted()
+        val probes = shown + shown.zipWithNext { a, b -> a + (b - a) / 2 }
+
+        probes.forEach { probe ->
+          val from = (probe - REACH).coerceAtLeast(Duration.ZERO)
+          val to = probe + REACH
+          withClue("$name at $probe within $REACH") {
+            track.syncSampleAtOrBefore(probe, floor = from) shouldBe syncs.lastOrNull { it <= probe && it >= from }
+            track.syncSampleAfter(probe, ceiling = to) shouldBe syncs.firstOrNull { it > probe && it <= to }
+          }
+        }
+      }
+    }
+
   private suspend fun AVAssetTrack.shouldAgreeWith(reference: List<ReaderSample>) {
     val shown = reference.map { it.at }.distinct().sorted()
     val probes = shown + shown.zipWithNext { a, b -> a + (b - a) / 2 } + (shown.last() + 1.nanoseconds)
@@ -159,5 +181,6 @@ class SyncSampleTest {
     const val REORDERED_FIXTURE = "apple_export_a.mp4"
     const val LONG_FIXTURE = "apple_export_long.mp4"
     const val SMALL_CAP = 5
+    val REACH: Duration = 250.milliseconds
   }
 }

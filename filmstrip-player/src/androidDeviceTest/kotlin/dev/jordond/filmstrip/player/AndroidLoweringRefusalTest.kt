@@ -22,6 +22,7 @@ class AndroidLoweringRefusalTest {
           planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
           config = PlayerConfig(),
           lower = { _, _ -> throw Media3LoweringFailure(FilmstripError.SourceUnreadable("clip.mp4", REASON)) },
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
         )
       withEngine(engine) { recorder ->
         val failed =

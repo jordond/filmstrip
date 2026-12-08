@@ -113,6 +113,7 @@ class AppleShuttleMediaTest {
       planner = AvPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
       muted = muted,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   private companion object {

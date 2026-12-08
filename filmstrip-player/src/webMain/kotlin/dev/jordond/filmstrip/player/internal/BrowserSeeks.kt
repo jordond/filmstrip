@@ -3,7 +3,10 @@ package dev.jordond.filmstrip.player.internal
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.isJsForeignFailure
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.SeekAccuracy
+import dev.jordond.filmstrip.transform.internal.KeyAsk
+import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
@@ -21,7 +24,8 @@ internal class BrowserSeeks(
   private val clock: () -> PreviewClock,
   private val loopRange: () -> TimeRange?,
   private val isWrapSeek: () -> Boolean,
-  private val readSyncSample: suspend (preview: BrowserPreview, position: Duration) -> Duration,
+  private val readNeighbours: suspend (preview: BrowserPreview, source: MediaSource, ask: KeyAsk) -> SyncNeighbours?,
+  private val keyReadDeadline: Duration,
   private val onBroken: (Throwable) -> Unit,
 ) {
   private var serial = 0
@@ -45,8 +49,17 @@ internal class BrowserSeeks(
         val requested = position.coerceAtLeast(Duration.ZERO).coerceAtMost(composition.duration)
         val sent =
           when (accuracy) {
-            SeekAccuracy.Exact -> composition.seekLandingOf(requested)
-            SeekAccuracy.Nearest -> composition.seekLandingOf(readSyncSample(target, requested))
+            SeekAccuracy.Exact -> {
+              composition.seekLandingOf(requested)
+            }
+            SeekAccuracy.Nearest -> {
+              composition
+                .nearestSeekLanding(
+                  requested,
+                  keyReadDeadline,
+                ) { source, ask -> readNeighbours(target, source, ask) }
+                .time
+            }
           }
         if (seek != serial) {
           onComplete(clock().position.coerceIn(Duration.ZERO, composition.duration))

@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.media3.internal
 
 import android.content.Context
 import android.os.Build
-import androidx.media3.inspector.MediaExtractorCompat
 import androidx.media3.transformer.Composition
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
@@ -21,6 +20,7 @@ import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.media3.internal.bounds.gainmapLimit
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
 import dev.jordond.filmstrip.media3.internal.bounds.readExtractor
+import dev.jordond.filmstrip.media3.internal.bounds.syncBefore
 import dev.jordond.filmstrip.media3.internal.bounds.videoTrackIndex
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
@@ -43,7 +43,6 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.microseconds
 
 internal class Media3Driver(
   private val prober: MediaProber,
@@ -96,14 +95,7 @@ internal class Media3Driver(
 
     return source.readExtractor {
       val track = videoTrackIndex() ?: return@readExtractor null
-      selectTrack(track)
-      seekTo(cut.inWholeMicroseconds, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
-
-      val sampleTime = sampleTime
-      if (sampleTime < 0) return@readExtractor null
-
-      val opening = sampleTime.microseconds
-      opening.takeIf { it <= cut }
+      syncBefore(track, cut)
     }
   }
 

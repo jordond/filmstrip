@@ -134,7 +134,14 @@ class AppleSdColorPreviewHardwareTest {
   fun `a frame read draws the colour an sd clip displays as`() =
     contractTest(timeout = TIMEOUT) { scope ->
       withClip("readback") { path, shown ->
-        val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+        val engine =
+          AvPlayerEngine(
+            scope,
+            AvPreviewPlanner(CONTRACT_COMPONENTS),
+            PlayerConfig(),
+            muted = true,
+            keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+          )
         withEngine(engine) { recorder ->
           engine.awaitComposition(editOf(path)).shouldBeInstanceOf<SetCompositionResult.Success>()
           awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }

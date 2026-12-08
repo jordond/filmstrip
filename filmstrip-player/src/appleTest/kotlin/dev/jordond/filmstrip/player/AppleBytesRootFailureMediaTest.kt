@@ -46,6 +46,7 @@ class AppleBytesRootFailureMediaTest {
           AvPreviewPlanner(CONTRACT_COMPONENTS),
           PlayerConfig(),
           muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
           lower = { it.resolved.toAvComposition(blockedRoot) },
         )
       withEngine(engine) {

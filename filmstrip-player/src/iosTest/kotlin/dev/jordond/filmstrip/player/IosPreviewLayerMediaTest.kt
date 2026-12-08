@@ -30,7 +30,14 @@ class IosPreviewLayerMediaTest {
   @Test
   fun `a preview in a window gets a frame to display or reports the named simulator failure once`() =
     contractTest { scope ->
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         val layer = withContext(Dispatchers.Main) { AVPlayerLayer.playerLayerWithPlayer(engine.platformPlayer) }
         val window = withContext(Dispatchers.Main) { shownWindow(engine, layer) }

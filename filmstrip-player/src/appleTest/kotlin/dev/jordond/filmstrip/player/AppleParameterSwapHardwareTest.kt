@@ -124,7 +124,14 @@ class AppleParameterSwapHardwareTest {
   ) = contractTest { scope ->
     diff(DIM_EDIT, BRIGHT_EDIT) shouldBe CompositionDiff.ParametersOnly
 
-    val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+    val engine =
+      AvPlayerEngine(
+        scope,
+        AvPreviewPlanner(CONTRACT_COMPONENTS),
+        PlayerConfig(),
+        muted = true,
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine.awaitComposition(DIM_EDIT).shouldBeInstanceOf<SetCompositionResult.Success>()

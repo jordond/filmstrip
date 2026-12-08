@@ -41,7 +41,13 @@ class WebNoEncoderPreviewTest {
   fun `a page with no encoders reaches ready and renders its first frame`() =
     contractTest { scope ->
       withoutEncoders {
-        val engine = BrowserPlayerEngine(scope, BrowserPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig())
+        val engine =
+          BrowserPlayerEngine(
+            scope,
+            BrowserPreviewPlanner(CONTRACT_COMPONENTS),
+            PlayerConfig(),
+            keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+          )
         withEngine(engine) { recorder ->
           engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()
 

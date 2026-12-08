@@ -81,6 +81,7 @@ class AndroidCaptionChromaMediaTest {
         contractContext(),
         Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
       )
 
     withEngine(engine) { recorder ->
@@ -158,6 +159,7 @@ class AndroidCaptionChromaMediaTest {
         contractContext(),
         Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
       )
 
     withEngine(engine) { recorder ->

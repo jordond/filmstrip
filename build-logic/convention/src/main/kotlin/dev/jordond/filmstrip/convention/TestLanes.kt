@@ -18,7 +18,7 @@ import java.io.File
 
 private const val MEDIA_PROPERTY = "media"
 private const val HARDWARE_PROPERTY = "hardware"
-private const val MEASURE_PROPERTY = "measure"
+internal const val MEASURE_PROPERTY = "measure"
 private const val PURE_EVERYWHERE_PROPERTY = "pureEverywhere"
 
 internal data class TestLane(

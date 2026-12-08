@@ -43,6 +43,7 @@ class AndroidLargePhotoPreviewMediaTest {
         context = contractContext(),
         planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         config = PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
       )
     withEngine(engine) { recorder ->
       val composition =

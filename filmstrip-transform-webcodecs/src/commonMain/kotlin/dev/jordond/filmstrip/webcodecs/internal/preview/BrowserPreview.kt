@@ -10,7 +10,8 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.transform.internal.heldTail
+import dev.jordond.filmstrip.transform.internal.KeyAsk
+import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
@@ -186,16 +187,15 @@ public class BrowserPreview internal constructor(
   }
 
   /**
-   * The composition time of the output slot the sync sample at or before [position] lands on, or [position] itself.
+   * The sync samples of [source] on either side of the time [ask] names, read inside the reach [ask] carries.
    *
-   * What a relaxed seek lands on, which is never later than [position]. A sync sample in front of
-   * the clip's own trim lands on the slot the clip opens on. A position in the held tail is its own
-   * sync sample, since every slot there draws the primary's last frame, and one past the tail lands
-   * on its last slot. A clip with no sync sample before the position, a source the container cannot
-   * answer for, and a position in the gap before the primary track starts all come back as
-   * [position] itself.
+   * Null when the source cannot be read or the preview is released. A relaxed seek reads these through the shared
+   * landing rule and never picks a sync sample of its own.
    */
-  public suspend fun syncSampleAt(position: Duration): Duration = exclusively { syncSample(position) } ?: position
+  public suspend fun syncNeighbours(
+    source: MediaSource,
+    ask: KeyAsk,
+  ): SyncNeighbours? = exclusively { sources.open(source)?.syncNeighbours(ask) }
 
   /**
    * Swaps in the effect parameters [next] carries, for every frame drawn from here on.
@@ -392,31 +392,6 @@ public class BrowserPreview internal constructor(
     val primary =
       listOfNotNull(slot, slot.partner) + ahead.map { (index, clip) -> PreviewSlot(render, primaryKey(index), clip, 0) }
     return primary + render.layerSlotsAt(written).map { it.second } + layersAhead
-  }
-
-  private suspend fun syncSample(position: Duration): Duration {
-    if (render.leadAt(position) != null) return position
-    val slot = render.previewSlotAt(position) ?: return position
-    val landed = heldSlotAt(position) ?: syncSlotOf(slot) ?: return position
-    return render.slotUs(landed).microseconds.coerceAtMost(position)
-  }
-
-  private fun heldSlotAt(position: Duration): Long? {
-    val tail = resolved.heldTail
-    val slot = outputSlotOf(position, render.frameRate)
-    return if (tail.isEmpty() || slot < tail.first) null else minOf(slot, tail.last)
-  }
-
-  private suspend fun syncSlotOf(slot: PreviewSlot): Long? {
-    if (slot.clip.source is MediaSource.Solid || slot.clip.source is MediaSource.Image) {
-      return outputSlotOf(slot.writtenUs.microseconds, render.frameRate)
-    }
-    val reader = sources.open(slot.clip.source) ?: return null
-    val keyUs = reader.keyFrameAt(slot.sourceUs) ?: return null
-    if (keyUs > slot.sourceUs) return null
-
-    val keyAt = slot.clip.spanStart + slot.clip.outputUsOf(keyUs - slot.clip.trimStartUs).microseconds
-    return maxOf(outputSlotOf(keyAt, render.frameRate), slot.clip.firstSlot)
   }
 
   private suspend fun <T> composite(

@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.failureDetail
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -14,6 +15,8 @@ import dev.jordond.filmstrip.player.PlayerFeatures
 import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionRequest
+import dev.jordond.filmstrip.transform.internal.KeyAsk
+import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.webcodecs.internal.failure.webCodecsFailure
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserAudioPreview
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
@@ -36,9 +39,9 @@ internal class BrowserPlayerEngine(
   private val drawFirstFrame: suspend (preview: BrowserPreview, at: Duration) -> Boolean = { preview, at ->
     preview.frameAt(at) != null
   },
-  readSyncSample: suspend (preview: BrowserPreview, position: Duration) -> Duration = { preview, position ->
-    preview.syncSampleAt(position)
-  },
+  readNeighbours: suspend (preview: BrowserPreview, source: MediaSource, ask: KeyAsk) -> SyncNeighbours? =
+    { preview, source, ask -> preview.syncNeighbours(source, ask) },
+  keyReadDeadline: Duration,
   private val drawShuttleFrame: suspend (preview: BrowserPreview, at: Duration) -> PreviewFrame? = { preview, at ->
     preview.frameAt(at)
   },
@@ -92,7 +95,8 @@ internal class BrowserPlayerEngine(
       clock = { clock },
       loopRange = { loopRange },
       isWrapSeek = { isWrapSeek },
-      readSyncSample = readSyncSample,
+      readNeighbours = readNeighbours,
+      keyReadDeadline = keyReadDeadline,
       onBroken = { broken -> fail(platformError(broken, "The browser could not draw the frame at this position.")) },
     )
 

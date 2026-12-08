@@ -50,7 +50,13 @@ class WebTextPlateParityMediaTest {
     scope: CoroutineScope,
     composition: Composition,
   ): TestFrame {
-    val engine = BrowserPlayerEngine(scope, BrowserPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig())
+    val engine =
+      BrowserPlayerEngine(
+        scope,
+        BrowserPreviewPlanner(CONTRACT_COMPONENTS),
+        PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     var frame: TestFrame? = null
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)

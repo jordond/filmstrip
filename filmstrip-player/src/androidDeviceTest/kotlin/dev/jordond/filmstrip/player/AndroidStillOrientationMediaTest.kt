@@ -83,6 +83,7 @@ class AndroidStillOrientationMediaTest {
             context = contractContext(),
             planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
             config = PlayerConfig(),
+            keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
           )
         withEngine(engine) { recorder ->
           engine.awaitComposition(quarteredComposition(orientation)).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -106,6 +107,7 @@ class AndroidStillOrientationMediaTest {
           context = contractContext(),
           planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
           config = PlayerConfig(),
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
         )
       withEngine(engine) { recorder ->
         val composition =

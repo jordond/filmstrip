@@ -2,15 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.player.SeekAccuracy
 import kotlin.time.Duration
-
-@Suppress("SameReturnValue")
-internal fun clampedAccuracy(requested: SeekAccuracy): SeekAccuracy =
-  when (requested) {
-    SeekAccuracy.Exact -> SeekAccuracy.Exact
-    SeekAccuracy.Nearest -> SeekAccuracy.Exact
-  }
 
 internal fun Duration.toMediaMs(): Long = inWholeMilliseconds
 

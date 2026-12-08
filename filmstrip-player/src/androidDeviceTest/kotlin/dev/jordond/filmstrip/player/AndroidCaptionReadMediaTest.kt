@@ -177,6 +177,7 @@ class AndroidCaptionReadMediaTest {
         contractContext(),
         Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
       )
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)

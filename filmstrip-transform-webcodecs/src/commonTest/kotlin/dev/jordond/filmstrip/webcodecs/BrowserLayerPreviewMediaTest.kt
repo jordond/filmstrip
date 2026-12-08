@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.KeyAsk
 import dev.jordond.filmstrip.transform.internal.layerWeightOf
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
 import dev.jordond.filmstrip.webcodecs.internal.preview.PREVIEW_LOOK_AHEAD
@@ -49,18 +50,23 @@ class BrowserLayerPreviewMediaTest : BrowserPreviewCase() {
     }
 
   @Test
-  fun aRelaxedSeekLandsOnThePrimarysSyncSampleAndTheLayerShowsThatSlot() =
+  fun aLayeredPreviewReadsThePrimarysSyncSampleAndTheLayerShowsThatSlot() =
     runTest {
       val primary = primary(keyFrameSeconds = SPARSE_KEYS)
       val composition = layered(primary, moving(PRIMARY_FRAMES))
-      val seek = slotTime(SEEK_SLOT)
+      val ask = KeyAsk(slotTime(SEEK_SLOT), Duration.ZERO, slotTime(SEEK_SLOT))
 
-      val alone = withPreview(compositionOf(primary)) { it.syncSampleAt(seek) }
+      val alone = withPreview(compositionOf(primary)) { it.syncNeighbours(primary, ask) }
       withPreview(composition) { preview ->
-        val landed = preview.syncSampleAt(seek)
-        landed shouldBe alone
-        landed shouldBe slotTime(KEY_SLOT)
-        preview.frameAt(landed).shouldNotBeNull().at(CENTRE, CENTRE) shouldBeNear movingColour(KEY_SLOT)
+        val key =
+          preview
+            .syncNeighbours(primary, ask)
+            .shouldNotBeNull()
+            .before
+            .shouldNotBeNull()
+        key shouldBe alone.shouldNotBeNull().before
+        key shouldBe slotTime(KEY_SLOT)
+        preview.frameAt(key).shouldNotBeNull().at(CENTRE, CENTRE) shouldBeNear movingColour(KEY_SLOT)
       }
     }
 

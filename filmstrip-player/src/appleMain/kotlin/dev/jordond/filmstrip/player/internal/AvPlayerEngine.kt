@@ -5,12 +5,14 @@ import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.builtOnIo
 import dev.jordond.filmstrip.avfoundation.internal.composition.toPreviewComposition
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
+import dev.jordond.filmstrip.avfoundation.internal.interop.AvSyncReader
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.failureDetail
+import dev.jordond.filmstrip.internal.AppleScratch
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.player.AvLayerTarget
 import dev.jordond.filmstrip.player.PlaybackError
@@ -63,6 +65,7 @@ internal class AvPlayerEngine(
   private val muted: Boolean = false,
   private val lower: suspend (PreviewPlan) -> AvComposition = { it.resolved.toPreviewComposition() },
   private val itemOf: (AvComposition) -> AVPlayerItem = ::previewItem,
+  private val keyReadDeadline: Duration,
 ) : PlannedPlayerEngine<PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner),
   AvLayerTarget {
   private val player = AVPlayer().apply { setMuted(muted) }
@@ -140,7 +143,15 @@ internal class AvPlayerEngine(
         transport.cancelStopReading()
       },
       onLanded = { transport.onSeekLanded(it) },
+      nearestLanding = { position ->
+        val reader = syncReader
+        val resolved = plan?.resolved
+        resolved?.nearestSeekLanding(position, keyReadDeadline) { source, ask -> reader.read(source, ask) }
+          ?: NearestSeekLanding(resolved?.seekLandingOf(position) ?: position, onKey = false)
+      },
     )
+
+  private val syncReader = AvSyncReader(AppleScratch.defaultRoot)
 
   /**
    * Waits out the seeks handed to the item and the callbacks AVFoundation has posted to the engine.
@@ -217,6 +228,7 @@ internal class AvPlayerEngine(
         PlayerFeature.LiveParameterRedraw,
         PlayerFeature.FrameStepping,
         PlayerFeature.Shuttle,
+        PlayerFeature.AudioMonitoring,
       ),
     )
 
@@ -317,6 +329,7 @@ internal class AvPlayerEngine(
 
   override fun onRelease() {
     pending.supersede()
+    syncReader.close()
     transport.release()
     loop.dispose()
     interruptions.dispose()

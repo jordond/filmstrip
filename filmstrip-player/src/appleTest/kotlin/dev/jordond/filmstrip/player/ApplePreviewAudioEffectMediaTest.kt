@@ -112,7 +112,13 @@ class ApplePreviewAudioEffectMediaTest {
 
   private fun engine(scope: CoroutineScope): AvPlayerEngine {
     val components = ComponentRegistry.Builder(CONTRACT_COMPONENTS).addAudioEffectResolver(Kernels).build()
-    return AvPlayerEngine(scope, AvPreviewPlanner(components), PlayerConfig(), muted = true)
+    return AvPlayerEngine(
+      scope,
+      AvPreviewPlanner(components),
+      PlayerConfig(),
+      muted = true,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+    )
   }
 
   private fun edit(

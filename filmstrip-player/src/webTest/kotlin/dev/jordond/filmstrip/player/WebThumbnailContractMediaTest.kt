@@ -178,6 +178,7 @@ class WebThumbnailContractMediaTest {
         parent = scope,
         planner = BrowserPreviewPlanner(CONTRACT_COMPONENTS),
         config = PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
       )
     var frame: ReadbackFrame? = null
     withEngine(engine) { recorder ->

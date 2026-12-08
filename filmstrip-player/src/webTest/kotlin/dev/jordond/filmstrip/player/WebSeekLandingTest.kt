@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
 import dev.jordond.filmstrip.player.contract.awaitStep
@@ -13,6 +14,8 @@ import dev.jordond.filmstrip.player.contract.withEngine
 import dev.jordond.filmstrip.player.internal.BrowserPlayerEngine
 import dev.jordond.filmstrip.player.internal.loopWrapOf
 import dev.jordond.filmstrip.player.internal.seekLandingOf
+import dev.jordond.filmstrip.transform.internal.KeyAsk
+import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -30,7 +33,7 @@ class WebSeekLandingTest {
   fun `a seek landing that outlives a rebuild writes nothing`() =
     contractTest { scope ->
       val hold = HeldSyncSample()
-      val engine = WebEngineUnderTest(scope, readSyncSample = hold::read).engine
+      val engine = WebEngineUnderTest(scope, readNeighbours = hold::read).engine
       withEngine(engine) { recorder ->
         engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
@@ -50,7 +53,13 @@ class WebSeekLandingTest {
         release.complete(Unit)
         engine.awaitQuietDone()
 
-        hold.answers shouldBe listOf(HELD_TARGET)
+        hold.answers shouldBe
+          listOf(
+            outputSlotTime(
+              outputSlotOf(HELD_TARGET, FrameRate.of(FIXTURE_FRAME_RATE)),
+              FrameRate.of(FIXTURE_FRAME_RATE),
+            ),
+          )
         engine.clockPosition shouldBe start
         recorder.seekCompletions.drop(seeks).map { it.position } shouldBe listOf(HELD_TARGET)
       }
@@ -92,7 +101,7 @@ class WebSeekLandingTest {
   fun `no wrap is taken while a seek that is not a wrap is in flight`() =
     contractTest { scope ->
       val hold = HeldSyncSample()
-      val engine = WebEngineUnderTest(scope, readSyncSample = hold::read).engine
+      val engine = WebEngineUnderTest(scope, readNeighbours = hold::read).engine
       withEngine(engine) { recorder ->
         engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
@@ -268,13 +277,14 @@ class WebSeekLandingTest {
 
     suspend fun read(
       preview: BrowserPreview,
-      position: Duration,
-    ): Duration {
-      val gate = hold ?: return preview.syncSampleAt(position)
+      source: MediaSource,
+      ask: KeyAsk,
+    ): SyncNeighbours? {
+      val gate = hold ?: return preview.syncNeighbours(source, ask)
       hold = null
       held = true
       gate.await()
-      return preview.syncSampleAt(position).also { answers = answers + it }
+      return preview.syncNeighbours(source, ask).also { answers = answers + ask.at }
     }
   }
 

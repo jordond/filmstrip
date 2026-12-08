@@ -22,39 +22,77 @@ import platform.CoreMedia.CMTime
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.CMTimeSubtract
 import platform.CoreMedia.kCMTimeZero
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun AVAssetTrack.syncSampleAtOrBefore(
   time: Duration,
   cap: Int = SAMPLE_TIMES_CAP,
+  floor: Duration = Duration.ZERO,
 ): Duration? {
+  val walk = walkAtOrBefore(time, cap) ?: return null
+  while (true) {
+    val at = walk.at()
+    if (at <= time && walk.isFullSync()) return at.takeIf { it >= floor }
+    if (at < floor || !walk.step(-1)) return null
+  }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal suspend fun AVAssetTrack.syncSampleAfter(
+  time: Duration,
+  ceiling: Duration,
+  cap: Int = SAMPLE_TIMES_CAP,
+): Duration? {
+  val walk = walkAtOrBefore(time, cap) ?: return null
+  while (walk.step(1)) {
+    val at = walk.at()
+    if (at > ceiling) return null
+    if (at > time && walk.isFullSync()) return at
+  }
+  return null
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private suspend fun AVAssetTrack.walkAtOrBefore(
+  time: Duration,
+  cap: Int,
+): SampleWalk? {
   if (!canProvideSampleCursors) return null
   val shift = editShift()
   val target = CMTimeMake(value = time.inWholeNanoseconds, timescale = NANOS_TIMESCALE)
   val cursor = makeSampleCursorWithPresentationTimeStamp(CMTimeSubtract(target, editShiftTime())) ?: return null
-  val context = currentCoroutineContext()
-  var steps = 0
+  val walk = SampleWalk(cursor, shift, cap, currentCoroutineContext())
+  while (walk.at() > time) {
+    if (!walk.step(-1)) break
+  }
+  while (walk.step(1)) {
+    if (walk.at() > time) {
+      cursor.stepInPresentationOrderByCount(-1)
+      break
+    }
+  }
+  return walk
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private class SampleWalk(
+  private val cursor: AVSampleCursor,
+  private val shift: Duration,
+  private val cap: Int,
+  private val context: CoroutineContext,
+) {
+  private var steps = 0
+
+  fun at(): Duration = cursor.composedAt(shift)
+
+  fun isFullSync(): Boolean = cursor.isFullSync()
 
   fun step(by: Long): Boolean {
     context.ensureActive()
     if (++steps > cap) throw AvLoweringFailure(FilmstripError.Underlying(null, pastCap(cap)))
     return cursor.stepInPresentationOrderByCount(by) == by
-  }
-
-  while (cursor.composedAt(shift) > time) {
-    if (!step(-1)) break
-  }
-  while (step(1)) {
-    if (cursor.composedAt(shift) > time) {
-      cursor.stepInPresentationOrderByCount(-1)
-      break
-    }
-  }
-  while (true) {
-    val at = cursor.composedAt(shift)
-    if (at <= time && cursor.isFullSync()) return at
-    if (!step(-1)) return null
   }
 }
 

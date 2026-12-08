@@ -40,6 +40,7 @@ import dev.jordond.filmstrip.media3.internal.bounds.chosenTracks
 public class ChosenTrackMediaSourceFactory private constructor(
   private val context: Context,
   private val fallback: DefaultMediaSourceFactory,
+  private val reach: KeySeekReach?,
 ) : MediaSource.Factory {
   private val settings = mutableListOf<(MediaSource.Factory) -> Unit>()
 
@@ -50,13 +51,32 @@ public class ChosenTrackMediaSourceFactory private constructor(
    */
   public constructor(
     context: Context,
-  ) : this(context.applicationContext, playerFactory(context.applicationContext, null))
+  ) : this(context.applicationContext, playerFactory(context.applicationContext, null), null)
+
+  /**
+   * Builds the factory against [context]'s application context, which every source it builds reads through.
+   *
+   * Every source it builds starts decode where [reach] says while it is armed.
+   *
+   * @param context Any context of the app the preview runs in.
+   * @param reach The reach the sources read, which the preview's seeks arm.
+   */
+  public constructor(
+    context: Context,
+    reach: KeySeekReach,
+  ) : this(context.applicationContext, playerFactory(context.applicationContext, null), reach)
 
   override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-    val chosen = mediaItem.chosenTracks ?: return fallback.createMediaSource(mediaItem)
-    val factory = playerFactory(context, chosen)
-    settings.forEach { it(factory) }
-    return factory.createMediaSource(mediaItem)
+    val chosen = mediaItem.chosenTracks
+    val source =
+      if (chosen == null) {
+        fallback.createMediaSource(mediaItem)
+      } else {
+        val factory = playerFactory(context, chosen)
+        settings.forEach { it(factory) }
+        factory.createMediaSource(mediaItem)
+      }
+    return reach?.let { KeySeekMediaSource(source, it) } ?: source
   }
 
   override fun getSupportedTypes(): IntArray = fallback.supportedTypes

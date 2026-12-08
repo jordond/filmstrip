@@ -123,7 +123,14 @@ class AppleToneMapPreviewHardwareTest {
   fun `a frame read at frame 0 reads what the export writes`() =
     contractTest(timeout = TIMEOUT) { scope ->
       val edit = toneMappedEdit()
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -215,7 +222,8 @@ class AppleToneMapPreviewHardwareTest {
         .plan(edit, PreviewQualityPolicy.Full, ExportSpec(hdr = HdrMode.ToneMapToSdr))
         .shouldBeInstanceOf<PlanResult.Ready<PreviewPlan>>()
         .plan.info.fidelity shouldNotContain DISPLAY_DECIDES_HDR
-      val engine = AvPlayerEngine(scope, planner, PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(scope, planner, PlayerConfig(), muted = true, keyReadDeadline = LOGIC_KEY_READ_DEADLINE)
       withEngine(engine) { recorder ->
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }

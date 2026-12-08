@@ -2,214 +2,97 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
-import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
-import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
-import dev.jordond.filmstrip.edit.outputLengthOf
-import dev.jordond.filmstrip.edit.outputSlotOf
-import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.transform.internal.heldTail
-import io.kotest.assertions.withClue
+import dev.jordond.filmstrip.transform.internal.KeyAsk
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class BrowserPreviewSeekMediaTest : BrowserPreviewCase() {
   @Test
-  fun aRelaxedSeekLandsOnASyncSampleThatSitsOnAWholeSecond() =
+  fun theNeighboursOfATimeBetweenTwoSyncSamplesAreBoth() =
     runTest {
-      val preview = previewOf(compositionOf(MediaSource.ofBytes(secondKeyFrameClip())))
+      val source = MediaSource.ofBytes(keyedClip())
+      val preview = previewOf(Composition(tracks = listOf(Track(listOf(Clip(source)))), audio = AudioSpec.Remove))
 
       try {
-        val opening = frameTime(FRAME_RATE)
-        val seek = preview.syncSampleAt(opening + frameTime(CLIP_PROBE))
+        val neighbours = preview.syncNeighbours(source, KeyAsk(KEY_GAP / 2, Duration.ZERO, KEY_GAP)).shouldNotBeNull()
 
-        seek shouldBe opening
+        neighbours.before shouldBe Duration.ZERO
+        neighbours.after shouldBe KEY_GAP
       } finally {
         preview.release()
       }
     }
 
   @Test
-  fun aRelaxedSeekLandsOnTheSlotTheGridPutsItsSyncSampleOn() =
+  fun aSyncSampleOutsideTheReachIsNotReturned() =
     runTest {
-      val trimmed = Clip(MediaSource.ofBytes(secondKeyFrameClip()), trim = TimeRange.from(OFF_FRAME_TRIM))
-      val preview = previewOf(Composition(tracks = listOf(Track(listOf(trimmed))), audio = AudioSpec.Remove))
+      val source = MediaSource.ofBytes(keyedClip())
+      val preview = previewOf(Composition(tracks = listOf(Track(listOf(Clip(source)))), audio = AudioSpec.Remove))
 
       try {
-        val laid =
-          preview.resolved.tracks
-            .first()
-            .clips
-            .single()
-        val keyAt = laid.span.start + frameTime(FRAME_RATE) - OFF_FRAME_TRIM
-        val position = laid.span.start + frameTime(PAST_THE_KEY)
+        val at = KEY_GAP / 2
+        val tight = preview.syncNeighbours(source, KeyAsk(at, at - 100.milliseconds, at + 100.milliseconds))
 
-        val seek = preview.syncSampleAt(position)
-
-        seek shouldBe outputSlotTime(outputSlotOf(keyAt, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
+        val none = tight.shouldNotBeNull()
+        none.before.shouldBeNull()
+        none.after.shouldBeNull()
       } finally {
         preview.release()
       }
     }
 
   @Test
-  fun aRelaxedSeekIntoAClipTrimmedPastItsSyncSampleStaysInThatClip() =
+  fun aTimeOnASyncSampleHasItAsBeforeAndTheNextAsAfter() =
     runTest {
-      val trimmed = Clip(MediaSource.ofBytes(secondKeyFrameClip()), trim = TimeRange.from(frameTime(MID_GOP_FRAME)))
-      val composition =
-        Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(rampClip())), trimmed))),
-          audio = AudioSpec.Remove,
-        )
-      val preview = previewOf(composition)
+      val source = MediaSource.ofBytes(keyedClip())
+      val preview = previewOf(Composition(tracks = listOf(Track(listOf(Clip(source)))), audio = AudioSpec.Remove))
 
       try {
-        val laid =
-          preview.resolved.tracks
-            .first()
-            .clips
-            .last()
-        val opens = outputSlotTime(outputSlotOf(laid.span.start, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
-        val inClip = laid.span.start + frameTime(GAP_PROBE)
+        val neighbours =
+          preview
+            .syncNeighbours(
+              source,
+              KeyAsk(Duration.ZERO, Duration.ZERO, KEY_GAP * 2),
+            ).shouldNotBeNull()
 
-        val seek = preview.syncSampleAt(inClip)
-
-        withClue("a relaxed seek to $inClip left the clip that opens at $opens") { seek shouldBe opens }
-        val landed = withClue("no preview frame at $seek") { preview.frameAt(seek).shouldNotBeNull() }
-        withClue(
-          "a relaxed seek landed on $seek and drew ${landed.at(0.5, 0.5)} where the clip opens on " +
-            "${keyed(MID_GOP_FRAME)}",
-        ) {
-          landed.at(x = 0.5, y = 0.5).isNear(keyed(MID_GOP_FRAME)) shouldBe true
-        }
+        neighbours.before shouldBe Duration.ZERO
+        neighbours.after shouldBe KEY_GAP
       } finally {
         preview.release()
       }
     }
 
   @Test
-  fun aRelaxedSeekIntoTheHeldTailLandsOnItsOwnSlot() =
+  fun aReleasedPreviewReadsNothing() =
     runTest {
-      val preview = previewOf(heldTailComposition())
+      val source = MediaSource.ofBytes(keyedClip())
+      val preview = previewOf(Composition(tracks = listOf(Track(listOf(Clip(source)))), audio = AudioSpec.Remove))
+      preview.release()
 
-      try {
-        val tail = preview.resolved.heldTail
-        withClue("a bed of $BED_FRAMES frames under a shorter primary left no tail") { tail.isEmpty() shouldBe false }
-        val middle = (tail.first + tail.last) / 2
-        val third = frameTime(1) / 3
-
-        val roundsDown = outputSlotTime(middle, FrameRate.of(FRAME_RATE)) + third
-        val down = preview.syncSampleAt(roundsDown)
-        withClue("a relaxed seek to $roundsDown left slot $middle") {
-          down shouldBe
-            outputSlotTime(middle, FrameRate.of(FRAME_RATE))
-        }
-        val landed = withClue("no preview frame at $down") { preview.frameAt(down).shouldNotBeNull() }
-        landed.presentationTime shouldBe outputSlotTime(middle, FrameRate.of(FRAME_RATE))
-
-        val roundsUp = outputSlotTime(middle, FrameRate.of(FRAME_RATE)) - third
-        withClue("the probe at $roundsUp is not on slot $middle") {
-          outputSlotOf(roundsUp, FrameRate.of(FRAME_RATE)) shouldBe
-            middle
-        }
-        val up = preview.syncSampleAt(roundsUp)
-        withClue("a relaxed seek to $roundsUp moved forward to $up") { (up <= roundsUp) shouldBe true }
-        withClue("a relaxed seek to $roundsUp left slot $middle") {
-          outputSlotOf(up, FrameRate.of(FRAME_RATE)) shouldBe
-            middle
-        }
-
-        val opening = outputSlotTime(tail.first, FrameRate.of(FRAME_RATE))
-        withClue("a relaxed seek to the tail's first slot moved") { preview.syncSampleAt(opening) shouldBe opening }
-
-        val end = preview.syncSampleAt(preview.resolved.duration)
-        withClue("a relaxed seek to the duration left the tail") {
-          end shouldBe
-            outputSlotTime(tail.last, FrameRate.of(FRAME_RATE))
-        }
-      } finally {
-        preview.release()
-      }
+      preview.syncNeighbours(source, KeyAsk(KEY_GAP / 2, Duration.ZERO, KEY_GAP)).shouldBeNull()
     }
 
-  @Test
-  fun aRelaxedSeekToThePrimarysLastCoveredSlotLandsOnItsSyncSample() =
-    runTest {
-      val preview = previewOf(heldTailComposition())
-
-      try {
-        val tail = preview.resolved.heldTail
-        withClue("a bed of $BED_FRAMES frames under a shorter primary left no tail") { tail.isEmpty() shouldBe false }
-        val laid =
-          preview.resolved.tracks
-            .first()
-            .clips
-            .single()
-        val opens = outputSlotTime(outputSlotOf(laid.span.start, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
-        val lastCovered = outputSlotTime(tail.first - 1, FrameRate.of(FRAME_RATE))
-
-        withClue("a relaxed seek to $lastCovered missed the sync sample") {
-          preview.syncSampleAt(lastCovered) shouldBe opens
-        }
-      } finally {
-        preview.release()
-      }
-    }
-
-  @Test
-  fun aRelaxedSeekAtASpeedLandsWhereTheSyncSamplePlays() =
-    runTest {
-      val source = MediaSource.ofBytes(secondKeyFrameClip())
-      val speed = 1.2
-      val composition =
-        Composition(
-          tracks = listOf(Track(listOf(Clip(source, speed = ClipSpeed.Constant(speed))))),
-          audio = AudioSpec.Remove,
-        )
-      val preview = previewOf(composition)
-
-      try {
-        val clip =
-          preview.resolved.tracks
-            .first()
-            .clips
-            .first()
-        val landing = outputLengthOf(1.seconds, speed)
-        val past = clip.outputDuration - frameTime(1)
-
-        val seek = preview.syncSampleAt(past)
-
-        seek shouldBe outputSlotTime(outputSlotOf(landing, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
-      } finally {
-        preview.release()
-      }
-    }
-
-  private suspend fun secondKeyFrameClip(): ByteArray =
-    makeClip(
-      width = WIDTH,
-      height = HEIGHT,
-      frames = KEY_FRAME_FRAMES,
-      frameRate = FrameRate.of(FRAME_RATE),
-    ) { index, _ ->
+  private suspend fun keyedClip(): ByteArray =
+    makeClip(width = WIDTH, height = HEIGHT, frames = KEY_FRAME_FRAMES, frameRate = FrameRate.of(FRAME_RATE)) {
+      index,
+      _,
+      ->
       keyed(index)
     }
 
   private companion object {
     const val KEY_FRAME_FRAMES = 45
-
-    const val MID_GOP_FRAME = 15
-
-    val OFF_FRAME_TRIM = 510.milliseconds
-    const val PAST_THE_KEY = 18
+    val KEY_GAP = 1.seconds
 
     fun keyed(index: Int): Rgb = Rgb(RAMP_BASE + index, RAMP_BASE + index, MAX_CHANNEL - index)
   }

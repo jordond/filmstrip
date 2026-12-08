@@ -362,6 +362,7 @@ class AvTransportMediaTest {
         playhead = { Duration.ZERO },
         onIssued = { },
         onLanded = { },
+        nearestLanding = { NearestSeekLanding(it, onKey = false) },
       )
 
     val loop =

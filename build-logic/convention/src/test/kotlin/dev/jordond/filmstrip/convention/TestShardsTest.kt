@@ -132,9 +132,20 @@ class TestShardsTest : TestLanesCase() {
     val classes = listOf("a.ATest", "a.BTest", "a.CTest")
     val weights = mapOf("a.ATest" to 10.0, "a.BTest" to 6.0, "a.CTest" to 5.0)
 
-    deviceRunnerArguments(classes, TestShard(1, 2), weights) shouldBe mapOf("notClass" to "a.BTest,a.CTest")
-    deviceRunnerArguments(classes, TestShard(2, 2), weights) shouldBe mapOf("notClass" to "a.ATest")
-    deviceRunnerArguments(classes, TestShard(1, 1), weights) shouldBe emptyMap()
+    deviceRunnerArguments(classes, TestShard(1, 2), weights, measure = true) shouldBe
+      mapOf("notClass" to "a.BTest,a.CTest")
+    deviceRunnerArguments(classes, TestShard(2, 2), weights, measure = true) shouldBe mapOf("notClass" to "a.ATest")
+    deviceRunnerArguments(classes, TestShard(1, 1), weights, measure = true) shouldBe emptyMap()
+  }
+
+  @Test
+  fun `a device run leaves out measure classes unless measure is asked for`() {
+    val classes = listOf("a.ATest", "a.SeekMeasureTest", "a.SeekMediaTest")
+
+    deviceRunnerArguments(classes, null, emptyMap(), measure = false) shouldBe mapOf("notClass" to "a.SeekMeasureTest")
+    deviceRunnerArguments(classes, null, emptyMap(), measure = true) shouldBe emptyMap()
+    deviceRunnerArguments(classes, TestShard(1, 1), emptyMap(), measure = false) shouldBe
+      mapOf("notClass" to "a.SeekMeasureTest")
   }
 
   @Test

@@ -32,6 +32,7 @@ internal object WebClipParity : ClipParityBackend {
       parent = scope,
       planner = BrowserPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   override suspend fun movingSource(): MediaSource = fixtureClip

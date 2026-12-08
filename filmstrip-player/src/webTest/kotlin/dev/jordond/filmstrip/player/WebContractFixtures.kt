@@ -32,6 +32,8 @@ internal fun webFixtureComposition(
     audio = audio,
   )
 
+internal fun webFixtureSource(): MediaSource = MediaSource.ofBytes(FIXTURE_CLIP)
+
 internal fun webFixtureTrimmed(length: Duration): Composition {
   val base = webFixtureComposition()
   return base.withClips(base.clips.map { it.withTrim(TimeRange.of(Duration.ZERO, length)) })

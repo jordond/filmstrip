@@ -33,6 +33,7 @@ class ApplePixelContractHardwareTest : PlayerPixelContractTest() {
       planner = AvPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
       muted = true,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   override val fixture: PixelFixture =

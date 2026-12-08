@@ -34,7 +34,14 @@ class AppleStepFailureMediaTest {
   fun `a step that throws while drawing fails playback with its reason`() =
     contractTest { scope ->
       val components = ComponentRegistry.Builder(CONTRACT_COMPONENTS).addEffectResolver(ThrowingResolver).build()
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(components), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(components),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine
           .awaitComposition(appleFixtureComposition(listOf(Throwing)))
@@ -58,7 +65,14 @@ class AppleStepFailureMediaTest {
   fun `a step that throws while drawing halts a player the engine was playing`() =
     contractTest { scope ->
       val components = ComponentRegistry.Builder(CONTRACT_COMPONENTS).addEffectResolver(ThrowingResolver).build()
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(components), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(components),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine
           .awaitComposition(appleFixtureComposition(listOf(Throwing)))
@@ -78,7 +92,14 @@ class AppleStepFailureMediaTest {
   fun `new parameters after a step threw start the play back up`() =
     contractTest { scope ->
       val components = ComponentRegistry.Builder(CONTRACT_COMPONENTS).addEffectResolver(ThrowingResolver).build()
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(components), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(components),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine
           .awaitComposition(appleFixtureComposition(listOf(Tuned(throws = true))))

@@ -25,6 +25,7 @@ class AppleLoweringRefusalTest {
           AvPreviewPlanner(CONTRACT_COMPONENTS),
           PlayerConfig(),
           muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
           lower = { throw AvLoweringFailure(FilmstripError.SourceUnreadable("clip.mp4", REASON)) },
         )
       withEngine(engine) { recorder ->

@@ -164,6 +164,7 @@ class WebRebuildTransportTest {
           draws.hold()
           preview.frameAt(at) != null
         },
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
       )
     withEngine(engine) { recorder ->
       engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()

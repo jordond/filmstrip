@@ -4,6 +4,7 @@ import android.os.Handler
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media3.internal.preview.KeySeekReach
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +37,10 @@ internal class Media3SeekCoordinator(
   private val playWanted: () -> Boolean = { true },
   private val gate: () -> RouteSeekGate? = { null },
   private val onRepresented: () -> Unit,
+  private val nearestLanding: suspend (position: Duration) -> NearestSeekLanding = {
+    NearestSeekLanding(resolved()?.seekLandingOf(it) ?: it, onKey = false)
+  },
+  val keyReach: KeySeekReach = KeySeekReach(),
 ) {
   private var completion: ((Duration) -> Unit)? = null
 
@@ -77,6 +82,8 @@ internal class Media3SeekCoordinator(
 
   private var serial = 0
 
+  private var issues = 0
+
   /**
    * The serial of the seek media3 was handed last. Read and written on the player's thread only.
    */
@@ -90,9 +97,10 @@ internal class Media3SeekCoordinator(
   private var startsBehind: Int? = null
 
   /**
-   * The accuracy the last seek really ran at.
+   * The accuracy the last seek was asked at.
    *
-   * Not always the accuracy that was asked for. See [clampedAccuracy].
+   * An exact seek goes to the slot its position lands on. A nearest one goes to the slot of a sync sample in reach when
+   * it snaps to one.
    */
   var lastAccuracy: SeekAccuracy = SeekAccuracy.Exact
     private set
@@ -135,12 +143,24 @@ internal class Media3SeekCoordinator(
     }
 
     seeksAsked++
-    lastAccuracy = clampedAccuracy(accuracy)
+    lastAccuracy = accuracy
     guard.seekIssued(wrap = wrap)
     representing = false
     landsUnseen = false
     completion = onComplete
-    issue(loaded.seekLandingOf(position))
+    if (accuracy == SeekAccuracy.Exact) {
+      issue(loaded.seekLandingOf(position))
+      return
+    }
+
+    target = loaded.seekLandingOf(position)
+    onIssued()
+    val ticket = ++issues
+    scope.launch {
+      val landing = nearestLanding(position)
+      if (ticket != issues) return@launch
+      issue(landing.time, keyAt = landing.keyAt.takeIf { landing.onKey })
+    }
   }
 
   /**
@@ -337,17 +357,22 @@ internal class Media3SeekCoordinator(
     fresh: Boolean = false,
     keepsCarry: Boolean = false,
     starts: Boolean = false,
+    keyAt: Duration? = null,
   ) {
     val issued = ++serial
+    issues++
     this.target = target
     if (!keepsCarry) floor.clear()
     landing = target
     val media = firstSlotOf(target)
-    mediaLanding = media
+    val keyRead = keyAt?.let { minOf(media, it) }
+    val mediaAt = keyRead?.toMediaMs()?.milliseconds ?: media
+    mediaLanding = mediaAt
+    val reach = keyRead?.minus(mediaAt)?.takeIf { it > Duration.ZERO }
     val scrubbed = scrubbing()
     onIssued()
 
-    roundTrip { playback -> handOver(issued, target, media, playback, fresh, scrubbed, starts) }
+    roundTrip { playback -> handOver(issued, target, media, mediaAt, reach, playback, fresh, scrubbed, starts) }
   }
 
   private fun roundTrip(block: (playback: Handler?) -> Unit) {
@@ -361,11 +386,14 @@ internal class Media3SeekCoordinator(
     issued: Int,
     target: Duration,
     media: Duration,
+    mediaAt: Duration,
+    reach: Duration?,
     playback: Handler?,
     fresh: Boolean,
     scrubbed: Boolean,
     starts: Boolean,
   ) {
+    keyReach.clear()
     val standing = player()
     if (standing == null) {
       if (starts) playPending = false
@@ -374,7 +402,7 @@ internal class Media3SeekCoordinator(
     }
 
     playerSerial = issued
-    val positionMs = media.toMediaMs()
+    val positionMs = mediaAt.toMediaMs()
     val plays = starts && playPending
     val playWanted = standing.playWhenReady || plays
     val pinned = heldSlotOf(target, media, playWanted, scrubbed && scrubbing())
@@ -394,6 +422,7 @@ internal class Media3SeekCoordinator(
         gate != null && !skipped && standing.skipsSeekTo(positionMs)
       }
     val start = { if (plays && takePendingPlay()) standing.playWhenReady = true }
+    reach?.let { keyReach.arm((it + KEY_REACH_SLACK).inWholeMicroseconds) }
     if (gate == null) {
       nudge.through(nudged, positionMs)?.let(standing::seekTo)
       standing.seekTo(positionMs)
@@ -477,6 +506,7 @@ internal class Media3SeekCoordinator(
     target = null
     representing = false
     landsUnseen = false
+    keyReach.clear()
     waiting(landed)
   }
 
@@ -484,6 +514,7 @@ internal class Media3SeekCoordinator(
    * Drops the seek in flight without answering it.
    */
   fun cancel() {
+    issues++
     completion = null
     target = null
     floor.clear()
@@ -491,3 +522,5 @@ internal class Media3SeekCoordinator(
     landsUnseen = false
   }
 }
+
+internal val KEY_REACH_SLACK: Duration = 1.milliseconds

@@ -149,33 +149,6 @@ class BrowserDissolvePreviewMediaTest : BrowserPreviewCase() {
     }
 
   @Test
-  fun aRelaxedSeekIntoTheWindowLandsInsideItAndShowsTheExportsFrameThere() =
-    runTest {
-      val run = twoClips(keyed = true)
-
-      try {
-        val edge = run.edge(1)
-        for (slot in edge.slots) {
-          val position = run.timeOf(slot)
-          val landed = run.preview.syncSampleAt(position)
-          val landedSlot = outputSlotOf(landed, RATE)
-
-          withClue("a relaxed seek to $position landed on $landed before the window opens") {
-            (landedSlot >= edge.slots.first) shouldBe true
-          }
-          withClue("a relaxed seek to $position landed on $landed after it") { (landed <= position) shouldBe true }
-          run.assertShownEqualsExport(landedSlot, "the landing of $position")
-        }
-        val late = run.preview.syncSampleAt(run.timeOf(edge.slots.last))
-        withClue("the fixture never lands past the window's first slot") {
-          (late > run.timeOf(edge.slots.first)) shouldBe true
-        }
-      } finally {
-        run.preview.release()
-      }
-    }
-
-  @Test
   fun aTransitionOutOnTheIncomingClipShowsTheExportsTailSlots() =
     runTest {
       val fade = Transition(TransitionKind.Dissolve, WINDOW)

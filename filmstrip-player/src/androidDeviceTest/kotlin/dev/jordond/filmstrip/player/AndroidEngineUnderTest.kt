@@ -9,10 +9,14 @@ import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.platformDuration
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+
+internal val LOGIC_KEY_READ_DEADLINE: Duration = 1.minutes
 
 internal class AndroidEngineUnderTest(
   scope: CoroutineScope,
   planner: Media3PreviewPlanner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+  keyReadDeadline: Duration = LOGIC_KEY_READ_DEADLINE,
 ) : EngineUnderTest {
   override val engine: Media3PlayerEngine =
     Media3PlayerEngine(
@@ -20,6 +24,7 @@ internal class AndroidEngineUnderTest(
       context = contractContext(),
       planner = planner,
       config = PlayerConfig(),
+      keyReadDeadline = keyReadDeadline,
     )
 
   override val platformLoads: Int get() = engine.platformLoads

@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.MissingContextPlayerEngine
 import dev.jordond.filmstrip.player.internal.MissingContextThumbnailSource
 import dev.jordond.filmstrip.player.internal.MonotonicPreviewClock
+import dev.jordond.filmstrip.player.internal.NEAREST_KEY_READ_DEADLINE
 import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailPlanner
 import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
@@ -33,6 +34,7 @@ internal fun media3PlayerEngine(
     context = context,
     planner = Media3PreviewPlanner(components, MonotonicPreviewClock(), routes = routes),
     config = config,
+    keyReadDeadline = NEAREST_KEY_READ_DEADLINE,
   )
 }
 

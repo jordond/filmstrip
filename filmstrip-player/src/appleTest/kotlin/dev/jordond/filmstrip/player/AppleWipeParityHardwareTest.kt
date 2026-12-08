@@ -91,7 +91,14 @@ class AppleWipeParityHardwareTest {
     val held = outputSlotTime(slot, RATE)
     val points = pointsFor(kind)
 
-    val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+    val engine =
+      AvPlayerEngine(
+        scope,
+        AvPreviewPlanner(CONTRACT_COMPONENTS),
+        PlayerConfig(),
+        muted = true,
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine.awaitComposition(dim).shouldBeInstanceOf<SetCompositionResult.Success>()

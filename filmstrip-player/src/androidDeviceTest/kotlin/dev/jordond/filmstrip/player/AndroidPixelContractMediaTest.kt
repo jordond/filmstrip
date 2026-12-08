@@ -28,6 +28,7 @@ class AndroidPixelContractMediaTest : PlayerPixelContractTest() {
       context = contractContext(),
       planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
       config = PlayerConfig(),
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   override val fixture: PixelFixture =

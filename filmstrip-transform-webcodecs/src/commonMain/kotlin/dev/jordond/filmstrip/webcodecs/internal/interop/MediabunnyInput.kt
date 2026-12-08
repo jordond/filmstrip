@@ -109,6 +109,8 @@ internal external class EncodedPacketSink(
 
   fun getKeyPacket(timestamp: Double): Promise<EncodedPacket?>
 
+  fun getNextKeyPacket(packet: EncodedPacket): Promise<EncodedPacket?>
+
   fun getNextPacket(
     packet: EncodedPacket,
     options: JsAny = definedExternally,

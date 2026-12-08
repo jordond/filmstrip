@@ -28,6 +28,7 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.preview.ChosenTrackMediaSourceFactory
+import dev.jordond.filmstrip.media3.internal.preview.KeySeekReach
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
@@ -197,7 +198,7 @@ internal class Media3PlayerHost(
         ?.surface
         ?.isValid == true
     }
-    return previewPlayerBuilder(context, thread.looper, stillLimits)
+    return previewPlayerBuilder(context, thread.looper, seeks.keyReach, stillLimits)
       .apply {
         when (route) {
           Media3Route.Single -> {
@@ -275,12 +276,13 @@ internal class Media3PlayerHost(
 internal fun previewPlayerBuilder(
   context: Context,
   looper: Looper,
+  reach: KeySeekReach,
   stillLimits: StillLimits = StillLimits(),
 ): CompositionPlayer.Builder =
   CompositionPlayer
     .Builder(context)
     .setLooper(looper)
-    .setMediaSourceFactory(ChosenTrackMediaSourceFactory(context))
+    .setMediaSourceFactory(ChosenTrackMediaSourceFactory(context, reach))
     .setImageDecoderFactory(StillImageDecoderFactory(stillLimits))
     .setAudioAttributes(MONITOR_AUDIO, true)
     .experimentalSetEnableReplayableCache(true)

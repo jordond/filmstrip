@@ -89,7 +89,14 @@ class AppleThumbnailGapHardwareTest {
   fun `a frame read inside a leading gap matches the export`() =
     contractTest { scope ->
       val composition = lateComposition(listOf(badge()))
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -139,7 +146,14 @@ class AppleThumbnailGapHardwareTest {
   @Test
   fun `a frame read inside a leading gap reads the fill`() =
     contractTest { scope ->
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.awaitComposition(lateComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -158,7 +172,14 @@ class AppleThumbnailGapHardwareTest {
   fun `a frame read inside a leading gap draws the composition overlay over the fill`() =
     contractTest { scope ->
       val mark = badge()
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.awaitComposition(lateComposition(listOf(mark))).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -275,7 +296,14 @@ class AppleThumbnailGapHardwareTest {
     composition: Composition,
     positions: List<Duration>,
   ): Map<Duration, TestFrame> {
-    val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+    val engine =
+      AvPlayerEngine(
+        scope,
+        AvPreviewPlanner(CONTRACT_COMPONENTS),
+        PlayerConfig(),
+        muted = true,
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     val frames = mutableMapOf<Duration, TestFrame>()
     withEngine(engine) { recorder ->
       engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()

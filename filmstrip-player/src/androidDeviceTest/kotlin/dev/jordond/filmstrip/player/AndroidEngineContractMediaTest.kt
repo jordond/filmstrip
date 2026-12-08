@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.internal.bounds.syncNeighbours
 import dev.jordond.filmstrip.player.contract.EngineUnderTest
 import dev.jordond.filmstrip.player.contract.FailingItem
 import dev.jordond.filmstrip.player.contract.Interruption
@@ -28,13 +29,16 @@ import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.lastSeekAccuracy
 import dev.jordond.filmstrip.player.internal.loopWrapOf
+import dev.jordond.filmstrip.player.internal.nearestSeekLanding
 import dev.jordond.filmstrip.player.internal.platformPosition
 import dev.jordond.filmstrip.player.internal.toMediaMs
+import dev.jordond.filmstrip.transform.internal.KeyAsk
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
@@ -117,21 +121,37 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
     }
 
   @Test
-  fun aRelaxedSeekRunsExactSinceMedia3OffersNoTolerance() =
+  fun aRelaxedSeekLandsOnTheSharedLanding() =
     contractTest { scope ->
       val subject = androidEngine(scope)
       withEngine(subject.engine) { recorder ->
         subject.engine.awaitComposition(fixture).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
 
-        subject.engine.seekTo(OFF_GRID, SeekAccuracy.Nearest)
+        val resolved =
+          Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes())
+            .plan(fixture, PreviewQualityPolicy.Full, ExportSpec())
+            .shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>()
+            .plan.resolved
+        val expected =
+          resolved.nearestSeekLanding(
+            NEAR_A_KEY,
+            Duration.INFINITE,
+          ) { source, ask -> source.syncNeighbours(ask) }
+        subject.engine.seekTo(NEAR_A_KEY, SeekAccuracy.Nearest)
         awaitContract("the relaxed seek to land") { recorder.seekCompletions.isNotEmpty() }
 
-        val landing =
-          outputSlotTime(outputSlotOf(OFF_GRID, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
-        subject.engine.lastSeekAccuracy shouldBe SeekAccuracy.Exact
-        recorder.seekCompletions.last().position shouldBe landing
-        subject.engine.platformPosition shouldBe landing.toMediaMs().milliseconds
+        subject.engine.lastSeekAccuracy shouldBe SeekAccuracy.Nearest
+        recorder.seekCompletions.last().position shouldBe expected.time
+        expected.onKey shouldBe true
+        val key =
+          androidFixtureClip()
+            .syncNeighbours(KeyAsk(expected.time, Duration.ZERO, expected.time))
+            .shouldNotBeNull()
+            .before
+            .shouldNotBeNull()
+        subject.engine.platformPosition shouldBe expected.keyAt.toMediaMs().milliseconds
+        (subject.engine.platformPosition >= key.toMediaMs().milliseconds) shouldBe true
       }
     }
 
@@ -270,6 +290,7 @@ class AndroidEngineContractMediaTest : PlayerEngineContractTest() {
 
   private companion object {
     val OFF_GRID: Duration = 717.milliseconds
+    val NEAR_A_KEY: Duration = FIXTURE_SYNC_INTERVAL + 117.milliseconds
 
     val NEAR_THE_END: Duration = 300.milliseconds
 

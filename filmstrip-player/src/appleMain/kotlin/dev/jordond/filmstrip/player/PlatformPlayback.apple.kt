@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripComponents
 import dev.jordond.filmstrip.player.internal.AvPlayerEngine
 import dev.jordond.filmstrip.player.internal.AvPreviewPlanner
 import dev.jordond.filmstrip.player.internal.MonotonicPreviewClock
+import dev.jordond.filmstrip.player.internal.NEAREST_KEY_READ_DEADLINE
 import dev.jordond.filmstrip.player.internal.thumbnail.AvThumbnailPlanner
 import dev.jordond.filmstrip.player.internal.thumbnail.AvThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
@@ -20,6 +21,7 @@ internal actual fun createPlayerEngine(
     parent = CoroutineScope(Dispatchers.Main + SupervisorJob()),
     planner = AvPreviewPlanner(components, MonotonicPreviewClock()),
     config = config,
+    keyReadDeadline = NEAREST_KEY_READ_DEADLINE,
   )
 
 internal actual fun createThumbnailSource(

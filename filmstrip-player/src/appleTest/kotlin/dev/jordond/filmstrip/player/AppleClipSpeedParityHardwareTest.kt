@@ -43,6 +43,7 @@ internal object AppleClipParity : ClipParityBackend {
       planner = AvPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
       muted = true,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   override suspend fun exportedSource(composition: Composition): MediaSource =

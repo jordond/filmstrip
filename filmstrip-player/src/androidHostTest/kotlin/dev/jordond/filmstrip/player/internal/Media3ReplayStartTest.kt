@@ -231,6 +231,7 @@ class Media3ReplayStartTest {
     runTest {
       val rig = HeldPinRig(this, playing = false, scrubbing = true, deferred = true, playbackDeferred = true)
       rig.seeks.seek(HELD_AT, SeekAccuracy.Nearest, wrap = false) { }
+      runCurrent()
       rig.runQueued()
       rig.runPlayback()
 

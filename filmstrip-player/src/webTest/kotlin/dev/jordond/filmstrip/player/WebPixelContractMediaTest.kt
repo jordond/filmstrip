@@ -42,6 +42,7 @@ class WebPixelContractMediaTest : PlayerPixelContractTest() {
       parent = scope,
       planner = BrowserPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   override val fixture: PixelFixture =

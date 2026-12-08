@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.internal.preview.KeySeekReach
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -76,7 +77,7 @@ class AndroidPreviewCrossfadeMediaTest {
     val composition = plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds).composition
     val heard =
       withContext(Dispatchers.IO) {
-        playedThrough(composition) { looper -> previewPlayerBuilder(contractContext(), looper) }
+        playedThrough(composition) { looper -> previewPlayerBuilder(contractContext(), looper, KeySeekReach()) }
       }
     return Crossfade(one, two, checkNotNull(two.transitionIn).window, heard)
   }

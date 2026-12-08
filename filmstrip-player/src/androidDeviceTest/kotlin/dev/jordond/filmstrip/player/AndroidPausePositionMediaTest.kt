@@ -106,10 +106,8 @@ class AndroidPausePositionMediaTest {
     }
 
   private suspend fun HeldRig.scrubTwiceAhead(from: Int) {
-    seekAndSettle(from + SCRUB_AHEAD)
-    shouldShow(from + SCRUB_AHEAD)
-    seekAndSettle(from + 2 * SCRUB_AHEAD + 1)
-    shouldShow(from + 2 * SCRUB_AHEAD + 1)
+    scrubAndShow(from + SCRUB_AHEAD)
+    scrubAndShow(from + 2 * SCRUB_AHEAD + 1)
     player.endScrub()
   }
 

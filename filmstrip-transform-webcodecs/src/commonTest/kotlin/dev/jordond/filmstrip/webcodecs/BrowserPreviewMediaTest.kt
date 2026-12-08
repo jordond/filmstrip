@@ -111,7 +111,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
         filled.presentationTime shouldBe gap
         withClue("the gap drew ${filled.at(0.5, 0.5)}") { filled.at(x = 0.5, y = 0.5).isNear(PURPLE_RGB) shouldBe true }
 
-        preview.syncSampleAt(gap) shouldBe gap
         preview.fillAhead(gap)
         withClue("the look-ahead decoded nothing ahead of the clip") { (preview.buffered > 0) shouldBe true }
 
@@ -145,10 +144,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
         withClue("$shortOfStart drew ${opening.at(0.5, 0.5)} where the clip opens on ${ramp(0)}") {
           opening.at(x = 0.5, y = 0.5).isNear(ramp(0)) shouldBe true
         }
-        val shortSeek = preview.syncSampleAt(shortOfStart)
-        withClue("a relaxed seek to $shortOfStart moved forward to $shortSeek") {
-          (shortSeek <= shortOfStart) shouldBe true
-        }
 
         val inClip = OFF_GRID_START + frameTime(CLIP_PROBE)
         val onGrid = outputSlotOf(inClip, FrameRate.of(FRAME_RATE))
@@ -157,15 +152,6 @@ class BrowserPreviewMediaTest : BrowserPreviewCase() {
         val into = (onGrid - lead).toInt()
         withClue("$inClip drew ${drawn.at(0.5, 0.5)} where the clip's frame $into is ${ramp(into)}") {
           drawn.at(x = 0.5, y = 0.5).isNear(ramp(into)) shouldBe true
-        }
-
-        val seek = preview.syncSampleAt(inClip)
-        withClue("a relaxed seek to $inClip missed the slot the clip opens on") {
-          seek shouldBe opening.presentationTime
-        }
-        val landed = withClue("no preview frame at $seek") { preview.frameAt(seek).shouldNotBeNull() }
-        withClue("a relaxed seek landed on $seek and drew ${landed.at(0.5, 0.5)} where the clip opens on ${ramp(0)}") {
-          landed.at(x = 0.5, y = 0.5).isNear(ramp(0)) shouldBe true
         }
       } finally {
         preview.release()

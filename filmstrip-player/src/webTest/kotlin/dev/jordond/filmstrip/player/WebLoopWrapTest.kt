@@ -100,6 +100,7 @@ class WebLoopWrapTest {
             if (++starts == 2) held.await()
             graph?.start(from)
           },
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
         )
       withEngine(engine) { recorder ->
         engine

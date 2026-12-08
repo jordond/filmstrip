@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.effectsRevision
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media3.internal.bounds.Media3SyncReader
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
@@ -50,6 +51,7 @@ internal class Media3PlayerEngine(
   private val lower: (Media3PreviewPlan, Media3Route) -> Media3Preview = { plan, route ->
     plan.resolved.toMedia3Preview(plan.bounds, route)
   },
+  private val keyReadDeadline: Duration,
 ) : PlannedPlayerEngine<Media3PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner),
   Media3ViewTarget {
   private val thread = HandlerThread(THREAD_NAME).apply { start() }
@@ -171,7 +173,15 @@ internal class Media3PlayerEngine(
       playWanted = { isPlayWanted },
       gate = { host.seekGate },
       onRepresented = ::onRepresented,
+      nearestLanding = { position ->
+        val reader = syncReader
+        val resolved = plan?.resolved
+        resolved?.nearestSeekLanding(position, keyReadDeadline) { source, ask -> reader.read(source, ask) }
+          ?: NearestSeekLanding(resolved?.seekLandingOf(position) ?: position, onKey = false)
+      },
     )
+
+  private var syncReader = Media3SyncReader()
 
   private val loops: Media3LoopRangeController =
     Media3LoopRangeController(
@@ -381,6 +391,7 @@ internal class Media3PlayerEngine(
     pending.supersede()
     loops.stopMirror()
     seeks.cancel()
+    syncReader.close()
     interruptions.dispose()
     readback.dispose()
     shutter.dispose()
@@ -436,6 +447,8 @@ internal class Media3PlayerEngine(
 
     loaded = request.composition
     plan = next
+    syncReader.close()
+    syncReader = Media3SyncReader()
     setDuration(next.resolved.duration)
     emitPreviewInfo(next.info)
     if (request.playWhenReady) play()

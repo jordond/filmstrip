@@ -29,6 +29,7 @@ import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemOutput
 import platform.AVFoundation.addOutput
 import platform.AVFoundation.currentTime
+import platform.AVFoundation.play
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -177,6 +178,7 @@ class AvSeekCoordinatorMediaTest {
         }
       }
       rig.seeks.inFlight shouldBe false
+      rig.seeks.issuedSeeks shouldBe SPARSE_SYNC_FRAMES.size
     }
 
   @Test
@@ -189,6 +191,60 @@ class AvSeekCoordinatorMediaTest {
 
       answers shouldBe listOf(MID_GOP_POSITION)
       rig.issued shouldBe 0
+    }
+
+  @Test
+  fun `a nearest seek issues one exact seek to the slot its landing names`() =
+    contractTest { scope ->
+      val fixture = loadedFixture()
+      val rig = Rig(scope, fixture.item, fixture.resolved)
+      val key = fixture.resolved.seekLandingOf(KEY_POSITION)
+      rig.landing = { NearestSeekLanding(key, onKey = true) }
+      val answers = mutableListOf<Duration>()
+
+      rig.seeks.seek(MID_GOP_POSITION, SeekAccuracy.Nearest, wrap = false) { answers += it }
+      awaitStep("the nearest seek to be answered") { rig.seeks.awaitAnswered() }
+
+      answers shouldBe listOf(key)
+      rig.landings shouldBe listOf(key)
+      rig.seeks.issuedSeeks shouldBe 1
+      (fixture.item.currentTime().toDuration() - key).absoluteValue shouldBeLessThanOrEqualTo TIMESCALE_SLACK
+    }
+
+  @Test
+  fun `a nearest seek a newer one replaced while it reads its keys never reaches the item`() =
+    contractTest { scope ->
+      val fixture = loadedFixture()
+      val rig = Rig(scope, fixture.item, fixture.resolved)
+      val first = mutableListOf<Duration>()
+      val second = mutableListOf<Duration>()
+
+      rig.seeks.seek(MID_GOP_POSITION, SeekAccuracy.Nearest, wrap = false) { first += it }
+      rig.seeks.seek(KEY_POSITION, SeekAccuracy.Exact, wrap = false) { second += it }
+      awaitStep("both seeks to be answered") { rig.seeks.awaitAnswered() }
+
+      first shouldBe listOf(PLAYHEAD)
+      second shouldBe listOf(fixture.resolved.seekLandingOf(KEY_POSITION))
+      rig.seeks.issuedSeeks shouldBe 1
+      rig.seeks.countedSeeks shouldBe 2
+    }
+
+  @Test
+  fun `a nearest seek on a playing item issues one seek whatever the clock has moved to`() =
+    contractTest { scope ->
+      val fixture = loadedFixture(longComposition())
+      val rig = Rig(scope, fixture.item, fixture.resolved)
+      fixture.player.play()
+      awaitContract("the item to play") { fixture.item.currentTime().toDuration() > PLAYHEAD }
+
+      repeat(PLAYING_SEEKS) { at ->
+        val answers = mutableListOf<Duration>()
+        rig.seeks.seek(MID_GOP_POSITION + SLOT_STEP * at, SeekAccuracy.Nearest, wrap = false) { answers += it }
+        awaitStep("the playing nearest seek to be answered") { rig.seeks.awaitAnswered() }
+        answers.size shouldBe 1
+      }
+
+      rig.seeks.issuedSeeks shouldBe PLAYING_SEEKS
     }
 
   private fun longComposition(): Composition =
@@ -212,6 +268,7 @@ class AvSeekCoordinatorMediaTest {
     var wrap: LoopWrap? = null
     var issued = 0
     val landings = mutableListOf<Duration>()
+    var landing: (Duration) -> NearestSeekLanding = { NearestSeekLanding(resolved?.seekLandingOf(it) ?: it, false) }
 
     val seeks =
       AvSeekCoordinator(
@@ -224,11 +281,15 @@ class AvSeekCoordinatorMediaTest {
         playhead = { PLAYHEAD },
         onIssued = { issued++ },
         onLanded = { landings += it },
+        nearestLanding = { landing(it) },
       )
   }
 
   private companion object {
     val PLAYHEAD = 100.milliseconds
+    val KEY_POSITION = 900.milliseconds
+    val SLOT_STEP = 37.milliseconds
+    const val PLAYING_SEEKS = 4
 
     val SPARSE_SYNC_FRAMES: List<Triple<Duration, Side, Boolean>> =
       listOf(

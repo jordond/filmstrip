@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.internal.preview.KeySeekReach
 import dev.jordond.filmstrip.player.contract.ChosenAudioTrackContractTest
 import dev.jordond.filmstrip.player.contract.HeardTone
 import dev.jordond.filmstrip.player.contract.PreviewAudioUnderTest
@@ -30,7 +31,7 @@ private object AndroidPreviewAudio : PreviewAudioUnderTest {
     val composition = plan.resolved.toMedia3PreviewOnDeviceRoute(plan.bounds).composition
     val audio =
       withContext(Dispatchers.IO) {
-        playedThrough(composition) { looper -> previewPlayerBuilder(contractContext(), looper) }
+        playedThrough(composition) { looper -> previewPlayerBuilder(contractContext(), looper, KeySeekReach()) }
       }
     return HeardTone(audio.samples, audio.sampleRate)
   }

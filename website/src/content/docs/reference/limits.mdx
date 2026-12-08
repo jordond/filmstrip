@@ -268,12 +268,12 @@ shows the kept grade.
 
 A `SeekAccuracy.Nearest` seek lands on a nearby frame, and its `SeekCompleted` says which one.
 
-| Backend | Where a `Nearest` seek lands                          |
-| ------- | ----------------------------------------------------- |
-| Apple   | The nearest keyframe within 250 ms, either side       |
-| Browser | The keyframe at or before the target                  |
-| Android | The exact frame, so it's no faster than an exact seek |
-| ffmpeg  | The exact frame, once a scrub settles                 |
+| Backend | Where a `Nearest` seek lands                                        |
+| ------- | ------------------------------------------------------------------- |
+| Apple   | The nearest keyframe within 250 ms, either side, or the exact frame |
+| Browser | The nearest keyframe within 250 ms, either side, or the exact frame |
+| Android | The nearest keyframe within 250 ms, either side, or the exact frame |
+| ffmpeg  | The exact frame, once a scrub settles                               |
 
 ## Shuttle
 

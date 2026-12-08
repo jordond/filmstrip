@@ -75,7 +75,14 @@ class AppleFadeThroughParityHardwareTest {
   fun `a frame read and a thumbnail inside a fade equal the export on the filter route`() =
     contractTest(timeout = TIMEOUT) { scope ->
       val edit = fadeOf(appleFixtureClip(), 1.seconds)
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -91,7 +98,14 @@ class AppleFadeThroughParityHardwareTest {
   fun `a frame read and a thumbnail inside a fade equal the export on the compositor route`() =
     contractTest(timeout = TIMEOUT) { scope ->
       val edit = fadeOf(appleFixture(HDR_FIXTURE), 500.milliseconds)
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine.setExportSpec(MAPPED)
@@ -192,7 +206,14 @@ class AppleFadeThroughParityHardwareTest {
     diff(dim, bright) shouldBe CompositionDiff.ParametersOnly
     val held = outputSlotTime(slot, RATE)
 
-    val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+    val engine =
+      AvPlayerEngine(
+        scope,
+        AvPreviewPlanner(CONTRACT_COMPONENTS),
+        PlayerConfig(),
+        muted = true,
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine.setExportSpec(spec)

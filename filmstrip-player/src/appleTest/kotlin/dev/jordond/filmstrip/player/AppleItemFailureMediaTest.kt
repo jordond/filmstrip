@@ -352,6 +352,7 @@ class AppleItemFailureMediaTest {
         planner = AvPreviewPlanner(CONTRACT_COMPONENTS),
         config = PlayerConfig(),
         muted = true,
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
         itemOf = { missingFileItem().also { items += it } },
       )
   }
@@ -377,7 +378,13 @@ class AppleItemFailureMediaTest {
   }
 
   private fun healthyEngine(scope: CoroutineScope): AvPlayerEngine =
-    AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+    AvPlayerEngine(
+      scope,
+      AvPreviewPlanner(CONTRACT_COMPONENTS),
+      PlayerConfig(),
+      muted = true,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+    )
 
   private suspend fun AvPlayerEngine.awaitReadyItem(recorder: ContractRecorder): AVPlayerItem {
     awaitComposition(appleFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()

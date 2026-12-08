@@ -31,6 +31,7 @@ internal class AppleEngineUnderTest(
       config = PlayerConfig(),
       muted = true,
       itemOf = itemOf,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   override val platformLoads: Int get() = engine.platformLoads

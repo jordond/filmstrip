@@ -85,7 +85,14 @@ class AppleHeldRedrawHardwareTest {
         .addEffectResolver(BuiltInEffectResolver())
         .addEffectResolver(FilterEffectResolver())
         .build()
-    val engine = AvPlayerEngine(scope, AvPreviewPlanner(components, clock), PlayerConfig(), muted = true)
+    val engine =
+      AvPlayerEngine(
+        scope,
+        AvPreviewPlanner(components, clock),
+        PlayerConfig(),
+        muted = true,
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     withEngine(engine) { recorder ->
       engine.awaitComposition(edit(vhs)).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }

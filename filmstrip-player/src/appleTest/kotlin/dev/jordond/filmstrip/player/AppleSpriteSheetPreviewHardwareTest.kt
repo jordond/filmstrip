@@ -60,7 +60,14 @@ class AppleSpriteSheetPreviewHardwareTest {
           scale = SCALE,
           sheet = sheet,
         )
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine

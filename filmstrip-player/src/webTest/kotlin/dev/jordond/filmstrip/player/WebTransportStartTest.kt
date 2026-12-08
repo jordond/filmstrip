@@ -200,6 +200,7 @@ class WebTransportStartTest {
       planner = BrowserPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
       startAudio = { _, from -> gate.start(from) },
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   private suspend fun BrowserPlayerEngine.awaitQuietDone() {

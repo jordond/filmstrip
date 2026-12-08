@@ -6,9 +6,8 @@ import dev.jordond.filmstrip.player.contract.awaitFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import io.kotest.assertions.withClue
-import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
 class AndroidHeldSlotPreviewMediaTest {
@@ -175,15 +174,16 @@ class AndroidHeldSlotPreviewMediaTest {
     }
 
   @Test
-  fun aSlowedClipPlaysAsManyPicturesASecondAsAFullSpeedOne() =
-    runTest(timeout = TIMEOUT) {
-      var full = 0
-      var slowed = 0
-      onHeldSurface(Case.Full) { rig -> full = rig.picturesWhilePlaying() }
-      onHeldSurface(Case.Half) { rig -> slowed = rig.picturesWhilePlaying() }
+  fun aSlowedClipPresentsTheRepeatsOfEachHeldSample() =
+    onHeldSurface(Case.Half) { rig ->
+      val handed = rig.slotsHandedPlayingToTheEnd().filter { it < rig.frames.size }.toSet()
+      val repeats = rig.frames.indices.filter { it > 0 && rig.frames[it] == rig.frames[it - 1] }
+      val missed = repeats.filter { handed.isNotEmpty() && it in handed.min()..handed.max() && it !in handed }
 
-      withClue("the full speed clip drew $full pictures and the slowed one $slowed") {
-        slowed.toDouble() shouldBeGreaterThan full * MIN_SHARE
+      withClue("the slowed clip handed slots ${handed.sorted()} and missed the repeats $missed") {
+        handed.isEmpty() shouldBe false
+        repeats.isEmpty() shouldBe false
+        missed.shouldBeEmpty()
       }
     }
 

@@ -11,14 +11,17 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.audioTrackIdOf
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.movieAudioTrackIdsOf
+import dev.jordond.filmstrip.transform.internal.KeyAsk
 import dev.jordond.filmstrip.transform.internal.PROBE_DEADLINE_BASE
 import dev.jordond.filmstrip.transform.internal.ProbeOperation
+import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioTrack
 import dev.jordond.filmstrip.webcodecs.internal.failure.decoderSite
 import dev.jordond.filmstrip.webcodecs.internal.interop.ALL_FORMATS
 import dev.jordond.filmstrip.webcodecs.internal.interop.ArrayBuffer
 import dev.jordond.filmstrip.webcodecs.internal.interop.AudioSampleSink
 import dev.jordond.filmstrip.webcodecs.internal.interop.BufferSource
+import dev.jordond.filmstrip.webcodecs.internal.interop.EncodedPacket
 import dev.jordond.filmstrip.webcodecs.internal.interop.EncodedPacketSink
 import dev.jordond.filmstrip.webcodecs.internal.interop.Input
 import dev.jordond.filmstrip.webcodecs.internal.interop.InputAudioTrack
@@ -41,6 +44,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
+import kotlin.math.roundToLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.DurationUnit
@@ -155,16 +159,24 @@ internal class SourceReader(
     return FrameSampler(sinkFor(track, tenBit), track.decoderSite())
   }
 
-  suspend fun keyFrameAt(timestampUs: Double): Double? {
+  suspend fun syncNeighbours(ask: KeyAsk): SyncNeighbours? {
     val track = videoTrack() ?: return null
-    val packet = EncodedPacketSink(track).getKeyPacket(timestampUs / MICROS_PER_SECOND).await() ?: return null
-    return packet.timestamp * MICROS_PER_SECOND
+    val sink = EncodedPacketSink(track)
+    val last = sink.keyAtOrBefore(ask.at)
+    val next = (if (last == null) sink.getFirstKeyPacket() else sink.getNextKeyPacket(last)).await()
+    return SyncNeighbours(
+      before = last?.keyTime()?.takeIf { it >= ask.from && it <= ask.at },
+      after = next?.keyTime()?.takeIf { it > ask.at && it <= ask.to },
+    )
   }
 
   suspend fun syncSampleAtOrBefore(cut: Duration): Duration? {
-    val keyUs = keyFrameAt(cut.toDouble(DurationUnit.MICROSECONDS)) ?: return null
-    return keyUs.microseconds.takeIf { it <= cut }
+    val track = videoTrack() ?: return null
+    return EncodedPacketSink(track).keyAtOrBefore(cut)?.keyTime()?.takeIf { it <= cut }
   }
+
+  private suspend fun EncodedPacketSink.keyAtOrBefore(at: Duration): EncodedPacket? =
+    getKeyPacket(at.toDouble(DurationUnit.SECONDS)).await()
 
   suspend fun samples(
     startUs: Double,
@@ -327,3 +339,5 @@ internal suspend fun InputVideoTrack.measuredFrameRate(): Float? {
 }
 
 private const val FRAME_RATE_SAMPLE_PACKETS = 120
+
+private fun EncodedPacket.keyTime(): Duration = (timestamp * MICROS_PER_SECOND).roundToLong().microseconds

@@ -159,7 +159,7 @@ class Media3HeldPinTest {
 
       rig.pins.last() shouldBe HELD_AT
       verify(exactly = 1) { rig.player.seekTo(any<Long>()) }
-      verify(exactly = 1) { rig.player.seekTo(FIRST_AT.inWholeMilliseconds) }
+      verify(exactly = 1) { rig.player.seekTo(FIRST_AT.toMediaMs()) }
     }
 
   @Test
@@ -181,6 +181,7 @@ class Media3HeldPinTest {
       val rig = HeldPinRig(this, playing = false, scrubbing = true, deferred = true, restingMs = ELSEWHERE_MS)
 
       rig.seeks.seek(HELD_AT, SeekAccuracy.Nearest, wrap = false) { }
+      runCurrent()
       rig.scrubbing = false
       rig.runQueued()
       runCurrent()

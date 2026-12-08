@@ -97,6 +97,7 @@ class AndroidGeometrySwapMediaTest {
           context = contractContext(),
           planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
           config = PlayerConfig(),
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
         )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
@@ -153,6 +154,7 @@ class AndroidGeometrySwapMediaTest {
           context = contractContext(),
           planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
           config = PlayerConfig(),
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
         )
       withEngine(engine) { recorder ->
         engine
@@ -221,6 +223,7 @@ class AndroidGeometrySwapMediaTest {
         context = contractContext(),
         planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         config = PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
       )
     var frame: ReadbackFrame? = null
     var again: ReadbackFrame? = null

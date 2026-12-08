@@ -112,7 +112,7 @@ that does nothing.
 | `FrameReadback`       | ✓                    | ✓     | Needs WebGL2                       | ✓   |
 | `FrameStepping`       | ✓                    | ✓     | Needs WebGL2                       | ✓   |
 | `LiveParameterRedraw` | ✓                    | ✓     | Needs WebGL2                       | ✗   |
-| `AudioMonitoring`     | ✓                    | ✗     | Needs Web Audio and `AudioDecoder` | ✗   |
+| `AudioMonitoring`     | ✓                    | ✓     | Needs Web Audio and `AudioDecoder` | ✗   |
 | `HdrPreview`          | When the display can | ✗     | ✗                                  | ✗   |
 | `Shuttle`             | ✓                    | ✓     | Needs WebGL2                       | ✗   |
 
@@ -139,7 +139,6 @@ paused one stays paused. Where the playhead lands depends on that transport:
 the same ones the export's plan lists.
 
 <Aside type="note" title="Limits">
-- On Android a `Nearest` seek is no faster than an exact one.
 - On Android the first seek of a scrub stops a playing player's picture and sound where it lands until `endScrub`, which
   is media3's scrubbing mode. `playWhenReady` and `isPlaying` stay true throughout, and playback carries on from there
   once the scrub ends.

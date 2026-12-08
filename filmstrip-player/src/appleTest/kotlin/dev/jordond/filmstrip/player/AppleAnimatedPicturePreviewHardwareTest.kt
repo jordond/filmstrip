@@ -56,7 +56,14 @@ class AppleAnimatedPicturePreviewHardwareTest {
       val bytes = AnimatedApngs.bytes(AnimatedPictures.COUNTER_CANVAS, AnimatedPictures.counterOps(FRAMES))
       val timeline = animatedPictureOf(bytes).shouldBeInstanceOf<AnimatedRead.Animated>().picture.timeline
       val overlay = ImageOverlay(ImageSource.ofBytes(bytes), Corner.TopStart, margin = 0f, scale = SCALE)
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine

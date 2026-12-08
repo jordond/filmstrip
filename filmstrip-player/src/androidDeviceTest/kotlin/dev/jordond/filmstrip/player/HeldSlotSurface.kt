@@ -1,10 +1,6 @@
 package dev.jordond.filmstrip.player
 
-import android.graphics.Bitmap
-import android.os.Handler
-import android.os.HandlerThread
 import android.os.SystemClock
-import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.media3.transformer.CompositionPlayer
 import androidx.test.core.app.ActivityScenario
@@ -18,12 +14,18 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.color.Brightness
+import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.internal.bounds.syncNeighbours
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
+import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
+import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
+import dev.jordond.filmstrip.player.internal.PlanResult
+import dev.jordond.filmstrip.player.internal.nearestSeekLanding
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
@@ -43,13 +45,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.coroutines.resume
 import kotlin.test.fail
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
@@ -115,16 +116,17 @@ internal fun onHeldSurface(
   case: Case,
   routes: Media3RoutePicker = contractRoutes(),
   body: suspend CoroutineScope.(HeldRig) -> Unit,
-) = onHeldSurfaceOf(case, { source, effects -> case.edit(source, effects) }, routes, body)
+) = onHeldSurfaceOf(case, { source, effects -> case.edit(source, effects) }, routes, body = body)
 
 internal fun onHeldSurfaceOf(
   case: Case,
   editOf: (MediaSource, List<Brightness>) -> Composition,
   routes: Media3RoutePicker = contractRoutes(),
+  sourceOf: suspend () -> MediaSource = { case.source() },
   body: suspend CoroutineScope.(HeldRig) -> Unit,
 ) = runTest(timeout = TIMEOUT) {
   withContext(Dispatchers.Default) {
-    val source = case.source()
+    val source = sourceOf()
     val edit = editOf(source, emptyList())
     ActivityScenario.launch(SurfaceHostActivity::class.java).use { scenario ->
       var host: SurfaceHostActivity? = null
@@ -167,6 +169,29 @@ internal class HeldRig(
   internal val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
 
   fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FrameRate.of(FIXTURE_FRAME_RATE))
+
+  suspend fun nearestSlotOf(slot: Int): Int {
+    val resolved =
+      Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes())
+        .plan(edit, PreviewQualityPolicy.Full, ExportSpec())
+        .shouldBeInstanceOf<PlanResult.Ready<Media3PreviewPlan>>()
+        .plan.resolved
+    val landing =
+      resolved.nearestSeekLanding(
+        slotTime(slot),
+        Duration.INFINITE,
+      ) { source, ask -> source.syncNeighbours(ask) }
+    return outputSlotOf(landing.time, FrameRate.of(FIXTURE_FRAME_RATE)).toInt()
+  }
+
+  suspend fun scrubAndShow(slot: Int) {
+    val lands = nearestSlotOf(slot)
+    val seeks = seeksCompleted
+    player.seekTo(slotTime(slot), SeekAccuracy.Exact)
+    awaitOrFail("the scrub to slot $slot to land") { seeksCompleted > seeks }
+    settle(lands)
+    shouldShow(lands)
+  }
 
   fun repeatSlot(): Int = (FIRST_SLOT + 1..frames.lastIndex).first { frames[it] == frames[it - 1] }
 
@@ -412,47 +437,15 @@ internal class HeldRig(
     return "The surface still did not show it $LATE_DRAW_WINDOW later."
   }
 
-  suspend fun picturesWhilePlaying(): Int {
-    player.attachPreviewSurface(view)
-    awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }
-    val bitmap = Bitmap.createBitmap(PATCH.width, PATCH.height, Bitmap.Config.ARGB_8888)
-    val pixels = IntArray(PATCH.width * PATCH.height)
-    val copier = HandlerThread("held-slot-copier").apply { start() }
-    try {
-      val copy =
-        suspend {
-          val status =
-            suspendCancellableCoroutine { continuation ->
-              PixelCopy.request(view, bitmap, { continuation.resume(it) }, Handler(copier.looper))
-            }
-          if (status == PixelCopy.SUCCESS) {
-            bitmap.getPixels(pixels, 0, PATCH.width, 0, 0, PATCH.width, PATCH.height)
-            pixels.contentHashCode()
-          } else {
-            null
-          }
-        }
-      var resting: Int? = null
-      val drawn = TimeSource.Monotonic.markNow() + PLAY_WINDOW
-      while (resting == null && drawn.hasNotPassedNow()) resting = copy()
-      val rested = withClue("the resting preview was never copied") { resting.shouldNotBeNull() }
-      player.play()
-      awaitOrFail("the composition to render") { events.any { it is PlaybackEvent.FirstFrameRendered } }
-      var last = rested
-      val moved = TimeSource.Monotonic.markNow() + PLAY_WINDOW
-      while (last == rested && moved.hasNotPassedNow()) last = copy() ?: last
-      var changes = 0
-      val until = TimeSource.Monotonic.markNow() + PLAY_WINDOW
-      while (until.hasNotPassedNow()) {
-        val hash = copy() ?: continue
-        if (hash != last) changes++
-        last = hash
-      }
-      player.pause()
-      return changes
-    } finally {
-      copier.quitSafely()
-    }
+  suspend fun slotsHandedPlayingToTheEnd(): List<Int> {
+    ready()
+    val log = engine.frameLog
+    log.start()
+    player.play()
+    awaitOrFail("the preview to run to its end") { player.state.value.status == PlaybackStatus.Ended }
+    delay(SETTLE)
+    val rate = FrameRate.of(FIXTURE_FRAME_RATE)
+    return log.stop().frames.map { outputSlotOf(it.presentationTimeUs.microseconds, rate).toInt() }
   }
 }
 
@@ -469,9 +462,6 @@ internal val LEAD: Duration = 500.milliseconds
 internal const val SOURCE_FRAMES = 60
 internal const val BRIGHTER = 0.3f
 internal val WIDE = Size(960, 540)
-internal val PATCH = Size(160, 90)
-internal val PLAY_WINDOW: Duration = 1200.milliseconds
-internal const val MIN_SHARE = 0.8
 internal const val MIN_PSNR_DB = 32.0
 
 internal const val MIN_SSIM = 0.975

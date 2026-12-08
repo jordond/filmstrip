@@ -135,7 +135,7 @@ class WebNoDecoderPreviewTest {
   fun `a page with no audio decoder plays the video silently`() =
     contractTest { scope ->
       withoutGlobals(AUDIO_DECODER) {
-        val engine = BrowserPlayerEngine(scope, planner, PlayerConfig())
+        val engine = BrowserPlayerEngine(scope, planner, PlayerConfig(), keyReadDeadline = LOGIC_KEY_READ_DEADLINE)
         withEngine(engine) { recorder ->
           engine.features.supports(PlayerFeature.AudioMonitoring) shouldBe false
           engine

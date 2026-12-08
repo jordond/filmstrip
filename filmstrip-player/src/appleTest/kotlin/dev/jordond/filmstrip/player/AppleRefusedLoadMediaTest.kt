@@ -93,7 +93,13 @@ class AppleRefusedLoadMediaTest {
     }
 
   private fun engine(scope: CoroutineScope): AvPlayerEngine =
-    AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+    AvPlayerEngine(
+      scope,
+      AvPreviewPlanner(CONTRACT_COMPONENTS),
+      PlayerConfig(),
+      muted = true,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+    )
 
   private suspend fun AvPlayerEngine.awaitReady(
     recorder: ContractRecorder,

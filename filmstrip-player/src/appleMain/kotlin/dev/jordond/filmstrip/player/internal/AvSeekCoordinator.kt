@@ -28,6 +28,7 @@ internal class AvSeekCoordinator(
   private val playhead: () -> Duration,
   private val onIssued: () -> Unit,
   private val onLanded: (Duration) -> Unit,
+  private val nearestLanding: suspend (position: Duration) -> NearestSeekLanding,
 ) {
   private var latestSeek = 0
   private var ledger = 0
@@ -39,6 +40,9 @@ internal class AvSeekCoordinator(
   val unansweredSeeks: Int get() = unanswered.value
 
   var countedSeeks: Int = 0
+    private set
+
+  var issuedSeeks: Int = 0
     private set
 
   fun seek(
@@ -78,7 +82,32 @@ internal class AvSeekCoordinator(
     wrap: Boolean,
     onComplete: (landed: Duration) -> Unit,
   ) {
-    begin(target, resolved, position, accuracy.tolerance(), wrap, onComplete)
+    when (accuracy) {
+      SeekAccuracy.Exact -> begin(target, resolved, position, SeekTolerance.Exact, wrap = wrap, onComplete = onComplete)
+      SeekAccuracy.Nearest -> beginNearest(position, wrap, onComplete)
+    }
+  }
+
+  private fun beginNearest(
+    position: Duration,
+    wrap: Boolean,
+    onComplete: (landed: Duration) -> Unit,
+  ) {
+    onIssued()
+    inFlight = true
+    guard.seekIssued(wrap)
+    val answer = counted(onComplete)
+    val seek = ++latestSeek
+    scope.launch {
+      val landing = nearestLanding(position)
+      val target = item()
+      val loaded = resolved()
+      when {
+        seek != latestSeek -> answer(playhead())
+        target == null || loaded == null -> finish(landing.time, answer)
+        else -> issue(target, loaded, landing.time, SeekTolerance.Exact, answer, seek)
+      }
+    }
   }
 
   private fun begin(
@@ -124,10 +153,11 @@ internal class AvSeekCoordinator(
     position: Duration,
     tolerance: SeekTolerance,
     onComplete: (landed: Duration) -> Unit,
+    seek: Int = ++latestSeek,
   ) {
-    val seek = ++latestSeek
     val exact = tolerance.isExact
     val landing = resolved.seekLandingOf(position)
+    issuedSeeks++
     target.seekToTime(
       time = (if (exact) landing else position).toCMTime(),
       toleranceBefore = tolerance.before.toCMTime(),
@@ -191,12 +221,6 @@ internal data class SeekTolerance(
   }
 }
 
-private fun SeekAccuracy.tolerance(): SeekTolerance =
-  when (this) {
-    SeekAccuracy.Exact -> SeekTolerance.Exact
-    SeekAccuracy.Nearest -> SeekTolerance(NEAREST_SEEK_TOLERANCE, NEAREST_SEEK_TOLERANCE)
-  }
-
 internal fun shuttleToleranceOf(
   position: Duration,
   showing: Duration,
@@ -209,5 +233,3 @@ internal fun shuttleToleranceOf(
 }
 
 internal val SHUTTLE_SEEK_TOLERANCE: Duration = 250.milliseconds
-
-internal val NEAREST_SEEK_TOLERANCE: Duration = 250.milliseconds
