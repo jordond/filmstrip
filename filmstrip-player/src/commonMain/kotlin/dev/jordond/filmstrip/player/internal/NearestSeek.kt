@@ -15,6 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.absoluteValue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 internal val NEAREST_SEEK_TOLERANCE: Duration = 250.milliseconds
 
@@ -63,6 +64,28 @@ internal suspend fun ResolvedComposition.nearestSeekLanding(
       }.filter { (it.time - exact).absoluteValue <= NEAREST_SEEK_TOLERANCE }
       .minByOrNull { (it.time - exact).absoluteValue }
   return key ?: unsnapped
+}
+
+internal val KEY_WARM_REACH: Duration = 15.seconds
+
+internal class KeyWarmAsk(
+  val source: MediaSource,
+  val ask: KeyAsk,
+)
+
+internal fun ResolvedComposition.keyWarmAsk(
+  position: Duration,
+  reach: Duration,
+): KeyWarmAsk? {
+  val primary = tracks.firstOrNull()?.takeIf { !it.looping } ?: return null
+  val slot = outputSlotOf(seekLandingOf(position), frameRate)
+  val clip = primary.clips.firstOrNull { slot in outputSlotsOf(it.span, frameRate) } ?: return null
+  if (clip.source.heldFor != null) return null
+  val at = clip.sourceTimeAt(position).coerceIn(clip.start, clip.end)
+  return KeyWarmAsk(
+    clip.source,
+    KeyAsk(at, (at - reach).coerceAtLeast(clip.start), (at + reach).coerceAtMost(clip.end)),
+  )
 }
 
 private fun ResolvedClip.mixesAt(slot: Long): Boolean =

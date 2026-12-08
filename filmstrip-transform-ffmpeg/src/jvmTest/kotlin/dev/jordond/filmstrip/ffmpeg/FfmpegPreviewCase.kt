@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.color.Brightness
+import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
 import dev.jordond.filmstrip.effects.overlay.fade
@@ -53,6 +54,7 @@ abstract class FfmpegPreviewCase {
     ComponentRegistry
       .Builder()
       .addEffectResolver(BuiltInEffectResolver())
+      .addEffectResolver(FilterEffectResolver())
       .addDiagnosticListener(DiagnosticListener { event -> synchronized(commands) { commands += event } })
       .build()
 
@@ -114,7 +116,11 @@ abstract class FfmpegPreviewCase {
     )
 
   internal suspend fun resolved(composition: Composition): ResolvedComposition =
-    engine.resolve(composition, ExportSpec()).shouldBeInstanceOf<ResolveResult.Resolved>().composition
+    engine.resolve(composition, ExportSpec()).let { result ->
+      withClue((result as? ResolveResult.Refused)?.error?.toString().orEmpty()) {
+        result.shouldBeInstanceOf<ResolveResult.Resolved>().composition
+      }
+    }
 
   internal fun graded(): Composition {
     withClue("the fixture ${landscape.absolutePath} was not downloaded") { landscape.isFile.shouldBeTrue() }

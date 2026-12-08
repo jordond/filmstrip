@@ -66,7 +66,7 @@ class FfmpegPumpDrainTest {
         ScriptedPlanner {
           if (opens++ == 0) ScriptedStream(it, frames = 1, status = FAILED, readGate = read) else endless(it)
         }
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
 
       withEngine(engine) { recorder ->
         engine.awaitComposition(jvmFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -98,7 +98,7 @@ class FfmpegPumpDrainTest {
         ScriptedPlanner {
           if (opens++ == 0) ScriptedStream(it, LOOP_FRAMES, status = 0, exitGate = exit) else ScriptedStream(it, 1, 0)
         }
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
 
       withEngine(engine) { recorder ->
         engine
@@ -128,7 +128,7 @@ class FfmpegPumpDrainTest {
     planner: ScriptedPlanner,
     body: suspend (FfmpegPlayerEngine, ContractRecorder) -> Unit,
   ) {
-    val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+    val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
     withEngine(engine) { recorder ->
       engine.awaitComposition(jvmFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the first frame to land") { recorder.playhead != null }

@@ -268,12 +268,16 @@ shows the kept grade.
 
 A `SeekAccuracy.Nearest` seek lands on a nearby frame, and its `SeekCompleted` says which one.
 
-| Backend | Where a `Nearest` seek lands                                        |
-| ------- | ------------------------------------------------------------------- |
-| Apple   | The nearest keyframe within 250 ms, either side, or the exact frame |
-| Browser | The nearest keyframe within 250 ms, either side, or the exact frame |
-| Android | The nearest keyframe within 250 ms, either side, or the exact frame |
-| ffmpeg  | The exact frame, once a scrub settles                               |
+| Backend | Where a `Nearest` seek lands                                                          |
+| ------- | ------------------------------------------------------------------------------------- |
+| Apple   | The nearest keyframe within 250 ms, either side, or the exact frame                   |
+| Browser | The nearest keyframe within 250 ms, either side, or the exact frame                   |
+| Android | The nearest keyframe within 250 ms, either side, or the exact frame                   |
+| ffmpeg  | The nearest keyframe within 250 ms, either side, or the exact frame, once a scrub settles |
+
+On ffmpeg a transition, a still, a held end or a looping range lands on the exact frame. The keyframes come from the
+container's packet flags, which on an open-GOP stream can name a frame the decoder still needs earlier frames for. The
+seek lands on that frame exactly either way, so only its cost differs.
 
 ## Shuttle
 
@@ -284,7 +288,10 @@ A shuttle shows as many frames as the backend can land, so how a frame lands set
 | Apple   | A keyframe between the frame showing and the playhead, up to 250 ms short of it, or the exact frame |
 | Browser | The exact frame                                                                                     |
 | Android | The exact frame                                                                                     |
-| ffmpeg  | Nowhere, it has no shuttle                                                                          |
+| ffmpeg  | The exact frame                                                                                     |
+
+On ffmpeg each frame is a process of its own. It opens at the frame, except on an edit whose first track loops or starts
+after a gap, which reads from the start.
 
 On Android every frame is decoded from the keyframe before it. Measured on a flagship phone with the VHS filter on,
 1080p shows 24 to 31 frames a second forwards and 20 to 22 in reverse. 4K shows about 10 forwards and 7 in reverse.
@@ -398,8 +405,18 @@ picture but still plays its audio. If it's the whole primary track, it's refused
   the frames it keeps drift off their slots.
 - **Apple** writes the audio of a clip at another speed, or with audio effects on it or its track, to a temporary
   file during an export. A clip with more than 10 million frames is refused by name.
-- **ffmpeg** previews have no audio. A variable frame rate source can show the next or previous frame where a slot
+- **ffmpeg** previews play audio through Java Sound only while playing, and only when the machine opens a line and the
+  ffmpeg build has the `unix` input protocol. Without either they play silently and report no `AudioMonitoring`.
+- **ffmpeg** audio follows the sound device's clock, so a device that reports its position in coarse chunks can show a
+  frame up to 11 ms from its slot. A preview whose audio hasn't delivered 1024 frames by the first frame runs on the
+  system clock until it has, and then holds the picture until the sound catches up to it.
+- **ffmpeg** audio is timed at the point the Java Sound line takes it, so the picture leads what you hear by the output
+  latency of the device. A volume change is heard up to 100 ms late, the length of the line's buffer.
+- **ffmpeg** previews of a variable frame rate source can show the next or previous frame where a slot
   lands halfway between two.
+- **ffmpeg** previews that open partway into a clip at another speed than 1 write audio that isn't sample for sample
+  the export's, because `atempo` aligns its output to where it starts. The level agrees within 2 percent from the first
+  25 ms block.
 
 A [ramp](/guides/edits/#ramps) plays as 100 ms steps of one speed, and each backend joins their audio its own way.
 
@@ -517,6 +534,9 @@ Filters are heavy on ffmpeg. Measured on a 12 thread x86 server with x264:
   exactly. `glitch` is one too, for its per-row shift. `film`'s `breath` and `flicker` are one as well, since no
   built-in filter takes a gain that changes with the frame's time. A `fade` on its own is a lookup table and costs
   next to nothing.
+- When a clip with a look such as `film` or `vhs` has neighbours in the same track, ffmpeg tags every clip with no
+  colour tags as BT.709 before the clips join, and the export is tagged BT.709. Without it ffmpeg converts the looked
+  clip as BT.601 against an untagged neighbour. Sources that already carry tags are untouched.
 - `crt` on each clip adds about 550 MB per 1080p clip. When every clip has the same `crt` at the output size and
   they join with no gap, it runs once over the whole export instead.
 - `film` and `vhs` fall back to a slower path with the same result when the JVM can't open a local socket, the ffmpeg

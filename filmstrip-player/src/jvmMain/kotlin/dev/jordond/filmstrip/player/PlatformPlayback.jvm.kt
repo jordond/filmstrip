@@ -1,8 +1,11 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.FilmstripComponents
+import dev.jordond.filmstrip.player.internal.AudioOutput
 import dev.jordond.filmstrip.player.internal.FfmpegPlayerEngine
 import dev.jordond.filmstrip.player.internal.FfmpegPreviewPlanner
+import dev.jordond.filmstrip.player.internal.javaSoundProbe
+import dev.jordond.filmstrip.player.internal.openJavaSoundSink
 import dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailPlanner
 import dev.jordond.filmstrip.player.internal.thumbnail.FfmpegThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
@@ -21,6 +24,7 @@ internal actual fun createPlayerEngine(
     parent = CoroutineScope(Dispatchers.Default.limitedParallelism(1) + SupervisorJob()),
     planner = FfmpegPreviewPlanner(components),
     config = config,
+    audio = AudioOutput(opens = javaSoundProbe::opens, open = ::openJavaSoundSink),
   )
 
 internal actual fun createThumbnailSource(

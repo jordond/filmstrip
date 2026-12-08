@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.concatListText
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.listablePath
 import dev.jordond.filmstrip.ffmpeg.internal.probe.FirstFrame
+import dev.jordond.filmstrip.ffmpeg.internal.probe.KeyWindows
 import dev.jordond.filmstrip.ffmpeg.internal.probe.LayerRead
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PASS_PACKET_READ
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PASS_PROBE_MARGIN
@@ -31,6 +32,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.movieLengthAt
 import dev.jordond.filmstrip.ffmpeg.internal.probe.packetCapReason
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseCopyPacket
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseFirstFrame
+import dev.jordond.filmstrip.ffmpeg.internal.probe.parseKeyPackets
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseLayerRead
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseLayeredFirstFrame
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseMediaInfo
@@ -43,6 +45,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.parseVideoPixelFormat
 import dev.jordond.filmstrip.ffmpeg.internal.probe.passPacketCap
 import dev.jordond.filmstrip.ffmpeg.internal.probe.passProbeArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.provenEntry
+import dev.jordond.filmstrip.ffmpeg.internal.probe.syncNeighboursArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.syncSampleArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.withLibvpxAlpha
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
@@ -66,7 +69,9 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.probeDeadline
 import dev.jordond.filmstrip.ffmpeg.internal.process.probeExpiredReason
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.transform.internal.KeyAsk
 import dev.jordond.filmstrip.transform.internal.ProbeOperation
+import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacket
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.copyPacketCap
@@ -95,6 +100,8 @@ internal class FfmpegRuntime private constructor(
   private val layerReads = mutableMapOf<String, Stamped<LayerRead>>()
   private val syncSampleLock = Mutex()
   private val syncSamples = mutableMapOf<Triple<String, FileStamp?, Duration>, Duration?>()
+  private val neighbourLock = Mutex()
+  private val neighbourReads = LinkedHashMap<String, Stamped<KeyWindows>>()
   private val firstFrameLock = Mutex()
   private val firstFrames = mutableMapOf<String, Stamped<FirstFrame>>()
   private val passLock = Mutex()
@@ -116,6 +123,9 @@ internal class FfmpegRuntime private constructor(
     private set
 
   var syncSampleSpawns: Int = 0
+    private set
+
+  var syncNeighbourSpawns: Int = 0
     private set
 
   var passProbeSpawns: Int = 0
@@ -236,6 +246,26 @@ internal class FfmpegRuntime private constructor(
       val key = Triple(path, stampOf(path), at)
       if (syncSamples.containsKey(key)) return@withLock ProbeAnswer.Answered(syncSamples[key])
       readSyncSample(toolchain, path, at).also { if (it is ProbeAnswer.Answered) syncSamples[key] = it.value }
+    }
+
+  suspend fun syncNeighbours(
+    toolchain: Toolchain,
+    path: String,
+    ask: KeyAsk,
+  ): ProbeAnswer<SyncNeighbours?> =
+    neighbourLock.withLock {
+      val stamp = stampOf(path)
+      val held = neighbourReads.remove(path)?.valueAt(stamp) ?: KeyWindows()
+      neighbourReads[path] = Stamped(stamp, held)
+      while (neighbourReads.size > MAX_NEIGHBOUR_FILES) neighbourReads.remove(neighbourReads.keys.first())
+      if (held.covers(ask)) return@withLock ProbeAnswer.Answered(held.neighbours(ask))
+      syncNeighbourSpawns++
+      val timeout = deadline(ask.to - ask.from)
+      val output = capture(syncNeighboursArguments(toolchain, path, ask.from, ask.to), timeout)
+      if (output.timedOut) return@withLock expired(ProbeOperation.SYNC_SAMPLE_READ, timeout)
+      if (!output.started || output.exitCode != 0) return@withLock ProbeAnswer.Answered(null)
+      held.add(ask.from..ask.to, parseKeyPackets(output.stdout))
+      ProbeAnswer.Answered(held.neighbours(ask))
     }
 
   suspend fun passRead(
@@ -381,6 +411,8 @@ internal class FfmpegRuntime private constructor(
     pixelFormat: String?,
   ) {
     val isTaggedBt709: Boolean = matrix == BT709_MATRIX
+
+    val isUntagged: Boolean = matrix == null || matrix == UNTAGGED_MATRIX
 
     val decodesToTailFormat: Boolean = pixelFormat == TAIL_PIXEL_FORMAT
   }
@@ -562,12 +594,15 @@ internal class FfmpegRuntime private constructor(
 
   companion object {
     private const val BT709_MATRIX = "bt709"
+    private const val UNTAGGED_MATRIX = "unknown"
     private const val TAIL_PIXEL_FORMAT = "yuv420p"
     private const val FFPROBE = "ffprobe"
 
     const val MAX_RUNTIMES = 8
 
     const val MAX_PASS_READS = 64
+
+    val MAX_NEIGHBOUR_FILES = 32
     private const val LIST_EXTENSION = "ffconcat"
 
     private val runtimes = LinkedHashMap<Pair<FfmpegConfig, FfmpegBinaries?>, FfmpegRuntime>()

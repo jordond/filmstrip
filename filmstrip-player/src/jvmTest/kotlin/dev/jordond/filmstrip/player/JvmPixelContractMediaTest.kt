@@ -16,6 +16,7 @@ class JvmPixelContractMediaTest : PlayerPixelContractTest() {
       parent = scope,
       planner = FfmpegPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
+      audio = null,
     )
 
   override val fixture: PixelFixture =

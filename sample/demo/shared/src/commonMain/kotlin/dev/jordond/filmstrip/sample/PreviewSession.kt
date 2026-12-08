@@ -55,6 +55,12 @@ public class PreviewSession internal constructor(
   var previewOutput: Size? by mutableStateOf(null)
     private set
 
+  var monitorVolume: Float by mutableStateOf(1f)
+    private set
+
+  var canMonitor: Boolean by mutableStateOf(false)
+    private set
+
   private var loopingState: Boolean by mutableStateOf(true)
 
   var looping: Boolean
@@ -96,6 +102,7 @@ public class PreviewSession internal constructor(
 
     val opened = filmstrip.preview(composition, playerConfig())
     player = opened
+    opened.setVolume(monitorVolume)
     recorder.record("player.opened", "duration" to duration().toString())
     observe(opened)
     applyLoopRange()
@@ -159,6 +166,13 @@ public class PreviewSession internal constructor(
     player?.endScrub()
   }
 
+  fun changeMonitorVolume(volume: Float) {
+    val level = volume.coerceIn(0f, 1f)
+    monitorVolume = level
+    recorder.record("player.setVolume", "volume" to level.toString())
+    player?.setVolume(level)
+  }
+
   val canShuttle: Boolean
     get() = player?.features?.supports(PlayerFeature.Shuttle) == true
 
@@ -207,6 +221,7 @@ public class PreviewSession internal constructor(
 
   private fun onPlayerState(snapshot: PlayerState) {
     playing = snapshot.playWhenReady
+    canMonitor = player?.features?.supports(PlayerFeature.AudioMonitoring) == true
     previewError = (snapshot.status as? PlaybackStatus.Error)?.error
 
     if (snapshot.status == playerStatus) return

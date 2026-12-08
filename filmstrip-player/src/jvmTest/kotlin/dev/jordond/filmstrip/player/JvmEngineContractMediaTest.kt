@@ -49,6 +49,7 @@ internal class JvmEngineUnderTest(
       parent = scope,
       planner = planner,
       config = PlayerConfig(),
+      audio = null,
     )
 
   override val platformLoads: Int get() = engine.platformLoads

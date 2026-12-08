@@ -63,6 +63,13 @@ public interface PreviewStream {
   public fun exitError(status: Int): FilmstripError
 
   /**
+   * The audio the process writes, or null for a stream that was not opened with audio or an edit that has none.
+   *
+   * The caller reads it while it reads the frames, because the process blocks on whichever of the two nobody reads.
+   */
+  public val audio: PreviewAudioStream? get() = null
+
+  /**
    * Kills the process and releases what it was reading. Idempotent.
    */
   public fun close()

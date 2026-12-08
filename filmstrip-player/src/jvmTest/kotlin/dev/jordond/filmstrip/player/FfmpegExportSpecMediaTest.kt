@@ -79,7 +79,7 @@ class FfmpegExportSpecMediaTest {
           waiting.invokeOnCancellation { handle.cancel() }
         }.shouldBeInstanceOf<FrameResult.Success>()
 
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
       withEngine(engine) { recorder ->
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }

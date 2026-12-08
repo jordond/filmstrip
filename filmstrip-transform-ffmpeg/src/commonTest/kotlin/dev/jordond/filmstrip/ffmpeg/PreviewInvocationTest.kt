@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.Sidecar
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSeek
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSpec
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
@@ -104,6 +105,41 @@ class PreviewInvocationTest {
     graphed(seekBase = Duration.ZERO)
       .previewArguments(TOOLCHAIN, FfmpegConfig(), INPUTS, emptyList(), Duration.ZERO)
       .shouldNotContain("-ss")
+  }
+
+  @Test
+  fun `seeks each input a window opens inside by the time the window is into its clip`() {
+    val two =
+      Invocation(
+        inputs =
+          listOf(
+            InputSpec(InputSource.OfPath("/fixtures/a.mp4")),
+            InputSpec(InputSource.OfPath("/fixtures/b.mp4")),
+          ),
+        filterGraph = "[0:v][1:v]concat=n=2:v=1:a=0[v]",
+        videoLabel = "v",
+        audioLabel = null,
+        output = OUTPUT,
+        videoEncoder = "libx264",
+        duration = 2.seconds,
+        seeks =
+          listOf(
+            InputSeek(0, 1.seconds, clipStart = Duration.ZERO),
+            InputSeek(1, 3.seconds, clipStart = 500.milliseconds),
+          ),
+      )
+
+    val arguments =
+      two.previewArguments(
+        TOOLCHAIN,
+        FfmpegConfig(),
+        listOf("/fixtures/a.mp4", "/fixtures/b.mp4"),
+        emptyList(),
+        ROUNDS_UP,
+      )
+
+    arguments.allAfter("-ss") shouldBe
+      listOf(secondsOf(1.seconds + slotOf(ROUNDS_UP)), secondsOf(3.seconds + slotOf(ROUNDS_UP) - 500.milliseconds))
   }
 
   @Test
@@ -281,7 +317,7 @@ class PreviewInvocationTest {
         output = OUTPUT,
         videoEncoder = "libx264",
         duration = 1.seconds,
-        seekBase = Duration.ZERO,
+        seeks = listOf(InputSeek(0, Duration.ZERO)),
         sidecars = listOf(sidecar),
       )
 
@@ -338,7 +374,7 @@ class PreviewInvocationTest {
       duration = 1.seconds,
       hdrTransfer = hdrTransfer,
       previewColor = previewColor,
-      seekBase = seekBase,
+      seeks = listOfNotNull(seekBase?.let { InputSeek(0, it) }),
       videoSlots = VIDEO_SLOTS,
     )
 
@@ -363,8 +399,7 @@ class PreviewInvocationTest {
       output = OUTPUT,
       videoEncoder = "libx264",
       duration = 1.seconds,
-      seekBase = SEEK_BASE,
-      seekSpeed = steadySpeedSteps(seekSpeed, Duration.INFINITE),
+      seeks = listOf(InputSeek(0, SEEK_BASE, steadySpeedSteps(seekSpeed, Duration.INFINITE))),
     )
 
   private fun slotOf(at: Duration): Duration = outputSlotTime(outputSlotOf(at, FrameRate.of(RATE)), FrameRate.of(RATE))
@@ -387,8 +422,7 @@ class PreviewInvocationTest {
       videoEncoder = null,
       duration = 1.seconds,
       copy = true,
-      seekBase = Duration.ZERO,
-      seekSpeed = steadySpeedSteps(seekSpeed, Duration.INFINITE),
+      seeks = listOf(InputSeek(0, Duration.ZERO, steadySpeedSteps(seekSpeed, Duration.INFINITE))),
     )
 
   private companion object {

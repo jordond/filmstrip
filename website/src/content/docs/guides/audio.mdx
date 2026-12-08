@@ -77,7 +77,9 @@ them in container order, each with its `id`, `language` and `isDefault` flag. A 
 | Android | ✓      | ✓       |
 | Browser | ✓      | ✓       |
 
-The ffmpeg preview plays no audio at all.
+The ffmpeg preview plays the mix through the machine's default Java Sound output at 48 kHz stereo, when a sound device
+opens and the ffmpeg build has the `unix` input protocol. Otherwise it plays silently and doesn't report
+`AudioMonitoring`.
 
 ## Extra tracks
 
@@ -107,5 +109,8 @@ laying more than 2000 passes.
   stream, at most 32 ms.
 - A media3 preview opens a slowed clip's audio late, up to two AAC access units of source scaled by the speed. An export
   opens on the trim start. See [Clip speed](/reference/limits/#clip-speed).
-- The ffmpeg preview opens no audio device, so `setVolume` does nothing and it reports no `AudioMonitoring`.
+- On the ffmpeg preview the picture leads the sound by the output latency of the device, and a `setVolume` change is
+  heard up to 100 ms late.
+- The ffmpeg preview plays audio only while playing. A paused preview, a step and a shuttle are silent, and a preview
+  that has to start playing from a paused landing reopens its graph to carry the sound.
 </Aside>

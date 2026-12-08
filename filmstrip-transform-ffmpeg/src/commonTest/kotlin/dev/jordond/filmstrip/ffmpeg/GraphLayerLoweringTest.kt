@@ -80,8 +80,8 @@ class GraphLayerLoweringTest : PlannerCase() {
 
   @Test
   fun `a one-clip primary with a layer never seeks input 0`() {
-    lowered(compositionOf { clip(landscape) }).invocation.seekBase shouldNotBe null
-    lowered(layered()).invocation.seekBase shouldBe null
+    lowered(compositionOf { clip(landscape) }).invocation.seeks.any { it.input == 0 } shouldBe true
+    lowered(layered()).invocation.seeks.any { it.input == 0 } shouldBe false
   }
 
   @Test

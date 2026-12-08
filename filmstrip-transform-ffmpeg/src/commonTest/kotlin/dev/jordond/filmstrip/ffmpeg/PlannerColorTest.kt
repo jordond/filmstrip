@@ -11,8 +11,11 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.Transition
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.effects.color.Invert
+import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
+import dev.jordond.filmstrip.effects.filters.film.Film
 import dev.jordond.filmstrip.effects.geometry.Flip
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
@@ -21,6 +24,7 @@ import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.ffmpeg.internal.FfmpegPlanner
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SD_COLOR_FILTER
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
@@ -297,6 +301,35 @@ class PlannerColorTest : PlannerCase() {
       val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
       reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "no $filter filter"
     }
+  }
+
+  @Test
+  fun `a look that writes BT709 tags the untagged clips beside it`() {
+    fun lowered(
+      vararg clips: Clip,
+      untagged: Set<MediaSource>,
+    ): String =
+      checkNotNull(
+        FfmpegPlanner(
+          toolchain(CATALOGUE_FILTERS + FILM_FILTERS),
+          listOf(BuiltInEffectResolver(), FilterEffectResolver()),
+        ).lower(
+          Composition(listOf(Track(clips.toList()))),
+          Ask(ExportSpec(heightPx = 720), device(), infos, undecodable = emptyMap()),
+          untaggedSources = untagged,
+        ).graph,
+      ).filterGraph
+    val look = listOf(Film(grain = 0f, halation = 0.5f, seed = 7))
+    val tags = bt709Tags().render()
+
+    val beside = lowered(Clip(landscape), Clip(portrait, effects = look), untagged = setOf(landscape, portrait))
+    Regex(Regex.escape(tags)).findAll(beside).count() shouldBe 3
+
+    val tagged = lowered(Clip(landscape), Clip(portrait, effects = look), untagged = emptySet())
+    Regex(Regex.escape(tags)).findAll(tagged).count() shouldBe 1
+
+    val plain = lowered(Clip(landscape), Clip(portrait), untagged = setOf(landscape, portrait))
+    plain shouldNotContain tags
   }
 
   private fun fadedClip(source: MediaSource) =

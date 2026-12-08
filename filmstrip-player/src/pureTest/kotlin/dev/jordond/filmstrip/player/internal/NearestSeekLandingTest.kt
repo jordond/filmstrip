@@ -32,6 +32,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.delay
@@ -447,6 +448,40 @@ class NearestSeekLandingTest {
       layered shouldBe slotTimeOf(KEY)
       sources.distinct() shouldBe listOf(MediaSource.Path("clip.mp4"))
     }
+
+  @Test
+  fun `the warm read reaches either side of the playhead inside its clip`() {
+    val composition = composition(listOf(clip(0.seconds, 60.seconds, 0.seconds)))
+
+    val middle = composition.keyWarmAsk(30.seconds, 15.seconds).shouldNotBeNull().ask
+    middle.at shouldBe 30.seconds
+    middle.from shouldBe 15.seconds
+    middle.to shouldBe 45.seconds
+
+    val edge = composition.keyWarmAsk(5.seconds, 15.seconds).shouldNotBeNull().ask
+    edge.from shouldBe Duration.ZERO
+    edge.to shouldBe 20.seconds
+  }
+
+  @Test
+  fun `the warm read follows the clip under the playhead and its source time`() {
+    val first = clip(0.seconds, 10.seconds, 0.seconds, source = MediaSource.Path("a.mp4"))
+    val second = clip(100.seconds, 130.seconds, 10.seconds, index = 1, source = MediaSource.Path("b.mp4"))
+    val composition = composition(listOf(first, second))
+
+    val ask = composition.keyWarmAsk(20.seconds, 5.seconds).shouldNotBeNull()
+
+    ask.source shouldBe MediaSource.Path("b.mp4")
+    ask.ask.at shouldBe 110.seconds
+    ask.ask.from shouldBe 105.seconds
+    ask.ask.to shouldBe 115.seconds
+  }
+
+  @Test
+  fun `a looping primary has nothing to warm`() {
+    composition(listOf(clip(0.seconds, 10.seconds, 0.seconds)), looping = true)
+      .keyWarmAsk(1.seconds, 15.seconds) shouldBe null
+  }
 
   private fun clip(
     start: Duration,

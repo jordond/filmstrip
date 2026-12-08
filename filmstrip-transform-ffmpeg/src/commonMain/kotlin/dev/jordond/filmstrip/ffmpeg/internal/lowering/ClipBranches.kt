@@ -21,6 +21,7 @@ internal class ClipBranches(
   private val decoderThreads: Int?,
   private val stills: Map<StillAsk, ReadStill> = emptyMap(),
   private val pixelFormat: String = "yuv420p",
+  private val skips: (trackIndex: Int, clipIndex: Int) -> Boolean = { _, _ -> false },
 ) {
   private val tracks = negotiated.tracks
   private val frameRate = negotiated.output.frameRate
@@ -39,7 +40,8 @@ internal class ClipBranches(
   fun declare() {
     tracks.forEachIndexed { trackIndex, track ->
       val indices = mutableMapOf<Int, Int>()
-      track.clips.forEach { clip ->
+      track.clips.forEachIndexed { clipIndex, clip ->
+        if (skips(trackIndex, clipIndex)) return@forEachIndexed
         val still = clip.stillAsk(negotiated)
         if (still != null) {
           if (track.content != TrackContent.Audio) {
@@ -47,7 +49,7 @@ internal class ClipBranches(
               inputs.size.also { inputs += stillInputOf(still) }
             }
           }
-          return@forEach
+          return@forEachIndexed
         }
         indices.getOrPut(clip.sourceIndex) {
           val passes = looped[clip.sourceIndex].takeIf { trackIndex == 0 }
@@ -63,6 +65,11 @@ internal class ClipBranches(
       clipInput += indices
     }
   }
+
+  fun inputOf(
+    trackIndex: Int,
+    clipIndex: Int,
+  ): Int = clipInput[trackIndex].getValue(tracks[trackIndex].clips[clipIndex].sourceIndex)
 
   fun pad(
     trackIndex: Int,

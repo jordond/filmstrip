@@ -30,6 +30,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.limitAdjustments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.readingGraphFrom
 import dev.jordond.filmstrip.ffmpeg.internal.picture.stillPicturesOf
+import dev.jordond.filmstrip.ffmpeg.internal.preview.previewAtOfLowering
 import dev.jordond.filmstrip.ffmpeg.internal.probe.drift
 import dev.jordond.filmstrip.ffmpeg.internal.process.LIVE_FEED_FAILED
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
@@ -198,6 +199,7 @@ public class FfmpegExportEngine internal constructor(
     grade: ResolvedHdr?,
     previewClock: PreviewClock?,
   ): LoweredExport<FfmpegRun> {
+    val previewAt = previewAtOfLowering()
     val toolchain =
       when (val result = toolchain()) {
         is ToolchainResult.Unavailable -> return refusedLowering(result.error)
@@ -271,9 +273,11 @@ public class FfmpegExportEngine internal constructor(
             ask,
             sdColors = colors.sdColors,
             bt709Sources = colors.bt709Sources,
+            untaggedSources = colors.untaggedSources,
             tailFormatSources = colors.tailFormatSources,
             loopedReads = looped,
             stills = stills,
+            previewAt = previewAt,
           )
         }
       val revision = reading?.revision ?: break

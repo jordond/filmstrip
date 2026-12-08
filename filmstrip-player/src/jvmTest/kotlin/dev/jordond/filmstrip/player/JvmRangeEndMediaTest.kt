@@ -120,7 +120,7 @@ class JvmRangeEndMediaTest {
     contractTest { scope ->
       val range = TimeRange.from(ROUNDS_DOWN)
       val planner = StoppingPlanner(stopsAfter = outputSlotOf(STOPS_AFTER, FIXTURE_RATE))
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
       val positions = mutableListOf<Duration>()
 
       withEngine(engine) { recorder ->

@@ -50,12 +50,12 @@ internal fun chooseForm(
       .map { LiveFeedRequest(it, it.startTick(windowOpensAt)) }
   return when (val binding = bind(requests)) {
     is LiveBinding.Bound -> ChosenForm(live, binding.feeds, null)
-    is LiveBinding.Refused -> ChosenForm(planned, null, loopbackRefused(binding.reason))
+    is LiveBinding.Refused -> ChosenForm(planned, null, privateSocketRefused(binding.reason))
   }
 }
 
-private fun loopbackRefused(reason: String): String =
-  "A loopback listener was refused ($reason), so a look draws its map with its own graph."
+private fun privateSocketRefused(reason: String): String =
+  "A private socket was refused ($reason), so a look draws its map with its own graph."
 
 internal const val LIVE_FEED_FAILED: Int = -2
 

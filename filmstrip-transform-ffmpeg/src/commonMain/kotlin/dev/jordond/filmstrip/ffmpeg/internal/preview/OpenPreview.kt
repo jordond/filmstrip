@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewSeek
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.readingGraphFrom
 import dev.jordond.filmstrip.ffmpeg.internal.process.ResolvedInput
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
+import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainResult
 import dev.jordond.filmstrip.ffmpeg.internal.process.chooseForm
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import dev.jordond.filmstrip.ffmpeg.internal.process.scratchFailure
@@ -25,6 +26,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.unspawnablePump
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlin.time.Duration
 
@@ -46,6 +48,8 @@ import kotlin.time.Duration
  * [PreviewStream.startPosition] reports where it opened.
  * @param grade The grade to lower at, for a preview rendering the grade of an export it is not lowering. Null settles
  * it from [spec].
+ * @param audio Whether the stream carries the edit's audio as [PreviewStream.audio]. An edit with no audio, or one that
+ * an export would copy, has none either way.
  * @return The running stream of packed RGBA frames, or why the edit cannot be previewed here.
  */
 @InternalFilmstripApi
@@ -55,7 +59,21 @@ public suspend fun FfmpegExportEngine.openPreview(
   layoutSize: Size? = null,
   at: Duration = Duration.ZERO,
   grade: ResolvedHdr? = null,
-): PreviewStreamResult = spawnPreview(composition, spec, layoutSize, at, grade, PreviewPixels.Rgba)
+  audio: Boolean = false,
+): PreviewStreamResult = spawnPreview(composition, spec, layoutSize, at, grade, PreviewPixels.Rgba, audio)
+
+/**
+ * Whether the ffmpeg this engine runs can hand a preview's audio to the caller.
+ *
+ * Audio leaves the process over a Unix domain socket, so a build without that input protocol, or a machine that
+ * cannot bind one, returns false and [openPreview] opens no audio on it either.
+ *
+ * @return True when an [openPreview] call with `audio = true` can carry sound, false with no toolchain or one without
+ * the protocol.
+ */
+@InternalFilmstripApi
+public suspend fun FfmpegExportEngine.hasPreviewAudio(): Boolean =
+  (runtime.toolchain() as? ToolchainResult.Available)?.toolchain?.offersPreviewAudio(PreviewAudioFeed::canBind) == true
 
 /**
  * Spawns the preview pump the way [openPreview] does, with frames that come off the pipe as the ten-bit codes the
@@ -73,7 +91,7 @@ public suspend fun FfmpegExportEngine.openPreviewCodes(
   layoutSize: Size?,
   at: Duration,
   grade: ResolvedHdr?,
-): PreviewStreamResult = spawnPreview(composition, spec, layoutSize, at, grade, PreviewPixels.TenBitCodes)
+): PreviewStreamResult = spawnPreview(composition, spec, layoutSize, at, grade, PreviewPixels.TenBitCodes, false)
 
 private suspend fun FfmpegExportEngine.spawnPreview(
   composition: Composition,
@@ -82,8 +100,9 @@ private suspend fun FfmpegExportEngine.spawnPreview(
   at: Duration,
   grade: ResolvedHdr?,
   pixels: PreviewPixels,
+  audio: Boolean,
 ): PreviewStreamResult {
-  val lowered = runs.lowered(composition, spec, layoutSize, grade)
+  val lowered = withContext(PreviewAt(at)) { runs.lowered(composition, spec, layoutSize, grade) }
   val (toolchain, planned) = lowered.graph ?: return PreviewStreamResult.Refused(lowered.export.refusal())
 
   val scratch =
@@ -94,6 +113,14 @@ private suspend fun FfmpegExportEngine.spawnPreview(
     }
   val chosen = chooseForm(planned, planned.previewSeek(at), runtime.bindFeeds)
   val invocation = chosen.invocation
+  val feed =
+    if (audio && !invocation.copy && invocation.audioLabel != null &&
+      toolchain.carriesPreviewAudio()
+    ) {
+      PreviewAudioFeed.bind()
+    } else {
+      null
+    }
   val (split, inputs, command, spawned) =
     try {
       val resolvedInputs = invocation.inputs.map { scratch.resolve(it.source, chosen.feeds) }
@@ -109,14 +136,17 @@ private suspend fun FfmpegExportEngine.spawnPreview(
           at,
           split,
           pixels,
+          feed?.url,
         )
       PreviewCommand(split, resolvedInputs, command, command.readingGraphFrom(scratch))
     } catch (failure: IOException) {
       chosen.feeds?.close()
+      feed?.close()
       scratch.delete()
       return PreviewStreamResult.Refused(scratchFailure(failure))
     } catch (throwable: Throwable) {
       chosen.feeds?.close()
+      feed?.close()
       scratch.delete()
       throw throwable
     }
@@ -132,10 +162,12 @@ private suspend fun FfmpegExportEngine.spawnPreview(
       runtime.frames(spawned)
     } catch (failure: IOException) {
       chosen.feeds?.close()
+      feed?.close()
       scratch.delete()
       return PreviewStreamResult.Refused(unspawnablePump(failure))
     } catch (throwable: Throwable) {
       chosen.feeds?.close()
+      feed?.close()
       scratch.delete()
       throw throwable
     }
@@ -151,6 +183,7 @@ private suspend fun FfmpegExportEngine.spawnPreview(
       frameBytes = invocation.previewFrameBytes(pixels),
       split = split,
       feeds = chosen.feeds,
+      audio = feed,
     ),
   )
 }

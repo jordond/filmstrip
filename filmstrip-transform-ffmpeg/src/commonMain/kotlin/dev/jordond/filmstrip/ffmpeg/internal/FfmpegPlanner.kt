@@ -68,6 +68,7 @@ import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.anyClipExposesFill
+import kotlin.time.Duration
 
 internal class FfmpegPlanner(
   private val toolchain: Toolchain,
@@ -189,12 +190,25 @@ internal class FfmpegPlanner(
     dropped: Set<EffectId> = emptySet(),
     sdColors: Map<MediaSource, SdColor> = emptyMap(),
     bt709Sources: Set<MediaSource> = emptySet(),
+    untaggedSources: Set<MediaSource> = emptySet(),
     tailFormatSources: Set<MediaSource> = emptySet(),
     loopedReads: Map<Int, LoopedSource> = emptyMap(),
     stills: Map<StillAsk, ReadStill> = emptyMap(),
+    previewAt: Duration = Duration.ZERO,
   ): LoweredExport<Invocation> =
     try {
-      lowerReadable(composition, ask, dropped, sdColors, bt709Sources, tailFormatSources, loopedReads, stills)
+      lowerReadable(
+        composition,
+        ask,
+        dropped,
+        sdColors,
+        bt709Sources,
+        untaggedSources,
+        tailFormatSources,
+        loopedReads,
+        stills,
+        previewAt,
+      )
     } catch (failure: MediaBytesFileFailure) {
       refusedLowering(FilmstripError.SourceUnreadable(failure.source, failure.message))
     }
@@ -205,9 +219,11 @@ internal class FfmpegPlanner(
     dropped: Set<EffectId>,
     sdColors: Map<MediaSource, SdColor>,
     bt709Sources: Set<MediaSource>,
+    untaggedSources: Set<MediaSource>,
     tailFormatSources: Set<MediaSource>,
     loopedReads: Map<Int, LoopedSource>,
     stills: Map<StillAsk, ReadStill>,
+    previewAt: Duration,
   ): LoweredExport<Invocation> {
     sourceRefusal(composition)?.let { return it }
 
@@ -266,12 +282,14 @@ internal class FfmpegPlanner(
         keepsSdColor =
           !drawsOnColor && !negotiated.drawsAuthoredFill && composition.effectsThatRequireSdr().isEmpty(),
         tailFormatSources = tailFormatSources,
+        untaggedSources = untaggedSources,
         readsLivePlanes = readsLivePlanes,
         liveForm = liveForm,
         liveFallback = liveFallback,
         copyVideoPackets = negotiated.copyPrefix?.count,
         loopedReads = loopedReads,
         stills = stills,
+        previewAt = previewAt,
       ).build()
     }
     val fragments = effects.map { it.effect.fragment }

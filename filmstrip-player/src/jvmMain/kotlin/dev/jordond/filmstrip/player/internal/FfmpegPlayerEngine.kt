@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.diagnostics.report
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -13,19 +14,21 @@ import dev.jordond.filmstrip.player.PlayerFeatures
 import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionRequest
+import dev.jordond.filmstrip.transform.internal.KeyAsk
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 internal class FfmpegPlayerEngine(
   parent: CoroutineScope,
   private val planner: FfmpegPreviewPlanner,
   config: PlayerConfig,
-  private val scrubDebounce: suspend (Duration) -> Unit = { delay(it) },
+  private val audio: AudioOutput?,
+  private val beforeNearestLanding: suspend () -> Unit = {},
 ) : PlannedPlayerEngine<PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner) {
   private var position: Duration = Duration.ZERO
   private var presented: PreviewFrame? = null
@@ -33,10 +36,23 @@ internal class FfmpegPlayerEngine(
   internal val presentedAt: Duration? get() = presented?.position
   private var firstFrameEmitted = false
   private var redrawOwed = false
+  private var shuttling = false
 
   private val seekStarts = mutableListOf<Job>()
 
   private val wanted = MutableStateFlow(false)
+
+  private val engineAudio: EngineAudio? =
+    audio?.let { output ->
+      EngineAudio(output) { message ->
+        planner.components.report("filmstrip.ffmpeg", JAVA_SOUND_NO_LINE, mapOf("message" to message))
+      }
+    }
+
+  @Volatile
+  private var monitors = false
+
+  private var warming: Job? = null
 
   private val ends =
     FfmpegRangeEnd(
@@ -62,6 +78,7 @@ internal class FfmpegPlayerEngine(
       show = ::show,
       fail = ::fail,
       failProcess = ::failProcess,
+      audio = engineAudio,
     )
 
   /**
@@ -74,8 +91,16 @@ internal class FfmpegPlayerEngine(
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.ffmpeg")
 
-  override val features: PlayerFeatures =
-    PlayerFeatures(setOf(PlayerFeature.FrameReadback, PlayerFeature.FrameStepping))
+  override val features: PlayerFeatures
+    get() =
+      PlayerFeatures(
+        buildSet {
+          add(PlayerFeature.FrameReadback)
+          add(PlayerFeature.FrameStepping)
+          add(PlayerFeature.Shuttle)
+          if (monitors) add(PlayerFeature.AudioMonitoring)
+        },
+      )
 
   /**
    * Null. There is no desktop player object: the frames arrive on a pipe and a surface draws them
@@ -115,15 +140,53 @@ internal class FfmpegPlayerEngine(
     seekStarts.removeAll { it.isCompleted }
     seekStarts +=
       scope.launch {
-        if (accuracy == SeekAccuracy.Nearest) scrubDebounce(SCRUB_DEBOUNCE)
-        this@FfmpegPlayerEngine.position = target
-        startPump(target, onComplete)
+        val landing =
+          when (accuracy) {
+            SeekAccuracy.Nearest -> nearestLanding(target)
+            else -> target
+          }
+        this@FfmpegPlayerEngine.position = landing
+        startPump(landing, onComplete)
       }
+  }
+
+  private suspend fun nearestLanding(target: Duration): Duration {
+    beforeNearestLanding()
+    val resolved = plan?.resolved ?: return target
+    return resolved.nearestSeekLanding(target) { source, ask -> planner.syncNeighbours(source, ask) }.time
+  }
+
+  override fun presentFrame(
+    position: Duration,
+    onPresented: (landed: Duration) -> Unit,
+  ) {
+    val at = snap(position)
+    seekStarts.removeAll { it.isCompleted }
+    seekStarts +=
+      scope.launch {
+        when (val rendered = frames.renderSlot(at)) {
+          is SlotRender.Shown -> {
+            if (!shuttling) return@launch
+            show(rendered.frame)
+            onPresented(rendered.frame.position)
+          }
+          is SlotRender.Failed -> {
+            if (shuttling) fail(rendered.error)
+          }
+        }
+      }
+  }
+
+  override fun onShuttleChanged(shuttling: Boolean) {
+    this.shuttling = shuttling
+    if (!shuttling) return
+    wanted.value = false
+    pump.stop()
   }
 
   override fun onPlay() {
     wanted.value = true
-    if (!pump.isRunning && plan != null) startPump(replayFrom(), null)
+    if (plan != null && (!pump.isRunning || (monitors && !pump.isAudible))) startPump(replayFrom(), null)
   }
 
   override fun onPause() {
@@ -135,6 +198,7 @@ internal class FfmpegPlayerEngine(
     ends.dropLanding()
     wanted.value = false
     pump.stop()
+    engineAudio?.close()
     presented = null
   }
 
@@ -193,12 +257,13 @@ internal class FfmpegPlayerEngine(
   }
 
   /**
-   * Does nothing.
+   * Sets the level the sound device plays a preview at, from 0 for silence to 1 for the mix as the export writes it.
    *
-   * The pump renders video and opens no audio device, which is why
-   * [PlayerFeature.AudioMonitoring] is not among [features].
+   * It applies to the audio read from here on, and does nothing on a machine with no sound device.
    */
-  override fun setVolume(volume: Float): Unit = Unit
+  override fun setVolume(volume: Float) {
+    engineAudio?.volume = volume.coerceIn(0f, 1f)
+  }
 
   override fun setLoopRange(range: TimeRange?) {
     ends.setLoopRange(range)
@@ -223,6 +288,7 @@ internal class FfmpegPlayerEngine(
     next: PreviewPlan,
     request: SetCompositionRequest,
   ): PlaybackError? {
+    monitors = audio != null && withContext(Dispatchers.IO) { audio.opens() } && planner.hasPreviewAudio()
     val parametersOnly = change == CompositionDiff.ParametersOnly && plan != null
     platformLoads++
     loaded = request.composition
@@ -246,9 +312,19 @@ internal class FfmpegPlayerEngine(
         else -> next.resolved.heldPosition(position, ends.loopRange, isPlayWanted)
       }
     ends.reset()
+    if (!parametersOnly) warmKeys(next, position)
     startPump(position, null)
     if (request.playWhenReady) play()
     return null
+  }
+
+  private fun warmKeys(
+    next: PreviewPlan,
+    at: Duration,
+  ) {
+    warming?.cancel()
+    val ask = next.resolved.keyWarmAsk(at, KEY_WARM_REACH) ?: return
+    warming = scope.launch { planner.readKeys(ask.source, ask.ask) }
   }
 
   private fun startPump(
@@ -256,7 +332,7 @@ internal class FfmpegPlayerEngine(
     onLanded: ((Duration) -> Unit)?,
   ) {
     ends.hold(onLanded)
-    pump.start(from)
+    pump.start(from, audible = wanted.value && monitors)
   }
 
   private fun show(frame: PreviewFrame) {
@@ -309,9 +385,5 @@ internal class FfmpegPlayerEngine(
   override fun fail(error: PlaybackError) {
     setStatus(PlaybackStatus.Error(error))
     emitEvent(PlaybackEvent.Failed(error))
-  }
-
-  private companion object {
-    val SCRUB_DEBOUNCE = 120.milliseconds
   }
 }

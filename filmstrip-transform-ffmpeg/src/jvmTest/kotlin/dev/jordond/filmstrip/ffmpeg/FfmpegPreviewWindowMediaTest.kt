@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewArguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewLanding
+import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewAt
 import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.OVERLAY_SIZE
 import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.geometry.Corner
@@ -29,6 +30,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import java.awt.Color
 import java.io.File
 import kotlin.test.Test
@@ -66,16 +68,11 @@ class FfmpegPreviewWindowMediaTest {
           withClue(name) { assertBranchAgreesWithIndex(edit) }
         }
       withClue("no graph was windowed, so the agreement went unchecked") {
-        windowed.keys shouldBe setOf("a clip opening the composition")
+        windowed.keys shouldBe setOf("a clip opening the composition", "the second of two clips")
       }
     }
 
   private suspend fun assertBranchAgreesWithIndex(edit: Composition): Boolean {
-    val (toolchain, invocation) =
-      engine.runs
-        .lowered(edit, ExportSpec(), null)
-        .graph
-        .shouldNotBeNull()
     val resolved = resolved(edit)
     val rate = resolved.output.frameRate
     val span =
@@ -85,6 +82,10 @@ class FfmpegPreviewWindowMediaTest {
         .single { it.effects.isNotEmpty() }
         .span
     val at = span.start + INTO_SPAN
+    val (toolchain, invocation) =
+      withContext(PreviewAt(at)) { engine.runs.lowered(edit, ExportSpec(), null) }
+        .graph
+        .shouldNotBeNull()
     val arguments =
       invocation.previewArguments(
         toolchain,
@@ -94,7 +95,7 @@ class FfmpegPreviewWindowMediaTest {
         at,
       )
 
-    if (invocation.seekBase == null) {
+    if (invocation.seeks.isEmpty()) {
       arguments shouldNotContain "-ss"
       arguments shouldNotContain "-itsoffset"
       return false

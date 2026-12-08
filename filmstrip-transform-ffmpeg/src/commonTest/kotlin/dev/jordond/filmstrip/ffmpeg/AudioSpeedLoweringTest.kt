@@ -34,7 +34,8 @@ class AudioSpeedLoweringTest : AudioLoweringCase() {
 
       lowered.graph shouldContain
         "[t0c0]atrim=start=${formatSeconds(0.0)}:end=${formatSeconds(3.0)},asetpts=expr=PTS-STARTPTS,$STEREO_FORMAT," +
-        "apad=pad_dur=$filler,atempo=tempo=$speed,apad=whole_len=$samples,atrim=end_sample=$samples," +
+        "asetnsamples=n=1024:p=0,apad=pad_dur=$filler,atempo=tempo=$speed,apad=whole_len=$samples," +
+        "atrim=end_sample=$samples," +
         "asetpts=expr=PTS-STARTPTS[a0c0]"
     }
   }

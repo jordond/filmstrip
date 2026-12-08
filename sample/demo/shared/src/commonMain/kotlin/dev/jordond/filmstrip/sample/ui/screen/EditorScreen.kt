@@ -28,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -39,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -339,6 +342,14 @@ private fun Transport(
 
     Spacer(Modifier.weight(1f))
 
+    if (state.preview.canMonitor) {
+      Slider(
+        value = state.preview.monitorVolume,
+        onValueChange = state.preview::changeMonitorVolume,
+        modifier = Modifier.width(MONITOR_VOLUME_WIDTH.dp).semantics { contentDescription = "Monitor volume" },
+      )
+    }
+
     IconKey(
       icon = SampleIcons.Loop,
       contentDescription = "Loop",
@@ -394,3 +405,5 @@ private val PANEL_MIN = 150.dp
 private val PANEL_MAX = 260.dp
 private const val DECK_WIDTH = 104
 private const val PLAY_KEY_WIDTH = 52
+
+private const val MONITOR_VOLUME_WIDTH = 96

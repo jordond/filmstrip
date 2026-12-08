@@ -56,14 +56,14 @@ for how filmstrip finds them. Some features depend on how ffmpeg was built:
 
 `features` on a player says what this backend can do on this device.
 
-| Feature               | Android              | Apple | Browser                            | JVM |
-| --------------------- | -------------------- | ----- | ---------------------------------- | --- |
-| `FrameReadback`       | ✓                    | ✓     | Needs WebGL2                       | ✓   |
-| `FrameStepping`       | ✓                    | ✓     | Needs WebGL2                       | ✓   |
-| `LiveParameterRedraw` | ✓                    | ✓     | Needs WebGL2                       | ✗   |
-| `AudioMonitoring`     | ✓                    | ✓     | Needs Web Audio and `AudioDecoder` | ✗   |
-| `HdrPreview`          | When the display can | ✗     | ✗                                  | ✗   |
-| `Shuttle`             | ✓                    | ✓     | Needs WebGL2                       | ✗   |
+| Feature               | Android              | Apple | Browser                            | JVM                       |
+| --------------------- | -------------------- | ----- | ---------------------------------- | ------------------------- |
+| `FrameReadback`       | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
+| `FrameStepping`       | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
+| `LiveParameterRedraw` | ✓                    | ✓     | Needs WebGL2                       | ✗                         |
+| `AudioMonitoring`     | ✓                    | ✓     | Needs Web Audio and `AudioDecoder` | When a sound device opens |
+| `HdrPreview`          | When the display can | ✗     | ✗                                  | ✗                         |
+| `Shuttle`             | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
 
 See [Player](/guides/player/#features) for what each one means.
 

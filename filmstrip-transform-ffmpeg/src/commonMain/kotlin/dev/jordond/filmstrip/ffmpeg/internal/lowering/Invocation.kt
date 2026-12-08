@@ -28,6 +28,7 @@ internal class InputSpec(
   val loopFrameRate: FrameRate? = null,
   val repeat: StillRepeat = StillRepeat.Demuxer,
   val rebased: Boolean = false,
+  val rebasedFrom: Duration = Duration.ZERO,
   val decoderThreads: Int? = null,
   val videoDecoder: String? = null,
 )
@@ -58,6 +59,14 @@ internal sealed interface InputSource {
   ) : InputSource
 }
 
+internal class InputSeek(
+  val input: Int,
+  val base: Duration,
+  val speed: SpeedSteps? = null,
+  val clipStart: Duration = Duration.ZERO,
+  val keepsEarlierFrames: Boolean = speed != null && speed.constantFactor != 1.0,
+)
+
 internal class Invocation(
   val inputs: List<InputSpec>,
   val filterGraph: String,
@@ -69,9 +78,7 @@ internal class Invocation(
   val copy: Boolean = false,
   val hdrTransfer: HdrTransfer? = null,
   val previewColor: List<FilterNode> = emptyList(),
-  val seekBase: Duration? = null,
-  val seekSpeed: SpeedSteps? = null,
-  val seekKeepsEarlierFrames: Boolean = seekSpeed != null && seekSpeed.constantFactor != 1.0,
+  val seeks: List<InputSeek> = emptyList(),
   val videoSlots: Long? = null,
   val copyVideoPackets: Int? = null,
   val copyAudioTrack: Int? = null,

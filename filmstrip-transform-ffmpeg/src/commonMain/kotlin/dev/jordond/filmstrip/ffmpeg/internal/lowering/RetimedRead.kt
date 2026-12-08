@@ -22,7 +22,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
 
-internal fun ResolvedClip.readAt(frameRate: FrameRate): List<FilterNode> {
+internal fun ResolvedClip.readAt(
+  frameRate: FrameRate,
+  opening: String = WINDOW_CLOCK,
+): List<FilterNode> {
   val window = readWindow(frameRate)
   val trim =
     FilterNode(
@@ -31,7 +34,7 @@ internal fun ResolvedClip.readAt(frameRate: FrameRate): List<FilterNode> {
       "end" to formatSeconds(window.end.seconds()),
     )
   if (!retimes(frameRate)) return listOf(trim, RESTART_PTS)
-  return listOf(trim) + retimedNodes(start, speed, frameRate, sourceRateOr(frameRate), spanLead(frameRate))
+  return listOf(trim) + retimedNodes(start, speed, frameRate, sourceRateOr(frameRate), spanLead(frameRate), opening)
 }
 
 internal class ReadWindow(
@@ -58,6 +61,7 @@ internal fun retimedNodes(
   frameRate: FrameRate,
   sourceRate: Double,
   spanLead: Duration,
+  opening: String = WINDOW_CLOCK,
 ): List<FilterNode> {
   val lead = spanLead.seconds() * frameRate.toDouble() * TICKS_PER_SLOT
   val nearest = { factor: Double ->
@@ -67,11 +71,11 @@ internal fun retimedNodes(
   val factor = speed.constantFactor
   val clock =
     if (factor != null) {
-      "trunc(($read)/$factor)+(${(nearest(factor) + lead).roundToLong()})-round($WINDOW_CLOCK/TB)"
+      "trunc(($read)/$factor)+(${(nearest(factor) + lead).roundToLong()})-round($opening/TB)"
     } else {
       val half = formatSeconds(0.5 / sourceRate)
       val shift = (TICKS_PER_SLOT / 2.0 + lead).roundToLong()
-      "st(0,$read-$half/TB);trunc(${steppedClock(speed.steps, frameRate)})+($shift)-round($WINDOW_CLOCK/TB)"
+      "st(0,$read-$half/TB);trunc(${steppedClock(speed.steps, frameRate)})+($shift)-round($opening/TB)"
     }
   val endShift = (nearest(speed.steps.last().factor) + lead).roundToLong()
   return buildList {

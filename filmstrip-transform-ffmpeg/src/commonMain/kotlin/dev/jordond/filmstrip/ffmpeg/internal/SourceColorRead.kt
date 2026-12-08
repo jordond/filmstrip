@@ -12,6 +12,7 @@ internal sealed interface SourceColorRead {
   class Read(
     val sdColors: Map<MediaSource, SdColor>,
     val bt709Sources: Set<MediaSource>,
+    val untaggedSources: Set<MediaSource>,
     val tailFormatSources: Set<MediaSource>,
   ) : SourceColorRead
 
@@ -46,6 +47,7 @@ internal suspend fun FfmpegRuntime.sourceColorsOf(
   return SourceColorRead.Read(
     sdColors = reads.mapNotNull { (source, read) -> read.sdColor?.let { source to it } }.toMap(),
     bt709Sources = reads.filterValues { it.isTaggedBt709 }.keys,
+    untaggedSources = reads.filterValues { it.isUntagged }.keys,
     tailFormatSources = reads.filterValues { it.decodesToTailFormat }.keys,
   )
 }

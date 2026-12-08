@@ -4,25 +4,23 @@ import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import java.io.IOException
 import java.io.OutputStream
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
-import java.net.SocketTimeoutException
+import java.nio.ByteBuffer
+import java.nio.channels.Channels
+import java.nio.channels.SocketChannel
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal actual fun bindLiveFeeds(requests: List<LiveFeedRequest>): LiveBinding {
-  val listeners = mutableListOf<ServerSocket>()
-  try {
-    repeat(requests.size) { listeners += ServerSocket(ANY_PORT, ONE_CONNECTION, LOOPBACK) }
-  } catch (refused: IOException) {
-    listeners.forEach { runCatching { it.close() } }
-    return LiveBinding.Refused(refused.toString())
-  } catch (refused: SecurityException) {
-    listeners.forEach { runCatching { it.close() } }
-    return LiveBinding.Refused(refused.toString())
+  val channels = mutableListOf<PrivateChannel>()
+  repeat(requests.size) {
+    val channel = PrivateChannel.bind()
+    if (channel == null) {
+      channels.forEach { it.close() }
+      return LiveBinding.Refused(CHANNEL_REFUSED)
+    }
+    channels += channel
   }
   return LiveBinding.Bound(
-    JvmLiveFeeds(requests.mapIndexed { index, request -> JvmLiveFeed(request, listeners[index]) }),
+    JvmLiveFeeds(requests.mapIndexed { index, request -> JvmLiveFeed(request, channels[index]) }),
   )
 }
 
@@ -47,9 +45,9 @@ private class JvmLiveFeeds(
 
 private class JvmLiveFeed(
   val request: LiveFeedRequest,
-  private val listener: ServerSocket,
+  private val channel: PrivateChannel,
 ) {
-  val url = "tcp://$LOOPBACK_NAME:${listener.localPort}"
+  val url = channel.url
 
   @Volatile
   var failure: String? = null
@@ -59,16 +57,16 @@ private class JvmLiveFeed(
   private var stopping = false
 
   @Volatile
-  private var connection: Socket? = null
+  private var connection: SocketChannel? = null
 
   private val thread =
-    Thread(::run, "filmstrip-ffmpeg-live-${listener.localPort}").apply { isDaemon = true }
+    Thread(::run, "filmstrip-ffmpeg-live-${channel.directory.fileName}").apply { isDaemon = true }
 
   fun start() = thread.start()
 
   fun stop() {
     stopping = true
-    runCatching { listener.close() }
+    runCatching { channel.close() }
     runCatching { connection?.close() }
   }
 
@@ -78,16 +76,17 @@ private class JvmLiveFeed(
 
   private fun run() {
     try {
-      val socket = listener.accept()
+      val socket = channel.accept(null)
       connection = socket
-      listener.close()
-      if (!stopping) writePlanes(request, socket.getOutputStream(), { stopping }, { readerGone(socket) })
+      if (socket != null && !stopping) {
+        writePlanes(request, Channels.newOutputStream(socket), { stopping }, { readerGone(socket) })
+      }
     } catch (failed: IOException) {
       if (!stopping) failure = failed.toString()
     } catch (failed: Throwable) {
       failure = failed.failureDetail()
     } finally {
-      runCatching { listener.close() }
+      runCatching { channel.close() }
       runCatching { connection?.close() }
     }
   }
@@ -118,21 +117,15 @@ internal fun writePlanes(
   }
 }
 
-internal fun readerGone(socket: Socket): Boolean =
+internal fun readerGone(socket: SocketChannel): Boolean =
   try {
-    socket.soTimeout = READER_PROBE_MILLIS
-    socket.getInputStream().read() == END_OF_STREAM
-  } catch (_: SocketTimeoutException) {
-    false
+    socket.configureBlocking(false)
+    socket.read(ByteBuffer.allocate(1)) == END_OF_STREAM
   } catch (_: IOException) {
     true
   }
 
-private val LOOPBACK: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
-private const val LOOPBACK_NAME = "127.0.0.1"
-private const val ANY_PORT = 0
-private const val ONE_CONNECTION = 1
+private const val CHANNEL_REFUSED = "A private socket could not be bound"
 private const val NEUTRAL_CHROMA: Byte = -128
 private const val LIVE_STOP_GRACE_MILLIS = 1_000L
-private const val READER_PROBE_MILLIS = 100
 private const val END_OF_STREAM = -1

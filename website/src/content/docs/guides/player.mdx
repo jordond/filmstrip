@@ -107,14 +107,14 @@ applied. It's preview only and never reaches an export.
 `features` says what this backend can do on this device. Check it before you show a control, so you don't show one
 that does nothing.
 
-| Feature               | Android              | Apple | Browser                            | JVM |
-| --------------------- | -------------------- | ----- | ---------------------------------- | --- |
-| `FrameReadback`       | ✓                    | ✓     | Needs WebGL2                       | ✓   |
-| `FrameStepping`       | ✓                    | ✓     | Needs WebGL2                       | ✓   |
-| `LiveParameterRedraw` | ✓                    | ✓     | Needs WebGL2                       | ✗   |
-| `AudioMonitoring`     | ✓                    | ✓     | Needs Web Audio and `AudioDecoder` | ✗   |
-| `HdrPreview`          | When the display can | ✗     | ✗                                  | ✗   |
-| `Shuttle`             | ✓                    | ✓     | Needs WebGL2                       | ✗   |
+| Feature               | Android              | Apple | Browser                            | JVM                       |
+| --------------------- | -------------------- | ----- | ---------------------------------- | ------------------------- |
+| `FrameReadback`       | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
+| `FrameStepping`       | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
+| `LiveParameterRedraw` | ✓                    | ✓     | Needs WebGL2                       | ✗                         |
+| `AudioMonitoring`     | ✓                    | ✓     | Needs Web Audio and `AudioDecoder` | When a sound device opens |
+| `HdrPreview`          | When the display can | ✗     | ✗                                  | ✗                         |
+| `Shuttle`             | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
 
 `readback` hands you a rendered preview frame, after effects and before encoding. A read at any time inside a frame
 hands you that frame, the one a paused playhead rounding to the same time shows.
@@ -142,10 +142,8 @@ the same ones the export's plan lists.
 - On Android the first seek of a scrub stops a playing player's picture and sound where it lands until `endScrub`, which
   is media3's scrubbing mode. `playWhenReady` and `isPlaying` stay true throughout, and playback carries on from there
   once the scrub ends.
-- The ffmpeg preview waits for a scrub to settle instead of landing on a nearby frame.
 - On ffmpeg a changed effect parameter restarts the preview, so it reports no `LiveParameterRedraw`.
 - On Android a shuttle lands every frame exactly, so reverse and 4K run at fewer frames a second than on Apple.
-- The ffmpeg preview has no shuttle. `beginShuttle` and `endShuttle` do nothing there.
 - A preview doesn't encode, so it won't show compression artifacts. Late frames are dropped, so playback can be less
   smooth than the export.
 </Aside>

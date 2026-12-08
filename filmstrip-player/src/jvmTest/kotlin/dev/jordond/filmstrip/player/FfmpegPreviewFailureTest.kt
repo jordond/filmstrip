@@ -100,7 +100,7 @@ class FfmpegPreviewFailureTest {
               failure = exit.failure,
             )
           }
-        val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+        val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
 
         withEngine(engine) { recorder ->
           engine.awaitComposition(jvmFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -117,7 +117,7 @@ class FfmpegPreviewFailureTest {
   fun `a process that fails before its first frame fails while paused`() =
     contractTest { scope ->
       val planner = ScriptedPlanner { ScriptedStream(it, frames = 0, status = FAILED, stderr = STDERR) }
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
 
       withEngine(engine) { recorder ->
         engine.awaitComposition(jvmFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -174,7 +174,7 @@ class FfmpegPreviewFailureTest {
     contractTest { scope ->
       val gate = StreamGate()
       val planner = failingOnce(gate, frames = FRAMES)
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
 
       withEngine(engine) { recorder ->
         try {
@@ -201,7 +201,7 @@ class FfmpegPreviewFailureTest {
     contractTest { scope ->
       val gate = StreamGate()
       val planner = failingOnce(gate, frames = 0)
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
 
       withEngine(engine) { recorder ->
         try {
@@ -242,7 +242,7 @@ class FfmpegPreviewFailureTest {
           addPlayerEngineFactory { config, components ->
             val planner =
               ScriptedPlanner(components) { ScriptedStream(it, frames = FRAMES, status = FAILED, stderr = STDERR) }
-            FfmpegPlayerEngine(parent = scope, planner = planner, config = config)
+            FfmpegPlayerEngine(parent = scope, planner = planner, config = config, audio = null)
           }
         }
       val player = filmstrip.preview(jvmFixtureComposition())
@@ -267,7 +267,7 @@ class FfmpegPreviewFailureTest {
     planner: ScriptedPlanner,
     body: suspend (FfmpegPlayerEngine, ContractRecorder) -> Unit,
   ) {
-    val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+    val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
     withEngine(engine) { recorder ->
       engine.awaitComposition(jvmFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the first frame to land") { recorder.playhead != null }

@@ -40,7 +40,10 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
         "round($WINDOW_CLOCK/TB),fps=fps=30:start_time=0"
       graph.indexOf("start_time=0") shouldBeLessThan graph.indexOf("eq=")
       graph shouldContain "trim=end_frame=$slots,"
-      invocation.seekSpeed?.constantFactor shouldBe speed
+      invocation.seeks
+        .single()
+        .speed
+        ?.constantFactor shouldBe speed
     }
   }
 
@@ -61,7 +64,7 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
 
     graph.filterGraph shouldContain "trim=start=${formatSeconds(0.0)}:end=${formatSeconds(0.03 + 1.0 / 30)}," +
       "settb=expr=1/30000,setpts=expr=trunc((PTS-${formatSeconds(0.01)}/TB+$tie/TB)/1.0)+(0)-round($WINDOW_CLOCK/TB)"
-    graph.seekKeepsEarlierFrames shouldBe true
+    graph.seeks.single().keepsEarlierFrames shouldBe true
   }
 
   @Test
@@ -70,7 +73,7 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
     val invocation = invocationFor(Fill.Black, clipStart = frame, clipEnd = frame + 10.milliseconds)
 
     invocation.filterGraph shouldNotContain "settb"
-    invocation.seekKeepsEarlierFrames shouldBe false
+    invocation.seeks.single().keepsEarlierFrames shouldBe false
   }
 
   @Test
@@ -135,7 +138,7 @@ class GraphRetimeLoweringTest : GraphLoweringCase() {
 
     graph.filterGraph shouldContain
       "settb=expr=1/30000,setpts=expr=trunc((PTS-${formatSeconds(0.0)}/TB+$tie/TB)/1.0)+(-125)-"
-    graph.seekKeepsEarlierFrames shouldBe true
+    graph.seeks.single().keepsEarlierFrames shouldBe true
   }
 
   @Test

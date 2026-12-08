@@ -2,6 +2,8 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
+import dev.jordond.filmstrip.ffmpeg.internal.preview.JAVA_SOUND_LINE_RATE
+import dev.jordond.filmstrip.ffmpeg.internal.preview.PREVIEW_AUDIO_CHANNELS
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
@@ -31,6 +33,7 @@ internal fun Invocation.previewArguments(
   at: Duration,
   frames: PreviewFrames = previewFrames(at),
   pixels: PreviewPixels = PreviewPixels.Rgba,
+  audioSink: String? = null,
 ): List<String> =
   buildList {
     add(toolchain.ffmpeg)
@@ -45,7 +48,7 @@ internal fun Invocation.previewArguments(
     }
 
     addAll(previewInputArguments(resolvedInputs, at))
-    addAll(previewMapArguments(resolvedSidecars, previewSeek(at)))
+    addAll(previewMapArguments(resolvedSidecars, previewSeek(at), audioSink))
 
     frames.rendered?.let { rendered ->
       add("-frames:v")
@@ -61,15 +64,19 @@ private fun Invocation.previewInputArguments(
 ): List<String> =
   buildList {
     val opening = previewSeek(at)
-    val sourceOpening = seekSpeed?.sourceOffsetAt(opening) ?: opening
-    val seek = seekBase?.plus(sourceOpening)?.positiveSeconds()
-    val branchOffset = opening.positiveSeconds()
+    val seeking = seeks.associateBy { it.input }
     inputs.forEachIndexed { index, input ->
-      if (index == 0 && seek != null) {
-        if (!copy && seekKeepsEarlierFrames) add("-noaccurate_seek")
-        add("-ss")
-        add(formatSeconds(seek))
+      val seek = seeking[index]
+      val sourceOpening = seek?.let { windowSourceOpening(it, opening) } ?: Duration.ZERO
+      if (seek != null) {
+        val position = seek.base.plus(sourceOpening).positiveSeconds()
+        if (position != null) {
+          if (!copy && seek.keepsEarlierFrames) add("-noaccurate_seek")
+          add("-ss")
+          add(formatSeconds(position))
+        }
       }
+      val branchOffset = (opening - input.rebasedFrom).positiveSeconds()
       if (branchOffset != null && input.rebased) {
         add("-itsoffset")
         add(formatSeconds(branchOffset))
@@ -83,9 +90,8 @@ private fun Invocation.previewInputArguments(
       addAll(input.orientationArguments())
       addAll(input.decoderArguments())
       addAll(input.liveArguments())
-      val windowed = index == 0 && seekBase != null
       val length =
-        input.durationSeconds?.let { if (windowed) it - sourceOpening.toDouble(DurationUnit.SECONDS) else it }
+        input.durationSeconds?.let { if (seek != null) it - sourceOpening.toDouble(DurationUnit.SECONDS) else it }
       length?.let {
         add("-t")
         add(formatSeconds(it))
@@ -95,9 +101,18 @@ private fun Invocation.previewInputArguments(
     }
   }
 
+private fun windowSourceOpening(
+  seek: InputSeek,
+  opening: Duration,
+): Duration {
+  val into = (opening - seek.clipStart).coerceAtLeast(Duration.ZERO)
+  return seek.speed?.sourceOffsetAt(into) ?: into
+}
+
 private fun Invocation.previewMapArguments(
   resolvedSidecars: List<String>,
   windowOpensAt: Duration,
+  audioSink: String?,
 ): List<String> =
   buildList {
     if (copy) {
@@ -119,9 +134,16 @@ private fun Invocation.previewMapArguments(
       audioLabel?.let {
         add("-map")
         add("[$it]")
-        add("-f")
-        add("null")
-        add("-")
+        if (audioSink == null) {
+          add("-f")
+          add("null")
+          add("-")
+        } else {
+          addAll(
+            listOf("-f", "s16le", "-ar", JAVA_SOUND_LINE_RATE.toString(), "-ac", PREVIEW_AUDIO_CHANNELS.toString()),
+          )
+          add(audioSink)
+        }
       }
 
       add("-map")

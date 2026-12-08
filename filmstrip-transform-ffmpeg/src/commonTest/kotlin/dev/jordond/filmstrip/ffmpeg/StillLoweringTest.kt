@@ -170,7 +170,7 @@ class StillLoweringTest {
   fun `a lone still is never a seek window`() {
     val invocation = invocationOf(lowered(lone()))
 
-    invocation.seekBase.shouldBeNull()
+    invocation.seeks.shouldBeEmpty()
     val preview =
       invocation.previewArguments(TOOLCHAIN, FfmpegConfig(), listOf("/scratch/still.png"), emptyList(), 1.seconds)
     preview shouldNotContain "-ss"

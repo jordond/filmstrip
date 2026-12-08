@@ -45,6 +45,16 @@ internal suspend fun PreviewStream.failedExit(): FilmstripError? =
       it != 0
     }?.let { exitError(it) }
 
+internal sealed interface SlotRender {
+  class Shown(
+    val frame: PreviewFrame,
+  ) : SlotRender
+
+  class Failed(
+    val error: PlaybackError,
+  ) : SlotRender
+}
+
 @OptIn(FilmstripImplementation::class)
 internal class FfmpegFrameReadback(
   private val scope: CoroutineScope,
@@ -72,19 +82,36 @@ internal class FfmpegFrameReadback(
       return ReadbackResult.Success(standing.toReadbackFrame(current))
     }
 
+    return when (val shown = renderSlot(current, edit, at)) {
+      is SlotRender.Shown -> ReadbackResult.Success(shown.frame.toReadbackFrame(current))
+      is SlotRender.Failed -> ReadbackResult.Failure(shown.error)
+    }
+  }
+
+  suspend fun renderSlot(at: Duration): SlotRender {
+    val current = plan() ?: return SlotRender.Failed(PlaybackError.SourceUnreadable(NOTHING_LOADED))
+    val edit = composition() ?: return SlotRender.Failed(PlaybackError.SourceUnreadable(NOTHING_LOADED))
+    return renderSlot(current, edit, snap(at))
+  }
+
+  private suspend fun renderSlot(
+    current: PreviewPlan,
+    edit: Composition,
+    at: Duration,
+  ): SlotRender {
     val stream =
       when (val opened = planner.open(current, edit, at)) {
-        is PreviewStreamResult.Refused -> return ReadbackResult.Failure(opened.error.toPlaybackError())
+        is PreviewStreamResult.Refused -> return SlotRender.Failed(opened.error.toPlaybackError())
         is PreviewStreamResult.Opened -> opened.stream
       }
 
     try {
       val frame =
         stream.frameAt(at, current.frameRate)
-          ?: return ReadbackResult.Failure(
+          ?: return SlotRender.Failed(
             stream.failedExit()?.toPlaybackError() ?: PlaybackError.Underlying(NO_CODE, noFrame(at)),
           )
-      return ReadbackResult.Success(frame.toReadbackFrame(current))
+      return SlotRender.Shown(frame)
     } finally {
       stream.close()
     }

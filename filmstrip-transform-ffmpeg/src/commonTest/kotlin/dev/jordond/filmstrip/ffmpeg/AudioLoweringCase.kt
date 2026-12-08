@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.AudioLowering
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.AudioWindow
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FilterGraphBuilder
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSpec
 import dev.jordond.filmstrip.geometry.Fill
@@ -46,12 +47,16 @@ abstract class AudioLoweringCase {
     duration: Duration,
     channels: Int = 2,
     mixEffects: List<FilterNode> = emptyList(),
+    window: AudioWindow = AudioWindow.NONE,
   ): Lowered {
     val graph = FilterGraphBuilder()
     val inputs = mutableListOf<InputSpec>()
     val format = AudioFormat(sampleRate = 48_000, channelCount = channels)
     val output =
-      AudioLowering(composition(tracks.toList(), duration, format, mixEffects), graph, inputs) { track, clip ->
+      AudioLowering(composition(tracks.toList(), duration, format, mixEffects), graph, inputs, window) {
+        track,
+        clip,
+        ->
         "t${track}c$clip"
       }.build()
     return Lowered(output, graph.build(output), inputs)

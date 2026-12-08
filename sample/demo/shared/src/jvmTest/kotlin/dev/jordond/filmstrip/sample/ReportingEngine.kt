@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.player.EngineListener
 import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.PlayerEngineId
+import dev.jordond.filmstrip.player.PlayerFeature
 import dev.jordond.filmstrip.player.PlayerFeatures
 import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.PreviewInfo
@@ -26,10 +27,14 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(InternalFilmstripApi::class)
 internal class ReportingEngine(
   private val outputSize: Size,
+  private val monitors: Boolean = false,
 ) : PlayerEngine {
   override val id: PlayerEngineId = PlayerEngineId("reporting")
 
-  override val features: PlayerFeatures = PlayerFeatures(emptySet())
+  override val features: PlayerFeatures =
+    PlayerFeatures(if (monitors) setOf(PlayerFeature.AudioMonitoring) else emptySet())
+
+  val volumes: MutableList<Float> = mutableListOf()
 
   override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
@@ -73,7 +78,9 @@ internal class ReportingEngine(
 
   override fun endShuttle(): Unit = Unit
 
-  override fun setVolume(volume: Float): Unit = Unit
+  override fun setVolume(volume: Float) {
+    volumes += volume
+  }
 
   override fun setLoopRange(range: TimeRange?): Unit = Unit
 

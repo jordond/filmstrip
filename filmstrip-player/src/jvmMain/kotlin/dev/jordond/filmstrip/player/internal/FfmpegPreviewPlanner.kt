@@ -8,14 +8,19 @@ import dev.jordond.filmstrip.capability.PreviewFidelity
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
+import dev.jordond.filmstrip.ffmpeg.internal.preview.hasPreviewAudio
 import dev.jordond.filmstrip.ffmpeg.internal.preview.openPreview
 import dev.jordond.filmstrip.ffmpeg.internal.preview.openPreviewCodes
+import dev.jordond.filmstrip.ffmpeg.internal.preview.syncNeighbours
 import dev.jordond.filmstrip.ffmpeg.registeredFfmpegEngine
 import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewInfo
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
+import dev.jordond.filmstrip.transform.internal.KeyAsk
+import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlin.time.Duration
@@ -68,6 +73,26 @@ internal open class FfmpegPreviewPlanner(
   ): PreviewStreamResult =
     engine?.openPreview(composition, plan.spec, plan.layoutSize, at, plan.resolved.hdr)
       ?: PreviewStreamResult.Refused(MISSING_FFMPEG)
+
+  open suspend fun openWithAudio(
+    plan: PreviewPlan,
+    composition: Composition,
+    at: Duration,
+  ): PreviewStreamResult =
+    engine?.openPreview(composition, plan.spec, plan.layoutSize, at, plan.resolved.hdr, audio = true)
+      ?: PreviewStreamResult.Refused(MISSING_FFMPEG)
+
+  open suspend fun hasPreviewAudio(): Boolean = engine?.hasPreviewAudio() == true
+
+  open suspend fun syncNeighbours(
+    source: MediaSource,
+    ask: KeyAsk,
+  ): SyncNeighbours? = readKeys(source, ask)
+
+  open suspend fun readKeys(
+    source: MediaSource,
+    ask: KeyAsk,
+  ): SyncNeighbours? = engine?.syncNeighbours(source, ask)
 
   open suspend fun openCodes(
     plan: PreviewPlan,

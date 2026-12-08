@@ -28,7 +28,6 @@ import io.kotest.matchers.ranges.shouldBeIn
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
@@ -40,7 +39,7 @@ class FfmpegLoopWrapTest {
   fun `a wrap in flight when the loop range changes lands on the new range`() =
     contractTest { scope ->
       val planner = GatedPlanner()
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
 
       withEngine(engine) { recorder ->
         engine.awaitComposition(jvmVideoComposition(CLIP_LENGTH)).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -87,7 +86,7 @@ class FfmpegLoopWrapTest {
   fun `no wrap fires while a seek past the range is in flight`() =
     contractTest { scope ->
       val planner = GatedPlanner()
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
 
       withEngine(engine) { recorder ->
         engine.awaitComposition(jvmVideoComposition(CLIP_LENGTH)).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -134,7 +133,13 @@ class FfmpegLoopWrapTest {
       val planner = GatedPlanner()
       val scrub = HeldScrubDebounce()
       val engine =
-        FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), scrubDebounce = scrub::await)
+        FfmpegPlayerEngine(
+          parent = scope,
+          planner = planner,
+          config = PlayerConfig(),
+          audio = null,
+          beforeNearestLanding = scrub::await,
+        )
 
       withEngine(engine) { recorder ->
         engine
@@ -244,8 +249,8 @@ private class HeldScrubDebounce {
 
   fun holdNext(): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { hold = it }
 
-  suspend fun await(debounce: Duration) {
-    val gate = hold ?: return delay(debounce)
+  suspend fun await() {
+    val gate = hold ?: return
     hold = null
     held = true
     gate.await()

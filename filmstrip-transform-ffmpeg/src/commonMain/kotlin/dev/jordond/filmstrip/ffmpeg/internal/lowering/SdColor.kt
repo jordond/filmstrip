@@ -63,10 +63,33 @@ internal class LaidColor(
     laid.singleOrNull().takeIf { keepsSdColor && negotiated.hdr != ResolvedHdr.ToneMap }
   }
 
+  val tagsUntagged: Boolean by lazy {
+    val clips =
+      negotiated.tracks
+        .firstOrNull()
+        ?.clips
+        .orEmpty()
+    clips.size > 1 && clips.any { clip -> clip.effects.any { it.effect.fragment.writesBt709Matrix() } }
+  }
+
+  val convertsLaid: Boolean by lazy { kept == null && laid.any { it != null } }
+
   val writesBt709: Boolean by lazy {
-    negotiated.hdr == ResolvedHdr.ToneMap || (kept == null && laid.any { it != null })
+    negotiated.hdr == ResolvedHdr.ToneMap || convertsLaid || tagsUntagged
   }
 }
+
+internal fun FilterFragment.writesBt709Matrix(): Boolean =
+  (
+    chain + post +
+      branches.flatMap {
+        it.nodes
+      } + live?.branches.orEmpty().flatMap { it.nodes }
+  ).any { it.writesBt709() }
+
+private fun FilterNode.writesBt709(): Boolean =
+  (name == "scale" && arguments.any { it.key == "out_color_matrix" && it.value == BT709_TAG }) ||
+    fork.any { it.writesBt709() }
 
 internal val ResolvedComposition.drawsAuthoredFill: Boolean
   get() = showsFill && (fill as? Fill.Solid)?.color?.argb?.isChromatic == true

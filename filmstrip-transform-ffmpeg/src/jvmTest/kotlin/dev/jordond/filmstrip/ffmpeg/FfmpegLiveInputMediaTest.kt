@@ -121,7 +121,7 @@ class FfmpegLiveInputMediaTest {
 
       val reason = synchronized(events) { events.last { it.name == DiagnosticEvent.PREVIEW } }.detail[Detail.REASON]
       reason.shouldNotBeNull() shouldContain REFUSAL
-      synchronized(events) { events.last() }.detail[Detail.COMMAND].shouldNotBeNull() shouldNotContain "tcp://"
+      synchronized(events) { events.last() }.detail[Detail.COMMAND].shouldNotBeNull() shouldNotContain "unix:"
     }
 
   @Test
@@ -131,7 +131,7 @@ class FfmpegLiveInputMediaTest {
 
       val event = synchronized(events) { events.last { it.name == DiagnosticEvent.PREVIEW } }
       event.detail[Detail.REASON].shouldBeNull()
-      event.detail[Detail.COMMAND].shouldNotBeNull() shouldContain "tcp://127.0.0.1:"
+      event.detail[Detail.COMMAND].shouldNotBeNull() shouldContain "unix:"
     }
 
   @Test

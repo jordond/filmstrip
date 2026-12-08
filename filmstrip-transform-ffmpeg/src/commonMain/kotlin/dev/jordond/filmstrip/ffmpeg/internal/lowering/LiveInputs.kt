@@ -8,7 +8,7 @@ import kotlin.math.floor
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-internal const val LIVE_PROTOCOL: String = "tcp"
+internal const val LIVE_PROTOCOL: String = "unix"
 
 internal const val LIVE_PIXEL_FORMAT: String = "yuv420p"
 

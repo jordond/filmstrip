@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.ffmpeg.internal.failure.ffmpegExitFailure
+import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewAudioStream
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStream
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.media.FrameRate
@@ -14,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.channels.SendChannel
@@ -24,8 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
-import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 internal class FfmpegPump(
@@ -38,6 +40,7 @@ internal class FfmpegPump(
   private val show: (PreviewFrame) -> Unit,
   private val fail: (PlaybackError) -> Unit,
   private val failProcess: (PlaybackError) -> Unit,
+  private val audio: EngineAudio? = null,
 ) {
   private var job: Job? = null
   private val retired = mutableListOf<Job>()
@@ -46,12 +49,20 @@ internal class FfmpegPump(
 
   private val parked = MutableStateFlow(NONE_PARKED)
 
+  private var carriesAudio = false
+
   val isRunning: Boolean get() = job?.isActive == true
 
-  fun start(from: Duration) {
+  val isAudible: Boolean get() = isRunning && carriesAudio
+
+  fun start(
+    from: Duration,
+    audible: Boolean = false,
+  ) {
     stop()
     val token = ++generation
-    job = scope.launch { run(token, from) }
+    carriesAudio = audible && audio != null
+    job = scope.launch { run(token, from, carriesAudio) }
   }
 
   fun stop() {
@@ -64,6 +75,7 @@ internal class FfmpegPump(
     job = null
     stream?.close()
     stream = null
+    audio?.flush(generation)
   }
 
   suspend fun awaitRetired() {
@@ -102,11 +114,15 @@ internal class FfmpegPump(
   private suspend fun run(
     token: Int,
     from: Duration,
+    audible: Boolean,
   ) {
     val current = plan() ?: return
     val edit = composition() ?: return
 
-    val opened = planner.open(current, edit, from)
+    val sink = if (audible) audio?.sink() else null
+    if (token != generation) return
+    val opened =
+      if (sink != null) planner.openWithAudio(current, edit, from) else planner.open(current, edit, from)
     if (token != generation) {
       (opened as? PreviewStreamResult.Opened)?.stream?.close()
       return
@@ -130,13 +146,35 @@ internal class FfmpegPump(
     try {
       coroutineScope {
         val reader = launch { read(open, current.frameRate, frames) }
+        val feed = open.audio
+        val mono = MonotonicPumpClock()
+        val buffered = AtomicLong()
+        val line =
+          if (sink != null && feed != null) {
+            LineClock(sink, mono, TimeSource.Monotonic, buffered::get) { audio?.stalled() }
+          } else {
+            null
+          }
+        val carried =
+          if (line != null && feed != null && sink != null) {
+            sink.flush(token)
+            val gate = LineGate(sink, line, wanted, buffered)
+            launch {
+              launch { wanted.collect { gate.settle() } }
+              carry(token, feed, sink, line, gate, buffered)
+              awaitCancellation()
+            }
+          } else {
+            null
+          }
         val exit =
           async {
             reader.join()
             open.exitStatus()
           }
-        present(token, from, current, open, exit, frames)
+        present(token, from, current, open, exit, frames, line ?: mono)
         reader.cancel()
+        carried?.cancel()
         exit.cancel()
       }
     } finally {
@@ -169,10 +207,11 @@ internal class FfmpegPump(
     stream: PreviewStream,
     exit: Deferred<Int?>,
     frames: ReceiveChannel<PreviewFrame>,
+    clock: PumpClock,
   ) {
-    var anchor: TimeMark? = null
-    var anchorAt = Duration.ZERO
+    var rebase = false
     var landed = false
+    var shown = from
     var delivered = false
     val half = current.frameStep / 2
 
@@ -187,15 +226,15 @@ internal class FfmpegPump(
           return
         }
         landed = true
-        anchor = TimeSource.Monotonic.markNow()
-        anchorAt = frame.position
+        clock.begin(frame.position)
         show(frame)
+        shown = frame.position
         ends.settleLanding()
         continue
       }
 
       if (!wanted.value) {
-        anchor = null
+        rebase = true
         parked.value = token
         try {
           wanted.first { it }
@@ -206,17 +245,20 @@ internal class FfmpegPump(
       }
       if (ends.reachedEnd(frame.position, current)) return
 
-      val mark =
-        anchor ?: TimeSource.Monotonic.markNow().also {
-          anchor = it
-          anchorAt = frame.position
-        }
-      val due = frame.position - anchorAt
-      val elapsed = mark.elapsedNow()
-      if (due > elapsed) delay(due - elapsed)
+      if (rebase) {
+        clock.resume(shown, frame.position)
+        rebase = false
+      }
+      while (true) {
+        val wait = clock.untilDue(frame.position)
+        if (wait <= Duration.ZERO) break
+        delay(wait)
+        if (token != generation) return
+      }
       if (token != generation) return
 
       show(frame)
+      shown = frame.position
     }
 
     if (token != generation) return
@@ -235,6 +277,37 @@ internal class FfmpegPump(
     ends.ranOut(landed, current)
   }
 
+  private suspend fun carry(
+    token: Int,
+    feed: PreviewAudioStream,
+    sink: PreviewAudioSink,
+    line: LineClock,
+    gate: LineGate,
+    buffered: AtomicLong,
+  ) {
+    val chunk = ByteArray(AUDIO_CHUNK_BYTES)
+    val held = ByteArray(AUDIO_CHUNK_BYTES + SINK_FRAME_BYTES)
+    var heldLength = 0
+    try {
+      while (true) {
+        val read = feed.read(chunk)
+        if (read <= 0) break
+        chunk.copyInto(held, heldLength, 0, read)
+        heldLength += read
+        val usable = heldLength - heldLength % SINK_FRAME_BYTES
+        if (usable == 0) continue
+        audio?.scale(held, usable)
+        sink.write(token, held, usable)
+        buffered.addAndGet((usable / SINK_FRAME_BYTES).toLong())
+        held.copyInto(held, 0, usable, heldLength)
+        heldLength -= usable
+        gate.settle()
+      }
+    } finally {
+      line.handOver()
+    }
+  }
+
   private fun noFrameWritten(
     status: Int,
     errors: String,
@@ -248,6 +321,8 @@ internal class FfmpegPump(
     const val NO_FRAME_WRITTEN = "The filter graph wrote no frame for a slot the plan covers."
 
     const val LOOK_AHEAD = 8
+
+    const val AUDIO_CHUNK_BYTES = 8192
 
     const val NONE_PARKED = 0
   }

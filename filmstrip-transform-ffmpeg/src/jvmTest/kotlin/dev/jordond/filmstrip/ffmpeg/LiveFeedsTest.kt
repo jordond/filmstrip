@@ -7,23 +7,24 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.startTick
 import dev.jordond.filmstrip.ffmpeg.internal.process.LiveBinding
 import dev.jordond.filmstrip.ffmpeg.internal.process.LiveFeedRequest
 import dev.jordond.filmstrip.ffmpeg.internal.process.LiveFeeds
+import dev.jordond.filmstrip.ffmpeg.internal.process.PrivateChannel
 import dev.jordond.filmstrip.ffmpeg.internal.process.bindLiveFeeds
 import dev.jordond.filmstrip.ffmpeg.internal.process.readerGone
 import dev.jordond.filmstrip.ffmpeg.internal.process.writePlanes
-import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.IOException
-import java.io.InputStream
 import java.io.OutputStream
-import java.net.ConnectException
-import java.net.Socket
-import java.net.SocketException
-import java.net.SocketTimeoutException
-import java.net.URI
+import java.net.StandardProtocolFamily
+import java.net.UnixDomainSocketAddress
+import java.nio.channels.Channels
+import java.nio.channels.SocketChannel
+import java.nio.file.Files
+import java.nio.file.Paths
+import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -48,7 +49,7 @@ class LiveFeedsTest {
     Thread.sleep(SETTLE.inWholeMilliseconds)
 
     connect(url).use { socket ->
-      val read = socket.getInputStream().readNBytes(FRAME_BYTES * 2)
+      val read = Channels.newInputStream(socket).readNBytes(FRAME_BYTES * 2)
       read[0] shouldBe START.toByte()
       read[WIDTH * HEIGHT] shouldBe NEUTRAL
       read[FRAME_BYTES - 1] shouldBe NEUTRAL
@@ -82,7 +83,7 @@ class LiveFeedsTest {
 
     awaitNoFeedThreads(url)
     feeds.failure().shouldBeNull()
-    assertFailsWith<ConnectException> { connect(url).close() }
+    assertFailsWith<IOException> { connect(url).close() }
   }
 
   @Test
@@ -94,7 +95,7 @@ class LiveFeedsTest {
 
     awaitNoFeedThreads(url)
     feeds.failure().shouldBeNull()
-    assertFailsWith<ConnectException> { connect(url).close() }
+    assertFailsWith<IOException> { connect(url).close() }
   }
 
   @Test
@@ -103,7 +104,7 @@ class LiveFeedsTest {
 
     feeds.close()
 
-    assertFailsWith<ConnectException> { connect(url).close() }
+    assertFailsWith<IOException> { connect(url).close() }
   }
 
   @Test
@@ -111,7 +112,7 @@ class LiveFeedsTest {
     val (feeds, url) = bound(sourceOf { ByteArray(WIDTH * HEIGHT) }, START)
     feeds.start()
 
-    connect(url).use { it.getInputStream().readNBytes(FRAME_BYTES) }
+    connect(url).use { Channels.newInputStream(it).readNBytes(FRAME_BYTES) }
 
     awaitNoFeedThreads(url)
     feeds.failure().shouldBeNull()
@@ -128,7 +129,7 @@ class LiveFeedsTest {
     feeds.start()
 
     connect(url).use { socket ->
-      socket.getInputStream().readAllBytes().size shouldBe FRAME_BYTES
+      Channels.newInputStream(socket).readAllBytes().size shouldBe FRAME_BYTES
     }
 
     awaitNoFeedThreads(url)
@@ -140,7 +141,7 @@ class LiveFeedsTest {
     val (feeds, url) = bound(sourceOf { ByteArray(1) }, START)
     feeds.start()
 
-    connect(url).use { it.getInputStream().readAllBytes().size shouldBe 0 }
+    connect(url).use { Channels.newInputStream(it).readAllBytes().size shouldBe 0 }
 
     awaitNoFeedThreads(url)
     feeds.failure().shouldNotBeNull() shouldContain "holds 1 bytes"
@@ -151,24 +152,10 @@ class LiveFeedsTest {
     val (feeds, url) = bound(sourceOf { throw OutOfMemoryError("no room for a plane") }, START)
     feeds.start()
 
-    connect(url).use { it.getInputStream().readAllBytes().size shouldBe 0 }
+    connect(url).use { Channels.newInputStream(it).readAllBytes().size shouldBe 0 }
 
     awaitNoFeedThreads(url)
     feeds.failure().shouldNotBeNull() shouldContain "no room for a plane"
-  }
-
-  @Test
-  fun `a reader resetting its socket is a normal end`() {
-    val (feeds, url) = bound(sourceOf { ByteArray(WIDTH * HEIGHT) }, START)
-    feeds.start()
-
-    connect(url).use { socket ->
-      socket.setSoLinger(true, 0)
-      socket.getInputStream().readNBytes(FRAME_BYTES)
-    }
-
-    awaitNoFeedThreads(url)
-    feeds.failure().shouldBeNull()
   }
 
   @Test
@@ -205,26 +192,46 @@ class LiveFeedsTest {
   }
 
   @Test
-  fun `a read running out of time means the reader is still there`() {
-    val socket = FakeSocket { throw SocketTimeoutException("Read timed out") }
-
-    readerGone(socket) shouldBe false
-    socket.timeout shouldBeGreaterThan 0
+  fun `a silent reader means it is still there`() {
+    pair { server, _ -> readerGone(server) shouldBe false }
   }
 
   @Test
-  fun `the end of the stream means the reader has gone`() {
-    readerGone(FakeSocket { -1 }) shouldBe true
-  }
-
-  @Test
-  fun `a reset means the reader has gone`() {
-    readerGone(FakeSocket { throw SocketException("Connection reset") }) shouldBe true
+  fun `a closed reader means it has gone`() {
+    pair { server, client ->
+      client.close()
+      readerGone(server) shouldBe true
+    }
   }
 
   @Test
   fun `a byte from the reader means it is still there`() {
-    readerGone(FakeSocket { 0 }) shouldBe false
+    pair { server, client ->
+      client.write(java.nio.ByteBuffer.wrap(byteArrayOf(1)))
+      Thread.sleep(SETTLE.inWholeMilliseconds)
+      readerGone(server) shouldBe false
+    }
+  }
+
+  @Test
+  fun `a feed is a unix socket in a directory only its owner can enter`() {
+    val (_, url) = bound(sourceOf { ByteArray(WIDTH * HEIGHT) }, START)
+
+    url.startsWith("unix:") shouldBe true
+    val directory = Paths.get(url.removePrefix("unix:")).parent
+    Files.getPosixFilePermissions(directory) shouldBe PosixFilePermissions.fromString("rwx------")
+  }
+
+  @Test
+  fun `a second connection cannot supply the stream once the first is accepted`() {
+    val source = sourceOf { tick -> ByteArray(WIDTH * HEIGHT) { tick.toByte() } }
+    val (feeds, url) = bound(source, START)
+    feeds.start()
+
+    connect(url).use { first ->
+      Channels.newInputStream(first).readNBytes(FRAME_BYTES)
+      assertFailsWith<IOException> { connect(url).close() }
+    }
   }
 
   @Test
@@ -261,19 +268,16 @@ class LiveFeedsTest {
       override fun write(byte: Int) = throw IOException(message)
     }
 
-  private class FakeSocket(
-    private val read: () -> Int,
-  ) : Socket() {
-    var timeout = 0
-
-    override fun setSoTimeout(timeout: Int) {
-      this.timeout = timeout
+  private fun pair(block: (SocketChannel, SocketChannel) -> Unit) {
+    val channel = PrivateChannel.bind().shouldNotBeNull()
+    val client = connect(channel.url)
+    val server = channel.accept(BOUND.inWholeMilliseconds).shouldNotBeNull()
+    try {
+      block(server, client)
+    } finally {
+      runCatching { client.close() }
+      runCatching { server.close() }
     }
-
-    override fun getInputStream(): InputStream =
-      object : InputStream() {
-        override fun read(): Int = this@FakeSocket.read()
-      }
   }
 
   private fun sourceOf(plane: (Int) -> ByteArray) = InputSource.Live(inputOf(plane), Duration.ZERO)
@@ -291,10 +295,18 @@ class LiveFeedsTest {
     return feeds to feeds.urlOf(source)
   }
 
-  private fun connect(url: String): Socket = URI(url).let { Socket(it.host, it.port) }
+  private fun connect(url: String): SocketChannel =
+    SocketChannel.open(StandardProtocolFamily.UNIX).also {
+      try {
+        it.connect(UnixDomainSocketAddress.of(url.removePrefix("unix:")))
+      } catch (failed: IOException) {
+        it.close()
+        throw failed
+      }
+    }
 
   private fun awaitNoFeedThreads(url: String) {
-    val name = "filmstrip-ffmpeg-live-${URI(url).port}"
+    val name = "filmstrip-ffmpeg-live-${Paths.get(url.removePrefix("unix:")).parent.fileName}"
     val deadline = TimeSource.Monotonic.markNow() + BOUND
     while (Thread.getAllStackTraces().keys.any { it.name == name } && deadline.hasNotPassedNow()) {
       Thread.sleep(SETTLE.inWholeMilliseconds)

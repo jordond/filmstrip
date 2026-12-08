@@ -16,6 +16,7 @@ internal class DissolveLane(
   private val frame: Size,
   private val pixelFormat: String,
   private val light: LightMix?,
+  private val windowSlot: Long = 0L,
 ) {
   private val format = FilterNode("format", "pix_fmts" to pixelFormat)
 
@@ -23,6 +24,7 @@ internal class DissolveLane(
     val label: String,
     val frames: Long,
     val window: ResolvedTransition,
+    val opensAt: Long,
   )
 
   private val heads = mutableListOf<Head>()
@@ -34,13 +36,18 @@ internal class DissolveLane(
     index: Int,
     clip: ResolvedClip,
     slots: Long,
+    skipped: Long = 0L,
   ): String? {
     val window = clip.transitionIn?.takeIf { it.partner is TransitionPartner.Clip && !it.slots.isEmpty() }
     if (window == null) return whole
 
-    val frames = minOf(window.slots.last - window.slots.first + 1, slots)
+    val remaining = window.slots.last - window.slots.first + 1 - skipped
+    if (remaining <= 0) return whole
+
+    val frames = minOf(remaining, slots)
+    val opensAt = window.slots.first + skipped - windowSlot
     if (frames >= slots) {
-      heads += Head(whole, frames, window)
+      heads += Head(whole, frames, window, opensAt)
       return null
     }
     val head = "v${index}head"
@@ -48,7 +55,7 @@ internal class DissolveLane(
     graph.split(whole, listOf("v${index}h", "v${index}b"))
     graph.chain(listOf("v${index}h"), listOf(FilterNode("trim", "end_frame" to "$frames"), RESTART_PTS), head)
     graph.chain(listOf("v${index}b"), listOf(FilterNode("trim", "start_frame" to "$frames"), RESTART_PTS), body)
-    heads += Head(head, frames, window)
+    heads += Head(head, frames, window, opensAt)
     return body
   }
 
@@ -56,7 +63,7 @@ internal class DissolveLane(
     var consumed = 0L
     val runs =
       heads.map { head ->
-        FrameRun(Math.toIntExact(consumed), "N+${head.window.slots.first - consumed}").also { consumed += head.frames }
+        FrameRun(Math.toIntExact(consumed), "N+${head.opensAt - consumed}").also { consumed += head.frames }
       }
     val joined = if (heads.size > 1) listOf(joinNode(), FilterNode("copy")) else emptyList()
     val stamp =

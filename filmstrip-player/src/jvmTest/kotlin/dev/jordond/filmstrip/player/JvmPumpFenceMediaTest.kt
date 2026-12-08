@@ -50,8 +50,9 @@ class JvmPumpFenceMediaTest {
         subject.engine.seekTo(PROBE_POSITIONS.last(), SeekAccuracy.Nearest)
         awaitStep("both pumps to park") { subject.engine.awaitQuiet() }
 
-        recorder.seekCompletions.drop(before).map { it.position } shouldBe PROBE_POSITIONS
-        recorder.playhead shouldBe PROBE_POSITIONS.last()
+        val landing = outputSlotTime(KEY_SLOT, FIXTURE_RATE)
+        recorder.seekCompletions.drop(before).map { it.position } shouldBe listOf(PROBE_POSITIONS.first(), landing)
+        recorder.playhead shouldBe landing
       }
     }
 
@@ -88,5 +89,6 @@ class JvmPumpFenceMediaTest {
 
   private companion object {
     val LOOP_START = 1_000.milliseconds
+    const val KEY_SLOT = 30L
   }
 }

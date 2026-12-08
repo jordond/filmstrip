@@ -17,6 +17,7 @@ internal fun FilterGraphBuilder.auxPads(
   inputs: MutableList<InputSpec>,
   auxInputs: List<AuxInput>,
   label: String,
+  rebasedFrom: Duration? = Duration.ZERO,
 ): List<String> =
   auxInputs.mapIndexed { index, aux ->
     val input = inputs.size
@@ -30,7 +31,8 @@ internal fun FilterGraphBuilder.auxPads(
           },
         loopFrameRate = aux.timeline?.frameRate,
         repeat = aux.repeat,
-        rebased = true,
+        rebased = rebasedFrom != null,
+        rebasedFrom = rebasedFrom ?: Duration.ZERO,
       )
     "${label}a$index".also { chain(listOf("$input:v"), aux.chain + RESTART_PTS, it) }
   }

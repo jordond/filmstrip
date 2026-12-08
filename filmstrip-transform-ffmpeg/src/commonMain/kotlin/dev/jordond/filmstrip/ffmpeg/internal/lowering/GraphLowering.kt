@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.LiveInput
 import dev.jordond.filmstrip.effect.Sidecar
+import dev.jordond.filmstrip.effect.WINDOW_CLOCK
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.DEFAULT_BYTES_ROOT
@@ -35,12 +36,14 @@ internal class GraphLowering(
   private val sdColors: Map<MediaSource, SdColor> = emptyMap(),
   private val keepsSdColor: Boolean = true,
   private val tailFormatSources: Set<MediaSource> = emptySet(),
+  private val untaggedSources: Set<MediaSource> = emptySet(),
   private val readsLivePlanes: Boolean = false,
   private val liveForm: Invocation? = null,
   private val liveFallback: String? = null,
   private val copyVideoPackets: Int? = null,
   private val loopedReads: Map<Int, LoopedSource> = emptyMap(),
   private val stills: Map<StillAsk, ReadStill> = emptyMap(),
+  private val previewAt: Duration = Duration.ZERO,
 ) {
   private val tracks = negotiated.tracks
   private val output = negotiated.output
@@ -61,6 +64,13 @@ internal class GraphLowering(
     (tracks.flatMap { track -> track.clips.flatMap { it.effects } } + negotiated.compositionEffects)
       .any { it.effect.fragment.laysBranches }
 
+  private val renderedHeldTail: LongRange =
+    if (negotiated.audio == AudioSpec.AudioOnly) LongRange.EMPTY else negotiated.heldTail
+
+  private val windowOpening: Duration by lazy { windowSeek(true, frameRate, renderedHeldTail, previewAt) }
+
+  private val primaryWindow: PrimaryWindow? by lazy { negotiated.primaryWindow(frameRate, windowOpening, ::slotsOf) }
+
   private val clipBranches =
     ClipBranches(
       negotiated,
@@ -71,7 +81,7 @@ internal class GraphLowering(
       if (runsLook) LOOK_DECODER_THREADS else null,
       stills,
       pixelFormat,
-    )
+    ) { trackIndex, clipIndex -> trackIndex == 0 && primaryWindow?.dropped(clipIndex) == true }
 
   private val layers =
     LayerLowering(
@@ -115,7 +125,7 @@ internal class GraphLowering(
   }
 
   private fun plainTail(): Boolean =
-    negotiated.hdr != ResolvedHdr.ToneMap && negotiated.hdrTransfer == null && !deferFill && !laidColor.writesBt709
+    negotiated.hdr != ResolvedHdr.ToneMap && negotiated.hdrTransfer == null && !deferFill && !laidColor.convertsLaid
 
   fun build(): Invocation {
     if (negotiated.path ==
@@ -131,7 +141,9 @@ internal class GraphLowering(
       if (output.audioFormat == null) {
         null
       } else {
-        AudioLowering(negotiated, graph, inputs) { track, clip -> clipBranches.pad(track, clip, audio = true) }.build()
+        AudioLowering(negotiated, graph, inputs, audioWindow()) { track, clip ->
+          clipBranches.pad(track, clip, audio = true)
+        }.build()
       }
 
     return Invocation(
@@ -144,25 +156,64 @@ internal class GraphLowering(
       duration = duration,
       hdrTransfer = negotiated.hdrTransfer,
       previewColor = laidColor.kept?.toBt709Nodes(output.size).orEmpty(),
-      seekBase = seekBase,
-      seekSpeed = windowedClip?.speed,
-      seekKeepsEarlierFrames = windowedClip?.retimes(frameRate) ?: false,
+      seeks = seeks(),
       videoSlots = videoLabel?.let { negotiated.videoSlots },
-      heldTail = if (videoLabel == null) LongRange.EMPTY else negotiated.heldTail,
+      heldTail = renderedHeldTail,
       sidecars = sidecars.distinct(),
       liveForm = liveForm,
       liveFallback = liveFallback,
     )
   }
 
+  private fun seeks(): List<InputSeek> {
+    primaryWindow?.let { window ->
+      return window.windowedIndices.map { index ->
+        val clip = tracks.first().clips[index]
+        InputSeek(
+          clipBranches.inputOf(0, index),
+          clip.start,
+          clip.speed,
+          window.clipStart(index),
+          clip.retimes(frameRate),
+        )
+      }
+    }
+    val clip = windowedClip ?: return emptyList()
+    return listOfNotNull(seekBase?.let { InputSeek(0, it, clip.speed, Duration.ZERO, clip.retimes(frameRate)) })
+  }
+
+  private fun audioWindow(): AudioWindow {
+    if (previewAt <= Duration.ZERO) return AudioWindow.NONE
+    val start = windowLanding(true, frameRate, previewAt)
+    val opened = windowOpening
+    val window = primaryWindow
+    if (window != null) {
+      val primary = tracks.first().clips
+      val openings =
+        window.windowedIndices
+          .filter { primary[it].hasAudio }
+          .associate { index ->
+            val into = opened - window.clipStart(index)
+            primary[index] to ClipOpening(into, primary[index].speed.sourceOffsetAt(into))
+          }
+      val dropped = primary.filterIndexed { index, _ -> window.dropped(index) }
+      return AudioWindow(start, openings, dropped)
+    }
+    val clip = windowedClip?.takeIf { it.hasAudio } ?: return AudioWindow(start)
+    return AudioWindow(start, mapOf(clip to ClipOpening(opened, clip.speed.sourceOffsetAt(opened))))
+  }
+
   private fun buildVideo(): String {
     val primary = tracks.first()
-    val dissolve = DissolveLane(graph, frameRate, output.size, pixelFormat, lightMix())
+    val window = primaryWindow
+    val dissolve = DissolveLane(graph, frameRate, output.size, pixelFormat, lightMix(), window?.slot ?: 0L)
     val segments =
       primary.clips.mapIndexedNotNull { index, clip ->
-        slotsOf(clip).takeIf { it > 0 }?.let { slots ->
-          val whole = buildClip(clip, index, clipBranches.pad(0, index, audio = false), slots)
-          dissolve.splitHead(whole, index, clip, slots)
+        if (window?.dropped(index) == true) return@mapIndexedNotNull null
+        val skipped = window?.skipped(index) ?: 0L
+        (slotsOf(clip) - skipped).takeIf { it > 0 }?.let { slots ->
+          val whole = buildClip(clip, index, clipBranches.pad(0, index, audio = false), slots, window = window)
+          dissolve.splitHead(whole, index, clip, slots, skipped)
         }
       }
     check(segments.isNotEmpty()) { "The primary covers no output slot, which the planner refuses before it lowers." }
@@ -246,12 +297,16 @@ internal class GraphLowering(
 
   private fun mixColourEdges(read: String): String {
     val edges =
-      tracks.first().clips.filter { slotsOf(it) > 0 }.flatMap { clip ->
-        listOfNotNull(
-          clip.transitionIn?.let { it to MixSide.Later },
-          clip.transitionOut?.let { it to MixSide.Earlier },
-        ).filter { (edge, _) -> !edge.slots.isEmpty() && edge.partner is TransitionPartner.Colour }
-      }
+      tracks
+        .first()
+        .clips
+        .filter { slotsOf(it) > 0 }
+        .flatMap { clip ->
+          listOfNotNull(
+            clip.transitionIn?.let { it to MixSide.Later },
+            clip.transitionOut?.let { it to MixSide.Earlier },
+          ).filter { (edge, _) -> !edge.slots.isEmpty() && edge.partner is TransitionPartner.Colour }
+        }
     if (edges.isEmpty()) return read
 
     var current = "vmixin".also { graph.chain(listOf(read), listOf(mixFormat), it) }
@@ -296,7 +351,7 @@ internal class GraphLowering(
       if (fragment.laysBranches) {
         graph.branches(current, fragment, label, Duration.ZERO, liveChain)
       } else if (crop != null) {
-        graph.cropped(current, fragment, crop, label, grid, format, ::auxPads)
+        graph.cropped(current, fragment, crop, label, grid, format) { aux, name -> auxPads(aux, name) }
       } else if (merge == null) {
         graph.chain(listOf(current), (fragment.chain + fragment.post).ifEmpty { listOf(NULL_VIDEO) }, label)
       } else {
@@ -321,13 +376,32 @@ internal class GraphLowering(
     branch: String,
     slots: Long,
     trackIndex: Int = 0,
+    window: PrimaryWindow? = null,
   ): String {
     val layer = tracks[trackIndex].layer
     val name = if (layer == null) "v$index" else "l${trackIndex}v$index"
     var pad = branch
     var merged = 0
-    val clockOrigin = clip.readClockOrigin(frameRate)
-    val pending = clip.readAt(frameRate).toMutableList()
+    val windowed = window?.windowed(index) == true
+    val clockOrigin =
+      when {
+        window == null -> clip.readClockOrigin(frameRate)
+        windowed -> Duration.ZERO
+        else -> clip.readClockOrigin(frameRate) - window.time
+      }
+    val rebasedFrom: Duration? =
+      when {
+        window == null -> Duration.ZERO
+        windowed -> window.clipStart(index)
+        else -> null
+      }
+    val opening =
+      when {
+        window == null || (windowed && window.clipStart(index) == Duration.ZERO) -> WINDOW_CLOCK
+        windowed -> "($WINDOW_CLOCK-${formatSeconds(window.clipStart(index).seconds())})"
+        else -> "0"
+      }
+    val pending = clip.readAt(frameRate, opening).toMutableList()
 
     val transfer = clip.info.video?.hdrTransfer
     if (negotiated.hdr == ResolvedHdr.ToneMap && transfer != null) {
@@ -358,7 +432,14 @@ internal class GraphLowering(
         pending.clear()
         pad =
           if (crop != null) {
-            graph.cropped(read, fragment, crop, label, grid, pixelFormat, ::auxPads)
+            graph.cropped(
+              read,
+              fragment,
+              crop,
+              label,
+              grid,
+              pixelFormat,
+            ) { aux, name -> auxPads(aux, name, rebasedFrom) }
           } else {
             grid = grid.after(fragment.branches.flatMap { it.nodes } + fragment.chain + fragment.post)
             label.also { graph.branches(read, fragment, it, clockOrigin, liveChain) }
@@ -392,7 +473,11 @@ internal class GraphLowering(
 
       val label = "${name}m$merged"
       val placed = merge.onFrame(pixelFormat, drawnOn)
-      graph.chain(listOf(prepared) + auxPads(fragment.auxInputs, label), listOf(placed) + fragment.post, label)
+      graph.chain(
+        listOf(prepared) + auxPads(fragment.auxInputs, label, rebasedFrom),
+        listOf(placed) + fragment.post,
+        label,
+      )
       pad = label
       merged++
     }
@@ -403,6 +488,8 @@ internal class GraphLowering(
       pending.clear()
       pad = graph.overBlack(read, "v$index", pixelFormat, grid)
     }
+
+    if (laidColor.tagsUntagged && clip.source in untaggedSources && clip.source !in sdColors) pending += bt709Tags()
 
     val rect = clip.drawnIn(output.size)
     if (layer != null) {
@@ -423,7 +510,8 @@ internal class GraphLowering(
   private fun auxPads(
     auxInputs: List<AuxInput>,
     label: String,
-  ): List<String> = graph.auxPads(inputs, auxInputs, label)
+    rebasedFrom: Duration? = Duration.ZERO,
+  ): List<String> = graph.auxPads(inputs, auxInputs, label, rebasedFrom)
 
   private val liveChain: ((LiveInput, Duration, String) -> Unit)? =
     { input: LiveInput, origin: Duration, output: String ->

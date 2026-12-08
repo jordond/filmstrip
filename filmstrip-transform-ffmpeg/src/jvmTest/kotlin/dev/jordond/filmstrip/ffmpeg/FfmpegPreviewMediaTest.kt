@@ -158,9 +158,21 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
     }
 
   @Test
-  fun `a composition an input seek cannot window opens at the head`() =
+  fun `a composition of two clips opens at the playhead`() =
     runTest(timeout = TIMEOUT) {
       val stream = open(twoClips(), PROBE_POSITION)
+      try {
+        stream.startPosition shouldBe PROBE_POSITION
+      } finally {
+        stream.close()
+      }
+    }
+
+  @Test
+  fun `a track that starts after a gap opens at the head`() =
+    runTest(timeout = TIMEOUT) {
+      val delayed = twoClips().let { it.withTracks(it.tracks.map { track -> track.withStart(GAP) }) }
+      val stream = open(delayed, GAP + PROBE_POSITION)
       try {
         stream.startPosition shouldBe Duration.ZERO
       } finally {
@@ -273,6 +285,7 @@ class FfmpegPreviewMediaTest : FfmpegPreviewCase() {
   }
 
   private companion object {
+    val GAP = 500.milliseconds
     val ROUNDS_DOWN_TRIM = 1_010.milliseconds
     val ROUNDS_UP_TRIM = 1_020.milliseconds
 

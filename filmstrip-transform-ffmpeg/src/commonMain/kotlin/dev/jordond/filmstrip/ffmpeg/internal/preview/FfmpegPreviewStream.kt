@@ -23,6 +23,7 @@ internal class FfmpegPreviewStream(
   private val frameBytes: Int,
   private val split: PreviewFrames = PreviewFrames(rendered = null, held = 0),
   private val feeds: LiveFeeds? = null,
+  override val audio: PreviewAudioFeed? = null,
 ) : PreviewStream {
   private var rendered = 0L
   private var held = 0L
@@ -61,6 +62,7 @@ internal class FfmpegPreviewStream(
 
   override fun close() {
     frames.close()
+    audio?.close()
     feeds?.close()
     scratch.delete()
   }

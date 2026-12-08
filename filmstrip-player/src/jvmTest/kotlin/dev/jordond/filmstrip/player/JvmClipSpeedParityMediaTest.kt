@@ -77,6 +77,7 @@ internal object JvmClipParity : ClipParityBackend {
       parent = scope,
       planner = FfmpegPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
+      audio = null,
     )
 
   override suspend fun movingSource(): MediaSource = movingSourceAt(FIXTURE_RATE)
