@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.picture.heif.UnturnedHeif
 import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
 import dev.jordond.filmstrip.picture.heif.heifWithExplicitCodestreamColor
+import dev.jordond.filmstrip.picture.pictureHasAlphaOf
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
 
 internal fun avifRouteOf(bytes: ByteArray): PictureRoute {
@@ -22,6 +23,14 @@ internal fun avifRouteOf(bytes: ByteArray): PictureRoute {
   val depth = parsed?.bitDepth?.takeIf { parsed.codec == CodecKind.Av1 && it > EVALUATED_DEPTH }
   if (depth == null || route !is PictureRoute.Decoded) return route
   return PictureRoute.Decoded(route.bytes, route.limits + eightBitDecode(depth))
+}
+
+internal fun deepAvifCoding(bytes: ByteArray): YcbcrCoding? {
+  if (heifCodedSizeRefusal(bytes) != null || pictureHasAlphaOf(bytes)) return null
+  val coding = pictureYcbcrCoding(bytes) ?: return null
+  val depth = coding.bitDepth ?: return null
+  val deep = coding.codec == CodecKind.Av1 && depth > EVALUATED_DEPTH
+  return coding.takeIf { deep && it.colorKnown && it.refusal == null }
 }
 
 private fun colorRoute(

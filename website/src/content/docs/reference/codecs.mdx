@@ -92,9 +92,9 @@ What stops a copy is on [Limits](/reference/limits/#stream-copy).
 | JPEG    | ✓           | ✓           | ✓           | ✓             |
 | WebP    | ✓           | ✓           | ✓           | ✓             |
 | GIF     | ✓           | ✓           | ✓           | ✓             |
-| HEIC    | From API 28 | ✓           | ✗           | ✓             |
+| HEIC    | From API 28 | ✓           | With HEVC   | ✓             |
 | AVIF    | From API 31 | ✓           | ✓           | ✓             |
-| JPEG XL | ✗           | ✓           | ✗           | With `libjxl` |
+| JPEG XL | ✗           | ✓           | From 155    | With `libjxl` |
 
 A picture a backend can't decode is refused by name.
 
@@ -102,7 +102,15 @@ A GIF, an animated WebP or an APNG plays its own frames on every backend, and an
 [Animated pictures](/guides/overlays/#animated-pictures).
 
 - Android can't decode a 10-bit AVIF on API 33 or a 12-bit HEIC, and decodes a 12-bit AVIF only on API 36.
-- Chrome reads an AVIF deeper than 8 bits as 8 bits, and the plan reports it as degraded.
+- Chrome reads an AVIF deeper than 8 bits at full precision where it decodes AVIF to planes. An AVIF with alpha deeper
+  than 8 bits, or a Chrome without that decoder, reads as 8 bits and the plan reports it as degraded.
+- Chrome decodes HEIC only where the machine has an HEVC decoder. An 8-bit HEIC is read at full precision, and a deeper
+  one comes back as 8-bit RGB converted by Chrome, which the plan reports as degraded. A machine with no HEVC decoder
+  refuses the picture by name.
+- Chrome reads a JPEG XL from Chrome 155. A JPEG XL deeper than 8 bits is read as 8 bits and
+  reported as degraded.
+- Chrome does not apply the `clap` crop of an AVIF when it hands out its planes, as measured on Chrome 158, so filmstrip
+  cuts the crop itself and every backend shows the same picture.
 - ffmpeg needs a build that decodes AVIF and HEIC.
 - Apple draws whatever the OS version can decode.
 

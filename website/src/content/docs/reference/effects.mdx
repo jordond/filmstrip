@@ -8,7 +8,7 @@ to use them.
 
 | Effect           | Android | Apple | Browser       | JVM |
 | ---------------- | ------- | ----- | ------------- | --- |
-| `rotate`         | ✓       | ✓     | Quarter turns | ✓   |
+| `rotate`         | ✓       | ✓     | ✓             | ✓   |
 | `flip`           | ✓       | ✓     | ✓             | ✓   |
 | `crop`           | ✓       | ✓     | ✓             | ✓   |
 | `scale`          | ✓       | ✓     | ✓             | ✓   |
@@ -46,8 +46,8 @@ as an `Adjustment`, and it doesn't stop a stream copy.
 
 ### rotate
 
-Android, Apple and ffmpeg turn a frame by any angle. The browser only turns by multiples of 90 and refuses any other
-angle.
+Every backend turns a frame by any angle and fills the corners with opaque black. A turned edge is hard on ffmpeg, the
+browser and Android, and Apple's Core Image softens it across about two pixels.
 
 ### kenBurns
 

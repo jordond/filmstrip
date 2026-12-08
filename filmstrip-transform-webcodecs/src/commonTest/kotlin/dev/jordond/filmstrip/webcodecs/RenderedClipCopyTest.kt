@@ -40,7 +40,8 @@ class RenderedClipCopyTest {
       turned.coverHalfH shouldBe clip.coverHalfH
       turned.hasBars shouldBe clip.hasBars
       turned.matrix shouldBeSameInstanceAs clip.matrix
-      turned.canvases shouldBeSameInstanceAs clip.canvases
+      turned.levels shouldBeSameInstanceAs clip.levels
+      turned.cornersTested shouldBe clip.cornersTested
       turned.overlayMatrix shouldBeSameInstanceAs clip.overlayMatrix
       turned.colorMatrix shouldBeSameInstanceAs clip.colorMatrix
       turned.compositionColorMatrix shouldBeSameInstanceAs clip.compositionColorMatrix

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.audio.AudioEffectResolution
 import dev.jordond.filmstrip.audio.AudioEffectResolver
@@ -35,10 +36,12 @@ import dev.jordond.filmstrip.effects.geometry.Flip
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
+import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.AspectRatio
+import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.FlipAxis
 import dev.jordond.filmstrip.geometry.NormalizedRect
@@ -216,12 +219,47 @@ class BrowserPlannerTest : BrowserPlannerCase() {
 
   @Test
   fun unsupportedEffectRefusesWithFallback() {
-    val composition = compositionOf(listOf(Clip(source("a"))), effects = listOf(Rotate(45)))
+    val composition =
+      compositionOf(
+        listOf(Clip(source("a"))),
+        effects = listOf(ImageOverlay(ImageSource.ofPath("/overlay.png"), Corner.TopEnd)),
+      )
     val verdict = lower(composition).verdict
     verdict.shouldBeInstanceOf<Verdict.Incapable>()
     verdict.reasons.any { it is FilmstripError.UnsupportedEffect } shouldBe true
     val fallback = verdict.withoutUnsupported.shouldNotBeNull()
     fallback.plan.effectOrder shouldBe emptyList()
+  }
+
+  @Test
+  fun anyRotateAngleIsExact() {
+    val turn = Rotate(30)
+    val verdict = lower(compositionOf(listOf(Clip(source("a"))), effects = listOf(turn))).verdict
+
+    verdict.shouldBeInstanceOf<Verdict.Capable>()
+    verdict.plan.parity shouldBe EffectParity.Exact
+    verdict.plan.output.size shouldBe frameAfter(turn, info().video.shouldNotBeNull().displaySize)
+  }
+
+  private val SMALL get() = mapOf(source("a") to info(width = 64, height = 36))
+
+  @Test
+  fun eightLevelsPlanAndANinthIsRefusedCountingACompositionTurn() {
+    val clipTurns = (1..LEVELS_PER_CLIP).map { Rotate(it) }
+    val composition = { turns: List<Rotate>, over: List<Rotate> ->
+      compositionOf(listOf(Clip(source("a"), effects = turns)), effects = over)
+    }
+
+    val fits = lower(composition(clipTurns, emptyList()), infos = SMALL).verdict
+    withClue("fits planned as $fits") { (fits is Verdict.Incapable) shouldBe false }
+    val refused =
+      lower(
+        composition(clipTurns, listOf(Rotate(10))),
+        infos = SMALL,
+      ).verdict.shouldBeInstanceOf<Verdict.Incapable>()
+    val reason = refused.reasons.filterIsInstance<FilmstripError.InvalidComposition>().single()
+    reason.problem shouldBe CompositionProblem.BackendLimit
+    ("builds 9 levels" in reason.message) shouldBe true
   }
 
   @Test
@@ -418,6 +456,7 @@ class BrowserPlannerTest : BrowserPlannerCase() {
   private companion object {
     val IDENTITY_MATRIX = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
     const val MATRIX_TOLERANCE = 1e-5f
+    const val LEVELS_PER_CLIP = 9
 
     val COLOR_IDS =
       listOf(

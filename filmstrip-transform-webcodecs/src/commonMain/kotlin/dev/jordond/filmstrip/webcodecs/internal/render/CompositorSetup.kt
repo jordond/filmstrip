@@ -67,7 +67,7 @@ internal fun compositorOf(
       opacity = gl.getUniformLocation(program, "uOpacity"),
       colorMatrix = gl.getUniformLocation(program, "uColorMatrix"),
       compositionColorMatrix = gl.getUniformLocation(program, "uCompositionColorMatrix"),
-      canvasUniforms = ClipCanvasUniforms.of(gl, program),
+      levelUniforms = ClipLevelUniforms.of(gl, program),
       blur = blur,
       hdr = hdr,
       hdrTransfer = hdrTransfer,

@@ -25,6 +25,9 @@ public object HeicSubsampledPictures {
         bitDepth = bitDepth,
       )
 
+    public fun thumbnail(): HeifThumbnail =
+      HeifThumbnail("hvc1", HeifStills.box("hvcC", configuration.hex()), codestream.hex(), SIZE)
+
     override fun toString(): String = name
   }
 

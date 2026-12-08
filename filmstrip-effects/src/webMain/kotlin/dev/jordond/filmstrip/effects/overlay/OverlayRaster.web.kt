@@ -20,7 +20,7 @@ import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.picture.pictureColor
 import dev.jordond.filmstrip.picture.pictureContainerOf
 import dev.jordond.filmstrip.picture.pictureCropOf
-import dev.jordond.filmstrip.picture.pictureOrientationOf
+import dev.jordond.filmstrip.picture.pictureFrameOf
 import dev.jordond.filmstrip.picture.pictureWithoutOrientationTag
 import dev.jordond.filmstrip.picture.png.PngExtent
 import dev.jordond.filmstrip.picture.png.pngExtent
@@ -171,7 +171,7 @@ private sealed interface FetchedBytes {
   ) : FetchedBytes
 }
 
-private suspend fun <T : Any> withinPatience(
+internal suspend fun <T : Any> withinPatience(
   patience: Duration,
   wait: suspend () -> T,
 ): T? = withContext(Dispatchers.Default) { withTimeoutOrNull(patience) { wait() } }
@@ -189,7 +189,7 @@ private suspend fun pictureOf(
   maxSide: Int,
 ): OverlayDecode {
   animatedAtlasOf(bytes, ceiling)?.let { return it }
-  val orientation = pictureOrientationOf(bytes)
+  val orientation = orientationLeftOf(bytes)
   val fit = textureFitOf(bytes, maxSide)
   val png = pictureContainerOf(bytes) == PictureContainer.Png
   val extent = if (png) pngExtent(bytes) else null
@@ -203,13 +203,19 @@ private suspend fun pictureOf(
     val (size, rgba) = orientation.laidOut(Size(samples.width, samples.height), samples.rgba)
     return OverlayDecode.Decoded(OverlayPicture(OverlaySource.Samples(rgba), size, pictureColor(bytes)))
   }
+  deepAvifPicture(bytes)?.let { return it }
+  heicPicture(bytes)?.let { return it }
+  jxlPicture(bytes)?.let { return it }
   val route =
     when (val route = avifRouteOf(bytes)) {
       is PictureRoute.Refused -> return OverlayDecode.Refused(route.message)
       is PictureRoute.Decoded -> route
       is PictureRoute.Evaluated -> return evaluatedPicture(bytes, route, orientation, fit)
     }
+  val declared = pictureFrameOf(bytes)
+  declaredExtentRefusal(declared)?.let { return OverlayDecode.Refused(it) }
   val bitmap = bitmapOf(route.bytes, fit?.size)
+  bitmap.refusalWithin(declared)?.let { return OverlayDecode.Refused(it) }
   val cut = bitmap.clapCut(pictureCropOf(bytes))
   if (cut != null && !cut.liesWithin(Size(bitmap.width, bitmap.height))) return clapRefused(bitmap, cut)
   val size = cut?.size ?: Size(bitmap.width, bitmap.height)
@@ -229,7 +235,10 @@ private suspend fun evaluatedPicture(
   orientation: PictureOrientation,
   fit: TextureFit?,
 ): OverlayDecode {
+  val declared = pictureFrameOf(bytes)
+  declaredExtentRefusal(declared)?.let { return OverlayDecode.Refused(it) }
   val bitmap = bitmapOf(route.bytes, fit?.size)
+  bitmap.refusalWithin(declared)?.let { return OverlayDecode.Refused(it) }
   val cut = bitmap.clapCut(pictureCropOf(bytes))
   if (cut != null && !cut.liesWithin(Size(bitmap.width, bitmap.height))) return clapRefused(bitmap, cut)
   val stored = cut?.size ?: Size(bitmap.width, bitmap.height)

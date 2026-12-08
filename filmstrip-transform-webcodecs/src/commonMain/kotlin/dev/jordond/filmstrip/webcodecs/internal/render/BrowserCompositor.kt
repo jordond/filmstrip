@@ -52,7 +52,7 @@ internal class BrowserCompositor(
   private val opacity: JsAny?,
   private val colorMatrix: JsAny?,
   private val compositionColorMatrix: JsAny?,
-  private val canvasUniforms: ClipCanvasUniforms,
+  private val levelUniforms: ClipLevelUniforms,
   private val blur: BlurPass?,
   private val hdr: HdrPass?,
   private val hdrTransfer: HdrTransfer?,
@@ -85,7 +85,7 @@ internal class BrowserCompositor(
     gl.uniform2f(quadOffset, clip.quadOffsetX, clip.quadOffsetY)
     gl.uniformMatrix4fv(colorMatrix, false, clip.colorMatrix.toFloat32Array())
     gl.uniformMatrix4fv(compositionColorMatrix, false, clip.compositionColorMatrix.toFloat32Array())
-    canvasUniforms.upload(gl, clip.canvases)
+    levelUniforms.upload(gl, clip.levels, clip.cornersTested)
   }
 
   suspend fun draw(
@@ -196,9 +196,9 @@ internal class BrowserCompositor(
       gl.useProgram(program)
       gl.uniformMatrix3fv(texMatrix, false, clip.matrix.at(compositionUs.microseconds).toFloat32Array())
     }
-    if (clip.canvases.any { it.contentMatrix.varies }) {
+    if (clip.levels.any { it.matrix.varies }) {
       gl.useProgram(program)
-      canvasUniforms.uploadAt(gl, clip.canvases, compositionUs.microseconds)
+      levelUniforms.uploadAt(gl, clip.levels, compositionUs.microseconds)
     }
     return source
   }
@@ -316,8 +316,8 @@ internal class BrowserCompositor(
     gl.uniform2f(quadOffset, 0f, 0f)
     gl.uniformMatrix4fv(colorMatrix, false, stage.colorMatrix.toFloat32Array())
     gl.uniformMatrix4fv(compositionColorMatrix, false, IDENTITY_4.toFloat32Array())
-    canvasUniforms.upload(gl, stage.canvases)
-    canvasUniforms.uploadAt(gl, stage.canvases, time)
+    levelUniforms.upload(gl, stage.levels, stage.cornersTested)
+    levelUniforms.uploadAt(gl, stage.levels, time)
 
     gl.bindFramebuffer(GL_FRAMEBUFFER, clipFrames.read(stage.width, stage.height).framebuffer)
     gl.viewport(0, 0, stage.width, stage.height)

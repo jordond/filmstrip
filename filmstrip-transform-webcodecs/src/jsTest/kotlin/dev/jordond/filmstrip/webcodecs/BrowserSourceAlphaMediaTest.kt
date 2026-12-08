@@ -11,6 +11,9 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effects.geometry.Rotate
+import dev.jordond.filmstrip.effects.geometry.frameToSource
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
@@ -116,13 +119,43 @@ class BrowserSourceAlphaMediaTest {
       }
     }
 
+  @Test
+  fun `a half transparent clip under a turn blends over the fill and leaves black corners`() =
+    runTest {
+      val clip = alphaWebm(HALF_ALPHA)
+      for (degrees in TURNS) {
+        val turn = Rotate(degrees)
+        val frame = exportedFrame(clip, Fill.Solid(SLATE), listOf(turn))
+        val matrix = turn.frameToSource(Size(SIDE, SIDE))
+        for ((u, v) in INSIDE) {
+          val at = turnedPointOf(matrix, u, 1.0 - v)
+          val read = frame.at(at.first, 1.0 - at.second)
+          val expected =
+            Rgb(
+              blendOverFill(RED, HALF_ALPHA, SLATE.red),
+              blendOverFill(GREEN, HALF_ALPHA, SLATE.green),
+              blendOverFill(BLUE, HALF_ALPHA, SLATE.blue),
+            )
+          withClue("Rotate($degrees) at ($u, $v) read $read, expected $expected") {
+            read.isNear(expected, TOLERANCE) shouldBe true
+          }
+        }
+        if (degrees % QUARTER_TURN != 0) {
+          val corner = frame.at(CORNER_AT, CORNER_AT)
+          withClue("Rotate($degrees) corner read $corner") { corner.isNear(Rgb.Black, TOLERANCE) shouldBe true }
+        }
+      }
+    }
+
   private suspend fun exportedFrame(
     clip: ByteArray,
     fill: Fill,
+    effects: List<EffectSpec> = emptyList(),
   ): OutputFrame {
     val composition =
       Composition(
         tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))))),
+        effects = effects,
         audio = AudioSpec.Remove,
         fill = fill,
       )
@@ -208,6 +241,10 @@ class BrowserSourceAlphaMediaTest {
     val BLURRED = Fill.Blurred(radius = 0.25f, dim = 0f)
 
     const val TOLERANCE = 2
+    const val QUARTER_TURN = 90
+    const val CORNER_AT = 0.02
+    val TURNS = listOf(30, 45, 90)
+    val INSIDE = listOf(0.5 to 0.5, 0.3 to 0.4, 0.7 to 0.6)
     const val RED = 230
     const val GREEN = 30
     const val BLUE = 30

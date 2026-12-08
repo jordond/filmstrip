@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.picture
 
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.MalformedPicture
 import dev.jordond.filmstrip.picture.bytes.malformed
@@ -9,7 +10,30 @@ internal class JxlHeader(
   val height: Int,
   val orientation: PictureOrientation,
   val hasAlpha: Boolean,
+  val bitDepth: Int,
 )
+
+/**
+ * How many bits a sample of the JPEG XL [bytes] stores, or null when the picture is not a JPEG XL or its header
+ * cannot be read.
+ *
+ * A bare codestream and a boxed file both answer, and a floating point sample answers its width. A picture whose
+ * header says nothing about depth is 8 bits.
+ */
+@InternalFilmstripApi
+public fun jpegXlBitDepth(bytes: ByteArray): Int? =
+  completeInPlace {
+    walkPicture(ByteArrayPicture(bytes)) {
+      when (val container = container()) {
+        PictureContainer.JxlCodestream, PictureContainer.JxlBoxed -> {
+          jxlHeaderOf(jxlCodestreamHead(container, JXL_METADATA_BYTES)).bitDepth
+        }
+        else -> {
+          null
+        }
+      }
+    }
+  }
 
 internal fun jxlHeaderOf(codestream: ByteView): JxlHeader {
   if (!codestream.matches(0, JXL_CODESTREAM)) malformed()
@@ -21,14 +45,20 @@ internal fun jxlHeaderOf(codestream: ByteView): JxlHeader {
   val allDefault = bits.read(1) == 1
   val extraFields = !allDefault && bits.read(1) == 1
   val orientation = if (extraFields) PictureOrientation.ofExif(bits.read(3) + 1) else PictureOrientation.Normal
-  val hasAlpha = !allDefault && bits.hasAlphaChannel(extraFields)
-  return JxlHeader(width, height, orientation, hasAlpha)
+  val metadata = if (allDefault) JxlMetadata(DEFAULT_BIT_DEPTH, false) else bits.metadataOf(extraFields)
+  return JxlHeader(width, height, orientation, metadata.hasAlpha, metadata.bitDepth)
 }
 
-private fun JxlBitReader.hasAlphaChannel(extraFields: Boolean): Boolean =
-  try {
+private class JxlMetadata(
+  val bitDepth: Int,
+  val hasAlpha: Boolean,
+)
+
+private fun JxlBitReader.metadataOf(extraFields: Boolean): JxlMetadata {
+  var depth = DEFAULT_BIT_DEPTH
+  return try {
     if (extraFields) skipExtraFields()
-    skipBitDepth()
+    depth = readBitDepth()
     read(1)
     val count = u32(exactly(0), exactly(1), plus(4, 2), plus(12, 1))
     var found = false
@@ -37,10 +67,11 @@ private fun JxlBitReader.hasAlphaChannel(extraFields: Boolean): Boolean =
       found = extraChannelIsAlpha()
       index++
     }
-    found
+    JxlMetadata(depth, found)
   } catch (_: MalformedPicture) {
-    false
+    JxlMetadata(depth, false)
   }
+}
 
 private fun JxlBitReader.skipExtraFields() {
   if (read(1) == 1) skipSize()
@@ -64,20 +95,18 @@ private fun JxlBitReader.skipSize() {
   if (read(3) == 0) side(small)
 }
 
-private fun JxlBitReader.skipBitDepth() {
+private fun JxlBitReader.readBitDepth(): Int =
   if (read(1) == 1) {
-    u32(exactly(32), exactly(16), exactly(24), plus(6, 1))
-    read(4)
+    u32(exactly(32), exactly(16), exactly(24), plus(6, 1)).also { read(4) }
   } else {
     u32(exactly(8), exactly(10), exactly(12), plus(6, 1))
   }
-}
 
 private fun JxlBitReader.extraChannelIsAlpha(): Boolean {
   if (read(1) == 1) return true
   val type = u32(exactly(0), exactly(1), plus(4, 2), plus(12, 18))
   if (type == EXTRA_CHANNEL_ALPHA) return true
-  skipBitDepth()
+  readBitDepth()
   u32(exactly(0), exactly(3), exactly(4), plus(3, 1))
   val nameLength = u32(exactly(0), plus(4, 0), plus(5, 16), plus(10, 48))
   skip(nameLength * 8L)
@@ -134,6 +163,7 @@ private val RATIO_BASE = longArrayOf(1, 1, 10, 3, 2, 9, 4, 1)
 
 private val PREVIEW_SIDE = arrayOf(plus(6, 1), plus(8, 65), plus(10, 321), plus(12, 1089))
 
+private const val DEFAULT_BIT_DEPTH = 8
 private const val EXTRA_CHANNEL_ALPHA = 0
 private const val EXTRA_CHANNEL_SPOT = 2
 private const val EXTRA_CHANNEL_CFA = 5

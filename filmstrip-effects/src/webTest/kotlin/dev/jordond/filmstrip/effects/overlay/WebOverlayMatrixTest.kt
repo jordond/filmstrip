@@ -41,11 +41,25 @@ import kotlinx.coroutines.test.runTest
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.unsafeCast
 import kotlin.math.abs
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class WebOverlayMatrixTest {
+  private val probe = imageDecoderSupports
+
+  @BeforeTest
+  fun readThroughChromesBitmapDecode() {
+    imageDecoderSupports = { false }
+  }
+
+  @AfterTest
+  fun restoreTheProbe() {
+    imageDecoderSupports = probe
+  }
+
   @Test
   fun everyFullRangeEightBit420MatrixLandsWhereCoreReadsIt() =
     assertEveryMatrixLands(MatrixAvif.EIGHT_BIT_420, fullRange = true)

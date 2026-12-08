@@ -34,8 +34,9 @@ import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.resolve.effectsUnderFill
 import dev.jordond.filmstrip.webcodecs.internal.interop.BROWSER_CONTAINERS
-import dev.jordond.filmstrip.webcodecs.internal.render.MAX_CANVASES
+import dev.jordond.filmstrip.webcodecs.internal.render.MAX_LEVELS
 
 internal class BrowserPlanner(
   resolvers: List<EffectResolver>,
@@ -178,17 +179,22 @@ internal fun renderCapabilities(encodesHdr: Boolean): RenderCapabilities =
   )
 
 private fun canvasRefusal(negotiated: ResolvedComposition): LoweredExport<Nothing>? {
+  val compositionPasses = negotiated.effectsUnderFill.map { it.effect.pass }
   val (trackIndex, clipIndex, most) =
     negotiated.tracks
       .flatMapIndexed { trackIndex, track ->
-        track.clips.mapIndexed { clipIndex, clip -> Triple(trackIndex, clipIndex, clip.placement.canvases.size) }
+        track.clips.mapIndexed { clipIndex, clip ->
+          val chain = clip.effects.map { it.effect.pass } + compositionPasses
+          Triple(trackIndex, clipIndex, levelCountOf(chain, clip.placement.canvases.size))
+        }
       }.maxByOrNull { it.third } ?: return null
-  if (most <= MAX_CANVASES) return null
+  if (most <= MAX_LEVELS) return null
   return refusedLowering(
     FilmstripError.InvalidComposition(
       CompositionProblem.BackendLimit,
-      "A clip builds $most canvases, and the browser draws at most $MAX_CANVASES. Each letterboxing or stretching " +
-        "crop with an effect after it that reads its bars builds one.",
+      "A clip builds $most levels, and the browser draws at most $MAX_LEVELS. Each letterboxing or stretching " +
+        "crop with an effect after it that reads its bars builds one, and so does each turn that is not a whole " +
+        "quarter turn and has an effect before it.",
       trackIndex,
       clipIndex,
     ),

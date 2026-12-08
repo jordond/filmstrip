@@ -56,7 +56,7 @@ class BrowserFillEdgeMediaTest {
 
       val clip = renderOf(composition).clips.single()
 
-      clip.canvases.size shouldBe 1
+      clip.levels.size shouldBe 1
       clip.hasBars shouldBe false
     }
 

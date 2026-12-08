@@ -262,8 +262,19 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     return if (limits.isEmpty()) EffectResolution.Resolved(effect) else EffectResolution.Degraded(effect, limits)
   }
 
-  private fun CIImage.rotated(degrees: Double): CIImage =
-    imageByApplyingTransform(CGAffineTransformMakeRotation(degrees * PI / STRAIGHT_ANGLE)).atOrigin()
+  private fun CIImage.rotated(degrees: Double): CIImage {
+    val transform = CGAffineTransformMakeRotation(degrees * PI / STRAIGHT_ANGLE)
+    val turned = imageByApplyingTransform(transform)
+    if (degrees.rem(QUARTER_ANGLE) == 0.0) return turned.atOrigin()
+    val box = turned.extent
+    val black = CIImage.blackImage().imageByCroppingToRect(box)
+    val shape = CIImage.whiteImage().imageByCroppingToRect(extent).imageByApplyingTransform(transform)
+    val mask = shape.imageByCompositingOverImage(black)
+    return turned
+      .imageByApplyingFilter("CIBlendWithMask", mapOf("inputBackgroundImage" to black, "inputMaskImage" to mask))
+      .imageByCroppingToRect(box)
+      .atOrigin()
+  }
 
   private fun CIImage.flipped(axis: FlipAxis): CIImage =
     imageByApplyingTransform(
@@ -304,6 +315,7 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
 }
 
 private const val STRAIGHT_ANGLE = 180.0
+private const val QUARTER_ANGLE = 90.0
 
 internal fun unreadableImage(image: ImageSource): String =
   "The overlay image ${image.describe()} could not be decoded. Check that the path or URL is readable by this " +

@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effect.OverlaySource
 import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.effect.TURN_PROGRAM
 import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effect.WebGlOverlayDraw
 import dev.jordond.filmstrip.effect.WebGlPass
@@ -30,6 +31,7 @@ import dev.jordond.filmstrip.effects.geometry.Flip
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
+import dev.jordond.filmstrip.effects.geometry.frameToSource
 import dev.jordond.filmstrip.effects.geometry.regionAt
 import dev.jordond.filmstrip.effects.geometry.retainedRect
 import dev.jordond.filmstrip.effects.overlay.ANIMATED_NO_GRID
@@ -117,7 +119,7 @@ public actual class BuiltInEffectResolver internal constructor(
       is ColorMatrix,
       -> spec.toColorPass()
       is KenBurns -> spec.toPass(attributes)
-      is Rotate -> spec.toPass()
+      is Rotate -> spec.toPass(attributes)
       is Scale -> textureMatrix(IDENTITY.copyOf())
       is GaussianBlur -> spec.toPass(attributes)
       is Vignette -> spec.toPass(attributes)
@@ -250,15 +252,8 @@ public actual class BuiltInEffectResolver internal constructor(
       offsetV = 1f - bottom,
     )
 
-  private fun Rotate.toPass(): EffectResolution {
-    if (degrees.mod(QUARTER_TURN) != 0) return EffectResolution.Unsupported(id, OFF_QUARTER_TURN)
-    return when (degrees.mod(FULL_TURN) / QUARTER_TURN) {
-      0 -> textureMatrix(IDENTITY.copyOf())
-      1 -> textureMatrix(floatArrayOf(0f, -1f, 0f, 1f, 0f, 0f, 0f, 1f, 1f))
-      2 -> textureMatrix(floatArrayOf(-1f, 0f, 0f, 0f, -1f, 0f, 1f, 1f, 1f))
-      else -> textureMatrix(floatArrayOf(0f, 1f, 0f, -1f, 0f, 0f, 1f, 0f, 1f))
-    }
-  }
+  private fun Rotate.toPass(attributes: Attributes): EffectResolution =
+    resolved(WebGlPass(TURN_PROGRAM, mapOf(TEXTURE_MATRIX to frameToSource(attributes.inputSize))))
 
   private fun FlipAxis.matrix(): FloatArray =
     when (this) {
@@ -291,12 +286,6 @@ private const val TEXTURE_MATRIX = "uTexMatrix"
 private const val COLOR_MATRIX = "uColorMatrix"
 
 private val IDENTITY = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
-private const val QUARTER_TURN = 90
-private const val FULL_TURN = 360
-
-private const val OFF_QUARTER_TURN =
-  "The browser turns a frame by whole quarter turns only, 0, 90, 180 or 270 degrees, which are the angles a rotation " +
-    "takes."
 
 private const val PATH_UNREADABLE =
   "was named by a file path, which a browser cannot read. Pass it as bytes or a URI instead."

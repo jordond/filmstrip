@@ -4,52 +4,60 @@ import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effect.WebGlPass
 import dev.jordond.filmstrip.effect.WebGlStep
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.transform.internal.geometry.CanvasPlacement
 
-internal class ClipCanvas(
-  val contentMatrix: TextureMatrix,
-  val content: FloatArray,
+internal class ClipLevel(
+  val matrix: TextureMatrix,
+  val box: FloatArray,
+  val outside: FloatArray,
+  val isBars: Boolean,
+) {
+  fun withClearBars(): ClipLevel = if (isBars) ClipLevel(matrix, box, CLEAR, isBars) else this
+
+  companion object {
+    val CLEAR = floatArrayOf(0f, 0f, 0f, 0f)
+    val BLACK = floatArrayOf(0f, 0f, 0f, 1f)
+    val UNIT_BOX = floatArrayOf(0f, 0f, 1f, 1f)
+  }
+}
+
+internal class CanvasCut(
+  val index: Int,
+  val content: NormalizedRect,
   val bars: FloatArray,
 ) {
-  fun withClearBars(): ClipCanvas = ClipCanvas(contentMatrix, content, CLEAR_BARS)
+  val box: FloatArray get() = floatArrayOf(content.left, 1f - content.bottom, content.right, 1f - content.top)
+
+  val canvasToContent: FloatArray
+    get() =
+      floatArrayOf(
+        1f / content.width,
+        0f,
+        0f,
+        0f,
+        1f / content.height,
+        0f,
+        -content.left / content.width,
+        -(1f - content.bottom) / content.height,
+        1f,
+      )
 
   companion object {
     fun of(
-      toCrop: TextureMatrix,
+      index: Int,
       canvas: CanvasPlacement,
       fill: Fill,
-    ): ClipCanvas {
-      val rect = canvas.contentInCanvas
-      val left = rect.left
-      val bottom = 1f - rect.bottom
-      val canvasToContent =
-        floatArrayOf(
-          1f / rect.width,
-          0f,
-          0f,
-          0f,
-          1f / rect.height,
-          0f,
-          -left / rect.width,
-          -bottom / rect.height,
-          1f,
-        )
-      return ClipCanvas(
-        contentMatrix = toCrop.then(canvasToContent),
-        content = floatArrayOf(left, bottom, rect.right, 1f - rect.top),
-        bars = if (fill is Fill.Blurred) BLACK_BARS else CLEAR_BARS,
-      )
-    }
-
-    private val CLEAR_BARS = floatArrayOf(0f, 0f, 0f, 0f)
-    private val BLACK_BARS = floatArrayOf(0f, 0f, 0f, 1f)
+    ): CanvasCut =
+      CanvasCut(index, canvas.contentInCanvas, if (fill is Fill.Blurred) ClipLevel.BLACK else ClipLevel.CLEAR)
   }
 }
 
 internal class ClipPassStage(
   val matrix: TextureMatrix,
   val colorMatrix: FloatArray,
-  val canvases: List<ClipCanvas>,
+  val levels: List<ClipLevel>,
+  val cornersTested: Boolean,
   val width: Int,
   val height: Int,
   val passes: List<WebGlPass>,

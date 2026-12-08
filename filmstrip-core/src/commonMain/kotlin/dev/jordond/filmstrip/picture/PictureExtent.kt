@@ -10,7 +10,14 @@ import dev.jordond.filmstrip.picture.heif.heifFrame
 import dev.jordond.filmstrip.picture.png.PngExtent
 import dev.jordond.filmstrip.picture.png.pngExtent
 
-internal fun pictureExtentOf(bytes: ByteArray): Size? = completeInPlace { pictureExtentOf(ByteArrayPicture(bytes)) }
+/**
+ * The width and height the header of a JPEG, PNG, WebP, TIFF, GIF, JPEG XL, AVIF or HEIC in [bytes] declares, before
+ * any `clap` crop or orientation, so a caller can size a decode before it runs.
+ *
+ * Null when the container is not one this reads or its header is unreadable or declares no area.
+ */
+@InternalFilmstripApi
+public fun pictureExtentOf(bytes: ByteArray): Size? = completeInPlace { pictureExtentOf(ByteArrayPicture(bytes)) }
 
 internal suspend fun pictureExtentOf(
   size: Long,

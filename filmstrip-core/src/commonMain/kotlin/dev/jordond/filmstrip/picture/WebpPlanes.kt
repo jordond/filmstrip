@@ -66,7 +66,7 @@ public fun webpRgbaOf(
     bottom: IntArray?,
     plane: ByteArray,
   ) {
-    upsampleChroma(plane, chromaWidth, width, topRow, currentRow, top, bottom)
+    upsampleChromaPair(chromaWidth, width, topRow, currentRow, top, bottom) { plane[it].toInt() and BYTE }
   }
 
   upsample(0, 0, blueTop, null, blueDifference)
@@ -89,43 +89,6 @@ public fun webpRgbaOf(
     convert(row, blueTop, redTop)
   }
   return out
-}
-
-private fun upsampleChroma(
-  plane: ByteArray,
-  chromaWidth: Int,
-  width: Int,
-  topRow: Int,
-  currentRow: Int,
-  top: IntArray,
-  bottom: IntArray?,
-) {
-  val topAt = topRow * chromaWidth
-  val currentAt = currentRow * chromaWidth
-  var topLeft = plane[topAt].toInt() and BYTE
-  var left = plane[currentAt].toInt() and BYTE
-  top[0] = (3 * topLeft + left + 2) shr 2
-  if (bottom != null) bottom[0] = (3 * left + topLeft + 2) shr 2
-  val lastPair = (width - 1) shr 1
-  for (x in 1..lastPair) {
-    val above = plane[topAt + x].toInt() and BYTE
-    val here = plane[currentAt + x].toInt() and BYTE
-    val sum = topLeft + above + left + here + 8
-    val diagonalOne = (sum + 2 * (above + left)) shr 3
-    val diagonalTwo = (sum + 2 * (topLeft + here)) shr 3
-    top[2 * x - 1] = (diagonalOne + topLeft) shr 1
-    top[2 * x] = (diagonalTwo + above) shr 1
-    if (bottom != null) {
-      bottom[2 * x - 1] = (diagonalTwo + left) shr 1
-      bottom[2 * x] = (diagonalOne + here) shr 1
-    }
-    topLeft = above
-    left = here
-  }
-  if (width and 1 == 0) {
-    top[width - 1] = (3 * topLeft + left + 2) shr 2
-    if (bottom != null) bottom[width - 1] = (3 * left + topLeft + 2) shr 2
-  }
 }
 
 private fun multiplyHigh(

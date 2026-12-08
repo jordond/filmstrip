@@ -39,6 +39,9 @@ file describes, and an untagged picture is read as sRGB. SDR output clips a tagg
 HDR grade keeps them inside BT.2020. When a platform's decoder can't land the picture that way, the effect resolves as
 degraded or unsupported and says why.
 
+A picture stored with its chroma at half resolution, like most JPEG, HEIC and AVIF files, is upsampled by each backend's
+own decoder, so color edges can differ by a code value or two between backends.
+
 An export reads a path or URI picture as it is on disk when the export starts, so a file changed after planning draws
 as changed and a deleted one is refused by name. A browser fetches a URI again for each export, and refuses it by name
 if the fetch takes longer than 60 seconds. Bytes are copied in and never change.

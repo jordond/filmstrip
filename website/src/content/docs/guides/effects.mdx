@@ -149,7 +149,8 @@ A pan from the whole frame to the whole frame shows the frame as it is, so the p
 
 ## Limits
 
-- The browser only turns a frame by whole quarter turns, and refuses any other `rotate` angle by name.
+- The corners a `rotate` uncovers are opaque black, so on a layer they cover whatever lies below it. A browser export
+  draws at most eight turns and canvases together, and refuses a ninth by name.
 - The ffmpeg backend draws `kenBurns` on the CPU, once for every frame, so a pan costs more there than on a GPU. See
   [Filters are heavy on ffmpeg](/reference/limits/#filters).
 - An effect or a blurred fill on the ffmpeg backend is refused by name when the build lacks a filter it runs on, like

@@ -95,20 +95,22 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
 
 private val CLIP_TEXEL_GLSL =
   """
-  uniform highp mat3 uContentMatrix[$MAX_CANVASES];
-  uniform highp vec4 uContent[$MAX_CANVASES];
-  uniform highp vec4 uBars;
-  uniform int uCanvasCount;
+  uniform highp mat3 uLevelMatrix[$MAX_LEVELS];
+  uniform highp vec4 uLevelBox[$MAX_LEVELS];
+  uniform highp vec4 uOutside[$MAX_LEVELS];
+  uniform int uLevelCount;
+  uniform bool uCornersTested;
   vec4 clipTexel(highp vec2 at) {
     highp vec2 point = at;
-    bool onBar = false;
-    for (int i = $MAX_CANVASES - 1; i >= 0; --i) {
-      if (i >= uCanvasCount) continue;
-      onBar = onBar || any(lessThan(point, uContent[i].xy)) || any(greaterThan(point, uContent[i].zw));
-      point = (uContentMatrix[i] * vec3(point, 1.0)).xy;
+    for (int i = $MAX_LEVELS - 1; i >= 0; --i) {
+      if (i >= uLevelCount) continue;
+      if (any(lessThan(point, uLevelBox[i].xy)) || any(greaterThan(point, uLevelBox[i].zw))) return uOutside[i];
+      point = (uLevelMatrix[i] * vec3(point, 1.0)).xy;
     }
-    vec4 texel = texture(uTexSampler, point);
-    return onBar ? uBars : texel;
+    if (uCornersTested && (any(lessThan(point, vec2(0.0))) || any(greaterThan(point, vec2(1.0))))) {
+      return vec4(0.0, 0.0, 0.0, 1.0);
+    }
+    return texture(uTexSampler, point);
   }
   """.trimIndent()
 

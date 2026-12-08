@@ -132,16 +132,18 @@ class BrowserOverlayIccMediaTest {
     }
 
   @Test
-  fun aHeicOverlayIsRefusedAsUndecodable() =
+  fun aHeicOverlayIsDrawnOrRefusedByName() =
     runTest {
       for (picture in ColorPictures.HEICS + ColorPictures.HEIC_UNTAGGED) {
         val overlay = ImageOverlay(ImageSource.ofBytes(picture.bytes()), Corner.TopStart)
         val verdict = engine().plan(compositionOf(null, listOf(overlay)), SDR_SPEC)
 
-        val reasons = withClue("$picture") { verdict.shouldBeInstanceOf<Verdict.Incapable>() }.reasons
-        val refused = reasons.filterIsInstance<FilmstripError.UnsupportedEffect>()
-        withClue("$picture: $refused") {
-          refused.any { it.specId == overlay.id && UNDECODABLE in it.message } shouldBe true
+        if (verdict is Verdict.Incapable) {
+          val refused = verdict.reasons.filterIsInstance<FilmstripError.UnsupportedEffect>()
+          withClue("$picture: $refused") {
+            refused.any { it.specId == overlay.id && (NO_HEVC in it.message || UNDECODABLE in it.message) } shouldBe
+              true
+          }
         }
       }
     }
@@ -431,6 +433,7 @@ class BrowserOverlayIccMediaTest {
 
   private companion object {
     const val UNDECODABLE = "could not be decoded as an image."
+    const val NO_HEVC = "cannot decode the HEVC"
 
     const val PICTURES_PER_FRAME = 6
     const val COLUMNS = 3

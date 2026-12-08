@@ -240,21 +240,20 @@ private fun renderedClip(
   val drawn = resolved.drawnRect
   val leaves = resolved.placement.drawnSize
   val cover = coverScale(leaves, outputSize)
-  val cuts = listOf(-1) + resolved.canvasEffectIndices
-  val onCanvas = resolved.effects.drop(cuts.last() + 1)
   val framing = if (layer) emptyList() else compositionChain
-  val chain = onCanvas + framing
   val lastOverlay = resolved.effects.indexOfLast { it.effect.overlay != null }
   val overOverlays = resolved.effects.overOverlays()
   val clipOverlays = resolved.effects.mapNotNull { it.effect.overlay }
   val overlaysInStage = overOverlays.shaderPasses().isNotEmpty() || (layer && clipOverlays.isNotEmpty())
   val barFill = if (layer) Fill.Black else fill
-  val canvases =
+  val canvasCuts =
     resolved.placement.canvases.mapIndexed { index, canvas ->
-      val laid =
-        ClipCanvas.of(resolved.effects.subList(cuts[index] + 1, cuts[index + 1] + 1).textureMatrix(), canvas, barFill)
-      if (layer) laid.withClearBars() else laid
+      CanvasCut.of(resolved.canvasEffectIndices[index], canvas, barFill)
     }
+  val direct = levelsOf((resolved.effects + framing).map { it.effect.pass }, canvasCuts)
+  val directLevels = if (layer) direct.levels.map { it.withClearBars() } else direct.levels
+  val staged = levelsOf(resolved.effects.map { it.effect.pass }, canvasCuts)
+  val final = levelsOf(framing.map { it.effect.pass }, emptyList())
   val clipGrade = resolved.effects.colorMatrix()
   val identity = ColorMatrix.Identity.toColumnMajor4x4()
   val passes = resolved.stagePasses(barFill)
@@ -273,9 +272,10 @@ private fun renderedClip(
       null
     } else {
       ClipPassStage(
-        matrix = onCanvas.textureMatrix(),
+        matrix = staged.vertex,
         colorMatrix = clipGrade,
-        canvases = canvases.map { it.withClearBars() },
+        levels = staged.levels.map { it.withClearBars() },
+        cornersTested = staged.cornersTested,
         width = stageFrame.width,
         height = stageFrame.height,
         passes = passes.take(beneath),
@@ -300,8 +300,9 @@ private fun renderedClip(
     coverHalfH = leaves.height * cover / outputSize.height,
     hasBars =
       !layer && (resolved.placement.showsBlurredFill(outputSize) || resolved.info.video?.hasAlpha == true),
-    matrix = if (passStage == null) chain.textureMatrix() else framing.textureMatrix(),
-    canvases = if (passStage == null) canvases else emptyList(),
+    matrix = if (passStage == null) direct.vertex else final.vertex,
+    levels = if (passStage == null) directLevels else final.levels,
+    cornersTested = if (passStage == null) direct.cornersTested else final.cornersTested,
     overlayMatrix = (resolved.effects.drop(lastOverlay + 1) + framing).textureMatrix(),
     colorMatrix = if (passStage == null) clipGrade else identity,
     compositionColorMatrix = compositionChain.colorMatrix(),

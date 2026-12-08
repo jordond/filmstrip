@@ -29,7 +29,7 @@ import dev.jordond.filmstrip.transform.internal.geometry.coverScale
 import dev.jordond.filmstrip.transform.internal.geometry.placeIn
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import dev.jordond.filmstrip.webcodecs.internal.browserRenderOf
-import dev.jordond.filmstrip.webcodecs.internal.render.MAX_CANVASES
+import dev.jordond.filmstrip.webcodecs.internal.render.MAX_LEVELS
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -86,9 +86,9 @@ class BrowserClipPlacementMediaTest {
 
       render.clips
         .single()
-        .canvases
+        .levels
         .single()
-        .content
+        .box
         .toList() shouldBe
         listOf(content.left, 1f - content.bottom, content.right, 1f - content.top)
     }
@@ -97,7 +97,7 @@ class BrowserClipPlacementMediaTest {
   fun aClipBuildingMoreCanvasesThanTheCompositeHoldsIsRefusedByName() =
     runTest {
       val effects =
-        (0..MAX_CANVASES).flatMap { index ->
+        (0..MAX_LEVELS).flatMap { index ->
           val aspect = if (index % 2 == 0) AspectRatio.Square else AspectRatio(16, 9)
           listOf(Crop(aspect, Fit.Contain), CropRect(RECT))
         }
@@ -108,7 +108,7 @@ class BrowserClipPlacementMediaTest {
       reason.trackIndex shouldBe 0
       reason.clipIndex shouldBe 0
       withClue(reason.message) {
-        ("builds ${MAX_CANVASES + 1} canvases" in reason.message && "at most $MAX_CANVASES" in reason.message) shouldBe
+        ("builds ${MAX_LEVELS + 1} levels" in reason.message && "at most $MAX_LEVELS" in reason.message) shouldBe
           true
       }
     }

@@ -28,6 +28,7 @@ import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.KenBurnsTransformation
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
+import dev.jordond.filmstrip.effects.geometry.TurnedFrameEffect
 import dev.jordond.filmstrip.effects.geometry.retainedRect
 import dev.jordond.filmstrip.effects.overlay.AnimatedCellsRead
 import dev.jordond.filmstrip.effects.overlay.AnimatedFlipbookRead
@@ -109,7 +110,7 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     if (color != null) return color
 
     return when (spec) {
-      is Rotate -> resolved(ScaleAndRotateTransformation.Builder().setRotationDegrees(spec.degrees.toFloat()).build())
+      is Rotate -> resolved(spec.toMedia3())
       is Flip -> resolved(spec.toMedia3())
       is Crop -> resolved(spec.retainedRect(attributes.inputSize).toMedia3())
       is CropRect -> resolved(spec.rect.toMedia3())
@@ -301,6 +302,13 @@ public actual class BuiltInEffectResolver actual constructor() : EffectResolver 
     message: String,
   ): EffectResolution = EffectResolution.Unsupported(id, message)
 
+  private fun Rotate.toMedia3(): Effect =
+    if (degrees.mod(QUARTER_TURN_DEGREES) == 0) {
+      ScaleAndRotateTransformation.Builder().setRotationDegrees(degrees.toFloat()).build()
+    } else {
+      TurnedFrameEffect(this)
+    }
+
   private fun Flip.toMedia3(): Effect =
     ScaleAndRotateTransformation
       .Builder()
@@ -344,3 +352,5 @@ private fun unreadableImage(image: ImageSource): String =
 internal const val UNKNOWN_HALF_FLOAT_SPACE =
   "Android decoded the overlay image into a color space other than extended sRGB, so its samples cannot be read " +
     "back as the file stores them."
+
+private const val QUARTER_TURN_DEGREES = 90
